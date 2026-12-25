@@ -3,7 +3,7 @@
 // owners.ts, crowd.ts, guest.ts), who walks about (walkers.ts), what the wheels do to the world (effects.ts) and the camera behind
 // the car (chase.ts) or, in the taxi's talks, in it (talk.ts). cinematic.ts calls it:
 //
-//   const drive = new Drive(…);                 the cars come in by themselves; drive.folk(f) once the townspeople are there
+//   const drive = new Drive(…);                 drive.cars() fetches the cars (else the first picture out of doors does); drive.folk(f, r) once the townspeople and riders are there (about.ts)
 //   drive.begin(dt, cam, at, fresh)             every picture out of doors, first of all: all cars take their places
 //   drive.on                                    the learner is in one: then drive.seat (instead of hero.update) and drive.shot (the camera)
 //   drive.end(dt, cam)                          after the camera has its place
@@ -11,8 +11,8 @@ import * as THREE from "three";
 import { HOPS } from "../../rides/Rides";
 import { reducedMotion } from "../../quality";
 import { poolAt, waterY } from "../../water";
-import { makeCrowd, type Crowd } from "../cars/crowd";
-import { loadGarage } from "../cars/garage";
+import type { Crowd } from "../cars/crowd";
+import type { FullGarage } from "../cars/garage";
 import { makeOwners, type Owners } from "../cars/owners";
 import { INTO, OVER, makeDriver, type Driver } from "../cars/riders";
 import { SEE } from "../see";
@@ -23,7 +23,6 @@ import type { Rigo } from "../rigo";
 import type { Stage } from "../stage";
 import { Chase, clearOf, overCars, type Box } from "./chase";
 import { Effects } from "./effects";
-import { buildExits } from "./exits";
 import { Fleet, type Live } from "./fleet";
 import { ridden, type DriveSource, type Ride } from "./game";
 import { LiftFilm } from "./lift";
@@ -45,12 +44,17 @@ export class Drive {
   /** where the wheels turn the sea to foam just now (sea/shore.ts) */ readonly churn: { x: number; z: number; r: number; k: number }[] = []; private sea: { at(x: number, z: number): { y: number } } | null = null;
   /** a place to look from and to, for a script's pictures */ from: number[] | null = null;
   private last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 50, on: false, me: new THREE.Vector3(), k: 0, from: new THREE.Vector3(), fq: new THREE.Quaternion(), ff: 50 }; private hit: unknown = null; private shake = false; /** a talk in the car is filmed just now */ talks = false; private cut = false;
-  constructor(private renderer: THREE.WebGLRenderer, private world: THREE.Scene, readonly stage: Stage, readonly hero: Hero, readonly rigo: Rigo, readonly at: string, readonly G: DriveSource) {
+  constructor(private renderer: THREE.WebGLRenderer, private world: THREE.Scene, readonly stage: Stage, readonly hero: Hero, readonly rigo: Rigo, private garage: () => Promise<FullGarage>, readonly G: DriveSource) {
     if (import.meta.env.DEV) Object.assign(window, { __drive: this }); // (for tools/real/drive.mjs)
-    this.marks = new Marks(G); this.driver = makeDriver(hero); this.lift = new LiftFilm(() => this.talk, () => this.fleet, () => this.effects, hero, rigo, this.driver, () => G.road?.["mode"], stage); stage.moving.add(this.casts); stage.group.add(buildExits(stage.look, stage.lawn)); void loadGarage(stage.tier, at, { field: stage.field }).then((g) => { if (this.gone) { g.dispose(); return; } this.fleet = new Fleet(g, G, stage); this.fleet.crowd = this.crowd; this.effects = new Effects(stage, this.fleet); stage.group.add(this.fleet.group, this.effects.group); }, (e) => console.warn("cars", e));
+    this.marks = new Marks(G); this.driver = makeDriver(hero); this.lift = new LiftFilm(() => this.talk, () => this.fleet, () => this.effects, hero, rigo, this.driver, () => G.road?.["mode"], stage); stage.moving.add(this.casts);
+  }
+  private come: Promise<THREE.Object3D[]> | null = null;
+  /** the cars come in, and what their wheels do to the world (nobody sees them before the street: on the first flight they can wait) */
+  cars() {
+    if (this.come) return this.come; const { G, stage } = this; return (this.come = this.garage().then((g) => { if (this.gone) { g.dispose(); return []; } this.fleet = new Fleet(g, G, stage); this.fleet.crowd = this.crowd; this.effects = new Effects(stage, this.fleet); stage.group.add(this.fleet.group, this.effects.group); return [this.fleet.group, this.effects.group]; }, (e) => { console.warn("cars", e); return []; }));
   }
   /** the townspeople are there: the game's passers-by, the owners and whoever drives about are made of them */
-  folk(f: Folk) { this.f = f; this.talk = new TaxiTalk(this.renderer, this.world, this.rigo, f, this.G, this.stage.tier === "pc", this.hero); this.walkers = new Walkers(f, this.G.ambient, this.G.rides.host.people()); this.owners = makeOwners(f); this.crowd = makeCrowd(f, this.stage.field); this.stage.group.add(this.crowd.group); if (this.fleet) this.fleet.crowd = this.crowd; }
+  folk(f: Folk, riders: Crowd) { this.f = f; this.talk = new TaxiTalk(this.renderer, this.world, this.rigo, f, this.G, this.stage.tier === "pc", this.hero); this.walkers = new Walkers(f, this.G.ambient, this.G.rides.host.people()); this.owners = makeOwners(f); this.crowd = riders; if (this.fleet) this.fleet.crowd = this.crowd; }
   /** the learner sits in a car, gets into one or out of it (not: brought ashore on foot while the car is still in the water) */
   get on(): boolean { const r = ridden(this.G); return !!this.fleet && !!r && !(this.G.rides.water?.returning && this.G.rides.water.assistedOnFoot); }
   /** the learner sits in a car that is not theirs to drive in town: Don Rigo's, about to leave for the desert */
@@ -68,7 +72,7 @@ export class Drive {
   private wet = (r: Ride): number | null => { const w = this.G.rides.water; if (!w || !(w.owns(r) || w.draining(r))) return null; const s = this.surface(r); if (s === null) return null; const live = waterY(r.m.x, r.m.z, this.G.time()); return live === null ? null : s - Math.max(0.5, live - r.mesh.position.y); }; // (never less than up to the sills: this sea has less swell than the game's)
   private surface(r: Ride): number | null { const { x, z } = r.m; if (poolAt(x, z)) return 0.18; const s = this.sea?.at(x, z).y ?? seaY(x, z, this.stage.time.value); return z < -69.5 && s > ground(x, z) - 0.02 ? s : null; }
   begin(dt: number, cam: THREE.PerspectiveCamera, h: number, me: THREE.Vector3, sea: { at(x: number, z: number): { y: number } } | null = null) {
-    this.sea = sea; const lifted = this.lift.on; this.lift.begin(dt); if (this.lifted && !lifted) { this.talks = false; this.cut = true; } this.lifted = lifted;
+    void this.cars(); this.sea = sea; const lifted = this.lift.on; this.lift.begin(dt); if (this.lifted && !lifted) { this.talks = false; this.cut = true; } this.lifted = lifted;
     const F = this.fleet; this.ride = this.on ? ridden(this.G) : null; if (!F) return; HOPS.open = OVER; HOPS.closed = INTO; HOPS.wait = 0.8; F.filmed = this.opens ? "taxi" : null; F.update(dt, cam, me, this.ride, this.wet); this.casts.children = F.casts as THREE.Object3D[]; const L = this.car;
     this.boxes = F.boxes(this.ride); if (this.walkers && this.f) { const cars: Danger[] = F.live.filter((l) => l.shown && l.car && l.d < 60 && (l === L || Math.abs(l.going.v) > 0.3)).map((l) => ({ x: l.stance.at.x, z: l.stance.at.z, h: l.was.h, hl: l.car!.size[0], hw: l.car!.size[1], v: l.going.v, room: l === L ? 0.85 : 0.5 })); this.walkers.cars = this.fleet!.boxes(null); this.walkers.yield(dt, cars); F.people = this.f.people; }
     if (this.talk) { if (this.talk.on && L) this.talk.sit(dt, L, cam, h); else this.talk.rise(); } if (this.lift.busy) this.lift.him(dt, cam, h);
@@ -134,5 +138,5 @@ export class Drive {
   drawn() { if (this.bare) { this.bare = false; for (const o of this.fine!) o.visible = true; } }
   /** after the stage has had its turn (its brush is the learner's on foot) */
   after(dt: number) { const L = this.car, pace = L && !this.talks ? Math.min(1, Math.max(0, (L.ride!.m.pace - 3) / 3)) : L && this.talk?.talking && this.stage.tier === "phone" ? 1 : 0; /* (in a talk in the car the street is only behind the panes) */ this.stage.hurry += (pace - this.stage.hurry) * (1 - Math.exp(-dt * (pace > this.stage.hurry ? 2 : 0.7))); this.effects?.update(dt, L, L && this.wet(L.ride!) !== null ? this.surface(L.ride!) : null); }
-  dispose() { this.gone = true; HOPS.open = HOPS.closed = 0.55; HOPS.wait = 0.4; this.talk?.dispose(); this.marks.dispose(); this.casts.children = []; this.casts.removeFromParent(); this.owners?.dispose(); this.crowd?.dispose(); this.effects?.dispose(); this.fleet?.dispose(); }
+  dispose() { this.gone = true; HOPS.open = HOPS.closed = 0.55; HOPS.wait = 0.4; this.talk?.dispose(); this.marks.dispose(); this.casts.children = []; this.casts.removeFromParent(); this.owners?.dispose(); this.effects?.dispose(); this.fleet?.dispose(); }
 }

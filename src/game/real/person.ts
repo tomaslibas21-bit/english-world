@@ -8,6 +8,7 @@ import { SUN, steadyShadow } from "./light";
 import type { Tier } from "./materials";
 import { GONE_F, GONE_V, gone, sendAgain } from "./see";
 import { bare, depths } from "./thrift";
+import { atOnce } from "./turns";
 
 type N3 = [number, number, number];
 interface Info {
@@ -32,19 +33,22 @@ export class Pack {
 // ---- surfaces: quads (a triangle repeats its last corner), and one step of Catmull and Clark's rounding
 export interface Surf { n: number; f: Uint32Array }
 export interface Data { a: Float32Array; k: number }
-export function refine(s: Surf, sets: Data[], flat = false): { s: Surf; sets: Data[] } {
+export const refine = (s: Surf, sets: Data[], flat = false) => atOnce(refined(s, sets, flat));
+/** The same, stopping every few milliseconds. */
+export function* refined(s: Surf, sets: Data[], flat = false): Generator<void, { s: Surf; sets: Data[] }> {
   const { n, f } = s, nf = f.length / 4, map = new Map<number, number>(), U: number[] = [], V: number[] = [], F0: number[] = [], F1: number[] = [], fe = new Uint32Array(nf * 4), cn = new Uint8Array(nf); let corners = 0;
-  for (let i = 0; i < nf; i++) { const c = f[i * 4 + 2] === f[i * 4 + 3] ? 3 : 4; cn[i] = c; corners += c; for (let j = 0; j < c; j++) { const a = f[i * 4 + j], b = f[i * 4 + ((j + 1) % c)], key = a < b ? a * n + b : b * n + a; let e = map.get(key); if (e === undefined) { e = U.length; map.set(key, e); U.push(a); V.push(b); F0.push(i); F1.push(-1); } else F1[e] = i; fe[i * 4 + j] = e; } }
-  const ne = U.length, N = n + ne + nf, out = new Uint32Array(corners * 4); let w = 0;
+  for (let i = 0; i < nf; i++) { if (i % 2000 === 1999) yield; const c = f[i * 4 + 2] === f[i * 4 + 3] ? 3 : 4; cn[i] = c; corners += c; for (let j = 0; j < c; j++) { const a = f[i * 4 + j], b = f[i * 4 + ((j + 1) % c)], key = a < b ? a * n + b : b * n + a; let e = map.get(key); if (e === undefined) { e = U.length; map.set(key, e); U.push(a); V.push(b); F0.push(i); F1.push(-1); } else F1[e] = i; fe[i * 4 + j] = e; } }
+  yield; const ne = U.length, N = n + ne + nf, out = new Uint32Array(corners * 4); let w = 0;
   for (let i = 0; i < nf; i++) for (let j = 0, c = cn[i]; j < c; j++) { out[w++] = f[i * 4 + j]; out[w++] = n + fe[i * 4 + j]; out[w++] = n + ne + i; out[w++] = n + fe[i * 4 + ((j + c - 1) % c)]; }
   const val = new Uint16Array(n), rim = new Uint8Array(n); for (let e = 0; e < ne; e++) { val[U[e]]++; val[V[e]]++; if (F1[e] < 0) { rim[U[e]]++; rim[V[e]]++; } }
-  return { s: { n: N, f: out }, sets: sets.map(({ a, k }) => {
+  const all: Data[] = []; for (const { a, k } of sets) { yield;
     const o = new Float32Array(N * k), Q = flat ? null : new Float32Array(n * k), eo = n * k, fo = (n + ne) * k;
-    for (let i = 0; i < nf; i++) { const c = cn[i]; for (let x = 0; x < k; x++) { let v = 0; for (let j = 0; j < c; j++) v += a[f[i * 4 + j] * k + x]; v /= c; o[fo + i * k + x] = v; if (Q) for (let j = 0; j < c; j++) { const p = f[i * 4 + j]; if (!rim[p]) Q[p * k + x] += v; } } }
-    for (let e = 0; e < ne; e++) { const u = U[e], v = V[e], g = F1[e]; for (let x = 0; x < k; x++) { const m = (a[u * k + x] + a[v * k + x]) / 2; o[eo + e * k + x] = flat || g < 0 ? m : m / 2 + (o[fo + F0[e] * k + x] + o[fo + g * k + x]) / 4; if (Q) { if (g < 0) { Q[u * k + x] += a[v * k + x]; Q[v * k + x] += a[u * k + x]; } else { if (!rim[u]) Q[u * k + x] += 2 * m; if (!rim[v]) Q[v * k + x] += 2 * m; } } } }
-    for (let i = 0; i < n; i++) for (let x = 0; x < k; x++) { const p = a[i * k + x]; o[i * k + x] = flat || !Q || !val[i] ? p : rim[i] ? (rim[i] === 2 ? p * 0.75 + Q[i * k + x] / 8 : p) : (Q[i * k + x] / val[i] + (val[i] - 3) * p) / val[i]; }
-    return { a: o, k };
-  }) };
+    for (let i = 0; i < nf; i++) { if (i % 2000 === 1999) yield; const c = cn[i]; for (let x = 0; x < k; x++) { let v = 0; for (let j = 0; j < c; j++) v += a[f[i * 4 + j] * k + x]; v /= c; o[fo + i * k + x] = v; if (Q) for (let j = 0; j < c; j++) { const p = f[i * 4 + j]; if (!rim[p]) Q[p * k + x] += v; } } }
+    for (let e = 0; e < ne; e++) { if (e % 4000 === 3999) yield; const u = U[e], v = V[e], g = F1[e]; for (let x = 0; x < k; x++) { const m = (a[u * k + x] + a[v * k + x]) / 2; o[eo + e * k + x] = flat || g < 0 ? m : m / 2 + (o[fo + F0[e] * k + x] + o[fo + g * k + x]) / 4; if (Q) { if (g < 0) { Q[u * k + x] += a[v * k + x]; Q[v * k + x] += a[u * k + x]; } else { if (!rim[u]) Q[u * k + x] += 2 * m; if (!rim[v]) Q[v * k + x] += 2 * m; } } } }
+    yield; for (let i = 0; i < n; i++) for (let x = 0; x < k; x++) { const p = a[i * k + x]; o[i * k + x] = flat || !Q || !val[i] ? p : rim[i] ? (rim[i] === 2 ? p * 0.75 + Q[i * k + x] / 8 : p) : (Q[i * k + x] / val[i] + (val[i] - 3) * p) / val[i]; }
+    all.push({ a: o, k });
+  }
+  return { s: { n: N, f: out }, sets: all };
 }
 export function normals(s: Surf, p: Float32Array): Float32Array {
   const o = new Float32Array(s.n * 3), f = s.f;
@@ -55,15 +59,17 @@ export function normals(s: Surf, p: Float32Array): Float32Array {
 const top4 = (w: Float32Array, at: number, k: number, I: Uint16Array, W: Float32Array, to: number) => { let s = 0; for (let j = 0; j < 4; j++) { let b = -1, v = 0; for (let i = 0; i < k; i++) { let used = false; for (let q = 0; q < j; q++) if (I[to + q] === i && W[to + q] > 0) used = true; if (!used && w[at + i] > v) { v = w[at + i]; b = i; } } I[to + j] = Math.max(b, 0); W[to + j] = v; s += v; } if (s > 0) for (let j = 0; j < 4; j++) W[to + j] /= s; else W[to] = 1; };
 export interface Body { s: Surf; p: Float32Array; n: Float32Array; w: Float32Array; k: number; m: Float32Array[]; mn: Float32Array[]; /** how much of the light from all round reaches each point (0 to 1) */ ao?: Float32Array }
 /** A drawable shape; `t` and `uv` are the same faces over the picture (its seams split the points). */
-export function geometry(b: Body, t?: Surf, uv?: Float32Array): THREE.BufferGeometry {
+export const geometry = (b: Body, t?: Surf, uv?: Float32Array) => atOnce(shaped(b, t, uv));
+/** The same, stopping every few milliseconds. */
+export function* shaped(b: Body, t?: Surf, uv?: Float32Array): Generator<void, THREE.BufferGeometry> {
   const f = b.s.f, map = new Map<number, number>(), P: number[] = [], T: number[] = [], idx: number[] = [], id = new Uint32Array(f.length);
-  for (let i = 0; i < f.length; i++) { const key = f[i] * 262144 + (t ? t.f[i] : 0); let v = map.get(key); if (v === undefined) { v = P.length; map.set(key, v); P.push(f[i]); T.push(t ? t.f[i] : 0); } id[i] = v; }
-  for (let i = 0; i < f.length; i += 4) { idx.push(id[i], id[i + 1], id[i + 2]); if (f[i + 2] !== f[i + 3]) idx.push(id[i], id[i + 2], id[i + 3]); }
-  const n = P.length, g = new THREE.BufferGeometry(), pick = (a: Float32Array, k: number) => { const o = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let x = 0; x < k; x++) o[i * k + x] = a[P[i] * k + x]; return new THREE.BufferAttribute(o, k); };
+  for (let i = 0; i < f.length; i++) { if (i % 8000 === 7999) yield; const key = f[i] * 262144 + (t ? t.f[i] : 0); let v = map.get(key); if (v === undefined) { v = P.length; map.set(key, v); P.push(f[i]); T.push(t ? t.f[i] : 0); } id[i] = v; }
+  yield; for (let i = 0; i < f.length; i += 4) { idx.push(id[i], id[i + 1], id[i + 2]); if (f[i + 2] !== f[i + 3]) idx.push(id[i], id[i + 2], id[i + 3]); }
+  yield; const n = P.length, g = new THREE.BufferGeometry(), pick = (a: Float32Array, k: number) => { const o = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let x = 0; x < k; x++) o[i * k + x] = a[P[i] * k + x]; return new THREE.BufferAttribute(o, k); };
   g.setAttribute("position", pick(b.p, 3)); g.setAttribute("normal", pick(b.n, 3)); if (uv) { const o = new Float32Array(n * 2); T.forEach((v, i) => { o[i * 2] = uv[v * 2]; o[i * 2 + 1] = uv[v * 2 + 1]; }); g.setAttribute("uv", new THREE.BufferAttribute(o, 2)); }
-  const I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) top4(b.w, P[i] * b.k, b.k, I, W, i * 4); g.setAttribute("skinIndex", new THREE.BufferAttribute(I, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4));
+  const I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) { if (i % 500 === 0) yield; top4(b.w, P[i] * b.k, b.k, I, W, i * 4); } g.setAttribute("skinIndex", new THREE.BufferAttribute(I, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4));
   if (b.ao) g.setAttribute("aO", pick(b.ao, 1));
-  if (b.m.length) { g.morphAttributes.position = b.m.map((d) => pick(d, 3)); g.morphAttributes.normal = b.mn.map((d) => pick(d, 3)); g.morphTargetsRelative = true; }
+  if (b.m.length) { const at: THREE.BufferAttribute[] = [], to: THREE.BufferAttribute[] = []; for (const d of b.m) { yield; at.push(pick(d, 3)); } for (const d of b.mn) { yield; to.push(pick(d, 3)); } g.morphAttributes.position = at; g.morphAttributes.normal = to; g.morphTargetsRelative = true; }
   g.setIndex(idx); return g;
 }
 /** A sheet of `u` by `v` cells from a formula, with its true normals. */
@@ -84,10 +90,12 @@ export function follow(g: THREE.BufferGeometry, b: Body, bone?: number) {
 // ---- hair: thin ribbons that turn to the camera, rooted in the skin and moving with it
 export const random = (seed: number) => { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export interface Root { p: N3; n: N3; i: N3; b: N3 }
-export function roots(b: Body, count: number, r: () => number, dense: (p: N3, n: N3) => number): Root[] {
+export const roots = (b: Body, count: number, r: () => number, dense: (p: N3, n: N3) => number) => atOnce(rooted(b, count, r, dense));
+/** The same, stopping every few milliseconds. */
+export function* rooted(b: Body, count: number, r: () => number, dense: (p: N3, n: N3) => number): Generator<void, Root[]> {
   const f = b.s.f, cum: number[] = [], tri: number[] = []; let A = 0; const mid = (a: Float32Array, i: number, j: number, k: number): N3 => [0, 1, 2].map((c) => (a[i * 3 + c] + a[j * 3 + c] + a[k * 3 + c]) / 3) as N3;
-  for (let q = 0; q < f.length; q += 4) for (const [x, y, z] of [[0, 1, 2], [0, 2, 3]]) { const i = f[q + x], j = f[q + y], k = f[q + z], P = b.p; if (dense(mid(P, i, j, k), mid(b.n, i, j, k)) <= 0) continue; const ax = P[j * 3] - P[i * 3], ay = P[j * 3 + 1] - P[i * 3 + 1], az = P[j * 3 + 2] - P[i * 3 + 2], bx = P[k * 3] - P[i * 3], by = P[k * 3 + 1] - P[i * 3 + 1], bz = P[k * 3 + 2] - P[i * 3 + 2]; A += Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx); cum.push(A); tri.push(i, j, k); }
-  const out: Root[] = []; if (!A) return out; for (let g = 0; out.length < count && g < count * 30; g++) { const t = r() * A; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < t) lo = m + 1; else hi = m; } let u = r(), v = r(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w: N3 = [1 - u - v, u, v], i = tri.slice(lo * 3, lo * 3 + 3) as N3, at = (a: Float32Array) => [0, 1, 2].map((c) => a[i[0] * 3 + c] * w[0] + a[i[1] * 3 + c] * w[1] + a[i[2] * 3 + c] * w[2]) as N3, p = at(b.p), n = at(b.n); if (r() < dense(p, n)) out.push({ p, n, i, b: w }); }
+  for (let q = 0; q < f.length; q += 4) for (const [x, y, z] of [[0, 1, 2], [0, 2, 3]]) { if (q % 2000 === 0) yield; const i = f[q + x], j = f[q + y], k = f[q + z], P = b.p; if (dense(mid(P, i, j, k), mid(b.n, i, j, k)) <= 0) continue; const ax = P[j * 3] - P[i * 3], ay = P[j * 3 + 1] - P[i * 3 + 1], az = P[j * 3 + 2] - P[i * 3 + 2], bx = P[k * 3] - P[i * 3], by = P[k * 3 + 1] - P[i * 3 + 1], bz = P[k * 3 + 2] - P[i * 3 + 2]; A += Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx); cum.push(A); tri.push(i, j, k); }
+  const out: Root[] = []; if (!A) return out; for (let g = 0; out.length < count && g < count * 30; g++) { if (g % 500 === 0) yield; const t = r() * A; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < t) lo = m + 1; else hi = m; } let u = r(), v = r(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w: N3 = [1 - u - v, u, v], i = tri.slice(lo * 3, lo * 3 + 3) as N3, at = (a: Float32Array) => [0, 1, 2].map((c) => a[i[0] * 3 + c] * w[0] + a[i[1] * 3 + c] * w[1] + a[i[2] * 3 + c] * w[2]) as N3, p = at(b.p), n = at(b.n); if (r() < dense(p, n)) out.push({ p, n, i, b: w }); }
   return out;
 }
 export class Strands {
@@ -96,11 +104,13 @@ export class Strands {
   add(r: Root, line: N3[], width: number, color: N3) {
     const b = this.P.length / 3, n = line.length, xi = (this.count * 0.61803398875) % 1; line.forEach((p, i) => { const a = line[Math.max(0, i - 1)], c = line[Math.min(n - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) || 1, t = i / (n - 1), w = width * (1 - t * t * 0.75); for (const s of [-1, 1]) { this.P.push(...p); this.T.push((c[0] - a[0]) / l, (c[1] - a[1]) / l, (c[2] - a[2]) / l, s * w); this.N.push(...r.n); this.C.push(...color, t); this.Q.push(xi, width); } if (i) { const k = b + i * 2; this.X.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); this.R.push({ r, n: n * 2 }); this.count++;
   }
-  build(b: Body): THREE.BufferGeometry {
+  build(b: Body): THREE.BufferGeometry { return atOnce(this.built(b)); }
+  /** The same, stopping every few milliseconds. */
+  *built(b: Body): Generator<void, THREE.BufferGeometry> {
     const g = new THREE.BufferGeometry(), n = this.P.length / 3, mix = (a: Float32Array, k: number) => { const o = new Float32Array(n * k); let v = 0; for (const { r, n: c } of this.R) { const m = new Float32Array(k); for (let q = 0; q < 3; q++) for (let x = 0; x < k; x++) m[x] += a[r.i[q] * k + x] * r.b[q]; for (let j = 0; j < c; j++) o.set(m, v++ * k); } return o; };
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(this.T, 4)); g.setAttribute("aC", new THREE.Float32BufferAttribute(this.C, 4)); g.setAttribute("aQ", new THREE.Float32BufferAttribute(this.Q, 2)); g.setIndex(this.X);
-    const w = mix(b.w, b.k), I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) top4(w, i * b.k, b.k, I, W, i * 4); g.setAttribute("skinIndex", new THREE.BufferAttribute(I, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4));
-    if (b.m.length) { g.morphAttributes.position = b.m.map((d) => new THREE.BufferAttribute(mix(d, 3), 3)); g.morphTargetsRelative = true; } /* (what it was made from goes: some 25 MB) */ for (const k of ["P", "T", "N", "C", "X", "Q", "R"] as const) (this as unknown as Record<string, unknown[]>)[k] = []; return g;
+    yield; const w = mix(b.w, b.k), I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) { if (i % 1000 === 0) yield; top4(w, i * b.k, b.k, I, W, i * 4); } g.setAttribute("skinIndex", new THREE.BufferAttribute(I, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(W, 4));
+    if (b.m.length) { const all: THREE.BufferAttribute[] = []; for (const d of b.m) { yield; all.push(new THREE.BufferAttribute(mix(d, 3), 3)); } g.morphAttributes.position = all; g.morphTargetsRelative = true; } /* (what it was made from goes: some 25 MB) */ for (const k of ["P", "T", "N", "C", "X", "Q", "R"] as const) (this as unknown as Record<string, unknown[]>)[k] = []; return g;
   }
 }
 

@@ -2,6 +2,7 @@
 // people in twos, on benches, at café tables and on the beach, and those who stroll round the blocks.
 import { AFAR, type Spot } from "../folk";
 import { rng } from "../kit";
+import { atOnce } from "../turns";
 import { seatsAt } from "./beach";
 import { groundY } from "./ground";
 import * as THREE from "three";
@@ -22,15 +23,17 @@ const muelle = (): Spot[] => { const A = seatsAt(-34.4, -70.15, 82), B = seatsAt
 function round(x0: number, z0: number, x1: number, z1: number, o: number, back = false): [number, number][] { const R = 1.7, a = x0 + o, b = z0 + o, c = x1 - o, d = z1 - o, p: [number, number][] = []; for (const [cx, cz, t] of [[c - R, b + R, -P / 2], [c - R, d - R, 0], [a + R, d - R, P / 2], [a + R, b + R, P]]) for (let i = 0; i <= 4; i++) { const g = t + (i / 4) * (P / 2); p.push([cx + Math.cos(g) * R, cz + Math.sin(g) * R]); } return back ? p.reverse() : p; }
 
 /** Bends the strollers' ways round whatever stands there (`resolve`: solid.ts) and round the people who stay put. */
-function bend(L: Spot[], resolve: (p: THREE.Vector3, r: number) => void) {
+function* bend(L: Spot[], resolve: (p: THREE.Vector3, r: number) => void): Generator<void, Spot[]> {
   const done = new Map<string, [number, number][]>(), still = L.filter((s) => !s.way && !s.lie), v = new THREE.Vector3();
   for (const s of L) { if (!s.way) continue; const key = s.way.join(";"); let q: [number, number][] = done.get(key) ?? []; if (!q.length) { const W = s.way; for (let i = 0; i < W.length; i++) { const a = W[i], b = W[(i + 1) % W.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.6)); for (let j = 0; j < n; j++) q.push([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]); }
-    const N = q.length, near = q.map((p) => still.filter((o) => Math.hypot(o.x - p[0], o.z - p[1]) < 3)); for (let k = 0; k < 36; k++) { const p: [number, number][] = q; q = p.map((c, i): [number, number] => { const a = p[(i + N - 1) % N], b = p[(i + 1) % N]; v.set(c[0] * 0.5 + (a[0] + b[0]) * 0.25, 0, c[1] * 0.5 + (a[1] + b[1]) * 0.25); for (const o of near[i]) { const dx = v.x - o.x, dz = v.z - o.z, d = Math.hypot(dx, dz); if (d < 0.78 && d > 1e-3) { v.x = o.x + (dx / d) * 0.78; v.z = o.z + (dz / d) * 0.78; } } resolve(v, 0.36); return [v.x, v.z]; }); } done.set(key, q); }
+    const N = q.length, near = q.map((p) => still.filter((o) => Math.hypot(o.x - p[0], o.z - p[1]) < 3)); for (let k = 0; k < 36; k++) { const p: [number, number][] = q; q = p.map((c, i): [number, number] => { const a = p[(i + N - 1) % N], b = p[(i + 1) % N]; v.set(c[0] * 0.5 + (a[0] + b[0]) * 0.25, 0, c[1] * 0.5 + (a[1] + b[1]) * 0.25); for (const o of near[i]) { const dx = v.x - o.x, dz = v.z - o.z, d = Math.hypot(dx, dz); if (d < 0.78 && d > 1e-3) { v.x = o.x + (dx / d) * 0.78; v.z = o.z + (dz / d) * 0.78; } } resolve(v, 0.36); return [v.x, v.z]; }); yield; } done.set(key, q); }
     s.way = q; }
   return L;
 }
 /** Everyone outdoors; `few`: for phones. */
-export function townsfolk(few: boolean, resolve: (p: THREE.Vector3, r: number) => void): Spot[] {
+export const townsfolk = (few: boolean, resolve: (p: THREE.Vector3, r: number) => void): Spot[] => atOnce(everyone(few, resolve));
+/** (bit by bit: bending the ways of those who stroll takes a tenth of a second and more) */
+export function* everyone(few: boolean, resolve: (p: THREE.Vector3, r: number) => void): Generator<void, Spot[]> {
   const L: Spot[] = [
     // ---- the game's people
     bench(18, -23.2, 0, 0, "rosa", { print: [0, 0, "#ffffff"], busy: { do: "talk" } }), { who: "lucy", x: 34, z: -38, rot: -0.6, move: "shift", y: 0.152, t: 3 }, { who: "mrs_lee", x: 14, z: -43.35, rot: 0, move: "wait", t: 6, y: Y }, { who: "sophie", x: -47.3, z: 61.3, rot: P / 2, move: "drink", hold: "cup", t: 1 }, { who: "mark", x: -50.6, z: 62.9, rot: P / 2 + 0.35, move: "hip", busy: { do: "drink", thing: "glass" }, print: [5, 0, "#f2c98a"] }, { who: "frank", x: -7.5, z: 43.9, rot: P, move: "wait", t: 8, busy: { do: "bag" } }, { who: "maggie", x: 101.2, z: 47.7, rot: P, move: "hip", t: 2, print: [1, 0, "#e9e4d6"] }, { who: "dot", x: 111.35, z: 6.1, rot: 0.11, move: "shift", t: 4 }, { who: "surf", x: -45.45, z: -68.15, rot: -P / 2, move: "hip", t: 5 }, { who: "st_polo", x: -13.9, z: -64.52, rot: 0, move: "wait", t: 2 },
@@ -76,5 +79,5 @@ export function townsfolk(few: boolean, resolve: (p: THREE.Vector3, r: number) =
   // the trio under the kiosk's roof
   const trio: Spot[] = [["chema", 30, -31.35, 0, "marimba", 2], ["nacho", 27.75, -30.7, 0.42, "guitar", 5], ["kiko", 32.35, -31.0, -0.35, "bass", 9]].map(([who, x, z, rot, play, t]) => ({ who, x, z, rot, play, t, move: "wait", y: 1.15 }) as Spot);
   const rigo: Spot = { who: "vinnie", x: 124.5, z: -1.4, rot: -P / 2, move: "hip", y: 0.142, t: 3, beyond: AFAR[few ? "phone" : "pc"] };
-  return bend(few ? L.filter((q, i) => i < 14 || i % 5 !== 4 || (q.seat && q.x > 51 && q.x < 53) /* (whoever waits for the bus) */) /* (never those the game has something to say with) */ : L, resolve).concat(trio, rigo);
+  return (yield* bend(few ? L.filter((q, i) => i < 14 || i % 5 !== 4 || (q.seat && q.x > 51 && q.x < 53) /* (whoever waits for the bus) */) /* (never those the game has something to say with) */ : L, resolve)).concat(trio, rigo);
 }

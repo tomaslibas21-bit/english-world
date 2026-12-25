@@ -3,7 +3,7 @@
 // the places one stands (`spots`) and back out. Says also how narrow the narrowest place on the way is, and which of the look's own things stand in the game's ways.
 import fs from "node:fs";
 import plans from "../../src/game/real/rooms/plans.json";
-import { RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
+import { fill, RoomSet, type RoomSpec } from "../../src/game/real/rooms/set";
 
 type P2 = { x: number; z: number };
 interface Plan { w: number; d: number; spawn: P2; exit: P2; boxes: (number | string)[][]; rounds: number[][]; npcs: { npc: string; x: number; z: number; rot: number; ax?: number; az?: number }[]; spots?: Record<string, P2> }
@@ -11,7 +11,7 @@ async function main() {
   const src = fs.readFileSync("src/game/real/rooms/index.ts", "utf8"), all = plans as unknown as Record<string, Plan>, S = 0.08; let bad = 0;
   for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(all)) {
     const file = src.match(new RegExp(`"?${id}"?: \\(\\) => import\\("\\./([\\w-]+)"\\)`))?.[1]; if (!file) { console.log(id, "- not in the new look"); continue; }
-    const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((v) => !!(v as RoomSpec)?.build) as RoomSpec, P = all[id], R = new RoomSet(spec, P.w, P.d); spec.build(R);
+    const spec = Object.values(await import(`../../src/game/real/rooms/${file}.ts`)).find((v) => !!(v as RoomSpec)?.build) as RoomSpec, P = all[id], R = new RoomSet(spec, P.w, P.d); fill(spec, R);
     const nx = Math.ceil(P.w / S), nz = Math.ceil(P.d / S), hit = (x: number, z: number, b: number[]) => { const dx = Math.max(b[0] - x, 0, x - b[2]), dz = Math.max(b[1] - z, 0, z - b[3]); return Math.hypot(dx, dz); };
     const boxes = P.boxes.map((b) => b.slice(0, 4) as number[]), room = (x: number, z: number, own: boolean) => { let q = Math.min(x + P.w / 2, P.w / 2 - x, z + P.d / 2, P.d / 2 - z + (Math.abs(x - P.exit.x) < 1.2 ? 1 : 0)); for (const b of boxes) q = Math.min(q, hit(x, z, b)); for (const c of P.rounds) q = Math.min(q, Math.hypot(x - c[0], z - c[1]) - c[2]); for (const n of P.npcs) q = Math.min(q, Math.hypot(x - n.x, z - n.z) - 0.3); if (own) for (const b of R.solids) q = Math.min(q, hit(x, z, b as number[])); return q; };
     /** how wide each place can be reached: the widest way there (a circle's radius, metres) */

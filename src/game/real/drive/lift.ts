@@ -37,7 +37,7 @@ export const gravelOf = (stage: Stage) => { const m = materials({ ...stage.look,
 export class LiftFilm {
   /** what the camera is sharp on (m), 0: everything */ focus = 0; aperture = 0; /** both sit in the taxi, the learner at the wheel */ aboard = false; /** where the learner stands, which way they look */ readonly at = new THREE.Vector3(); face = 0; /** Don Rigo's eyes, while he stands there */ readonly eyes = new THREE.Vector3();
   private id = ""; private t = 0; private left = 0; private phase = ""; private said = 0; private shot: Shot | null = null; private shotT = 0; private n = { x: 0, z: 1 }; private o = new THREE.Vector3(); private seat = 0; private led: Led = { x: 0, z: 0, h: 0, v: 0, a: 0, blink: 0, doors: [0, 0] }; private dust = 0; private card = 1; private side = { x0: 0, x1: 1 }; private look = 0; private stood = false;
-  constructor(private talk: () => TaxiTalk | null, private fleet: () => Fleet | null, private effects: () => Effects | null, private hero: Hero, private rigo: Rigo, private driver: Driver, private mode: () => RoadMode | undefined, private stage: Stage) { stage.group.add(turnouts(stage)); }
+  constructor(private talk: () => TaxiTalk | null, private fleet: () => Fleet | null, private effects: () => Effects | null, private hero: Hero, private rigo: Rigo, private driver: Driver, private mode: () => RoadMode | undefined, private stage: Stage) {}
   /** the game's lift, while there is one and it is not yet the desert that is drawn */
   private get lift() { const m = this.mode(); return m && !m["run"] ? m["lift"] : undefined; }
   /** the learner is part of it just now */
@@ -93,8 +93,8 @@ export class LiftFilm {
   private measure() { const b = document.querySelector(".road-lift")?.getBoundingClientRect(); const to = b && b.height ? Math.min(1, Math.max(0.36, b.top / innerHeight)) : 1; this.card = this.shotT < 0.05 ? to : this.card + (to - this.card) * 0.6; }
 }
 
-/** The turnouts, one at each way out: gravel beside the road (none where a pavement goes along), and the sign that says where it goes. */
-function turnouts(stage: Stage): THREE.Group {
+/** The turnouts, one at each way out: gravel beside the road (none where a pavement goes along), and the sign that says where it goes. (One after the other; about.ts puts them up.) */
+export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
   const g = new THREE.Group(), pos: number[] = [], uv: number[] = [], col: number[] = [], ix: number[] = [], beds: [number, number, number, number, number][] = [], boards: THREE.BufferGeometry[] = [], v = new THREE.Vector3(); g.name = "real-turnouts";
   for (const e of ROAD_EDGES) {
     const [a, r] = STOPS[e.id] ?? [3, 4.6], n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }, at = (u: number, w: number) => v.set(e.x + n.x * (a + u) - n.z * w, 0, e.z + n.z * (a + u) + n.x * w), half = e.width / 2;
@@ -104,7 +104,7 @@ function turnouts(stage: Stage): THREE.Group {
     }
     // the sign: a green board on two posts, as they stand at the edge of any town here
     const [su, sw] = SIGNS[e.id] ?? [9, half + 2.4]; at(su, sw); const y = ground(v.x, v.z), turn = new THREE.Matrix4().makeRotationY(e.outward + Math.PI).setPosition(v.x, y, v.z), part = (w: number, h: number, d: number, x: number, yy: number, z: number, face: boolean) => { const b = new THREE.BoxGeometry(w, h, d), U = b.getAttribute("uv"); for (let i = 0; i < U.count; i++) if (face && i >= 16 && i < 20) U.setXY(i, U.getX(i), 0.125 + U.getY(i) * 0.875); else U.setXY(i, 0.1 + U.getX(i) * 0.8, 0.03 + U.getY(i) * 0.06); b.translate(x, yy, z).applyMatrix4(turn); boards.push(b); };
-    part(2.9, 0.98, 0.035, 0, 2.55, 0, true); for (const x of [-0.95, 0.95]) part(0.075, 3.05, 0.05, x, 1.5, -0.05, false); for (const h of [2.25, 2.85]) part(2.3, 0.05, 0.03, 0, h, -0.03, false);
+    part(2.9, 0.98, 0.035, 0, 2.55, 0, true); for (const x of [-0.95, 0.95]) part(0.075, 3.05, 0.05, x, 1.5, -0.05, false); for (const h of [2.25, 2.85]) part(2.3, 0.05, 0.03, 0, h, -0.03, false); yield;
   }
   const N = new THREE.BufferGeometry(); N.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); N.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); N.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); N.setIndex(ix); N.computeVertexNormals(); { const q = N.getAttribute("normal"), I = N.index!; for (let i = 0; i < I.count; i += 3) if (q.getY(I.getX(i)) < 0) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); } N.computeVertexNormals(); }
   const bed = new THREE.Mesh(N, gravelOf(stage)); bed.receiveShadow = true; bed.name = "real-turnout"; stage.lawn.dig(beds);

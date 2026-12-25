@@ -3,6 +3,7 @@
 // floor into spots). For rooms whose window looks onto bare streets or houses; the photographs nearly all have leaves there.
 import { rng, type RGB } from "../kit";
 import { leafShape } from "./art";
+import { atOnce } from "../turns";
 import { PANE } from "./parts";
 import { type Draw, type Hole, type RoomSet, type Side } from "./set";
 
@@ -27,9 +28,11 @@ export function bough(R: RoomSet, side: Side, h: Hole, o: { seed?: number; from?
     if (h.arch) for (let i = 0; i < n; i++) { const a = h.x + (h.w * i) / n, c = h.x + (h.w * (i + 1)) / n, u = Math.max(Math.abs((a - h.x) / h.w - 0.5), Math.abs((c - h.x) / h.w - 0.5)) * 2, top = y1 + h.arch * Math.sqrt(Math.max(0, 1 - u * u)); if (top - y1 < 0.01) continue; const A = at(a, y1), B = at(c, top); k.rect("pic-lit", [a, y1, z], [c - a, 0, 0], [0, top - y1, 0], { ...q, pic: [A[0], A[1], B[0], B[1]] }); } });
 }
 /** The tree's leaves in the sun's way, `out` metres before the wall: one sheet as large as the opening and what the sun needs round it, full of gaps of all sizes. `open`: how much gets through (0 to 1). */
-export function leafShade(R: RoomSet, side: Side, h: Hole, o: { seed?: number; out?: number; open?: number; low?: number; /** how large the gaps are (1: up to a hand; 0.5 for a finer tree) */ gaps?: number } = {}) {
+export const leafShade = (...a: Parameters<typeof leaves>) => atOnce(leaves(...a));
+/** (with pauses: `yield* leaves(…)` in a room's `*build`; it has hundreds of gaps, and cutting them out takes a tenth of a second here) */
+export function* leaves(R: RoomSet, side: Side, h: Hole, o: { seed?: number; out?: number; open?: number; low?: number; /** how large the gaps are (1: up to a hand; 0.5 for a finer tree) */ gaps?: number } = {}): Generator<void, void> {
   const r = rng((o.seed ?? 1) * 131 + 7), out = o.out ?? 0.9, M = out * 1.6 + 0.3, x0 = h.x - M, y0 = h.y + (o.low ?? 0), W = h.w + 2 * M, H = h.h - (o.low ?? 0) + M * 1.3, holes: [number, number][][] = [], put: [number, number, number][] = [], N = Math.round(260 * (o.open ?? 0.5) * W * H * 0.32);
-  for (let m = 0; m < N; m++) { const e = (o.gaps ?? 1) * (m < N * 0.07 ? 0.1 + r() * 0.13 : m < N * 0.3 ? 0.045 + r() * 0.06 : 0.018 + r() * 0.03), cx = e + r() * (W - 2 * e), cy = e + r() * (H - 2 * e); if (put.some(([a, b, c]) => Math.hypot(a - cx, b - cy) < c + e + 0.006)) continue; put.push([cx, cy, e]);
+  for (let m = 0; m < N; m++) { if (m % 400 === 0) yield; const e = (o.gaps ?? 1) * (m < N * 0.07 ? 0.1 + r() * 0.13 : m < N * 0.3 ? 0.045 + r() * 0.06 : 0.018 + r() * 0.03), cx = e + r() * (W - 2 * e), cy = e + r() * (H - 2 * e); if (put.some(([a, b, c]) => Math.hypot(a - cx, b - cy) < c + e + 0.006)) continue; put.push([cx, cy, e]);
     const c = e > 0.1 ? 14 : e > 0.045 ? 9 : 6, t0 = r() * 6, sx = 0.7 + r() * 0.3; holes.push(Array.from({ length: c }, (_, j): [number, number] => { const a = -(j / c) * 6.283 + t0, l = e * (j % 2 ? 0.5 + 0.35 * r() : 0.8 + 0.2 * r()); return [cx + Math.cos(a) * l * sx, cy + Math.sin(a) * l]; })); }
-  R.wall(side, (k) => k.poly("hood", [x0, y0, -0.32 - out], [1, 0, 0], [0, 1, 0], [[0, 0], [W, 0], [W, H], [0, H]], holes, { tint: [0.3, 0.3, 0.3], lm: 0.05, part: "tree" }));
+  yield; R.wall(side, (k) => k.poly("hood", [x0, y0, -0.32 - out], [1, 0, 0], [0, 1, 0], [[0, 0], [W, 0], [W, H], [0, H]], holes, { tint: [0.3, 0.3, 0.3], lm: 0.05, part: "tree" })); yield;
 }

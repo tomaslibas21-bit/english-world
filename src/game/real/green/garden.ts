@@ -3,7 +3,8 @@
 import type * as THREE from "three";
 import { outWest } from "../drive/exits";
 import type { Tier } from "../materials";
-import { planting, type Planted } from "../plants";
+import { planned } from "../far/plan";
+import { planted, type Planted } from "../plants";
 import { paintSurfaces, type SurfaceTextures } from "../surfaces";
 import type { Lawn } from "./grass";
 import { Plants } from "./herd";
@@ -16,6 +17,6 @@ export const barks = (renderer: THREE.WebGLRenderer, tier: Tier, later?: Promise
 /** (bit by bit: turns.ts) `bark`: its pictures, painted already */
 export function* buildPlants(renderer: THREE.WebGLRenderer, tier: Tier, light: Omit<Light, "tier">, lawn: Lawn, made?: Green, bark = barks(renderer, tier)): Generator<void, Garden> {
   const pc = tier === "pc", sheet = sprigs(renderer, pc ? 512 : 256, pc ? {} : SMALLER, made?.twigs); yield; const plants = new Plants({ tier, ...light }, sheet, { smooth: bark.barkSmooth, ridged: bark.barkRidged, palm: bark.barkPalm }, made?.kinds); yield;
-  plants.lawn = lawn;
-  const all = planting(tier, { on: lawn.on, out: outWest }); yield; for (const [name, o] of all.kinds) { plants.kind(name, o); yield; } yield* plants.photograph(renderer, pc ? 192 : 160, pc ? 8 : 6, all.far); return { plants, ...all };
+  plants.lawn = lawn; yield* planned();
+  const all = yield* planted(tier, { on: lawn.on, out: outWest }); yield; for (const [name, o] of all.kinds) { plants.kind(name, o); yield; } yield* plants.photograph(renderer, pc ? 192 : 160, pc ? 8 : 6, all.far); return { plants, ...all };
 }

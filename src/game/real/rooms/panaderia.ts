@@ -165,7 +165,7 @@ export function bakery(R: RoomSet, x: number, y: number, z: number) {
     }
   }, 1160);
   for (const p of muffins) cover(p, top);
-  R.detail = phone => {
+  R.detail = function* (phone) {
     const k = R.k;
     for (const p of food) {
       if (!p.wide || (phone && p.o.pc)) continue;
@@ -184,6 +184,6 @@ export function bakery(R: RoomSet, x: number, y: number, z: number) {
         else if (p.pos[2] > z - 0.068 || n === 20) p.o.cols = new Array(p.pos.length).fill(1);
       }
     }
-    curves(k, phone);
+    yield* curves(k, phone);
   };
 }

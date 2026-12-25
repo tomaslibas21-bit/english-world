@@ -143,11 +143,11 @@ export function comida(R: RoomSet, x: number, y: number, z: number) {
     candle(k, -0.66, 0.003, -0.07, hex("#d98a3a"), 1.1); candle(k, -0.6, 0.003, 0.1, hex("#c9704c"), 0.95);
     posy(k, -0.46, 0.003, -0.112, BLUE, hex("#e9b23a"), 6, 1.5);
   });
-  R.detail = phone => {
+  R.detail = function* (phone) {
     if (!phone) for (const i of plates) {
       roundRing(k, k.pieces[i]);
       roundRing(k, k.pieces[i + 2]);
     }
-    curves(k, phone);
+    yield* curves(k, phone);
   };
 }

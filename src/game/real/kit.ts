@@ -134,6 +134,8 @@ export class Kit {
     fn(); this.m.copy(keep);
   }
   with(o: PieceOpts, fn: () => void) { const k = this.opts; this.opts = { ...k, ...o }; fn(); this.opts = k; }
+  /** The same for work that stops now and then: nobody else may build with this kit meanwhile. */
+  *during(o: PieceOpts, w: Generator<void, void>): Generator<void, void> { const k = this.opts; this.opts = { ...k, ...o }; yield* w; this.opts = k; }
   /** where a point of the current frame is in the town, and which way the frame looks (radians) */
   place(p: V3): { p: V3; rot: number } { const a = this.tf(p), b = this.tf([p[0], p[1], p[2] + 1]); return { p: a, rot: Math.atan2(b[0] - a[0], b[2] - a[2]) }; }
   private tf(p: V3): V3 { this.v.set(p[0], p[1], p[2]).applyMatrix4(this.m); return [this.v.x, this.v.y, this.v.z]; }
@@ -242,12 +244,14 @@ export class Kit {
   /** How far (in texels) a piece's edges lie in from the middles of its outermost texels: those then take their neighbours' light instead
    *  of the darkness exactly in a corner (0.3 in rooms and in the town). */
   edge = 0;
-  pack(S = 2048, /** the scale to begin with (one of 1.7, 1.7 × 0.96, …), where it is known already: many pieces take long to try */ from = 1.7) {
+  pack(S = 2048, /** the scale to begin with (one of 1.7, 1.7 × 0.96, …), where it is known already: many pieces take long to try */ from = 1.7) { return atOnce(this.packing(S, from)); }
+  /** The same, stopping between two tries and within one. */
+  *packing(S = 2048, from = 1.7): Generator<void, { scale: number; used: number }> {
     const pad = 2, few = (l: number) => (this.edge && l > 0.5 ? 4 : 3), order = this.pieces.map((_, i) => i);
     for (let k = from; ; k *= 0.96) {
-      for (const p of this.pieces) { const d = (p.o.lm ?? 8) * k; p.pw = Math.max(few(p.h), Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(few(p.w), Math.min(S - 8, Math.ceil(p.h * d) + 1)); }
-      order.sort((a, b) => this.pieces[b].ph - this.pieces[a].ph || this.pieces[b].pw - this.pieces[a].pw || a - b);
-      let x = pad, y = pad, row = 0, ok = true;
+      yield; for (const p of this.pieces) { const d = (p.o.lm ?? 8) * k; p.pw = Math.max(few(p.h), Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(few(p.w), Math.min(S - 8, Math.ceil(p.h * d) + 1)); }
+      yield; order.sort((a, b) => this.pieces[b].ph - this.pieces[a].ph || this.pieces[b].pw - this.pieces[a].pw || a - b);
+      yield; let x = pad, y = pad, row = 0, ok = true;
       for (const i of order) {
         const p = this.pieces[i];
         if (x + p.pw + pad > S) { x = pad; y += row + pad; row = 0; }

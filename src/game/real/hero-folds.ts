@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { VertexGrid } from "./hero-near";
 import type { Body } from "./person";
+import { atOnce } from "./turns";
 
 type P2 = [number, number];
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), TAU = Math.PI * 2;
@@ -63,21 +64,22 @@ const waver = (x: number, y: number, z: number) => (Math.sin(x * 2.3 + y * 1.1 +
 /** where the two parts lie on the sheet (rows), and how it is read */
 interface Laid { w: number; h: number; rows: [number, number]; from: [number, number]; per: number }
 const lay = (P: Plan, pc: boolean): Laid => { const w = pc ? 512 : 256, per = w / 1.0, a = Math.ceil((P.trunk[1] - P.trunk[0]) * per), c = Math.ceil((P.leg[1] - P.leg[0]) * per); return { w, h: a + c + 6, rows: [a, c], from: [1, a + 5], per }; };
-function sheetOf(P: Plan, pc: boolean): THREE.DataTexture {
+function* sheetOf(P: Plan, pc: boolean): Generator<void, THREE.DataTexture> {
   const S = lay(P, pc), H = new Float32Array(S.w * S.h * 4);
-  [P.T, P.L].forEach((list, part) => { const y0 = (part ? P.leg : P.trunk)[0], round = part ? TAU * P.r : 1, top = S.from[part] + S.rows[part]; list.forEach(([cause, kind, A, B, C, wide, high], k) => {
+  for (const [part, list] of [P.T, P.L].entries()) { const y0 = (part ? P.leg : P.trunk)[0], round = part ? TAU * P.r : 1, top = S.from[part] + S.rows[part]; for (const [k, [cause, kind, A, B, C, wide, high]] of list.entries()) {
     // the line, a little uneven, in metres on the cloth
     const n = 20, X: number[] = [], Y: number[] = [], w = wide / 1000, z = k * 1.7 + part * 5; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t, x = (u * u * A[0] + 2 * u * t * B[0] + t * t * C[0]) * round, y = u * u * A[1] + 2 * u * t * B[1] + t * t * C[1]; X.push(x + 0.0045 * waver(x * 17, y * 17, z)); Y.push(y + 0.0045 * waver(y * 17, x * 17, z + 4)); }
     const m = w * 2.9, i0 = Math.floor(((Math.min(...X) - m) / round + 0.5) * S.w), i1 = Math.ceil(((Math.max(...X) + m) / round + 0.5) * S.w), j0 = Math.max(S.from[part] - 1, Math.floor((Math.min(...Y) - m - y0) * S.per) + S.from[part]), j1 = Math.min(top, Math.ceil((Math.max(...Y) + m - y0) * S.per) + S.from[part]);
-    for (let j = j0; j <= j1; j++) { let was = -1; for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) { if (j % 8 === 0) yield; let was = -1; for (let i = i0; i <= i1; i++) {
       const x = ((i + 0.5) / S.w - 0.5) * round, y = (j + 0.5 - S.from[part]) / S.per + y0; let d = 9, t = 0, side = 1, at = 0; for (let q = was < 0 ? 0 : Math.max(0, was - 3), end = was < 0 ? n : Math.min(n, was + 4); q < end; q++) { /* (the nearest piece of the line is close to that of the point before) */ const ax = X[q], ay = Y[q], ex = X[q + 1] - ax, ey = Y[q + 1] - ay, o = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), 0, 1), px = x - ax - ex * o, py = y - ay - ey * o, e = px * px + py * py; if (e < d) { d = e; at = q; t = (q + o) / n; side = ex * (y - ay) - ey * (x - ax) > 0 ? 1 : -1; } }
       was = at; if (d > m * m) continue; const own = w * (kind === "pull" ? 0.78 + 0.44 * t : 1 - 0.3 * Math.abs(2 * t - 1)), e = (Math.sqrt(d) * side) / own; let h = 0;
       if (kind === "pull") h = (Math.exp(-e * e * (e > 0 ? 0.80 : 1.5)) - 0.52 * Math.exp(-(((e + 1.5) / 0.62) ** 2))) * ss(-0.02, 0.40, t) * ss(1.02, 0.48, t); else h = (0.62 * Math.exp(-(((Math.abs(e) - 1.12) / 0.56) ** 2)) - Math.exp(-((e / 0.44) ** 2))) * ss(0, 0.26, t) * ss(1, 0.70, t);
       if (h) H[(j * S.w + (((i % S.w) + S.w) % S.w)) * 4 + cause] += (h * high) / 10;
-    } } }); });
-  const half = new Uint16Array(H.length); for (let i = 0; i < H.length; i++) if (H[i]) half[i] = THREE.DataUtils.toHalfFloat(H[i]);
+    } } } }
+  const half = new Uint16Array(H.length); for (let i = 0; i < H.length; i++) { if (i % 50000 === 0) yield; if (H[i]) half[i] = THREE.DataUtils.toHalfFloat(H[i]); }
   const t = new THREE.DataTexture(half, S.w, S.h, THREE.RGBAFormat, THREE.HalfFloatType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
+export const foldSheet = (man: boolean, pc: boolean) => sheetOf(man ? HIS : HER, pc);
 
 // ---------------------------------------------------------------- in the shader
 const n4 = (x: number) => x.toFixed(4);
@@ -128,16 +130,21 @@ export function foldCode(man: boolean, pc: boolean): FoldCode {
 
 // ---------------------------------------------------------------- how far each point can go inwards
 /** The room between cloth and skin (m) for everything of these fabrics; what lies on them (a placket, a button) gets the room of the cloth under it, or it would sink into it. */
-export function roomUnder(g: THREE.BufferGeometry, body: Body, main: (fabric: number, piece: number, y: number) => boolean, on: (fabric: number, piece: number, y: number) => boolean) {
+export function* roomUnder(g: THREE.BufferGeometry, body: Body, main: (fabric: number, piece: number, y: number) => boolean, on: (fabric: number, piece: number, y: number) => boolean): Generator<void, void> {
   const p = g.getAttribute("position"), K = g.getAttribute("aK"), G = new Float32Array(p.count);
   const B = body.p, N = body.n, skin = new VertexGrid(B,.030);
   const what = (i: number, f: typeof main) => f(Math.round(K.getX(i)), Math.round(K.getY(i)), p.getY(i));
-  for (let i = 0; i < p.count; i++) if (what(i, main)) {
+  for (let i = 0; i < p.count; i++) {
+    if (i % 500 === 0) yield;
+    if (!what(i, main)) continue;
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = skin.nearest(x,y,z,1)*3;
     G[i] = v < 0 ? .034 : clamp((x-B[v])*N[v] + (y-B[v+1])*N[v+1] + (z-B[v+2])*N[v+2], .001,.034);
   }
+  yield;
   const under = new VertexGrid(p.array,.030,i => G[i]>0);
-  for (let i = 0; i < p.count; i++) if (!G[i] && what(i, on)) {
+  for (let i = 0; i < p.count; i++) {
+    if (i % 500 === 0) yield;
+    if (G[i] || !what(i, on)) continue;
     const v = under.nearest(p.getX(i),p.getY(i),p.getZ(i),1);
     if (v >= 0) G[i] = G[v];
   }
@@ -169,7 +176,8 @@ export class Folds {
   private late = [{ a: 0, v: 0, on: false }, { a: 0, v: 0, on: false }];
   /** how deep each kind of fold is now: a pose makes it at once, but cloth takes a third of a second to forget it (when they stop, the last folds die away after the body) */ private deep = new Float32Array(15); private first = true;
   private keep(k: number, want: number, dt: number) { const d = this.deep, a = d[k]; return (d[k] = this.first ? want : a + (want - a) * (1 - Math.exp(-dt * (want * a < 0 ? 13 : Math.abs(want) > Math.abs(a) ? 26 : 5.2)))); }
-  constructor(readonly man: boolean, pc: boolean) { const V4 = () => ({ value: new THREE.Vector4() }); this.uniforms = { uFold: { value: sheetOf(man ? HIS : HER, pc) }, uArm: V4(), uLeg: V4(), uLag: V4(), uWaist: V4(), uSwing: V4(), uLimb: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) } }; }
+  /** `sheet`: drawn beforehand, a bit at a time (`foldSheet`) */
+  constructor(readonly man: boolean, pc: boolean, sheet = atOnce(foldSheet(man, pc))) { const V4 = () => ({ value: new THREE.Vector4() }); this.uniforms = { uFold: { value: sheet }, uArm: V4(), uLeg: V4(), uLag: V4(), uWaist: V4(), uSwing: V4(), uLimb: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) } }; }
   /** `sp`: how fast they go (m/s); `foot`: on their own feet (in a car they lean against a seat); `turn`: how quickly they turn (rad/s); `fill`: how full of air the shirt's back is (0 to 1, hero-hang.ts) */
   update(dt: number, M: Moved, sp: number, foot: boolean, turn_: number, fill: number) {
     const { uArm, uLeg, uLag, uWaist, uSwing, uLimb } = this.uniforms, L = M.L, go = ss(0.4, 2.0, sp), A = [0, 0], F = [0, 0], U = [0, 0], B = [0, 0], K = [0, 0], E = [0, 0], S = [0, 0];

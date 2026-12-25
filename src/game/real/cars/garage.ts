@@ -15,7 +15,8 @@ import { readCar, type CarInfo, type CarShape, type Level } from "./pack";
 import { BULBS, DENTS, KIND_NAMES, glassMaterial, newLook, solidMaterial, type ModelLook, type Shared } from "./paint";
 import { onePlate, pictures } from "./pictures";
 import { letters } from "../rooms/letters";
-import { furnish, letter } from "./things";
+import { furnishing, letter } from "./things";
+import { bits, breath } from "../turns";
 import type { Garage, Going, RealCar } from "./types";
 
 /** A brake lamp's wire: hot within 75 ms, cold again within 115. */
@@ -36,7 +37,7 @@ export const SECOND: Record<string, string> = { taxi: "#1b7c5a", police: "#1d3f7
 const files = new Map<string, Promise<CarShape>>();
 export const carFile = (tier: Tier, at: string, name: string): Promise<CarShape> => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES, (n) => carFile(tier, at, n)); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
 export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}): Promise<FullGarage> {
-  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r, i) => { if (r.status === "fulfilled") return [r.value]; console.warn("no car", names[i], r.reason); return []; }), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await writing(); for (const s of got) { furnish(s, kindOf); letter(s, kindOf); } if (!got.length) throw new Error("no cars at " + at);
+  const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r, i) => { if (r.status === "fulfilled") return [r.value]; console.warn("no car", names[i], r.reason); return []; }), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await writing(); for (const s of got) { await bits(furnishing(s, kindOf)); await breath(); letter(s, kindOf); await breath(); } if (!got.length) throw new Error("no cars at " + at);
   const shared: Shared = { tier, ...pictures(k), field: { value: o.field ?? null } }, made = new Set<RealCar>(), shape = (m: string) => shapes.get(nearest(m, (n) => shapes.has(n))) ?? got[0]; let n = 0;
   return { shapes, shared, shape, make(model, paint, inside) { const c = build(shape(model), model, shared, 400 + n++, paint, inside, () => made.delete(c)); made.add(c); return c; }, dispose() { for (const c of [...made]) c.dispose(); shared.sheet.dispose(); shared.plates.dispose(); } };
 }
@@ -65,7 +66,9 @@ function footShade(): THREE.Texture {
 /** where the tyre begins and what kind of wheel it is, from its shape */
 const rimOf = (S: CarShape): THREE.Vector2 => { const g = S.levels[0].wheel?.solid; if (!g) return new THREE.Vector2(0.18, 0); const p = g.getAttribute("position"), k = g.getAttribute("aCar"), of = (n: string) => KIND_NAMES.indexOf(n), tyre = of("tyre"), white = of("white"), cast = of("alloy"); let r = 9, w = 0, a = 0, far = 0; for (let i = 0; i < p.count; i++) { const q = Math.hypot(p.getY(i), p.getZ(i)), c = k.getX(i); if (c === tyre) r = Math.min(r, q); if (c === white) w = 1; if (c === cast) { a++; far = Math.max(far, q); } } r -= 0.004; return new THREE.Vector2(r, w ? 1 : a && far > r * 0.985 ? 2 : 0); };
 /** where the bulbs in front are and how wide their bowls: found in the near shape */
-const bulbsOf = (S: CarShape): THREE.Vector4[] => {
+const bowls = new WeakMap<CarShape, THREE.Vector4[]>();
+export const bulbsOf = (S: CarShape): THREE.Vector4[] => { let b = bowls.get(S); if (!b) bowls.set(S, (b = findBulbs(S))); return b.map((v) => v.clone()); };
+const findBulbs = (S: CarShape): THREE.Vector4[] => {
   const L: { x: number; y: number; n: number; r: number }[] = [], g = S.levels[0].body?.solid; if (g) { const p = g.getAttribute("position"), k = g.getAttribute("aCar"), of = (n: string) => KIND_NAMES.indexOf(n), bulb = of("bulb"), cup = of("mirror"), box = of("reflector"), near = (x: number, y: number) => L.reduce<{ d: number; l: (typeof L)[0] | null }>((a, l) => { const d = Math.hypot(l.x / l.n - x, l.y / l.n - y); return d < a.d ? { d, l } : a; }, { d: 1e9, l: null });
     for (let i = 0; i < p.count; i++) if (k.getX(i) === bulb && p.getX(i) > 0 && p.getZ(i) > 1) { const q = near(p.getX(i), p.getY(i)); if (q.l && q.d < 0.05) { q.l.x += p.getX(i); q.l.y += p.getY(i); q.l.n++; } else L.push({ x: p.getX(i), y: p.getY(i), n: 1, r: 0 }); }
     const top = Math.max(...L.map((l) => l.y / l.n)); for (let i = 0; i < p.count; i++) { const c = k.getX(i); if (p.getX(i) <= 0 || p.getZ(i) < 1 || (c !== cup && c !== box)) continue; const q = near(p.getX(i), p.getY(i)); if (q.l && q.d < 0.12 && (c === cup || q.l.y / q.l.n < top - 0.1)) q.l.r = Math.max(q.l.r, q.d); } L.sort((a, b) => b.y / b.n - a.y / a.n); return Array.from({ length: BULBS }, (_, i) => { const l = L[i]; return l ? new THREE.Vector4(l.x / l.n, l.y / l.n, l.r || 0.04, l.y / l.n < top - 0.1 ? 0.6 : 1) : new THREE.Vector4(); }); }

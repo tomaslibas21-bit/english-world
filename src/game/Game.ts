@@ -30,6 +30,7 @@ import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
 import { depthMode, depthRendererOptions } from "./depth";
 import { rendererSlot } from "./rendererSlot";
+import { townSlot, type MadeTown } from "./townSlot";
 import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
 import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
@@ -603,12 +604,13 @@ export class Game implements GameApi {
     const collision = import.meta.env.PROD && townCollisionAsset && !STYLED
       ? prepareTownCollision(townCollisionAsset, TOWN_COLLISION_METADATA_OFFSET) : undefined;
     this.collisionPreparation = collision;
-    let collisionBytes: ArrayBuffer | undefined;
+    let collisionBytes: ArrayBuffer | undefined, made: MadeTown | undefined; // (made before the game: the realistic look, behind the title page)
     try {
       await startupTask();
       if (this.disposed) return;
       this.setupLights();
-      this.town = buildTown({ movableParking: true, finalParking: true });
+      made = townSlot.take?.(useStore.getState().settings.quality);
+      this.town = made?.town ?? buildTown({ movableParking: true, finalParking: true });
       if (EDITION.id === "es") this.libraryDoor = this.town.doors.find((door) => door.loc === "library");
       await startupTask();
       if (this.disposed) return;
@@ -631,7 +633,7 @@ export class Game implements GameApi {
     withCutout(this.town.group);
     await startupTask();
     if (this.disposed) return;
-    const nav = townWalkingNav(this.town.colliders);
+    const nav = made?.people?.nav ?? townWalkingNav(this.town.colliders);
     this.zones.set("town", { id: "town", group: this.town.group, colliders: this.town.colliders, nav });
     // pigeons round the fountain (in the town's group, so they are hidden indoors); their wings when they take off
     this.pigeons = new Pigeons(FOUNTAIN.x, FOUNTAIN.z, 4.6, 9.5);
@@ -640,7 +642,8 @@ export class Game implements GameApi {
     };
     this.town.group.add(this.pigeons.group);
     // passers-by walk between shop doors, the square, the beach and the bus stop
-    this.ambient = new Ambient(nav, townWalkerPlaces(this.town.doors), st.settings.quality, this.town.seats, this.town.colliders, true);
+    if (made?.people) (this.ambient = made.people.ambient).settle();
+    else this.ambient = new Ambient(nav, townWalkerPlaces(this.town.doors), st.settings.quality, this.town.seats, this.town.colliders, true);
     this.ambient.onHonk = (car) => this.reactions.honk(car);
     this.ambient.onBump = (walker, look) => this.reactions.bump(walker, look);
     this.streetLife = new StreetLife(this.streetWorld = new TownStreet(this.town.group, nav, this.town.colliders, this.ambient,

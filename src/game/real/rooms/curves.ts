@@ -58,9 +58,11 @@ export function roundRing(k: Kit, p: Piece, sides = false) {
   Object.assign(p, { wide: q.wide, pos: q.pos, nor: q.nor, idx: q.idx, st: q.st, uv: q.uv });
 }
 
-export function curves(k: Kit, phone: boolean, room?: "office" | "market") {
+/** (Tens of thousands of pieces: it can stop every few hundred, turns.ts.) */
+export function* curves(k: Kit, phone: boolean, room?: "office" | "market"): Generator<void, void> {
   const office = room === "office";
   for (let i = 0; i < k.pieces.length; i++) {
+    if (i % 200 === 199) yield;
     const p = k.pieces[i];
     if (p.o.gone || !p.wide || (phone && p.o.pc) || p.o.flat || p.pos.length <= 12) continue;
     if (!phone) {

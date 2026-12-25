@@ -1,6 +1,7 @@
 // The town's map of where one can walk, as tools/real/walkmap.ts has worked it out from the shapes (walkable.ts) and packed
 // it into ways.json: how high the floor is everywhere (5 cm fine where there are steps, kerbs and ledges), how far it is
 // to the walls and railings, and what one can jump on.
+import { atOnce } from "../turns";
 import { CELL, FAR } from "../walkable";
 
 /** Writes or reads one bit; `i`: which odds it goes by (they learn as they go), `b`: the bit to write. */
@@ -19,7 +20,9 @@ export const NO = -999;
 export const empty = (w: number, h: number, x0: number, z0: number): Cells => ({ w, h, x0, z0, high: new Int16Array(w * h).fill(NO), at: new Uint16Array(w * h), sub: new Int16Array(16 * 60000), n: 1, wall: new Uint8Array(w * h), low: new Uint8Array(w * h).fill(FAR), top: new Int16Array(w * h) });
 
 /** Goes over the whole map in blocks of 8 x 8 cells, writing (`put`) or reading it: both by the same steps, or it would come out as nonsense. */
-export function pass(b: Bits, m: Cells, put: boolean) {
+export const pass = (b: Bits, m: Cells, put: boolean): void => atOnce(passes(b, m, put));
+/** (a row of blocks at a time: turns.ts) */
+function* passes(b: Bits, m: Cells, put: boolean): Generator<void, void> {
   const { w, h, high, at, sub, wall, low, top } = m, v4 = new Int16Array(16);
   const kind = (q: number) => (q < 0 ? 0 : at[q] ? 2 : high[q] === NO ? 0 : 1), part = (i: number, q: number) => (i < 0 ? NO : at[i] ? sub[at[i] * 16 + q] : high[i]); // (a cell's 16 parts, row by row)
   // how far to the walls, or to what can be jumped on: along a wall it goes on as the three before it say
@@ -27,7 +30,7 @@ export function pass(b: Bits, m: Cells, put: boolean) {
     const a = l < 0 ? FAR : A[l], e = u < 0 ? FAR : A[u], g = d < 0 ? FAR : A[d], n = (a === FAR ? 1 : 0) + (e === FAR ? 2 : 0) + (g === FAR ? 4 : 0) + (Math.min(a, e) > FAR - 21 ? 8 : 0), y = A[i]; if (b.bit(c + n, y === FAR ? 0 : 1) === 0) { A[i] = FAR; return; }
     const p = n === 0 || n === 8 ? Math.min(FAR - 1, Math.max(0, a + e - g)) : a !== FAR ? a : e !== FAR ? e : FAR - 20, r = n & 7 ? 3 : Math.min(2, (Math.abs(a - g) + Math.abs(e - g)) >> 4), v = p + num(b, c + 16 + r * 25, y - p); if (!put) A[i] = v;
   };
-  for (let bk = 0; bk < h; bk += 8) for (let bj = 0; bj < w; bj += 8) {
+  const row = (bk: number) => { for (let bj = 0; bj < w; bj += 8) {
     const k1 = Math.min(h, bk + 8), j1 = Math.min(w, bj + 8), i0 = bk * w + bj, L = bj ? high[i0 - 1] : NO, U = bk ? high[i0 - w] : NO, c0 = (bj && wall[i0 - 1] === FAR ? 1 : 0) + (bk && wall[i0 - w] === FAR ? 2 : 0) + (L === NO ? 4 : 0) + (U === NO ? 8 : 0);
     // what is in this block: only one even floor, or nothing at all? any cell that is not even, any wall, anything to jump on?
     let one = 1, odd = 0, near = 0, hop = 0; if (put) { const y = high[i0]; for (let k = bk; k < k1; k++) for (let j = bj; j < j1; j++) { const i = k * w + j; if (high[i] !== y) one = 0; if (kind(i) !== 1) odd = 1; if (at[i]) one = 0; if (wall[i] !== FAR) near = 1; if (low[i] !== FAR) hop = 1; } if (hop || (near && y !== NO)) one = 0; }
@@ -54,7 +57,8 @@ export function pass(b: Bits, m: Cells, put: boolean) {
       if (near) dist(wall, 200, i, l, u, d); else wall[i] = FAR; if (!hop) continue; dist(low, 330, i, l, u, d); if (low[i] === FAR) continue;
       let y = top[i]; const a = l < 0 || low[l] === FAR ? NO : top[l], e = u < 0 || low[u] === FAR ? NO : top[u]; if (a !== NO && b.bit(460 + (a === e ? 1 : 0), y === a ? 0 : 1) === 0) y = a; else if (e !== NO && e !== a && b.bit(462, y === e ? 0 : 1) === 0) y = e; else y = num(b, 470, y); if (!put) top[i] = y;
     }
-  }
+  } };
+  for (let bk = 0; bk < h; bk += 8) { row(bk); yield; }
 }
 /** a number either side of 0: is it 0, its sign, then its size, most likely small */
 function num(b: Bits, c: number, v: number): number { if (!b.bit(c, v ? 1 : 0)) return 0; const s = b.bit(c + 1, v < 0 ? 1 : 0), a = Math.abs(v); let k = 0; while (k < 12 && b.bit(c + 2 + k, a >> (k + 1) ? 1 : 0)) k++; let x = 1; for (let i = k - 1; i >= 0; i--) x = x * 2 + b.bit(c + 15 + (i > 5 ? 5 : i), (a >> i) & 1); return s ? -x : x; }
@@ -63,10 +67,15 @@ function other(b: Bits, y: number, a: number, e: number): number {
   const base = a !== NO ? a : e; if (base !== NO && b.bit(500, y === NO ? 1 : 0)) return NO; const c = base === NO ? 0 : base; const v = y - c, s = b.bit(501, v < 0 ? 1 : 0); let x = 0; const q = Math.abs(v); let t = 1; for (let i = 8; i >= 0; i--) { const n = b.bit(510 + t + (base === NO ? 512 : 0), (q >> i) & 1); t = t * 2 + n; x = x * 2 + n; } return c + (s ? -x : x);
 }
 
+interface Packed { w: number; h: number; x0: number; z0: number; data: string }
+function* unpack(f: Packed): Generator<void, Cells> { const s = atob(f.data), d = new Uint8Array(s.length); for (let i = 0; i < d.length; i++) d[i] = s.charCodeAt(i); const m = empty(f.w, f.h, f.x0, f.z0); yield* passes(new Read(d), m, false); m.sub = m.sub.slice(0, m.n * 16); return m; }
+
 /** The map, ready to ask. All in metres. */
 export class Ways {
   readonly m: Cells;
-  constructor(f: { w: number; h: number; x0: number; z0: number; data: string }) { const s = atob(f.data), d = new Uint8Array(s.length); for (let i = 0; i < d.length; i++) d[i] = s.charCodeAt(i); this.m = empty(f.w, f.h, f.x0, f.z0); pass(new Read(d), this.m, false); this.m.sub = this.m.sub.slice(0, this.m.n * 16); }
+  constructor(f: Packed, m?: Cells) { this.m = m ?? atOnce(unpack(f)); }
+  /** The same bit by bit: unpacking it takes a tenth of a second and more. */
+  static *made(f: Packed): Generator<void, Ways> { return new Ways(f, yield* unpack(f)); }
   /** the floor's height at a place, or null where there is none */
   floor(x: number, z: number): number | null {
     const m = this.m, u = (x - m.x0) / CELL, v = (z - m.z0) / CELL, j = Math.floor(u), k = Math.floor(v); if (j < 0 || k < 0 || j >= m.w || k >= m.h) return null; const i = k * m.w + j, o = m.at[i];

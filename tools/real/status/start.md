@@ -164,3 +164,56 @@ who are in it, who are also begun beside the page then. Whoever starts earlier g
 What could still go to reach 7.0 for Go at once: the old town's cars, which this look doesn't draw (`pc-fleet`, 0.16 MB, the game's own start), the second waiting picture (0.19), the list of programs (0.3) where it doesn't help.
 
 Counted on this machine, quiet for once, a visit with 70 s on the title page: the flight begins 10.1 s after Go on a phone's size (19.9 before Don Rigo and the learner were made ahead) and 15.6 s on a computer's (44.4).
+
+## Step 7: everybody and everything else in town is made behind the title page, too (25 Dec 22:20)
+
+After the town, Don Rigo and the learner now come, still behind the title page and in small steps:
+- **who and what is about** (`about.ts`, new): the town's map for whoever walks, birds, turnouts, the ways out of town, the bay's boats, everybody in the street with what they hold, riders, the small life, everybody at what they are doing; each part with its
+  programs and a stroke of each thing, then the film's own steps, both pictures of the shade, and the shapes of the game's cars. `cinematic.ts` takes all of it as it is, or makes it after Go as before;
+- **the game's own town and its passers-by** (`townSlot.ts`, new; three places in Game.ts): this look draws nothing of them, but its walls, doors, seats and ways are in them, and making them was most of the game's own start. `buildTown` is `townInParts`
+  gone through at once, `Ambient` got `come` and `settle`: same calls, same order. Their circles are put into the walls only when the game takes them, where it did before (the prepared collision data are checked against the walls as they are then).
+  With another look nobody puts anything into the slot, and the game makes its own as ever. The style is fixed for a page's lifetime (the menu loads the page anew), so nothing has to be made up for later;
+- **two unseen pictures instead of seven** before the flight, where everything had its stroke: one from its middle and the one it begins with, with the time standing still. The game's cars and what their wheels do to the world come during the flight, with their
+  programs and a stroke, after the airport and the learner's shade.
+
+**How long it takes** (this machine has no graphics card and is about 2.4 times slower than the Mac; real times are measured there). Go to the first picture of the flight, title page read until everything is ready:
+
+| | phone size | computer |
+|---|---|---|
+| this morning, before step 5 | 19.9 s | 44.4 s |
+| after step 6 | 5.3 s | 11.1 s |
+| now, quiet machine (the passers-by not yet made ahead: 1 s more than now) | 2.4 s | 7.7 s, 5 s of them two pictures drawn without a card |
+| of it the page's own work now (its processor time) | 0.84 s | 2.18 s |
+
+With Go at once the same work is still to be done then: 9.1 s of the page's own work at phone size. Longest single pieces on the title page, processor time here (115 ms here are 50 on the Mac): phone size 96 ms, none above the limit; computer 411, 226, 177, 167, 143 and 120 ms,
+these six are above it. During the first 8 seconds of the flight: 46 and 36 ms. (`Go` pressed while things are still being made: it goes on from where they are.)
+
+**No long pieces any more.** Everything made behind the title page and during the flight was looked at piece by piece: the learner (single pieces of up to 657 ms on this machine for the man on a computer, 119 to 241 at phone size), Don Rigo, the tricycle, the
+townspeople's hair picture, headlamps, plates, dashboards, the cars' files as they are read since 6687054b3 (108 ms for one car, now at most 15), the sheet with all signs of the game's own town, the far country's plan, and the airport: 640 small
+steps instead of 52, the longest 21 ms here the first time it runs (before: 97, and 217 for its curves), about 9 on the Mac. (Cutting the town's shapes into squares on computers, new in 6687054b3: 70 ms in all, in ten steps of at most 17, behind the title
+page. Nothing to do there.) What is made during the flight gets a quarter of the time between two pictures (4 ms at sixty pictures a second; a machine that draws fewer gets more for each, up to 12: otherwise it would not be through before the landing).
+
+**The other 25 rooms are put together with pauses, too**, while one walks up to their door: 916 of them, before each statement of a room's `build`. Before, each room was one piece of 125 to 1,000 ms here (reckoned 50 to 400 on the Mac, about three times that on a phone).
+
+Proof that nothing changed: `tools/real/bench_people.mjs` (new) makes the learner and Don Rigo without a browser at both sizes and writes down every array, shader text, drawn sheet and number: 3,590 of them, 0 differ. The airport, the market and the office: the same pieces and
+points (one hash over 402,344 points for the airport). The far country's plan, the small vehicles: the same. `tests/es/town-in-parts.test.ts` (new): the game's town made in parts has the same walls, doors, seats, cars and shapes, its passers-by stand and look the same,
+at both qualities. `tests/es/harbour.test.ts` (new): the boats made ahead are the game's.
+Everything that a built version hands to the graphics card until the flight begins, compared with the shared state before it (8359c77de): 10,403 of 10,527 things the same at phone size, 11,603 of 11,755 on computers. The rest was looked at one by one: bones, places and
+numbers of the moment, labels of programs, lists for another distance, the picture squeezer (the flight has begun before it does now) and the effects of the game's cars (during the flight now).
+
+### What others have to know
+- **Several makers can stop now and then, and are called with `await bits(…)`**: in the two main characters `garment`, `closeShade`, `sandal`, `sneaker`, `roomUnder`, `foldSheet`, `uncover`, `OpenNeck.lay` and `chain`, `growShort`, `LongHair.grow`; three classes take `later` and are finished by a
+  method of their own (`Dome.measure`, `Hang.knot`, `Mover.measure` and `tune`). Shape helpers have both ways: `refine`/`refined`, `geometry`/`shaped`, `thin`/`thinning`, `roots`/`rooted`, `Strands.build`/`built`, `Kit.pack`/`packing`, `palm`/`palmBit` and so on. **Never keep a value in a shared helper
+  vector across a `yield`**: others work in between.
+- **Whoever works on the two main characters or on Don Rigo**: `node tools/real/bench_people.mjs before.json`, change, again into `after.json`, then `--compare before.json after.json`. Ten seconds. It also says how long the longest single piece is; more than 40 ms there is too long for a phone.
+- **A new thing that is always in the street** belongs into `about.ts` (or into the small life, or among the people): then it is made ahead by itself. What is added elsewhere still works, it only comes later.
+- **A room's `build` may have pauses: `*build(R) { …; yield; … }`.** Without them it works as ever, only in one piece. `node tools/real/room_steps.mjs FOLDER` puts them into rooms that have none (25 of ours were done with it; a folder with a `room.ts` of its own has to go through them there,
+  see the head of the tool). Tools fill a room with `fill(spec, R)` (`rooms/set.ts`) instead of `spec.build(R)`. A room's `detail` is a generator, too (`rooms/curves.ts`).
+- Dry short hair is asked for with `growShort(body, { ...look, cut: "crop" }, …)`; `shortHair`, which did that in one go, is gone.
+
+### What is left
+- **Some rooms still have one long step** when one walks up to their door: the shade of leaves on the floor and on the walls (`leafShade`, `bough`) is cut out of a board with hundreds of holes, by three.js's own routine, which cannot stop: 250 to 500 ms here in the hotel, the café, the museum,
+  the petrol station, the clinic, the bank and the post office (100 to 200 on the Mac). A copy of that routine with pauses, or doing it beside the page, would put it right.
+- **Six pieces on the title page are still too long on computers** (above): the far country's sheets and land, which are painted in one go on purpose, the plants' first pass and the shades and face shapes of the two are the likely ones; nobody has a key answered late by them but whoever begins to
+  type in just that moment.
+- The game's own town is still made whole, with pictures this look never shows (its signs, its people from afar). Leaving them out would shorten the title page's work, not what comes after Go.

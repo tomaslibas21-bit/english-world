@@ -314,14 +314,24 @@ export class Ambient {
   riding = false;
   private colliders?: Colliders;
 
-  constructor(private nav: NavGrid, private places: [number, number][], quality: "high" | "low", seats: Seat[] = [], colliders?: Colliders, finalTraffic = false) {
+  /** `later`: whoever makes them goes through `come` itself, a bit at a time, and calls `settle` when the town takes them (townSlot.ts). */
+  constructor(private nav: NavGrid, private places: [number, number][], quality: "high" | "low", seats: Seat[] = [], colliders?: Colliders, finalTraffic = false, later = false) {
     this.colliders = colliders;
     rWear = rand(9090);
     rBeach = rand(5151);
+    if (later) return;
+    for (const w = this.come(quality, seats, finalTraffic); !w.next().done;);
+    this.settle();
+  }
+  /** Where somebody stands: nobody walks through them. */
+  private stands: [number, number, number][] = [];
+  settle() { for (const [x, z, r] of this.stands.splice(0)) this.colliders?.addCircle(x, z, r); }
+  /** Everybody, one after the other. */
+  *come(quality: "high" | "low", seats: Seat[], finalTraffic: boolean): Generator<void, void> {
     const high = quality === "high";
     // each person is a single draw call (characters/Character.ts), so the town can hold a crowd
     const nw = high ? 12 : 6, nc = high ? 8 : 4;
-    for (let i = 0; i < nw; i++) this.addWalker(i);
+    for (let i = 0; i < nw; i++) { this.addWalker(i); yield; }
     // two of them (one in „Paprasta“) walk a dog, on the lead in the hand without a bag
     this.walkers.filter((w) => w.ch.root.userData.carry !== "bag").slice(0, high ? 2 : 1).forEach((w, i) => {
       const dog = new Dog(i * 2 + 1, 0.9 + (i % 2) * 0.25);
@@ -329,14 +339,17 @@ export class Ambient {
       this.group.add(dog.root, dog.lead);
       w.dog = dog;
     });
-    this.seatPeople(seats, high);
+    yield;
+    yield* this.seatPeople(seats, high);
+    yield;
     // Keep the beach's witnesses on phones too, including by the lanchas at each end.
     const beach = THEME.beachwear;
     const chats = high ? CHAT_SPOTS : CHAT_SPOTS.filter(([, az, , bz], i) => i === 0 || (beach && az < beach.z && bz < beach.z));
-    this.standPairs(chats, colliders);
-    if (high) this.standAlone(THEME.vendors, colliders);
+    yield* this.standPairs(chats);
+    if (high) yield* this.standAlone(THEME.vendors);
     // (graphics round 5, theme.ts `farPeople`) each of them in fewer triangles too, drawn when far from the camera
-    if (THEME.farPeople !== null) for (const w of this.walkers) if (w.look) addFarVersion(w.ch, w.look);
+    if (THEME.farPeople !== null) for (const w of this.walkers) if (w.look) { yield; addFarVersion(w.ch, w.look); }
+    yield;
     const carMat = trafficHaze(STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     for (let i = 0; i < nc; i++) {
       const lane = LANES[i % LANES.length];
@@ -412,7 +425,7 @@ export class Ambient {
 
   /** People at the café tables (two at some, chatting over their cups, one alone at others) and on the benches (a
    *  reader with the paper, someone resting by the fountain). */
-  private seatPeople(seats: Seat[], high: boolean) {
+  private *seatPeople(seats: Seat[], high: boolean): Generator<void, void> {
     const r = this.rPeople;
     const sit = (s: Seat, carry?: Look["carry"]) => {
       const female = r() < 0.5;
@@ -434,12 +447,13 @@ export class Ambient {
     };
     const tables = new Map<string, Seat[]>();
     for (const s of seats) if (s.table) { const k = s.table.join(); tables.set(k, [...(tables.get(k) ?? []), s]); }
-    [...tables.values()].forEach((pair, i) => {
+    for (const [i, pair] of [...tables.values()].entries()) {
+      yield;
       // high: two at the first table of each place, one at the second; low: the first table only
       const n = high ? (i % 2 === 0 ? 2 : 1) : i === 0 ? 2 : 0;
       const people = pair.slice(0, n).map((s) => sit(s, "cup"));
       if (people.length === 2) this.chat(people[0], people[1]);
-    });
+    }
     const benches = seats.filter((s) => !s.table);
     const reader = benches.find((s) => Math.abs(s.x + 48.45) < 0.2 && Math.abs(s.z + 17.5) < 0.2);
     if (reader) sit(reader, "paper");
@@ -448,29 +462,32 @@ export class Ambient {
     // the edition's own (theme.ts `sitters`): none in Maple Harbor
     for (const [x, z] of high ? THEME.sitters : []) {
       const s = benches.find((b) => Math.abs(b.x - x) < 0.2 && Math.abs(b.z - z) < 0.2);
+      yield;
       if (s) sit(s);
     }
   }
 
   /** People standing on their own, facing a way (theme.ts `vendors`: the tianguis' vendors behind their stalls):
    *  walkers' paths and the player go round them. */
-  private standAlone(spots: [number, number, number][], colliders?: Colliders) {
+  private *standAlone(spots: [number, number, number][]): Generator<void, void> {
     const r = this.rPeople;
     for (const [x, z, rot] of spots) {
+      yield;
       const female = r() < 0.5;
       const w = this.person(walkerLook(female, r), female, "stand");
       w.vendor = true;
       w.ch.root.position.set(x, 0, z);
       w.ch.root.rotation.y = w.heading = rot;
-      colliders?.addCircle(x, z, 0.35);
+      this.stands.push([x, z, 0.35]);
       if (this.nav.blocked) { const c = this.nav.idx(x, z); if (c >= 0) this.nav.blocked[c] = 1; }
     }
   }
 
   /** Pairs standing and chatting (layout CHAT_SPOTS): walkers' paths and the player go round them. */
-  private standPairs(spots: typeof CHAT_SPOTS, colliders?: Colliders) {
+  private *standPairs(spots: typeof CHAT_SPOTS): Generator<void, void> {
     const r = this.rPeople;
     for (const [ax, az, bx, bz] of spots) {
+      yield;
       const two = [[ax, az, bx, bz], [bx, bz, ax, az]].map(([x, z, ox, oz]) => {
         const female = r() < 0.5;
         const plain = walkerThings(walkerLook(female, r), r);
@@ -478,7 +495,7 @@ export class Ambient {
         w.ch.root.position.set(x, 0, z);
         // facing the other one
         w.ch.root.rotation.y = w.heading = Math.atan2(ox - x, oz - z);
-        colliders?.addCircle(x, z, 0.4);
+        this.stands.push([x, z, 0.4]);
         // no paths through them (a cell around each)
         if (this.nav.blocked) for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) {
           const c = this.nav.idx(x + dx, z + dz);

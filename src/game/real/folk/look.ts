@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { CLOUDS, CLOUD_GLSL, FAR, FAR_R, MOVES, farGlsl, type Tier } from "../materials";
 import { DIRECT, personMaterial, random, type Field, type PersonLook } from "../person";
 import { lies, type Figure, type N3, type Stance } from "./shape";
+import { atOnce } from "../turns";
 
 export const lin = (h: string): N3 => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 /** The painted skin's own tone (linear); each person's takes its place. */
@@ -14,17 +15,19 @@ export interface Pictures { skin: THREE.Texture; /** upper half: lips, beard, br
 let locks: THREE.CanvasTexture | null = null;
 /** Hair on strips: eight side by side, each of some fifty hairs in small bundles with gaps between them, that end one after the other (the root above); then four with curls, five turns long: whoever has curls
  *  has them as shapes near by on computers, and painted on plain strips on phones and from further off. Red: how light a hair is, green: what it covers. */
-function strands(tier: Tier): THREE.CanvasTexture {
+const strands = (tier: Tier) => atOnce(combed(tier));
+/** The same, stopping between two strips. */
+export function* combed(tier: Tier): Generator<void, THREE.CanvasTexture> {
   if (locks) return locks; const one = tier === "pc" ? 128 : 64, H = 512, W = one * 12, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d")!, r = random(23); x.fillStyle = "rgb(120,0,0)"; x.fillRect(0, 0, W, H); x.lineCap = "round";
   for (let k = 0; k < 8; k++) {
-    x.save(); x.beginPath(); x.rect(k * one, 0, one, H); x.clip(); const B = Array.from({ length: 5 }, (_, q) => [(q + 0.5) / 5 + (r() - 0.5) * 0.16, (r() - 0.5) * 0.16, 5 + 6 * r(), r() * 6.28]);
+    yield; x.save(); x.beginPath(); x.rect(k * one, 0, one, H); x.clip(); const B = Array.from({ length: 5 }, (_, q) => [(q + 0.5) / 5 + (r() - 0.5) * 0.16, (r() - 0.5) * 0.16, 5 + 6 * r(), r() * 6.28]);
     const L = Array.from({ length: 52 }, () => { const b = B[Math.floor(r() * 5)], lone = r() > 0.86, wild = lone ? 2.4 : 1; return { b, mid: lone ? r() : 0, lone, own: (r() + r() - 1) * 0.105, a1: (r() - 0.5) * 0.09 * wild, k1: 7 + 16 * r(), p1: r() * 6.28, a2: (r() - 0.5) * 0.02 * wild, k2: 36 + 90 * r(), p2: r() * 6.28, end: 1 - 0.34 * r() ** 1.7, from: 0.20 * r() ** 0.9 /* (each hair begins somewhere else: no edge where they grow) */, w: 0.0085 + 0.0085 * r(), z: r(), l: 0.38 + 0.62 * r(), k3: 30 * r(), p3: r() * 6.28 }; }).sort((p, q) => p.z - q.z);
     for (const h of L) { const at = (y: number) => (k + 0.5 + ((h.lone ? h.mid : h.b[0] + h.b[1] * Math.sin(y * h.b[2] + h.b[3]) + h.own) + h.a1 * Math.sin(y * h.k1 + h.p1) + h.a2 * Math.sin(y * h.k2 + h.p2) - 0.5) * 0.92) * one, N = 28; for (let i = 0; i < N; i++) { const y0 = h.from + ((h.end - h.from) * i) / N, y1 = h.from + ((h.end - h.from) * (i + 1.04)) / N, thin = 1 - 0.75 * Math.max(0, (y0 - h.end + 0.3) / 0.3); x.strokeStyle = `rgb(${(255 * h.l * (0.72 + 0.28 * h.z) * (0.92 + 0.16 * Math.sin(y0 * h.k3 + h.p3))) | 0},255,0)`; x.lineWidth = Math.max(0.7, 2 * h.w * one * thin * Math.min(1, 0.35 + (y0 - h.from) * 7)); x.beginPath(); x.moveTo(at(y0), y0 * H); x.lineTo(at(y1), y1 * H); x.stroke(); } }
     x.restore();
   }
   for (let k = 8; k < 12; k++) {
     // (three ropes wound round each other; what is behind first, then what is in front, which gets the light)
-    x.save(); x.beginPath(); x.rect(k * one, 0, one, H); x.clip(); const R = [0, 1, 2].map((j) => ({ p: j * 2.09 + (r() - 0.5) * 0.9, c: (j - 1) * 0.13 + (r() - 0.5) * 0.06, a: 0.20 + 0.08 * r(), n: 5 + (r() - 0.5) * 0.7, end: 1 - 0.09 * j * r() }));
+    yield; x.save(); x.beginPath(); x.rect(k * one, 0, one, H); x.clip(); const R = [0, 1, 2].map((j) => ({ p: j * 2.09 + (r() - 0.5) * 0.9, c: (j - 1) * 0.13 + (r() - 0.5) * 0.06, a: 0.20 + 0.08 * r(), n: 5 + (r() - 0.5) * 0.7, end: 1 - 0.09 * j * r() }));
     const L = R.flatMap((R) => Array.from({ length: tier === "pc" ? 22 : 15 }, () => ({ R, own: (r() + r() - 1) * 0.085, p: (r() - 0.5) * 0.55, a: 1 + (r() - 0.5) * 0.30, end: 1 - 0.22 * r() ** 2, w: 0.010 + 0.011 * r(), l: 0.50 + 0.50 * r() })));
     for (const front of [false, true]) for (const h of L) { const E = h.R.end * h.end, N = 84, at = (y: number) => { const s = Math.min(1, 0.45 + y * 5), q = y * h.R.n * 6.283 + h.R.p + h.p; return { x: (k + 0.5 + h.R.c * s + h.R.a * h.a * s * Math.sin(q) + h.own * (0.55 + 0.45 * Math.abs(Math.sin(q)))) * one, d: Math.cos(q) }; }; for (let i = 0; i < N; i++) { const y0 = (E * i) / N, y1 = (E * (i + 1.1)) / N, a = at(y0), b = at(y1); if (a.d > 0 !== front) continue; const thin = 1 - 0.7 * Math.max(0, (y0 - E + 0.16) / 0.16); x.strokeStyle = `rgb(${(255 * h.l * (a.d > 0 ? 0.42 + 0.58 * a.d ** 1.6 : 0.34 + 0.10 * a.d)) | 0},255,0)`; x.lineWidth = Math.max(0.8, 2 * h.w * one * thin); x.beginPath(); x.moveTo(a.x, y0 * H); x.lineTo(b.x, y1 * H); x.stroke(); } }
     x.restore();

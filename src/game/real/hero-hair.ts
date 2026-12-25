@@ -9,6 +9,7 @@ import { drawList, together } from "./cast/coarse";
 import { Fall, LINE, parting, type Way } from "./hero-hair-way";
 import { Shell } from "./hero-move";
 import { personMaterial, random, type Body, type PersonLook } from "./person";
+import { atOnce } from "./turns";
 import { WIND_TIME, windAt } from "./wind";
 
 type N3 = [number, number, number]; type V3 = THREE.Vector3;
@@ -24,12 +25,14 @@ const turns = (s: number) => { let a = 0; for (let i = 0; i < 12; i++) a += (s /
 /** The skull: how far it reaches from its middle in every direction. */
 export class Dome {
   private R: Float32Array;
-  /** `f`: the faces between the points (four corners each): with them it is as fine as the skin itself */
-  constructor(readonly c: V3, pts: Float32Array, use: (i: number) => boolean, f?: ArrayLike<number>, private A = f ? 128 : 44, private E = f ? 72 : 24) {
-    const R = (this.R = new Float32Array(A * E)), n = pts.length / 3, w = f ? new Float32Array(A * E) : null; const put = (px: number, py: number, pz: number) => { const x = px - c.x, y = py - c.y, z = pz - c.z, r = Math.hypot(x, y, z), a = Math.round(((Math.atan2(x, z) / 6.283185 + 1) % 1) * A) % A, e = Math.round((Math.asin(y / r) / Math.PI + 0.5) * (E - 1)), k = e * A + a; if (w) { R[k] += r; w[k]++; } else R[k] = Math.max(R[k], r); };
-    if (f) { const at = (i: number, j: number) => pts[i * 3 + j], q = [0,0,0]; for (let i = 0; i < f.length; i += 4) { const [a, b, d, g] = [f[i], f[i + 1], f[i + 2], f[i + 3]]; if (!use(a) || !use(b) || !use(d) || !use(g)) continue; for (let u = 0; u < 5; u++) for (let v = 0; v < 5; v++) { const s = (u + 0.5) / 5, t = (v + 0.5) / 5; for(let j=0;j<3;j++) q[j] = (at(a, j) * (1 - s) + at(b, j) * s) * (1 - t) + (at(g, j) * (1 - s) + at(d, j) * s) * t; put(q[0], q[1], q[2]); } } for (let k = 0; k < A * E; k++) if (w![k]) R[k] /= w![k]; }
+  /** `f`: the faces between the points (four corners each): with them it is as fine as the skin itself; `later`: whoever makes it goes through `measure` itself, a bit at a time */
+  constructor(readonly c: V3, pts: Float32Array, use: (i: number) => boolean, f?: ArrayLike<number>, later = false, private A = f ? 128 : 44, private E = f ? 72 : 24) { this.R = new Float32Array(A * E); if (!later) atOnce(this.measure(pts, use, f)); }
+  *measure(pts: Float32Array, use: (i: number) => boolean, f?: ArrayLike<number>): Generator<void, void> {
+    const { c, R, A, E } = this, n = pts.length / 3, w = f ? new Float32Array(A * E) : null; const put = (px: number, py: number, pz: number) => { const x = px - c.x, y = py - c.y, z = pz - c.z, r = Math.hypot(x, y, z), a = Math.round(((Math.atan2(x, z) / 6.283185 + 1) % 1) * A) % A, e = Math.round((Math.asin(y / r) / Math.PI + 0.5) * (E - 1)), k = e * A + a; if (w) { R[k] += r; w[k]++; } else R[k] = Math.max(R[k], r); };
+    if (f) { const at = (i: number, j: number) => pts[i * 3 + j], q = [0,0,0]; for (let i = 0; i < f.length; i += 4) { if (i % 200 === 0) yield; const [a, b, d, g] = [f[i], f[i + 1], f[i + 2], f[i + 3]]; if (!use(a) || !use(b) || !use(d) || !use(g)) continue; for (let u = 0; u < 5; u++) for (let v = 0; v < 5; v++) { const s = (u + 0.5) / 5, t = (v + 0.5) / 5; for(let j=0;j<3;j++) q[j] = (at(a, j) * (1 - s) + at(b, j) * s) * (1 - t) + (at(g, j) * (1 - s) + at(d, j) * s) * t; put(q[0], q[1], q[2]); } } for (let k = 0; k < A * E; k++) if (w![k]) R[k] /= w![k]; }
     else for (let i = 0; i < n; i++) if (use(i)) put(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]);
     for (let p = 0; p < 90; p++) {
+      if (p % 8 === 0) yield;
       let filled = 0;
       // Preserve the order of the four neighbours. The next sample uses
       // the previous result. Avoid allocating four pairs per empty cell.
@@ -75,7 +78,7 @@ export class LongHair {
   constructor(readonly body: Body, readonly I: HairParts, private skeleton: THREE.Skeleton) {}
   /** Makes it. (It takes longer than all the rest of her, so it pauses: turns.ts.) */
   *grow(root: THREE.Group, L: PersonLook, cloth: { p: Float32Array; of: Uint8Array | number[] }): Generator<void, this> {
-    const { body, I } = this, pc = L.tier === "pc", r = random(29), { k, w } = body, hd = I.bones.head, C = V(...I.hc), EY = I.eye, J = I.joints.map((j) => V(...j)), P = body.p, dome = (this.dome = new Dome(C, P, (i) => w[i * k + hd] > 0.9 && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - 0.075, body.s.f)); const no = V(), v = V();
+    const { body, I } = this, pc = L.tier === "pc", r = random(29), { k, w } = body, hd = I.bones.head, C = V(...I.hc), EY = I.eye, J = I.joints.map((j) => V(...j)), P = body.p, skull = (i: number) => w[i * k + hd] > 0.9 && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - 0.075, dome = (this.dome = new Dome(C, P, skull, body.s.f, true)); yield* dome.measure(P, skull, body.s.f); const no = V(), v = V();
     // what is in the hair's way: neck, shoulders, back and chest with what she wears
     { const all: number[] = [], own: number[] = []; const put = (q: ArrayLike<number>, i: number, b: number) => { all.push(q[i * 3], q[i * 3 + 1], q[i * 3 + 2]); own.push(b); }; for (let i = 0; i < body.s.n; i++) { let b = 0, m = -1; for (let j = 0; j < k; j++) if (w[i * k + j] > m) { m = w[i * k + j]; b = j; } put(P, i, b); } for (let i = 0; i < cloth.of.length; i++) put(cloth.p, i, cloth.of[i]); const c = J[I.bones.chest], n = J[I.bones.neck], from = V(0, J[I.bones.spine].y - 0.06, c.z - 0.005), to = V(0, n.y + 0.075, c.z - 0.012), arm = new Set([I.bones.up[0] + 1, I.bones.up[0] + 2, I.bones.up[1] + 1, I.bones.up[1] + 2]); this.torso = new Shell(I.bones.chest, c, from, to, all, (i) => !arm.has(own[i]) && own[i] !== hd && Math.abs(all[i * 3]) < 0.235 && !(own[i] >= 22), 40, 48); }
     yield; const fall = new Fall(C, EY, dome, this.torso);
@@ -99,7 +102,7 @@ export class LongHair {
     { const L2 = this.G.filter((g) => !g.front).sort((a, b) => b.rest[N - 1].x - a.rest[N - 1].x); L2.forEach((g, i) => (g.part = Math.floor((i * BEHIND) / L2.length))); const L3 = this.G.filter((g) => g.front === 1).sort((a, b) => a.rest[6].x - b.rest[6].x); L3.forEach((g, i) => (g.part = BEHIND + 1 + Math.floor((i * 3) / L3.length))); } const M = this.G.length; this.x = new Float32Array(M * N * 3); this.o = new Float32Array(M * N * 3); this.R = new Float32Array(M * N * 3);
     // they fall from there and come to rest
     this.G.forEach((g, i) => g.rest.forEach((p, j) => this.x.set([p.x, p.y, p.z], (i * N + j) * 3))); this.o.set(this.x); this.R.set(this.x);
-    const id = new THREE.Matrix4(); this.last = [id.clone(), id.clone(), id.clone(), id.clone()]; this.now = this.last.map((m) => m.clone()); this.inv = this.last.map((m) => m.clone()); const keep = this.wind.clone(); this.wind.set(0, 0, 0); for (let i = 0; i < 300; i++) { this.swing(1 / 120, i < 180 ? 7 : 3, true); if (i % 20 === 19) yield; } this.wind.copy(keep); this.R.set(this.x); this.o.set(this.x);
+    const id = new THREE.Matrix4(); this.last = [id.clone(), id.clone(), id.clone(), id.clone()]; this.now = this.last.map((m) => m.clone()); this.inv = this.last.map((m) => m.clone()); const keep = this.wind.clone(); this.wind.set(0, 0, 0); for (let i = 0; i < 300; i++) { this.swing(1 / 120, i < 180 ? 7 : 3, true); if (i % 5 === 4) yield; } this.wind.copy(keep); this.R.set(this.x); this.o.set(this.x);
     this.G.forEach((g, i) => { for (let j = 0; j < N; j++) g.rest[j].fromArray(this.R, (i * N + j) * 3); });
     const curve = (a: V3, b: V3, c: V3, d: V3, f: number): V3 => { const h = (p: number, q: number, s: number, e: number) => 0.5 * (2 * q + (s - p) * f + (2 * p - 5 * q + 4 * s - e) * f * f + (3 * q - p - 3 * s + e) * f * f * f); return V(h(a.x, b.x, c.x, d.x), h(a.y, b.y, c.y, d.y), h(a.z, b.z, c.z, d.z)); };
     /** the two strands a lock goes with: those that hang nearest to it, both of one part (or neighbours would be tied together) */
@@ -333,8 +336,8 @@ export class LongHair {
       g.setIndex(pc ? K.X : near4[0]);
       mesh(g,lockMaterial(B1,pc ? .46 : .28,96,false,pc ? 0 : 6),"hero-hair"); if (!pc) together(g, near4.map((x) => Uint32Array.from(x))); }
     yield; if (S.count) mesh(S.geometry(.0005),singleMaterial(B1,.47),"hero-hairs");
-    mesh(S2.geometry(.0002,true),fineMaterial(B1,.5),"hero-fine");
-    for (const m of this.meshes) hairs(m);
+    yield; mesh(S2.geometry(.0002,true),fineMaterial(B1,.5),"hero-fine");
+    for (const m of this.meshes) { yield; hairs(m); }
     // how firmly each point keeps its place on the head (first) and on the back (below), a second
     this.rate = Array.from({ length: N }, (_, j) => [[0, 46, 13, 4.5, 1.6, 0.5, 0.2, 0.1, 0.05][j], [0, 0, 0, 0.1, 0.35, 0.8, 1.1, 1.2, 1.2][j]]);
     return this;

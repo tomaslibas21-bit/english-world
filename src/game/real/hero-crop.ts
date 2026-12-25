@@ -20,14 +20,9 @@ const a_ = V(), b_ = V(), no = V();
 /** soft noise over places (m), -1 to 1: neighbouring locks go the same way */
 const drift = (p: V3, size: number, z: number) => { const x = p.x / size, y = p.y / size, q = p.z / size; return (Math.sin(x * 2.1 + y * 1.3 + z) + Math.sin(y * 2.3 - q * 1.7 + z * 2.3) + Math.sin(q * 2.0 + x * 1.1 + z * 3.1) + 0.6 * Math.sin(x * 4.1 - q * 3.7 + z * 1.7)) / 3.0; };
 
-/** All at once (behind the curtain), or a bit at a time (`growShort`): it is a tenth of a second and more. */
-export function shortHair(...a: Parameters<typeof growShort>) {
-  a[1] = { ...a[1], cut: "crop" };
-  const g = growShort(...a);
-  for (;;) { const s = g.next(); if (s.done) return s.value; }
-}
+/** (a bit at a time: it is a tenth of a second and more. `cut` "crop": dry, as in town) */
 export function* growShort(body: Body, L: HairLook, hc: N3, EY: number, head: number, r: () => number, /** below 0: what belongs to an ear */ mark?: Float32Array, neck = head - 1): Generator<void, { g: THREE.BufferGeometry; m: THREE.Material; name: string }[]> {
-  const pc = L.tier === "pc", C = V(...hc), P = body.p, k = body.k, dome = new Dome(C, P, (i) => body.w[i * k + head] + body.w[i * k + neck] > 0.9 && !(mark && mark[i] < -0.15) && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - (P[i * 3 + 2] < C.z - 0.01 ? 0.108 : 0.078), body.s.f), PART = 0.047;
+  const pc = L.tier === "pc", C = V(...hc), P = body.p, k = body.k, skull = (i: number) => body.w[i * k + head] + body.w[i * k + neck] > 0.9 && !(mark && mark[i] < -0.15) && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - (P[i * 3 + 2] < C.z - 0.01 ? 0.108 : 0.078), dome = new Dome(C, P, skull, body.s.f, true), PART = 0.047; yield* dome.measure(P, skull, body.s.f);
   const NA = 40, NE = 30, share = (() => { const s = new Float32Array(NA * NE), c = new Float32Array(NA * NE); for (let i = 0; i < body.s.n; i++) { const h = body.w[i * k + head], x = P[i * 3] - C.x, y = P[i * 3 + 1] - C.y, z = P[i * 3 + 2] - C.z; if (h + body.w[i * k + neck] < 0.9 || Math.abs(x) > 0.0755 || y < -0.15) continue; const j = Math.round((Math.asin(y / Math.hypot(x, y, z)) / Math.PI + 0.5) * (NE - 1)) * NA + (Math.round((Math.atan2(x, z) / 6.283185 + 1) * NA) % NA); s[j] += h; c[j]++; } for (let j = 0; j < s.length; j++) s[j] = c[j] ? s[j] / c[j] : 1; return s; })();
   /** how much of a hair that grows there goes with the head (the rest with the neck) */
   const ofHead = (p: V3) => { const x = p.x - C.x, y = p.y - C.y, z = p.z - C.z; return y > -0.06 ? 1 : share[clamp(Math.round((Math.asin(y / Math.hypot(x, y, z)) / Math.PI + 0.5) * (NE - 1)), 0, NE - 1) * NA + (Math.round((Math.atan2(x, z) / 6.283185 + 1) * NA) % NA)]; };
@@ -116,7 +111,7 @@ export function* growShort(body: Body, L: HairLook, hc: N3, EY: number, head: nu
     const m = pc ? 13 : i % 5 ? 0 : 1; for (let j = 0; j < m; j++) { const q = about(c.q, c.R * 1.25); if (inside(q) < -0.001 || ear(q)) continue; const deep = r() * r() * (pc ? .9 : .53), own = r() < 0.16; hair(strand(c, q, pc ? (c.len > 0.042 ? 15 : 8) : c.len > 0.042 ? 9 : 5, deep, (pc ? .8 : .76) + 0.24 * r(), own ? 0.3 : 0.62 + 0.30 * r()), (pc ? 0.000155 : 0.00019) * (0.8 + 0.4 * r()), c.shade * (own ? 0.7 + 0.7 * r() : 0.86 + 0.28 * r()), mix(1, 0.4, deep)); }
   }
   yield; // loose ones over the top, and short fine ones at all edges, which thin out into the skin
-  for (let i = 0; i < (pc ? 420 : 24); i++) { const q = scalp(0.004), n = V(); dome.out(q, n); bind = ofHead(q); const l = lay(q, pc ? 14 : 10, { long: 0.85 + 0.3 * r(), tall: (pc ? .83 : .74) + 0.22 * r(), turn: (r() - 0.5) * 1.3, curl: (r() - 0.5) * 1.6 }); hair({ p: l.line, n: l.N, u: l.line.map((_, j) => j / (l.line.length - 1)), a: l.line.map(() => 1) }, (pc ? 0.00010 : 0.00017) * (0.8 + 0.4 * r()), 0.9 + 0.4 * r(), 0.8, F, true); }
+  for (let i = 0; i < (pc ? 420 : 24); i++) { if (i % 30 === 29) yield; const q = scalp(0.004), n = V(); dome.out(q, n); bind = ofHead(q); const l = lay(q, pc ? 14 : 10, { long: 0.85 + 0.3 * r(), tall: (pc ? .83 : .74) + 0.22 * r(), turn: (r() - 0.5) * 1.3, curl: (r() - 0.5) * 1.6 }); hair({ p: l.line, n: l.N, u: l.line.map((_, j) => j / (l.line.length - 1)), a: l.line.map(() => 1) }, (pc ? 0.00010 : 0.00017) * (0.8 + 0.4 * r()), 0.9 + 0.4 * r(), 0.8, F, true); }
   for (let i = 0; i < (pc ? 12500 : 816); i++) {
     if (i % 300 === 299) yield;
     let p = scalp(-0.006), g = 0; const side = r() < 0.52; while ((side ? p.y > C.y + 0.004 || inside(p) > 0.030 * r() + 0.004 : p.y < C.y + 0.004 || inside(p) > 0.024 || r() > ss(-0.0045, 0.0100, inside(p))) && g++ < 160) p = scalp(-0.006); /* (over the forehead they begin one by one and get denser over a centimetre and a half) */ const n = V(); dome.out(p, n); bind = ofHead(p); const w = at(p, n), x = p.x - C.x, fore = !side && p.z > C.z + 0.02 ? 1 : 0, thin = ss(-0.006, 0.013, inside(p)), wild = fore && r() < 0.13, /* (at his temples a part of them turns forward, over the edge) */ face = side && r() < 0.55 ? ss(0.009, 0.002, inside(p)) * ss(C.z + 0.004, C.z + 0.022, p.z) * ss(EY + 0.004, EY + 0.018, p.y) : 0;

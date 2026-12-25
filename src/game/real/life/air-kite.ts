@@ -51,9 +51,10 @@ export function makeKite(K: LifeKit) {
   const put = (i: number, x: number, y: number, z: number, N: THREE.Vector3) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; nor[i * 3] = N.x; nor[i * 3 + 1] = N.y; nor[i * 3 + 2] = N.z; };
   const sew = (eye: THREE.Vector3) => { const wide = Math.max(0.018, at.distanceTo(eye) * 0.00042); for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3, o = i * 3; u.set(tp[b] - tp[a], tp[b + 1] - tp[a + 1], tp[b + 2] - tp[a + 2]).normalize(); to.set(eye.x - tp[o], eye.y - tp[o + 1], eye.z - tp[o + 2]).normalize(); v.crossVectors(u, to).normalize(); put(i * 2, tp[o] - v.x * wide, tp[o + 1] - v.y * wide, tp[o + 2] - v.z * wide, to); put(i * 2 + 1, tp[o] + v.x * wide, tp[o + 1] + v.y * wide, tp[o + 2] + v.z * wide, to);
       if (i && i % 3 === 0 && i / 3 <= bows) { const k = n * 2 + (i / 3 - 1) * 6, z = i * 1.3; w.crossVectors(v, u); v.multiplyScalar(Math.cos(z)).addScaledVector(w, Math.sin(z)); w.crossVectors(u, v); for (const s of [0, 1]) { const d = s ? -0.17 : 0.17; put(k + s * 3, tp[o], tp[o + 1], tp[o + 2], w); put(k + s * 3 + 1, tp[o] + v.x * d + u.x * 0.075, tp[o + 1] + v.y * d + u.y * 0.075, tp[o + 2] + v.z * d + u.z * 0.075, w); put(k + s * 3 + 2, tp[o] + v.x * d - u.x * 0.075, tp[o + 1] + v.y * d - u.y * 0.075, tp[o + 2] + v.z * d - u.z * 0.075, w); } } } pa.needsUpdate = na.needsUpdate = true; };
-  fly(0);
+  const come = () => { const F = K.folk(); if (F && !asked) { asked = true; one = F.add({ who: "luis", x: AT.x, z: AT.z, rot: WAY, move: "wait", quiet: true, act, wear: { top: "#e8b23a", bottom: "#2f5f7f", skin: "#a0694a" } }); void one; } };
+  fly(0); come();
   return { group, update(now: Now) {
-    group.visible = Math.hypot(now.eye.x - AT.x, now.eye.z - AT.z) < FAR; const F = K.folk(); if (F && !asked) { asked = true; one = F.add({ who: "luis", x: AT.x, z: AT.z, rot: WAY, move: "wait", quiet: true, act, wear: { top: "#e8b23a", bottom: "#2f5f7f", skin: "#a0694a" } }); void one; } if (!group.visible) return;
+    group.visible = Math.hypot(now.eye.x - AT.x, now.eye.z - AT.z) < FAR; come(); if (!group.visible) return;
     left = Math.min(left + now.dt, 0.05); let s = Math.floor(left * 60); left -= s / 60; if (!started) s = 120; for (let i = 0; i < s; i++) step(now.t - (s - 1 - i) / 60); if (s) sew(now.eye); lm.uniforms.sag.value = 1.1 + 0.4 * Math.sin(now.t * 0.4);
   }, dispose() { for (const x of [g, m, tex, tg, tm, lg, lm, reel.geometry, reel.material as THREE.Material]) x.dispose(); } };
 }

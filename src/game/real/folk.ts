@@ -5,7 +5,7 @@
 import { BAND, EIGHTH, STICK, gaze, hand, instrument, mallet, placed, type Plays } from "./band";
 import { pick } from "./folk/deeds";
 import { Life, type Busy, type Place } from "./folk/doing";
-import { MEAN, lin, looks, setLamp, type Looks, type Pictures } from "./folk/look";
+import { combed, MEAN, lin, looks, setLamp, type Looks, type Pictures } from "./folk/look";
 import { Girth, rests, softer, unpack, whole, type Figure, type N3, type Lod, type Stance } from "./folk/shape";
 import { dress } from "./cars/puppet";
 import { GRIPS, Hand, twist, type Grip } from "./hands";
@@ -19,7 +19,7 @@ import { hidden } from "./squares";
 import { still } from "./squeeze";
 import { contactMaterial, contactShape, Pack, type PersonLook } from "./person";
 import { shoesFrom, shoesOf, Soles } from "./soles";
-import { breath as rest } from "./turns";
+import { bits, breath as rest } from "./turns";
 
 export type { Figure, Lod } from "./folk/shape";
 export type { Busy, Doing } from "./folk/doing";
@@ -211,10 +211,10 @@ export interface FolkAssets { /** folk.bin (computers) or folk-s.bin (phones): w
 /** Everyone in the town or in a room. `group` goes into the scene, `shade` with whatever else moves (stage.ts). */
 export class Folk {
   readonly group = new THREE.Group(); readonly shade = new THREE.Group(); readonly people: One[] = []; readonly clips: Record<string, Clip>; readonly parents: number[]; /** somebody's lighter shape, standing, and their measures (the people in the traffic are made of them) */ readonly figure: (who: string) => { g: THREE.BufferGeometry; f: Figure; map: THREE.Texture; mean: N3 } | null; /** one more of them, later (at most forty-eight: the owners of the convertibles, the game's own passers-by) */ readonly add: (s: Spot) => One | null; readonly ways = new Map<Spot, { p: [number, number][]; s: number[] }>(); tris = 0; /** seconds, for all who talk with each other */ clock = 0; private under: THREE.InstancedMesh; private soles: Soles; private n = 0; private figures: Record<string, Figure>; private cam = new THREE.Vector3(); private view = new THREE.Frustum(); private ball = new THREE.Sphere(new THREE.Vector3(), 1.15); private falls = new THREE.Sphere(new THREE.Vector3(), 2.4); private dir: string; private end: string; private gone = false; private paired = 0; private busy = 0;
-  /** (in a room, whose light says so, everybody's finer shape is waited for, at most three seconds: the door is still closed) */
-  static async load(A: FolkAssets, tier: Tier, spots: Spot[], field: PersonLook["field"], height: (x: number, z: number) => number): Promise<Folk> {
-    const cut = A.shapes.lastIndexOf("/") + 1, dir = A.shapes.slice(0, cut), end = A.shapes.slice(cut + 4), s = end.startsWith("-s") ? "-s" : "", room = (field?.u?.uFieldSix.value ?? 0) > 0.5, base = end.replace("-s.", "."), p = pack(`${dir}folk${base}`), far = room ? null : pack(`${dir}folk-far${base}`); if (room) void p.then((q) => { const F = (q.info as unknown as { folk: Record<string, Figure> }).folk; for (const o of spots) if (F[o.who]) { void near(dir, end, o.who, F[o.who].sit && o.seat !== undefined && !o.lie ? "sit" : "up", F[o.who]); void face(dir, end, F[o.who]); } });
-    const [q, skin, marks, , all] = await Promise.all([p, picture(`${dir}folk-skin${s}.webp`), picture(`${dir}folk-marks${s}.webp`), room && !around ? import("./folk/places.json").then((m) => { around = {}; for (const [room, q] of Object.entries(m.default as Record<string, Record<string, Place>>)) for (const [k, v] of Object.entries(q)) around[k] = { ...v, room }; }, () => 0) : 0, far]), K = new Folk(q, all, { skin, marks, dispose() {} }, tier, field, height, dir, end); for (const [i, o] of spots.entries()) { K.add(o); if (i % 3 === 2) await rest(); } K.seats(); if (room) { await Promise.race([Promise.all(K.people.map((o) => K.fetch(o))), new Promise((ok) => setTimeout(ok, 3000))]); for (const o of K.people) { o.live(); o.pose(null, 0); await rest(); } } return K;
+  /** (in a room, whose light says so, everybody's finer shape is waited for, at most three seconds: the door is still closed). `line`: who they are; that may still be worked out while the files come. */
+  static async load(A: FolkAssets, tier: Tier, line: Spot[] | Promise<Spot[]>, field: PersonLook["field"], height: (x: number, z: number) => number): Promise<Folk> {
+    const cut = A.shapes.lastIndexOf("/") + 1, dir = A.shapes.slice(0, cut), end = A.shapes.slice(cut + 4), s = end.startsWith("-s") ? "-s" : "", room = (field?.u?.uFieldSix.value ?? 0) > 0.5, base = end.replace("-s.", "."), p = pack(`${dir}folk${base}`), far = room ? null : pack(`${dir}folk-far${base}`); if (room) void Promise.all([p, line]).then(([q, spots]) => { const F = (q.info as unknown as { folk: Record<string, Figure> }).folk; for (const o of spots) if (F[o.who]) { void near(dir, end, o.who, F[o.who].sit && o.seat !== undefined && !o.lie ? "sit" : "up", F[o.who]); void face(dir, end, F[o.who]); } });
+    const [q, skin, marks, , all, spots] = await Promise.all([p, picture(`${dir}folk-skin${s}.webp`), picture(`${dir}folk-marks${s}.webp`), room && !around ? import("./folk/places.json").then((m) => { around = {}; for (const [room, q] of Object.entries(m.default as Record<string, Record<string, Place>>)) for (const [k, v] of Object.entries(q)) around[k] = { ...v, room }; }, () => 0) : 0, far, line]), K = new Folk(q, all, { skin, marks, dispose() {} }, tier, field, height, dir, end); await bits(combed(tier)); for (const [i, o] of spots.entries()) { K.add(o); if (i % 3 === 2) await rest(); } K.seats(); if (room) { await Promise.race([Promise.all(K.people.map((o) => K.fetch(o))), new Promise((ok) => setTimeout(ok, 3000))]); for (const o of K.people) { o.live(); o.pose(null, 0); await rest(); } } return K;
   }
   private constructor(private pack: Pack, private afar: Pack | null, P: Pictures, readonly tier: Tier, readonly field: PersonLook["field"], readonly height: (x: number, z: number) => number, dir: string, end: string) {
     const I = pack.info as unknown as { parents: number[]; folk: Record<string, Figure>; moves: Record<string, { n: number; sec: number; metres: number }> }; this.parents = I.parents; this.figures = I.folk; this.dir = dir; this.end = end;

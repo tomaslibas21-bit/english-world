@@ -145,7 +145,9 @@ export function backgroundHillPosition(x: number, z: number, fx: number, fz: num
   return { x, z };
 }
 
-export function buildTown({ movableParking = false, finalParking = false } = {}): Town {
+export function buildTown(how?: Parameters<typeof townInParts>[0]): Town { const w = townInParts(how); for (;;) { const q = w.next(); if (q.done) return q.value; } }
+/** The same town with pauses between its parts, for whoever makes it while something else is on the screen (townSlot.ts). It is written into the lists of this module: no two at a time. */
+export function* townInParts({ movableParking = false, finalParking = false } = {}): Generator<void, Town> {
   const group = new THREE.Group();
   group.name = "town";
   const colliders = new Colliders();
@@ -185,6 +187,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   ground.name = "ground";
   group.add(ground);
 
+  yield;
   // outer grass beyond the playable area + hills
   const outerGrass = mat("#7fb85e");
   const outer = new THREE.Mesh(outerGeometry(), outerGrass.clone());
@@ -228,7 +231,9 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
     if (exitSightline(hx, hz, 1.6 * s, 1.2 * s)) g.dispose();
     else M.add("hills", hillMat, g, false, true);
   }
+  yield;
   if (THEME.selva) group.add(makeSelva());
+  yield;
 
   // --- sea ------------------------------------------------------------------
   const seaMat = STYLED ? seaMaterial() : new THREE.ShaderMaterial({
@@ -279,12 +284,16 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   };
   // --- buildings --------------------------------------------------------------
   const signs: THREE.Mesh[] = [];
-  for (const b of BUILDINGS) buildBuilding(themed(b), M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, photo, boards, b.roof);
+  for (const b of BUILDINGS) { yield; buildBuilding(themed(b), M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, photo, boards, b.roof); }
 
   // --- street furniture & nature -----------------------------------------------
+  yield;
   addStreetProps(M, colliders, photo);
+  yield;
   addTrees(group, colliders, r, photo);
+  yield;
   addSquareAndMarket(M, colliders, group, r, photo);
+  yield;
   const noticeboard = EDITION.id === "es" ? makeNoticeboard() : undefined;
   if (noticeboard) {
     group.add(noticeboard.mesh);
@@ -295,7 +304,9 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   }
   if (EDITION.id === "es") group.add(loteriaTables(colliders));
   // the edition's own additions (theme.ts): none in Maple Harbor
-  addTownMx(M, colliders, photo, boards);
+  yield;
+  yield* addTownMx(M, colliders, photo, boards);
+  yield;
   const poolWater = HOTEL_POOL_ENABLED ? MX.hotelPoolWater() : null;
   if (poolWater) {
     MX.hotelPool(mx, mxFlat, colliders);
@@ -307,17 +318,23 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   if (THEME.palms.length || beachPalms.length) group.add(makePalms(colliders, photo, beachPalms));
   if (hammock) addBeachHammock(M, colliders, photo, hammock);
   if (EDITION.id === "en") addMapleQuestProps(M, colliders, group, photo);
+  yield;
   addHarbor(M, colliders, group, r, photo);
+  yield;
   addTransport(M, colliders, group, photo);
+  yield;
   const parkedCars = makeParkedCars(movableParking ? undefined : colliders, finalParking);
   group.add(parkedCars.group);
   const roadSign = makeExitSign(ROAD_EDITION.edge, colliders);
   const roadSigns = new Map<string, THREE.Group>();
+  yield;
   const roadOpening = Track.opening();
+  yield;
   const secondaryDetail = Track.secondaryDetail(roadOpening[0]);
   const otherExits: THREE.BufferGeometry[] = [];
   const local = frameFor(ROAD_EDITION.edge).toLocal;
   for (const edge of ROAD_EDGES) {
+    yield;
     const sign = (edge === ROAD_EDITION.edge ? roadSign : makeExitSign(edge, colliders)).root;
     roadSigns.set(edge.id, sign);
     if (edge === ROAD_EDITION.edge) continue;
@@ -328,6 +345,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   }
   secondaryDetail?.dispose();
   group.add(batchExitSigns([...roadSigns.values()], group));
+  yield;
   // A continuation beyond the preview is already fully in the exchange haze.
   const hazeFloor = colourMerge([[ribbon(3 * PIECE_LENGTH, 2 * PIECE_LENGTH, -320, 320, -0.09, 1), "#ffffff"]]);
   const extras = [makeGateSilhouette(FIRST_GATE), hazeFloor];
@@ -349,6 +367,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   preview.name = "desert-road-crest";
   preview.applyMatrix4(exitToTown);
   group.add(preview);
+  yield;
   addBackyard(M, colliders, group);
   addMaggiesCar(M, colliders, group);
 
@@ -377,7 +396,9 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   colliders.addBox((WORLD.minX - 4 + -41.3) / 2, SEA_Z - 30, -41.3 - (WORLD.minX - 4), 60, "sea");
   colliders.addBox((-18.7 + WORLD.maxX + 4) / 2, SEA_Z - 30, WORLD.maxX + 4 - -18.7, 60, "sea");
 
+  yield;
   if (!STYLED) { addMarkings(group); group.add(makeFlowers(rand(41))); }
+  yield;
   if (details.length) {
     // the houses' flower boxes and the bikes in the gym's rack (one mesh)
     const m = new THREE.Mesh(colourMerge(details), new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -400,6 +421,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   if (!displays.length && displayGlass.length) group.add(new THREE.Mesh(mergeGeometries(displayGlass, false)!, displayGlassMaterial()));
   // the edition's outdoor pieces (mexican.ts) as one mesh, and their signs as another: none in Maple Harbor
   // (theme.ts `regions`: a mesh for each part of town)
+  yield;
   if (M instanceof TownMerger) {
     // (theme.ts `townMerge`: the edition's pieces in the town's squares too, each drawn only where it is in view)
     M.addParts(mx, "cast"); M.addParts(mxFlat, "still"); M.addParts(mxFar, "still"); M.addParts(wires, "thin"); M.addParts(mxRoofs, "thinCast");
@@ -429,12 +451,15 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
     poles.updateMatrix();
     group.add(poles);
   }
-  const signsMesh = atlas!.build();
+  yield;
+  const signsMesh = yield* atlas!.painted();
+  yield;
   // (theme.ts `townMerge`: the signs drawn after the town's squares, so that one painted on a surface, a coach's
   // destination over its windshield, stays in front of it)
   if (signsMesh && M instanceof TownMerger) signsMesh.renderOrder = 1;
   if (signsMesh) group.add(signsMesh);
   M.build(group);
+  yield;
   boards.padBounds();
 
   const clouds = makeClouds(group, r);
@@ -2549,12 +2574,13 @@ function addTianguis(col: Colliders, group: THREE.Group, parts: MX.Part[]) {
 /** The edition's outdoor pieces beyond the square (theme.ts, docs/es/TOWN.md tasks 1–4 and 8): the malecón with its
  *  benches and kiosk, the palapas, the lanchas on the sand, the church, the street signs, the topes, the elote cart,
  *  the cenote and the ruins. Nothing in Maple Harbor. */
-function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: MergedBoards) {
+function* addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: MergedBoards): Generator<void, void> {
   const a = atlas!;
   if (THEME.malecon) {
     for (const [x, z, rot] of MX.malecon(mx, col, a, THEME.malecon.plaque)) streetBench(M, col, x, z, rot);
     MX.kiosk(mx, col, a, THEME.malecon.kiosk[0], THEME.malecon.kiosk[1], THEME.malecon.kioskSign);
   }
+  yield;
   const L = THEME.letras;
   if (L) MX.letras(mx, col, L.text, L.x, L.z, L.h, L.colors);
   if (THEME.palapas.length) {
@@ -2564,9 +2590,11 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: Merge
     const loungers = MX.palapas(mx, col, THEME.palapas, !!THEME.beachLife, mxRoofs);
     if (THEME.beachLife) for (const [x, z] of loungers) seats.push({ x, z, rot: Math.PI, y: 0.42, recline: 0.9 });
   }
+  yield;
   if (THEME.church) MX.church(mx, col, THEME.church.x, THEME.church.z, THEME.church.face);
   // (graphics round 4) its atrium, walled, and its facade's columns and niches
   if (THEME.church && THEME.atrio) MX.atrio(mx, mxFlat, col, THEME.church.x, THEME.church.z, THEME.church.face, THEME.atrio.depth, THEME.atrio.left, THEME.atrio.right, THEME.atrio.gate);
+  yield;
   for (const [x, z, ew, ns] of THEME.streetSigns) MX.streetSign(mxFlat, col, a, x, z, ew, ns);
   for (const [x1, z1, x2, z2, sx, sz, srot] of THEME.topes?.at ?? []) MX.tope(mxFlat, col, a, THEME.topes!.word, x1, z1, x2, z2, sx, sz, srot);
   const f = THEME.foodCart;
@@ -2577,18 +2605,22 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: Merge
   for (const stall of THEME.tianguis?.stalls ?? []) {
     if (stall.goods === "pinatas") photo("pinata", stall.x, 2, stall.z);
   }
+  yield;
   // beyond the town's edge: the cenote across the west meadow, the ruins on the point past the beach (TOWN.md task 8)
   // (in the mesh that casts no shadow: they stand beyond the town's edge, seen from afar)
   if (THEME.cenote) MX.cenote(THEME.regions ? mxFar : mxFlat, a, THEME.cenote, boards);
   // (graphics round 4) the scrub on the meadow round it, ceibas over the selva behind it
+  yield;
   const md = THEME.meadow;
   if (md) MX.meadow(THEME.regions ? mxFar : mxFlat, md.x0, md.x1, md.z0, md.z1, md.clear, md.ceibas);
+  yield;
   if (THEME.ruins) {
     const { x, z, walk } = THEME.ruins;
     MX.ruins(THEME.regions ? mxFar : mxFlat, x, z, a, !!walk, boards, col);
     photo("temple", x, 9, z);
   }
   // (graphics round 2) the bus terminal's andenes and coaches, the airport's thatched canopy, planters and welcome sign
+  yield;
   const bt = THEME.busTerminal, station = BUILDINGS.find((b) => b.id === "station");
   if (bt && station) {
     const oak = ROADS.find((r) => r.z1 === r.z2 && r.z1 > station.z - station.d / 2 - 20 && r.z1 < station.z)!;
@@ -2599,6 +2631,7 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: Merge
   // (graphics round 3) the overhead lines (a mesh of their own: `wires`), the sidewalks, El Muelle's terrace, the beach,
   // the atrial cross, the mirador
   // (graphics round 4, theme.ts `poleFade`: the poles in a mesh of their own that dissolves near the camera)
+  yield;
   if (THEME.cables) MX.cables(THEME.poleFade ? poleParts : mx, wires, col, THEME.cables.poles, THEME.cables.drops);
   const sw = THEME.sidewalks;
   if (sw) {
@@ -2606,6 +2639,7 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: Merge
     if (sw.fruitCart) MX.fruitCart(mx, col, a, ...sw.fruitCart);
     if (sw.trike) MX.waterTrike(mx, col, ...sw.trike);
   }
+  yield;
   if (THEME.terrace.length) MX.terrace(mx, col, THEME.terrace);
   // (graphics round 5) the centro's sidewalks: bins, bolardos, a shoeshine stand (the cobbles: withGrain)
   if (THEME.adoquin) MX.sidewalkProps(mxFlat, col, THEME.adoquin);
@@ -2615,8 +2649,10 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: Merge
     MX.towels(mxFlat, THEME.beach.towels);
     if (THEME.beach.cocos) MX.cocoCart(mx, col, a, ...THEME.beach.cocos);
   }
+  yield;
   const mi = THEME.mirador;
   if (mi) MX.mirador(THEME.regions ? mxFar : mx, col, a, mi.x, mi.z, mi.rot, mi.sign, boards);
+  yield;
   const terminal = BUILDINGS.find((b) => b.style === "terminal");
   if (THEME.airportOut && terminal) {
     // the canopy over the drop-off (buildBuilding: 8 m out from the door, 20 m along the front, on posts 5.4 m high);

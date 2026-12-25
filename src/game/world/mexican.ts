@@ -58,7 +58,9 @@ export class SignAtlas {
       this.quads.push({ key, w, h, m: new THREE.Matrix4().makeRotationY(rot + Math.PI).setPosition(x + o.x, y, z + o.z), board });
     }
   }
-  build(): THREE.Mesh | null {
+  build(): THREE.Mesh | null { for (const w = this.painted(); ;) { const q = w.next(); if (q.done) return q.value; } }
+  /** The same with a pause after each sign (town.ts, `townInParts`). */
+  *painted(): Generator<void, THREE.Mesh | null> {
     if (!this.quads.length) return null;
     // rows of cells on a canvas 1024 wide, tallest first, 6 px apart (so the mipmaps don't bleed)
     const W = 1024, PAD = 6;
@@ -77,6 +79,7 @@ export class SignAtlas {
       ctx.beginPath(); ctx.rect(0, 0, c.w, c.h); ctx.clip();
       c.draw(ctx, c.w, c.h);
       ctx.restore();
+      yield;
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
