@@ -39,7 +39,7 @@ def denoise(L):
         import oidn_lib  # noqa: F401
     except ImportError: pass
     try:
-        for p in glob.glob("/usr/local/lib/python3*/dist-packages/oidn/lib.linux.x64/libtbb.so.12"): ctypes.CDLL(p, ctypes.RTLD_GLOBAL)
+        for p in glob.glob("/usr/local/lib/python3*/*-packages/oidn/lib.linux.x64/libtbb.so.12*")[:1]: ctypes.CDLL(p, ctypes.RTLD_GLOBAL) # (libtbb.so.12.5 in some packages: loaded first, it is found under its short name)
         import oidn
         h, w = L.shape[:2]; dv = oidn.NewDevice(); oidn.CommitDevice(dv); fl = oidn.NewFilter(dv, "RTLightmap"); src = np.ascontiguousarray(L.astype(np.float32)); out = np.zeros_like(src); oidn.SetSharedFilterImage(fl, "color", src, oidn.FORMAT_FLOAT3, w, h); oidn.SetSharedFilterImage(fl, "output", out, oidn.FORMAT_FLOAT3, w, h); oidn.CommitFilter(fl); oidn.ExecuteFilter(fl); print("denoised", round(float(out.mean() / src.mean()), 3)); return np.maximum(out, 0)
     except Exception as x: print("no denoiser:", x); return L
