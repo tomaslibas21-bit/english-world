@@ -1,7 +1,7 @@
 // Cantina La Buchaca (pool-hall): Don Memo's cantina, its billiard table in the middle under three green lamps. Teal tiles, warm lime, dark
 // parota, a back bar full of bottles, dominoes along the wall, the jukebox, and the two machines by the door. The plan is the game's; the
 // table is exactly as wide, long and high as the game's own (billiards/physics.ts), whose balls and cue lie on it.
-import { FELT } from "../games/marks";
+import { FELT } from "../games/felt";
 import { paintCabinetArt } from "../../arcade/art";
 import { CABINETS, CABINET_Z, type Cabinet } from "../../arcade/cabinets";
 import { HALF_LENGTH, HALF_WIDTH, POCKETS } from "../../billiards/physics";

@@ -43,4 +43,4 @@ export function marks(id: string | null, o?: { tier: Tier; at: string }) {
   if (id === "museum" && o) { let close: (() => void) | null = null, gone = false; void import("./cinema").then((m) => { if (!gone) close = m.openHall(o.tier, o.at); }, (e) => console.warn("the cinema's hall", e)); undo = () => { gone = true; close?.(); }; }
 }
 /** The billiard table's cloth (rooms/billiards.ts): 1 while a game is on, whose lens is closed further than the room's: the cloth would be too dark for it. */
-export const FELT = { value: 0 };
+export { FELT } from "./felt";
