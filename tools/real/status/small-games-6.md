@@ -9,4 +9,6 @@
 - **Turns**: more and larger drops from the tail's quarter.
 - **On the beach**: tails 27 cm in the sand, boards lean back against a rail of driftwood tied with rope (`boards.ts` `rack`, 2,000 triangles on phones).
 
-Seen on the test page on the phone's tier, woman and man, from the last turn to the next talk. 165,000 to 174,000 triangles. Not seen: the full game, the computer's tier, a fall.
+Seen on the test page on the phone's tier, woman and man, from the last turn to the next talk. 165,000 to 174,000 triangles. 
+Measured, 150 seconds of the lesson picture by picture (woman beginner, man advanced, test page): the board never jumps except once a ride, where the lesson cuts back out to sea; the code from before does the same at the same seconds, and all phases begin at the same time.
+**Not seen: the full game** (tried twice, 25 Dec 3:41 and 3:49: it does not fit into a machine of 8 GB, `Context Lost`), the computer's tier, a fall. Whoever has a graphics card: `UI=0 … surf-game.mjs`, the end of a ride.
