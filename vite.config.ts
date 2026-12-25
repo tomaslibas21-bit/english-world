@@ -53,6 +53,15 @@ function editionFiles(edition: string) {
       remove(path.join(out, edition === "es" ? "scenes-es/ref" : "scenes-es"));
       if (!styles) remove(path.join(out, "real"));
       for (const dir of ["audio", "audio-v2", "audio-es"]) if (dir !== voices) remove(path.join(out, dir));
+      // townSounds.ts and soundscape.ts: the Spanish room loops, pool calls and
+      // Lotería takes, and the English Go Fish set. The cinema also uses ball splashes.
+      const sounds = path.join(out, "sfx");
+      const other = edition === "es"
+        ? /^(card-shuffle|card-slide-\d+|card-flip-\d+|pair-chime|bloop|win-jingle)\.mp3$/
+        : /^(birds|(?:arcade|cafe|pool)-ambience-loop|gym-music-loop|plaza-night|room-cantina|open-sea|pool-call-\w+|card-shuffle-1|(?:card-deal|loteria-bean|crowd-whoo)-\d+)\.mp3$/;
+      if (existsSync(sounds)) for (const name of readdirSync(sounds)) {
+        if (other.test(name)) remove(path.join(sounds, name));
+      }
       if (edition !== "es") {
         remove(path.join(out, "loteria"));
         const ads = path.join(out, "ads/pictures");

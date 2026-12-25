@@ -16,6 +16,13 @@ const bad = files.filter((f) =>
   (/^audio[^/]*\//.test(f) && !f.startsWith(voices + "/")) ||
   (!styles && (f.startsWith("real/") || /^assets\/(cinematic|veil|title)-/.test(f))) ||
   (es ? /^(title\/|scenes\/(?!road\/)|assets\/mh-)/ : /^(scenes-es\/|loteria\/|ads\/pictures\/pc-ad-|assets\/pc-)/).test(f));
+const shared = ["cover", "lighthouse", "mailbox"];
+for (const name of ["pool-call-left", "loteria-bean-1", "birds", "plaza-night", "card-deal-1", "room-cantina"]) {
+  assert.equal(files.includes("sfx/" + name + ".mp3"), es, name);
+}
+assert.equal(files.includes("sfx/card-slide-1.mp3"), !es);
+assert.ok(files.includes("sfx/ball-splash-1.mp3"));
+if (!es) assert.deepEqual(files.filter((f) => f.startsWith("photowalk/")).sort(), shared.map((k) => "photowalk/" + k + ".webp"));
 const index = readFileSync(path.join(dir, "index.html"), "utf8");
 assert.doesNotMatch(index, /\b(real\/|cinematic-)/);
 assert.equal(bad.length, 0, `${bad.length} unexpected files including ${bad.slice(0, 6).join(", ")}`);
