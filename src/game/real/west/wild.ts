@@ -44,4 +44,8 @@ export function growWild(B: Beds, r0: () => number, R: Rock) {
   for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = 2.35 + r() * 0.8, x = HOLE[0] + Math.cos(a) * d, z = HOLE[1] + Math.sin(a) * d; put(pick(["fern", "monstera", "fern", "heliconia"]), [x, base(x, z) - 0.03, z], 0.45 + r() * 0.4); } for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const [x, z] = polar(0.68 * Math.PI + s * (0.16 + r() * 0.12), 9.1 + r() * 0.7); put("fern", [x, base(x, z) - 0.03, z], 0.5 + r() * 0.35); } void ss; void SALTO;
 }
 /** How high the stone is over a place. */
-function top(R: Rock, x: number, z: number, d: number): number { let y = 0; for (let i = 0; i < R.pos.length; i += 3) if (R.pos[i + 1] > y && Math.abs(R.pos[i] - x) < d && Math.abs(R.pos[i + 2] - z) < d) y = R.pos[i + 1]; return y; }
+/** (asked a thousand times: the stone's points by half metres, so that not all of them are gone through each time) */
+const fields = new WeakMap<Rock, Map<number, number[]>>();
+function top(R: Rock, x: number, z: number, d: number): number {
+  let F = fields.get(R); if (!F) { F = new Map(); for (let i = 0; i < R.pos.length; i += 3) { const k = Math.floor(R.pos[i] * 2) * 65536 + Math.floor(R.pos[i + 2] * 2), l = F.get(k); if (l) l.push(i); else F.set(k, [i]); } fields.set(R, F); }
+  let y = 0; for (let u = Math.floor((x - d) * 2); u <= Math.floor((x + d) * 2); u++) for (let v = Math.floor((z - d) * 2); v <= Math.floor((z + d) * 2); v++) for (const i of F.get(u * 65536 + v) ?? []) if (R.pos[i + 1] > y && Math.abs(R.pos[i] - x) < d && Math.abs(R.pos[i + 2] - z) < d) y = R.pos[i + 1]; return y; }
