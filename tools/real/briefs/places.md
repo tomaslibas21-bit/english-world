@@ -15,7 +15,7 @@ How to: `rounds.md`. Marks: an art director's this afternoon (rooms at 18:15, ga
 | game hotel pool | `pool.jpg` | review-13, review-15 | 8.3 | 6 | | seen on the phone's tier only tonight; the players are small in the picture, the camera stands higher; the lawn behind is blotchy |
 | room clinic | `room-clinic.jpg` | review-14 | 8.3 | 6 |  | the ward's curtains hang in few, even folds; the lower ceiling's panels a little spotted; the new light has to arrive |
 | room apartments | `room-apartments.jpg` | review-14 | 8.4 | 9 |  | the sheet hangs in more pleats than on the photograph (a new shape, needs new light); no patch of sun on the far wall |
-| room salon | `room-salon.jpg` | review-14 | 8.3 | 6 |  | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
+| room salon | `room-salon.jpg` | review-14 | 8.3 | 6 | 03:09 | the last light has to arrive; the goods in front stand rather dark; the price list's letters small; the washing chairs flat like deck chairs |
 | room town-hall | `room-town-hall.jpg` | review-14 | 8.3 | 7 |  | the lamps round the emblem no longer burn its niche out (new light has to arrive); the niche is flat, not rounded; tables and people the photograph does not have |
 | room visitor-center | `room-visitor-center.jpg` | review-14 | 8.3 | 7 |  | the model of the town is simple beside the photograph; people a little stiff |
 | room pharmacy | `room-pharmacy.jpg` | review-14 | 8.3 | 8 |  | colours checked at 1:16, all within a few steps; rows of lilac boxes at the left, the photograph has bottles of all colours; lamps in the ceiling smaller |
