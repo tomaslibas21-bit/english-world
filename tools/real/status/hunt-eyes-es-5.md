@@ -46,13 +46,15 @@ Before distance simplification, the west section went from 362,142 to 362,128 tr
 
 ## Verification
 
+- I repeated all 12 indoor views per room with people on the phone at 760 × 428, plus a closer look at the dominoes, easel back and pallet. The hotel used baked light and peaked at 396,009 triangles on the return. The pharmacy used `--raw` while it awaits fresh light and peaked at 237,373. These are counts for the inspected frames. The first shot in the sample includes extra work and the camera order differed between runs.
+- The project check caught a type inference error in the new test. I annotated the gap in metres as a number, then `npx tsc --noEmit -p . --incremental --tsBuildInfoFile /workspace/scratch/hunt.tsbuildinfo` exited 0 with no diagnostics.
 - `npx tsx tools/real/check_mar_azul.ts` passed. This new check casts a ray onto the real grass and concrete beneath each wheel. It tests all eight tyres to 2 mm and every point around the end of the handrail against `hotelPoolBed` plus the cinematic paving offset. The larger town support test allows 10 cm of air.
 - Regenerated `src/game/real/town/ways.json` with `npx tsx tools/real/walkmap.ts`. Round trip and `--check` passed, 1,379,310 triangles. Compared all 1,343,023 cells against edb71bce7. Main floor heights, jump distances and jump heights match. Fourteen obstacle distances change by 1 cm by the sheets and the ring. Six fine floor samples in five cells change, all with at most 9.1 cm of clearance at centre and corners, inside the learner's 30 cm radius. The two paths past the laundry (x −90 to −83, z −45.5 and −43.8, sampled every 2 cm) still have at least 51 cm clearance and the approach by the ring at (−110.86, −31.60) still has 39.9 cm. Rechecked the routes inside both rooms with `npx tsx tools/real/check_ways.ts hotel pharmacy`, both OK.
 - The four game modules plus the packed map grew by 2,187 bytes minified and 1,012 bytes gzipped in a per-file esbuild ES2022 comparison. No new files for the client. Hotel atlas and lamp positions match, so the lobby keeps its existing light. The west and pharmacy lighting still need to be remade.
 
 ## First walk and scores on the return
 
-`room.mjs` with guests and the woman learner, and the `town_at.mjs` camera on the Spanish sample with passers-by. Outdoors I let people and windows settle without rendering the four throwaway pictures. The sample uses 760 × 428 on phone and 960 × 540 on computer. For the indoor desktop inspection I also rasterised the actual PC pieces in flat colours at 720 × 405 after detail generation, omitting glass, textures and people. This isolates intersections and missing backs. These checks cover angles 2, 4–12, and two extra close-ups per room. The lobby and pharmacy opened with baked light on the phone at 166,312 and 120,906 room triangles respectively. I used the follow camera at each door and the game's own conversation shot at each approach point. Other main positions are near eye height except in the pool. Extra close-ups include low views of the wheels. Scores out of ten take the weaker tier into account.
+`room.mjs` with guests and the woman learner, and the `town_at.mjs` camera on the Spanish sample with passers-by. Outdoors I let people and windows settle without rendering the four throwaway pictures. The indoor phone frames were 760 × 428. For the indoor desktop inspection I rasterised the actual PC pieces in flat colours at 720 × 405 after detail generation, omitting glass, textures and people. This isolates intersections and missing backs. These checks cover angles 2, 4–12, and two extra close-ups per room. The lobby and pharmacy opened with baked light on the phone at 166,312 and 120,906 room triangles respectively. I used the follow camera at each door and the game's own conversation shot at each approach point. Other main positions are near eye height except in the pool. Extra close-ups include low views of the wheels. Scores out of ten take the weaker tier into account.
 
 ### Hotel Mar Azul
 
@@ -141,6 +143,8 @@ Outdoors I checked the actual west pieces at 640 × 360 on both tiers with a fla
 
 ## Still visible
 
+Of the 55 scored views, only F3 and A4 still fall below 7.5. A10 was a measurement only.
+
 - F3 **5.7**, also F4. On both phone passes the pharmacist has a striped blue band from chin to collar. H10 shows jagged grey hair at the temple on the right, especially visible in H7. Both are for the team handling people.
 - A4 **7.2**. The crate bicycle viewed from (−84.6, 1.62, −1.34) has bare rims on phone. The shared wheel in `town/things.ts` sets all ten spokes per wheel to PC only. Restoring them adds 120 triangles to the phone in this view and other bikes use that code. Left the budget and those bikes alone.
 - H11. Some pool objects stretch at the lobby window. The ring is round outdoors. Left the existing window projection alone. The very thin number plates at reception and the repeated cartons are visible at close range. They still agree with the first round and the conversations.
@@ -148,6 +152,15 @@ Outdoors I checked the actual west pieces at 640 × 360 on both tiers with a fla
 ## Sound on this walk
 
 The counter heights, hotel key tags, drinks, hammock ties, ladder position, pool gate, cross, consultation arrow, pressure station and cold cabinet all made sense from the walking or talking positions. F10–12 still show the same scale, labelled prescription bags and cold display. No new route obstruction or learner blocker found. For A10 I checked `drive/exits.ts` on both traffic lanes every 20 cm from x −110 through −125. All 152 samples have a road surface. The largest successive rise or fall is 2.26 mm and the smallest margin over the underlying terrain is 18.56 mm, including the 4 mm asphalt offset.
+
+## Cameras for checking the new lighting
+
+With the Spanish sample running on port 5211, use these views to check the chair, rescue ring, laundry cart, sheets and pool rail. Drop `--phone` for the computer.
+
+```sh
+REAL_PORT=5211 node tools/real/room.mjs /tmp/f8 pharmacy --guests --phone --hero=woman '{"name":"F8","w":760,"h":428,"hero":false,"cam":[3.76,1.65,3.32],"look":[6,1.1,4.7],"fov":56}'
+REAL_PORT=5211 node tools/real/town_at.mjs /tmp/west '{"P8":[[-110.12,1.8,-31.85],[-111.45,0.9,-31.55],61],"G5":[[-89,1.73,-44.5],[-93,1.3,-42],57],"G6":[[-83,1.8,-47],[-103,1.8,-48],59],"P2":[[-104.8,1.8,-26],[-104.3,-0.17,-28.6],58]}' --phone --size=760x428
+```
 
 ## Measurements before repair
 
