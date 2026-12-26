@@ -4152,6 +4152,7 @@ export class Game implements GameApi {
       tour: () => this.cenoteTour?.view ?? null, finder: () => this.quests.aim(), spots: () => this.quests.spots,
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: !!this.coconutCloseUntil } : null; },
       friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
+      strangers: (sight) => { this.streetWorld.sight = sight; return this.streetWorld.strangers; },
       call: () => { const s = this.session?.active ? this.session.sit : null; return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: this.callVoice && this.t < this.callVoice.until ? this.callVoice.id : null }; },
       cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,

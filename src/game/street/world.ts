@@ -13,7 +13,7 @@ import { rand, type Colliders } from "../world/util";
 import type { MomentDraw } from "./schedule";
 import { STREET_PHONE_CARD_BOTTOM, type StreetActor, type StreetCharacter, type StreetPair, type StreetWorld } from "./StreetLife";
 import { CARRY_PROPS, disposeStreetGeometry, DROP_PROPS, GROUND_PROPS, makeFruit, makeStreetDog, makeStreetProp, WIND_PROPS } from "./props";
-import type { StreetMoment } from "./types";
+import type { StreetCast, StreetMoment } from "./types";
 
 const up = new THREE.Vector3(0, 1, 0);
 const glintMaterial = new THREE.MeshBasicMaterial({ color: "#fff2ae" });
@@ -71,7 +71,7 @@ export class TownStreet implements StreetWorld {
   private women = new WeakMap<StreetCharacter, boolean>();
 
   constructor(private scenery: THREE.Group, private nav: NavGrid, private colliders: Colliders,
-    private ambient: Ambient, private camera: THREE.Camera, private player: () => GameCharacter,
+    private ambient: Ambient, private own: THREE.Camera, private player: () => GameCharacter,
     private playerTop: () => string | undefined, private field: OcclusionField, private phoneCardAtTop: () => boolean) {
     scenery.add(this.group);
     for (const root of this.ambient.walkerRoots) {
@@ -79,6 +79,11 @@ export class TownStreet implements StreetWorld {
       if (walker) this.women.set(walker.ch, walker.female);
     }
   }
+
+  /** What the realistic look knows of its town, while it draws the picture. */
+  sight: StreetSight | null = null;
+  private get seen() { return this.sight?.eye() ? this.sight : null; }
+  private get camera() { return this.sight?.eye() ?? this.own; }
 
   private nearWater(z: number) {
     return z - SHORE.top <= 40;
@@ -98,6 +103,7 @@ export class TownStreet implements StreetWorld {
     const { x, z } = p;
     return this.dry(p) && sidewalkDistance(x, z) > 0.45 && this.nav.free(this.nav.idx(x, z))
       && !this.colliders.blocked(x, z, clearance)
+      && (this.seen?.room(p, clearance) ?? true)
       && !this.ambient.waterReserved(x, z, Math.max(clearance, 0.45))
       && !this.ambient.obstacles.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < 1.1)
       && !this.ambient.rideBoxes.some((car) => Math.hypot(x - car.x, z - car.z) < Math.hypot(car.hl, car.hw) + clearance);
@@ -115,6 +121,7 @@ export class TownStreet implements StreetWorld {
 
   /** The camera's height-aware scenery field omits dynamic actors, including the pair's own walking colliders. */
   private clearSight(from: THREE.Vector3, to: THREE.Vector3) {
+    if (this.seen) return this.seen.clear(from, to);
     const steps = Math.ceil(from.distanceTo(to) * 2 / this.field.cell);
     for (let i = 1; i <= steps; i++) {
       const p = this.sample.lerpVectors(from, to, i / steps);
@@ -186,7 +193,8 @@ export class TownStreet implements StreetWorld {
       const distance = flatDistance(p, at);
       if (distance < 4 || distance > 8 || !inFront(at) || !openSpot(at, ground ? 1.05 : 0.55)) return false;
       const head = at.clone().addScaledVector(up, height * 1.04);
-      return inFrame(head, 0.08) && inFrame(at.clone().addScaledVector(up, 0.1), 0.08) && this.clearSight(eye, head);
+      return inFrame(head, 0.08) && inFrame(at.clone().addScaledVector(up, 0.1), 0.08) && this.clearSight(eye, head)
+        && (this.seen?.whole(at, height) ?? 1) > 0;
     };
     const fitsThing = (at: THREE.Vector3, high: number) => inFront(at) && openSpot(at, 0.22) && inFrame(at.clone().addScaledVector(up, high), 0.055);
 
@@ -225,7 +233,8 @@ export class TownStreet implements StreetWorld {
         }
         const preferred = sidewalkDistance(at.x, at.z) < SIDEWALK + 0.35 || inside(at.x, at.z, SQUARE) || inside(at.x, at.z, PARK) || at.z < SHORE.top + 13;
         const head = this.project(place.stop.clone().addScaledVector(up, height));
-        const score = (preferred ? 1 : 0) - Math.abs(Math.abs(head.x - 0.5) - 0.23) * 5 - Math.abs(distance - 5.3) * 0.2;
+        const hidden = this.seen ? 1 - this.seen.whole(place.stop, height) : 0;
+        const score = (preferred ? 1 : 0) - Math.abs(Math.abs(head.x - 0.5) - 0.23) * 5 - Math.abs(distance - 5.3) * 0.2 - hidden * 1.5;
         if (!best || score > best.score) best = { place, score };
       }
     }
@@ -330,6 +339,9 @@ export class TownStreet implements StreetWorld {
 
   forget(actor: TownActor) { this.actors?.delete(actor); }
 
+  /** Who has come up to the learner or is walking off again, for a look that draws them itself (src/game/real/town/strangers.ts). Read only. */
+  get strangers(): readonly Stranger[] { return this.actors ? [...this.actors] : NOBODY; }
+
   carWaterPeopleClear(clear: (x: number, z: number, radius: number) => boolean, reserve: boolean) {
     if (this.actors) for (const actor of this.actors) if (!actor.carWaterClear(clear, reserve)) return false;
     return true;
@@ -372,8 +384,19 @@ export class TownStreet implements StreetWorld {
   }
 }
 
-class TownActor implements StreetActor {
+/** What a look that draws the town itself knows of it: its camera (null: the game draws the picture), whether anything stands between two points, whether there is room `r` round a point,
+ *  and how much of somebody so tall is seen there (0: too little, or the place is taken; 1: from top to toe). All points as the game has them. */
+export interface StreetSight { eye(): THREE.Camera | null; clear(from: THREE.Vector3, to: THREE.Vector3): boolean; room(at: THREE.Vector3, r: number): boolean; whole(at: THREE.Vector3, tall: number): number }
+
+const NOBODY: readonly Stranger[] = [];
+/** One of them: their figure, who they are (the same key each time), how they look, and what lies or stands about them (what they hold is in the figure's hand). */
+export interface Stranger { readonly person: Pick<GameCharacter, "root" | "talkPose">; readonly key: string; readonly cast: StreetCast; readonly look: Look; readonly things: THREE.Object3D }
+
+class TownActor implements StreetActor, Stranger {
   person: GameCharacter;
+  get cast() { return this.draw.cast; }
+  get key() { return this.identity; }
+  get things() { return this.stage; }
   private stage = new THREE.Group();
   private prop?: THREE.Group;
   private glint?: THREE.Mesh;
@@ -394,7 +417,7 @@ class TownActor implements StreetActor {
   private twoHanded: boolean;
 
   constructor(private world: TownStreet, layer: THREE.Group, private draw: Omit<MomentDraw, "bag">,
-    private place: Placement, private player: GameCharacter, look: Look, readonly identity: string) {
+    private place: Placement, private player: GameCharacter, readonly look: Look, readonly identity: string) {
     const { cast, moment } = draw;
     const id = cast.prop;
     this.drop = !!id && DROP_PROPS.includes(id) && draw.scriptName !== "familiar";
