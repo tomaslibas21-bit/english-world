@@ -241,7 +241,7 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
           <button type="button" className="loteria-shout" data-ready={ready} disabled={!playable}
             onClick={() => act("shout")}>{L(words.shout)} <Shortcut touch={touch}>L</Shortcut></button>
         </footer>
-        <div className="loteria-keys">{!touch && <><kbd>← ↑ ↓ →</kbd><kbd>Space / Enter</kbd></>}</div>
+        <div className="loteria-keys">{!touch && <><kbd>← ↑ ↓ →</kbd><kbd>{L("Tarpas")} / Enter</kbd></>}</div>
       </section>
     </main>
   );

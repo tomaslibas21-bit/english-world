@@ -75,7 +75,8 @@ describe("learner names", () => {
     try {
       initial.profile = rawProfile;
       const html = renderToStaticMarkup(createElement(Title, { onPlay() {} }));
-      expect(html).toContain(`class="ts-hello">${lt ? "Sveikas sugrįžęs" : "Welcome back"}, <b>Tom</b>!`);
+      const welcome = !lt ? "Welcome back" : pc ? "Malonu Jus vėl matyti" : "Sveikas sugrįžęs";
+      expect(html).toContain(`class="ts-hello">${welcome}, <b>Tom</b>!`);
       expect(html).toContain(pc ? "¡Hola! Soy Tom. ¡Mucho gusto!" : "Hi, I&#x27;m Tom. Nice to meet you!");
       expect(html).toContain(lt ? "Labas, aš Tom. Malonu susipažinti!" : "Hi, I&#x27;m Tom. Nice to meet you!");
     } finally {

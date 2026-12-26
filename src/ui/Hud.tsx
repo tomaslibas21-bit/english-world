@@ -807,7 +807,8 @@ function touchActionText({ kind, label, lt, libraryDoor }: NonNullable<HudState[
     case "read": return L("Skaityti");
     case "bench": return EDITION.id === "es" && label === L("Prisėsti ant suolelio") ? L("Prisėsti") : label;
     case "karaoke": return EDITION.id === "es" ? L("Dainuoti") : label;
-    case "taxi": case "barista": case "pool": case "billiards": case "gym": return label;
+    case "taxi": case "barista": case "pool": case "billiards": return label;
+    case "gym": return L(label);
     case "talk": return L("Kalbėti");
     case "exit": return L("Išeiti");
     case "drive": return L("Vairuoti");
@@ -892,7 +893,7 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
           : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : actionText}</button>}
       {/* Removing a held free-ride brake during exit or a panel also releases it. */}
       {ride === "car" || ride === "boat" || ride === "taxi"
-        ? <button ref={rideControls ? releaseBrakeOnRemove : undefined} className={"jump-btn brake-btn" + (prompt ? " beside" : "")} aria-label={L(road ? ROAD_UI.drift : "Stabdyti")} title={L(road ? ROAD_UI.drift : "Stabdyti")} onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); game?.hold(true); }} onPointerUp={() => game?.hold(false)} onPointerCancel={() => game?.hold(false)} onLostPointerCapture={() => game?.hold(false)}><span aria-hidden>{road ? L(ROAD_UI.drift) : fast ? "DRIFT" : "STOP"}</span></button>
+        ? <button ref={rideControls ? releaseBrakeOnRemove : undefined} className={"jump-btn brake-btn" + (prompt ? " beside" : "")} aria-label={L(road ? ROAD_UI.drift : "Stabdyti")} title={L(road ? ROAD_UI.drift : "Stabdyti")} onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); game?.hold(true); }} onPointerUp={() => game?.hold(false)} onPointerCancel={() => game?.hold(false)} onLostPointerCapture={() => game?.hold(false)}><span aria-hidden>{road ? L(ROAD_UI.drift) : fast ? L("DRIFT") : "STOP"}</span></button>
         : ride === "swim" || ride === "dive"
           ? <button className={"jump-btn" + (prompt ? " beside" : "")} aria-label={ride === "dive" ? L("Išnirti") : L("Panerti")} title={ride === "dive" ? L("Išnirti") : L("Panerti")} onPointerDown={(e) => { e.preventDefault(); game?.jump(); }}><Icon name={ride === "dive" ? "chevronUp" : "chevronDown"} size={34} strokeWidth={2.5} /></button>
           : prompt?.kind === "library-stand" ? null

@@ -30,7 +30,7 @@ const lithuanian = EDITION.helper === "lt";
 const helper = lithuanian ? "lt" : "en";
 const profile = lithuanian ? "sm-lt" : "sme-en";
 const copy = lithuanian
-  ? { frequency: "98,5", random: "Leisti atsitiktinį pokalbį", turn: "Replika", learner: "Tu",
+  ? { frequency: "98,5", random: "Leisti atsitiktinį pokalbį", turn: "Replika", learner: "Jūs",
     translation: "Rodyti vertimą", previous: "Ankstesnė eilutė", next: "Kita eilutė" }
   : { frequency: "98.5", random: "Play a random conversation", turn: "Turn", learner: "You",
     translation: "Show translation", previous: "Previous line", next: "Next line" };

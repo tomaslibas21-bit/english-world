@@ -593,7 +593,7 @@ function Settings({ close }: { close: () => void }) {
         </div>}
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>{L("Pasaulio stilius")}</b><span>{L("Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.")}</span></div>
-          <div className="seg" {...group(L("Pasaulio stilius"))}>{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
+          <div className="seg" {...group(L("Pasaulio stilius"))}>{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", L("Kaip kine")]] as const).map(([v, n]) => (
             <button key={v} className={activeStyle === v ? "on" : ""} aria-pressed={film ? activeStyle === v : undefined} onClick={() => {
               const u = new URL(location.href), forced = u.searchParams.has("style");
               if (s.worldStyle === v && !forced) return;

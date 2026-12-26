@@ -4,6 +4,7 @@ import { GYM_MOVE_LABELS, GYM_UI as words, learnerLang, type GyMoveId } from "..
 import { game } from "../game/gameRef";
 import { GYM_KEYS } from "../game/gym/round";
 import { useGym, type GymView } from "../game/gym/store";
+import { L } from "./i18n";
 import { Icon } from "./icons";
 import { Interlinear } from "./Interlinear";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
@@ -101,7 +102,7 @@ function GymRoundView({ view, touch }: { view: GymView; touch: boolean }) {
       <div className="gym-bottom" ref={dock}>
         {phase === "ready" && <section className="gym-ready gym-paper">
           <h2>{words.readyTitle}</h2>
-          <p>{touch ? words.readyTouch : words.readyKeys}</p>
+          <p>{L(touch ? words.readyTouch : words.readyKeys)}</p>
           <button className="btn" type="button" data-gym-action="start" onClick={() => act("start")}>{words.start}</button>
         </section>}
         {call && <div className="gym-dock gym-paper">
@@ -131,7 +132,7 @@ function GymRoundView({ view, touch }: { view: GymView; touch: boolean }) {
               <span>{words.reveal}</span>
             </button>
             <div className="gym-mic">
-              <SayIt game="gym" cue={view.sayIt} feedback={{ tip: words.sayItTip, miss: words.sayItMiss }} />
+              <SayIt game="gym" cue={view.sayIt} feedback={{ tip: L(words.sayItTip), miss: L(words.sayItMiss) }} />
             </div>
           </div>
         </div>}
