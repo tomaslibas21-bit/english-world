@@ -14,6 +14,8 @@ I used realistic-sample at edb71bce7 (the fetched tip). The fifty-minute order s
 
 4. **Museum shadows.** From (−26, −11.6) two dark disks flank the bottom step with nothing on them. The shared `walls.json` still has eight round footprints and the old fruit cart. `town/streets.ts` now gets the six barrel centers and radii from the English planting plan and skips that cart. The largest displacement from a barrel went from 2.394 m to zero. Two circles across the 6.4 m step line became zero. The change removes quads and leaves the shared data alone.
 
+5. **Museum lawn, 5.5/10 before.** The grass between the two buildings looked like a mat with a light straight margin in the view from (−42, −14.2). In `town/streets.ts` the same verge strips now have a darker soil tint and bend into the grass by 35–71 cm, keeping the paved side where it was. In `maple/planting.ts` five plants from the long side and rear rows now turn around the two street corners. The beds still have 15 plants with identical species counts. All five centers are 37–88 cm inside the grass, away from the through walk and doors. No extra meshes or shader code.
+
 ## First measurements
 
 * **Visitor Center.** A learner approaching from Sunny Cup sees a row of floating rentals. In `town/plan.ts` the south face is at −16. The curb in `town/ground.ts` is at −13, 13 cm above the road. In `town/west.ts` the hoops run from −13.01 to −12.29, the rear hubs sit near −12.12 and the tires reach about −11.75. The rental sign (−12.95) and the two map posts (−12.75) share the mistake. The ordinary `EDITION=en node tools/real/check_pavements.mjs` reports zero collisions and zero path hits over 1,242 objects and 64 routes. It checks clearance between things, not whether they have ground beneath them.
