@@ -58,3 +58,25 @@ for (const who of ["man", "woman"]) {
     assert.equal(n["act"], null, "starting to turn or move");
   }
 }
+
+// A counter disappears as soon as the player steps away. A call may come in at any time.
+for (const who of ["man", "woman"]) {
+  const m = await mover(who), root = new THREE.Object3D(), tick = (v = 0) => m.update(1 / 60, root, v, 0);
+  for (const pose of ["rest", "shade", "phone"] as const) {
+    m.pose = null;
+    for (let i = 0; i < 60; i++) tick();
+    m.desk = new THREE.Vector3(-0.2, 1.05, 0.42);
+    m["startIdle"](pose, 7);
+    for (let i = 0; i < 60; i++) tick();
+    const wrist = m.P[HAND + SIDE].clone();
+    m.desk = null;
+    if (pose !== "rest") m.pose = "call";
+    for (let i = 0; i < 40; i++) {
+      tick(pose === "rest" ? 0.04 : 0);
+      assert.ok(wrist.distanceTo(m.P[HAND + SIDE]) < (i ? 0.08 : 0.01), who + " interrupted " + pose);
+      wrist.copy(m.P[HAND + SIDE]);
+      if (pose === "phone") assert.ok(m.holding >= 0.5, "the phone should stay in the hand");
+    }
+    assert.equal(m["act"], null);
+  }
+}
