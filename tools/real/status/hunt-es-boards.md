@@ -45,3 +45,7 @@ The framing change passed the check across 462 eligible ad/spot pairs at 390×84
 ## The other paint on the cantina
 
 In the full phone run the restaurant had the game's picture and copy. At the cantina the existing Refrescos sign reached into the lower edge as the view settled. props.ts puts that separate sign at 2.2 m with height 1.7 m, outside the kit geometry used for the earlier fit test. Raising the live mural 36 cm clears the old sign by 5.2 cm (bottom 3.102 m, other top 3.05 m). Rechecking in play.
+
+## Light at the town boundaries
+
+The new check failed on the desert billboard. Its corner sampled v = 0.500837, in the lower half of a two-part light texture. The cenote is also beyond the field on x. boards.ts now clamps the position to the town bounds before mapping to the upper tile, as road paint does. Every print on both tiers now stays in range. The full project type check is clean and a final incremental pass is queued behind the five slow tests.

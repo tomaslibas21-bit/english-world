@@ -313,7 +313,9 @@ export class Boards {
         const uv = new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
         for (let i = 0; i < p.count; i++) {
           v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
-          uv.setXY(i, (v.x - at.x) * at.z, 0.008 + 0.484 * (v.z - at.y) * at.w);
+          // Beyond the field at the cenote and the desert road, stay in the top tile.
+          uv.setXY(i, THREE.MathUtils.clamp((v.x - at.x) * at.z, 0, 1),
+            0.008 + 0.484 * THREE.MathUtils.clamp((v.z - at.y) * at.w, 0, 1));
         }
         g.setAttribute("uv1", uv);
       });

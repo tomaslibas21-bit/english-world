@@ -53,6 +53,11 @@ for (const tier of ["phone", "pc"] as const) {
         assert(boards.posts.every(p => Math.hypot(x - p.x, z - p.z) > p.r + 0.35), id + " approach blocked");
       }
       assert(mesh.material.lightMap?.channel === 1 && mesh.geometry.hasAttribute("uv1"));
+      const light = mesh.geometry.getAttribute("uv1");
+      for (let i = 0; i < light.count; i++) {
+        const u = light.getX(i), v = light.getY(i);
+        assert(u >= 0 && u <= 1 && v >= 0 && v < 0.5, id + " sampled outside the sky light " + [u, v]);
+      }
       if (field) assert(mesh.material.lightMap instanceof THREE.DataTexture && mesh.material.lightMap.image.height === 8);
       reading = id;
       const aspect = tier === "phone" ? 428 / 926 : 1280 / 720;
