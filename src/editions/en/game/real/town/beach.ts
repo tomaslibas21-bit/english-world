@@ -86,7 +86,7 @@ export function elMuelle(k: Kit) {
   // (slats down to the sand where one could look under the terraces)
   for (const [x0, x1] of [[-40.6, -31.6], [-28.4, -19.4]]) { const n = Math.round((x1 - x0) / 0.16); for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.5) * (x1 - x0)) / n; if (x > -32.6 && x < -27.4) continue; k.rect("drift", [x - 0.066, -0.14, -68.575], [0.132, 0, 0], [0, 0.42, 0], { tint: mul(GREY, 0.7 + ((i * 7) % 5) * 0.09), lm: 3, rot: true, off: [i * 0.7, i] }); } k.rect("rubber", [x0, -0.14, -68.6], [x1 - x0, 0, 0], [0, 0.42, 0], { tint: [0.03, 0.025, 0.02], lm: 1, noCast: true }); } for (const [x, s] of [[-40.62, -1], [-19.38, 1]]) for (let i = 0; i < 18; i++) k.rect("drift", s > 0 ? [x, -0.24, -68.62 - i * 0.165] : [x, -0.24, -68.75 - i * 0.165], [0, 0, s > 0 ? -0.135 : 0.135], [0, 0.52, 0], { tint: mul(GREY, 0.7 + ((i * 7) % 5) * 0.09), lm: 3, rot: true, off: [i * 0.7, i] });
   // ---- piles: thick ones round the edges, their heads above the boards to carry the ropes
-  let s = 1; const top = Y + 0.98, W: P2[] = [[-40.45, -73.95], [-40.45, -77.2], [-40.45, -80.5], [-40.45, -83.8], [-40.45, -86.95], [-36.8, -86.95], [-33.4, -86.95], [-30, -86.95], [-26.6, -86.95], [-23.2, -86.95], [-19.55, -86.95], [-19.55, -83.8], [-19.55, -80.5], [-19.55, -77.2], [-19.55, -73.95]]; for (const [x, z] of W) pile(k, x, z, top, .175, s++); ropes(k, W, Y, .175);
+  let s = 1; const top = Y + 0.98, W: P2[] = [[-40.45, -73.95], [-40.45, -77.2], [-40.45, -80.5], [-40.45, -83.8], [-40.45, -86.95], [-36.8, -86.95], [-33.4, -86.95], [-30, -86.95], [-26.6, -86.95], [-23.2, -86.95], [-19.55, -86.95], [-19.55, -83.8], [-19.55, -80.5], [-19.55, -77.2], [-19.55, -73.95]]; for (const [x, z] of W) pile(k, x, z, top, z > -78 ? .15 : .175, s++); ropes(k, W, Y);
   const N1: P2[] = [[-40.45, -73.95], [-37.4, -73.95], [-34.4, -73.95], [-31.62, -73.95]], N2: P2[] = [[-28.38, -73.95], [-25.6, -73.95], [-22.6, -73.95], [-19.55, -73.95]]; for (const [x, z] of [...N1.slice(1), ...N2.slice(0, 3)]) pile(k, x, z, top, 0.14, s++); ropes(k, N1, Y, 0.14); ropes(k, N2, Y, 0.14);
   const T1: P2[] = [[-40.45, -68.75], [-40.45, -71.45], [-37.4, -71.45], [-34.4, -71.45], [-31.62, -71.45]], T2: P2[] = [[-28.38, -71.45], [-25.6, -71.45], [-22.6, -71.45], [-19.55, -71.45], [-19.55, -68.75]]; for (const [x, z] of [...T1, ...T2]) pile(k, x, z, top, 0.14, s++); ropes(k, T1, Y, 0.14); ropes(k, T2, Y, 0.14); for (const x of [-31.62, -28.38]) ropes(k, [[x, -71.45], [x, -73.95]], 0.3, 0.14);
   for (const x of [-37.2, -33.6, -30, -26.4, -22.8]) for (const z of [-77.4, -80.8, -84.2]) pile(k, x, z, .26, .15, s++); for (const x of [-30.9, -29.1]) for (const z of [-65.6, -68, -70.4, -72.8]) pile(k, x, z, .27, .12, s++);
@@ -98,6 +98,8 @@ export function elMuelle(k: Kit) {
       const [u,v]=W[j], dx=Math.sign(u-x), dz=Math.sign(v-z);
       k.tube("drift",[[x,-.15,z],[x+dx*.79,.213,z+dz*.79]],.085,4,{rot:true,tint:mul(GREY,.85),lm:2});
     }
+    // Leave the shoreward bays flush where people come in from the boat.
+    if (z > -78) continue;
     const dx=Math.abs(x+30)>10 ? Math.sign(x+30) : 0, dz=z < -86 ? -1 : 0;
     const h=.82+(i*7%5)*.064, d=.239/Math.hypot(dx,dz), u=x+d*dx, v=z+d*dz;
     k.box("drift",u,-1.36,v,.18,h+1.36,.18,{rot:true,tint:mul(GREY,.69+(i%3)*.07),lm:3});

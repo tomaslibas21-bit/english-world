@@ -27,6 +27,10 @@ function approach(name: string, x: number, z: number, x1: number, z1: number) {
   if (clearance<.26 || step>.3) throw Error("Blocked approach to "+name);
 }
 approach("The Pier",-30,-59,-30,-74.45);
+approach("Boat to sand",-19.1,-75,-18.95,-70.6);
+approach("Harbour walk",-108,-61.1,112,-61.1);
+approach("West beach",-100,-71.87,-41.7,-71.87);
+approach("East beach",-18.7,-71.87,109,-71.87);
 approach("Lemonade",-14,-59,-14,-62.45);
 approach("Lookout",94,-71,96.2,-69.43);
 approach("Lifeguard",47,-71.5,47,-70.1);
