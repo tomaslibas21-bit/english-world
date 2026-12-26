@@ -142,6 +142,8 @@ no new light
 
 - **Maple air conditioners.** Moved the vent sheets from 2 mm to 7 mm outside the steel, beyond the depth step at their 60 m range.
 
+- **Maple rental.** Narrowed the coloured strips 5 mm each side and shifted their white rules 10 mm forward. Removed 25 rule hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
