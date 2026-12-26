@@ -1358,7 +1358,16 @@ export class Game implements GameApi {
       this.moveVel.set(0, 0, 0);
       this.nearest = null;
       this.spawnNpcs();
-      if (via === "in" && indoor && !wild) { const visit = this.zoneRevision; setTimeout(() => { const q = useStore.getState(); if (!this.disposed && this.zoneRevision === visit && !this.session?.active && !this.modes.active && !q.hud.panel && !document.hidden) this.whoIsHere(); }, 2200); }
+      if (via === "in" && indoor && !wild) {
+        // (said once the room is really to be seen: on a slow line its soft picture stands there for a while, and the hint would be gone before the room comes)
+        const visit = this.zoneRevision; let looks = 0;
+        const say = () => {
+          const q = useStore.getState(); if (this.disposed || this.zoneRevision !== visit || this.session?.active || this.modes.active || q.hud.panel || document.hidden) return;
+          if (this.cinematic?.room(this.zone.id) && this.rig.mode === "interior" && ++looks < 80) { setTimeout(say, 500); return; }
+          this.whoIsHere();
+        };
+        setTimeout(say, 2200);
+      }
       // lighting & atmosphere
       this.sky.visible = !indoor;
       this.ambient.group.visible = !indoor;

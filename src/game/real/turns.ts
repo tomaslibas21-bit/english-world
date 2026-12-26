@@ -14,6 +14,7 @@ export const filming = (on: boolean) => { const now = performance.now(); every =
 let seen = 0, every = 16;
 /** Nothing else for a while. */
 export const hold = (on: boolean) => { held = on; if (!on) for (const go of waiting.splice(0)) go(); };
+export const holding = () => held;
 /** A pause for whoever is first in line. (A timer takes at least 4 ms once a few follow one another, a whole start has hundreds: so most of them are as short as a message to oneself, and a real rest comes every 40 ms.) */
 export const moment = () => new Promise<void>((ok) => { const now = performance.now(); if (now - rested > 40 || typeof MessageChannel === "undefined") { rested = now; setTimeout(ok, 0); return; } if (!line) { line = new MessageChannel(); line.port1.onmessage = () => next.shift()?.(); } next.push(ok); line.port2.postMessage(0); });
 let rested = 0, line: MessageChannel | null = null; const next: (() => void)[] = [];
