@@ -17,7 +17,7 @@ const G: RGB = [0.60, 0.53, 0.45], PO: RGB = [0.50, 0.42, 0.34], ROPE: RGB = [0.
 /** a pole as it grew: a little bent, thinner at the top */
 function pole(k: Kit, a: V3, b: V3, r: number, seed: number, o: PieceOpts = {}) { const q = rng(seed), n = 5, w = () => (q() - 0.5) * r * 0.9; k.tube("w-kaanwood", Array.from({ length: n + 1 }, (_, i): V3 => { const t = i / n, e = i && i < n ? 1 : 0; return [a[0] + (b[0] - a[0]) * t + w() * e, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + w() * e]; }), (t) => r * (1.06 - 0.16 * t), 9, { tint: mul(PO, 0.85 + q() * 0.35), lm: 6, rot: true, off: [q() * 3, q() * 3], ...o }); if (b[1] - a[1] > 0.3) k.lathe("w-kaanwood", b[0], b[1] - 0.004, b[2], [[r * 0.9, 0], [r * 0.7, r * 0.18], [0, r * 0.24]], 9, { tint: mul(PO, 1.15), lm: 3 }); }
 /** a rope between two points, `sag` metres lower in the middle */
-const rope = (k: Kit, a: V3, b: V3, sag: number, r = 0.016) => { k.tube("w-kaanwood", Array.from({ length: 13 }, (_, i): V3 => { const t = i / 12; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; }), r, 6, { tint: ROPE, lm: 2, rot: true }); };
+const rope = (k: Kit, a: V3, b: V3, sag: number, r = 0.016, n = 12) => { k.tube("w-kaanwood", Array.from({ length: n + 1 }, (_, i): V3 => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; }), r, n < 12 ? 4 : 6, { tint: ROPE, lm: 2, rot: true }); };
 const knot = (k: Kit, x: number, y: number, z: number, r: number) => { for (const d of [-0.022, 0.012]) k.tube("w-kaanwood", Array.from({ length: 11 }, (_, i): V3 => [x + Math.cos(i * 0.628) * (r + 0.012), y + d + Math.sin(i * 1.3) * 0.005, z + Math.sin(i * 0.628) * (r + 0.012)]), 0.015, 5, { tint: mul(ROPE, 0.9), lm: 1, fine: true }); };
 /** a board from end to end along x or z, its top at `y` */
 const plank = (k: Kit, x: number, y: number, z: number, l: number, w: number, th: number, along: "x" | "z", q: () => number, o: PieceOpts = {}) => { const t = mul(G, 0.72 + q() * 0.5), g: RGB = [t[0] * (0.97 + q() * 0.08), t[1], t[2] * (0.94 + q() * 0.12)]; k.at(x, 0, z, (q() - 0.5) * 0.006, () => k.box("w-kaanwood", 0, y - th, 0, along === "x" ? l : w, th, along === "x" ? w : l, { tint: g, lm: 9, bevel: 0.006, rot: along === "z", off: [q() * 5, q() * 5], skip: "", ...o })); };
@@ -28,10 +28,20 @@ export function buildDeck(k: Kit) {
   for (const z of [-1.12, 0, 1.12]) plank(k, X, T - 0.042, Z + z, 3.24, 0.07, 0.15, "x", q, { lm: 5 }); for (const s of [-1, 1]) { plank(k, X, T - 0.03, Z + s * 1.315, 3.24, 0.035, 0.17, "x", q, { lm: 7 }); }
   for (const [i, x] of [-1.42, 0, 1.42].entries()) for (const s of [-1, 1]) pole(k, [X + x, i === 0 ? -2.0 : -0.3, Z + s * 1.12], [X + x, T - 0.16, Z + s * 1.12], 0.075, 200 + i * 2 + (s > 0 ? 1 : 0), { lm: 5 });
   // ---- the rails: posts, a pole on top, a rope half way up
-  for (const s of [-1, 1]) { const P = [-1.52, -0.5, 0.52, 1.54]; P.forEach((x, i) => { pole(k, [X + x, T - 0.2, Z + s * 1.255], [X + x + (q() - 0.5) * 0.02, T + 0.98 + q() * 0.04, Z + s * 1.255], 0.046, 220 + i + (s > 0 ? 10 : 0), { lm: 7 }); knot(k, X + x, T + 0.5, Z + s * 1.255, 0.046); if (i) rope(k, [X + P[i - 1], T + 0.5, Z + s * 1.255], [X + x, T + 0.5, Z + s * 1.255], 0.05); knot(k, X + x, T + 0.9, Z + s * 1.255, 0.05); }); k.tube("w-kaanwood", Array.from({ length: 8 }, (_, i): V3 => [X - 1.68 + i * 0.482, T + 0.925 + Math.sin(i * 1.7 + s) * 0.008, Z + s * (1.255 + Math.sin(i * 2.3) * 0.008)]), (t) => 0.043 - 0.008 * t, 9, { tint: mul(G, 1.05), lm: 8, rot: true }); }
+  for (const s of [-1, 1]) { const P = [-1.52, -0.5, 0.52, 1.54]; P.forEach((x, i) => { pole(k, [X + x, T - 0.2, Z + s * 1.255], [X + x + (q() - 0.5) * 0.02, T + 0.98 + q() * 0.04, Z + s * 1.255], 0.046, 220 + i + (s > 0 ? 10 : 0), { lm: 7 }); knot(k, X + x, T + 0.5, Z + s * 1.255, 0.046); if (i) rope(k, [X + P[i - 1], T + 0.5, Z + s * 1.255], [X + x, T + 0.5, Z + s * 1.255], 0.05, 0.016, 6); knot(k, X + x, T + 0.9, Z + s * 1.255, 0.05); }); k.tube("w-kaanwood", Array.from({ length: 8 }, (_, i): V3 => [X - 1.68 + i * 0.482, T + 0.925 + Math.sin(i * 1.7 + s) * 0.008, Z + s * (1.255 + Math.sin(i * 2.3) * 0.008)]), (t) => 0.043 - 0.008 * t, 9, { tint: mul(G, 1.05), lm: 8, rot: true }); }
   // ---- up from the path: three steps
-  for (let i = 0; i < 3; i++) { const x = X + 1.6 + 0.242 + i * 0.483, y = T - 0.215 * (i + 1) + 0.03; for (const d of [-0.115, 0.115]) plank(k, x + d, y, Z + (q() - 0.5) * 0.02, 2.24, 0.218, 0.045, "z", q, { lm: 9 }); plank(k, x - 0.225, y + 0.165, Z, 2.1, 0.024, 0.17, "z", q, { lm: 4 }); }
-  for (const s of [-1, 1]) { const z = Z + s * 1.1, a: V3 = [X + 1.6, T - 0.24, z], b: V3 = [X + 3.02, -0.05, z]; k.grid("w-kaanwood", [[[a[0], a[1] - 0.16, z + s * 0.022], [b[0], b[1] - 0.05, z + s * 0.022]], [[a[0], a[1] + 0.05, z + s * 0.022], [b[0], b[1] + 0.13, z + s * 0.022]]], { tint: G, lm: 6, flip: s < 0 }); }
+  for (let i = 0; i < 3; i++) { const x = X + 1.6 + 0.242 + i * 0.483, y = T - 0.215 * (i + 1) + 0.03; for (const d of [-0.115, 0.115]) plank(k, x + d, y, Z + (q() - 0.5) * 0.02, 2.24, 0.218, 0.045, "z", q, { lm: 9 }); plank(k, x - 0.225, y + 0.178, Z, 2.1, 0.024, 0.185, "z", q, { lm: 4 }); }
+  // The bottom riser beds into the path. Notch each stringer to carry both boards of every step.
+  k.box("w-kaanwood", X + 2.99, -0.04, Z, 0.04, 0.245, 2.13, { tint: G, lm: 6, rot: true });
+  for (const s of [-1, 1]) {
+    const z = Z + s * 1.07, x = X + 1.6, y = T - 0.225, o = { tint: G, lm: 6 };
+    const side: [number, number][] = [[0, 0], [0.5, 0], [0.5, -0.215], [0.983, -0.215], [0.983, -0.43], [1.4, -0.43], [1.4, -0.72], [0, -0.13]];
+    for (const d of [-0.03, 0.03]) k.poly("w-kaanwood", [x, y, z + d], [1, 0, 0], [0, 1, 0], side, [], { ...o, flip: d < 0 });
+    for (let i = 0; i < side.length; i++) {
+      const [u, v] = side[i], [a, b] = side[(i + 1) % side.length];
+      k.rect("w-kaanwood", [x + u, y + v, z - 0.03], [0, 0, 0.06], [a - u, b - v, 0], o);
+    }
+  }
   // ---- down into the water, and on under it
   const y0 = (x: number) => T - ((T + 0.75) * (X - 1.6 - x)) / 3, m = 10; for (let i = 0; i < m; i++) { const x = X - 1.6 - 0.15 - i * 0.3; for (const d of [-0.068, 0.068]) plank(k, x + d, y0(x) + 0.012 + (q() - 0.5) * 0.006, Z + (q() - 0.5) * 0.02, 2.06, 0.128, 0.042, "z", q, { lm: i < 6 ? 9 : 5 }); }
   for (const s of [-1, 1]) { const z = Z + s * 0.93, A: V3 = [X - 1.55, T - 0.09, z], E: V3 = [X - 4.68, y0(X - 4.68) - 0.02, z], w = 0.19, t = 0.045, rows = (o: number): V3[][] => [[[A[0], A[1] - w, z + o], [E[0], E[1] - w, z + o]], [[A[0], A[1], z + o], [E[0], E[1], z + o]]]; for (const [o, f] of [[t / 2, false], [-t / 2, true]] as const) k.grid("w-kaanwood", rows(o).map((r) => Array.from({ length: 9 }, (_, i): V3 => { const u = i / 8; return [r[0][0] + (r[1][0] - r[0][0]) * u, r[0][1] + (r[1][1] - r[0][1]) * u, r[0][2]]; })), { tint: mul(G, 0.8), lm: 4, flip: !f }); k.grid("w-kaanwood", [[-t / 2, A], [t / 2, A]].map(([o]) => Array.from({ length: 9 }, (_, i): V3 => [A[0] + (E[0] - A[0]) * i / 8, A[1] - w + (E[1] - A[1]) * i / 8, z + (o as number)])), { tint: mul(G, 0.7), lm: 2 });
@@ -47,22 +57,42 @@ export function buildHut(k: Kit) {
     for (const [i, [x, z]] of ([[1.4, 1.2], [1.4, -1.2], [-1.4, 1.2], [-1.4, -1.2]] as [number, number][]).entries()) pole(k, [x, -0.25, z], [x, 2.62, z], 0.088, 260 + i, { lm: 7 }); palmRoof(k, -2.3, -2.0, 2.3, 2.0, 2.46, 1.62, { seed: 61, hip: 1.75, courses: 5, under: [1.3, 1.12, 0.88] });
     for (const z of [-1.2, 1.2]) k.tube("w-kaanwood", [[-1.85, 2.52, z], [0, 2.51, z], [1.85, 2.53, z]], 0.06, 8, { rot: true, tint: PO, lm: 3 }); for (const x of [-1.4, 1.4]) k.tube("w-kaanwood", [[x, 2.42, -1.6], [x, 2.42, 1.6]], 0.055, 8, { rot: true, tint: PO, lm: 3 });
     // the counter, boards painted long ago, its worn top
-    for (const s of [-1, 1]) for (let i = 0; i < 15; i++) k.box("w-kaanwood", -0.43 + i * 0.147, 0.03, s * 0.262, 0.138, 0.93, 0.024, { tint: mul(teal, 1.0 + ((i * 5) % 4) * 0.16), lm: 7, bevel: 0.004, rot: true, off: [i * 1.7, q()], skip: "" }); for (const x of [-0.505, 1.705]) for (let i = 0; i < 4; i++) k.box("w-kaanwood", x, 0.03, -0.19 + i * 0.128, 0.024, 0.93, 0.12, { tint: mul(teal, 0.95 + (i % 3) * 0.15), lm: 7, bevel: 0.004, rot: true, off: [i * 2.1, 1], skip: "" });
-    for (const s of [-1, 0, 1]) plank(k, 0.6, 1.055, s * 0.225, 2.42, 0.218, 0.045, "x", q, { lm: 9 }); k.box("wood", 0.6, 0.05, 0, 2.0, 0.85, 0.42, { tint: [0.05, 0.05, 0.045], lm: 1 });
+    for (const s of [-1, 1]) for (let i = 0; i < 15; i++) k.box("w-kaanwood", -0.43 + i * 0.147, -0.01, s * 0.262, 0.138, 1.025, 0.024, { tint: mul(teal, 1.0 + ((i * 5) % 4) * 0.16), lm: 7, bevel: 0.004, rot: true, off: [i * 1.7, q()], skip: "bt" }); for (const x of [-0.505, 1.705]) for (let i = 0; i < 4; i++) k.box("w-kaanwood", x, -0.01, -0.19 + i * 0.128, 0.024, 1.025, 0.12, { tint: mul(teal, 0.95 + (i % 3) * 0.15), lm: 7, bevel: 0.004, rot: true, off: [i * 2.1, 1], skip: "bt" });
+    for (const s of [-1, 0, 1]) plank(k, 0.6, 1.055, s * 0.225, 2.42, 0.218, 0.045, "x", q, { lm: 9 }); k.box("wood", 0.6, -0.01, 0, 2.18, 1.025, 0.49, { tint: [0.05, 0.05, 0.045], lm: 1 });
     // on it: the ticket box, a jar, leaflets, a small brass bell
     k.box("wood", 1.28, 1.055, 0.02, 0.26, 0.13, 0.18, { tint: hex("#a8432f"), lm: 4, bevel: 0.006 }); k.lathe("gloss", 0.72, 1.055, 0.08, [[0.05, 0], [0.055, 0.13], [0.05, 0.135], [0.045, 0.02], [0, 0.02]], 14, { tint: hex("#cfe0da"), lm: 1 }); for (let i = 0; i < 3; i++) k.box("cloth", 0.12 + i * 0.17, 1.055, -0.05 + q() * 0.08, 0.1, 0.012 + i * 0.006, 0.2, { tint: hex(["#e9e2cf", "#2f93b0", "#e8a13a"][i]), lm: 2 });
     // life vests on their hooks: foam in cloth, two straps with buckles, open at the neck
-    ([[0.72, 2.34, -1.13, "#dd5a26"], [0.30, 2.34, -1.13, "#e0a526"], [-0.12, 2.34, -1.13, "#dd5a26"], [1.13, 2.34, 1.13, "#e0a526"], [0.70, 2.34, 1.13, "#dd5a26"]] as [number, number, number, string][]).forEach(([x, y, z, c], i) => k.at(x, y, z, (i % 3 - 1) * 0.16, () => vest(k, hex(c))));
-    // masks with their snorkels on the back beam, a rolled rope, a stack of fins under the counter's end
-    k.with({ fine: true, pc: true }, () => { for (let i = 0; i < 4; i++) { const c = hex(["#2f78b8", "#e4694a", "#e8c13a", "#2f9f96"][i]), x = -1.12 + i * 0.05, z = -0.75 + i * 0.44; k.tube("rubber", Array.from({ length: 15 }, (_, j): V3 => [-1.47, 1.92 + Math.sin(j * 0.4488) * 0.055, z + Math.cos(j * 0.4488) * 0.085]), 0.014, 6, { tint: c, lm: 0.8 }); k.tube("rubber", [[-1.46, 1.80, z + 0.12], [-1.46, 1.84, z + 0.15], [-1.46, 2.16, z + 0.155]], 0.012, 6, { tint: c, lm: 0.6 }); void x; } });
+    ([[0.76, 2.34, -1.17, "#dd5a26"], [0.17, 2.34, -1.17, "#e0a526"], [-0.42, 2.34, -1.17, "#dd5a26"], [0.98, 2.34, 1.17, "#e0a526"], [0.39, 2.34, 1.17, "#dd5a26"]] as [number, number, number, string][]).forEach(([x, y, z, c], i) => k.at(x, y, z, (i % 3 - 1) * 0.16, () => vest(k, hex(c))));
+    // Each snorkel clips to its mask. Hang the strap over the rear beam.
+    k.with({ fine: true, pc: true }, () => {
+      for (let i = 0; i < 4; i++) {
+        const c = hex(["#2f78b8", "#e4694a", "#e8c13a", "#2f9f96"][i]), z = -0.75 + i * 0.44;
+        k.tube("rubber", Array.from({ length: 13 }, (_, j): V3 => [-1.47, 1.92 + Math.sin(j * Math.PI / 6) * 0.055, z + Math.cos(j * Math.PI / 6) * 0.085]), 0.014, 5, { tint: c, lm: 0.8 });
+        k.tube("rubber", [[-1.47, 1.80, z + 0.05], [-1.47, 1.83, z + 0.09], [-1.47, 1.92, z + 0.096], [-1.47, 2.16, z + 0.14]], 0.012, 5, { tint: c, lm: 0.6 });
+        k.tube("rubber", [[-1.47, 1.92, z - 0.085], [-1.4, 2.42, z - 0.04], [-1.4, 2.42, z + 0.04], [-1.47, 1.92, z + 0.085]], 0.009, 4, { tint: [0.06, 0.05, 0.04], lm: 0.6 });
+      }
+    });
     B.push({ p: k.place([1.515, 1.42, 1.2]).p, rot: Math.PI / 2, w: 0.62, h: 0.44, id: "fish" }, { p: k.place([1.735, 0.55, 0]).p, rot: Math.PI / 2, w: 0.46, h: 0.62, id: "price" }); k.box("w-kaanwood", 1.495, 1.18, 1.2, 0.022, 0.48, 0.66, { tint: hex("#8a5a34"), lm: 6, bevel: 0.006, skip: "" }); });
   // ---- the sign by the path
-  { const y = base(SIGN.x, SIGN.z); for (const s of [-1, 1]) { pole(k, [SIGN.x, y - 0.3, SIGN.z + s * 1.42], [SIGN.x, y + 2.72, SIGN.z + s * 1.42], 0.075, 280 + s, { lm: 7 }); knot(k, SIGN.x, y + 2.56, SIGN.z + s * 1.42, 0.075); for (const h of [2.44, 1.46]) rope(k, [SIGN.x, y + h, SIGN.z + s * 1.42], [SIGN.x, y + h - 0.02, SIGN.z + s * 1.29], 0.01, 0.011); }
+  { const y = base(SIGN.x, SIGN.z); for (const s of [-1, 1]) { pole(k, [SIGN.x, y - 0.3, SIGN.z + s * 1.42], [SIGN.x, y + 2.72, SIGN.z + s * 1.42], 0.075, 280 + s, { lm: 7 }); knot(k, SIGN.x, y + 2.56, SIGN.z + s * 1.42, 0.075); for (const h of [2.05, 1.42]) rope(k, [SIGN.x, y + h, SIGN.z + s * 1.42], [SIGN.x, y + h - 0.02, SIGN.z + s * 1.29], 0.01, 0.011, 3); }
     k.tube("w-kaanwood", Array.from({ length: 7 }, (_, i): V3 => [SIGN.x, y + 2.58 + Math.sin(i * 1.4) * 0.01, SIGN.z - 1.68 + i * 0.56]), 0.058, 9, { rot: true, tint: PO, lm: 7 }); for (const h of [1.98, 1.655, 1.33]) k.box("w-kaanwood", SIGN.x, y + h - 0.105 - 0.05, SIGN.z, 0.036, 0.318, 2.64, { tint: hex("#7d5a3c"), lm: 7, bevel: 0.008, skip: "" }); for (const e of [-1, 1]) k.box("w-kaanwood", SIGN.x - 0.03, y + 1.1, SIGN.z + e * 0.9, 0.028, 1.14, 0.09, { tint: G, lm: 4, bevel: 0.005, skip: "" });
     B.push({ p: [SIGN.x + 0.0215, y + 1.665, SIGN.z], rot: Math.PI / 2, w: 2.56, h: 0.94, id: "sign" }); }
 }
-function vest(k: Kit, c: RGB) { const d = 0.05; for (const s of [-1, 1]) { const P: [number, number][] = [[0.012, -0.5], [0.23, -0.5], [0.255, -0.28], [0.235, -0.12], [0.2, 0], [0.09, 0], [0.07, -0.13], [0.012, -0.22]]; for (const [z, f] of [[d, false], [-d, true]] as const) { const rows: V3[][] = []; for (const [i, j] of [[0, 1], [7, 2], [6, 3], [5, 4]]) { const a = P[i], b = P[j]; rows.push([0, 0.33, 0.67, 1].map((t): V3 => [s * (a[0] + (b[0] - a[0]) * t), a[1] + (b[1] - a[1]) * t - 0.02, z * (0.35 + 0.65 * Math.sin((0.12 + t * 0.76) * Math.PI))])); } k.grid("cloth", rows, { tint: c, lm: 5, flip: f !== s < 0 }); } }
-  for (const y of [-0.24, -0.45]) k.tube("rubber", Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * 6.2832; return [Math.cos(a) * 0.226, y, Math.sin(a) * 0.052]; }), 0.011, 4, { tint: [0.03, 0.03, 0.03], lm: 1 }); for (const y of [-0.24, -0.45]) k.box("rubber", 0, y - 0.018, 0.055, 0.05, 0.036, 0.014, { tint: [0.02, 0.02, 0.02], lm: 1, bevel: 0.004, skip: "" }); k.tube("rubber", [[-0.1, -0.02, 0], [0, 0.035, 0], [0.1, -0.02, 0]], 0.012, 5, { tint: [0.03, 0.03, 0.03], lm: 0.5 }); k.tube("wire", [[0, 0.03, 0], [0, 0.17, 0]], 0.006, 4, { tint: [0.3, 0.28, 0.25], lm: 0.5 }); }
+function vest(k: Kit, c: RGB) {
+  // Sew the two padded faces together along the outline. The straps go around both halves.
+  const P: [number, number][] = [[0.012, -0.5], [0.23, -0.5], [0.255, -0.28], [0.235, -0.12], [0.2, 0], [0.09, 0], [0.07, -0.13], [0.012, -0.22]];
+  for (const s of [-1, 1]) {
+    const rows: V3[][] = [];
+    for (const [i, j] of [[0, 1], [7, 2], [6, 3], [5, 4]]) {
+      const a = P[i], b = P[j];
+      rows.push([0, 0.33, 0.67, 1].map((t): V3 => [s * (a[0] + (b[0] - a[0]) * t), a[1] + (b[1] - a[1]) * t - 0.02, t === 0 || t === 1 ? 0 : 0.05]));
+    }
+    const back = rows.map((row) => row.map(([x, y, z]): V3 => [x, y, -z]));
+    k.grid("cloth", rows, { tint: c, lm: 5, flip: s < 0 });
+    k.grid("cloth", back, { tint: c, lm: 5, flip: s > 0 });
+    for (const j of [0, 3]) k.grid("cloth", [rows[j], back[j]], { tint: c, lm: 3, flip: (j === 0) !== (s < 0) });
+  }
+  for (const y of [-0.24, -0.45]) k.tube("rubber", Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * 6.2832; return [Math.cos(a) * (y === -0.24 ? 0.255 : 0.24), y, Math.sin(a) * 0.066]; }), 0.011, 4, { tint: [0.03, 0.03, 0.03], lm: 1 }); for (const y of [-0.24, -0.45]) k.box("rubber", 0, y - 0.018, 0.055, 0.05, 0.036, 0.014, { tint: [0.02, 0.02, 0.02], lm: 1, bevel: 0.004, skip: "" }); k.tube("rubber", [[-0.1, -0.02, 0], [0, 0.035, 0], [0.1, -0.02, 0]], 0.012, 5, { tint: [0.03, 0.03, 0.03], lm: 0.5 }); k.tube("wire", [[0, 0.03, 0], [0, 0.17, 0]], 0.006, 4, { tint: [0.3, 0.28, 0.25], lm: 0.5 }); }
 
 /** The three small glyph stones: where, and which way they face (cave/grounds.ts `marks`). */
 export const MARKS = (() => { const o: { x: number; z: number; rot: number }[] = [], add = (a: number, d: number, t: [number, number]) => { const [x, z] = polar(a * Math.PI, d); o.push({ x, z, rot: Math.atan2(t[0] - x, t[1] - z) }); }; add(0.61, 9.4, polar(0.45 * Math.PI, 13)); add(1.37, 12.2, [HOLE[0] + 4, HOLE[1] + 6]); add(0.955, 14.4, polar(0.8 * Math.PI, 18)); return o; })();

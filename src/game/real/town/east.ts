@@ -69,30 +69,39 @@ export function clinic(k: Kit, b: Lot) {
 export function sproutly(k: Kit, b: Lot) {
   // a brick warehouse with a gable to the street
   const f = hex("#2f7a4a"), W = 14, D = 20, eave = 4.9, wall: RGB = [1.02, 0.98, 0.94], holes: Hole[] = [{ x: 7, y: 0, w: 3.0, h: 3.2, kind: "shop", frame: f, mull: [2, 2] }, { x: 2.6, y: 0.7, w: 2.7, h: 2.3, kind: "shop", frame: f, mull: [3, 2] }, { x: 11.4, y: 0.7, w: 2.7, h: 2.3, kind: "shop", frame: f, mull: [3, 2] }]; facade(k, W, eave, holes, wall, { lm: 11, mat: "brick", depth: 0.25 }); k.poly("brick", [0, eave, 0], [1, 0, 0], [0, 1, 0], [[0, 0], [W, 0], [W / 2, 2.6]], [], { lm: 7, tint: wall }); for (const [x, r] of [[W, Math.PI / 2], [0, -Math.PI / 2]] as const) k.at(x, 0, x ? 0 : -D, r, () => facade(k, D, eave, row(5, D, (q) => ({ x: q, y: 1.2, w: 1.9, h: 2.2, kind: "shop", frame: f, mull: [3, 2] })), wall, { lm: 5, mat: "brick" })); k.at(W, 0, -D, Math.PI, () => { k.rect("brick", [0, 0, 0], [W, 0, 0], [0, eave, 0], { lm: 2 }); k.poly("brick", [0, eave, 0], [1, 0, 0], [0, 1, 0], [[0, 0], [W, 0], [W / 2, 2.6]], [], { lm: 2 }); });
-  const M: RGB = hex("#7d868a"); k.grid("steel", [[[W + 0.4, eave - 0.1, 0.5], [W + 0.4, eave - 0.1, -D - 0.3]], [[W / 2, eave + 2.68, 0.5], [W / 2, eave + 2.68, -D - 0.3]]], { tint: M, lm: 3 }); k.grid("steel", [[[-0.4, eave - 0.1, -D - 0.3], [-0.4, eave - 0.1, 0.5]], [[W / 2, eave + 2.68, -D - 0.3], [W / 2, eave + 2.68, 0.5]]], { tint: M, lm: 3 }); for (const [x, e] of [[W + 0.4, 0.5], [-0.4, -D - 0.3]]) { const o = 0.2 - D - e; k.grid("steel", [[[x, eave - 0.14, e], [x, eave - 0.14, o]], [[W / 2, eave + 2.64, e], [W / 2, eave + 2.64, o]]], { tint: mul(M, 0.8), lm: 2, flip: true, noCast: true }); } for (const s of [-1, 1]) k.grid("steel", [[[W / 2 + s * (W / 2 + 0.4), eave - 0.16, 0.5], [W / 2, eave + 2.62, 0.5]], [[W / 2 + s * (W / 2 + 0.4), eave - 0.06, 0.5], [W / 2, eave + 2.72, 0.5]]], { tint: mul(M, 0.9), lm: 2, flip: s > 0 }); for (const s of [-1, 1]) for (let z = 0.4; z > -D; z -= 0.6) k.tube("steel", [[W / 2 + s * (W / 2 + 0.38), eave - 0.07, z], [W / 2, eave + 2.72, z]], 0.018, 3, { tint: M, lm: 1, fine: true });
+  const M: RGB = hex("#7d868a"); k.grid("steel", [[[W + 0.4, eave - 0.1, 0.5], [W + 0.4, eave - 0.1, -D - 0.3]], [[W / 2, eave + 2.68, 0.5], [W / 2, eave + 2.68, -D - 0.3]]], { tint: M, lm: 3 }); k.grid("steel", [[[-0.4, eave - 0.1, -D - 0.3], [-0.4, eave - 0.1, 0.5]], [[W / 2, eave + 2.68, -D - 0.3], [W / 2, eave + 2.68, 0.5]]], { tint: M, lm: 3 }); for (const [x, e] of [[W + 0.4, 0.5], [-0.4, -D - 0.3]]) { const o = 0.2 - D - e; k.grid("steel", [[[x, eave - 0.14, e], [x, eave - 0.14, o]], [[W / 2, eave + 2.64, e], [W / 2, eave + 2.64, o]]], { tint: mul(M, 0.8), lm: 2, flip: true, noCast: true }); } for (const s of [-1, 1]) k.grid("steel", [[[W / 2 + s * (W / 2 + 0.4), eave - 0.16, 0.5], [W / 2, eave + 2.62, 0.5]], [[W / 2 + s * (W / 2 + 0.4), eave - 0.06, 0.5], [W / 2, eave + 2.72, 0.5]]], { tint: mul(M, 0.9), lm: 2, flip: s > 0 });
+  // Return the steel skin over the eaves and up the back gable to the soffit.
+  for (const s of [-1, 1]) {
+    const x = W / 2 + s * (W / 2 + 0.4), edge = { tint: mul(M, 0.9), lm: 2, flip: s < 0 };
+    k.rect("steel", [x, eave - 0.14, 0.5], [0, 0, -D - 0.8], [0, 0.04, 0], edge);
+    k.rect("steel", [x, eave - 0.14, -D - 0.3], [W / 2 - x, 2.78, 0], [0, 0.04, 0], edge);
+    for (let z = 0.4; z > -D; z -= 0.72) k.tube("steel", [[x - s * 0.02, eave - 0.085, z], [W / 2, eave + 2.688, z]], 0.018, 3, { tint: M, lm: 1, fine: true });
+  }
   board(k, 7, 3.6, 5.4, 0.85, { text: "Brotecito", bg: "#2f7a4a", fg: "#fbf6df", edge: "#f6ead2", font: "script" }, 0.12); awning(k, 1.0, 4.2, 3.2, 1.2, 0.4, "#2f7a4a"); planter(k, 2.6, .35, 2.6); potted(k, 4.63, .77, 1.06);
   // A slatted sunshade above the picnic bench, with pots on one end.
   for (const x of [9.58,11.38,13.18]) {
-    k.box("wood", x, 3.08,.82,.1,.152,1.68,{tint:C.darkwood,lm:3});
-    k.tube("wood",[[x,2.38,.03],[x,3.10,1.24]],.046,6,{tint:C.wood,lm:2});
+    k.box("wood", x, 3.08,.82,.1,.152,1.68,{tint:C.darkwood,lm:3,skip:"n"});
+    if (x !== 11.38) k.tube("wood",[[x,2.38,0],[x,3.10,1.24]],.046,5,{tint:C.wood,lm:2});
   }
-  for(let i=0;i<13;i++) k.box("wood", 11.4,3.236,.116+i*.119,3.96,.059,.089,{tint:mul(C.wood,.78+(i*7%13)*.046),lm:2});
-  for(const [x,y,z] of [[10.14,2.51,.92],[12.52,2.16,1.16],[12.98,2.56,.69]]) basket(k,x,y,z,3.258,.83);
+  for(let i=0;i<13;i++) k.box("wood", 11.4,3.232,.116+i*.119,3.96,.059,.089,{tint:mul(C.wood,.78+(i*7%13)*.046),lm:2,skip:""});
+  for(const [x,y,z] of [[10.14,2.51,.94],[12.52,2.16,1.18],[12.98,2.56,.71]]) {
+    basket(k,x,y,z,3.258,.83);
+    k.lathe("steel",x,y+.34,z,[[.056,0],[.006,.034]],6,{tint:C.darkwood,lm:1,fine:true});
+  }
   planter(k, 10.77,.35,1.59);
   potted(k,12.86,.68,.75);
-  for (const x of [1.32, 1.56, 1.8, 2.04, 2.28, 2.52, 2.76, 3, 3.24, 3.48, 3.72]) k.box("brick",x,3.08,.071,.22,.11,.14,{tint:[.68,.64,.59],lm:1.6});
+  for (const x of [1.32, 1.56, 1.8, 2.04, 2.28, 2.52, 2.76, 3, 3.24, 3.48, 3.72]) k.box("brick",x,3.08,.069,.22,.11,.14,{tint:[.68,.64,.59],lm:1.6,skip:"n"});
   spot(k,"streak",.67,2.18,.87,3.78,{seed:54}); spot(k,"patch",9.03,.86,.98,1.36,{seed:93});
-  for(let i=0;i<8;i++) ground(k,"path",.92 + i*1.72,3.38+.23*Math.sin(i*2.7),2.27,.68+.23*Math.cos(i),{k:.74,tint:[.69,.55,.42],seed:i+405});
-
-  // The small leaves and loose soil cross the line between paving and lawn.
-  for (let i=0; i<17; i++) {
-    const x = 132.9 - .48*i, z = x>128.9 ? -60.19-(x-128.9)*.26 : -57.93-(x-125.2)*.61;
-    ground(k,"path",z+62,137-x,1.24+.24*Math.cos(i),1.62,{y:.005,k:.76,tint:[.68,.56,.47],seed:351+i});
+  // Loose soil on the paving by the bikes and along the inside of the bend.
+  // Stop short of the kerb: the asphalt is 13 cm below these patches.
+  for(let i=0;i<8;i++) ground(k,"spots",.92+i*1.72,3.38+.23*Math.sin(i*2.7),1.37+.52*Math.sin(i),.68+.23*Math.cos(i),{y:.005,k:.56,tint:[.69,.55,.42],seed:i+405});
+  for (const [x,z] of [[2.3,4.4],[3.16,5.25],[4.88,7.23],[5.52,7.76],[7.35,9.82],[8.1,10.48],[9.63,12.88]]) {
+    ground(k,"spots",x,z,1.08+.24*Math.cos(x),1.26,{y:.005,k:.62,tint:[.68,.56,.47],seed:351+x});
   }
   // a rack with bicycles, a long table outside, pipes and machines along the sides
-  k.at(1.2, 0, 3.0, 0.1, () => { k.tube("steel", [[-1.2, 0, 0], [-1.2, 0.72, 0], [1.2, 0.72, 0], [1.2, 0, 0]], 0.024, 7, { tint: ZINC, lm: 3 }); }); bike(k, 1.0, 3.38, 0.13, hex("#2f7a4a"), { lean: 0.05 }); bike(k, 1.4, 2.58, 3.24, hex("#e8902a"), { lean: 0.04, basket: true }); for (const x of [0.35, 13.65]) { k.tube("steel", [[x, 0.05, 0.12], [x, 0.14, 0.06], [x, 4.75, 0.06]], 0.045, 7, { tint: hex("#7d868a"), lm: 2 }); }
+  k.at(1.2, 0, 3.0, 0.1, () => { k.tube("steel", [[-1.2, 0, 0], [-1.2, 0.72, 0], [1.2, 0.72, 0], [1.2, 0, 0]], 0.024, 7, { tint: ZINC, lm: 3 }); }); bike(k, 1.0, 3.38, 0.13, hex("#2f7a4a"), { lean: 0.05 }); bike(k, 1.4, 2.58, 3.24, hex("#e8902a"), { lean: 0.04, basket: true }); for (const x of [0.35, 13.65]) { k.tube("steel", [[x, 0.05, 0.12], [x, 0.14, 0.06], [x, 5.065, 0.06]], 0.045, 5, { tint: hex("#7d868a"), lm: 2 }); }
   k.at(11.6, 0, 3.2, 0.08, () => { k.box("wood", 0, 0.71, 0, 2.2, 0.05, 0.8, { tint: C.wood, lm: 7, bevel: 0.01, skip: "" }); for (const s of [-1, 1]) { k.box("wood", 0, 0.43, s * 0.68, 2.2, 0.045, 0.28, { tint: C.wood, lm: 5, bevel: 0.01, skip: "" }); for (const x of [-0.8, 0.8]) k.tube("wood", [[x, 0.71, s * 0.12], [x, 0, s * 0.74]], 0.035, 6, { tint: C.darkwood, lm: 2 }); } for (const x of [-0.8, 0.8]) k.box("wood", x, 0.36, 0, 0.05, 0.08, 1.5, { tint: C.darkwood, lm: 2, skip: "" }); k.box("gloss", 0.5, 0.76, 0.1, 0.33, 0.018, 0.23, { tint: [0.6, 0.61, 0.62], lm: 2, fine: true }); k.lathe("gloss", -0.4, 0.76, -0.15, [[0.03, 0], [0.04, 0.09], [0.036, 0.09], [0, 0.07]], 10, { tint: hex("#2f7a4a"), lm: 1, fine: true }); });
-  const S = sides(k, W, D); for (const n of ["left", "right"] as const) S[n](() => { for (const x of [4.0, 12.0, 16.0]) { k.box("brick", x, 0, 0.1, 0.5, 4.6, 0.2, { tint: wall, lm: 4, skip: "nb" }); } chiller(k, 8.0, 0, 0.9); chiller(k, 9.6, 0, 0.9); for (const x of [8.0, 9.6]) k.tube("steel", [[x + 0.3, 1.0, 0.5], [x + 0.3, 3.5, 0.08], [x + 0.3, 3.6, 0]], 0.03, 6, { tint: ZINC, lm: 1 }); k.tube("steel", [[0.4, 0.05, 0.12], [0.4, 0.14, 0.06], [0.4, 4.7, 0.06]], 0.045, 7, { tint: hex("#7d868a"), lm: 2 }); if (n === "left") meter(k, 18.6, 4.4, { n: 2 }); });
+  const S = sides(k, W, D); for (const n of ["left", "right"] as const) S[n](() => { for (const x of [4.0, 12.0, 16.0]) { k.box("brick", x, 0, 0.1, 0.5, 4.6, 0.2, { tint: wall, lm: 4, skip: "nb" }); } chiller(k, 8.0, 0, 0.9); chiller(k, 9.6, 0, 0.9); for (const x of [8.0, 9.6]) k.tube("steel", [[x + 0.3, 1.0, 0.5], [x + 0.3, 3.5, 0.08], [x + 0.3, 3.6, 0]], 0.03, 6, { tint: ZINC, lm: 1 }); k.tube("steel", [[0.4, 0.05, 0.12], [0.4, 0.14, 0.06], [0.4, 4.91, 0.06]], 0.045, 5, { tint: hex("#7d868a"), lm: 2 }); if (n === "left") meter(k, 18.6, 4.4, { n: 2 }); });
 }
 
 // ---------------------------------------------------------------------------------------------- the airport's forecourt and what lies along the avenue
