@@ -1,4 +1,4 @@
-New light needed — gym.
+New light needed — gym, pool-hall.
 
 # Puerto Colibrí • rooms-es-6 • round two
 
@@ -10,7 +10,11 @@ I used the 50 minutes in the assignment and the rooms at `edb71bce7` (origin/rea
 
 - Both heavy bags had four stays ending 10 mm **above** the leather. On the phone probe from (0.63, 2.1, −1.62) the wall showed through at both ends. In `rooms/sport.ts` joined those stays to the leather and last link. This frame is used only here.
 - The three consoles showed one copied workout. Matched the speeds to the 1.2 and 1.35 m/s walkers, gave them distinct times and zeroed the idle belt. Still images as before.
-- First repeat on phone with `room.mjs --raw`, ev 1.18, shows continuous stays, a convex tyre, plates on top of the plinth and 4.3 / 0.0 / 4.9 km/h. Room still 109202 triangles. `check_room.ts` no longer flags the tyre and finds no unsupported pieces. New `tools/real/check_closed.ts` tests signed volume of grids with closed seams or capped ends. Zero inverted in all five rooms on both tiers now.
+- Repeats on both tiers with `room.mjs --raw`, ev 1.18, show continuous stays, a convex tyre, plates on top of the plinth and 4.3 / 0.0 / 4.9 km/h. Room still 109202 / 169076 triangles. `check_room.ts` no longer flags the tyre and finds no unsupported pieces. New `tools/real/check_closed.ts` tests signed volume of grids with closed seams or capped ends. Zero inverted in all five rooms on both tiers now.
+
+**La Buchaca, along the right wall.** In `rooms/billiards.ts` moved the bull to 1.73 m and reduced the diameter to 45.1 cm with the painted rings, backing and missed throws to match. Kept the original picture resolution. Lowered the butt rest to 0.91 m. A shorter back clears the trim and the wire. The top rail now ends 81 mm off the wall behind the shaft, the brass stirrups go around it. Tips at 2.356 m. The extinguisher was hidden immediately behind a bin. Moved it and its sign 67 cm along the tiles and 12 cm up.
+
+- Confirmed in repeat phone views at (3.76, 1.65, −1.56) and (3.84, 1.65, 0.92). No shaft hidden by the rail, space above the rack, clear tank and hose, sign aligned. The board sits below the player's head height at its bottom and clears the timber by 35 mm. No unsupported pieces. 126815 room triangles on phone, down 73.
 
 ## First look
 
@@ -19,7 +23,7 @@ I used the 50 minutes in the assignment and the rooms at `edb71bce7` (origin/rea
 
 ## Film checks and ways
 
-- With the light from the branch, both tiers show three green shades between the signs at the door, directly over the table from the side. The three sources and the ball reflections agree at x = −0.43, 0, 0.43, y = 2.445, z = −0.12. The cloth is brighter in the middle, darkest at the sides, with strong daylight across the near end. Billar, Mezcal and Danzón are on the back wall. Dominó and Regata are in the left wall code.
+- With the light from the branch, both tiers show three green shades between the signs at the door, directly over the table from the side. The three sources and the ball reflections agree at x = −0.43, 0, 0.43, y = 2.445, z = −0.12. The cloth is brighter in the middle, darkest at the sides, with strong daylight across the near end. Billar, Mezcal and Danzón are on the back wall. Dominó and Regata are visible together from (−2.27, 1.65, 3.8).
 - The gym's lowest rope bows about 15 cm inwards at the pair. `check_folk.ts gym --moments=24` reports zero counted penetration for seated guests 2 and 3. Lucy compresses the seat by 0.4 mm.
 - The striped bag is at (0.35, −1.23) under the left end of the dining table. The two onions are inside the table footprint too. The nearest trestle foot starts at x = 0.52.
 - `check_ways.ts pool-hall gym dans-house apartments sunny-cup` passed. `check_room.ts` found no disconnected fixed pieces at 3 cm in any of the five rooms.
@@ -47,8 +51,8 @@ First marks out of ten for each pair, taking the weaker view where they differ. 
 
 | View | First | Again | What shows |
 |---|---:|---:|---|
-| Darts and cues | 5.6 | | Oversize target high overhead, seven shafts through the top rail. |
-| Machines | 6 | | Bin hides the red tank and blocks access, plain sides on the cabinets. |
+| Darts and cues | 5.6 | 8 | Oversize target high overhead, seven shafts through the top rail. |
+| Machines | 6 | 7.8 | Bin hides the red tank and blocks access, plain sides on the cabinets. |
 | Lamps from side | 7.6 | | Bright daylight at near end, arcade crops the lettering from this angle. |
 | Looking out | 7.8 | | Hard to see glass, convincing view through to the street. |
 | Bar | 7.8 | | Repeated bottle rows, small dishes and painted tiles break it up. |
