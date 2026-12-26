@@ -40,9 +40,21 @@ I grouped the fixed repairs in the single beach district for one lighting pass. 
 
 I regenerated `town/ways.json` with the Spanish `walkmap.ts` after the fixed repairs. Its read-back succeeded. The file shrank by 251 bytes. Comparing the decoded maps, all 412 changed cells were below z = −58. At a conservative 34 cm minimum for both distance fields, 14 cells opened and two closed beside the boards and crates. On nine lines sampled every 5 cm or less with `Ways.floor` and `Ways.room` (30 cm step and radius), all 3,846 previously clear samples stayed clear. These cover the gate to the restaurant, the menu approach, the coconut cart, both lengths of promenade, rentals, sand and fishing boats. No paths, doors, counters, seats, tables or people moved. Regenerate once after combining other districts' map changes.
 
+The final `bash tools/real/heavy.sh npx tsc --noEmit -p .` passed without diagnostics. `VITE_EDITION=es bash tools/real/heavy.sh npx tsx --import ./tools/edition-hook.mjs tools/real/walk_town.ts 30` completed all 44 stair and platform routes and reached 30/30 random destinations without a jump. None of the 35 wall runs got through a solid. The camera recorded no jerks.
+
+## Open
+
+- The walker mounted 26/30 test ledges. One miss was here, a 49 cm rise beside the town sign at (12.1, −64.1). The nearest changed map cell is 8.87 m away. The other three misses were outside my stretch. Of 16,608 camera samples, 12 came within 20 cm of a shape while climbing. The four reported positions here were (116.7, −66.7), (−53.6, −69.1), (−18.5, −66.7) and (3.5, −66.7), all at least 4.35 m from any map change. I left the sign, camera and movement alone.
+- Fine net strands shimmer on phone. The fruit rows and parasols repeat. The net needs its thin mesh, and the stands can be recognised from a distance. I kept the detail budget. The oblique rope across HOY clears with a step towards the slate.
+- Check contact shadows and colours after the new lighting pass. The isolated views cannot judge them or confirm clearances against moving people.
+
+## What looked sound
+
+The promenade has room past the benches and cart. Both stair openings and the entrance to El Muelle are clear. From the conversation positions one can see over the coconut tray and read the tour destination on both tiers. The lifeguard ladder and rescue float read from the sand. The tillers, paddles, cleats and fenders sit clear of one another in the close looks.
+
 ## Walk
 
-I staged matching phone (640 × 360) and computer (864 × 486) views at about 1.65 m above the local surface, including talk positions, downward looks beside objects and views back towards shore. Both full-town runs of `town_at.mjs` reached their 400-second limit before the first image. On retry the computer run still had no frame after about 18 minutes, so I stopped it. For close inspection I also rendered the actual beach, promenade props, boats and sand in isolation via `browser.mjs`, using plain materials and level water. These views test geometry, without people, foliage, other districts or baked lighting. I excluded absent details caused by the harness. The regular town sample also omits ride boats and some actors. The longer phone run did render the learner approaching El Muelle. The gap in the rope binding on the left post is visible under the normal lights too (404,586 triangles, 205 calls).
+I staged matching phone (640 × 360) and computer (864 × 486) views at about 1.65 m above the local surface, including talk positions, downward looks beside objects and views back towards shore. Both full-town runs of `town_at.mjs` reached their 400-second limit before the first image. On retry the computer run still had no frame after about 18 minutes, so I stopped it. For close inspection I also rendered the actual beach, promenade props, boats and sand in isolation via `browser.mjs`, using plain materials and level water. These views test geometry, without people, foliage, other districts or baked lighting. I excluded absent details caused by the harness. A separate trial of the game’s hull material without the town shadow texture left only the lettering visible, so I excluded that trial too. The checked plain-material tool reproduced the five pairs of bow views, the two additional distances, the inside of a fishing boat, the gate and the menu on both tiers. The regular town sample also omits ride boats and some actors. The longer phone run did render the learner approaching El Muelle. The gap in the rope binding on the left post is visible under the normal lights too (404,586 triangles, 205 calls).
 
 `check_hang.ts 300` flagged the hammock and its two rope wraps on this stretch. The separate `plants.ts` function `tied` centres the two stems through those rings at 1.74 m, so these are false positives for a test of static pieces alone.
 
@@ -103,25 +115,69 @@ Each pair gives phone and computer, in that order. The marks refer to the visibl
 
 ### Repeat the close views
 
-Use `town_at.mjs` with the following positions and targets. Add `--phone` for the cheaper run. For the name check, add the boats from `sea/harbour.ts` in order, and face each bow from either side. The ordinary town sample alone cannot show them.
+From the repository root, use `CHROME=/usr/bin/chromium node tools/real/beach_at.mjs OUT_DIR JSON` with one or more of the following views as a single JSON argument. Add `--phone` for the cheaper run. Positions, targets and vertical fields of view also work in `town_at.mjs` with the Spanish sample running. The isolated tool includes all eight boats in `sea/harbour.ts` order and keeps the original name textures. The L and R pairs look at the same bow from opposite sides. The last two vary the distance to Mi Rosalba.
 
 ```json
 {
-  "gate": [[-30,1.8,-60.2],[-30,2.4,-66],55],
-  "cart": [[-14,1.8,-59.95],[-14,1.55,-63.6],54],
-  "talk": [[-14.3,1.8,-61.9],[-14,1.5,-63.9],48],
-  "fruit": [[-13.43,1.8,-62.37],[-14,1.16,-63.56],51],
-  "surf": [[-50.5,1.67,-68.2],[-44.3,1.57,-68.15],55],
-  "boards": [[-49.5,1.66,-66.1],[-48,1.04,-67.6],55],
   "towel": [[-58.7,1.55,-71.92],[-58.4,0.15,-70.4],56],
   "sand": [[-85,1.55,-71.86],[-85,0.02,-70.3],56],
+  "menu": [[-28.5,1.97,-72.15],[-27.9,1.28,-73.55],54],
+  "terrace": [[-33.5,1.97,-69.84],[-34.4,1.16,-70.05],56],
+  "gate": [[-30,1.8,-60.2],[-30,2.4,-66],55],
+  "boards": [[-49.5,1.66,-66.1],[-48,1.04,-67.6],55],
   "rack": [[-45.1,1.65,-68.5],[-42.55,1.15,-68.15],56],
   "kayaks": [[-39.5,1.65,-67.2],[-42,1.26,-68.3],54],
   "castle": [[6.5,1.63,-68.6],[6.15,0.25,-70.3],58],
-  "menu": [[-28.5,1.97,-72.15],[-27.9,1.28,-73.55],54],
-  "terrace": [[-33.5,1.97,-69.84],[-34.4,1.16,-70.05],56],
   "crates": [[21.1,1.66,-66.85],[21.1,0.27,-68],53],
+  "cart": [[-14,1.8,-59.95],[-14,1.55,-63.6],54],
+  "fruit": [[-13.43,1.8,-62.37],[-14,1.16,-63.56],51],
+  "shade": [[-12.25,1.8,-62.55],[-14,2,-63.6],58],
   "pink": [[25.4,1.6,-72.2],[23.5,0.6,-70.4],56],
-  "slip": [[-14.6,1.51,-73],[-11.8,0.51,-74.45],58]
+  "slip": [[-14.6,1.51,-73],[-11.8,0.51,-74.45],58],
+  "blueL": [[17.959,1.48,-68.133],[17.345,0.45,-69.931],46],
+  "blueR": [[16.407,1.48,-72.675],[17.021,0.45,-70.877],46],
+  "pinkL": [[23.795,1.48,-67.71],[24.484,0.45,-69.481],46],
+  "pinkR": [[25.535,1.48,-72.184],[24.846,0.45,-70.413],46],
+  "greenL": [[66.135,1.48,-68.538],[65.345,0.45,-70.266],46],
+  "greenR": [[64.138,1.48,-72.902],[64.929,0.45,-71.175],46],
+  "goldL": [[-8.575,1.48,-74.843],[-10.706,0,-75.387],46],
+  "goldR": [[-13.807,1.48,-76.179],[-11.675,0,-75.635],46],
+  "roseL": [[13.71,1.48,-76.492],[11.608,0,-75.842],46],
+  "roseR": [[8.551,1.48,-74.896],[10.653,0,-75.546],46],
+  "path": [[-30,1.95,-66.2],[-30,1.85,-75],55],
+  "door": [[-30.15,1.95,-71.6],[-29.65,1.87,-74.7],55],
+  "dine": [[-32.15,1.97,-69.15],[-34.4,1.13,-70.05],58],
+  "rail": [[-24.4,1.97,-70.4],[-23.2,1.05,-71.5],56],
+  "piles": [[-16.1,1.28,-75.1],[-25,1.3,-80],57],
+  "roof": [[-17.5,1.67,-65.5],[-31.5,2.6,-81],48],
+  "talk": [[-14.3,1.8,-61.9],[-14,1.5,-63.9],48],
+  "wheel": [[-15.72,1.8,-62.4],[-14.47,0.87,-63.63],52],
+  "back": [[-14.3,1.66,-66],[-14,1.27,-63.5],55],
+  "east": [[-8,1.8,-61.4],[-14,1.35,-63.6],55],
+  "west": [[-20,1.8,-62],[-14,1.5,-63.5],52],
+  "nets": [[20.4,1.66,-66.1],[20,1,-68.5],58],
+  "blue": [[13,1.6,-69.1],[16,0.52,-70],56],
+  "stern": [[17.3,1.59,-71.5],[16,0.62,-70],57],
+  "green": [[62.7,1.62,-67.8],[64,0.52,-70.2],57],
+  "bay": [[-84.4,1.29,-75],[-86,0.33,-78.5],55],
+  "westend": [[-101,1.66,-68.1],[-85,1.14,-70],54],
+  "beds": [[-89.25,1.58,-71.97],[-90,0.9,-69.3],62],
+  "surf": [[-50.5,1.67,-68.2],[-44.3,1.57,-68.15],55],
+  "sling": [[12,1.65,-69.65],[12,1,-67.2],55],
+  "guard": [[47.7,1.57,-72],[47,1.6,-68.9],60],
+  "farend": [[111,1.65,-69],[95,1,-70.2],53],
+  "sign": [[9,1.8,-58.1],[9,1.2,-63.5],54],
+  "paint": [[5,1.8,-62.35],[6.8,1.1,-63.55],55],
+  "tours": [[-37,1.8,-60.9],[-37,1.6,-64.25],53],
+  "guide": [[-36.5,1.8,-61.98],[-37,1.55,-64.5],54],
+  "walk": [[-80,1.8,-61],[-60,1.6,-62],55],
+  "bench": [[22,1.8,-61.6],[32,1.15,-63.5],56],
+  "wall": [[52,1.8,-62.5],[48,0.6,-64.9],55],
+  "end": [[107,1.8,-61.25],[115,1.6,-62],57],
+  "boat": [[11,1.52,-71.94],[11.5,0.4,-74.5],56],
+  "water": [[39,1.12,-78.2],[40,0.44,-82],55],
+  "fish": [[19.86,1.66,-70.3],[19.9,0.95,-68.6],60],
+  "far": [[16.067,1.48,-73.175],[17.021,0.45,-70.877],46],
+  "near": [[16.707,1.48,-72.275],[17.021,0.45,-70.877],46]
 }
 ```
