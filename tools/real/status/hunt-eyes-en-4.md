@@ -1,4 +1,4 @@
-New light needed in Maple Harbor west (Visitor Center porch and museum approach).
+New light needed in Maple Harbor west (Visitor Center porch, museum approach and Threads window).
 
 # Main Street on foot · Maple Harbor · eyes-en-4
 
@@ -19,6 +19,8 @@ I used realistic-sample at edb71bce7 (the fetched tip). The fifty-minute order s
 6. **Mail by Threads, 5.5 → 8/10 for the silhouette.** I treated the truck as Maple Harbor's passing postal service. No delivery vehicle stands in the parking plan, and a still of the shop alone misses it. A profile rendered from the decoded phone file showed the same tall, separate box, exposed tank and frame as the service lorry. The English sign alone did little to distinguish it. In `maple/mail.ts` I brought the roof to cab height and the front corners up to the pillars, used the existing frame rails as painted side skirts and ran one navy stripe along the body and cab. `cars/garage.ts` applies this once to delivery only. `cars/pictures.ts` gives it a letter in flight, a red rule and larger MAIL with MAPLE HARBOR. The near and middle shapes have the side writing, the far shapes keep the outline and stripe. No new file downloads, shaders or triangles.
 
    `node --import tsx tools/real/maple/mail.ts` checks both shipped sets, all four distances, and that the shared truck has not moved. Cargo height 2.343 → 2.046–2.047 m, front edge 0.372–0.373 → 0.554–0.555 m. All existing body triangle counts match. A separate comparison including doors, wheels and glass gave 15,321 phone and 48,058 PC at the closest distance before and after. The seat, door, wheel and collision data stayed the same. I inspected front and rear three-quarter and side projections from those meshes. They show the silhouette and placement of the side panel, without the game's paint shader.
+
+7. **Threads display, 7 → 8/10.** Close to the left window the cream stripes on the rust pullover broke halfway across the chest. The same cut appeared in burgundy and blue. In `maple/display.ts` I lifted the three strips 4.5 mm to clear the folds. In a 1 mm grid over the three strips I interpolated the two actual triangle depths at each shared point. Of 39,421 samples, 3,244 → 0 were inside the chest. Worst offset −3.74 → +0.76 mm. The same four angles with PC-only pieces on and off now show three continuous stripes on each sweater. This is behind glass, with no change to the window, route, hangers or triangle count.
 
 ## First measurements
 

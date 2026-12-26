@@ -28,7 +28,8 @@ function knitwear(k:Kit,i:number) {
       k.tube("cloth",[[s*.35,.703,.01],[s*.357,.644,.012]],.047,7,{tint:pearl,lm:2});
     }
     k.lathe("cloth",0,1.266,0,[[.104,0],[.088,.057],[.079,.057],[.073,.022]],10,{tint:pearl,lm:2});
-    k.at(0,0,.002,0,()=>{
+    // The folded chest rises up to 5.8 mm across a stripe's straight edges.
+    k.at(0,0,.0065,0,()=>{
       for(const y of [.731,.782,.834]) k.grid("cloth",[chest(y),chest(y+.028)],{tint:pearl,lm:2});
     });
   }
