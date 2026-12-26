@@ -47,6 +47,9 @@ I checked the Vite game with es / lt / cinematic in Chromium at 360×740 touch a
 
 ## Exceptions and risks
 
+- The learner checks flagged 8 missing lesson lookups and 17 missing street translations. The appendix identifies every English source string for the table owners, including the talking stones and the two billiards announcements. I left these translations alone.
+- The linked node_modules installation produced a Vite warning about a Nunito fallback file outside its serving list. The film face is Atkinson Next. Its Latin, extended and digit fonts live in public/real/fonts and the measurements here are specific to the tested look.
+
 - My English inventory for the running learner interface was “Cinematic”, “Space” in Lotería and the fast “DRIFT” caption. All 3 have Lithuanian equivalents now. I left physical key names Enter, Esc and Shift, letter shortcuts including WASD, STOP, IPA, JSON, software names and the Spanish signs. LR means “Lengvas režimas”. The name Neutro belongs to the Spanish variety. “Man” in the passport dialogue is Lithuanian. I compared visible text and labels against the English dictionary as a second check.
 - I also found a separate English-only demonstration in real-page.html and src/game/real/sample/page.ts. Its Man/Woman, Computer/Phone, Go to…, Sound on, frame counter, Talk to Don Rigo, Hear it again, Back to the street, movement hints, loading steps, failure notice and English translations do not use L(). That page declares lang=en. It is not served as the learner game at /?style=cinematic. I left it alone. The real game’s style and graphics choices were the independent words I found in its cinematic UI.
 - The library door did not exist in this run. src/editions/es/content/library.ts requires a configured sm-lt book source. I could not exercise the reading chair. Its dormant labels “Rinkis knygą”, “Prisėsk paskaityti”, “Atsistok” would need the same polite treatment if enabled. No fishing game was offered. The café karaoke picker was a separate fixture check, as above.
@@ -72,3 +75,38 @@ I checked the Vite game with es / lt / cinematic in Chromium at 360×740 touch a
 - A talking self-checkout and a request for help with an unexpected item (src/content/situations/s32-supermarket.ts). Puerto’s s32-mercado teaches buying produce by weight or piece. A checkout would take a separate Spanish situation, machine voice and shop interaction.
 
 The different x-numbers do not imply missing lessons. Pool hall, photo walk and asking the way have counterparts in x11-billar, x12-album and x13-por-donde. UI in src/ui is shared, including the answer examples, listening controls and cards. Changing a Lithuanian original here would also change Maple Harbor.
+
+## English in the lesson data for the table owners
+
+These are potential on-screen fallbacks identified in the learner checks, including branches I did not see in my playthrough. I have left the sources and tables intact. In the street inventory below, the lookup path precedes the English source value. The word divisions are those used in the test.
+
+The 8 missing lesson lookups are as follows.
+
+- s63-party, f_like gardening — “In | my | time | free, | I like | tending | the | garden.” / “In my free time, I like gardening.”
+- s66-taxi, a dónde — “A marks the destination. English where to covers both words.”
+- s72-cafe, de la — “de → of + la → the; the English gloss gives each its own unit.”
+- x04-yaxche, rio_17 — “You're going | well: | keep-going | forward.” / “You're doing well: keep going.”
+- x04-yaxche, rio_24 — “Listen | before | (of) | crossing.” / “Listen before you cross.”
+- x04-yaxche, corazon_36 — “To learn | is | once-again | to | be born.” / “To learn is to be born again.”
+- x11-billar, bl_solids — “Very well, | you | play | the | solids.” / “All right, you're solids.”
+- x11-billar, bl_stripes — “Very well, | you | play | the | stripes.” / “All right, you're stripes.”
+
+The street check found 17 missing lookup values. The separate street gloss check also finds the same La Ceiba Café sentence for cast b and c as for a.
+
+- `moments.r_cocos.first.choices[2].reply[0].gloss.lt` — “Of course. | Here | we-remain | on | the | beach.”
+- `moments.r_bolero.second.choices[1].reply[0].gloss.lt` — “Yes. | The | news-items | they-arrive | all-on-their-own | to | this | little-corner.”
+- `moments.i_photo.first.reply.byCast.a[0].gloss.lt` — “Thank you! | Now | indeed | we-come-out | all-of-us.”
+- `moments.i_change.first.reply.byCast.c[0].lt` — “Thanks! They were already waiting for me with the water.”
+- `moments.i_change.first.reply.byCast.c[0].gloss.lt` — “Thank you! | Already | me | they-were-waiting-for | with | the | water.”
+- `moments.i_lost_dog.second.open.byCast.c[0].gloss.lt` — “Rayo, | again! | What | luck | that | you're | around here!”
+- `moments.i_lost_dog.second.reply.byCast.b[0].gloss.lt` — “Already | there-are | two | times | that | me | you-help! | Thank you very much.”
+- `moments.i_lost_dog.familiar.choices[0].reply.byCast.b[0].gloss.lt` — “Of course. | If | she-sits, | it-means | she-wants | more.”
+- `moments.i_carry.first.open.byCast.a[1].gloss.lt` — “For-me | you-open | the | gate? | I-carry | the | water jug.”
+- `moments.i_carry.first.choices[0].say.byCast.a.gloss.lt` — “Of course. | I | for-you | I-open | the | gate.”
+- `moments.i_carry.first.choices[0].say.byCast.b.gloss.lt` — “Of course. | For-you | I-hold | a | bag.”
+- `moments.i_carry.first.choices[0].say.byCast.c.gloss.lt` — “Of course. | Here | for-you | I-hold | the | box.”
+- `moments.i_survey.familiar.choices[1].reply[0].gloss.lt` — “Yes. | There-was | someone-who | answered | without thinking-it-over.”
+- `moments.a_cafe.first.open.byCast.a[1].gloss.lt` — “Today | you | I-treat-to | a | spiced coffee | from | La Ceiba Café.”
+- `moments.a_mango.first.open.byCast.a[0].gloss.lt` — “You-remember | of | the | mangoes? | For-you | I-saved | a | small-cup.”
+- `chatter.c_calor.lines[1].gloss.lt` — “Tell me about it! | And | barely | they-are | — | ten.”
+- `chatter.c_surf.lines[0].gloss.lt` — “You-feel-up | to | a | lesson | of | surfing | in | The Wave?”
