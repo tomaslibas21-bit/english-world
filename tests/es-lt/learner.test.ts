@@ -26,8 +26,10 @@ describe("Puerto Colibrí for Lithuanians", () => {
   it("is the Spanish edition with a Lithuanian learner", () => {
     expect(EDITION.id).toBe("es");
     expect(EDITION.helper).toBe("lt");
-    // the interface: Lithuanian originals, except those about English or Maple Harbor
-    expect(STRINGS["Parašyk angliškai…"]).toBe("Parašyk ispaniškai…");
+    // the interface: Lithuanian originals, with polite address and instructions for Spanish
+    expect(STRINGS["Parašyk angliškai…"]).toBe("Parašykite ispaniškai…");
+    expect(STRINGS["Tavo eilė"]).toBe("Jūsų eilė");
+    expect(STRINGS["Po pavyzdžiais „Tavo eilė“ ir „Daugiau frazių“."]).toContain("„Jūsų eilė“ ir „Daugiau variantų“");
   });
 
   it("has Lithuanian for every piece of every conversation's learner text", () => {
