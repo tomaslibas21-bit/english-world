@@ -37,3 +37,19 @@ for (const tier of ["phone", "pc"]) for (const hz of [15, 60]) {
   console.log(tier, hz, "largest vertical step in metres", largest);
   assert.ok(largest < 1.3 * dt);
 }
+
+// On reload the helm asks for one boat before the bay asks for the whole fleet.
+const fleet = new Fleet("phone", groundY);
+const rides = THEME.lanchas.afloat.map(([x, z, rot, tint], i) => {
+  const mesh = new Group();
+  mesh.position.set(x, 0, z); mesh.rotation.y = rot;
+  return { id: String(i), kind: "boat", mesh, m: { speed: 0, steer: 0 }, townBoat: { tint } };
+});
+for (const _ of fleet.made(rides)) { /* prepare all hulls */ }
+const saved = rides[2], seat = fleet.of(saved), eye = saved.mesh.position;
+fleet.update([saved], eye, water);
+assert.equal(seat.group.position.z, eye.z);
+fleet.update(rides, eye, water);
+assert.equal(fleet.of(saved), seat);
+assert.equal(seat.group.parent, fleet.boats.group);
+assert.deepEqual(rides.map(r => fleet.boats.list.indexOf(fleet.of(r))), [0, 1, 2]);

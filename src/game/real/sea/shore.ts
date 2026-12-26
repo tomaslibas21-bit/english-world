@@ -35,7 +35,13 @@ export class Fleet {
   of(r: Pick<BayRide, "id" | "townBoat">): Boat { let b = this.by.get(r.id); if (!b) this.by.set(r.id, (b = this.boats.add(r.townBoat ? "lancha" : "motor", r.townBoat?.tint ?? (r.id === "muelle" ? "#e39a1c" : "#c2246c")))); return b; }
   /** every boat where the game has it, on this sea; `now`: the clock of the town's own sea */
   update(rides: readonly BayRide[], eye: THREE.Vector3, water: SurfWater | null, now = performance.now() / 1000) {
-    if (!this.met) { this.met = true; const L = rides.filter((r) => r.kind === "boat").map((r) => r.id); if (this.by.size && [...this.by.keys()].join() !== L.join()) { this.by.clear(); this.boats.clear(); } } /* (the game has another harbour after all) */ const near4: { d: number; r: BayRide; b: Boat }[] = [], sea = { at: (x: number, z: number) => ({ y: seaY(x, z, now) }) }; for (const r of rides) { if (r.kind !== "boat") continue; const b = this.of(r), p = r.mesh.position, g = b.group;
+    // A restored sailor asks for one hull before the first full list. Keep their seat attached.
+    if (!this.met && rides.length > 1) {
+      this.met = true; const ids = rides.filter((r) => r.kind === "boat").map((r) => r.id);
+      // Maple Harbor adds the anchored boats after the two that were made ahead.
+      if ([...this.by.keys()].some((id, i) => id !== ids[i])) { this.by.clear(); this.boats.clear(); }
+    }
+    const near4: { d: number; r: BayRide; b: Boat }[] = [], sea = { at: (x: number, z: number) => ({ y: seaY(x, z, now) }) }; for (const r of rides) { if (r.kind !== "boat") continue; const b = this.of(r), p = r.mesh.position, g = b.group;
       // The launch ends at z −77.3. Let the waves take the weight before the game clears beach.
       const float = r.beach ? ss(-72.5, -76.8, p.z) : r.townBoat?.beached && p.z > -72.5 ? 0 : 1;
       const sand = float < 1 ? this.ground(p.x, p.z) + 0.31 : 0, o = r.mesh.rotation;
