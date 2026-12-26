@@ -117,7 +117,7 @@ export function sash(x: number, y: number, w=1.12, h=1.76, panes: 2|6 = 6, shutt
   }};
 }
 
-function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB, keepFace: boolean) {
+function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB, keepFace=false) {
   const start = k.pieces.length;
   board(k,x,y,z+.009,w,h,.018,mul(c,.55));
   const panel = k.pieces.length;
