@@ -28,6 +28,8 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 - **Window displays** in `maple/display.ts`. On the pharmacy branch alone, vary heights and stock on small oak stands. At the door, a white mortar with its wooden pestle echoes the hanging sign. The window names First Aid and Vitamins match the two departments inside. Joined paper bands replace the dashes on the bottles. The two 6.38 m display builds together drop from 3,128 → 1,966 triangles including lamps and reveals, or 1,968 → 1,912 with fine pieces removed, before the two little signs. Contents extend 11.5–46.7 cm into the wall within the 7–52 cm recess.
 
+- **Deck tree, 6.9/10 → 8/10 for fit.** Looking down from (-102, 1.65, -33.95), the iron at the foot of the tree ran into the new post and previously ran beyond the paving. In `plants.ts`, s = 1.1 makes the original half-width .962. Add .0275 for half the frame in `src/game/real/green/grass.ts`. That puts it 89.5 mm over the edge of the deck and 12.5 mm inside the post near z -35.11. Added a .77 × .87 half-size to the existing list in `maple/s5-walks.ts` used by `s5-land.ts`. This leaves 102.5 mm of paving and 179.5 mm to the post. Same tree, no change to triangles or paths.
+
 ## To pass on
 
 - In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.
@@ -38,7 +40,7 @@ After changes to fixed outdoor geometry I used the same sample renderer and came
 
 - The phone trolley view now shows three different closures and grips. From the lamp post and across Main the two low urns leave the gold lights and lobby sign unobstructed. The first low close-up showed bright steel faces like solid discs. In a follow-up I matched them to the rubber and kept a 2 cm steel axle end at each fork. In the oblique view at (-93, 1.65, -16.35) the plants beyond the cart change from pale asters to yellow to rust. Also checked at hand height and from .49 m for wheel contact.
 
-- In the same phone view at the fence, no more lawn between the stripes. Front on from (-110.27, 1.65, -31.58) both hooks curl under the inner edge. Both ends of the fence are visible from the path.
+- In the same phone and desktop views at the fence, no more lawn between the stripes. Front on from (-110.27, 1.65, -31.58) both hooks curl under the inner edge. Both ends of the fence are visible from the path.
 - At the same pharmacy corner and from above at (-81.1, 1.65, -1.23) the phone shows brick either side of the pumpkin and the stem intact. At (-88, 1.65, -2.5) the mortar reads against the window to the left of the door. Vitamins and the green First Aid board are legible from the pavement.
 
 ## Checks

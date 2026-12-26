@@ -5,7 +5,8 @@ export const walks:P2[][]=[
   [[112.4,-38.6],[115.6,-42.4],[118,-46]],
   [[84,-16.4],[89,-26],[95,-32.5],[99.6,-34.4]],
 ];
-export const wells=[[88,-22,.76,.69,1.091],[94.2,-32.7,.61,.56,.825],[97.3,-36.8,.46,.39,-.371]];
+export const wells=[[88,-22,.76,.69,1.091],[94.2,-32.7,.61,.56,.825],[97.3,-36.8,.46,.39,-.371],
+  [-101.5,-36,.77,.87,0]];
 
 // For a leaf the difference between lawn and brick matters. The usual
 // height for feet is the pavement height right across the grass.

@@ -125,8 +125,8 @@ export function* inAutumn(land:Planted,tier:Tier):Generator<void,Planted> {
   for(const p of land.far) p[5]=woodland.test(p[5])?canopy(p[0],p[2]):p[5]==="dark0"?"rhody":"box";
   land.kinds=[...groups];
   land.beds=land.beds.filter(([x,z,,,,rim])=>treeAt(x,z) || (!rim || z<43 || z>50) && !(x===126.6 && z===4.68));
-  // At the three trees on the walks, run the iron edge parallel to the
-  // bricks. Leave enough earth for the flare without narrowing the path.
+  // Keep the iron frames inside the walks and pool deck, clear of the
+  // fence and with enough earth for each trunk to flare.
   for(const [x,z,a,b,turn] of wells) {
     const i=land.beds.findIndex(t=>t[0]===x && t[1]===z && t[5]===.022);
     if(i>=0) land.beds[i]=[x,z,a,b,turn,.015];
