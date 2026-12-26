@@ -50,6 +50,12 @@ In the bay a positive steer turns the bow to the right (rides/drive.ts subtracts
 
 I checked the existing things on the other end of the seat as well. With the new bench, the lancha's oar ended 47 cm short of the near edge and the fuel can reached 3 cm into the space of the side support. The can already floated 13 mm off the planks and 34 mm above the ribbed deck. In sea/boats.ts I took the shaft length and the height at both ends from the bench positions, slid the can 9 cm aft, put its base on the deck and led the hose round the back. Its forward face now ends 1 cm before the bench edge, the shaft crosses the aft bench and the blade rests on the forward one. The shapes use the same vertex and triangle counts.
 
-## Repeatable check
+## Checks
 
-From either town's running studio use `REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/tiller.mjs`, adding `--pc` for the computer. It feeds the actual outboard's grip to the actual rider, including the swimwear update. It checks the grip in wrist coordinates, palm and thumb orientation, visible bounds, short movements through lock, bend at both elbows, tilt of the head and distance from the free hand to the knee. In the 328 moving poses on the Puerto Colibrí phone setup the maximum wrist bend was 9.1° for him and 16.9° for her, head tilt 2.6°, largest joint step 3.7°.
+From a running studio use `REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/tiller.mjs`, adding `--pc` for the computer. Choose the studio port for either town. It settles the rider at left lock, then drives the actual outboard and rider through 41 settings in a swell. It checks the grip in wrist coordinates, the palm and thumb, bounds, elbows and wrists, shoulder movement, jumps between frames, head tilt and gaze, clearance of the sleeve and distance from the free hand to the knee.
+
+On the Maple Harbor phone this passed for both riders in both boats, in swimwear and in shoes. Across 328 measured poses the largest wrist bends were 8.9° for him and 14.2° for her, the largest arm movement between adjacent settings was 3.7° and the largest head tilt was 2.7°.
+
+## Four views around the driver
+
+I used the studio phone meshes and the motorboat. I advanced Shore.move in the bay and Shore.out at sea, with Fleet, Afloat and the real skeleton, then turned the camera round the result. For each rider I looked from astern, from both sides and from the bow at rest, hard left, hard right and on a wave. The two towns gave 128 views in all, Puerto Colibrí in swimwear and Maple Harbor in autumn clothes. These are isolated views with the boat on the studio floor. I set the loads and the wave for comparison. I repeated the two Maple Harbor turns that caught his sleeve after limiting his lean.

@@ -8,8 +8,8 @@ try {
   const result = await page.evaluate(async (tier) => {
     const { Boats, SEATS, LOCK } = await import("/src/game/real/sea/boats.ts");
     const { makeSeafarer } = await import("/src/game/real/sea/crew.ts");
-    const { V3, HAND, LOW, UP, HEAD, SIDE, CALF } = await import("/src/game/real/cars/puppet.ts");
-    const boats = new Boats(tier), sea = ["motor", "lancha"].map((m) => boats.add(m, "#923155"));
+    const { V3, Q4, HAND, LOW, UP, HEAD, SIDE, CALF } = await import("/src/game/real/cars/puppet.ts");
+    const identity = Q4(), boats = new Boats(tier), sea = ["motor", "lancha"].map((m) => boats.add(m, "#923155"));
     const deg = (r) => r * 180 / Math.PI, up = V3(0, 1, 0), result = [];
     for (const who of ["man", "woman"]) {
       await S.put([{ who, swim: 0.2 }]);
@@ -27,7 +27,16 @@ try {
           h.side = -10 * k; h.speed = 8; h.bump = 1.8 * wave;
           b.group.rotation.set(-0.15 * wave, 1.3, 0.2 * wave, "YXZ");
           b.motor.rotation.y = k * LOCK; b.grip(h.grip, h.along);
-          sailor.helm(1 / 30, 1, h, S.cam, 600);
+          // Let him settle at left lock before sweeping through to the right.
+          for (let j = 0; j < (i === -20 ? 30 : 1); j++) sailor.helm(1 / 30, 1, h, S.cam, 600);
+          if (!bare && i === -20 && b.model === "motor") {
+            // The inner edge of the gunwale beside the sleeve, including its rounded cap.
+            const cloth = hero.root.getObjectByName("hero-clothes"), g = cloth.geometry, v = V3();
+            for (const j of new Set(g.index.array)) {
+              cloth.applyBoneTransform(j, v.fromBufferAttribute(g.attributes.position, j));
+              check(v.y > 0.78 || v.x > -0.765, "sleeve through gunwale");
+            }
+          }
           const wrist = hero.root.worldToLocal(skin.skeleton.bones[HAND].getWorldPosition(V3()));
           const grip = h.grip.clone().sub(wrist).applyQuaternion(p.G[HAND].clone().invert());
           const reach = grip.dot(paw.along) / paw.deep, depth = grip.dot(paw.palm);
@@ -36,7 +45,10 @@ try {
           check(skin.boundingSphere.containsPoint(h.grip), "hand outside drawing bounds");
           const bend = deg(bone(HAND).angleTo(paw.along.clone().applyQuaternion(p.G[HAND])));
           check(bend < 30, "wrist " + bend); worst = Math.max(worst, bend);
+          const free = p.hands[1].along.clone().applyQuaternion(p.G[HAND + SIDE]);
+          check(deg(bone(HAND + SIDE).angleTo(free)) < 32, "free wrist");
           for (const side of [0, SIDE]) {
+            check(deg(p.L[UP + side].angleTo(identity)) < 115, "shoulder");
             const elbow = deg(bone(HAND + side).angleTo(bone(LOW + side)));
             check(elbow > 25 && elbow < 155, "elbow " + elbow);
             if (prev) for (const j of [UP, LOW, HAND]) {
@@ -45,6 +57,7 @@ try {
             }
           }
           prev = p.L.map((q) => q.clone());
+          if (Math.abs(k) === 1) check(V3(0, 0, 1).applyQuaternion(p.G[HEAD]).x * k < 0, "looking away from turn");
           const head = up.clone().applyQuaternion(p.G[HEAD]).applyQuaternion(b.group.quaternion);
           const angle = deg(head.angleTo(up)); check(angle < 6, "head tilt " + angle); tilt = Math.max(tilt, angle);
           check(p.P[HAND + SIDE].distanceTo(p.P[CALF + SIDE]) < 0.21, "hand off knee");
