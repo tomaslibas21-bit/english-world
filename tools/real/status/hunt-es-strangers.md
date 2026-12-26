@@ -75,3 +75,9 @@ Ran the complete Spanish cast through StreetLife.streetNow and TownStreet.prepar
 I compared the posed body vertices to the two boxes of the cart in its local coordinates. With the cart on the opposite side the learner could see Yoli put her hand through the steel, up to 60 mm into the case. The angle to the player had made the clearance different on each side.
 
 In belongings.ts the two Spanish carts stand square to the vendor, 12 cm farther along the same side, with the ground sampled again there. They stay put while the person turns or walks off. I ran 60 samples, 0.13 s apart, for each variant of both vendors, cart left and right, on both tiers. No vertices in the counter or body in those 960 samples. Smallest clearance was 33 mm. I also measured Chayo in the chair on the phone mesh. Her lowest sitting point was 453 mm on the 455 mm cushion, with no vertices below 440 mm over the cushion, and the lowest point of her shoes 3 mm under the floor.
+
+## A line through the boy
+
+The first line from the reel went across Mateo to the opposite side. With the fish it came within 16 mm of his centre line at chest height. In handiwork.ts and belongings.ts the kite flies on the side of the reel and the line sags down whichever way he faces. For each kite on each tier I sampled 240 poses at 0.13 s intervals. The closest point in the torso band was now at least 163 mm from the vertical axis and 169 mm from the head joint.
+
+As a compatibility check I ran the same empty-floor calls against the English cast. All 60 variants on each tier showed a person. This checked the shared code, including pickup and handoff, without changing Maple Harbor's own files.

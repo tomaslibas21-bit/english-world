@@ -171,7 +171,7 @@ function sail(s: Shapes, kind?: string) {
 }
 
 function thread(s: Shapes) {
-  s.tube([[0,0,0],[0.055,0.25,0],[0.074,0.5,0],[0.055,0.75,0],[0,1,0]],0.005,cream,1,4,0,10);
+  s.tube([[0,0,0],[0,-0.055,0.25],[0,-0.074,0.5],[0,-0.055,0.75],[0,0,1]],0.005,cream,1,4,0,10);
 }
 const things: Record<string,(s: Shapes, kind?: string) => void> = {
   map:plan, tablet, cake_box:cake, kite:spool, sail, thread, chair_fan:fan, net, water_jug:jug, watering_can:wateringCan, microphone:mic, bracelet, fruit_cup:cup,
