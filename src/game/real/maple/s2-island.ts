@@ -1,6 +1,7 @@
 import { rng, type Kit, type RGB, type V3 } from "@/game/real/kit";
 import { hex, mul } from "@/game/real/street";
 import { FARO, ISLE, ISLE_Y, JETTY, TURF_IN } from "@/game/real/town/rocks";
+import { fender, tideMark, weatherBoard } from "./s9-island";
 import { keeper } from "./s2-keeper";
 import { beachGrass } from "./s2-dunes";
 import { floats } from "./s2-pier";
@@ -34,7 +35,9 @@ function way(k:Kit,l:P2[],w:number,seed:number,y:number) {
 }
 function jetty(k:Kit) {
   const [x0,z0,x1,z1,top]=JETTY, r=rng(85), n=Math.round((x1-x0)/.148), w=(x1-x0)/n;
-  for(let i=0;i<n;i++){ const g=.8+r()*.36, e=r()*.05; k.box("drift",x0+(i+.5)*w,top-.045,(z0+z1)/2,w-.011,.045,z1-z0+e,{lm:6,rot:true,off:[r()*4,r()*4],skip:"b",tint:[g*.97,g*.9,g*.82]}); }
+  for(let i=0;i<n;i++){ const g=.8+r()*.36, e=r()*.05; k.box("drift",x0+(i+.5)*w,top-.045,(z0+z1)/2,w-.011,.045,z1-z0+e,{lm:6,rot:true,off:[r()*4,r()*4],skip:"b",tint:[g*1.03,g*1.06,g*1.09]});
+    weatherBoard(k,k.pieces[k.pieces.length-1],i);
+  }
   for(const z of [z0+.2,(z0+z1)/2,z1-.2]) k.box("drift",(x0+x1)/2,top-.27,z,x1-x0,.225,.12,{lm:2,tint:mul(GREY,.62),skip:"t"});
   for(const [i,x] of [x0+.19,x0+3.25,x0+6.25].entries()) {
     k.box("drift",x,top-.43,(z0+z1)/2,.14,.16,z1-z0-.1,{lm:2,tint:mul(GREY,.6),skip:""});
@@ -42,6 +45,9 @@ function jetty(k:Kit) {
       const l=(r()-.5)*.05; k.tube("drift",[[x+l,-2.1,z],[x+l*.6,-.13,z]],.15,10,{tint:hex("#3d4234"),lm:1.5,rot:true});
       k.tube("drift",[[x+l*.6,-.13,z],[x+l*.5,.05,z]],.153,10,{tint:hex("#54513c"),lm:2,rot:true});
       k.tube("drift",[[x+l*.5,.05,z],[x,top+.5,z]],.143,10,{tint:mul(GREY,.8+r()*.2),lm:3,rot:true,off:[r()*3,r()*2]});
+      const post=k.pieces[k.pieces.length-1];
+      tideMark(k,post,x,z,l);
+      if(i===0) fender(k,post,z);
       k.lathe("steel",x,top+.5,z,[[.152,0],[.152,.012],[.08,.05],[0,.055]],10,{tint:[.33,.36,.35],lm:1});
       if(i<2) for(let t=0;t<3;t++) k.tube("cloth",Array.from({length:13},(_,j):V3=>{ const a=j/12*Math.PI*2; return [x+Math.cos(a)*.158,top+.2+t*.032,z+Math.sin(a)*.158]; }),.015,5,{tint:rope,lm:.8,fine:true});
     }
