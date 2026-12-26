@@ -28,7 +28,7 @@ export class Town {
   private wave = -1; private gust = { k: 0.5, aim: 0.5, next: 0 }; private blown = 0; private slots: (Car | null)[]; private tick = 0; private rang = ""; private reply: { t: number; name: string; at: XZ; loud: number }[] = []; private seen = new Map<string, number>(); private asked = false;
   constructor(private desk: Desk, private phone: boolean) { this.slots = Array.from({ length: phone ? 2 : 3 }, () => null); desk.hidden = (x, z) => this.behind(x, z); }
   /** what the first minute needs, the most important first */
-  want() { this.desk.store.want("air", "palms", "sea", "wave", "grackle", "leaves", "crowd", "warbler", "engine", "tyres", "dove", "few", "gull", "kiskadee", "diesel", "crickets", "brush", "push", "dog", "moped", "bell", "chime", "horn", "pipe", "steam", "cart", "flag", "water", "parrots", "brake", "china", "cutlery"); }
+  want() { this.desk.store.want("air", "palms", "sea", "wave", "grackle", "leaves", "crowd", "warbler", "engine", "tyres", "dove", "few", "gull", "kiskadee", "diesel", "crickets", "brush", "push", "dog", "cat", "wings", "moped", "bell", "chime", "horn", "pipe", "steam", "cart", "flag", "water", "parrots", "brake", "china", "cutlery"); }
   /** How much of a house stands between the ears and a place: 0 to 1, soft at its corners. */
   private behind(x: number, z: number): number {
     const e = this.desk.step, key = `${Math.round(e.x)} ${Math.round(e.z)} ${Math.round(x)} ${Math.round(z)}`, had = this.seen.get(key); if (had !== undefined) return had; const cut = (ax: number, az: number, bx: number, bz: number) => LOTS.some((l) => { const x0 = l.x - l.w / 2 + 0.6, x1 = l.x + l.w / 2 - 0.6, z0 = l.z - l.d / 2 + 0.6, z1 = l.z + l.d / 2 - 0.6; let t0 = 0, t1 = 1; for (const [p, d, lo, hi] of [[ax, bx - ax, x0, x1], [az, bz - az, z0, z1]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const a = (lo - p) / d, b = (hi - p) / d; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } return t1 - t0 > 0.02; });
@@ -60,7 +60,8 @@ export class Town {
     { const n = Math.floor((N.sea * 0.95) / (Math.PI * 2)); if (n !== this.wave) { const first = this.wave < 0; this.wave = n; if (!first && sea < 75) { const x = e.x + (R() - 0.5) * 26; D.shot("wave", -9 + (R() < 0.25 ? 2.5 : 0) - R() * 3, { ...S, at: { x, z: SHORE - 3 }, near: 9, far: 85, in: R() * 1.2, rate: 0.9 + R() * 0.2, rank: 0.7 }); if (sea < 24 && R() < 0.6) D.shot("wave", -14 - R() * 4, { ...S, at: { x: x + (R() < 0.5 ? -1 : 1) * (18 + R() * 16), z: SHORE - 4 }, near: 9, far: 85, in: 2.4 + R() * 1.8, rate: 1.05 + R() * 0.2, rank: 0.4 }); } } }
     if (N.indoors) return;
     // ---- birds: in the trees round about, and one answers the other
-    this.reply = this.reply.filter((q) => { if (t < q.t) return true; D.shot(q.name, q.loud, { ...S, at: q.at, near: 7, far: 80 }); return false; });
+    // A talk, a room or a stalled frame may span an entire hour strike. Never play missed strokes together.
+    this.reply = this.reply.filter((q) => { if (t < q.t) return true; if (t - q.t > 0.5) return false; D.shot(q.name, q.loud, { ...S, at: q.at, near: 7, far: 80 }); return false; });
     const bird = (name: string, loud: number, from: readonly XZ[], reach: number, answers: number) => { const at = this.perch(from, reach); if (!at) return; D.shot(name, loud - R() * 4, { ...S, at, near: 7, far: 80, rate: 0.95 + R() * 0.1 }); if (R() < answers) { const b = this.perch(from, reach * 1.4); if (b) this.reply.push({ t: t + 1 + R() * 2.2, name, at: b, loud: loud - 3 - R() * 4 }); } };
     if (W.grackle.due(t)) bird("grackle", -12, trees, 46, 0.55); if (W.kiskadee.due(t)) bird("kiskadee", -15, trees, 60, 0.3); if (W.warbler.due(t, 1 - 0.7 * beach)) bird("warbler", -17, trees, 34, 0.35);
     if (W.dove.due(t, 1 - 0.8 * beach)) { const l = pick(LOTS.filter((q) => far(q, e) < 55).concat(LOTS[5])); D.shot("dove", -14, { ...S, at: { x: l.x, z: l.z + 7 }, near: 9, far: 75 }); }
@@ -81,7 +82,7 @@ export class Town {
   private heard: (Noisy | null)[] = [null, null, null];
   private noisy(N: Now) {
     const D = this.desk, e = D.step, near = [...NOISY].filter((q) => q.loop && far(q, e) < 55).sort((a, b) => far(a, e) - far(b, e)).slice(0, N.indoors ? 1 : 3); this.heard.forEach((q, i) => { if (q && !near.includes(q)) this.heard[i] = null; }); for (const q of near) if (!this.heard.includes(q)) { const i = this.heard.indexOf(null); if (i >= 0) this.heard[i] = q; }
-    this.heard.forEach((q, i) => { if (q) D.store.want(q.loop!); D.loop(`noisy${i} ${q?.loop ?? this.names[i]}`, q?.loop ?? this.names[i], q ? q.loud ?? -20 : null, { way: "street", at: q ? { x: q.x, z: q.z } : undefined, near: 3.5, far: 55, rate: q?.rate }, 0.25); if (q) this.names[i] = q.loop!; });
+    this.heard.forEach((q, i) => { if (q) { D.store.want(q.loop!); if (q.loop !== this.names[i]) D.end(`noisy${i} ${this.names[i]}`); } D.loop(`noisy${i} ${q?.loop ?? this.names[i]}`, q?.loop ?? this.names[i], q ? q.loud ?? -20 : null, { way: "street", at: q ? { x: q.x, z: q.z } : undefined, near: 3.5, far: 55, rate: q?.rate }, 0.25); if (q) this.names[i] = q.loop!; });
     for (const q of NOISY) if (q.call) { D.store.want(q.call); D.shot(q.call, q.callLoud ?? -17, { way: "street", at: { x: q.x, z: q.z }, near: 6, far: 70, rank: 0.6 }); q.call = null; }
   }
   private names = ["bike", "bike", "bike"];

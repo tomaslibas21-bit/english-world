@@ -7,25 +7,28 @@ import type { GroundKind, Shoe } from "./bank";
 export interface Walker { down(s: number): boolean }
 export interface Moment { /** m/s */ speed: number; /** off the ground: how fast up or down (m/s), or null */ air: number | null; ground: GroundKind; /** in the water up to the ankles or deeper: the game's own splashes are heard there */ wet: boolean; /** how much of them is in leaves (0 to 1) */ leaves: number }
 /** how loud the ground is under somebody's foot, against paving (dB) */
-const LOUD: Record<GroundKind, number> = { paving: 0, asphalt: -1, sand: -3, wood: 2, grass: -4, tile: 0, boards: 1 };
+const LOUD: Record<GroundKind, number> = { paving: 0, asphalt: -1, sand: -3, wood: 2, grass: -4, tile: 0, boards: 1, damp: -2, carpet: -6 };
 export const STEP = -14;
 export class Feet {
   private was = [true, true]; private last = [0, 0]; private up = 0; private flew = false; private fell = 0; private leaf = 0; /** how many steps have been heard, for the checks */ count = 0;
   constructor(private desk: Desk, readonly shoe: Shoe) {}
   /** what they will walk on soon */
-  want(...g: GroundKind[]) { this.desk.store.want(...g.flatMap((k) => ["walk", "run", "land"].map((w) => `${k}-${this.shoe}-${w}`))); }
+  want(...g: GroundKind[]) { this.desk.store.first(...g.flatMap((k) => ["walk", "run", "land"].map((w) => `${k}-${this.shoe}-${w}`))); }
+  /** A pause, a ride or a swim can hide a whole stride (or a landing). */
+  rest() { this.was[0] = this.was[1] = true; this.flew = false; this.up = this.fell = 0; }
   update(dt: number, w: Walker, m: Moment) {
+    if (m.wet) { this.rest(); return; }
     const now = this.desk.ctx.currentTime, d = this.desk, loud = STEP + LOUD[m.ground];
     if (m.air !== null) { if (!this.flew && m.air > 0.5) d.shot("push", loud - 3, { rank: 1 }); this.flew = true; this.up += dt; this.fell = Math.min(0, m.air); this.was[0] = this.was[1] = true; return; }
-    if (this.flew) { this.flew = false; const hard = Math.min(1, this.up / 0.55); this.up = 0; this.last[0] = this.last[1] = now + (m.speed > 0.6 ? 0 : 0.35); /* (whoever stands after it only settles) */ this.was[0] = w.down(0); this.was[1] = w.down(1); if (!m.wet && (hard > 0.15 || this.fell < -1)) d.shot(`${m.ground}-${this.shoe}-land`, loud + 1 + 4 * hard, { rank: 1 }); this.count++; return; }
+    if (this.flew) { this.flew = false; const hard = Math.min(1, this.up / 0.55); this.up = 0; this.last[0] = this.last[1] = now + (m.speed > 0.6 ? 0 : 0.35); /* (whoever stands after it only settles) */ this.was[0] = w.down(0); this.was[1] = w.down(1); if ((hard > 0.15 || this.fell < -1) && d.shot(`${m.ground}-${this.shoe}-land`, loud + 1 + 4 * hard, { rank: 1 })) this.count++; return; }
     for (const s of [0, 1]) {
-      const on = w.down(s); if (on && !this.was[s] && now - this.last[s] > 0.16 && !m.wet) {
-        // (a foot that is only set right while one stands is hardly heard; the town's usual pace is 4.4 m/s, a sprint 7.4)
-        const run = m.speed > 2.7, k = run ? Math.min(5, Math.max(-1, 0.5 + (m.speed - 4.4) * 1.2)) : m.speed > 0.5 ? Math.max(-4, (m.speed - 1.6) * 2.4) : -8; d.shot(`${m.ground}-${this.shoe}-${run ? "run" : "walk"}`, loud + k, { rank: 1, side: s ? 0.09 : -0.09, rate: 1 + Math.min(0.06, m.speed * 0.008) }); this.last[s] = now; this.count++;
+      const on = w.down(s); if (on && !this.was[s] && now - this.last[s] > 0.16 && m.speed > 0.05) {
+        // (a foot that is only set right while one stands is silent; the town's usual pace is 4.4 m/s, a sprint 7.4)
+        const run = m.speed > 2.7, k = run ? Math.min(5, Math.max(-1, 0.5 + (m.speed - 4.4) * 1.2)) : m.speed > 0.5 ? Math.max(-4, (m.speed - 1.6) * 2.4) : -8; if (d.shot(`${m.ground}-${this.shoe}-${run ? "run" : "walk"}`, loud + k, { rank: 1, side: s ? 0.09 : -0.09, rate: 1 + Math.min(0.06, m.speed * 0.008) })) this.count++; this.last[s] = now;
       } this.was[s] = on;
     }
     // through a hedge: the faster, the more often
-    this.leaf -= dt; if (m.leaves > 0.08 && this.leaf < 0) { d.shot("brush", -17 + 9 * Math.min(1, m.leaves), { rank: 0.8, rate: 0.9 + 0.25 * m.leaves }); this.leaf = (0.36 - 0.18 * m.leaves) * (0.6 + Math.random() * 0.8); }
+    this.leaf -= dt; if (m.speed > 0.05 && m.leaves > 0.08 && this.leaf < 0) { d.shot("brush", -17 + 9 * Math.min(1, m.leaves), { rank: 0.8, rate: 0.9 + 0.25 * m.leaves }); this.leaf = (0.36 - 0.18 * m.leaves) * (0.6 + Math.random() * 0.8); }
   }
 }
 /** Whoever walks close by: at most two of them, each step where they are. */
