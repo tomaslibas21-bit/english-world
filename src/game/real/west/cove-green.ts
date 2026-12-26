@@ -1,7 +1,7 @@
 // Slate Cove. Loose things made before shaded() so even a leaf under a crag gets its share of the shade.
 import * as THREE from "three";
 import { COVE_DOORS, COVE_TRAILS, RING_GABLE as G, RING_STAIRS as S, RING_STONES, RING_WALLS, STONE_RING as R, ringWallPoint } from "../../world/slateCovePlan";
-import { type Kit, type RGB, type V3, rng } from "../kit";
+import { type Kit, type Piece, type RGB, type V3, rng } from "../kit";
 import { MORE } from "../more";
 import { hex, mul } from "../street";
 
@@ -185,8 +185,8 @@ function lichen() {
     if (north > .12 && distance(vW.xz,vec2(-126.22,-50.23)) < 8.3) {
       float crust = rn(vW*5.2)*.49 + rn(vW*13.7)*.29 + rn(vW*38.1)*.15 + rn(vW*97.)*.07;
       float island = smoothstep(.14,.66,north)*smoothstep(.55,.62,crust);
-      float rust = smoothstep(.51,.65,rn(vW*2.38+27.)+.18*(crust-.5));
-      vec3 fleck = mix(vec3(.27,.327,.20),vec3(.63,.205,.028),rust);
+      float rust = smoothstep(.53,.69,rn(vW*2.38+27.)+.18*(crust-.5));
+      vec3 fleck = mix(vec3(.27,.327,.20),vec3(.54,.194,.033),rust);
       float rim = 1.-smoothstep(.60,.637,crust);
       alb = mix(alb,fleck*(.53+.51*rim+.67*rn(vW*74.)),island*.94);
       rH += .0031*island;
@@ -224,11 +224,23 @@ const SEDGE = 0, STRAW = 1, SEED = 2, CLOVER = 3;
 const BAY = 4, ROSE = 5, CRIMSON = 6, SCARLET = 7, ROD = 8, ASTER = 9, LILAC = 10, FERN = 11, VINE = 12;
 MORE.coveLeaf = {
   surf: "plain", two: true, rough: 1.24, env: .14, bump: 0,
-  more: { key: "coveLeaf", alb: `{
-    if (gTx.a < .32) discard;
-    alb *= 1.13;
-    gTx.a = .84;
-  }` }
+  more: {
+    key: "coveLeaf",
+    // At a distance many blades fall into one texel. Divide the colour by the area
+    // they actually occupy so that transparent black doesn't creep in from the margin.
+    alb: `float leafCover = gTx.a;
+      vec3 leaf = gTx.rgb / max(.24,leafCover);
+      alb = leaf * leaf * .97;
+      gTx.a = .84;`,
+    edit(sh) {
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <alphatest_fragment>", "diffuseColor.a = leafCover;\n#include <alphatest_fragment>")
+        // Both sides of a clump catch light from overhead.
+        .replace("#include <normal_fragment_maps>", `
+          vec3 skyward = mat3(viewMatrix)*vec3(0.,1.,0.);
+          normal = normalize(normal + skyward*(.82-.62*dot(normal,skyward)));`);
+    }
+  }
 };
 
 function* sheet(mats: (name: string) => THREE.Material) {
@@ -245,9 +257,11 @@ function* sheet(mats: (name: string) => THREE.Material) {
   }
   const m = mats("coveLeaf") as THREE.MeshStandardMaterial;
   const map = new THREE.CanvasTexture(page);
+  map.premultiplyAlpha = true;
   map.anisotropy = 4;
   m.map = map;
-  m.alphaTest = .32; // cut the shadows out too
+  m.alphaTest = .27; // cut the shadows out too
+  m.alphaToCoverage = true;
   m.addEventListener("dispose", () => map.dispose());
 }
 
@@ -265,7 +279,7 @@ function drawSprig(g: CanvasRenderingContext2D, id: number) {
     const dry = ["#91824a","#d1b370","#93893e","#7c7432","#c59c5e"];
     for (let i = 0; i < (id === SEED ? 19 : 54); i++) {
       const x = (r()-.5)*119, dx = x*.67 + (r()-.4)*56;
-      const h = (66+165*r())*(1-Math.abs(x)*.0053), w = (id === SEED ? 2 : 3)+r()*4;
+      const h = (66+165*r())*(1-Math.abs(x)*.0053), w = (id === SEED ? 1.4 : 1.9)+r()*3;
       const tone = pick(id === SEDGE ? green : dry), tip = x+dx;
       g.beginPath(); g.moveTo(x-w,0);
       g.quadraticCurveTo(x+dx*.2-w,-.84*h,tip,-h);
@@ -397,24 +411,30 @@ function fan(k: Kit, id: number, x: number, y: number, z: number, a: number,
     return [x+c*width*e-s*d, y+height*t, z-s*width*e-c*d];
   });
   const rows = curved ? [row(0),row(.54),row(1)] : [row(0),row(1)];
-  const cols = rows.flatMap((_,i) => new Array(6).fill(light*(.47+.77*i/(rows.length-1))));
+  const cols = rows.flatMap((_,i) => new Array(6).fill(light*(.43+.75*i/(rows.length-1))));
   k.grid("coveLeaf", rows, { pic: [u+.002,v+.004,u+.248,v+.248], cols, noCast: !cast, fine: !cast });
 }
 
 // Fescue low on the open turf, long and full of seed under the wall. Keep the centre
 // of the ring open. On the sheltered side the blades spring out of the masonry's foot.
 function* grasses(k: Kit, phone: boolean) {
-  const r = rng(3377);
+  const r = rng(3377), fringe = rng(916);
   function tuft(x: number, z: number, h: number, seed: boolean) {
     const a = r()*6.28, tint = .68 + .41*r();
     for (let i = 0; i < (phone ? 2 : 3); i++) {
-      const id = i === 2 && seed ? SEED : i === 1 && h < .16 && r()<.44 ? CLOVER : r()<.46 ? STRAW : SEDGE;
+      const id = i === 2 && seed ? SEED : i === 1 && h < .16 && r()<.44 ? CLOVER : r()<.31 ? STRAW : SEDGE;
       const size = id === CLOVER ? .075 : id === SEED ? h*1.72 : h*(.76+r()*.52);
       fan(k,id,x,Y-.019,z,a+2.18*i,h*(1.15+.68*r()),size,h*(.18+.48*r()),tint);
     }
     if (phone && seed) fan(k,SEED,x,Y-.016,z,a+1,h,h*1.62,h*.44,tint);
+    // Small shoots spring up around last year's stem. These soften the bare bottoms of the tufts.
+    for (let j=0; j<(phone ? 1 : 4); j++) {
+      const q = a+2.4*j, d = h*(.33+fringe()*.98), u = x+Math.sin(q)*d, v = z+Math.cos(q)*d;
+      if (!clear(u,v,.17)) continue;
+      fan(k,fringe()<.76 ? SEDGE : STRAW,u,Y-.016,v,q,.19+fringe()*.104,.063+fringe()*h*.56,.08,tint*1.12);
+    }
   }
-  for (let i = 0; i < (phone ? 1300 : 2670); i++) {
+  for (let i = 0; i < (phone ? 1570 : 3020); i++) {
     const x = -139.75 + r()*27.25, z = -67.7+r()*24.34;
     const h = .073 + .112*r()**2;
     if (clear(x,z,h*1.25) && !(x < -134 && z < -59 || z < -64.84 && Math.abs(x+121)<5)) {
@@ -422,7 +442,7 @@ function* grasses(k: Kit, phone: boolean) {
       if (near || Math.sin(x*2+z)*.16 + Math.sin(x-z*2.3)*.22 + r() > .38)
         tuft(x,z,h,near && r()<.18);
     }
-    if (i%32 === 31) yield;
+    if (i%16 === 15) yield;
   }
   for (const arc of RING_WALLS) {
     const n = Math.ceil((arc.to-arc.from)*arc.radius*(phone ? 6 : 13));
@@ -431,7 +451,7 @@ function* grasses(k: Kit, phone: boolean) {
       const h = (.14+.27*r())*(.78+.22*Math.sin(13*a)), d = .27 + r()*.53;
       const x = q.x+Math.cos(a)*d, z = q.z+Math.sin(a)*d;
       if (path(x,z) > 1.3+h*1.2 && z < -43.22) tuft(x,z,h,r()<.54);
-      if (i%20 === 19) yield;
+      if (i%10 === 9) yield;
     }
   }
 }
@@ -531,10 +551,18 @@ function* border(k: Kit, phone: boolean) {
     [-144.8,-66],[-146.79,-69.62],[-147.9,-61.45],[-148.57,-57.3],[-154.1,-58.8],
     [-135.47,-65.97],[-125.06,-66.43],[-124.34,-65.6],[-118.14,-65.8],[-117.62,-66.51]];
   const roots = yield* ledges(k,ledge);
+  const neighbours = ledge.flatMap(([x,z],i) =>
+    [-1,1].map((s): [number,number] => [x+s*.43, z+Math.cos(i)*s*.38]));
+  const bases = yield* ledges(k,neighbours);
   for (let i=0; i<ledge.length; i++) {
     const [x,z] = ledge[i], size = .66+r()*.47;
     if (!clear(x,z,size*.88)) continue;
     bush(x,roots[i]-.07,z,size,i%3 ? CRIMSON : SCARLET);
+    for (const j of [i*2,i*2+1]) {
+      const [a,b]=neighbours[j];
+      if (clear(a,b,.72) && Math.abs(roots[i]-bases[j])<.56)
+        bush(a,bases[j]-.052,b,size*(.39+r()*.33),j%3 ? SCARLET : CRIMSON);
+    }
     yield;
   }
 }
@@ -568,20 +596,54 @@ function* creeper(k: Kit, phone: boolean) {
   runner(G.x,Y,front,0,[[2.04,3.85],[1.68,4.28],[1.78,4.98],[1.43,5.26],[1.24,5.63]],.23);
   runner(G.x,Y,front,0,[[1.65,4.31],[1.22,4.57],[1.01,5.15],[.67,5.39]],.14);
   runner(G.x,Y,front,0,[[2.08,4.66],[1.89,5.29],[2.12,5.57]],.13);
+  runner(G.x,Y,front,0,[[1.7,4.29],[1.16,4.21],[.91,3.98],[.77,3.76]],.088);
   yield;
   runner(G.x,Y,G.z-G.d/2,Math.PI,[[-2.06,1.66],[-1.42,2.1],[-1.52,3.12],[-.73,3.64],[-.87,4.18],[-1.4,5.3]],.3);
   yield;
   runner(G.x,Y,G.z-G.d/2,Math.PI,[[-.76,3.68],[-.03,4.12],[.78,3.99],[1.21,4.37],[1.49,4.98]],.18);
   yield;
+  // A second runner picks its way up the exposed face of the stair wall.
+  runner(S.x+S.half+.395,Y,-55.65,Math.PI/2,[[.75,.12],[.69,.55],[.35,.93],[.41,1.56],[.83,1.94],[.68,2.4],[1.12,2.96]],.21);
+  runner(S.x+S.half+.395,Y,-55.65,Math.PI/2,[[.46,1.5],[.09,1.84],[-.51,2.06],[-.89,2.59]],.14);
+  yield;
+}
+
+// Hundreds of little blades share each patch. Keep their colours, normals and UVs,
+// but hand Kit a short list to sort into meshes. Even a tall spray is porous to
+// the following camera. Keep the distant blueberry crowns on the outer crags.
+function* plants(k: Kit, phone: boolean) {
+  const patches = new Map<string, Piece>();
+  for (const grow of [grasses(k,phone), border(k,phone), creeper(k,phone)]) {
+    let start = k.pieces.length;
+    for (const _ of grow) {
+      for (const p of k.pieces.splice(start)) {
+        if (p.mat !== "coveLeaf") { k.pieces.push(p); continue; }
+        const x=p.pos[0], z=p.pos[2], fine=!!p.o.noCast || x>-140;
+        const id = Math.floor(x/4)+","+Math.floor(z/4)+":"+Number(p.o.noCast)+":"+Number(fine);
+        const patch = patches.get(id);
+        if (!patch || patch.pos.length >= 720) {
+          p.wide=undefined; // a collection of separate grids, no longer a single grid
+          p.o.fine=fine;
+          k.pieces.push(p);
+          patches.set(id,p);
+        } else {
+          const offset = patch.pos.length/3;
+          for (const i of p.idx) patch.idx.push(i+offset);
+          patch.pos.push(...p.pos); patch.nor.push(...p.nor);
+          patch.uv.push(...p.uv); patch.st.push(...p.st); patch.o.cols!.push(...p.o.cols!);
+        }
+      }
+      start=k.pieces.length;
+      yield;
+    }
+  }
 }
 
 export function* coveGreen(k: Kit, phone: boolean) {
   lichen();
   yield* turf(k);
   yield* flakes(k, phone);
-  yield* grasses(k, phone);
-  yield* border(k, phone);
-  yield* creeper(k, phone);
+  yield* plants(k, phone);
   stair(k);
   yield;
   seat(k); notice(k);
