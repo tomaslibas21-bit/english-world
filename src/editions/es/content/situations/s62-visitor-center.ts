@@ -452,7 +452,7 @@ function clearConfirmPending(c: Ctx) {
 }
 /** After the fast version the learner's next move is "say it again, more slowly"; after the slow one, checking the route. */
 function checkSuggest(c: Ctx): Suggestion[] {
-  const check = { lt: "Check that you understood the way", hint: `chk_${c.s.dest}` };
+  const check = { lt: "Check that you understood the directions", hint: `chk_${c.s.dest}` };
   const slower = { lt: "Ask him to say it again more slowly", hint: "slower" };
   return [
     ...(conv(c).slow ? [check, slower] : [slower, check]),
@@ -1153,7 +1153,7 @@ function wrap(hs: Record<string, Handler>): Record<string, Handler> {
 // question), so the examples shown are always true for the route Don Chuy just gave.
 const CHK: Record<string, HintItem> = {
   full_across: { id: "k_so_i", s: t("Entonces | cruzo | la | avenida | y | está | enfrente, | ¿verdad?", "So | I cross | the | avenue | and | it's | across the street, | right?", "So I cross the avenue and it's right there, right?"),
-    note: "Repeat the way in your own words to check it. Don Chuy will correct you if something's off." },
+    note: "Repeat the directions in your own words to check that you understood them. Don Chuy will correct you if something's off." },
   full_left0: { id: "k_so_i", s: t("Entonces | salgo | a la izquierda | y | está | aquí | al lado, | ¿verdad?", "So | I go out | to the left | and | it's | right | next door, | right?", "So I go left out the door and it's right next door, right?") },
   full_left_cross: { id: "k_so_i", s: t("Entonces | salgo | a la izquierda | y | está | del | otro | lado | de | la | avenida, | ¿verdad?", "So | I go out | to the left | and | it's | on the | other | side | of | the | avenue, | right?", "So I go left out the door and it's on the other side of the avenue, right?",
     { spain: t("Entonces | salgo | a la izquierda | y | está | al | otro | lado | de | la | avenida, | ¿verdad?", "So | I go out | to the left | and | it's | on the | other | side | of | the | avenue, | right?", "So I go left out the door and it's on the other side of the avenue, right?") }) },
@@ -1814,7 +1814,7 @@ export const visitorCenter: SituationDef = {
     // twenty minutes, as in s69 and TOWN.md (Cenote Ka'an)
     trip_cenote: [t("¿El | cenote? | Está | a | veinte | minutos | en | colectivo. | El | colectivo | pasa | aquí | enfrente, | en | la | avenida.",
       "The | cenote? | It's | at | twenty | minutes | by | shared van. | The | shared van | passes | here | in front, | on | the | avenue.",
-      "The cenote? It's twenty minutes away by colectivo. The colectivo stops right out front, on the avenue.",
+      "The cenote? It's twenty minutes away by colectivo. The colectivo passes right out front, on the avenue.",
       { flags: { 1: "cenote: a natural pool in a limestone sinkhole, typical of the Yucatán.", 7: "colectivo: a shared van that runs along the coast; you pay the driver." }, write: "Cenote: en colectivo, 20 minutos · se toma en la avenida Juárez" })],
     trip_ruins: [t("¿Las | ruinas | de | Tulum? | Están | a | media hora | en | colectivo. | ¡Vaya | temprano, | que | hace | mucho | calor!",
       "The | ruins | of | Tulum? | They're | at | half an hour | by | shared van. | Go | early, | because | it-makes | a lot of | heat!",
@@ -1909,7 +1909,7 @@ export const visitorCenter: SituationDef = {
     confirm_again: [
       t("¿Sí?", "Yes?", "Okay?"),
       t("¿Todo | bien?", "All | good?", "All good?"),
-      t("¿Le | quedó | claro?", "(To) you | it-was-left | clear?", "Is that clear?", { spain: t("¿Le | ha | quedado | claro?", "(To) you | has it | been-left | clear?", "Is that clear?") }),
+      t("¿Le | quedó | claro?", "(To) you | it-became | clear?", "Is that clear?", { spain: t("¿Le | ha | quedado | claro?", "(To) you | has it | become | clear?", "Is that clear?") }),
     ],
     confirm_after_slow: [
       t("¿Ahora | sí?", "Now | yes?", "Got it now?"),
@@ -1922,14 +1922,14 @@ export const visitorCenter: SituationDef = {
     ],
     ack_great: [t("¡Muy | bien!", "Very | good!", "Great!"), t("¡Perfecto!", "Perfect!", "Perfect!"), t("¡Excelente!", "Excellent!", "Awesome!",
         { spain: t("¡Estupendo!", "Great!", "Awesome!") })],
-    quiz_out: [t("¡Muy | bien! | A ver, | una | pregunta: | al | salir, | ¿a la derecha | o | a la izquierda?", "Very | good! | Let's see, | a | question: | upon | leaving, | to the right | or | to the left?", "Great! Quick quiz: left or right out the door?")],
+    quiz_out: [t("¡Muy | bien! | A ver, | una | pregunta: | al | salir, | ¿a la derecha | o | a la izquierda?", "Very | good! | Let's see, | a | question: | upon | leaving, | to the right | or | to the left?", "Great! Quick quiz: right or left out the door?")],
     quiz_across: [t("¡Muy | bien! | A ver, | una | pregunta: | al | salir, | ¿da vuelta | o | cruza | la | avenida?", "Very | good! | Let's see, | a | question: | upon | leaving, | do you turn | or | do you cross | the | avenue?", "Great! Quick quiz: out the door, do you turn or cross the avenue?", { spain: t("¡Muy | bien! | A ver, | una | pregunta: | al | salir, | ¿gira | o | cruza | la | avenida?", "Very | good! | Let's see, | a | question: | upon | leaving, | do you turn | or | do you cross | the | avenue?", "Great! Quick quiz: out the door, do you turn or cross the avenue?") })],
     quiz_flamboyan: [t("¡Muy | bien! | A ver, | una | pregunta: | en | la | esquina, | ¿para | dónde | da vuelta?", "Very | good! | Let's see, | a | question: | at | the | corner, | toward | where | do you turn?", "Great! Quick quiz: which way do you turn at the corner?", { spain: t("¡Muy | bien! | A ver, | una | pregunta: | en | la | esquina, | ¿para | dónde | gira?", "Very | good! | Let's see, | a | question: | at | the | corner, | toward | where | do you turn?", "Great! Quick quiz: which way do you turn at the corner?") })],
     quiz_ceiba: [t("¡Muy | bien! | A ver, | una | pregunta: | en | la | calle | Ceiba, | ¿para | dónde | da vuelta?", "Very | good! | Let's see, | a | question: | at | the | street | Ceiba, | toward | where | do you turn?", "Great! Quick quiz: which way do you turn at Calle Ceiba?", { spain: t("¡Muy | bien! | A ver, | una | pregunta: | en | la | calle | Ceiba, | ¿para | dónde | gira?", "Very | good! | Let's see, | a | question: | at | the | street | Ceiba, | toward | where | do you turn?", "Great! Quick quiz: which way do you turn at Calle Ceiba?") })],
     quiz_itzamna: [t("¡Muy | bien! | A ver, | una | pregunta: | en | la | calle | Itzamná, | ¿para | dónde | da vuelta?", "Very | good! | Let's see, | a | question: | at | the | street | Itzamná, | toward | where | do you turn?", "Great! Quick quiz: which way do you turn at Calle Itzamná?", { spain: t("¡Muy | bien! | A ver, | una | pregunta: | en | la | calle | Itzamná, | ¿para | dónde | gira?", "Very | good! | Let's see, | a | question: | at | the | street | Itzamná, | toward | where | do you turn?", "Great! Quick quiz: which way do you turn at Calle Itzamná?") })],
-    straight_not: [t("Derecho | es | sin | dar vuelta. | ¿A la derecha | o | a la izquierda?", "Straight | is | without | turning. | To the right | or | to the left?", "Derecho means straight ahead. Left or right?",
-      { flags: { 0: "derecho = straight ahead; derecha = right. Easy to mix up!" }, spain: t("Recto | es | sin | girar. | ¿A la derecha | o | a la izquierda?", "Straight | is | without | turning. | To the right | or | to the left?", "Recto means straight ahead. Left or right?", { flags: {} }) })],
-    quiz_again: [t("¿A la derecha | o | a la izquierda?", "To the right | or | to the left?", "Left or right?")],
+    straight_not: [t("Derecho | es | sin | dar vuelta. | ¿A la derecha | o | a la izquierda?", "Straight | is | without | turning. | To the right | or | to the left?", "Derecho means straight ahead. Right or left?",
+      { flags: { 0: "derecho = straight ahead; derecha = right. Easy to mix up!" }, spain: t("Recto | es | sin | girar. | ¿A la derecha | o | a la izquierda?", "Straight | is | without | turning. | To the right | or | to the left?", "Recto means straight ahead. Right or left?", { flags: {} }) })],
+    quiz_again: [t("¿A la derecha | o | a la izquierda?", "To the right | or | to the left?", "Right or left?")],
     quiz_again_across: [t("¿Da vuelta | o | cruza?", "Do you turn | or | do you cross?", "Turn, or cross?", { spain: t("¿Gira | o | cruza?", "Do you turn | or | do you cross?", "Turn, or cross?") })],
     fix_out_right: [t("¡Casi! | A la derecha | al | salir, | no | a la izquierda.", "Almost! | To the right | upon | leaving, | not | to the left.", "Almost! Right out the door, not left.")],
     fix_out_left: [t("¡Casi! | A la izquierda | al | salir, | no | a la derecha.", "Almost! | To the left | upon | leaving, | not | to the right.", "Almost! Left out the door, not right.")],
@@ -1981,8 +1981,8 @@ export const visitorCenter: SituationDef = {
     w_kiosco: [t("El | kiosco | es | el | techito | redondo | en | medio | del | zócalo, | para | la | música.", "The | bandstand | is | the | little roof | round | in | the middle | of the | main square, | for | the | music.", "The kiosco is the little round roof in the middle of the main square, for music: the bandstand.",
         { spain: t("El | kiosco | es | el | tejadillo | redondo | en | medio | del | zócalo, | para | la | música.", "The | bandstand | is | the | little roof | round | in | the middle | of the | main square, | for | the | music.", "The kiosco is the little round roof in the middle of the main square, for music: the bandstand.") })],
     w_malecon: [t("El | malecón | es | el | paseo | junto al | mar.", "The | seafront | is | the | walkway | next to the | sea.", "The malecón is the promenade along the sea.")],
-    w_toldo: [t("Un | toldo | es | como | un | techito | sobre | la | puerta.", "An | awning | is | like | a | little roof | over | the | door.", "A toldo is like a little roof over the door: an awning.",
-        { spain: t("Un | toldo | es | como | un | tejadillo | de | tela | sobre | la | puerta.", "An | awning | is | like | a | little roof | of | cloth | over | the | door.", "A toldo is like a little roof over the door: an awning.") })],
+    w_toldo: [t("Un | toldo | es | como | un | techito | sobre | la | puerta.", "An | awning | is | like | a | little roof | over | the | door.", "A toldo is like a little fabric roof over the door: an awning.",
+        { spain: t("Un | toldo | es | como | un | tejadillo | de | tela | sobre | la | puerta.", "An | awning | is | like | a | little roof | of | cloth | over | the | door.", "A toldo is like a little fabric roof over the door: an awning.") })],
     w_cenote: [t("Un | cenote | es | un | pozo | natural | de | agua | dulce. | ¡Se puede | nadar!", "A | cenote | is | a | well | natural | of | water | fresh. | You can | swim!", "A cenote is a natural pool of fresh water. You can swim in it!", { flags: { 1: "cenote: a natural pool in a limestone sinkhole, typical of the Yucatán." } })],
     w_tianguis: [t("Un | tianguis | es | un | mercado | en | la | calle, | un | día | a la semana.", "A | tianguis | is | a | market | in | the | street, | one | day | a week.", "A tianguis is a street market, one day a week.",
       { flags: { 1: "Mexican word (from Nahuatl): an open-air street market." }, neutral: t("Es | un | mercado | en | la | calle, | un | día | a la semana.", "It's | a | market | in | the | street, | one | day | a week.", "It's a street market, one day a week.") })],
@@ -2042,7 +2042,7 @@ export const visitorCenter: SituationDef = {
     event_free: [t("¡Totalmente | gratis! | Llegue | temprano | para | encontrar | lugar.", "Totally | free! | Arrive | early | to | find | a spot.", "Totally free! Get there early to find a spot.",
         { spain: t("¡Totalmente | gratis! | Llegue | temprano | para | encontrar | sitio.", "Totally | free! | Arrive | early | to | find | a spot.", "Totally free! Get there early to find a spot.") })],
     event_time: [t("La | música | empieza | a | las | ocho.", "The | music | starts | at | — | eight.", "The music starts at eight.", { flags: { 4: "Spanish uses an article before clock times; English has no separate word." } })],
-    colectivo: [t("Los | colectivos | pasan | aquí | enfrente, | en | la | avenida. | Para | subir, | levante | la | mano.", "The | shared vans | pass | here | in front, | on | the | avenue. | To | get on, | raise | your | hand.", "The colectivos stop right out front, on the avenue. Just wave one down.", { flags: { 11: "Spanish says la mano (the hand) for a body part; English says your hand." } })],
+    colectivo: [t("Los | colectivos | pasan | aquí | enfrente, | en | la | avenida. | Para | subir, | levante | la | mano.", "The | shared vans | pass | here | in front, | on | the | avenue. | To | get on, | raise | your | hand.", "The colectivos pass right out front, on the avenue. Just wave one down.", { flags: { 11: "Spanish says la mano (the hand) for a body part; English says your hand." } })],
     // "¿Dónde compro boletos?": no tickets in advance; the camión and the colectivo are paid to the driver (the bus
     // when you get on, s67b; the colectivo when you get off, s69)
     ticket_none: [t("Aquí | no vendemos | boletos. | En | el | camión | o | en | el | colectivo | se paga | al | chofer, | en efectivo.",
@@ -2109,14 +2109,14 @@ export const visitorCenter: SituationDef = {
       t("¿Le | ayudo | en | algo | más?", "(To) you | I-help | in | anything | else?", "Can I help you with anything else?"),
     ],
     praise: [
-      t("Y | gracias | por | pararme | cuando | hablo | rápido. | ¡Casi | todos | solo | dicen | que | sí | con | la | cabeza!", "And | thanks | for | stopping me | when | I-speak | fast. | Almost | everyone | just | says | — | yes | with | the | head!", "And hey, thanks for stopping me when I talk too fast. Most people just nod and smile!",
+      t("Y | gracias | por | pararme | cuando | hablo | rápido. | ¡Casi | todos | solo | dicen | que | sí | con | la | cabeza!", "And | thanks | for | stopping me | when | I-speak | fast. | Almost | everyone | just | says | — | yes | with | the | head!", "And hey, thanks for stopping me when I talk too fast. Almost everyone just nods!",
         { flags: { 11: "que introduces what is said; English needs no word here." } }),
       t("Por cierto, | ¡muy | bien | que | pregunte! | Así | se aprende.", "By the way, | very | good | that | you-ask! | That's how | you learn.", "Good job asking, by the way. That's the best way to learn!"),
     ],
     closing: [
       t("¡Disfrute | Puerto Colibrí!", "Enjoy | Puerto Colibrí!", "Enjoy Puerto Colibrí!"),
       t("¡Que | se divierta!", "(I hope) | you have fun!", "Have fun exploring!"),
-      t("¡Aquí | estamos | para | lo que | necesite!", "Here | we are | for | whatever | you-need!", "Come back anytime!"),
+      t("¡Aquí | estamos | para | lo que | necesite!", "Here | we are | for | whatever | you-need!", "We're here for anything you need!"),
     ],
   },
   domains: { letters: () => ["Xcacel", "Chemuyil", "Juárez", "Ceiba", "Itzamná", "Tulum", "colibri", "Tijeras"] },
@@ -2159,17 +2159,17 @@ export const visitorCenter: SituationDef = {
       ],
     },
     check: {
-      lt: "Check that you understood the way",
+      lt: "Check that you understood the directions",
       items: [CHK.side, CHK.two_blocks, CHK.far,
         { id: "k_big_one", s: t("¿Se refiere | al | grande?", "Do you mean | the | big one?", "Do you mean the big one?"), note: "A line from the song." },
         { id: "k_turn_where", s: t("Perdón, | ¿doy vuelta | dónde?", "Sorry, | I turn | where?", "Sorry, turn where?", { spain: t("Perdón, | ¿dónde | giro?", "Sorry, | where | do I turn?", "Sorry, turn where?") }), note: "Ask only about the part you didn't catch." },
         { id: "k_blocks", s: t("¿Cuántas | cuadras?", "How many | blocks?", "How many blocks?", { spain: t("¿Cuántas | manzanas?", "How many | blocks?", "How many blocks?") }) },
         { id: "k_did_i", s: t("¿Entendí | bien?", "Did I understand | right?", "Did I get that right?", { spain: t("¿Lo | he entendido | bien?", "It | have I understood | right?", "Did I get that right?") }) },
-        { id: "k_show_map", s: t("¿Me | lo | marca | en | el | mapa?", "(For) me | it | you-mark | on | the | map?", "Could you show me on the map?") },
+        { id: "k_show_map", s: t("¿Me | lo | marca | en | el | mapa?", "(For) me | it | you-mark | on | the | map?", "Could you mark it for me on the map?") },
       ],
     },
     ...Object.fromEntries(Object.entries(CHECK_FOR).map(([id, keys]) => [`chk_${id}`, {
-      lt: "Check that you understood the way", items: [...keys.map((k) => CHK[k]), CHK.far, CHK.side].filter((x, i, a) => a.indexOf(x) === i),
+      lt: "Check that you understood the directions", items: [...keys.map((k) => CHK[k]), CHK.far, CHK.side].filter((x, i, a) => a.indexOf(x) === i),
     }])),
     quiz_out: { lt: "Answer: left or right", items: QUIZ_ITEMS("a_door", "Al | salir,", "Upon | leaving,", "out the door") },
     quiz_across: { lt: "Answer: turn or cross", items: [
@@ -2184,7 +2184,7 @@ export const visitorCenter: SituationDef = {
       lt: "More ways to check",
       items: [
         { id: "x_speak_up", s: t("¿Puede | hablar | más | fuerte?", "Can you | speak | more | loudly?", "Could you speak up, please?") },
-        { id: "x_spell_street", s: t("¿Cómo | se escribe | la | calle?", "How | is it spelled | the | street?", "How do you spell the street?") },
+        { id: "x_spell_street", s: t("¿Cómo | se escribe | la | calle?", "How | is it spelled | the | street?", "How do you spell the street name?") },
         { id: "x_spell_place", s: t("¿Cómo | se escribe | Xcacel?", "How | is it spelled | Xcacel?", "How do you spell Xcacel?") },
         { id: "t_patience", s: t("¡Gracias | por | su | paciencia!", "Thanks | for | your | patience!", "Thanks for your patience!") },
       ],
@@ -2278,7 +2278,7 @@ export const visitorCenter: SituationDef = {
     "al fondo": { reason: "lexical_expression", split: "al → to the + fondo → bottom is false; = at the back.", minimal: "Two words." },
     "así es": { reason: "lexical_expression", split: "así → like this + es → it is is a calque; the agreement = that's right.", minimal: "Two words." },
     "por cierto": { reason: "lexical_expression", split: "por → for + cierto → certain is false; = by the way.", minimal: "Two words." },
-    "se aprende": { reason: "grammatical_fusion", split: "se → itself + aprende → learns: impersonal se = you learn (people learn).", minimal: "Pronoun and verb." },
+    "se aprende": { reason: "grammatical_fusion", split: "se → (impersonal marker) + aprende → learns. Se aprende means “you learn” in the general sense of “people learn”.", minimal: "Pronoun and verb." },
     "se divierta": { reason: "grammatical_fusion", split: "se → yourself + divierta → amuse is false; divertirse = to have fun.", minimal: "Pronoun and verb." },
     "por la noche": { reason: "lexical_expression", split: "por → by + la → the + noche → night: English says at night (Spain's por la noche for en la noche).", minimal: "Three words." },
     "todo recto": { reason: "lexical_expression", split: "todo → all + recto → straight; = straight ahead (Spain).", minimal: "Two words." },
@@ -2311,7 +2311,7 @@ export const visitorCenter: SituationDef = {
       // Not "confirm" or the global clarification intents: the expected-intent bonus is per segment.
       expects: CONFIRM_EXPECTS,
       suggest: [
-        { lt: "Check that you understood the way", hint: "check" },
+        { lt: "Check that you understood the directions", hint: "check" },
         { lt: "Ask him to say it again more slowly", hint: "slower" },
         { lt: "Ask what a word means", hint: "words", options: "word" },
         { lt: "More ways to check", hint: "clarify_more" },

@@ -300,7 +300,7 @@ const Q_INTENTS = ["q_hours", "q_training", "q_start", "q_team", "q_remote", "q_
 /** Model questions in sets of three (hint group, the answer keys it covers, the suggestion). */
 const Q_SETS: [string, string[], string][] = [
   ["ask_them", ["hours", "training", "start"], "Ask about the job: hours, training, start date"],
-  ["ask_them2", ["team", "remote", "benefits"], "Ask about the team, home office, benefits"],
+  ["ask_them2", ["team", "remote", "benefits"], "Ask about the team, working from home, and benefits"],
   ["ask_them3", ["day", "next", "dress"], "Ask about a typical day and the next steps"],
 ];
 
@@ -957,7 +957,7 @@ export const interview: SituationDef = {
     ask_studied: [t("¿Y | qué | estudió?", "And | what | did you study?", "And what did you study?")],
     ask_job_before: [t("¿Y | qué | hacía | antes?", "And | what | did you do | before?", "And what did you do before?")],
     ask_years_job: [
-      t("¿Cuánto | tiempo | tiene | trabajando | como | {X}?", "How much | time | do you have | working | as | {X}?", "How long have you worked as {X.np}?", {
+      t("¿Cuánto | tiempo | tiene | trabajando | como | {X}?", "How much | time | have-you-spent | working | as | {X}?", "How long have you worked as {X.np}?", {
         flags: { 2: "Mexican: tiene … trabajando = have you been working." },
         neutral: t("¿Cuánto | tiempo | lleva | trabajando | como | {X}?", "How much | time | have you spent | working | as | {X}?", "How long have you worked as {X.np}?", { flags: { 2: "llevar + a time + -ando: how long you've been doing something." } }) }),
       t("¿Y | cuántos | años | de | experiencia | tiene | como | {X}?", "And | how many | years | of | experience | do you have | as | {X}?", "And how many years of experience do you have as {X.np}?"),
@@ -1037,7 +1037,7 @@ export const interview: SituationDef = {
       "Your Spanish is very good! And it'll only get better here.")],
     ask_improve: [t("¿Y | cómo | está | trabajando | en | eso?", "And | how | are you | working | on | that?", "And how are you working on that?")],
     improve_ack: [t("Muy | buena | idea.", "Very | good | idea.", "Good idea."), t("¡Excelente!", "Excellent!", "That's great.")],
-    no_weak_1: [t("¡Ja! | Todos | tenemos | por lo menos | una.", "Ha! | Everyone | we-have | at least | one.", "Ha! Everyone has at least one.")],
+    no_weak_1: [t("¡Ja! | Todos | tenemos | por lo menos | una.", "Ha! | All | we-have | at least | one.", "Ha! Everyone has at least one.")],
     ask_improve_what: [t("¿Qué | le gustaría | mejorar?", "What | would you like | to improve?", "What's something you'd like to improve?")],
     no_weak_2: [t("¡Bueno, | está bien!", "Well, | that's fine!", "Fair enough!")],
     // Five years
@@ -1092,7 +1092,7 @@ export const interview: SituationDef = {
       t("¿Cuándo | podría | empezar?", "When | could you | start?", "When can you start?"),
       t("Y | si | le | ofrecemos | el | puesto, | ¿cuándo | podría | empezar?", "And | if | you | we-offer | the | position, | when | could you | start?", "And if we offer you the job, when could you start?"),
     ],
-    start_ack: [t("Perfecto.", "Perfect.", "Perfect."), t("Muy | bien, | eso | nos | funciona.", "Very | good, | that | us | it-works.", "Great, that works for us.", { spain: t("Muy | bien, | eso | nos | viene bien.", "Very | good, | that | (to) us | it-suits.", "Great, that works for us.") })],
+    start_ack: [t("Perfecto.", "Perfect.", "Perfect."), t("Muy | bien, | eso | nos | funciona.", "Very | good, | that | (for) us | it-works.", "Great, that works for us.", { spain: t("Muy | bien, | eso | nos | viene bien.", "Very | good, | that | (to) us | it-suits.", "Great, that works for us.") })],
     notice_ack: [t("Claro, | es | completamente | normal.", "Of course, | it's | completely | normal.", "Of course, that's completely normal.")],
     // Why hire you
     ask_hire: [
@@ -1122,7 +1122,7 @@ export const interview: SituationDef = {
         { flags: { 2: "el día uno: the first (of the month); Spain says uno for the first day, Mexico primero." } }) })],
     a_team: [t("En | el | equipo | somos | ocho | personas.", "In | the | team | we-are | eight | people.", "There are eight people on the team.")],
     a_team2: [t("Trabajaría | con | María | y | otros | compañeros.", "You would work | with | María | and | other | colleagues.", "You'd work with María and a few others.")],
-    a_remote: [t("Puede | hacer | home office | dos | días | a la semana.", "You can | do | home office | two | days | a week.", "You can work from home two days a week.", {
+    a_remote: [t("Puede | hacer | home office | dos | días | a la semana.", "You can | do | home-based work | two | days | a week.", "You can work from home two days a week.", {
       flags: { 2: "Mexican: home office, from English, is what Mexican offices say for working from home." },
       neutral: t("Puede | trabajar | desde | casa | dos | días | a la semana.", "You can | work | from | home | two | days | a week.", "You can work from home two days a week.", { flags: {} }) })],
     a_benefits: [t("Tiene | todas | las | prestaciones | de ley: | seguro social, | aguinaldo | y | vacaciones.", "You have | all | the | benefits | by law: | social security, | Christmas bonus | and | vacation.",
@@ -1158,7 +1158,7 @@ export const interview: SituationDef = {
     a_next_hired: [t("Primero | firma | el | contrato, | y | después | empieza | la | capacitación.", "First | you-sign | the | contract, | and | then | starts | the | training.",
       "First you sign the contract, and then your training starts.", { spain: t("Primero | firma | el | contrato, | y | después | empieza | la | formación.", "First | you-sign | the | contract, | and | then | starts | the | training.", "First you sign the contract, and then your training starts.") })],
     a_next_offered: [t("Usted | me | avisa | el | viernes, | y | si | acepta, | le | mando | el | contrato.",
-      "You | me | let-know | on | Friday, | and | if | you-accept, | you | I'll-send | the | contract.", "You let me know by Friday, and if you say yes, I'll send you the contract.",
+      "You | me | let-know | on | Friday, | and | if | you-accept, | you | I'll-send | the | contract.", "You let me know on Friday, and if you say yes, I'll send you the contract.",
       { flags: { 3: "el before a day: English says on." } })],
     great_questions: [t("¡Muy | buenas | preguntas!", "Very | good | questions!", "Great questions!")],
     // Closing
@@ -1182,19 +1182,19 @@ export const interview: SituationDef = {
       "You know what? I don't need to wait. We'd like to offer you the job!")],
     offer_yes: [t("¡Excelente! | ¡{m:Bienvenido|f:Bienvenida} | al | equipo!", "Excellent! | Welcome | to the | team!", "Wonderful! Welcome to the team!")],
     offer_contract: [t("Hoy mismo | le | mando | el | contrato.", "Today | you | I'll-send | the | contract.", "I'll send you the contract today.")],
-    offer_think: [t("Claro. | Tómese su tiempo | y | me | avisa | el | viernes.", "Of course. | Take your time | and | me | you-let-know | on | Friday.", "Of course. Take your time, and let me know by Friday.", { flags: { 5: "el before a day: English says on." } })],
+    offer_think: [t("Claro. | Tómese su tiempo | y | me | avisa | el | viernes.", "Of course. | Take your time | and | me | you-let-know | on | Friday.", "Of course. Take your time, and let me know on Friday.", { flags: { 5: "el before a day: English says on." } })],
     offer_no: [t("Ah, | entiendo. | Bueno, | gracias | por | su | tiempo.", "Oh, | I understand. | Well, | thanks | for | your | time.", "Oh, I see. Well, thank you for your time.")],
     offer_really: [t("¡Sí, | en serio! | ¿Acepta | el | puesto?", "Yes, | really! | Do you accept | the | position?", "Yes, really! Will you take the job?")],
     offer_again: [t("Entonces, | ¿acepta | el | puesto?", "So, | do you accept | the | position?", "So, will you take the job?")],
     // The phone (twist)
-    phone: [t("Ay, | perdóneme, | tengo | que | contestar | esta | llamada. | Ahorita | regreso.", "Oh, | forgive me, | I have | to | answer | this | call. | In a moment | I'm-back.",
+    phone: [t("Ay, | perdóneme, | tengo | que | contestar | esta | llamada. | Ahorita | regreso.", "Oh, | forgive me, | I have | to | answer | this | call. | In a moment | I'll-return.",
       "Oh, I'm so sorry, I need to take this call. I'll be right back.", {
         flags: { 7: "Mexican: ahorita = in a moment." },
-        neutral: t("Ay, | perdóneme, | tengo | que | contestar | esta | llamada. | Enseguida | regreso.", "Oh, | forgive me, | I have | to | answer | this | call. | Right away | I'm-back.",
-          "Oh, I'm so sorry, I need to take this call. I'll be right back."), spain: t("Ay, | perdóneme, | tengo | que | contestar | esta | llamada. | Enseguida | vuelvo.", "Oh, | forgive me, | I have | to | answer | this | call. | In a moment | I'm-back.", "Oh, I'm so sorry, I need to take this call. I'll be right back.", { flags: {} }) })],
+        neutral: t("Ay, | perdóneme, | tengo | que | contestar | esta | llamada. | Enseguida | regreso.", "Oh, | forgive me, | I have | to | answer | this | call. | Right away | I'll-return.",
+          "Oh, I'm so sorry, I need to take this call. I'll be right back."), spain: t("Ay, | perdóneme, | tengo | que | contestar | esta | llamada. | Enseguida | vuelvo.", "Oh, | forgive me, | I have | to | answer | this | call. | In a moment | I'll-return.", "Oh, I'm so sorry, I need to take this call. I'll be right back.", { flags: {} }) })],
     phone_back: [
       t("Gracias | por | esperar. | ¡Perdón | por | la | interrupción!", "Thanks | for | waiting. | Sorry | for | the | interruption!", "Thank you for waiting. Sorry about that!"),
-      t("¡Perdón! | ¿En | qué | íbamos?", "Sorry! | In | what | were we going?", "Sorry about that! Where were we?"),
+      t("¡Perdón! | ¿En | qué | íbamos?", "Sorry! | At | what | were-we?", "Sorry about that! Where were we?"),
     ],
     // Side moves
     nervous_ok: [
@@ -1268,7 +1268,7 @@ export const interview: SituationDef = {
         { id: "job_im", s: t("Soy | {X}.", "I'm | {X}.", "I'm {X.np}."), note: "No article after soy with a job: “Soy enfermera”." },
         { id: "job_work_as", s: t("Trabajo | como | {X}.", "I work | as | {X}.", "I work as {X.np}.") },
         { id: "job_im", s: t("Soy | {X} | con | diez | años | de | experiencia.", "I'm | {X} | with | ten | years | of | experience.", "I'm {X.np} with ten years of experience.") },
-        { id: "job_been", s: t("Tengo | cinco | años | trabajando | como | {X}.", "I-have | five | years | working | as | {X}.", "I've been working as {X.np} for five years.", {
+        { id: "job_been", s: t("Tengo | cinco | años | trabajando | como | {X}.", "I've-spent | five | years | working | as | {X}.", "I've been working as {X.np} for five years.", {
           flags: { 0: "Mexican: tengo cinco años trabajando = I've been working for five years." },
           neutral: t("Llevo | cinco | años | trabajando | como | {X}.", "I've-spent | five | years | working | as | {X}.", "I've been working as {X.np} for five years.", { flags: { 0: "llevar + a time + -ando: how long you've been doing something." } }) }) },
         { id: "job_was", s: t("Antes | trabajaba | como | {X}.", "Before | I-worked | as | {X}.", "I used to work as {X.np}.") },
@@ -1326,7 +1326,7 @@ export const interview: SituationDef = {
     ] },
     weakness: { lt: "Name a weakness (and how you're working on it)", items: [
       { id: "wk_hard", s: t("A veces | trabajo | demasiado.", "Sometimes | I-work | too much.", "Sometimes I work too hard.") },
-      { id: "wk_perfectionist", s: t("Soy | un | poco | perfeccionista.", "I'm | a | little | perfectionist.", "I'm a bit of a perfectionist.") },
+      { id: "wk_perfectionist", s: t("Soy | un | poco | perfeccionista.", "I'm | a | little | perfectionistic.", "I'm a bit of a perfectionist.") },
       { id: "wk_impatient", s: t("A veces | soy | un | poco | impaciente.", "Sometimes | I'm | a | little | impatient.", "I can be a little impatient.") },
       { id: "wk_spanish", s: t("Mi | español | todavía | no es | perfecto, | pero | estoy | tomando | clases.", "My | Spanish | yet | isn't | perfect, | but | I'm | taking | classes.",
         "My Spanish isn't perfect yet, but I'm taking classes.", { spain: t("Mi | español | todavía | no es | perfecto, | pero | estoy | yendo | a | clases.", "My | Spanish | yet | isn't | perfect, | but | I'm | going | to | classes.", "My Spanish isn't perfect yet, but I'm taking classes.") }) },
@@ -1389,9 +1389,9 @@ export const interview: SituationDef = {
       { id: "q_training", s: t("¿Hay | capacitación?", "Is there | training?", "Is there any training?", { spain: t("¿Hay | formación?", "Is there | training?", "Is there any training?") }) },
       { id: "q_start", s: t("¿Cuándo | empezaría?", "When | would I start?", "When would I start?") },
     ] },
-    ask_them2: { lt: "Ask about the team, home office, benefits", items: [
+    ask_them2: { lt: "Ask about the team, working from home, and benefits", items: [
       { id: "q_team", s: t("¿De | cuántas | personas | es | el | equipo?", "Of | how many | people | is | the | team?", "How big is the team?") },
-      { id: "q_remote", s: t("¿Se puede | hacer | home office?", "Can one | do | home office?", "Can I work from home?", {
+      { id: "q_remote", s: t("¿Se puede | hacer | home office?", "Can one | do | home-based work?", "Can I work from home?", {
         flags: { 2: "Mexican: home office, from English, = working from home." },
         neutral: t("¿Se puede | trabajar | desde | casa?", "Can one | work | from | home?", "Can I work from home?", { flags: {} }) }) },
       { id: "q_benefits", s: t("¿Qué | prestaciones | tiene | el | puesto?", "What | benefits | does it have | the | position?", "What are the benefits?", { spain: t("¿Qué | condiciones | tiene | el | puesto?", "What | conditions | does it have | the | position?", "What are the terms of the job?") }), note: "Prestaciones: the benefits that come with a job in Mexico (social security, aguinaldo, vacation…).", noteSpain: "Las condiciones: what comes with a job (Mexico: las prestaciones: social security, aguinaldo, vacation…)." },
@@ -1426,7 +1426,7 @@ export const interview: SituationDef = {
   },
   merges: {
     // Spain pass 3 (14 Nov 2026)
-    "puntos fuertes": { reason: "lexical_expression", split: "puntos → points + fuertes → strong: = strengths (Spain's usual interview word).", minimal: "Two words." },
+    "puntos fuertes": { reason: "lexical_expression", split: "puntos → points + fuertes → strong: = strengths (a common interview phrase in Spain).", minimal: "Two words." },
     "puntos débiles": { reason: "lexical_expression", split: "puntos → points + débiles → weak: = weaknesses.", minimal: "Two words." },
     "punto débil": { reason: "lexical_expression", split: "punto → point + débil → weak: = weakness, weak point.", minimal: "Two words." },
     // Spain's twins (12 Nov 2026)

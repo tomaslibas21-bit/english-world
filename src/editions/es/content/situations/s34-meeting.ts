@@ -1488,11 +1488,11 @@ export const meeting: SituationDef = {
     ],
     jargon_beta: [
       t("Claro. | La | beta | ya | está | arriba, | pero | el | go-live | se | puede | recorrer | una | semana.",
-        "Sure. | The | beta | already | is | up, | but | the | go-live | itself | can | push-back | one | week.",
+        "Sure. | The | beta | already | is | up, | but | the | go-live | (itself) | can | push-back | one | week.",
         "Sure. So, the beta is live, but the go-live might slip a week.",
         { flags: { 5: "estar arriba = to be up, online (tech talk).", 9: "se: the date moves by itself; English needs no word.", 11: F_REC },
           neutral: t("Claro. | La | beta | ya | está | arriba, | pero | el | go-live | se | puede | mover | una | semana.",
-            "Sure. | The | beta | already | is | up, | but | the | go-live | itself | can | move | one | week.",
+            "Sure. | The | beta | already | is | up, | but | the | go-live | (itself) | can | move | one | week.",
             "Sure. So, the beta is live, but the go-live might slip a week.",
             { flags: { 5: "estar arriba = to be up, online (tech talk).", 9: "se: the date moves by itself; English needs no word." } }) }),
     ],
@@ -1526,10 +1526,10 @@ export const meeting: SituationDef = {
     ],
     simple_beta: [t("O sea, | lanzamos | una | semana | después.", "I mean, | we-launch | one | week | later.", "Basically, the launch is one week later.")],
     simple_soft: [t("O sea: | primero | unas | cuantas | personas, | y | luego | todos.", "I mean: | first | some | few | people, | and | then | everyone.", "Basically: first a few people, then everyone.")],
-    simple_qa: [t("O sea, | todavía | hay | que | arreglar | unos | errores.", "I mean, | still | there's | to | fix | some | bugs.", "Basically, we still have some bugs to fix.", { flags: { 2: "hay que + infinitive = we have to." } })],
+    simple_qa: [t("O sea, | todavía | hay | que | arreglar | unos | errores.", "I mean, | still | one-has | to | fix | some | bugs.", "Basically, we still have some bugs to fix.", { flags: { 2: "hay que + infinitive = we have to." } })],
     makes_sense: [
       t("¿Se entiende?", "Is it clear?", "Does that make sense?"),
-      t("¿Así | queda | más | claro?", "Like this | it-stays | more | clear?", "Is that clearer?"),
+      t("¿Así | queda | más | claro?", "Like-this | it-becomes | more | clear?", "Is that clearer?"),
     ],
     sense_ok: [
       t("¡Qué bueno!", "Great!", "Great!", { spain: t("¡Qué bien!", "Great!", "Great!") }),
@@ -1569,7 +1569,7 @@ export const meeting: SituationDef = {
     term_pending: [t("Los | pendientes | son | las | tareas | que | tienes | abiertas.", "The | to-dos | are | the | tasks | that | you-have | open.", "Your pendientes are the tasks you still have open.", { flags: { 1: F_PEND } })],
     clarify_ads: [t("Pablo | quiere | gastar | todo | el | dinero | en | anuncios | en | redes sociales.", "Pablo | wants | to spend | all | the | money | on | ads | on | social media.", "Pablo wants to spend all the money on social media ads.")],
     clarify_party: [t("Pablo | quiere | gastar | todo | el | dinero | en | una | gran | fiesta | de | lanzamiento.", "Pablo | wants | to spend | all | the | money | on | a | big | party | of | launch.", "Pablo wants to spend all the money on one big launch party.")],
-    clarify_deadline: [t("Pablo | quiere | más | tiempo, | pero | Sara | lo | quiere | para | el | viernes.", "Pablo | wants | more | time, | but | Sara | it | wants | for | — | Friday.", "Pablo wants more time, but Sara wants it on Friday.", { flags: { 9: "el viernes: on Friday (the article stands for “on”)." } })],
+    clarify_deadline: [t("Pablo | quiere | más | tiempo, | pero | Sara | lo | quiere | para | el | viernes.", "Pablo | wants | more | time, | but | Sara | it | wants | for | — | Friday.", "Pablo wants more time, but Sara wants it by Friday.", { flags: { 9: "el viernes: on Friday (the article stands for “on”)." } })],
     clarify_who: [t("O sea: | ¿quién | puede | hacer | {X.the}?", "I mean: | who | can | do | {X.the}?", "I mean: who can do {X.the}?")],
     clarify_send: [t("O sea: | nada más | manda | {X.the} | por | correo | al | equipo.", "I mean: | just | send | {X.the} | by | email | to the | team.", "I mean: just email {X.the} to the team.", { spain: t("O sea: | solo | manda | {X.the} | por | correo | al | equipo.", "I mean: | just | send | {X.the} | by | email | to the | team.", "I mean: just email {X.the} to the team.") })],
 
@@ -1607,8 +1607,8 @@ export const meeting: SituationDef = {
     ],
     budget_left: [t("Nos | quedan | $80,000 | para | marketing | este | trimestre.", "(To) us | remain | 80,000 pesos | for | marketing | this | quarter.", "We have $80,000 left for marketing this quarter.",
       { say: "Nos quedan ochenta mil pesos para marketing este trimestre.", flags: { 1: "quedar = to be left (what remains is the subject)." } })],
-    proposal_ads: [t("Yo | pienso | que | hay | que | meter | todo | en | anuncios | en | redes sociales.", "I | think | that | there's | to | put | everything | into | ads | on | social media.", "I think we should put everything into social media ads.", { flags: { 3: "hay que + infinitive = we should, we have to." } })],
-    proposal_party: [t("Yo | pienso | que | hay | que | meter | todo | en | una | gran | fiesta | de | lanzamiento.", "I | think | that | there's | to | put | everything | into | a | big | party | of | launch.", "I think we should put everything into a big launch party.", { flags: { 3: "hay que + infinitive = we should, we have to." } })],
+    proposal_ads: [t("Yo | pienso | que | hay | que | meter | todo | en | anuncios | en | redes sociales.", "I | think | that | one-has | to | put | everything | into | ads | on | social media.", "I think we should put everything into social media ads.", { flags: { 3: "hay que + infinitive = we should, we have to." } })],
+    proposal_party: [t("Yo | pienso | que | hay | que | meter | todo | en | una | gran | fiesta | de | lanzamiento.", "I | think | that | one-has | to | put | everything | into | a | big | party | of | launch.", "I think we should put everything into a big launch party.", { flags: { 3: "hay que + infinitive = we should, we have to." } })],
     what_think: [
       t("Mmm. | ¿Tú | qué | opinas?", "Hmm. | You | what | you-think?", "Hmm. What do you think?"),
       t("Interesante. | ¿Tú | qué | piensas?", "Interesting. | You | what | you-think?", "Interesting. What's your opinion?"),
@@ -1796,7 +1796,7 @@ export const meeting: SituationDef = {
         { id: "u_finished", s: t("Ya | terminé | {X.the}.", "Already | I-finished | {X.the}.", "I finished {X.the}.",
         { spain: t("Ya | he terminado | {X.the}.", "Already | I-have-finished | {X.the}.", "I finished {X.the}.") }) },
         { id: "u_working", s: t("Estoy | trabajando | en | {X.the}.", "I'm | working | on | {X.the}.", "I'm working on {X.the}.") },
-        { id: "u_ready", s: t("{X.the} | va | a | estar | {listo@X} | el | viernes.", "{X.the} | is-going | to | be | ready | on | Friday.", "{X.the} will be ready by Friday.", { flags: { 5: "el viernes: on Friday (the article stands for “on”)." } }), only: notPlural,
+        { id: "u_ready", s: t("{X.the} | va | a | estar | {listo@X} | el | viernes.", "{X.the} | is-going | to | be | ready | on | Friday.", "{X.the} will be ready on Friday.", { flags: { 5: "el viernes: on Friday (the article stands for “on”)." } }), only: notPlural,
           note: "Va a estar: the everyday way to say “will be”." },
         { id: "u_almost", s: t("Ya | casi | termino | {X.the}.", "Already | almost | I-finish | {X.the}.", "I'm almost done with {X.the}."), note: "Present tense after ya casi: “I'm almost done”." },
         { id: "u_behind", s: t("Voy | un | poco | {m:atrasado|f:atrasada} | con | {X.the}.", "I'm-going | a | bit | behind | with | {X.the}.", "I'm a bit behind with {X.the}.") },
@@ -1808,14 +1808,14 @@ export const meeting: SituationDef = {
       items: [
         { id: "t_task", s: t("En | {X.the}.", "On | {X.the}.", "On {X.the}.") },
         { id: "u_working", s: t("Estoy | trabajando | en | {X.the}.", "I'm | working | on | {X.the}.", "I'm working on {X.the}.") },
-        { id: "t_ando", s: t("Ando | con | {X.the}.", "I'm-going-around | with | {X.the}.", "I'm on {X.the}.", { spain: t("Estoy | con | {X.the}.", "I'm | with | {X.the}.", "I'm on {X.the}.") }), note: "Very Mexican: “ando con…” = I'm busy with…", noteSpain: "Estoy con…: I'm on… / I'm busy with… (Mexico: ando con…)." },
+        { id: "t_ando", s: t("Ando | con | {X.the}.", "I'm-busy | with | {X.the}.", "I'm on {X.the}.", { spain: t("Estoy | con | {X.the}.", "I'm | with | {X.the}.", "I'm on {X.the}.") }), note: "Very Mexican: “ando con…” = I'm busy with…", noteSpain: "Estoy con…: I'm on… / I'm busy with… (Mexico: ando con…)." },
       ],
     },
     when: {
       lt: "Say when it will be ready",
       items: [
         { id: "w_when", s: t("Para | el | viernes.", "For | — | Friday.", "By Friday.", { flags: { 1: "el viernes: on Friday (the article stands for “on”)." } }) },
-        { id: "w_ready", s: t("Va | a | estar | listo | el | viernes.", "It's-going | to | be | ready | on | Friday.", "It'll be ready by Friday.", { flags: { 4: "el viernes: on Friday (the article stands for “on”)." } }) },
+        { id: "w_ready", s: t("Va | a | estar | listo | el | viernes.", "It's-going | to | be | ready | on | Friday.", "It'll be ready on Friday.", { flags: { 4: "el viernes: on Friday (the article stands for “on”)." } }) },
         { id: "w_when", s: t("Mañana | en la mañana.", "Tomorrow | in the morning.", "Tomorrow morning.", { spain: t("Mañana | por la mañana.", "Tomorrow | in the morning.", "Tomorrow morning.") }) },
         { id: "w_unsure", s: t("Todavía | no | estoy | {m:seguro|f:segura}.", "Still | not | I-am | sure.", "I'm not sure yet.") },
       ],
@@ -1824,7 +1824,7 @@ export const meeting: SituationDef = {
       lt: "Agree to send it",
       items: [
         { id: "s_sure", s: t("¡Claro!", "Sure!", "Sure!") },
-        { id: "s_after", s: t("Claro, | se | lo | mando | después de | la | reunión.", "Sure, | (to) them | it | I'll-send | after | the | meeting.", "Sure, right after the meeting."), note: "se lo: “it to them” (le becomes se before lo)." },
+        { id: "s_after", s: t("Claro, | se | lo | mando | después de | la | reunión.", "Sure, | (to) them | it | I'll-send | after | the | meeting.", "Sure, right after the meeting."), note: "se lo: “it to them” (les becomes se before lo)." },
       ],
     },
     clarify_beta: {
@@ -1865,7 +1865,7 @@ export const meeting: SituationDef = {
       items: [
         { id: "s_yes", s: t("Sí, | gracias. | Ya | entendí.", "Yes, | thanks. | Now | I-understood.", "Yes, thanks! Now I understand.",
         { spain: t("Sí, | gracias. | Ya | lo he entendido.", "Yes, | thanks. | Now | I-have-understood-it.", "Yes, thanks! Now I understand.") }) },
-        { id: "s_got", s: t("Gracias, | ya | quedó | claro.", "Thanks, | now | it-stayed | clear.", "Got it, thanks.",
+        { id: "s_got", s: t("Gracias, | ya | quedó | claro.", "Thanks, | now | it-became | clear.", "Got it, thanks.",
         { spain: t("Gracias, | ya | ha quedado | claro.", "Thanks, | now | it-has-become | clear.", "Got it, thanks.") }) },
         { id: "s_no", s: t("La verdad, | no | mucho.", "The truth, | not | much.", "Not really, sorry.") },
       ],
@@ -1901,7 +1901,7 @@ export const meeting: SituationDef = {
         { id: "o_not_sure", s: t("No sé | si | estoy | de acuerdo.", "I don't know | if | I-am | in agreement.", "I'm not sure I agree.") },
         { id: "o_see_point", s: t("Entiendo | tu | punto, | pero | es | mucho | dinero.", "I-understand | your | point, | but | it's | a lot of | money.", "I see your point, but it's a lot of money.",
           { spain: t("Entiendo | lo que | dices, | pero | es | mucho | dinero.", "I-understand | what | you-say, | but | it's | a lot of | money.", "I see your point, but it's a lot of money.") }) },
-        { id: "o_split", s: t("¿Y si | lo | dividimos | a la mitad?", "What if | it | we-split | in half?", "Maybe we could split it?") },
+        { id: "o_split", s: t("¿Y si | lo | dividimos | a la mitad?", "What if | it | we-split | in half?", "Maybe we could split it in half?") },
         { id: "w_risky", s: t("Mmm, | es | muy | arriesgado.", "Hmm, | it's | very | risky.", "Hmm, it's too risky.") },
         { id: "o_veo", s: t("Yo | lo | veo | diferente.", "I | it | I-see | differently.", "I see it differently.",
           { spain: t("Yo | lo | veo | de otra manera.", "I | it | I-see | differently.", "I see it differently.") }) },
@@ -1921,7 +1921,7 @@ export const meeting: SituationDef = {
         { id: "w_expensive", s: t("Es | muy | caro.", "It's | very | expensive.", "It's too expensive.") },
         { id: "w_risky", s: t("Es | muy | arriesgado.", "It's | very | risky.", "It's too risky.") },
         { id: "w_keep", s: t("Deberíamos | guardar | algo | para | después.", "We-should | keep | something | for | later.", "We should keep some money for later.") },
-        { id: "o_split", s: t("¿Y si | lo | dividimos | a la mitad?", "What if | it | we-split | in half?", "Maybe we could split it?") },
+        { id: "o_split", s: t("¿Y si | lo | dividimos | a la mitad?", "What if | it | we-split | in half?", "Maybe we could split it in half?") },
       ],
     },
     talk_after: {
@@ -1937,7 +1937,7 @@ export const meeting: SituationDef = {
         { id: "d_sara", s: t("Estoy | de acuerdo | con | Sara.", "I-am | in agreement | with | Sara.", "I agree with Sara.") },
         { id: "d_paul", s: t("Creo | que | Pablo | tiene | razón.", "I-think | that | Pablo | has | reason.", "I think Pablo is right.") },
         { id: "d_short", s: t("¿Y si | mandamos | una | versión | corta | el | viernes?", "What if | we-send | a | version | short | on | Friday?", "Maybe we could send a short version on Friday?", { flags: { 5: "el viernes: on Friday (the article stands for “on”)." } }) },
-        { id: "d_client", s: t("Podríamos | preguntarle | al | cliente.", "We-could | ask-him | the | client.", "We could ask the client.", { flags: { 1: "-le doubles “al cliente”." } }) },
+        { id: "d_client", s: t("Podríamos | preguntarle | al | cliente.", "We-could | ask-(him) | the | client.", "We could ask the client.", { flags: { 1: "-le doubles “al cliente”." } }) },
       ],
     },
     dl_who: {

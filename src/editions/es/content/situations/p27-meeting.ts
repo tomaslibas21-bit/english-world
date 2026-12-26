@@ -1618,7 +1618,7 @@ export const meeting: SituationDef = {
       t("Hay | un | bug. | Uno. | Chiquito.", "There-is | one | bug. | One. | Tiny.", "There's one bug. One. Tiny.", { flags: { 4: "chiquito: chico + -ito, an affectionate “tiny”." }, spain: t("Hay | un | bug. | Uno. | Pequeñito.", "There-is | one | bug. | One. | Tiny.", "There's one bug. One. Tiny.", { flags: { 4: "pequeñito: pequeño + -ito, an affectionate “tiny”." } }) }),
     ],
     v_c_risk: [
-      t("Todo | lanzamiento | es | un | riesgo. | Así son | los | negocios.", "Every | launch | is | a | risk. | That's how | — | business-is.", "Every launch is a risk. That's business.",
+      t("Todo | lanzamiento | es | un | riesgo. | Así son | los | negocios.", "Every | launch | is | a | risk. | Such is | — | business.", "Every launch is a risk. That's business.",
         { flags: { 6: F_ART } }),
     ],
     v_q_old: [
@@ -1638,8 +1638,8 @@ export const meeting: SituationDef = {
     ],
     v_counter2: [
       t("Y | el | sesenta | por ciento | de | nuestros | visitantes | entra | desde | el | celular. | Y | ahí, | la | página | vieja | es | un | desastre.",
-        "And | — | sixty | percent | of | our | visitors | comes-in | from | the | phone. | And | there, | the | site | old | is | a | disaster.",
-        "And sixty percent of our visitors are on their phones. And on a phone, the old site is a disaster.", { flags: { 1: F_ART }, spain: t("Y | el | sesenta | por ciento | de | nuestros | visitantes | entra | desde | el | móvil. | Y | ahí, | la | página | vieja | es | un | desastre.", "And | — | sixty | percent | of | our | visitors | comes-in | from | the | phone. | And | there, | the | site | old | is | a | disaster.", "And sixty percent of our visitors are on their phones. And on a phone, the old site is a disaster.", { flags: { 1: F_ART } }) }),
+        "And | — | sixty | percent | of | our | visitors | come-in | from | the | phone. | And | there, | the | site | old | is | a | disaster.",
+        "And sixty percent of our visitors are on their phones. And on a phone, the old site is a disaster.", { flags: { 1: F_ART }, spain: t("Y | el | sesenta | por ciento | de | nuestros | visitantes | entra | desde | el | móvil. | Y | ahí, | la | página | vieja | es | un | desastre.", "And | — | sixty | percent | of | our | visitors | come-in | from | the | phone. | And | there, | the | site | old | is | a | disaster.", "And sixty percent of our visitors are on their phones. And on a phone, the old site is a disaster.", { flags: { 1: F_ART } }) }),
     ],
     v_counter_reask: [
       t("¿Entonces? | ¿La | página | vieja | es | un | problema | o | no?", "So? | The | site | old | is | a | problem | or | not?", "So? Is the old site a problem or not?"),
@@ -1655,7 +1655,7 @@ export const meeting: SituationDef = {
         "Wait. First, do you agree that the old site is a problem?"),
     ],
     v_thanks_ack: [
-      t("Gracias. | O sea | que | en | algo | sí | estamos | de acuerdo.", "Thanks. | I mean | that | on | something | yes | we-are | in agreement.", "Thank you. So we agree on something.",
+      t("Gracias. | O sea | que | en | algo | sí | estamos | de acuerdo.", "Thanks. | That means | that | on | something | yes | we-are | in agreement.", "Thank you. So we agree on something.",
         { flags: { 5: "sí stresses it: we DO agree." } }),
       t("¡Por fin! | Un | poco | de | respeto.", "Finally! | A | little | of | respect.", "Finally! A little respect."),
     ],
@@ -1732,7 +1732,7 @@ export const meeting: SituationDef = {
       t("Podríamos | darle vueltas | a | esto | todo | el | día.", "We-could | go round and round | on | this | all | the | day.", "We could go round and round all day."),
     ],
     v_so_agree: [
-      t("¿O sea | que | estás | de acuerdo | conmigo?", "I mean | that | you-are | in agreement | with-me?", "So you agree with me?"),
+      t("¿O sea | que | estás | de acuerdo | conmigo?", "Does that mean | that | you-are | in agreement | with-me?", "So you agree with me?"),
     ],
     v_atd: [
       t("Bueno. | Estamos | de acuerdo | en | que | no estamos | de acuerdo.", "Okay. | We-are | in agreement | on | that | we-aren't | in agreement.", "Fine. We agree to disagree."),
@@ -1763,10 +1763,10 @@ export const meeting: SituationDef = {
         "And for the record, the new buttons are still going to be blue."),
     ],
     v_teal2: [
-      t("¿Verdes? | No. | …¿Turquesa?", "Green? | No. | …Teal?", "Green? No. …Teal?"),
+      t("¿Verdes? | No. | …¿Turquesa?", "Green? | No. | …Turquoise?", "Green? No. …Turquoise?"),
     ],
     v_teal3: [
-      t("Turquesa. | De acuerdo. | Míranos.", "Teal. | Agreed. | Look-at-us.", "Teal. Agreed. Look at us.", { spain: t("Turquesa. | Vale. | Míranos.", "Teal. | Okay. | Look-at-us.", "Teal. Agreed. Look at us.") }),
+      t("Turquesa. | De acuerdo. | Míranos.", "Turquoise. | Agreed. | Look-at-us.", "Turquoise. Agreed. Look at us.", { spain: t("Turquesa. | Vale. | Míranos.", "Turquoise. | Okay. | Look-at-us.", "Turquoise. Agreed. Look at us.") }),
     ],
     v_coffee: [
       t("Estuvo | divertido. | ¿Un | café? | Yo | invito.", "It-was | fun. | A | coffee? | I | treat.", "That was fun. Coffee? I'm buying.",
@@ -1909,7 +1909,7 @@ export const meeting: SituationDef = {
       lt: "Answer about the color of the buttons",
       items: [
         { id: "id_say_green", s: t("Yo | diría | verdes.", "I | would-say | green.", "I'd say green.", { flags: { 2: "verdes agrees with los botones (plural)." } }), note: "From the song." },
-        { id: "how_about_teal", s: t("¿Qué tal | turquesa?", "How about | teal?", "How about teal?") },
+        { id: "how_about_teal", s: t("¿Qué tal | turquesa?", "How about | turquoise?", "How about turquoise?") },
         { id: "not_sure_agree", s: t("No sé | si | estoy | de acuerdo.", "I don't know | if | I-am | in agreement.", "I'm not sure I agree."), note: "From the song." },
       ],
     },
@@ -1937,7 +1937,7 @@ export const meeting: SituationDef = {
     "la verdad": { reason: "lexical_expression", split: "la → the + verdad → truth; as an opener = honestly.", minimal: "Two words." },
     "habla por sí sola": { reason: "lexical_expression", split: "habla → speaks, por → for, sí → itself, sola → alone; the idiom = speaks for itself.", minimal: "The whole idiom." },
     "en fin": { reason: "lexical_expression", split: "en → in + fin → end; the filler = anyway.", minimal: "Two words." },
-    "de lo que": { reason: "grammatical_fusion", split: "de → of, lo → it, que → that; after a comparative before a verb = than.", minimal: "Three words, one English word." },
+    "de lo que": { reason: "grammatical_fusion", split: "de → of, lo → neuter article, que → that; after a comparative before a verb = than.", minimal: "Three words, one English word." },
     "así son": { reason: "lexical_expression", split: "así → like that + son → they are; = that's how (they are).", minimal: "Two words." },
     "por ciento": { reason: "lexical_expression", split: "por → for + ciento → hundred; = percent.", minimal: "Two words." },
     "ni siquiera": { reason: "lexical_expression", split: "ni → nor + siquiera → at least; = not even.", minimal: "Two words." },
@@ -1946,7 +1946,7 @@ export const meeting: SituationDef = {
     "al mismo tiempo": { reason: "lexical_expression", split: "al → at the, mismo → same, tiempo → time; = at once.", minimal: "Three words." },
     "trato hecho": { reason: "lexical_expression", split: "trato → deal + hecho → made; the fixed reply = deal!", minimal: "Two words." },
     "con todo respeto": { reason: "lexical_expression", split: "con → with, todo → all, respeto → respect; the formula before disagreeing = with all respect.", minimal: "Three words." },
-    "lo mejor": { reason: "grammatical_fusion", split: "lo → it + mejor → better; the neuter article makes a noun = the best (thing).", minimal: "Two words." },
+    "lo mejor": { reason: "grammatical_fusion", split: "Lo is the neuter article. With mejor (“better”), it forms lo mejor, meaning “the best” or “the best thing”.", minimal: "Two words." },
     "darle vueltas": { reason: "lexical_expression", split: "darle → give it + vueltas → turns; arguing in circles = go round and round.", minimal: "Two words." },
     "tienes razón": { reason: "lexical_expression", split: "tienes → you have + razón → reason is false; = you're right.", minimal: "Two words." },
     "para que conste": { reason: "lexical_expression", split: "para → for, que → that, conste → it be recorded; = for the record.", minimal: "Three words." },

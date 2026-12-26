@@ -1141,7 +1141,7 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_yes", s: t("Sí, | por favor.", "Yes, | please.", "Yes, please.") },
         { id: "ty_student", s: t("No, | de | estudiante.", "No, | for | student.", "No, a student ticket.") },
-        { id: "ty_senior", s: t("No, | de | adulto mayor, | por favor.", "No, | for | senior, | please.", "No, a senior ticket, please.", { spain: t("No, | de | jubilado, | por favor.", "No, | for | senior, | please.", "No, a senior ticket, please.") }) },
+        { id: "ty_senior", s: t("No, | de | adulto mayor, | por favor.", "No, | for | retiree, | please.", "No, a senior ticket, please.", { spain: t("No, | de | jubilado, | por favor.", "No, | for | retiree, | please.", "No, a senior ticket, please.") }) },
       ],
     },
     types_all: {
@@ -1165,7 +1165,7 @@ export const museum: SituationDef = {
       items: [
         { id: "ty_mix", choices: [], s: t("Un | adulto | y | un | estudiante, | por favor.", "One | adult | and | one | student, | please.", "One adult and one student, please.") },
         { id: "ty_they_all", choices: ["adult"], s: t("Todos | somos | adultos.", "All | we-are | adults.", "We're all adults.") },
-        { id: "ty_senior_child", choices: [], s: t("Un | adulto mayor | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.", { spain: t("Un | jubilado | y | un | niño.", "One | senior | and | one | child.", "One senior and one child.") }) },
+        { id: "ty_senior_child", choices: [], s: t("Un | adulto mayor | y | un | niño.", "One | retiree | and | one | child.", "One senior and one child.", { spain: t("Un | jubilado | y | un | niño.", "One | retiree | and | one | child.", "One senior and one child.") }) },
       ],
     },
     okay: {
@@ -1279,9 +1279,9 @@ export const museum: SituationDef = {
   merges: {
     // Spain's twins (11 Nov 2026)
     "da tiempo": { reason: "grammatical_fusion", split: "da → it gives + tiempo → time: (le) da tiempo = there's time (for you).", minimal: "Verb and noun." },
-    "he cambiado": { reason: "grammatical_fusion", split: "he → have/has + cambiado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "he cambiado": { reason: "grammatical_fusion", split: "he → I have + cambiado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "muy bien": { reason: "lexical_expression", split: "muy → very + bien → well; = all right, okay.", minimal: "Two words." },
-    "me he equivocado": { reason: "grammatical_fusion", split: "he → have/has + equivocado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
+    "me he equivocado": { reason: "grammatical_fusion", split: "he → I have + equivocado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
     "costa maya": { reason: "lexical_expression", split: "costa → coast + maya → Maya would translate part of the museum's proper name word by word.", minimal: "Only the two-word name; Museo de la stays separate." },
     "adulto mayor": { reason: "lexical_expression", split: "adulto → adult + mayor → older reads a fixed Mexican term word by word: a senior (60 and over).", minimal: "Two words." },
     "adultos mayores": { reason: "lexical_expression", split: "adultos → adults + mayores → older reads a fixed Mexican term word by word: seniors.", minimal: "Two words." },

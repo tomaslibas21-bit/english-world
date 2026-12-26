@@ -8,7 +8,7 @@ const F_PESOS = "Mexican prices are in pesos; the sign is $ too.";
 const LEX = (split: string): MergeRecord => ({ reason: "lexical_expression", split, minimal: "All words form the expression.", code: "S-LEX" });
 
 export const BARISTA_MERGES: Record<string, MergeRecord> = {
-  "de la": LEX("de → of + la → the; the English gloss keeps them in the same unit."),
+  "de la": LEX("de → of + la → the; the English gloss gives each its own unit."),
   "los clientes": LEX("los → the + clientes → customers; together they name the customers."),
   "con atención": LEX("con → with + atención → attention; English uses the adverb carefully."),
   "al principio": LEX("al → at the + principio → beginning; English uses at first."),
@@ -27,7 +27,7 @@ export const BARISTA_LINES: Record<string, SentSrc[]> = {
   bs_done: [t("¡Qué | buen | turno! | Gracias | por | la | ayuda.", "What | good | shift! | Thanks | for | the | help.", "Great shift! Thanks for the help.")],
   bs_c_sorry: [t("Ay, | perdón, | eso | no es | lo que | pedí.", "Oh, | sorry, | that | isn't | what | I-ordered.", "Oh, sorry, that's not what I ordered.")],
   bs_a_hi: [t("¡Buenas! | ¿Qué | le | preparo?", "Hi! | What | for-you | I-make?", "Hi! What can I get you?",
-    { spain: t("¡Buenas! | ¿Qué | le | pongo?", "Hi! | What | for-you | I-put?", "Hi! What can I get you?") })],
+    { spain: t("¡Buenas! | ¿Qué | le | pongo?", "Hi! | What | (for) you | I-get?", "Hi! What can I get you?") })],
   bs_a_price_1: [t("Son | cincuenta | pesos.", "They-are | fifty | pesos.", "That's 50 pesos.", { flags: { 2: F_PESOS } })],
   bs_a_price_2: [t("Son | sesenta | pesos.", "They-are | sixty | pesos.", "That's 60 pesos.", { flags: { 2: F_PESOS } })],
   bs_a_price_3: [t("Son | setenta y cinco | pesos.", "They-are | seventy-five | pesos.", "That's 75 pesos.", { flags: { 2: F_PESOS } })],

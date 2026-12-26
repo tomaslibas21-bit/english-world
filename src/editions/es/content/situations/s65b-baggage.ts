@@ -295,7 +295,7 @@ export const baggage: SituationDef = {
   // customs after the baggage desk: Agente Medina stands at her post there (interiors.ts arrivalsMx)
   npcs: ["aduana"],
   goal: "Report that your bag didn't arrive, describe it, and arrange for it to be delivered to where you're staying. Then go through customs.",
-  intro: "The baggage claim hall at Puerto Colibrí's little airport. The belt has stopped, everyone has left, and your suitcase isn't there. You go to the baggage services desk, where Itzel can help. (Your bag: a large blue suitcase with a red stripe on the side.) Then customs is on your way out, with your backpack.",
+  intro: "The baggage claim hall at Puerto Colibrí's little airport. The belt has stopped, everyone has left, and your suitcase isn't there. You go to the baggage services desk, where Itzel can help. (Your bag: a large blue suitcase with a red stripe on the side.) Then you take your backpack through customs on your way out.",
   entities: { bagtype: BAG_TYPES, color: COLORS, size: SIZES, material: MATERIALS, city: CITIES, good: GOODS },
 
   grammar: {
@@ -860,7 +860,7 @@ export const baggage: SituationDef = {
     ask_phone: [
       t("¿Me | da | un | número | de | teléfono | para | {m:localizarlo|f:localizarla}?", "(To) me | you-give | a | number | of | telephone | to | reach you?", "What's the best phone number to reach you?",
         { flags: { 7: "localizarlo / localizarla: reach you; lo for a man, la for a woman." } }),
-      t("¿Y | un | teléfono, | por favor?", "And | a | phone, | please?", "And a phone number, please?"),
+      t("¿Y | un | teléfono, | por favor?", "And | a | phone-number, | please?", "And a phone number, please?"),
     ],
     phone_ok: [t("Listo, | gracias.", "Done, | thanks.", "Got it, thank you.", { spain: t("Perfecto, | gracias.", "Perfect, | thanks.", "Got it, thank you.") })],
     phone_none_ok: [t("No se preocupe. | Llamamos | al | hotel.", "Don't worry. | We'll call | the | hotel.", "That's okay. We'll call your hotel.")],
@@ -880,7 +880,7 @@ export const baggage: SituationDef = {
     // "¿Cuánto cuesta?" while the kit is offered; then the offer again, in short
     ans_kit_free: [t("No tiene | costo, | es | de | cortesía.", "It doesn't have | cost, | it's | of | courtesy.", "It's free; it's complimentary.", { spain: t("No tiene | coste, | es | de | cortesía.", "It doesn't have | cost, | it's | of | courtesy.", "It's free; it's complimentary.") })],
     kit_again: [t("¿Entonces | se lo | doy?", "So | it to you | I-give?", "So, shall I give you one?")],
-    buy_basics: [t("Puede | comprar | lo | indispensable | para | hoy.", "You can | buy | the | essentials | for | today.", "You can buy the basics for tonight.")],
+    buy_basics: [t("Puede | comprar | lo | indispensable | para | hoy.", "You can | buy | the | essentials | for | today.", "You can buy the basics for today.")],
     receipts: [t("Guarde | sus | recibos: | le | reembolsamos | los | gastos | básicos.", "Keep | your | receipts: | (to) you | we-refund | the | expenses | basic.", "Keep your receipts, and we'll reimburse basic expenses.")],
     // Report number
     ref_a: [t("Este | es | su | número | de | reporte: | PC-47219.", "This | is | your | number | of | report: | PC-47219.", "Here's your report number: PC-47219.",
@@ -1048,7 +1048,7 @@ export const baggage: SituationDef = {
       ],
     },
     flight: {
-      lt: "Give your flight", slot: "city", examples: ["houston", "toronto", "new_york", "cdmx"],
+      lt: "Give your flight number", slot: "city", examples: ["houston", "toronto", "new_york", "cdmx"],
       items: [
         { id: "f_short", s: t("Vuelo | 482.", "Flight | 482.", "Flight 482.", { say: "Vuelo cuatrocientos ochenta y dos." }) },
         { id: "f_code", s: t("Vuelo | PC | 482.", "Flight | PC | 482.", "Flight PC 482.", { say: "Vuelo pe ce cuatrocientos ochenta y dos." }),
@@ -1092,7 +1092,7 @@ export const baggage: SituationDef = {
         { id: "d_its", s: t("Es | una | maleta | {X} | grande.", "It's | a | suitcase | {X} | large.", "It's a large {X} suitcase.") },
         { id: "d_color", s: t("Es | {X}.", "It's | {X}.", "It's {X}.") },
         { id: "d_its", s: t("Es | una | maleta | rígida | con | ruedas.", "It's | a | suitcase | hard-shell | with | wheels.", "It's a hard-shell suitcase with wheels.") },
-        { id: "d_its", s: t("Es | una | mochila | {X}.", "It's | a | backpack | {X}.", "It's a {X} backpack.") },
+        { id: "d_its", s: t("Es | una | mochila | {X}.", "It's | a | backpack | {X}.", "It's a backpack in {X}.") },
         { id: "d_has", s: t("Tiene | una | franja | roja | a | un | lado.", "It has | a | stripe | red | on | one | side.", "It has a red stripe on the side.") },
         { id: "d_there", s: t("Lleva | un | listón | amarillo | en | la | manija.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle.",
           { flags: { 2: "Mexican: listón = ribbon; elsewhere cinta." }, neutral: t("Lleva | una | cinta | amarilla | en | la | manija.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle."), spain: t("Lleva | una | cinta | amarilla | en | el | asa.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle.", { flags: { 6: "el asa: asa is feminine (un asa amarilla), but it takes el before a stressed a-." } }) }) },
@@ -1231,7 +1231,7 @@ export const baggage: SituationDef = {
         { id: "dc_have", s: t("Traigo | {X.np}.", "I bring | {X.np}.", "I have {X.np}.", { spain: t("Llevo | {X.np}.", "I bring | {X.np}.", "I have {X.np}.") }), only: (e) => !e.attrs?.bad && !e.attrs?.generic },
         { id: "dc_only", choices: ["gifts"], s: t("Solo | unos | regalos.", "Only | some | gifts.", "Just some gifts.") },
         { id: "dc_cash", choices: [], s: t("Traigo | 2,000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", { say: "Traigo dos mil dólares en efectivo.", spain: t("Llevo | 2.000 | dólares | en efectivo.", "I bring | 2,000 | dollars | in cash.", "I have 2,000 dollars in cash.", {say: "Llevo dos mil dólares en efectivo."}) }),
-          note: "Cash is declared only over 10,000 US dollars (or the same in other money)." },
+          note: "You only have to declare cash if you’re carrying more than 10,000 US dollars (or the equivalent in another currency)." },
         // a mass noun bare ("¿Puedo traer queso?"), a count noun in the plural ("¿Puedo traer manzanas?", never "traer manzana")
         { id: "dc_can", s: t("¿Puedo | traer | {X}?", "Can I | bring | {X}?", "Can I bring {X} in?"), only: (e) => !e.attrs?.generic && !e.attrs?.gift && e.art === "" },
         { id: "dc_can", s: t("¿Puedo | traer | {X.pl}?", "Can I | bring | {X.pl}?", "Can I bring {X.pl} in?"), only: (e) => !e.attrs?.generic && !e.attrs?.gift && e.art !== "" },
@@ -1252,7 +1252,7 @@ export const baggage: SituationDef = {
       items: [
         { id: "q_form", s: t("¿Tengo | que | llenar | algún | formulario?", "Do I have | to | fill out | any | form?", "Do I have to fill out a form?", { spain: t("¿Tengo | que | rellenar | algún | formulario?", "Do I have | to | fill out | any | form?", "Do I have to fill out a form?") }) },
         { id: "q_button", s: t("¿Hay | que | apretar | el | botón?", "Is it necessary | to | press | the | button?", "Do I have to press the button?", { spain: t("¿Hay | que | pulsar | el | botón?", "Is it necessary | to | press | the | button?", "Do I have to press the button?") }),
-          note: "Mexican customs used a red/green button (el semáforo); Cancún's airport no longer does.", noteSpain: "Pulsar: to press. Mexican customs used a red/green button (el semáforo); Cancún's airport no longer does." },
+          note: "At Mexican customs, pressing a button used to trigger a red or green light (el semáforo). Cancún airport no longer uses this system.", noteSpain: "Pulsar: to press. At Mexican customs, pressing a button used to trigger a red or green light (el semáforo). Cancún airport no longer uses this system." },
         { id: "q_allowance", s: t("¿Cuánto | puedo | traer | sin | pagar | impuestos?", "How much | can I | bring | without | paying | duties?", "How much can I bring in duty-free?") },
         { id: "q_cash", s: t("¿Tengo | que | declarar | el | dinero?", "Do I have | to | declare | the | money?", "Do I have to declare my cash?") },
         { id: "q_why", s: t("¿Por qué | no puede | pasar | la | fruta?", "Why | can't | go through | the | fruit?", "Why can't fruit come in?") },
@@ -1273,15 +1273,15 @@ export const baggage: SituationDef = {
 
   merges: {
     // Spain's twins (11 Nov 2026)
-    "no ha llegado": { reason: "grammatical_fusion", split: "ha → have/has + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
-    "se ha quedado": { reason: "grammatical_fusion", split: "ha → have/has + quedado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
+    "no ha llegado": { reason: "grammatical_fusion", split: "ha → have/has + llegado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
+    "se ha quedado": { reason: "grammatical_fusion", split: "ha → have/has + quedado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
     "cómo de": { reason: "lexical_expression", split: "cómo → how + de → of: Spain's cómo de grande = how big.", minimal: "Two words." },
     "por internet": { reason: "lexical_expression", split: "por → by + internet: = online.", minimal: "Two words." },
-    "se ha sentado": { reason: "grammatical_fusion", split: "ha → have/has + sentado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
-    "no ha salido": { reason: "grammatical_fusion", split: "ha → have/has + salido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
-    "se ha perdido": { reason: "grammatical_fusion", split: "ha → have/has + perdido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
-    "he hecho": { reason: "grammatical_fusion", split: "he → have/has + hecho (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
-    "he perdido": { reason: "grammatical_fusion", split: "he → have/has + perdido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "se ha sentado": { reason: "grammatical_fusion", split: "ha → have/has + sentado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
+    "no ha salido": { reason: "grammatical_fusion", split: "ha → have/has + salido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
+    "se ha perdido": { reason: "grammatical_fusion", split: "ha → have/has + perdido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
+    "he hecho": { reason: "grammatical_fusion", split: "he → I have + hecho (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "he perdido": { reason: "grammatical_fusion", split: "he → I have + perdido (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "se me ha olvidado": { reason: "grammatical_fusion", split: "se me → (on) me + ha olvidado → has forgotten: Spain's perfect for se me olvidó = I forgot.", minimal: "Pronouns, auxiliary and participle." },
     "se le ofrece": { reason: "lexical_expression", split: "se → itself + le → to you + ofrece → offers misreads the service formula: what can I do for you.", minimal: "Three words; qué stays separate." },
     "pase de abordar": { reason: "lexical_expression", split: "pase → pass + de → of + abordar → to board would hide the compound noun: boarding pass.", minimal: "Three words, one noun." },
@@ -1298,7 +1298,7 @@ export const baggage: SituationDef = {
     "ciudad de méxico": { reason: "lexical_expression", split: "ciudad → city + de → of + méxico → Mexico is the city's proper name: Mexico City.", minimal: "The three-word name." },
     "nueva york": { reason: "lexical_expression", split: "nueva → new + york is the city's proper name: New York.", minimal: "The two-word name." },
     "los ángeles": { reason: "lexical_expression", split: "los → the + ángeles → angels is the city's proper name: Los Angeles.", minimal: "The two-word name." },
-    "azul marino": { reason: "lexical_expression", split: "azul → blue + marino → marine is one color word: navy blue.", minimal: "Two words." },
+    "azul marino": { reason: "lexical_expression", split: "azul → blue + marino → marine is one color name: navy blue.", minimal: "Two words." },
     "de tela": { reason: "lexical_expression", split: "de → of + tela → fabric describes the kind of bag: soft-sided.", minimal: "Two words." },
     "de piel": { reason: "lexical_expression", split: "de → of + piel → skin describes the material: leather.", minimal: "Two words." },
     "me estoy": { reason: "grammatical_fusion", split: "me → myself + estoy → I am: the reflexive of quedarse goes with the progressive auxiliary (I'm staying).", minimal: "Pronoun and auxiliary; quedando stays separate." },

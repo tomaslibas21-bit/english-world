@@ -132,7 +132,7 @@ export const GLOBAL_LINES: Record<string, SentSrc[]> = {
   ],
   g_hello: [
     t("¡Hola!", "Hi!", "Hi!"),
-    t("¡Buenas!", "Hi!", "Hi!", { flags: { 0: "Short for buenos días / buenas tardes: a friendly hello at any time." } }),
+    t("¡Buenas!", "Hi!", "Hi!", { flags: { 0: "Buenas is a friendly greeting you can use at any time of day." } }),
   ],
   g_meaning: [
     t("¡Buena | pregunta! | {u:Déjeme|t:Déjame} | {u:mostrarle|t:mostrarte}.", "Good | question! | Let me | show you.", "Good question! Let me show you.",

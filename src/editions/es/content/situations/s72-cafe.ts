@@ -433,18 +433,18 @@ export const cafe: SituationDef = {
     greet_order: [
       t("¡Buenos días! | ¿Qué | le | sirvo?", "Good morning! | What | (to) you | I-serve?", "Good morning! What can I get you?",
         { flags: { 2: "le: “(to) you” – the polite usted (tú: te)." },
-        spain: t("¡Buenos días! | ¿Qué | te | pongo?", "Good morning! | What | (for) you | I-put?", "Good morning! What can I get you?", { flags: { 3: "¿Qué te pongo?: what bars and cafés in Spain ask (poner = to serve)." } }) }),
+        spain: t("¡Buenos días! | ¿Qué | te | pongo?", "Good morning! | What | (for) you | I-get?", "Good morning! What can I get you?", { flags: { 3: "¿Qué te pongo?: what bars and cafés in Spain ask (poner = to serve)." } }) }),
       t("¡Buenas! | ¿Qué | va | a | tomar?", "Hi! | What | are you going | to | drink?", "Hi! What would you like to drink?",
         { spain: t("¡Buenas! | ¿Qué | vas | a | tomar?", "Hi! | What | are you going | to | drink?", "Hi! What would you like to drink?") }),
       t("¡{m:Bienvenido|f:Bienvenida}! | ¿Qué | le | preparo?", "Welcome! | What | (for) you | I-prepare?", "Welcome! What can I make for you?",
         { spain: t("¡{m:Bienvenido|f:Bienvenida}! | ¿Qué | te | preparo?", "Welcome! | What | (for) you | I-prepare?", "Welcome! What can I make for you?") }),
       t("¡Hola! | ¿Qué | le | sirvo | hoy?", "Hi! | What | (to) you | I-serve | today?", "Hi! What can I get you today?",
-        { spain: t("¡Hola! | ¿Qué | te | pongo | hoy?", "Hi! | What | (for) you | I-put | today?", "Hi! What can I get you today?") }),
+        { spain: t("¡Hola! | ¿Qué | te | pongo | hoy?", "Hi! | What | (for) you | I-get | today?", "Hi! What can I get you today?") }),
     ],
     greet_back: [
       t("¡Qué | gusto | {m:verlo|f:verla} | otra vez! | ¿Qué | le | sirvo?", "How | nice | to see you | again! | What | (to) you | I-serve?", "So nice to see you again! What can I get you?",
         { flags: { 2: "verlo / verla: “to see you”, with lo for a man and la for a woman (usted)." },
-        spain: t("¡Qué | alegría | verte | otra vez! | ¿Qué | te | pongo?", "How | nice | to see you | again! | What | (for) you | I-put?", "So nice to see you again! What can I get you?", { flags: { 2: "verte: to see you (tú); the pronoun te joins the infinitive." } }) }),
+        spain: t("¡Qué | alegría | verte | otra vez! | ¿Qué | te | pongo?", "What | joy | to see you | again! | What | (for) you | I-get?", "So nice to see you again! What can I get you?", { flags: { 2: "verte: to see you (tú); the pronoun te joins the infinitive." } }) }),
       t("¡{m:Bienvenido|f:Bienvenida} | de nuevo! | ¿Qué | va | a | querer | hoy?", "Welcome | back! | What | are you going | to | want | today?", "Welcome back! What would you like today?",
         { spain: t("¡{m:Bienvenido|f:Bienvenida} | de nuevo! | ¿Qué | vas | a | querer | hoy?", "Welcome | back! | What | are you going | to | want | today?", "Welcome back! What would you like today?") }),
     ],
@@ -454,7 +454,7 @@ export const cafe: SituationDef = {
     ],
     ask_order: [
       t("¿Qué | le | sirvo?", "What | (to) you | I-serve?", "What can I get you?",
-        { spain: t("¿Qué | te | pongo?", "What | (for) you | I-put?", "What can I get you?") }),
+        { spain: t("¿Qué | te | pongo?", "What | (for) you | I-get?", "What can I get you?") }),
       t("¿Qué | va | a | querer?", "What | are you going | to | want?", "What would you like?",
         { spain: t("¿Qué | vas | a | querer?", "What | are you going | to | want?", "What would you like?") }),
       t("Entonces, | ¿qué | le | preparo?", "So, | what | (for) you | I-prepare?", "So, what can I make for you?",
@@ -462,7 +462,7 @@ export const cafe: SituationDef = {
     ],
     ask_what_else: [
       t("¡Claro! | ¿Qué | más | le | sirvo?", "Sure! | What | else | (to) you | I-serve?", "Sure! What else can I get you?",
-        { spain: t("¡Claro! | ¿Qué | más | te | pongo?", "Sure! | What | else | (for) you | I-put?", "Sure! What else can I get you?") }),
+        { spain: t("¡Claro! | ¿Qué | más | te | pongo?", "Sure! | What | else | (for) you | I-get?", "Sure! What else can I get you?") }),
       t("Por supuesto. | ¿Qué | más | va | a | querer?", "Of course. | What | else | are you going | to | want?", "Of course. What else would you like?",
         { spain: t("Por supuesto. | ¿Qué | más | vas | a | querer?", "Of course. | What | else | are you going | to | want?", "Of course. What else would you like?") }),
     ],
@@ -481,7 +481,7 @@ export const cafe: SituationDef = {
     ask_kind_pan: [
       t("¿Qué | pan | le | doy? | Hay | conchas, | cuernitos | y | donas.", "Which | pastry | (to) you | I-give? | There are | sweet buns, | croissants | and | doughnuts.",
         "Which pastry would you like? There are sweet buns, croissants and doughnuts.",
-        { flags: { 5: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." }, neutral: t("¿Qué | pan | le | doy? | Hay | conchas, | croissants | y | donas.", "Which | pastry | (to) you | I-give? | There are | sweet buns, | croissants | and | doughnuts.", "Which pastry would you like? There are sweet buns, croissants and doughnuts.", { flags: { 5: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }), spain: t("¿Qué | bollo | te | pongo? | Hay | conchas, | cruasanes | y | dónuts.", "Which | pastry | (for) you | I-put? | There are | sweet buns, | croissants | and | doughnuts.", "Which pastry would you like? There are sweet buns, croissants and doughnuts.", { flags: { 5: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }) }),
+        { flags: { 5: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." }, neutral: t("¿Qué | pan | le | doy? | Hay | conchas, | croissants | y | donas.", "Which | pastry | (to) you | I-give? | There are | sweet buns, | croissants | and | doughnuts.", "Which pastry would you like? There are sweet buns, croissants and doughnuts.", { flags: { 5: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }), spain: t("¿Qué | bollo | te | pongo? | Hay | conchas, | cruasanes | y | dónuts.", "Which | pastry | (for) you | I-get? | There are | sweet buns, | croissants | and | doughnuts.", "Which pastry would you like? There are sweet buns, croissants and doughnuts.", { flags: { 5: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }) }),
     ],
     ask_size: [
       t("¿De | qué | tamaño?", "Of | what | size?", "What size?"),
@@ -691,7 +691,7 @@ export const cafe: SituationDef = {
     ],
     offer_food: [
       t("¿Le | doy | {X.np}?", "(To) you | I-give | {X.np}?", "Would you like {X.np}?",
-        { spain: t("¿Te | pongo | {X.np}?", "(For) you | I-put | {X.np}?", "Would you like {X.np}?") }),
+        { spain: t("¿Te | pongo | {X.np}?", "(For) you | I-get | {X.np}?", "Would you like {X.np}?") }),
     ],
     have_no: [
       t("Perdón, | eso | no lo tenemos.", "Sorry, | that | we don't have it.", "Sorry, we don't have that."),
@@ -724,7 +724,7 @@ export const cafe: SituationDef = {
     ],
     reject_ok: [
       t("¡No hay problema! | ¿Qué | le | sirvo | entonces?", "No problem! | What | (to) you | I-serve | then?", "No problem! What would you like instead?",
-        { spain: t("¡No hay problema! | ¿Qué | te | pongo | entonces?", "No problem! | What | (for) you | I-put | then?", "No problem! What would you like instead?") }),
+        { spain: t("¡No hay problema! | ¿Qué | te | pongo | entonces?", "No problem! | What | (for) you | I-get | then?", "No problem! What would you like instead?") }),
     ],
     removed: [
       t("Muy | bien, | sin | {X}.", "Very | good, | without | {X}.", "Okay, no {X}."),
@@ -816,17 +816,17 @@ export const cafe: SituationDef = {
       items: [
         { id: "quisiera", s: t("Quisiera | {X.np}, | por favor.", "I'd like | {X.np}, | please.", "I'd like {X.np}, please."), register: "polite" },
         { id: "me_da", s: t("¿Me | da | {X.np}, | por favor?", "(To) me | you-give | {X.np}, | please?", "Can I have {X.np}, please?",
-        { spain: t("¿Me | pones | {X.np}, | por favor?", "(For) me | you-put | {X.np}, | please?", "Can I have {X.np}, please?") }),
+        { spain: t("¿Me | pones | {X.np}, | por favor?", "(For) me | you-get | {X.np}, | please?", "Can I have {X.np}, please?") }),
           note: "Very common in Mexico: “¿Me da…?” – literally “do you give me…?”", noteSpain: "¿Me pones…?: how Spain orders at a café or a bar (Mexico: ¿Me da…?)." },
         { id: "quiero", s: t("Quiero | {X.np}, | por favor.", "I want | {X.np}, | please.", "I'd like {X.np}, please."), note: "With “por favor” this is perfectly polite in Spanish." },
         { id: "please_only", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
         { id: "voy_a_querer", s: t("Voy | a | querer | {X.np}.", "I'm going | to | want | {X.np}.", "I'll have {X.np}.",
         { spain: t("Voy | a | tomar | {X.np}.", "I'm going | to | have | {X.np}.", "I'll have {X.np}.") }), note: "How Mexicans often order: “Voy a querer…” (I'll have…).", noteSpain: "Voy a tomar…: a relaxed way to order (I'll have…)." },
         { id: "me_puede_dar", s: t("¿Me | puede | dar | {X.np}?", "(To) me | can you | give | {X.np}?", "Could I have {X.np}?",
-        { spain: t("¿Me | puedes | poner | {X.np}?", "(For) me | can you | put | {X.np}?", "Could I have {X.np}?") }), register: "polite" },
+        { spain: t("¿Me | puedes | poner | {X.np}?", "(For) me | can you | get | {X.np}?", "Could I have {X.np}?") }), register: "polite" },
         { id: "para_mi", s: t("Para | mí, | {X.np}.", "For | me, | {X.np}.", "For me, {X.np}."), register: "casual" },
         { id: "deme", s: t("Deme | {X.np}, | por favor.", "Give me | {X.np}, | please.", "I'll take {X.np}, please.",
-        { spain: t("Ponme | {X.np}, | por favor.", "Put me | {X.np}, | please.", "I'll take {X.np}, please.") }), note: "Fine with “por favor”; dame is the tú form, for friends.", noteSpain: "Ponme: the tú form of póngame, the usual way to order at a bar or café in Spain." },
+        { spain: t("Ponme | {X.np}, | por favor.", "Get-me | {X.np}, | please.", "I'll take {X.np}, please.") }), note: "Fine with “por favor”; dame is the tú form, for friends.", noteSpain: "Ponme: the tú form of póngame, the usual way to order at a bar or café in Spain." },
         { id: "cup_of", s: t("Quisiera | una | taza | de | {X}, | por favor.", "I'd like | a | cup | of | {X}, | please.", "I'd like a cup of {X}, please."),
           only: (e) => !!e.attrs?.cup && !e.en.includes(" | ") },
       ],
@@ -835,7 +835,7 @@ export const cafe: SituationDef = {
       lt: "Order something to eat", slot: "food", examples: ["concha", "croissant", "torta"],
       items: [
         { id: "food_also", s: t("¿Me | da | también | {X.np}?", "(To) me | you-give | also | {X.np}?", "Can I also get {X.np}?",
-        { spain: t("¿Me | pones | también | {X.np}?", "(For) me | you-put | also | {X.np}?", "Can I also get {X.np}?") }) },
+        { spain: t("¿Me | pones | también | {X.np}?", "(For) me | you-get | also | {X.np}?", "Can I also get {X.np}?") }) },
         { id: "food_and", s: t("Y | {X.np}, | por favor.", "And | {X.np}, | please.", "And {X.np}, please.") },
         { id: "food_id_also", s: t("También | quisiera | {X.np}.", "Also | I'd like | {X.np}.", "I'd also like {X.np}.") },
         { id: "voy_a_querer", s: t("Voy | a | querer | {X.np}.", "I'm going | to | want | {X.np}.", "I'll have {X.np}.",
@@ -854,7 +854,7 @@ export const cafe: SituationDef = {
       items: [
         { id: "kind_please", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please."), only: (e) => e.attrs?.kind === "pan" },
         { id: "me_da", s: t("¿Me | da | {X.np}?", "(To) me | you-give | {X.np}?", "Can I have {X.np}?",
-        { spain: t("¿Me | pones | {X.np}?", "(For) me | you-put | {X.np}?", "Can I have {X.np}?") }), only: (e) => e.attrs?.kind === "pan" },
+        { spain: t("¿Me | pones | {X.np}?", "(For) me | you-get | {X.np}?", "Can I have {X.np}?") }), only: (e) => e.attrs?.kind === "pan" },
       ],
     },
     more_food: {
@@ -863,7 +863,7 @@ export const cafe: SituationDef = {
         { id: "food_yes", s: t("Sí, | {X.np}, | por favor.", "Yes, | {X.np}, | please.", "Yes, {X.np}, please.") },
         { id: "food_id_also", s: t("También | quisiera | {X.np}.", "Also | I'd like | {X.np}.", "I'd also like {X.np}.") },
         { id: "food_also", s: t("¿Me | da | también | {X.np}?", "(To) me | you-give | also | {X.np}?", "Can I also get {X.np}?",
-        { spain: t("¿Me | pones | también | {X.np}?", "(For) me | you-put | also | {X.np}?", "Can I also get {X.np}?") }) },
+        { spain: t("¿Me | pones | también | {X.np}?", "(For) me | you-get | also | {X.np}?", "Can I also get {X.np}?") }) },
       ],
     },
     size: {
@@ -899,8 +899,8 @@ export const cafe: SituationDef = {
         { id: "dine_short", s: t("Para aquí, | por favor.", "For here, | please.", "For here, please.") },
         { id: "dine_short", s: t("Para llevar, | por favor.", "To go, | please.", "To go, please.") },
         { id: "dine_its", s: t("Es | para llevar.", "It's | to go.", "It's to go.") },
-        { id: "dine_have_here", s: t("Me lo | tomo | aquí.", "It (for me) | I'll-drink | here.", "I'll have it here.") },
-        { id: "dine_take", s: t("Me lo | llevo.", "It (for me) | I'll-take.", "I'll take it with me.") },
+        { id: "dine_have_here", s: t("Me lo | tomo | aquí.", "It (myself) | I'll-drink | here.", "I'll have it here.") },
+        { id: "dine_take", s: t("Me lo | llevo.", "It (with me) | I'll-take.", "I'll take it with me.") },
       ],
     },
     more: {
@@ -947,7 +947,7 @@ export const cafe: SituationDef = {
         { id: "q_password", s: t("¿Cuál | es | la | contraseña | del | wifi?", "What | is | the | password | of the | Wi-Fi?", "What's the Wi-Fi password?") },
         { id: "q_restroom", s: t("¿Dónde | está | el | baño?", "Where | is | the | restroom?", "Where's the restroom?") },
         { id: "q_water", s: t("¿Me | da | un | vaso | de | agua?", "(To) me | you-give | a | glass | of | water?", "Could I get a glass of water?",
-        { spain: t("¿Me | pones | un | vaso | de | agua?", "(For) me | you-put | a | glass | of | water?", "Could I get a glass of water?") }) },
+        { spain: t("¿Me | pones | un | vaso | de | agua?", "(For) me | you-get | a | glass | of | water?", "Could I get a glass of water?") }) },
       ],
     },
     ask_price: {

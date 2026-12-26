@@ -1190,8 +1190,8 @@ export const smallTalk: SituationDef = {
         { spain: t("¿Y | a | usted, | cómo | le | ha ido?", "And | to | you, | how | (for) you | it-has-gone?", "And how was yours?") })],
     wkp_what: [
       t("¿Ah, | sí? | ¿Y | qué | hizo?", "Oh, | yes? | And | what | you-did?", "Oh yeah? What did you do?"),
-      t("¿Sí? | ¿Qué | hizo | de bueno?", "Yes? | What | you-did | that was nice?", "Yeah? What did you get up to?",
-        { spain: t("¿Sí? | ¿Hizo | algo | especial?", "Yes? | You-did | something | special?", "Yeah? What did you get up to?") }),
+      t("¿Sí? | ¿Qué | hizo | de bueno?", "Yes? | What | you-did | that was nice?", "Yeah? Did you do anything special?",
+        { spain: t("¿Sí? | ¿Hizo | algo | especial?", "Yes? | You-did | something | special?", "Yeah? Did you do anything special?") }),
     ],
     wk_short_react: [t("¡Ja! | ¡Siempre | se pasa | volando!", "Ha! | Always | it-goes-by | flying!", "Ha! It always flies by!")],
     wkf_q: [
@@ -1655,7 +1655,7 @@ export const smallTalk: SituationDef = {
     "no hay de qué": { reason: "lexical_expression", split: "no → not + hay → there is + de → of + qué → what; = don't mention it.", minimal: "Four words." },
     "por fin": { reason: "lexical_expression", split: "por → for + fin → end; = finally.", minimal: "Two words." },
     "don pancho": { reason: "lexical_expression", split: "Don (a title of respect) + Pancho: one name.", minimal: "Two words." },
-    "treinta y dos": { reason: "lexical_expression", split: "One number in three words: thirty-two.", minimal: "Three words." },
+    "treinta y dos": { reason: "lexical_expression", split: "The number thirty-two is written as three words in Spanish (treinta y dos).", minimal: "Three words." },
     "tengo que": { reason: "grammatical_fusion", split: "tengo → I have + que → that is false; tener que + infinitive = have to.", minimal: "Two words." },
     "la rosita": { reason: "lexical_expression", split: "The boat's name; la → the would translate part of a name.", minimal: "Two words." },
     "de vez en cuando": { reason: "lexical_expression", split: "de → of + vez → time + en → in + cuando → when; = once in a while.", minimal: "Four words." },
@@ -1665,7 +1665,7 @@ export const smallTalk: SituationDef = {
     "lo primero": { reason: "lexical_expression", split: "lo → the (thing) + primero → first; = what comes first.", minimal: "Two words." },
     "ha ido": { reason: "lexical_expression", split: "ha → has + ido → gone; le ha ido = it has gone for you: how was (your weekend).", minimal: "Two words." },
     "echa de menos": { reason: "lexical_expression", split: "echa → throws + de → of + menos → less is false; Spain's echar de menos = to miss.", minimal: "Three words." },
-    "echo de menos": { reason: "lexical_expression", split: "echo → I throw + de → of + menos → less is false; Spain's echar de menos = I miss.", minimal: "Three words." },
+    "echo de menos": { reason: "lexical_expression", split: "echo → I throw + de → of + menos → less gives a misleading literal reading. In Spain echar de menos means to miss. Echo de menos means “I miss”.", minimal: "Three words." },
     "no lo echo de menos": { reason: "lexical_expression", split: "no → not + lo → it + echo de menos → I miss: English puts don't inside: I don't miss it.", minimal: "Five words." },
     "para nada": { reason: "lexical_expression", split: "para → for + nada → nothing; after a negative = at all.", minimal: "Two words." },
     "acaba de": { reason: "grammatical_fusion", split: "acaba → you finish + de → of is false; acabar de + infinitive = have just.", minimal: "Two words." },

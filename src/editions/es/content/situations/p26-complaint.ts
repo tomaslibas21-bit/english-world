@@ -1498,7 +1498,7 @@ export const complaint: SituationDef = {
     ],
     kyle_plugged_ok: [
       t("Muy | bien, | solo | tenía | que | preguntar. | Viene | en | mi | guion.", "Very | good, | just | I had | to | ask. | It comes | in | my | script.",
-        "Okay, I just had to ask. It's on my script."),
+        "Okay, I just had to ask. It's in my script."),
     ],
     // "No, no lo he revisado." / "No." to "¿Y ya intentó apretar los tornillos?"
     kyle_plug_now: [
@@ -1625,9 +1625,9 @@ export const complaint: SituationDef = {
         { flags: { 1: "Mexican: ahorita = right now, in a moment.", 2: F_YOU_LO },
           neutral: t("Claro. | Enseguida | {m:lo|f:la} | comunico | con | mi | gerente.", "Sure. | Right away | you | I-connect | with | my | manager.",
             "Of course. One moment, I'll transfer you to my manager.", { flags: { 2: F_YOU_LO } }), spain: t("Claro. | Enseguida | le | paso | con | mi | responsable.", "Sure. | Right away | you | I-put-through | to | my | supervisor.", "Of course. One moment, I'll transfer you to my supervisor.", { flags: { 2: "le: you (usted); pasar con = to put a caller through to someone.", 5: "responsable: in Spain, the person in charge (a supervisor or manager)." } }) }),
-      t("Por supuesto. | Déjeme | pasarle | la | llamada | a | mi | gerente.", "Of course. | Let me | pass (to) you | the | call | to | my | manager.",
+      t("Por supuesto. | Déjeme | pasarle | la | llamada | a | mi | gerente.", "Of course. | Let-me | pass-(to-her) | the | call | to | my | manager.",
         "Absolutely. Let me get my manager for you.", { flags: { 2: "pasarle la llamada: put the call through (le = you, the caller)." },
-          spain: t("Por supuesto. | Déjeme | pasarle | la | llamada | a | mi | responsable.", "Of course. | Let me | pass (to) you | the | call | to | my | supervisor.",
+          spain: t("Por supuesto. | Déjeme | pasarle | la | llamada | a | mi | responsable.", "Of course. | Let-me | pass-(to-her) | the | call | to | my | supervisor.",
             "Absolutely. Let me get my supervisor for you.", { flags: { 2: "pasarle la llamada: put the call through (le = you, the caller).", 7: "responsable: in Spain, the person in charge (a supervisor or manager)." } }) }),
     ],
     kyle_can_hold: [
@@ -1805,9 +1805,9 @@ export const complaint: SituationDef = {
     ],
     brenda_ref_pen: [
       t("Le | voy a | dar | un | número | de | folio. | ¿Tiene | dónde | anotar?", "(To) you | I'm going to | give | a | number | of | reference. | Do you have | where | to write?",
-        "Let me give you a reference number. Do you have something to write with?", { flags: { 6: F_FOLIO },
+        "Let me give you a reference number. Do you have somewhere to write it down?", { flags: { 6: F_FOLIO },
           neutral: t("Le | voy a | dar | un | número | de | reporte. | ¿Tiene | dónde | anotar?", "(To) you | I'm going to | give | a | number | of | report. | Do you have | where | to write?",
-            "Let me give you a reference number. Do you have something to write with?"), spain: t("Le | voy a | dar | un | número | de | referencia. | ¿Tiene | dónde | apuntar?", "(To) you | I'm going to | give | a | number | of | reference. | Do you have | where | to write?", "Let me give you a reference number. Do you have something to write with?") }),
+            "Let me give you a reference number. Do you have somewhere to write it down?"), spain: t("Le | voy a | dar | un | número | de | referencia. | ¿Tiene | dónde | apuntar?", "(To) you | I'm going to | give | a | number | of | reference. | Do you have | where | to write?", "Let me give you a reference number. Do you have somewhere to write it down?") }),
     ],
     brenda_ref: [
       t("Es | el | {$text}.", "It's | — | {$text}.", "It's {$text}.", { say: "Es el {$text}.", spell: "HP4471", write: REF_WRITE, flags: { 1: F_EL_NUM } }),
@@ -2037,7 +2037,7 @@ export const complaint: SituationDef = {
     "al contrario": { reason: "lexical_expression", split: "al → to the + contrario → contrary: the fixed reply to thanks = not at all.", minimal: "Two words." },
     "de la manera más atenta": { reason: "lexical_expression", split: "de → of + la → the + manera → manner + más → most + atenta → attentive: the formal Mexican formula = most courteously.", minimal: "The five words form the formula." },
     "quedarse con": { reason: "lexical_expression", split: "quedarse → to stay + con → with is false; quedarse con algo = to keep something.", minimal: "Verb and preposition." },
-    "lo antes posible": { reason: "lexical_expression", split: "lo → it + antes → before + posible → possible is a word-for-word reading; = as soon as possible.", minimal: "Three words." },
+    "lo antes posible": { reason: "lexical_expression", split: "lo → (neuter article) + antes → earlier + posible → possible. Lo antes posible means as soon as possible.", minimal: "Three words." },
     "a nombre de": { reason: "lexical_expression", split: "a → to + nombre → name + de → of; = under the name of.", minimal: "Three words." },
     "voy a": { reason: "grammatical_fusion", split: "voy → I go + a → to: ir a + verb is the near future = I'm going to.", minimal: "Two words; the verb stays outside." },
     "va a": { reason: "grammatical_fusion", split: "va → it goes + a → to: ir a + verb is the near future = is going to.", minimal: "Two words; the verb stays outside." },

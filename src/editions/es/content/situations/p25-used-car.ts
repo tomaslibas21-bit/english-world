@@ -1539,7 +1539,7 @@ export const usedCar: SituationDef = {
     a_radio: [t("Funciona. | Solo | agarra | una | estación, | pero | es | buena.", "It works. | Only | it picks up | one | station, | but | it's | a good one.", "It works. It only gets one station, but it's a good one.", { spain: t("Funciona. | Solo | coge | una | emisora, | pero | es | buena.", "It works. | Only | it picks up | one | station, | but | it's | a good one.", "It works. It only gets one station, but it's a good one.") })],
     a_tires: [t("No son | nuevas, | pero | están | bien.", "They aren't | new, | but | they're | fine.", "They're not new, but they're fine.",
       { spain: t("No son | nuevos, | pero | están | bien.", "They aren't | new, | but | they're | fine.", "They're not new, but they're fine.") })],
-    a_seats: [t("Son | los | originales. | Ni | un | rasguño.", "They're | the | original ones. | Not | a | scratch.", "All original. Not a single tear.")],
+    a_seats: [t("Son | los | originales. | Ni | un | rasguño.", "They're | the | original ones. | Not | a | scratch.", "All original. Not a single scratch.")],
     a_unknown: [t("Buena | pregunta. | La verdad, | no sé.", "Good | question. | Honestly, | I don't know.", "Good question. Honestly, I'm not sure.",
       { spain: t("Buena | pregunta. | La verdad, | no lo sé.", "Good | question. | Honestly, | I don't know.", "Good question. Honestly, I'm not sure.") })],
     a_papers_all: [t("Todo | en regla: | la | factura | original, | la | tarjeta | de | circulación | y | los | pagos | al corriente.", "Everything | in order: | the | invoice | original, | the | card | of | circulation | and | the | payments | up to date.",
@@ -1769,7 +1769,7 @@ export const usedCar: SituationDef = {
     talk: {
       lt: "Start talking about the price",
       items: [
-        { id: "lets_talk", s: t("Bueno… | hablemos | de | números.", "Okay… | let's talk | about | numbers.", "Okay… let's talk.") },
+        { id: "lets_talk", s: t("Bueno… | hablemos | de | números.", "Okay… | let's talk | about | numbers.", "Okay… let's talk numbers.") },
         { id: "more_than_hoping", s: t("Es | un poco | más | de | lo que | quería | gastar.", "It's | a little | more | than | what | I wanted | to spend.", "That's a bit more than I was hoping to spend.") },
         { id: "flex", s: t("¿El | precio | es | negociable?", "The | price | is it | negotiable?", "Is there any flexibility on the price?") },
         { id: "bit_much", s: t("Se me hace | un poco | caro.", "It seems to me | a little | expensive.", "That's a bit much for me.", { spain: t("Me parece | un poco | caro.", "It seems to me | a little | expensive.", "That's a bit much for me.") }), note: "Se me hace = it seems to me: a soft, very Mexican way to object.", noteSpain: "Me parece…: a soft way to object (Mexico: se me hace…)." },
@@ -1809,9 +1809,9 @@ export const usedCar: SituationDef = {
       ],
     },
     flaw_brakes: {
-      lt: "Use the brakes",
+      lt: "Use the brake problem to negotiate",
       items: [
-        { id: "brakes_work", s: t("Pero | los | frenos | necesitan | servicio, | así que…", "But | the | brakes | need | service, | so…", "But the brakes need some work, so…", { spain: t("Pero | los | frenos | necesitan | una | revisión, | así que…", "But | the | brakes | need | a | check, | so…", "But the brakes need some work, so…") }) },
+        { id: "brakes_work", s: t("Pero | los | frenos | necesitan | servicio, | así que…", "But | the | brakes | need | service, | so…", "But the brakes need to be checked, so…", { spain: t("Pero | los | frenos | necesitan | una | revisión, | así que…", "But | the | brakes | need | a | check, | so…", "But the brakes need to be checked, so…") }) },
       ],
     },
     decide: {

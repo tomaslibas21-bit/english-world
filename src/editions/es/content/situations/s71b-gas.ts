@@ -401,7 +401,7 @@ export const gas: SituationDef = {
       t("Ya | quedó. | Son | {$price}.", "Already | it's-done. | That's | {$price}.", "There you go. That's {$price}.", { spain: t("Ya está. | Son | {$price}.", "There you go. | That's | {$price}.", "There you go. That's {$price}.") }),
     ],
     ask_pay: [
-      t("¿Cómo | va | a | pagar?", "How | you-go | to | pay?", "How would you like to pay?"),
+      t("¿Cómo | va | a | pagar?", "How | you're-going | to | pay?", "How would you like to pay?"),
       t("¿Efectivo | o | tarjeta?", "Cash | or | card?", "Cash or card?"),
     ],
     not_yet: [t("Me | paga | al | final, | no se preocupe.", "(To) me | you-pay | at the | end, | don't worry.", "You can pay me at the end, don't worry.")],
@@ -416,11 +416,11 @@ export const gas: SituationDef = {
     ask_debit: [t("¿Es | de | crédito | o | de | débito?", "Is it | of | credit | or | of | debit?", "Is it credit or debit?")],
     which_card: [t("Perdón, | ¿crédito | o | débito?", "Sorry, | credit | or | debit?", "Sorry, credit or debit?")],
     // debit: the card first, then the PIN
-    pin: [t("Acerque | su | tarjeta | y | marque | su | NIP… | Listo, | ya | pasó.", "Bring close | your | card | and | dial | your | PIN… | Done, | already | it-went-through.",
+    pin: [t("Acerque | su | tarjeta | y | marque | su | NIP… | Listo, | ya | pasó.", "Bring close | your | card | and | enter | your | PIN… | Done, | already | it-went-through.",
       "Tap your card and enter your PIN… Done, it went through.",
       { flags: { 6: "Mexican: NIP = PIN (número de identificación personal); PIN is understood everywhere." },
-        neutral: t("Acerque | su | tarjeta | y | marque | su | PIN… | Listo, | ya | pasó.", "Bring close | your | card | and | dial | your | PIN… | Done, | already | it-went-through.",
-          "Tap your card and enter your PIN… Done, it went through."), spain: t("Acerque | su | tarjeta | y | marque | su | PIN… | Ya está, | ya | ha pasado.", "Bring close | your | card | and | dial | your | PIN… | Done, | already | it's-gone-through.", "Tap your card and enter your PIN… Done, it went through.", { flags: {} }) })],
+        neutral: t("Acerque | su | tarjeta | y | marque | su | PIN… | Listo, | ya | pasó.", "Bring close | your | card | and | enter | your | PIN… | Done, | already | it-went-through.",
+          "Tap your card and enter your PIN… Done, it went through."), spain: t("Acerque | su | tarjeta | y | marque | su | PIN… | Ya está, | ya | ha pasado.", "Bring close | your | card | and | enter | your | PIN… | Done, | already | it's-gone-through.", "Tap your card and enter your PIN… Done, it went through.", { flags: {} }) })],
     cash_thanks: [t("Gracias.", "Thanks.", "Thank you."), t("Muchas | gracias.", "Many | thanks.", "Thank you very much.")],
     // a bill that doesn't cover it: then she says the total again (say_total)
     short: [t("Perdón, | no alcanza.", "Sorry, | it's not enough.", "Sorry, that's not enough.", { flags: { 1: "alcanzar = to be enough (literally “to reach”)." }, spain: t("Perdón, | no llega.", "Sorry, | it's not enough.", "Sorry, that's not enough.", { flags: { 1: "no llega: it isn't enough (llegar = to reach)." } }) })],
@@ -632,7 +632,7 @@ export const gas: SituationDef = {
         { id: "tip_for_you", s: t("Esto | es | para | usted.", "This | is | for | you.", "This is for you.") },
         { id: "keep_change", s: t("Quédese | con | el | cambio.", "Keep | with | the | change.", "Keep the change."), note: "When the change is a few pesos: it's the tip." },
         { id: "tip_amount", s: t("Le | dejo | veinte | de | propina.", "(To) you | I-leave | twenty | of | tip.", "Here's twenty for you."), note: "A tip of ten or twenty pesos is usual, more if she cleaned or checked something." },
-        { id: "tip_refresco", s: t("Para | su | refresco.", "For | your | soda.", "Get yourself a soda.", { spain: t("Para | un | café.", "For | a | coffee.", "Get yourself a soda.") }), note: "A friendly Mexican way to give a small tip.", noteSpain: "Para un café: a friendly way to give a small tip (Mexico: para el refresco)." },
+        { id: "tip_refresco", s: t("Para | su | refresco.", "For | your | soda.", "Get yourself a coffee.", { spain: t("Para | un | café.", "For | a | coffee.", "Get yourself a coffee.") }), note: "A friendly Mexican way to give a small tip.", noteSpain: "Para un café: a friendly way to give a small tip (Mexico: para el refresco)." },
       ],
     },
     receipt: {
@@ -685,11 +685,11 @@ export const gas: SituationDef = {
     // Spain's twins (11 Nov 2026)
     // Spain pass 3 (14 Nov 2026)
     "al salir": { reason: "lexical_expression", split: "al → to the + salir → leave misreads al + infinitive: as you leave.", minimal: "Two words." },
-    "a la salida": { reason: "lexical_expression", split: "a → to + la → the + salida → exit misreads the location: at the way out.", minimal: "Three words." },
+    "a la salida": { reason: "lexical_expression", split: "a → to + la → the + salida → exit misreads the location: at the exit.", minimal: "Three words." },
     "a cuánto": { reason: "lexical_expression", split: "a → at + cuánto → how much; = how much (per liter), Spain's way to ask a price.", minimal: "Two words." },
-    "he puesto": { reason: "grammatical_fusion", split: "he → have/has + puesto (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
+    "he puesto": { reason: "grammatical_fusion", split: "he → I have + puesto (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "se había quedado": { reason: "grammatical_fusion", split: "se → itself + había → had + quedado → stayed: = it had been left on.", minimal: "Pronoun, auxiliary and participle." },
-    "no lo he puesto": { reason: "grammatical_fusion", split: "he → have/has + puesto (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle, with no and the pronoun." },
+    "no lo he puesto": { reason: "grammatical_fusion", split: "he → I have + puesto (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "The negative word no, the auxiliary and the participle." },
     "ha pasado": { reason: "grammatical_fusion", split: "ha → have/has + pasado (participle): haber + participle, Spain's present perfect for what has just happened; English says it as one verb phrase.", minimal: "Auxiliary and participle." },
     "por internet": { reason: "lexical_expression", split: "por → by + internet: = online.", minimal: "Two words." },
     "a por": { reason: "lexical_expression", split: "a → to + por → for: Spain's ir a por = go and get.", minimal: "Two words." },

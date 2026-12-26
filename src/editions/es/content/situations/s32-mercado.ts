@@ -292,7 +292,7 @@ export const mercado: SituationDef = {
         spain: t("¡Hola, | buenas! | ¿Qué | le | pongo?", "Hello, | (good) day! | What | (for) you | I-put?", "Come on in! What can I get you?", { flags: { 4: "poner (in a shop or a bar, Spain): to give you, to serve you." } }) }),
       t("¡Buenos días! | ¿Qué | se | le | ofrece?", "Good morning! | What | (itself) | (to) you | offers?", "Good morning! What can I do for you?",
         { flags: { 2: "se le ofrece: “is offered to you” – a set, polite shop question." },
-        spain: t("¡Buenos días! | ¿Qué | le | pongo?", "Good morning! | What | (for) you | I-put?", "Good morning! What can I do for you?", { flags: { 3: "poner (in a shop or a bar, Spain): to give you, to serve you." } }) }),
+        spain: t("¡Buenos días! | ¿Qué | le | pongo?", "Good morning! | What | (for) you | I-get?", "Good morning! What can I do for you?", { flags: { 3: "poner (in a shop or a bar, Spain): to give you, to serve you." } }) }),
       t("¡Buenas, | {m:marchante|f:marchanta}! | ¿Qué | va | a | llevar?", "Hi, | customer! | What | are you going | to | take?", "Hi there! What are you getting today?",
         { flags: { 1: "Mexican markets: marchante / marchanta = a regular customer, said warmly." },
           neutral: t("¡Buenas, | {m:joven|f:joven}! | ¿Qué | va | a | llevar?", "Hi, | {m:young man|f:young lady}! | What | are you going | to | take?", "Hi there! What are you getting today?"),
@@ -303,7 +303,7 @@ export const mercado: SituationDef = {
     ],
     ask_order: [
       t("¿Qué | le | damos?", "What | (to) you | we-give?", "What can I get you?",
-        { spain: t("¿Qué | le | pongo?", "What | (for) you | I-put?", "What can I get you?") }),
+        { spain: t("¿Qué | le | pongo?", "What | (for) you | I-get?", "What can I get you?") }),
       t("¿Qué | va | a | llevar?", "What | are you going | to | take?", "What are you getting?"),
     ],
     ask_qty: [
@@ -400,9 +400,9 @@ export const mercado: SituationDef = {
         { spain: t("Pues | son | {$price}.", "Well, | that's | {$price}.", "That'll be {$price}.") }),
       t("Todo | junto | son | {$price}.", "All | together | are | {$price}.", "All together, that's {$price}."),
     ],
-    sum_so_far: [t("Hasta | ahorita | van | {$price}.", "Until | now | they-go | {$price}.", "So far it's {$price}.",
-      { flags: { 1: "Mexican: ahorita = (right) now; hasta ahorita = so far." }, neutral: t("Hasta | ahora | van | {$price}.", "Until | now | they-go | {$price}.", "So far it's {$price}."),
-        spain: t("De momento | van | {$price}.", "For now | they-go | {$price}.", "So far it's {$price}.", { flags: {} }) })],
+    sum_so_far: [t("Hasta | ahorita | van | {$price}.", "Until | now | they-add-up-to | {$price}.", "So far it's {$price}.",
+      { flags: { 1: "Mexican: ahorita = (right) now; hasta ahorita = so far." }, neutral: t("Hasta | ahora | van | {$price}.", "Until | now | they-add-up-to | {$price}.", "So far it's {$price}."),
+        spain: t("De momento | van | {$price}.", "For now | they-add-up-to | {$price}.", "So far it's {$price}.", { flags: {} }) })],
     // she takes cash or a bank transfer, not cards
     cash_only: [
       t("Tarjeta | no, | {m:joven|f:joven}. | Nomás | efectivo | o | transferencia.", "Card | no, | {m:young man|f:young lady}. | Only | cash | or | transfer.", "No cards, I'm afraid. Just cash or a bank transfer.",
@@ -449,8 +449,8 @@ export const mercado: SituationDef = {
           neutral: t("Le | puse | un | poco | de | cilantro | de | regalo.", "(For) you | I-put | a | little | of | cilantro | as | a gift.", "I put in some cilantro for you, on the house.") }),
     ],
     closing: [
-      t("¡Gracias, | {m:joven|f:joven}! | ¡Vuelva | pronto!", "Thanks, | {m:young man|f:young lady}! | Come back | soon!", "Thank you! Come back soon!",
-        { spain: t("¡Muchas | gracias! | ¡Hasta | la | próxima!", "Many | thanks! | Until | the | next (time)!", "Thank you! Come back soon!") }),
+      t("¡Gracias, | {m:joven|f:joven}! | ¡Vuelva | pronto!", "Thanks, | {m:young man|f:young lady}! | Come back | soon!", "Thank you! See you next time!",
+        { spain: t("¡Muchas | gracias! | ¡Hasta | la | próxima!", "Many | thanks! | Until | the | next (time)!", "Thank you! See you next time!") }),
       t("¡Que | le | vaya | bien!", "(I hope) | (for) you | it-goes | well!", "All the best!"),
     ],
     unknown: [t("Mmm, | eso | no lo vendo | aquí.", "Hmm, | that | I don't sell it | here.", "Hmm, I don't sell that here.")],
@@ -476,9 +476,9 @@ export const mercado: SituationDef = {
       items: [
         { id: "me_da", s: t("¿Me | da | un | kilo | de | {X.pl}?", "(To) me | you-give | a | kilo | of | {X.pl}?", "Can I have a kilo of {X.pl}?",
           { spain: t("¿Me | pone | un | kilo | de | {X.pl}?", "(To) me | you-put | a | kilo | of | {X.pl}?", "Can I have a kilo of {X.pl}?") }),
-          noteSpain: "In a shop or a bar in Spain, “¿Me pone…?” (“will you put me…?”) is the usual way to ask for something.", only: (e) => e.attrs?.unit === "kg" },
+          noteSpain: "In a shop or a bar in Spain, “¿Me pone…?” (“could I have…?”) is the usual way to ask for something.", only: (e) => e.attrs?.unit === "kg" },
         { id: "deme", s: t("Deme | medio | kilo | de | {X.pl}, | por favor.", "Give me | half | kilo | of | {X.pl}, | please.", "Half a kilo of {X.pl}, please.",
-          { spain: t("Póngame | medio | kilo | de | {X.pl}, | por favor.", "Put me | half | kilo | of | {X.pl}, | please.", "Half a kilo of {X.pl}, please.") }), only: (e) => e.attrs?.unit === "kg" },
+          { spain: t("Póngame | medio | kilo | de | {X.pl}, | por favor.", "Put-for-me | half | kilo | of | {X.pl}, | please.", "Half a kilo of {X.pl}, please.") }), only: (e) => e.attrs?.unit === "kg" },
         { id: "quiero", s: t("Quiero | tres | {X.pl}.", "I want | three | {X.pl}.", "I'd like three {X.pl}."), only: (e) => e.attrs?.unit === "pza" },
         { id: "llevo", s: t("Me llevo | {X.np}.", "I'll take | {X.np}.", "I'll take {X.np}."), only: (e) => e.attrs?.unit !== "kg" },
         { id: "quisiera", s: t("Quisiera | {X.pl}, | por favor.", "I'd like | {X.pl}, | please.", "I'd like some {X.pl}, please.") },
