@@ -7,6 +7,9 @@ import { Ways } from "../../../src/game/real/town/ways";
 
 const b = lot("sproutly"), front = b.x - b.w/2, z = b.z - b.d/2 + b.door;
 const map = new Ways(JSON.parse(readFileSync(new URL("../../../src/editions/en/game/real/town/ways.json", import.meta.url), "utf8")));
+// The remaining barrel is solid. There must be room to stand where its twin used to be.
+if (map.room(front-.75,z-2.4,.15,.3)<.3 || map.room(front-.75,z+2.4,.15,.3)>=.3)
+  throw Error("The barrel and the walk map disagree. Rebuild the English map.");
 for (const dz of [-1,0,1]) {
   for (let i=0; i<190; i++) {
     const x = front-10+i*.05, y = map.floor(x,z+dz);

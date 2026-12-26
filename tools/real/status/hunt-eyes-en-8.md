@@ -12,7 +12,7 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 
 ## Coast road below the bikes
 
-- **The road swallowed the shoreline.** Looking east along the road and out between the bikes, a pale stripe meets a row of squared-off stones. In `town/ground.ts` I cooled the tint of this stretch of asphalt and gave the narrow sand shoulder a scalloped drop to the wash. Its inside edge stays tucked below the road. I kept the original waves and foam.
+- **The road hid the waterline.** Looking east along the road and out between the bikes, a pale stripe meets a row of squared-off stones. In `town/ground.ts` I cooled the tint of this stretch of asphalt and gave the narrow sand shoulder a scalloped drop to the wash. Its inside edge stays tucked below the road. I kept the original waves and foam.
 - **Moving water test.** On the actual sand triangles I interpolated y at z −72.4, x 135 through 181 in half-metre steps, and compared to `seaY` every tenth of a second for 12 seconds. Water reached the bed on 525 of 11,160 samples before, 7,113 after. On the phone mesh the new count is 7,106. All 93 positions now go both wet and dry on each tier. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/coast.ts` for this check. At z −72.25 the count went from 153 to 2,793. This checks moving water contact. The renders show the foam.
 - **Block-shaped stones.** In `far/things.ts` I split up the piles, angled and tapered the granite, darkened the wet bases, softened the sides and left a small broken stone near each outcrop. The road stays clear. The two tiers each save 146 landmark triangles (11,720 to 11,574 on phone, 16,958 to 16,812 on computer). The extra sand rows cost 126 triangles on computer and 118 on phone after the cut at x 182.
 
@@ -20,6 +20,11 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 
 - I moved the hydrangea to a mulched border beside the bikes and gathered the small plants there. Both tiers now have zero roots in the approach. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/sproutly.ts` checks both sets of plants, the hydrangea’s position in the bed and the 570 clearance samples. It failed on both original sets of plants and passes here.
 - Looking straight at the mill, the white window boxes and tubs came in mirrored pairs. `maple/s3-planting.ts` keeps the rust-coloured mums by the picnic table and `maple/s3-sproutly.ts` keeps the white box by the rack. In the street view behind the glass, I put two demonstration pots and the “Soil sensors” label above the safety strip, added labels and left gaps between sample cartons (`maple/s8-lobby.ts`, mill only). This is the product in the existing Sproutly slides. Built house plus barrels went from 9,678 + 448 triangles to 9,704 + 224 before culling. Door, lamps, seats and table stay put.
+
+## A remaining collision at the missing barrel
+
+- Leaving the old walk map would have kept the cask at (136.25, −57.4) solid. Its old floor was .594 m, with zero clearance. The rebuilt English `town/ways.json` reports .15 m paving and .51 m clearance. The red barrel still has zero clearance. The entrance test checks both. The map adds 148 bytes to the file, 114 with gzip. I compared the decoded cell heights, uneven subcells and wall distances. All 5,147 changed cells fall at the mill (106) and the sand shoulder (5,041).
+- `tools/real/maple/paths.ts --check` reports that the map fits all 1,056,614 triangles. With the English hook, I ran `Walk.step` for the following eight straight sections, forward and back, walking and running at 12 and 60 steps per second. From x 127 to 136.35 at each of z −56, −55, −54. From x 135, 133, 155 and 153 respectively to 181 along z −71.48, −68, −39 and 38. South from (0,82) to (0,94). With no moving traffic, both original and rebuilt maps passed 64 of 64 within .26 m, no airborne frames, minimum room .51 m.
 
 ## Road exits
 
@@ -29,53 +34,60 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 ## A dark rectangle in the haze
 
 - From `above` the deep floor was visible beyond the water, even though the waves faded into haze. In English `town/water.ts`, the surface runs x −700 to 740, z out to −900. The rectangle below it extended from −720 to 780 and out to −976. I brought those three edges in to match, still at y −1.6 and still two triangles. No change to a shader.
-- Projecting the old deep corner (780, −1.6, −976) gives pixel (429, 130) at 640 × 360, the visible bend. I cast a ray through each pixel centre against the two planes at −.125 m and −1.6 m. Before, 822 pixels hit exposed floor past the three edges. With the new size there are zero. This is most obvious from above. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
+- Projecting the old deep corner (780, −1.6, −976) gives pixel (429, 130) at 640 × 360, the visible bend. I cast a ray through each pixel centre against the two planes at −.125 m and −1.6 m. Before, 822 pixels hit exposed floor past the three edges. The equivalent count at 960 × 540 was 1,833. With the new size both counts are zero. This is most obvious from above. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
+
+## What I kept
+
+I used the beacon on the wooded headland and the ferry route to check the offshore view. The open water in the middle of the sound is deliberate in `far/plan.ts` and `far/green.ts`. There was no separate island silhouette to grade in these views. I left the distant yard walls and a tree without a visible soil cut in the concrete beyond the walkable boundary. They show at close zoom in `hill` and `houses`, but do not obstruct the learner.
 
 ## Checks and handover
 
-- The original **36 phone views** peak at 193,486 triangles in `sun`. I checked the mill, shore and exits again on the computer. Even on that tier the small line under the road is visible across the bottom of `southVerge`. The two trees behind the runway fence have trunks meeting grass when enlarged. On the high hill views the autumn tree colours repeat but the hills step back convincingly. I kept the sky, distant slopes, beacon and boats as they are.
-- The coordinator should refresh **east** and **beach** lighting with the combined shapes. Rebuild the English walk map with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/paths.ts` at integration, as in the Maple Harbor handover notes. No baked files, screenshots or generated map in this branch.
+- The original phone views peak at 193,486 triangles in `sun` and the computer views at 739,719 in `rear`. Even on that tier the small line under the road is visible across the bottom of `southVerge`. The two trees behind the runway fence have trunks meeting grass when enlarged. On the high hill views the autumn tree colours repeat but the hills step back convincingly. I kept the sky, distant slopes, beacon and boats as they are.
+- The nine game source files total 116,384 bytes, previously 113,141. Gzipping the concatenated sources adds 1,196 bytes, an estimate before bundling. No new assets, longer shaders or changes to resolution.
+- The coordinator should refresh **east** and **beach** lighting with the combined shapes. Rebuild the English walk map with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/paths.ts` at integration, as in the Maple Harbor handover notes. The standalone English map commit `188f9189c` can be dropped on integration in favour of that combined rebuild. No baked light or screenshots committed.
 
 ## Views
 
-| View | Before / 10 | After / 10 | What gave it away |
-| --- | ---: | ---: | --- |
-| front | 6.3 | — | Twin boxes and casks frame a clump right in the entrance. |
-| lawn | 5.5 | — | A hydrangea and straw grow straight through the route from the pond. |
-| door | 6.9 | — | Through the safety strip the sample cartons are a repeated row of blank blocks. |
-| left | 6.6 | — | Identical white sprays hang above a bare clay face. The mill looks out on square rocks. |
-| right | 6.7 | — | A duplicate box behind the second cask makes a mirror of the west front. |
-| cycles | 6.2 | — | A clean diagonal slices the pale ground off at the water. Tan blocks rise beyond it. |
-| picnic | 7.1 | — | The table casts a good shadow. Behind it the second identical window box stands out. |
-| side | 6.5 | — | The north glass catches the clouds, but the road shoulder is an abrupt seam lined in blocks. |
-| rear | 7.8 | — | Consistent brick, stone sills and reflected sky. The tree brushes the high brickwork. |
-| approach | 6.5 | — | Legible mill sign and tall steel glazing, but the lawn boils down to two isolated tufts. |
-| bikesSea | 5.6 | — | Behind the rack, flat tan blocks and an uninterrupted edge undercut a convincing bay. |
-| shore | 5.8 | — | From the bend the sunlit road reads as sand, and the block ends line up. |
-| wet | 5.1 | — | There is brown sand up close but the wash breaks offshore. The contact line is straight. |
-| rocks | 5.2 | — | Six straight walls, a constant bevel and a flat lid. No wet foot. |
-| east | 6.5 | — | The trees frame the headland well. Pale road surface runs unbroken to the water. |
-| return | 5.5 | — | Looking back along the wall shows the same shape over and over beside a straight pink strip. |
-| bend | 7.6 | — | The grey road leads the eye around a wooded point. Stones on the outer bend look softer. |
-| road | 7.6 | — | A broad cut edge to the lawn, but road, wires, runway and distant hills all read clearly. |
-| out | 7.8 | — | Foliage, utility lines and the worn yellow stripe lead naturally to the turn. |
-| southVerge | 6.5 | — | A bright hairline crosses the road at the end of the town asphalt. |
-| lane | 6.3 | — | A second white slit across the lane, particularly visible between the kerbs. |
-| houses | 7.6 | — | Repetitive shutters at this distance but convincing depth in the gables, paving and wires. |
-| field | 7.5 | — | Similar grass clumps at the touchline. The goal and field markings remain clear. |
-| hill | 7.6 | — | Varied crowns, shadows and trunks. The flat garden wall ends abruptly. |
-| country | 7.6 | — | The light picks out the understorey. The nearest bushes repeat at the same height. |
-| woods | 6.5 | — | Looking into town, sky shows under the end of the left pavement. |
-| steeple | 6.4 | — | The right pavement ends above the grass. The tall spire reads well down the hill. |
-| far | 7.7 | — | Convincing distant folds. Individual treetops resolve abruptly in the middle distance. |
-| bay | 8.2 | — | A ragged foam crest, a ferry and a convincing soft horizon behind the lantern. |
-| islands | 7.6 | — | Long view between fishing boats. The hulls repeat but the broken reflections work. |
-| sound | 8 | — | Different scales of waves and high cloud give depth to the channel. |
-| headland | 7.1 | — | A wooded point and beacon beyond the harbour, spoiled by a block on the near left. |
-| sun | 8 | — | The leaves and wisps of cloud catch the light without losing the lamp silhouette. |
-| cloud | 7.7 | — | Convincing high streaks through the branches. Some leaf edges stair-step on phone. |
-| pines | 7.6 | — | Pleasant light shaft between the trees. The right pair of shrubs repeat. |
-| above | 5.6 | — | Extra check at 55 m up. The sea fades into the haze, then a dark square edge appears. |
+Marks out of 10 from identical positions. A dash means no mark for that pass.
+
+| View | Phone before | PC before | Phone after | PC after | What I saw |
+| --- | ---: | ---: | ---: | ---: | --- |
+| front | 6.3 | 6.4 | — | — | Twin boxes and casks frame a clump right in the entrance. |
+| lawn | 5.5 | 5.2 | — | — | A hydrangea and straw grow straight through the route from the pond. |
+| door | 6.9 | 6.3 | — | — | Through the safety strip the sample cartons are a repeated row of blank blocks. |
+| left | 6.6 | 6.5 | — | — | Identical white sprays hang above a bare clay face. The mill looks out on square rocks. |
+| right | 6.7 | 6.9 | — | — | A duplicate box behind the second cask makes a mirror of the west front. |
+| cycles | 6.2 | 6.3 | — | — | A clean diagonal slices the pale ground off at the water. Tan blocks rise beyond it. |
+| picnic | 7.1 | 7.2 | — | — | The table casts a good shadow. Behind it the second identical window box stands out. |
+| side | 6.5 | 6.8 | — | — | The north glass catches the clouds, but the road shoulder is an abrupt seam lined in blocks. |
+| rear | 7.8 | 7.9 | — | — | Consistent brick, stone sills and reflected sky. The tree brushes the high brickwork. |
+| approach | 6.5 | 6.9 | — | — | Legible mill sign and tall steel glazing, but the lawn boils down to two isolated tufts. |
+| bikesSea | 5.6 | 5.6 | — | — | Behind the rack, flat tan blocks and an uninterrupted edge undercut a convincing bay. |
+| shore | 5.8 | 5.9 | — | — | From the bend the sunlit road reads as sand, and the block ends line up. |
+| wet | 5.1 | 5.3 | — | — | There is brown sand up close but the wash breaks offshore. The contact line is straight. |
+| rocks | 5.2 | 5.1 | — | — | Six straight walls, a constant bevel and a flat lid. No wet foot. |
+| east | 6.5 | 6.7 | — | — | The trees frame the headland well. Pale road surface runs unbroken to the water. |
+| return | 5.5 | 5.6 | — | — | Looking back along the wall shows the same shape over and over beside a straight pink strip. |
+| bend | 7.6 | 7.9 | — | — | The grey road leads the eye around a wooded point. Stones on the outer bend look softer. |
+| road | 7.6 | 7.7 | — | — | A broad cut edge to the lawn, but road, wires, runway and distant hills all read clearly. |
+| out | 7.8 | 8 | — | — | Foliage, utility lines and the worn yellow stripe lead naturally to the turn. |
+| southVerge | 6.5 | 6.6 | — | — | A bright hairline crosses the road at the end of the town asphalt. |
+| lane | 6.3 | 6.4 | — | — | A second white slit across the lane, particularly visible between the kerbs. |
+| houses | 7.6 | 7.5 | — | — | Repetitive shutters, convincing gables and overhead wires. A far street tree meets bare concrete. |
+| field | 7.5 | 7.7 | — | — | Similar grass clumps at the touchline. The goal and field markings remain clear. |
+| hill | 7.6 | 7.7 | — | — | Varied crowns, shadows and trunks. The flat garden wall ends abruptly. |
+| country | 7.6 | 7.7 | — | — | The light picks out the understorey. The nearest bushes repeat. Denser and darker on computer. |
+| woods | 6.5 | 6.4 | — | — | Looking into town, sky shows under the end of the left pavement. |
+| steeple | 6.4 | 6.4 | — | — | The right pavement ends above the grass. The tall spire reads well down the hill. |
+| far | 7.7 | 8.1 | — | — | Convincing distant folds. Individual treetops resolve abruptly in the middle distance. |
+| bay | 8.2 | 8.4 | — | — | A ragged foam crest, a ferry and a convincing soft horizon behind the lantern. |
+| islands | 7.6 | 7.7 | — | — | Long view between fishing boats. The hulls repeat but the broken reflections work. |
+| sound | 8 | 8.1 | — | — | Different scales of waves and high cloud give depth to the channel. |
+| headland | 7.1 | 7.3 | — | — | A wooded point and beacon beyond the harbour, spoiled by a block on the near left. |
+| sun | 8 | 8.3 | — | — | The leaves and wisps of cloud catch the light without losing the lamp silhouette. |
+| cloud | 7.7 | 7.8 | — | — | Convincing high streaks through the branches. Some leaf edges stair-step on phone. |
+| pines | 7.6 | 7.8 | — | — | Pleasant light shaft between the trees. The right pair of shrubs repeat. |
+| above | 5.6 | 5.4 | — | — | Extra check at 55 m up. The sea fades into the haze, then a dark square edge appears. |
 
 ## Cameras
 
