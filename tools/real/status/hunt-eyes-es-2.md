@@ -6,6 +6,9 @@ I took the 50 minutes in the order over the general 90. Starting point `edb71bce
 
 ## First walk · before touching the scene
 
+- On phone at R4 and R5 the caps hang by themselves. In `town/plan.ts` the solid core used to hide things inside rental starts at z 2.1. The open bay goes to 3.1. The oil cans at z 2.83 are inside that core. The 6 m squares in `squares.ts` split the row at x 78.
+- In `town/east.ts` the shelf at 90 cm crosses the axes of four cylinders rising from 13 to 149 cm. A front rail would leave the bottles whole.
+
 - El Faro has four square ads across two three-pane windows. In `town/east.ts` the local x spans are 1.8–2.6, 4–4.8, 9.55–10.45 and 11.6–12.4. The inner bars in `street.ts` stand ahead of those papers at 2.482, 3.918, 10.282 and 11.718. Three papers run through a bar. The gas bottle notice sits 20 mm out from the wall plane inside a window opening, 840 mm behind the cage front. Both G1 and G6 show the overlap.
 - The six pump faces have two plain rectangles each. No litres or pesos painted there. Checked the first pass in `hunt-signs-es.md` against `town/plan.ts` and `east.ts`. Preserve the prices 23.89, 25.99 and 26.79, both numbers on each island, the $650 daily rate, 7–21 rental hours and the weekday and Saturday clinic hours. `theme.ts` puts Doña Chela at (111.35, 6.1), with the learner at (111.6, 8.3).
 
@@ -22,6 +25,22 @@ Repro for the walk is `town_at.mjs`, eye at y 1.65, vertical field 56°. The fir
 | G5 P | 116.8,10.3 → 117.4,1.3,12 | 6.5 | | One HIELO sticker seals the freezer across its two doors. |
 | G7 P | 118,10.4 → 119.4,1,10.4 | 6.5 | | The air hose ends in mid-air left of the blue machine. Its end is 4 cm to the side and 6 cm in front of the casing. |
 | G8 P | 113,10.8 → 110,3.8,6 | 8 | | Good joints, six matching lamps in the canopy and correct pump numbers. More blank screens. |
+| R4 P | 79.4,-2 → 79.4,1.35,1.5 | 4 | | Five of eight lower oil cans disappear leaving a neat line of black caps over bare air. |
+| R5 P | 80.5,-0.4 → 79,1,2.4 | 4 | | Same from the kerb. Tyres cross the bench leg and hang apart. The blue coil has no hook. |
+| C8 P | 105.8,23.8 → 103.5,1.25,23.6 | 5 | | The middle shelf runs through all four oxygen bottles. |
+| R3 P | 82.6,-0.9 → 82.45,1.55,0.5 | 6 | | First floating caps. The price board breaks por día between lines. |
+| C3 P | 96.3,29.3 → 96,1.5,28 | 6.5 | | The h from the weekday hours starts the Saturday line. |
+| C4 P | 94,30 → 94.7,1.1,28 | 6.5 | | Orange flowers come up through the left arm of the bench. |
+| C6 P | 90,24 → 92.5,1.65,23.7 | 6.5 | | Good sign against the wall. Daylight between the basket and the handlebars. |
+| R2 P | 84,-2.5 → 84,1.65,0.5 | 6.5 | | Kilómetros libres disappears into a fern. |
+| C1 P | 92,34 → 98,2.7,28 | 7.5 | | Good shade broken by palms. Planting tight to the bench. |
+| C2 P | 98,31.8 → 98,1.6,28 | 7.5 | | Clear ramp and entrance. The dots show where the glass is. |
+| C5 P | 101.5,30.5 → 100.5,1.4,28 | 8 | | Red flowers clear the handrail and the ramp reads well. |
+| C7 P | 91.2,25 → 92.5,1.2,25.8 | 7.5 | | Pale patch on the downpipe. Good fern shapes close up. |
+| R1 P | 90,-6 → 84,2.5,0.5 | 7.5 | | Good contrast to fascia lettering and lamps. Garage looks empty low down. |
+| R6 P | 87,-1 → 88,1.4,0.5 | 7.5 | | Strong reflections at an angle but the white rental lettering still reads. |
+| R7 P | 95,7 → 92,2.2,6.5 | 8 | | Mural and string of lamps make an excellent landmark. Soft outlines up close. |
+| R8 P | 74,8 → 76,1.6,6 | 8 | | Grilles sit well on the wall and the sill throws a good shadow. |
 
 ## Baseline checks
 
