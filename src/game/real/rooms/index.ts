@@ -20,6 +20,7 @@ export const ROOMS: Record<string, () => Promise<RoomSpec>> = {
   gym: () => import("./gimnasio").then((m) => m.gym),
   // services
   bank: () => import("./bank").then((m) => m.bank),
+  "town-hall": () => import("./townhall").then((m) => m.townHall),
   // shops
   threads: () => import("./threads").then((m) => m.threads),
   salon: () => import("./salon").then((m) => m.salon),
