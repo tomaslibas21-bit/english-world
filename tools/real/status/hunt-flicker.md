@@ -262,6 +262,8 @@ no new light
 
 - **Maple road.** Sunk the loose chips by 4 and 8 mm in rotation. The last two pairs are gone.
 
+- **Street props.** Brought ALTO and its lettering 6 mm forward together. Stepped overlapping paint on the Maple bus. In both games moved the rear rubber and red boards clear of their edges. The corresponding runs are clean.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
