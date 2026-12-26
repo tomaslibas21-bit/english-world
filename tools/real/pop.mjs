@@ -1,10 +1,10 @@
 // Run at 5 m/s. At each metre redraw the previous state from the new eye, then advance detail and shadows. Both pictures have exactly the same projection, weather and exposure.
-// REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/pop.mjs [--pc] [--wide] [--trees] [--shadows] [--way=park] [--metres=20] [--size=300x500] [--out=DIR]
+// REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/pop.mjs [--pc] [--wide] [--trees] [--shadows] [--versions] [--way=park] [--metres=20] [--size=300x500] [--out=DIR]
 import fs from "node:fs";
 import { open, save } from "./browser.mjs";
 
 const has = k => process.argv.includes("--" + k), get = k => process.argv.find(s => s.startsWith("--" + k + "="))?.split("=")[1];
-const pc = has("pc"), trees = has("trees"), out = get("out"), [w, h] = (get("size") ?? (has("wide") ? "480x270" : "270x480")).split("x").map(Number);
+const pc = has("pc"), trees = has("trees") || has("versions"), out = get("out"), [w, h] = (get("size") ?? (has("wide") ? "480x270" : "270x480")).split("x").map(Number);
 const ways = { avenue: [94, -4, -1, 0], park: [76, -28, 1, 0], square: [4, -23, 1, 0] };
 if (out) fs.mkdirSync(out, { recursive: true });
 const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5211}/real-sample.html?who=none&life=0&folk=${trees ? 0 : 1}&thrift=1&tier=${pc ? "pc" : "phone"}`, { width: w, height: h, wait: 450000 });
@@ -18,6 +18,7 @@ try {
       const p = key(q.m.elements, 0); tags.set(p, names.length); names.push(k.lod[0].mesh[0].name.slice(5, -2) + "@" + p);
     }
     if (names.length >= 254) throw Error("Too many trees for one byte");
+    const from = { value: new THREE.Vector3() };
     for (const o of group.children) if (o.geometry?.attributes.aI && !o.castShadow) {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count), 1);
       o.geometry.setAttribute("treeId", a);
@@ -30,6 +31,11 @@ try {
       m.onBeforeCompile = function(sh, renderer) {
         edit.call(this, sh, renderer);
         sh.vertexShader = "attribute float treeId; varying float tag;\n" + sh.vertexShader.replace("void main() {", "void main() { tag = treeId;");
+        // Project both billboards the same way, but count a switch between views in the atlas.
+        if (sh.uniforms.uPic) {
+          sh.uniforms.previousEye = from;
+          sh.vertexShader = "uniform vec3 previousEye;\n" + sh.vertexShader.replace("vRow = vec4", "vec3 was = previousEye - foot; was.y = 0.; was.x += 1e-5; vRow = vec4").replace("atan(dot(d, lx), dot(d, lz))", "atan(dot(was, lx), dot(was, lz))");
+        }
         sh.fragmentShader = "varying float tag;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", "if (gl_FragColor.a < .5) discard; gl_FragColor.a = tag / 255.;");
       };
     }
@@ -62,10 +68,44 @@ try {
     let elapsed = 0;
     const start = new THREE.Vector3();
     plants.update = (eye, pos) => shadows ? update(eye, start, 0) : update(eye, pos, elapsed);
+    // Keep the real placement, ground light and coarse shadows. Face each species from both sides,
+    // with the sun on and off. Draw it alone so that another tree cannot bias the mean.
+    window.versions = () => {
+      cam.position.set(80, 2, -22); cam.lookAt(106, 3, -28); cam.updateMatrixWorld(true);
+      stage.update(0, cam, new THREE.Vector3(80, 0, -22)); render();
+      for (const o of group.children) if (/forest|scrub/.test(o.name)) o.visible = false;
+      const all = plants.kinds, result = [], seen = new Set(), power = stage.sun.intensity;
+      for (const k of all) { k.list = k.at; k.at = []; }
+      for (const k of all) {
+        const name = k.lod[0].mesh[0].name.slice(5, -2).replace(/\d+$/, ""), q = k.list.find(q => q.near === 1);
+        if (!k.big || !q || k.pic < 0 || seen.has(name)) continue;
+        seen.add(name); k.at = [q];
+        for (const dx of [-1, 1]) {
+          cam.position.copy(q.p); cam.position.x += 24 * dx; cam.position.y = 1.8;
+          cam.lookAt(q.p); cam.updateMatrixWorld(true); from.value.copy(cam.position);
+          for (let l = 0; l < 3; l++) {
+            k.reach = [l ? -1 : 1000, l > 1 ? -1 : 1000]; update(cam, undefined, 0);
+            for (const sun of [1, 0]) {
+              stage.sun.intensity = sun * power;
+              const a = render(), rgb = [0, 0, 0]; let n = 0;
+              for (let i = 0; i < a.length; i += 4) if (a[i + 3] !== 255 && a[i + 3] !== 0) {
+                for (let j = 0; j < 3; j++) rgb[j] += a[i + j];
+                n++;
+              }
+              if (!n) throw Error("No pixels for " + name);
+              result.push([name, dx, sun, l, n, ...rgb.map(c => +(c / n).toFixed(2))]);
+            }
+          }
+        }
+        k.at = [];
+      }
+      return result;
+    };
     window.metre = ([x, z, dx, dz], n) => {
       x += n * dx; z += n * dz; cam.position.set(x, 1.85, z); cam.lookAt(x + dx * 20, 2.45, z + dz * 20); cam.updateMatrixWorld(true);
       if (!n) start.copy(cam.position); // --shadows keeps every tree in its first shape.
-      const a = n && render(); elapsed = n ? .2 : 0;
+      if (shadows) from.value.copy(cam.position);
+      const a = n && render(); from.value.copy(cam.position); elapsed = n ? .2 : 0;
       const me = new THREE.Vector3(x + dx * 3, 0, z + dz * 3);
       S.folk?.update(0, cam, me); stage.update(0, cam, me);
       const b = render();
@@ -85,14 +125,19 @@ try {
       return { total, rows, images: pics && [image(a), image(b)] };
     };
   }, { w, h, trees, pics: !!out, shadows: has("shadows") });
-  console.log("metre, changed pixels, then [plant, area, changed >6%, share %, mean change %]");
-  for (const [name, path] of Object.entries(ways)) if (!get("way") || get("way") === name) {
-    for (let i = 0; i <= +(get("metres") ?? 24); i++) {
-      const result = await page.evaluate(([path, i]) => window.metre(path, i), [path, i]);
-      if (!result) continue;
-      const { total, rows, images } = result;
-      console.log(name, i, total, JSON.stringify(rows));
-      if (images) images.forEach((url, j) => save(`${out}/${name}-${i}-${j}.png`, url));
+  if (has("versions")) {
+    console.log("species, side, direct sun, model, pixels, mean red, green, blue");
+    console.log("versions", JSON.stringify(await page.evaluate(() => window.versions())));
+  } else {
+    console.log("metre, changed pixels, then [plant, area, changed >6%, share %, mean change %]");
+    for (const [name, path] of Object.entries(ways)) if (!get("way") || get("way") === name) {
+      for (let i = 0; i <= +(get("metres") ?? 24); i++) {
+        const result = await page.evaluate(([path, i]) => window.metre(path, i), [path, i]);
+        if (!result) continue;
+        const { total, rows, images } = result;
+        console.log(name, i, total, JSON.stringify(rows));
+        if (images) images.forEach((url, j) => save(`${out}/${name}-${i}-${j}.png`, url));
+      }
     }
   }
 } finally { await close(); }
