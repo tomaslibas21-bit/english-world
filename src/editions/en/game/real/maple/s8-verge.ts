@@ -1,10 +1,11 @@
 import { rng } from "@/game/real/kit";
 import type { Sort } from "@/game/real/green/sorts";
+import type { Bed } from "@/game/real/plants";
 
 // Soft growth only. The mown strip beside the kerb, the field gate and
 // the garage and barn approaches stay clear. Separate seeds per stand so
 // the phone can omit a few secondary stems without moving the others.
-export function verges(groups:Map<string,Sort>,pc:boolean) {
+export function verges(groups:Map<string,Sort>,pc:boolean,beds:Bed[]) {
   function drift(x:number,z:number,length:number,depth:number,y=.1,flowers="harbor-aster",turn=false) {
     const r=rng(Math.round(1021*x+73*z));
     for(let i=0;i<length*1.31;i++) {
@@ -91,8 +92,11 @@ export function verges(groups:Map<string,Sort>,pc:boolean) {
   drift(116.02,-46.17,1.72,.69,.14,"white");
   drift(120.33,-45.26,2.04,.73,.14,"harbor-fern");
   drift(126.63,-47.18,3.98,.86,.14,"white");
-  drift(133.12,-56.92,4.98,.62,.14,"harbor-aster",true);
-  drift(129.13,-54.26,2.66,1.36,.14);
+  // A mulched border beside the bike rack. Keep the full width of
+  // Sproutly's doorway clear right across the grass to the pond.
+  beds.push([131.72,-58.06,1.74,.94,-.13]);
+  drift(131.32,-58.14,1.86,.68,.14);
+  groups.get("harbor-hydrangea")!.places.push({p:[132.42,.136,-57.84],s:.93,yaw:.7,near:.56,tint:[.83,-.04]});
 
   // Shrubs by the foundation, ferns under the paling. No stems in front
   // of gates or along the path to the party.
@@ -118,7 +122,7 @@ export function verges(groups:Map<string,Sort>,pc:boolean) {
   for(const [x,z,s] of [[-99,48.67,.96],[-99.55,49.29,1.26],[-99.39,59.74,1.03],
     [-96.36,66.18,1.27],[-82.51,66.45,1.13],[-62.49,57.16,.85],[23.36,61.12,1.33],
     [25.32,61.65,.86],[63.96,63.24,1.02],[64.29,52,1.33],[89.13,67.57,1.11],[112.66,67.67,1.09],
-    [120.48,-44.86,.94],[126.54,-46.73,1.23],[132.79,-55.47,.9],
+    [120.48,-44.86,.94],[126.54,-46.73,1.23],
     [-62.38,66.85,.78],[-45.41,64.92,1.12],[-49.82,67.82,1.18],
     [116.54,49.64,1.34],[83.91,26.87,.86],[128.54,27.05,1.19],[150,15.33,1.36],
     [163.7,15.56,1.43],[144,-30.78,.74],[152.1,-30.79,.93],[171.25,3,1.1],[171.31,-24.83,1.24]]) {

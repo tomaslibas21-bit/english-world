@@ -10,7 +10,12 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 - **Door furniture.** The two casks are 1.10 and 1.09 times the same model, with different flowers. Both sills carry the same 2.63 m clay box. In the English planting pass both sets of blooms become daisies.
 - **Coast road.** In `town/ground.ts` the sand from x 134 starts at z −71.98, y .03 and drops straight to −.42 at z −75. At z −72.4 that puts it some 15 cm above the bed the water uses for foam. The rocks are six-sided rings with vertical skirts in `far/things.ts`.
 
-## First phone views
+## Work on the entrance
+
+- I moved the hydrangea to a mulched border beside the bikes and gathered the small plants there. Both tiers now have zero roots in the approach. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/sproutly.ts` checks both sets of plants and the 570 clearance samples. It failed on both original sets of plants and passes here.
+- The out-of-town views showed daylight under three road ends and both southern pavements. The first row of the eastern lanes sits 4 and 8 mm above town asphalt. At the south boundary the difference is 12 mm. I also saw the edge of the sea from a high camera. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
+
+## Views
 
 | View | Before / 10 | After / 10 | What gave it away |
 | --- | ---: | ---: | --- |
@@ -24,6 +29,32 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 | side | 6.5 | — | The north glass catches the clouds, but the road shoulder is an abrupt seam lined in blocks. |
 | rear | 7.8 | — | Consistent brick, stone sills and reflected sky. The tree brushes the high brickwork. |
 | approach | 6.5 | — | Legible mill sign and tall steel glazing, but the lawn boils down to two isolated tufts. |
+| bikesSea | 5.6 | — | Behind the rack, flat tan blocks and an uninterrupted edge undercut a convincing bay. |
+| shore | 5.8 | — | From the bend the sunlit road reads as sand, and the block ends line up. |
+| wet | 5.1 | — | There is brown sand up close but the wash breaks offshore. The contact line is straight. |
+| rocks | 5.2 | — | Six straight walls, a constant bevel and a flat lid. No wet foot. |
+| east | 6.5 | — | The trees frame the headland well. Pale road surface runs unbroken to the water. |
+| return | 5.5 | — | Looking back along the wall shows the same shape over and over beside a straight pink strip. |
+| bend | 7.6 | — | The grey road leads the eye around a wooded point. Stones on the outer bend look softer. |
+| road | 7.6 | — | A broad cut edge to the lawn, but road, wires, runway and distant hills all read clearly. |
+| out | 7.8 | — | Foliage, utility lines and the worn yellow stripe lead naturally to the turn. |
+| southVerge | 6.5 | — | A bright hairline crosses the road at the end of the town asphalt. |
+| lane | 6.3 | — | A second white slit across the lane, particularly visible between the kerbs. |
+| houses | 7.6 | — | Repetitive shutters at this distance but convincing depth in the gables, paving and wires. |
+| field | 7.5 | — | Similar grass clumps at the touchline. The goal and field markings remain clear. |
+| hill | 7.6 | — | Varied crowns, shadows and trunks. The flat garden wall ends abruptly. |
+| country | 7.6 | — | The light picks out the understorey. The nearest bushes repeat at the same height. |
+| woods | 6.5 | — | Looking into town, sky shows under the end of the left pavement. |
+| steeple | 6.4 | — | The right pavement ends above the grass. The tall spire reads well down the hill. |
+| far | 7.7 | — | Convincing distant folds. Individual treetops resolve abruptly in the middle distance. |
+| bay | 8.2 | — | A ragged foam crest, a ferry and a convincing soft horizon behind the lantern. |
+| islands | 7.6 | — | Long view between fishing boats. The hulls repeat but the broken reflections work. |
+| sound | 8 | — | Different scales of waves and high cloud give depth to the channel. |
+| headland | 7.1 | — | A wooded point and beacon beyond the harbour, spoiled by a block on the near left. |
+| sun | 8 | — | The leaves and wisps of cloud catch the light without losing the lamp silhouette. |
+| cloud | 7.7 | — | Convincing high streaks through the branches. Some leaf edges stair-step on phone. |
+| pines | 7.6 | — | Pleasant light shaft between the trees. The right pair of shrubs repeat. |
+| above | 5.6 | — | Extra check at 55 m up. The sea fades into the haze, then a dark square edge appears. |
 
 ## Cameras
 
