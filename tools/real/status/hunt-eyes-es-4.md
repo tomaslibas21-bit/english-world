@@ -1,4 +1,4 @@
-New light needed — west (Puerto Colibrí, Información Turística, Mercado Municipal).
+New light needed — west (Puerto Colibrí, Información Turística, Mercado Municipal, Boutique Hilos).
 
 # Puerto Colibrí · Av. Juárez and the market · eyes-es-4
 
@@ -42,3 +42,9 @@ On the fresh map, `node tools/real/check_pavements.mjs --fresh` returned zero ob
 The two displays overlapped the end flowerbeds by 55 cm. Centring them under the side arches gives 65 cm of clearance at each end. I parked the bread tricycle by the pier beside the sacks, where it leaves the front fruit and cards in view. No counter, doorway, person or route moved.
 
 **Floating loads.** In the approach from (−53, 1.65, −47), daylight showed between the boxes on the red hand truck. In `town/west.ts` the platform now meets the uprights, the crossbars follow their slope and the wheels meet them. The 24 cm boxes were spaced 27 cm apart. The bottom now sits at the deck top, y 0.192, with successive joints at 0.432 and 0.672 and the tomatoes just above the top at 0.912. The same mistake stacked the four rear pallets every 14.5 cm for 11 cm of wood. Their measured heights now meet at 0.260, 0.370 and 0.480. No new faces.
+
+### 3. Boutique Hilos
+
+The view from (−29, 1.65, −2) showed eleven paper-thin garments with bare hangers just above them. In `town/west.ts` the cloth stopped at y 1.46 locally. Across its top edge the hanger centre was at 1.471–1.49 and the wire radius only 7 mm. Both sides of the cloth used exactly the same points.
+
+I kept the same two 4 × 5 grids and the eleven colours. Both shoulders now meet the hanger ends. The sides separate between the seams with a dip at the neck, folds, a flared skirt on the longer garments and short sleeves on the others. I checked the 22 contact points against the wood mesh. Each is one 7 mm radius from a hanger vertex, at the end of its centreline. All the cloth together still uses 528 triangles.
