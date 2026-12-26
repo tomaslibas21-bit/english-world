@@ -114,13 +114,37 @@ function pharmacy(k: Kit) {
 // ---------------------------------------------------------------------------------------------- the north side
 function hotel(k: Kit) {
   const W = hex("#e8d6b4"), T = hex("#1f6f8b");
+  // The concrete apron is 3 mm below the house. The outer pair on the laundry cart runs on grass.
+  const wheel = (x: number, z: number, r: number, floor = -0.003) => {
+    const y = floor + r, rim = Array.from({ length: 8 }, (_, i): [number, number] => [r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]);
+    k.tube("rubber", [[x, y, z - 0.02], [x, y, z + 0.02]], r, 8, { tint: [0.03, 0.03, 0.03], lm: 0.6 });
+    for (const s of [-1, 1]) k.poly("rubber", [x, y, z + s * 0.02], [s, 0, 0], [0, 1, 0], rim, [], { tint: [0.068, 0.062, 0.054], lm: 1 });
+  };
   wall(k, "hotel", "front", () => { // the porter's trolley with bags, a carpet, tubs with palms before the arches, brass numbers
-    k.at(7.0, 0, 0.75, 0.25, () => { const B = hex("#b8923e"); k.box("cloth", 0, 0.16, 0, 1.1, 0.05, 0.62, { tint: hex("#7a1c26"), lm: 4, bevel: 0.01, skip: "" }); for (const [x, z] of [[-0.45, -0.22], [0.45, -0.22], [-0.45, 0.22], [0.45, 0.22]]) k.tube("rubber", [[x, 0.08, z - 0.02], [x, 0.08, z + 0.02]], 0.075, 10, { tint: [0.03, 0.03, 0.03], lm: 0.6 }); for (const z of [-0.27, 0.27]) k.tube("chrome", [[-0.5, 0.2, z], [-0.5, 1.45, z], [-0.42, 1.68, z], [-0.2, 1.8, z], [0.2, 1.8, z], [0.42, 1.68, z], [0.5, 1.45, z], [0.5, 0.2, z]], 0.018, 7, { tint: B, lm: 1 }); k.tube("chrome", [[0, 1.8, -0.27], [0, 1.8, 0.27]], 0.016, 6, { tint: B, lm: 1 }); k.box("gloss", -0.16, 0.21, 0, 0.62, 0.42, 0.26, { tint: hex("#7a4a28"), lm: 4, bevel: 0.03, skip: "" }); k.box("gloss", 0.33, 0.21, 0.02, 0.3, 0.62, 0.42, { tint: hex("#2f7f8a"), lm: 4, bevel: 0.05, skip: "" }); k.box("cloth", -0.14, 0.63, 0, 0.46, 0.24, 0.24, { tint: hex("#d8a03a"), lm: 3, bevel: 0.08, skip: "" }); });
+    k.at(7.0, 0, 0.75, 0.25, () => { const B = hex("#b8923e"); k.box("cloth", 0, 0.16, 0, 1.1, 0.05, 0.62, { tint: hex("#7a1c26"), lm: 4, bevel: 0.01, skip: "b" }); for (const [x, z] of [[-0.45, -0.22], [0.45, -0.22], [-0.45, 0.22], [0.45, 0.22]]) wheel(x, z, 0.0815); for (const z of [-0.27, 0.27]) k.tube("chrome", [[-0.5, 0.2, z], [-0.5, 1.45, z], [-0.42, 1.68, z], [-0.2, 1.8, z], [0.2, 1.8, z], [0.42, 1.68, z], [0.5, 1.45, z], [0.5, 0.2, z]], 0.018, 7, { tint: B, lm: 1 }); k.tube("chrome", [[0, 1.8, -0.27], [0, 1.8, 0.27]], 0.016, 6, { tint: B, lm: 1 }); k.box("gloss", -0.16, 0.21, 0, 0.62, 0.42, 0.26, { tint: hex("#7a4a28"), lm: 4, bevel: 0.03, skip: "b" }); k.box("gloss", 0.33, 0.21, 0.02, 0.3, 0.62, 0.42, { tint: hex("#2f7f8a"), lm: 4, bevel: 0.05, skip: "b" }); k.box("cloth", -0.14, 0.63, 0, 0.46, 0.24, 0.24, { tint: hex("#d8a03a"), lm: 3, bevel: 0.08, skip: "b" }); });
     { /* the carpet: woven, a hand's breadth of darker edge round it, a cream line in between */ const mat = (d: number, y: number, c: string, lm = 5) => k.rect("cloth", [10.05 + d, y, 2.2 - d], [1.9 - d * 2, 0, 0], [0, 0, -1.7 + d * 2], { tint: hex(c), lm, noCast: true }); mat(0, 0.006, "#12303c"); mat(0.11, 0.0085, "#cdbf9c", 3); mat(0.135, 0.011, "#1d5064"); } for (const x of [0.75, 21.25]) { k.lathe("clay", x, 0, 0.55, [[0.26, 0], [0.3, 0.03], [0.36, 0.5], [0.4, 0.55], [0.36, 0.56], [0, 0.5]], 18, { tint: hex("#1f6f8b"), lm: 5 }); const q = k.place([x, 0, 0.55]).p; TOWN_POTS.push([q[0], q[2], 1.05]); } line(k, 0.4, 21.6, 4.78, 12); });
   for (const s of ["left", "right"] as const) wall(k, "hotel", s, () => { pipe(k, 0.78, 16.2, W); pipe(k, 23.22, 16.2, W); for (let j = 0; j < 4; j++) for (const x of [4.8, 9.6, 14.4, 19.2]) if ((j * 5 + Math.round(x)) % 3 !== 1) cooler(k, x, 5.0 + j * 3.0); meter(k, s === "left" ? 18.9 : 4.4, 1.3, 4.28, 3, 4.8); line(k, 0.7, 23.3, 4.8, 13); vent(k, 12.1, 0.8, 0.9, 0.5); });
   wall(k, "hotel", "back", () => { service(k, 4.4, T, "Personal"); service(k, 17.6, T, "Lavandería"); pipe(k, 0.78, 16.2, W); pipe(k, 21.22, 16.2, W); meter(k, 6.4, 1.3, 4.28, 2, 4.8); line(k, 0.7, 21.3, 4.8, 12); bin(k, 2.3, 0.45, "#2f5a3e"); bin(k, 3.05, 0.45, "#6a6f70");
     // the laundry's trolley, sheets on the line, towels on the balconies' rails
-    k.at(15.6, 0, 0.8, 0.2, () => { k.box("cloth", 0, 0.22, 0, 0.95, 0.62, 0.6, { tint: hex("#3f6f8a"), lm: 4, bevel: 0.04, skip: "t" }); k.box("cloth", 0, 0.72, 0, 0.86, 0.2, 0.52, { tint: hex("#f6f3ec"), lm: 4, bevel: 0.09, skip: "" }); for (const [x, z] of [[-0.42, -0.25], [0.42, -0.25], [-0.42, 0.25], [0.42, 0.25]]) k.tube("steel", [[x, 0.05, z], [x, 0.92, z]], 0.014, 5, { tint: STEEL, lm: 1 }); }); { for (const x of [8.0, 13.6]) k.tube("steel", [[x, -0.05, 2.6], [x, 2.2, 2.6]], 0.03, 7, { tint: GREY, lm: 2 }); k.tube("steel", [[8, 2.15, 2.6], [10.8, 2.06, 2.6], [13.6, 2.15, 2.6]], 0.007, 4, { tint: STEEL, lm: 0.5, fine: true }); for (let i = 0; i < 3; i++) { const a = 8.25 + i * 1.75, h = 1.55; for (const f of [false, true]) k.grid("cloth", [0, 1, 2, 3].map((j) => [0, 1, 2, 3, 4, 5, 6].map((q): V3 => [a + q * 0.26, 2.09 - h + (h * j) / 3 + (j === 3 ? -0.02 * Math.sin((q / 6) * 3.14) : 0), 2.6 + (3 - j) * 0.035 * Math.sin(q * 1.4 + i)])), { tint: mul(hex(i === 1 ? "#dfeef0" : "#f8f6f0"), f ? 0.86 : 1), lm: 5, flip: f, noCast: f }); } } });
+    k.at(15.6, 0, 0.8, 0.2, () => { k.box("cloth", 0, 0.22, 0, 0.95, 0.62, 0.6, { tint: hex("#3f6f8a"), lm: 4, bevel: 0.04, skip: "t" }); k.box("cloth", 0, 0.72, 0, 0.86, 0.2, 0.52, { tint: hex("#f6f3ec"), lm: 4, bevel: 0.09, skip: "b" });
+      for (const x of [-0.42, 0.42]) {
+        for (const z of [-0.25, 0.25]) wheel(x, z, 0.065, z > 0 ? -0.01 : -0.003);
+        k.tube("steel", [[x, 0.118, -0.25], [x, 0.92, -0.25], [x, 0.92, 0.25], [x, 0.11, 0.25]], 0.014, 5, { tint: STEEL, lm: 1 });
+      }
+    });
+    for (const x of [8.0, 13.6]) k.tube("steel", [[x, -0.05, 2.6], [x, 2.2, 2.6]], 0.03, 7, { tint: GREY, lm: 2 });
+    const sag = (x: number) => 2.06 + Math.abs(x - 10.8) * 0.09 / 2.8;
+    k.tube("steel", [8, 10.8, 13.6].map((x): V3 => [x, sag(x), 2.6]), 0.007, 4, { tint: STEEL, lm: 0.5, fine: true });
+    for (let i = 0; i < 3; i++) {
+      const a = 8.25 + i * 1.75;
+      // The top seam follows the line. Let the folds open out towards the hem.
+      const cloth = [0, 0.55, 1].map((v) => [0, 1, 2, 3, 4, 5, 6].map((q): V3 => {
+        const x = a + q * 0.26, wave = Math.sin(q * 1.4 + i);
+        return [x, sag(x) - (1 - v) * (1.55 - 0.035 * i + 0.014 * wave), 2.6 + (1 - v) * 0.105 * wave];
+      }));
+      for (const f of [false, true]) k.grid("cloth", cloth, { tint: mul(hex(i === 1 ? "#dfeef0" : "#f8f6f0"), f ? 0.86 : 1), lm: 5, flip: f, noCast: f });
+    }
+  });
 }
 function museum(k: Kit) {
   const S = hex("#d9c39c"), R = hex("#a0522d");
