@@ -248,6 +248,8 @@ no new light
 
 - **Maple rental books.** Ended the 1 mm overlap at the side of the coloured covers by seating them on the page blocks. Four remaining side contacts gone.
 
+- **Maple lobby.** Stepped the trim behind the brass and ended the panelling below the side rails. Cleared the remaining 18 contacts.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
