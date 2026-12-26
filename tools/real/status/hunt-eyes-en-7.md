@@ -36,7 +36,16 @@ With the English edition hook, `maple/paths.ts --check` found 1,056,698 triangle
 | Sophie's, No. 12 | 6.7 | The six door panels read as holes in the walnut on phone. The porch and swing are convincing from the west. |
 | Dan's, No. 24 | 7.0 | The door loses most of the blue-green of its frame. Scooter, pumpkin, shutters and number work. |
 | Maple Street Apartments | 7.3 | A second cask of mums and a red climber that stops short of the ground when seen from the corner. Good fire escapes and grocery. |
+| Playground by No. 31 | 6.9 | Daylight between the red post and the yellow slide. The seesaw grips miss the beam and the slide roof rests on air. |
+| The Corner Pocket | 8.0 | At the doorway the glass catches the other side of the street. Face-on lettering reads well. Flower heads in the sill box look thin edge-on. |
 
 The computer shows the same problem on both wide brick strips. Near boxes as fractions of the frame give 64 48 57 at the station and 65 51 61 at the gym. On phone even the smaller strip beside Sophie's bike averages 71 52 60 (137,284–238,340).
 
 On phone `sophieDoor` from (−54,1.65,45.8) to (−54,1.4,47.8) and `danDoor` from (−30,1.65,45.8) to (−30,1.4,48), both 60°, show the same loss of panel detail. Upper left panel (266,89–331,154) against the rail (281,292–410,304) gives 6 4 3 against 53 24 19 at No. 12 and 9 16 16 against 53 85 88 at No. 24. In `maple/house.ts`, `field` puts a bevelled panel over a dark backing. Only the computer draws that panel. The phone shows the backing in its baked shadow.
+
+## Repair checks in progress
+
+- `town/buildings.ts` warms only the shaded north-facing brick strips in the vertex colour, less strongly at the houses. No change to concrete, wall brick, paving in the sun at the back or the materials shared by the town.
+- `maple/garden.ts`, `planting.ts` and `s4-planting.ts` give the gym upright asters, blue-green paint and light metal hoops. Across the two detailed models the gym foliage is now 73–74 cm wide and reaches y 1.32 m. At the apartments the yellow mums in oak measure 87–90 cm by the same test and reach y 1.23 m. Both have 540 phone / 840 computer triangles nearby, 150 at distance.
+- In `maple/house.ts` and `s4-homes.ts` only these two front doors trade the near-black backing face for the outside of each panel on phones. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/panels.ts` now finds all six lit faces at each door.
+- At (14, 54.3) a crop of the phone slide from (14.99, 1.65, 50.5) shows a gap under the chute. At the post axis the underside sits 53 mm above the red support. All four canopy posts stop 100 mm below the inner slope at their centres. Both seesaw grips end at ±140 mm from the beam axis, leaving at least 73 mm of air even allowing for both radii. These are fixed parts of `town/south.ts`. Check the south light sheets and English map at handover.
