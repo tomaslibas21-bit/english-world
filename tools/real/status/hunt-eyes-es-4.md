@@ -1,4 +1,4 @@
-New light needed — west (Puerto Colibrí, Información Turística, Mercado Municipal, Boutique Hilos).
+New light needed — west (Puerto Colibrí, Información Turística, Mercado Municipal, Boutique Hilos, Museo de la Costa Maya).
 
 # Puerto Colibrí · Av. Juárez and the market · eyes-es-4
 
@@ -48,3 +48,7 @@ The two displays overlapped the end flowerbeds by 55 cm. Centring them under the
 The view from (−29, 1.65, −2) showed eleven paper-thin garments with bare hangers just above them. In `town/west.ts` the cloth stopped at y 1.46 locally. Across its top edge the hanger centre was at 1.471–1.49 and the wire radius only 7 mm. Both sides of the cloth used exactly the same points.
 
 I kept the same two 4 × 5 grids and the eleven colours. Both shoulders now meet the hanger ends. The sides separate between the seams with a dip at the neck, folds, a flared skirt on the longer garments and short sleeves on the others. I checked the 22 contact points against the wood mesh. Each is one 7 mm radius from a hanger vertex, at the end of its centreline. All the cloth together still uses 528 triangles.
+
+### 4. Museo de la Costa Maya
+
+At (−26.8, 1.65, −16.2) the right steel post of “Colores de la noche” disappears into the bottom step. At the opposite side the bronze entrance plaque floated 18 cm off the wall between the pilaster and the window. In `town/west.ts` I moved the exhibition board a metre to the left, leaving the full width of the stairs free, and mounted the plaque and its text together on the stucco. I checked the built vertices. The posts now span x −30.58 to −29.42, clear of the stair beginning at −29.20. The plaque spans z −19.00 to −18.98 and its back touches the wall at −19.00.
