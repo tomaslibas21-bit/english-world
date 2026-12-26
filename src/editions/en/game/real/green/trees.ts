@@ -80,7 +80,7 @@ export function prune(q:Sort,name:string,pc:boolean) {
   const near=pc?1.28:shore?4.4:5, mid=pc?2.4:shore?7:8;
   q.lods=[
     ()=>({leaf:leaves(tree(),near,pc),wood:wood(tree(),pc?.017:.022,pc?12:9)}),
-    ()=>({leaf:leaves(tree(),mid,false,1,1.04),wood:wood(tree(),pc?.034:.04,pc?8:6)})
+    ()=>({leaf:leaves(tree(),mid,false,1,1.04,Math.pow(near,.42)),wood:wood(tree(),pc?.034:.04,pc?8:6)})
   ];
   q.picture=()=>({leaf:leaves(tree(),2.3,false),wood:wood(tree(),.019,9)});
   q.shade=()=>({leaf:leaves(tree(),pc?5:16,false,.71),wood:wood(tree(),.031,6)});

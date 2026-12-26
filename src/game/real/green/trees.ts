@@ -98,7 +98,9 @@ export function almondSprays(T: Tree, seed: number): Tree {
 /** The same tree with twice as many twigs of leaves, each three quarters as large, the second ones beside the first: from the street a crown of small leaves, not of a few big ones like a maple's (a twig melts into one shape at 20 m). A share of 2 of it is as many as a share of 1 of the tree itself. */
 export function finer(T: Tree, seed: number): Tree { const r = rng(seed * 53 + 11), o = (q: V3, m: number): V3 => [q[0] + (r() - 0.5) * m, q[1] + (r() - 0.5) * m * 0.7, q[2] + (r() - 0.5) * m]; const twin = T.cards.map((c): Card => ({ ...c, at: o(c.at, c.size * 0.95), way: o(c.way, 1.1), size: c.size * (0.64 + r() * 0.14), roll: -(c.roll ?? 0) + (r() - 0.5) * 0.6 })); return { ...T, cards: T.cards.flatMap((c, i) => [{ ...c, size: c.size * 0.73 }, twin[i]]) }; }
 /** The leaves: one in `share` of the twigs, each as much bigger. `thin`: without their pictures, for the shade seen from far. `full`: each twig that much larger than its share asks for (a crown that is dense from the street). */
-export function leaves(T: Tree, share: number, fine: boolean, thin = 1, full = 1): Shape { const s = shape(), n = Math.round(T.cards.length / share), g = Math.pow(share, 0.42) * full; for (let i = 0; i < n; i++) card(s, T.cards[i], fine, g, thin); return s; }
+// The middle model keeps only some twigs. Enlarge these about their near centres so they
+// do not reach farther out along their branches during the change. Leave the shade shapes alone.
+export function leaves(T: Tree, share: number, fine: boolean, thin = 1, full = 1, nearScale?: number): Shape { const s = shape(), n = Math.round(T.cards.length / share), g = Math.pow(share, 0.42) * full; for (let i = 0; i < n; i++) card(s, T.cards[i], fine, g, thin, nearScale); return s; }
 
 // ---------------------------------------------------------------------------------------------- coconut palms
 /* (a coconut frond is an olive, yellowish green beside every other leaf in the town, and its sunny side is pale) */ const PALM: RGB = [1.52, 1.3, 1.15], HUSK: RGB = [0.2, 0.125, 0.06];
