@@ -30,7 +30,7 @@ export const STAND: Record<string, { who: string; wear?: Record<string, string>;
 if (EDITION.id === "en") Object.assign(STAND, {
   tina: dressed("tina", "dot"), ben: dressed("ben", "luis"),
   earl: dressed("earl", "frank"), maren: dressed("maren", "surf"),
-  lighthouse_keeper: dressed("lighthouse_keeper", "mark"),
+  lighthouse_keeper: dressed("lighthouse_keeper", "kiko"),
 });
 const HE = new Set("vinnie chuck memo ben harold marco okafor walter grant patel paul mark sam dan reyes frank greg whitaker tyler mr_grant custodio kyle harris kevin aaron jake diaz tienda beto st_polo alux_kin".split(" "));
 export const standIn = (id: string) => STAND[id] ?? { who: HE.has(id) ? "luis" : "pili" };
