@@ -27,6 +27,34 @@ cars and their owners, but never asks Ambient about passing cars. The learner is
 still riding during the 1.5 s climb out, so Ambient.updateCar ignores the learner
 until landing. The pavement side is the second choice.
 
+In both towns the busier street at this spot has the same layout. A westbound
+car 10 m away at 7 m/s, a pedestrian on the first choice, and a bicycle on it
+each give (80.8, -13.6) instead with the check. It uses the hop time, the lane
+at the landing point, acceleration and braking room, the town's people and bikes,
+and the same fine floor and 30 cm wall clearance the walker uses. Rides.ts has
+one optional check installed by real/drive/index.ts and removed on disposal.
+The extra test lives in real/drive/landing.ts. cinematic.ts supplies Feet.
+
+There were also exits into scenery. For example at (-46, -50) facing west in
+Puerto Colibrí, the old first choice (-45.7, -48.2) fails the walking test.
+I sampled each car on a staggered 10 m grid with eight headings. I kept only
+poses accepted by Rides.fits and checked the steps where Feet takes over.
+These are placement tests, including open ground, sand and slopes. Some of
+the positions the game allows may themselves cut into the cinematic scenery.
+
+| Town | Home exits clear | Other placements | Bad landings before | After | No standard step |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Puerto Colibrí | 22 | 49,174 | 1,897 | 0 | 264 |
+| Maple Harbor | 23 | 53,688 | 2,551 | 0 | 381 |
+
+When all eight choices fail, leave() asks the learner to move the car.
+At each such pose the game's clearSpot or streetSpot found a way to free it.
+The test includes the taxi at its stand in both towns, though only Spanish
+offers the driving lesson. Repeat with
+`VITE_EDITION=es node tools/real/wheels_check.mjs car_exits`, then en.
+The collision host has the town's static colliders and car boxes, without
+moving neighbours except in the three directed cases above.
+
 ## Scope
 
 Base edb71bce7 from origin's realistic-sample. I took the requested fifty minutes

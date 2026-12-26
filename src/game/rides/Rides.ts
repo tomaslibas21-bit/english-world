@@ -829,6 +829,9 @@ export class Rides {
     return true;
   }
 
+  /** The cinematic town has its own street furniture and passers-by. */
+  canStepOut?: (x: number, z: number, seconds: number) => boolean;
+
   /** Where the driver steps out to: their own side first, then the other, then the ends. */
   carExit(r: Ride, dryOnly = false): THREE.Vector3 | null {
     if (r === this.waterBoarding && r.m.x < WORLD.minX) {
@@ -841,6 +844,7 @@ export class Rides {
       if (col.blocked(_v.x, _v.z, 0.42) || dryOnly && this.wetExitFoot(_v.x, _v.z)) continue;
       if (this.otherCarNear(r, _v.x, _v.z, 0.45)) continue;
       if (this.list.some((o) => o.owners.some((q) => q.state !== "in" && Math.hypot(q.ch.root.position.x - _v.x, q.ch.root.position.z - _v.z) < 0.8))) continue;
+      if (this.canStepOut && !this.canStepOut(_v.x, _v.z, this.hopTime(r))) continue;
       return _v.setY(floorY(_v.x, _v.z));
     }
     return null;
