@@ -61,10 +61,12 @@ export function makeSeafarer(hero: Hero): Seafarer {
       now.head = [0.02, 0.02, 0];
       for (const i of [0, SIDE]) { p.L[CLA + i].identity(); p.L[BALL + i].identity(); }
       torso(now, 0, look, hull);
-      // Flat on the boards, left foot forward and turned out.
+      // Flat on the boards, left foot forward and turned out. Leave half
+      // a millimetre between the flat soles and the planks.
+      const deck = h.floor + (bare ? -bare : 0.0005);
       for (const i of [0, SIDE]) {
         const a = i ? -0.03 : man ? 0.68 : 0.58, foot = FOOT + i;
-        v1.set(s.x + (i ? -0.06 : man ? 0.50 : 0.42), h.floor + p.J[foot].y - bare, s.z + (i ? 0.49 : 0.53) * K);
+        v1.set(s.x + (i ? -0.06 : man ? 0.50 : 0.42), deck + p.J[foot].y, s.z + (i ? 0.49 : 0.53) * K);
         p.limb(THIGH + i, v1, v2.set(Math.sin(a), 1, Math.cos(a)), turn(0, a, 0, q1));
       }
       // Rest the other hand over the right knee.
