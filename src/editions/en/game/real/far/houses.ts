@@ -74,7 +74,7 @@ export function house(b:Build,cut:Build,p:Plot) {
           }
         }
         b.box(0,h-.245,.071,width-.012,.205,.135,"plaster",WHITE,{skip:"n"});
-        for(const x of [-1,1]) b.box(x*(width/2-.115),0,.035,.205,h-.245,.07,"plaster",WHITE,{skip:"n"});
+        for(const x of [-1,1]) b.box(x*(width/2-.125),0,.035,.205,h-.245,.07,"plaster",WHITE,{skip:"n"});
       } else if(q>0) {
         b.quad([-width/2,h-.245,.045],[width/2,h-.245,.045],[width/2,h,.045],[-width/2,h,.045],"plaster",WHITE);
       }

@@ -220,6 +220,8 @@ no new light
 
 - **Town hall rooms.** Stepped the low panelling under the windows 6 mm out and one archive box up 4 mm. Both rooms clear. For this room pass checked packed rectangles first in 13 rooms per game, then in the 12 with follow-ups, then again at both gas stations, pharmacies and town halls. The final packs matched the originals.
 
+- **Maple far houses.** The corner boards on one return overlapped the neighbouring siding at (−37.46,101.50). Moved them 10 mm in from the corner. Three hits gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
