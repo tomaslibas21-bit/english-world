@@ -45,6 +45,7 @@ import { makeWear } from "./town/wear";
 import { makePatina } from "./town/patina";
 import { View } from "./view";
 import { glancing, lookRound } from "./glance";
+import { wide } from "./shaders/wide";
 import { PACE } from "./pace";
 import { roundAbout } from "./six";
 import { halfSamples, loadPicture, THRIFT, rooted, bare, depths, pictureOnce, sheetOnce, slim, thinShadow } from "./thrift";
@@ -152,7 +153,7 @@ const inside = (o: THREE.Object3D, scene: THREE.Object3D) => { let p = o; for (;
 /** The computer's film: the picture with its glow, its depth of field and its curve. `focus` = metres (0 = all sharp). */
 export class Film {
   private near: Near; private tried: number[] | null = null;
-  focus = 0; aperture = 0.022; /** something of the game's own to draw into the picture (its guide lights) */ extra: THREE.Object3D | null = null; private rt: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private blur: THREE.WebGLRenderTarget; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private sc = new THREE.Scene(); private m: Record<"down" | "dof" | "out" | "even", THREE.ShaderMaterial>; /** steps along edges are evened out at the end (a leaf before the bright sky: what the card smooths by itself is smoothed before the film curve and lost there) */ even = true; private done: THREE.WebGLRenderTarget;
+  focus = 0; aperture = 0.022; /** something of the game's own to draw into the picture (its guide lights) */ extra: THREE.Object3D | null = null; private rt: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private blur: THREE.WebGLRenderTarget; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private sc = new THREE.Scene(); private m: Record<"down" | "dof" | "out" | "even", THREE.ShaderMaterial>; /** steps along edges are evened out at the end (a leaf before the bright sky: what the card smooths by itself is smoothed before the film curve and lost there) */ even = true; private done: THREE.WebGLRenderTarget; private flat: THREE.WebGLRenderTarget | null = null; private wide: THREE.ShaderMaterial | null = null; private page = new THREE.Vector2();
   constructor(private r: THREE.WebGLRenderer, w: number, h: number, samples = 4) {
     samples = halfSamples(r, samples);
     const o = { type: THREE.HalfFloatType, depthBuffer: false } as const; this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples }); this.rt.depthTexture = new THREE.DepthTexture(w, h);
@@ -180,7 +181,7 @@ export class Film {
   dispose() {
     for (const t of [this.rt, ...this.down, this.blur, this.done]) t.dispose();
     for (const m of Object.values(this.m)) m.dispose();
-    this.near.dispose(); this.quad.geometry.dispose(); this.extra = null;
+    this.near.dispose(); this.flat?.dispose(); this.wide?.dispose(); this.quad.geometry.dispose(); this.extra = null;
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, to: THREE.WebGLRenderTarget | null = null) {
@@ -191,7 +192,7 @@ export class Film {
     const [crisp, apart, close, edge] = this.tried ?? (r.toneMappingExposure >= 16 ? INDOORS : OPEN); (out.uniforms.fine.value as THREE.Vector2).set(crisp, apart); out.uniforms.edge.value = edge; // (light.ts, `adapted`: from 16 on it is a room's)
     if (close > 0) { this.near.render(cam, this.rt.width, this.rt.height, (m, t) => this.pass(m, t)); out.uniforms.near.value = this.near.texture; } out.uniforms.nq.value.set(1 / (this.rt.width >> 1), 1 / (this.rt.height >> 1), close);
     out.uniforms.on.value = this.focus ? 1 : 0; out.uniforms.t.value = this.rt.texture; out.uniforms.d.value = this.blur.texture; this.down.forEach((t, i) => (out.uniforms["b" + i].value = t.texture)); out.uniforms.toneMappingExposure.value = r.toneMappingExposure; out.uniforms.n.value = (out.uniforms.n.value + 1) % 61;
-    const even = this.even && !to, hairs = () => { if (FINE.size) { const mask = cam.layers.mask; cam.layers.set(FINE_LAYER); r.autoClear = false; for (const o of FINE) if (inside(o, scene)) { const u = (o.material as THREE.ShaderMaterial).uniforms; u.uZ.value = this.rt.depthTexture; if (u.toneMappingExposure) u.toneMappingExposure.value = r.toneMappingExposure; (u.uQ.value as THREE.Vector4).set(q.x, q.y, q.z, this.focus ? q.w : 0); r.render(o, cam); } cam.layers.mask = mask; } }; out.uniforms.ready.value = even ? 1 : 0; if (even) { this.pass(out, this.done); hairs(); r.autoClear = true; this.m.even.uniforms.e.value.set(1 / this.rt.width, 1 / this.rt.height); this.pass(this.m.even, to); } else { this.pass(out, to); hairs(); } r.toneMapping = tone; r.autoClear = ac;
+    const even = this.even && !to, hairs = () => { if (FINE.size) { const mask = cam.layers.mask; cam.layers.set(FINE_LAYER); r.autoClear = false; for (const o of FINE) if (inside(o, scene)) { const u = (o.material as THREE.ShaderMaterial).uniforms; u.uZ.value = this.rt.depthTexture; if (u.toneMappingExposure) u.toneMappingExposure.value = r.toneMappingExposure; (u.uQ.value as THREE.Vector4).set(q.x, q.y, q.z, this.focus ? q.w : 0); r.render(o, cam); } cam.layers.mask = mask; } }; out.uniforms.ready.value = even ? 1 : 0; if (even) { this.pass(out, this.done); hairs(); r.autoClear = true; this.m.even.uniforms.e.value.set(1 / this.rt.width, 1 / this.rt.height); const page = r.getDrawingBufferSize(this.page); if (page.x > this.rt.width * 1.01) { /* (drawn with fewer points than the page has, pace.ts `scale`) */ const flat = (this.flat ??= new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false })), W = (this.wide ??= wide()); flat.setSize(this.rt.width, this.rt.height); this.pass(this.m.even, flat); W.uniforms.t.value = flat.texture; W.uniforms.big.value.copy(page); this.pass(W, null); } else this.pass(this.m.even, to); } else { this.pass(out, to); hairs(); } r.toneMapping = tone; r.autoClear = ac;
   }
   size(w: number, h: number) { w = Math.max(2, w); h = Math.max(2, h); this.rt.setSize(w, h); this.down.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.blur.setSize(w >> 1, h >> 1); this.done.setSize(w, h); this.near.size(w >> 1, h >> 1); }
 }
