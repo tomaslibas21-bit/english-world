@@ -4,6 +4,8 @@
 import * as THREE from "three";
 import { THROUGH_LANES, trafficPose } from "../../world/trafficRoad";
 import { materials, type Look } from "../materials";
+import { inSquares, squaresOf } from "../squares";
+import type { Stage } from "../stage";
 import type { Lawn } from "../green/grass";
 import { groundY, ROAD_Y } from "../town/ground";
 import { ROAD_EDGES } from "../../../content/road";
@@ -17,7 +19,7 @@ let ways: Way[] | null = null; const all = () => (ways ??= [way(0, 5, EDGE), way
 /** (west of the town the meadow has a ground of its own, higher than the town's there) */
 export const land = (x: number, z: number) => (x < WEST.x1 && x > WEST.x0 && z < WEST.z1 ? Math.max(groundY(x, z), base(x, z) + 0.012) : groundY(x, z));
 /** (as low as the street it goes on from, a finger higher further out) */
-const height = (x: number, _z: number) => 0.022 + 0.013 * Math.min(1, Math.max(0, (EDGE - x) / 7));
+const height = (x: number, _z: number) => ROAD_Y + 0.019 * Math.min(1, Math.max(0, (EDGE - x) / 7));
 /** how high one of these streets is at a place, or null: none there */
 export function exitY(x: number, z: number): number | null {
   if (x > EDGE || x < END || z < -66 || z > 36) return null; for (const w of all()) { let d = 1e9; for (let i = 0; i < w.x.length; i++) { const q = (x - w.x[i]) ** 2 + (z - w.z[i]) ** 2; if (q < d) d = q; } if (d < (w.half - 0.1) ** 2) return height(x, z); } return null;
@@ -28,6 +30,41 @@ export const outWest = (x: number, z: number, by: number) => x < EDGE + 4 && x >
 export const STOPS: Record<string, [number, number]> = { "center-south": [0.6, 4.5], "main-west": [4.4, 3.95], "harbor-west": [4, 2.7], "oak-west": [4.6, 4.5], "main-east": [3.2, 4.8], "harbor-east": [1.4, 4.4], "oak-east": [3.4, 3.75] };
 /** whether a place lies on such a turnout or within `by` metres: nothing may stand or grow there either */
 export const turnout = (x: number, z: number, by: number) => ROAD_EDGES.some((e) => { const s = STOPS[e.id]; if (!s) return false; const X = Math.sin(e.outward), Z = Math.cos(e.outward), dx = x - e.x, dz = z - e.z, u = dx * X + dz * Z - s[0], w = dz * X - dx * Z; return Math.abs(u) < 7.5 + by && w > 0 && w < s[1] + 2.6 + by; });
+/** The old pasture (maple/s5-hills) closed Main Street with a gate.
+ * Its wall is loose country scenery, in its own draw ranges on both
+ * sides of z = 0. Keep the houses that share the same mesh. */
+export function clearExits(stage: Stage) {
+  for (const o of stage.far.group.children) {
+    if (!(o instanceof THREE.Mesh) || !o.name.startsWith("real-far-built@-1,")) continue;
+    // In the game the squares are made by the worker, before the vertex
+    // arrays are released. A phone without thrift still has the vertices.
+    const ranges = squaresOf(o) ?? squaresOf(inSquares(o, 45));
+    if (!ranges) continue;
+    const { box, at } = ranges;
+    for (let b = 0; b < box.length; b += 6) {
+      if (box[b] > -114.7 && box[b + 3] < -113.7 && box[b + 2] > -19 && box[b + 5] < 3)
+        at[b / 3 + 1] = 0;
+    }
+  }
+
+  // The copse, ferns and verge planting come after the gardener's outWest
+  // check. Clear by the roots, including the instances for the sun.
+  for (const kind of stage.plants["kinds"]) {
+    const keep = kind.at.filter(({ m }) => {
+      const x = m.elements[12], z = m.elements[14];
+      return !(x < EDGE && outWest(x, z, kind.big ? 2 : 1)) && !turnout(x, z, 0.6);
+    });
+    if (keep.length === kind.at.length) continue;
+    kind.at = keep;
+    const far = kind.far;
+    if (far) {
+      far.count = keep.length;
+      keep.forEach(({ m }, i) => far.setMatrixAt(i, m));
+      far.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
+
 /** (Bit by bit, a few steps of the street at a time: how high they lie is asked for at some two thousand places, a hundred times at each.) */
 export function* buildExits(look: Look, lawn: Lawn): Generator<void, THREE.Group> {
   const g = new THREE.Group(), mat = materials({ ...look, lightMap: null, open: true }); g.name = "real-exits"; lawn.dig(all().flatMap((w) => w.x.filter((_, i) => i % 3 === 0).map((x): [number, number, number, number, number] => [x, w.z[w.x.indexOf(x)], (w.half + 0.9) / 0.86, (w.half + 0.9) / 0.86, 0])));
@@ -35,9 +72,9 @@ export function* buildExits(look: Look, lawn: Lawn): Generator<void, THREE.Group
   for (const w of all()) {
     const side = w.x.map((x, i) => { const a = Math.max(0, i - 1), b = Math.min(w.x.length - 1, i + 1), dx = w.x[b] - w.x[a], dz = w.z[b] - w.z[a], l = Math.hypot(dx, dz); return [-dz / l, dx / l]; }), at = (i: number, o: number): [number, number, number] => { const x = w.x[i] + side[i][0] * o, z = w.z[i] + side[i][1] * o; return [x, z, height(x, z)]; }, rag = (i: number, s: number) => 0.22 * Math.sin(i * 1.7 + s) + 0.16 * Math.sin(i * 0.61 + s * 3);
     const rows = function* (row: (i: number) => [number, number, number][]) { const l: [number, number, number][][] = []; for (let i = 0; i < w.x.length; i++) { l.push(row(i)); if (i % 4 === 3) yield; } return l; };
-    strip("asphalt", yield* rows((i) => Array.from({ length: 9 }, (_, j) => { const o = (j / 4 - 1) * w.half; return at(i, o + (j === 0 ? -rag(i, 1) * 0.4 : j === 8 ? rag(i, 2) * 0.4 : 0)); })), [0.98, 0.97, 0.96], 0.004);
+    strip("asphalt", yield* rows((i) => Array.from({ length: 9 }, (_, j) => { const o = (j / 4 - 1) * w.half; return at(i, o + (j === 0 ? -rag(i, 1) * 0.4 : j === 8 ? rag(i, 2) * 0.4 : 0)); })), [0.98, 0.97, 0.96], 0);
     for (const s of [-1, 1]) strip("soil", yield* rows((i) => [0, 1, 2].map((j) => { const q = at(i, s * (w.half - 0.25 + j * 0.55 + (j ? rag(i, s) * j * 0.6 : 0))); return [q[0], q[1], q[2] - [0.012, 0.05, 0.215][j]] as [number, number, number]; })), [1.5, 1.35, 1.1], 0);
-    for (let i = 2; i + 3 < w.x.length - 2; i += 7.5) { strip("mark", [0, 1, 2, 3].map((j) => [-0.07, 0.07].map((o) => at(Math.round(i) + j, o))), [0.78, 0.5, 0.09], 0.009); yield; }
+    for (let i = 2; i + 3 < w.x.length - 2; i += 7.5) { strip("mark", [0, 1, 2, 3].map((j) => [-0.07, 0.07].map((o) => at(Math.round(i) + j, o))), [0.78, 0.5, 0.09], 0.005); yield; }
   }
   // Oak's baked asphalt runs farther than its paint. Keep the 6 m rhythm
   // from the last dash in town to the first one in far/plan.ts.

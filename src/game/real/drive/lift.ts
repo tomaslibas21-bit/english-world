@@ -16,7 +16,7 @@ import type { Rigo } from "../rigo";
 import type { Stage } from "../stage";
 import type { Effects } from "./effects";
 import { cells } from "../thrift";
-import { STOPS } from "./exits";
+import { clearExits, STOPS } from "./exits";
 import type { Fleet, Led } from "./fleet";
 import { ground } from "./stance";
 import type { TaxiTalk } from "./talk";
@@ -95,6 +95,7 @@ export class LiftFilm {
 
 /** The turnouts, one at each way out: gravel beside the road (none where a pavement goes along), and the sign that says where it goes. (One after the other; about.ts puts them up.) */
 export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
+  clearExits(stage); yield;
   const g = new THREE.Group(), pos: number[] = [], uv: number[] = [], col: number[] = [], ix: number[] = [], beds: [number, number, number, number, number][] = [], boards: THREE.BufferGeometry[] = [], v = new THREE.Vector3(); g.name = "real-turnouts";
   for (const e of ROAD_EDGES) {
     const [a, r] = STOPS[e.id] ?? [3, 4.6], n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }, at = (u: number, w: number) => v.set(e.x + n.x * (a + u) - n.z * w, 0, e.z + n.z * (a + u) + n.x * w), half = e.width / 2;
