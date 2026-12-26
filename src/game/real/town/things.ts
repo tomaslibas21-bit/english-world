@@ -57,7 +57,7 @@ export function trike(k: Kit, x: number, y: number, z: number, rot: number, c: s
   });
 }
 /** A plastic crate, bottles in it if `caps`. */
-export function crate(k: Kit, x: number, y: number, z: number, c: RGB, caps?: RGB, rot = 0) { k.at(x, y, z, rot, () => { k.box("gloss", 0, 0, 0, 0.42, 0.24, 0.3, { tint: c, lm: 3, bevel: 0.012, skip: "t" }); for (const s of [1, -1]) k.at(0, 0, 0, s > 0 ? 0 : Math.PI, () => { for (const q of [-0.1, 0.1]) k.rect("gloss", [q - 0.075, 0.05, 0.152], [0.15, 0, 0], [0, 0.1, 0], { tint: mul(c, 0.35), lm: 1, fine: true, noCast: true }); }); k.rect("plain", [-0.2, caps ? 0.19 : 0.03, 0.14], [0.4, 0, 0], [0, 0, -0.28], { tint: caps ? [0.03, 0.015, 0.01] : mul(c, 0.5), lm: 2, noCast: true }); if (caps) for (let i = 0; i < 12; i++) k.lathe("gloss", -0.15 + (i % 4) * 0.1, 0.18, -0.09 + Math.floor(i / 4) * 0.09, [[0.03, 0], [0.028, 0.03], [0.013, 0.08], [0.014, 0.1], [0, 0.102]], 6, { tint: i % 5 === 3 ? [0.02, 0.05, 0.02] : [0.05, 0.02, 0.008], lm: 0.5, fine: true, noCast: true }); }); }
+export function crate(k: Kit, x: number, y: number, z: number, c: RGB, caps?: RGB, rot = 0) { k.at(x, y, z, rot, () => { k.box("gloss", 0, 0, 0, 0.42, 0.24, 0.3, { tint: c, lm: 3, bevel: 0.012, skip: "t" }); for (const s of [1, -1]) k.at(0, 0, 0, s > 0 ? 0 : Math.PI, () => { for (const q of [-0.1, 0.1]) k.rect("gloss", [q - 0.075, 0.05, 0.16], [0.15, 0, 0], [0, 0.1, 0], { tint: mul(c, 0.35), lm: 1, fine: true, noCast: true }); }); k.rect("plain", [-0.2, caps ? 0.19 : 0.03, 0.14], [0.4, 0, 0], [0, 0, -0.28], { tint: caps ? [0.03, 0.015, 0.01] : mul(c, 0.5), lm: 2, noCast: true }); if (caps) for (let i = 0; i < 12; i++) k.lathe("gloss", -0.15 + (i % 4) * 0.1, 0.18, -0.09 + Math.floor(i / 4) * 0.09, [[0.03, 0], [0.028, 0.03], [0.013, 0.08], [0.014, 0.1], [0, 0.102]], 6, { tint: i % 5 === 3 ? [0.02, 0.05, 0.02] : [0.05, 0.02, 0.008], lm: 0.5, fine: true, noCast: true }); }); }
 /** A cardboard box, taped. */
 export function carton(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, rot = 0, c: RGB = hex("#b48a5a")) { k.at(x, y, z, rot, () => { k.box("cloth", 0, 0, 0, w, h, d, { tint: c, lm: 4, bevel: 0.006, skip: "" }); k.rect("gloss", [-w / 2, h + 0.0025, 0.03], [w, 0, 0], [0, 0, -0.06], { tint: hex("#d8c08a"), lm: 1, fine: true, noCast: true }); k.rect("gloss", [w / 2 + 0.0025, h - 0.1, 0.03], [0, 0, -0.06], [0, 0.1, 0], { tint: hex("#d8c08a"), lm: 1, fine: true, noCast: true }); }); }
 /** A water jug of 20 litres. */
@@ -76,8 +76,8 @@ export function meter(k: Kit, x: number, y: number, up: number, n = 1, /** how h
     if (new_) {
       k.box("gloss", X, Y + 0.02, 0.068, 0.19, 0.3, 0.09, { tint: [0.6, 0.6, 0.57], lm: 4, bevel: 0.016, skip: "n" });
       k.with({ fine: true, noCast: true }, () => {
-        k.rect("meterFace", [X - 0.055, Y + 0.2, 0.1145], [0.11, 0, 0], [0, 0.055, 0], { pic: [0.67, 0.505, 0.97, 0.655], lm: 1 });
-        k.rect("meterFace", [X - 0.045, Y + 0.12, 0.1145], [0.09, 0, 0], [0, 0.035, 0], { pic: [0.67, 0.174, 0.97, 0.286], lm: 0.6 });
+        k.rect("meterFace", [X - 0.055, Y + 0.2, 0.1205], [0.11, 0, 0], [0, 0.055, 0], { pic: [0.67, 0.505, 0.97, 0.655], lm: 1 });
+        k.rect("meterFace", [X - 0.045, Y + 0.12, 0.1205], [0.09, 0, 0], [0, 0.035, 0], { pic: [0.67, 0.174, 0.97, 0.286], lm: 0.6 });
         k.box("steel", X, Y - 0.005, 0.072, 0.15, 0.03, 0.05, { tint: [0.3, 0.3, 0.3], lm: 0.5, skip: "n" });
       });
     } else {
@@ -92,7 +92,7 @@ export function meter(k: Kit, x: number, y: number, up: number, n = 1, /** how h
           face.uv[j] = 0.32 + l * Math.cos(a); face.uv[j + 1] = 0.5 + l * Math.sin(a);
         }
         k.box("steel", X + 0.1, Y + 0.05, 0.112, 0.02, 0.035, 0.012, { tint: hex("#a5442c"), lm: 0.3, skip: "n" });
-        k.rect("meterFace", [X - 0.05, Y + 0.05, 0.112], [0.1, 0, 0], [0, 0.028, 0], { pic: [0.67, 0.185, 0.97, 0.275], lm: 0.4, noCast: true });
+        k.rect("meterFace", [X - 0.05, Y + 0.05, 0.118], [0.1, 0, 0], [0, 0.028, 0], { pic: [0.67, 0.185, 0.97, 0.275], lm: 0.4, noCast: true });
       });
     }
     if (n > 2) { k.tube("steel", [[X, Y, 0.05], [X, y - 0.07, 0.05]], 0.012, 5, { tint: [0.42, 0.42, 0.4], lm: 0.4, fine: true }); k.tube("steel", [[X, Y + 0.33, 0.05], [X, y + 0.5, 0.05]], 0.012, 5, { tint: [0.42, 0.42, 0.4], lm: 0.4, fine: true }); }

@@ -134,6 +134,8 @@ no new light
 
 - **Beach crates.** Recessed corner posts 9 mm along each rail. Removed 26 Spanish and 19 English pairs with a 1 mm clearance at distance.
 
+- **Plastic crate handholds and utility meters.** Increased clearance by 6–8 mm at the shared makers. Cleared all 44 grip contacts across the towns and 44 Spanish meter faces.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
