@@ -62,9 +62,9 @@ export const post: RoomSpec = {
       cubbies(k, 5.92, 1.06, 12, 6, 0.32, 0.227, 0.3, { wood: OAK, back: [0.26, 0.165, 0.1], t: 0.016 }, (i, j, x, y, z, a, b) => lettersIn(k, i * 13 + j * 5 + 2, x, y, z, a, b));
       // (whose letters: a card under each hole; and what is on which shelf)
       // Carriers sort down a street column, with six ranges per route.
-      const streets = ["Oak St", "Elm St", "Water St", "Main St", "Bay Rd", "Dock Lane", "Pine St", "Shore Rd", "Maple Ave"];
+      const streets = ["Oak Ave", "Elm St", "West St", "Main St", "East St", "Center St", "Station Rd", "Harbor Rd", "Maple St"];
       const other = [
-        ["Town Hall","Library","School","Market","Harbor Inn","West Pier"],
+        ["Town Hall","Library","School","Market","Harborview","West Pier"],
         ["Boston","Portland","Rockland","South Point","New York","Overseas"],
         ["Forward","Returns","Airmail","Hold mail","Priority","Registered"]
       ];

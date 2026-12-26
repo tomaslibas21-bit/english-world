@@ -123,12 +123,12 @@ export function buildProps(K: Kits) {
   for (const [x, z] of [[-76.6, -2.3], [-7.2, -2.3], [44, -14.2], [61.6, -14.14], [-78, 43], [62.6, 43.2]]) hydrant(k(x, z), x, z, z > 0 ? Math.PI : 0);
   for (const [x, z] of [[-45, -15], [8, -15], [-30, -1], [26, -1], [-14, 43], [19.5, -13.7], [-36, -2.4], [-17, -2.4], [20, -2.4], [56, -2.4], [-4.8, -30]]) litterBasket(k(x,z),x,z);
   for(const [x,z] of [[-75,32],[5,32],[65,32],[-5,-14],[75,-14]]) stopSign(k(x,z),x,z);
-  for(const [x,b] of [[-64,"Wharf St"],[6.2,"Oak St"],[64,"Bridge St"]] as const){
+  for(const [x,b] of [[-64,"West St"],[6.2,"Center St"],[64,"East St"]] as const){
     streetNames(k(x,-14.5),x,-14.5,"Main St",b);
-    streetNames(k(x,-48.6),x,-48.6,"Shore Rd",b);
+    streetNames(k(x,-48.6),x,-48.6,"Harbor Rd",b);
   }
-  for(const [x,z,b] of [[-64,44.2,"Wharf St"],[-6.2,31.9,"Oak St"],[76,31.9,"Bridge St"],
-    [-64,70.4,"Wharf St"],[6.2,70.4,"Oak St"],[64,70.4,"Bridge St"]] as const) streetNames(k(x,z),x,z,z>50?"Pine St":"Oak Ave",b);
+  for(const [x,z,b] of [[-64,44.2,"West St"],[-6.2,31.9,"Center St"],[76,31.9,"East St"],
+    [-64,70.4,"West St"],[6.2,70.4,"Center St"],[64,70.4,"East St"]] as const) streetNames(k(x,z),x,z,z>50?"Station Rd":"Oak Ave",b);
   // clay pots by the doors, iron bollards at the square's corners
   for (const [x, z, d] of [[30, -0.35, 1.9]]) for (const s of [-1, 1]) { pot(k(x, z), x + s * d, z, 0.95, 0.152, hex(s > 0 ? "#b0805f" : "#a8765a")); TOWN_POTS.push([x + s * d, z, 0.95]); } for (const [x, z] of [[8.2, -13.5], [9.6, -13.5], [11, -13.5], [12.4, -13.5], [46.2, -13.5], [47.4, -13.5], [48.6, -13.5], [49.8, -13.5]]) K.centre.lathe("steel", x, Y, z, [[0.09, 0], [0.09, 0.06], [0.055, 0.12], [0.05, 0.62], [0.075, 0.66], [0.05, 0.7], [0.07, 0.78], [0, 0.85]], 10, { tint: IR, lm: 4 });
   // Saturday on the square.
