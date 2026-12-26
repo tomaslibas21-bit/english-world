@@ -96,11 +96,13 @@ export function compass(k: Kit, x: number, z: number) {
 }
 
 /** Tufted grass. The older blades bend low, the pale seed heads stand above them. */
-export function grass(k: Kit, x: number, y: number, z: number, h: number, seed: number, plume=true, spread=1, phoneBlades?:number) {
+export function grass(k: Kit, x: number, y: number, z: number, h: number, seed: number, plume: boolean | "low" = true, spread=1, phoneBlades?:number) {
+  // At the fork and seats keep the full tuft width, but let the camera pass over the seed heads.
+  const rise = plume === "low" ? h * .55 : h;
   const r=rng(seed*91), colors=["#94905b","#8d914b","#bdae70","#69713c","#798343","#b1a869"].map(hex);
   const blades=phoneBlades ?? (plume ? (seed>=19&&seed<=23?35:28) : (h<.48?12:5));
   for(let i=0;i<94;i++) {
-    const a=r()*2*P, u=Math.cos(a), v=Math.sin(a), lean=r(), d=h*(.04+lean*.44), H=h*(.62+r()*.35)*(1-.47*lean);
+    const a=r()*2*P, u=Math.cos(a), v=Math.sin(a), lean=r(), d=h*(.04+lean*.44), H=rise*(.62+r()*.35)*(1-.47*lean);
     const path = [0,.33,.68,1].map((t):V3=>{
       const l=d*(.13+.16*t+.71*t*t);
       return [x+u*l*spread,y+H*t*(1+.65*lean*(1-t)),z+v*l];
@@ -110,7 +112,7 @@ export function grass(k: Kit, x: number, y: number, z: number, h: number, seed: 
   }
   if(!plume) return;
   for(let i=0;i<19;i++) {
-    const a=r()*2*P, d=(.06+r()*.33)*h, H=(.94+r()*.36)*h;
+    const a=r()*2*P, d=(.06+r()*.33)*h, H=(.94+r()*.36)*rise;
     const at = (t: number): V3 => [x+Math.cos(a)*d*t*t*spread, y+H*t, z+Math.sin(a)*d*t*t];
     k.tube("linen",[at(0),at(.5),at(.82),at(1)],t=>h*(t<.8?.0028:.002),4,{tint:hex("#baa06a"),lm:2,pc:i>4});
     k.tube("linen",[at(.82),at(.9),at(.96),at(1.02)],t=>h*(.001+.012*Math.sin(t*P)),5,{tint:mul(hex("#dabe89"),.74+r()*.42),lm:3,pc:i>4});
