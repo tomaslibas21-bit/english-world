@@ -35,11 +35,18 @@ const ALB = `
       float cr = smoothstep(.80, .88, mh(vec2(id * 1.7, sd + 4.))) * lin(jx - .2 + (mn(vec2(y * 17., id)) - .5) * .16, .003); c *= 1. - .6 * cr;
       float e = s.y - .012 - y + (nn > .5 ? 0. : (mn(vec2(q.x * 5., sd)) - .5) * .030 + (mn(vec2(q.x * 19., sd)) - .5) * .014), a = fw1(e); A = smoothstep(-a, a, e); if (nn < .5) { float tar = smoothstep(-.022,-.01,-abs(e-.004)) * .75; c = mix(c, vec3(.03, .029, .028), tar * smoothstep(.2, .5, mn(vec2(q.x * 1.3, 7.)))); }
       sH = -.010 * low - .004 * j; ro = mix(.92, .7, low * run); }
-    else if (kd == 1) { float d = length(q), sq = rbox(q, s * .5 - .02, .03) + (soft - .5) * .02, a = fw1(d); vec2 g = q / .052; float up;
+    else if (kd == 1) { float d = length(q), rim = d - .42 + (soft - .5) * .008, a = fw1(d); vec2 g = q / .052; float up;
       if (nn < 1.) { vec2 f = abs(fract(g) - .5); up = 1. - smoothstep(.27, .33 + fw1(g.x), max(f.x, f.y)); } else if (nn < 2.) { float r=d/.055, an=d>0.?atan(q.y,q.x)*floor(r+.5)*1.2:0.; up = smoothstep(.22, .30, abs(fract(r) - .5)) * smoothstep(-.3, .1, sin(an * 2.)); } else { vec2 h = mat2(.7071, .7071, -.7071, .7071) * q / .045; float o = mod(floor(h.x) + floor(h.y), 2.); vec2 f = abs(fract(h) - .5); up = 1. - smoothstep(.10, .17, o > .5 ? f.x : f.y); up *= 1. - smoothstep(.36, .44, o > .5 ? f.y : f.x); }
-      float fr = 1. - smoothstep(.45, 1.4, fwidth(g.x) * 1.4); up = mix(.45, up, fr); float w = word(q, .44, .11, kk); float plate = 1. - smoothstep(.055, .060, abs(q.y)) * 1.; plate *= step(abs(q.x), .23) * step(0., kk); up = mix(up, w, plate * .96); up = mix(up, 1., smoothstep(.302, .306, d) * step(d, .322)); up *= 1. - lin(d - .331, .005); up = max(up, smoothstep(.340, .344, d) * step(d, .385));
-      float isI = 1. - smoothstep(.388 - a, .388 + a, d); vec3 col = nn < 0. ? c : (s.x > 1.1 ? chips(vW.xz, 1.15) * (.85 + .3 * soft) : tex * .60); float ej = lin(sq, .008); col = mix(col, vec3(.028, .027, .026), ej * .8); col = mix(col, col * .55, smoothstep(-.1,0.,-(d-.385)) * .7);
-      c = mix(col, iron(q, up, sd) , isI); c = mix(c, vec3(.33, .28, .21), isI * (1. - up) * smoothstep(.45, .75, soft) * .55); A = 1. - smoothstep(-a, a, sq); sH = isI * up * .005; ro = mix(.93, mix(.72, .46, up), isI); }
+      up = mix(up, .45, smoothstep(.45, 1.4, fwidth(g.x) * 1.4));
+      float plate = step(abs(q.x), .245) * (1. - smoothstep(.06, .065, abs(q.y)));
+      up = mix(up, word(q, .47, .12, kk), plate);
+      up = max(up, lin(d - .314, .009));
+      up *= 1. - lin(d - .333, .007);
+      up = max(up, lin(d - .36, .016));
+      float metal = 1. - smoothstep(.388 - a, .388 + a, d);
+      vec3 seat = tex * (.35 + .16 * gr) * (1. - .82 * lin(rim + .007, .005));
+      c = mix(seat, iron(q, up, sd) * (.58 + .84 * up), metal);
+      A = 1. - smoothstep(-a, a, rim); sH = metal * up * .005; ro = mix(.93, mix(.72, .46, up), metal); }
     else if (kd == 2) { float a = fw1(q.x), fx = q.x / .058, bar = smoothstep(.17, .23, abs(fract(fx) - .5)), far = smoothstep(.4, 1.2, fwidth(fx) * 1.2); vec2 in2 = s * .5 - vec2(.065, .055); float gri = rbox(q, in2 - .035, .008), fr = rbox(q, in2, .01), mid = lin(q.y, .012); float hole = (1. - bar) * step(gri, 0.) * (1. - mid);
       vec3 col = tex * .58; col = mix(col, vec3(.03), lin(fr, .006) * .8); col *= .7 + .3 * smoothstep(0., .06, fr); float isI = 1. - smoothstep(-a, a, fr); vec3 ir = iron(q, .62, sd); ir = mix(ir, vec3(.006), hole * (1. - far) + far * .45 * step(gri, 0.)); float leaf = smoothstep(.72, .76, mn(q * 21. + sd) * .7 + mn(q * 47.) * .3) * step(gri, 0.); ir = mix(ir, vec3(.17, .11, .045) * (.7 + .5 * gr), leaf * .85); c = mix(col, ir, isI); sH = isI * (.006 - .02 * hole * (1. - leaf)); ro = mix(.92, .55, isI * (1. - hole)); float e = rbox(q, s * .5, .02), b = fw1(e); A = 1. - smoothstep(-b, b, e); }
     else if (kd == 3) { float e = rbox(q, s * .5 - vec2(.055, .024), .025), o = rbox(q, s * .5, .03), b = fw1(e); c = tex * .74 * (1. - .4 * smoothstep(0., .03, -q.y)); c = mix(c, vec3(.004), 1. - smoothstep(-b, b, e)); c = mix(c, vec3(.16, .13, .10), (1. - smoothstep(-b, b, e)) * smoothstep(-.02,.045,-(q.y+(soft-.5)*.05)) * .8); c = mix(c, vec3(.12, .06, .03), lin(e, .009) * .8); A = 1. - smoothstep(-b, b, o); }
@@ -54,7 +61,7 @@ const ALB = `
     /* (the shade where something stands on the ground: deepest in the corner, gone a hand's breadth or two away; q.y: how far from it, or round a pole that is nn thick) */
     else if (kd == 13) { float d = nn > 0. ? length(q) - nn : q.y, w = 1. - clamp(d / s.y, 0., 1.); c = vec3(.030, .026, .022); A = kk * (.30 * w * w + (nn < 0. ? 0. : .40) * w * w * w * w * w * w) * (.85 + .3 * soft); ro = .95; }
     else { float d=length(q), r0=nn, r1=s.x*.5, a=fw1(d), an=(d>0.?atan(q.y,q.x):0.)/6.28318*8.+sd, st = mh(vec2(floor(an), sd)); float j = lin((abs(fract(an) - .5) - .5) * d * .785, .005); c = tex * (.72 + .22 * st); c = mix(c, vec3(.05, .043, .036), max(j, max(lin(d - r1 + .004, .007), lin(d - r0 - .004, .008))) * .85); c *= .8 + .3 * soft; A = smoothstep(r0 - a, r0 + a, d) * (1. - smoothstep(r1 - a, r1 + a, d)); sH = -.004 * j; }
-    if (kd != 7 && kd != 9 && kd != 13) { vec2 wu = (vW.xz - uWearAt.xy) * uWearAt.zw; vec3 we = texture2D(uWear, wu).rgb * step(.0001, uWearAt.z); float flatY = step(kd == 3 ? 2. : 0., 1.); c = mix(c, c * vec3(.42, .375, .32), clamp(we.r * (.35 + soft * .75), 0., .85) * flatY * (kd == 0 ? .7 : 1.)); float sa = smoothstep(.16, .85, we.b * 1.05 + (soft - .55) * .5 * smoothstep(.05, .3, we.b)) * .8; c = mix(c, vec3(.56, .465, .335) * (.85 + .3 * soft), sa); ro = mix(ro, .97, sa); }
+    if (kd != 1 && kd != 7 && kd != 9 && kd != 13) { vec2 wu = (vW.xz - uWearAt.xy) * uWearAt.zw; vec3 we = texture2D(uWear, wu).rgb * step(.0001, uWearAt.z); float flatY = step(kd == 3 ? 2. : 0., 1.); c = mix(c, c * vec3(.42, .375, .32), clamp(we.r * (.35 + soft * .75), 0., .85) * flatY * (kd == 0 ? .7 : 1.)); float sa = smoothstep(.16, .85, we.b * 1.05 + (soft - .55) * .5 * smoothstep(.05, .3, we.b)) * .8; c = mix(c, vec3(.56, .465, .335) * (.85 + .3 * soft), sa); ro = mix(ro, .97, sa); }
     alb = c; diffuseColor.a = A; gTx.a = ro; }`;
 
 let words: THREE.Texture | null = null;
