@@ -18,7 +18,9 @@ const meets = (e: THREE.Vector3, x: number, y: number, z: number, H: Float32Arra
 /** Whether nothing of a box can be seen from `e` because one house stands before all of it: what a house hides from one point is a round-about bulging room, so its eight corners tell. */
 export function behind(e: THREE.Vector3, B: ArrayLike<number>, b = 0): boolean {
   const x = (B[b] + B[b + 3]) / 2, y = (B[b + 1] + B[b + 4]) / 2, z = (B[b + 2] + B[b + 5]) / 2, H = houses;
-  for (let h = 0; h < H.length; h += 6) { if (!meets(e, x, y, z, H, h)) continue; let all = true; for (let c = 7; c >= 0 && all; c--) all = meets(e, B[b + (c & 1) * 3], B[b + 1 + ((c >> 1) & 1) * 3], B[b + 2 + ((c >> 2) & 1) * 3], H, h); if (all && !(e.x > H[h] && e.x < H[h + 3] && e.z > H[h + 2] && e.z < H[h + 5])) return true; } return false;
+  // A house clear of the whole centre ray cannot hide the box. Include the tiny positive step in meets for a parallel ray.
+  const left = Math.min(e.x, x), right = Math.max(e.x, x) + 1e-9, near = Math.min(e.z, z), far = Math.max(e.z, z) + 1e-9;
+  for (let h = 0; h < H.length; h += 6) { if (H[h] > right || H[h + 3] < left || H[h + 2] > far || H[h + 5] < near || !meets(e, x, y, z, H, h)) continue; let all = true; for (let c = 7; c >= 0 && all; c--) all = meets(e, B[b + (c & 1) * 3], B[b + 1 + ((c >> 1) & 1) * 3], B[b + 2 + ((c >> 2) & 1) * 3], H, h); if (all && !(e.x > H[h] && e.x < H[h + 3] && e.z > H[h + 2] && e.z < H[h + 5])) return true; } return false;
 }
 const Q6 = new Float32Array(6);
 /** The same for somebody or a plant: a ball of `r` metres round a point (`up`: half as high as that, if it isn't round). */

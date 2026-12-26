@@ -12,6 +12,12 @@ Round two, starting at `edb71bce7` on `origin/realistic-sample`. I used the fift
 
 `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/woods.mjs` compares the two actual `countryShapes` outputs. Same triangles in the same order with every position, normal and crown value equal. Across the 24 upright phone views, 40,471 triangles in 411 draws became 19,161 in 19 submissions, or 97 individual GL calls on the fallback without multi-draw. No view gained triangles. TypeScript clean.
 
+### The walker tested houses far beyond the line of sight
+
+In the first 18,000 game ticks the top cinematic function by own time was `meets` in `src/game/real/squares.ts` (2,075 ms in 1,080 sampled pictures). For every visible square it started a ray intersection even for houses entirely to one side. I reject them first using the ground bounds of the ray to the box centre, including the original parallel-ray epsilon. The eight corner tests are unchanged.
+
+On the same 26 closed house volumes and 120,000 boxes, alternating the old and new implementations seven times, median process CPU fell from 66.1 to 51.0 ms in the initial comparison and 67.2 to 61.2 ms in a loaded rerun. These are batch figures. The visibility bits agreed for all 120,000 (49,808 hidden) plus 89,856 tests on and near walls. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/walls.mjs` also agrees with independent Three.js ray intersections from all 24 cameras. Shared cinematic maths only. TypeScript clean.
+
 ### The Atlantic followed the learner inland
 
 The English town sheet drew all 13,232 phone triangles even at the bank facing inland. The wet bands on 31 pier piles (558 more triangles) also had culling switched off. In `src/editions/en/game/real/town/water.ts` I skip the draw if the eye and all four far corners are inland of −68 m. The nearest row is at −69 m and the shader can shift it only farther out. After drawing I restore the range for the swimming mesh. In `town/standing.ts` the fixed strips use Three's normal instance bounds again. The moving gulls and boats have different rules and still move.
