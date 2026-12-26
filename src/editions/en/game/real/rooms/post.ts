@@ -48,7 +48,7 @@ export const post: RoomSpec = {
     yield; sash(R,"back",garden,{pairs:3,sill:.135});
     yield; for(const q of street) sash(R,"front",q,{pairs:3,sill:.135});
 
-    yield; for (const [i, q] of [...street, inn].entries()) yield* leaves(R, "front", q, { seed: 21 + i, open: 0.4, gaps: 2.2, out: 1.1 });
+    yield; for (const [i, q] of [...street, inn].entries()) yield* leaves(R, "front", q, { seed: 21 + i, open: 0.4, gaps: 1.36, out: 1.1, far: true });
 
     yield; floor(R,"floorboards",{tint:hex("#795e48")}); yield; sandMat(k,0,4,1.7,.8,[.27,.2,.13]);
     // The whitewashed beams still show the marks of the adze.

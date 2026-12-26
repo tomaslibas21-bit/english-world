@@ -79,8 +79,8 @@ export const salon: RoomSpec = {
       }
     });
     yield; ceiling(R,{mat:"pressedTin",tint:hex("#e4d8c8")});
-    yield; yield* leaves(R,"left",side,{seed:2,open:.5,gaps:2.15});
-    yield; for(const [i,q] of shop.entries())yield* leaves(R,"front",q,{seed:5+i,open:.34,gaps:2.4});
+    yield; yield* leaves(R,"left",side,{seed:2,open:.5,gaps: 1.33, far: true });
+    yield; for(const [i,q] of shop.entries())yield* leaves(R,"front",q,{seed:5+i,open:.34,gaps: 1.49, far: true });
     // Two stations, each with a socket for the dryer and the iron.
     yield; R.wall("back", () => {
       const clear=[.34,2.18,6.18].map((x,i)=>({x,y:.45,w:i?1.64:.96,h:2.3}));

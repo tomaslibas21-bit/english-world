@@ -37,7 +37,7 @@ export const pharmacy: RoomSpec = {
     // The high window lets sun in over the first aid shelves.
     yield; const inn = entrance(R, { frame: C.chalk, leaf: C.fir, h: 2.7, mat: hex("#4c5a55") }), shop = [{ x: 1.5, y: 0.9, w: 3.1, h: 2.35 }, { x: 9.4, y: 0.9, w: 3.7, h: 2.35 }], garden = { x: 3.95, y: 0.7, w: 2.0, h: 2.85 }, sun = { x: 3.4, y: 2.62, w: 5.4, h: 0.95 }, L = { mat:"plaster", tint:hex("#c5d3c5"), skirt:{h:.12, tint:C.putty, mat:"lacquer"} };
     yield; wall(R,"back",[],L); yield; wall(R,"left",[garden],L); yield; wall(R,"right",[sun],L); yield; wall(R,"front",[inn,...shop],L);
-    yield; for(const [i,q] of [...shop,inn].entries()) yield* leaves(R,"front",q,{seed:61+i,open:.29,gaps:2.6,out:.72});
+    yield; for(const [i,q] of [...shop,inn].entries()) yield* leaves(R,"front",q,{seed:61+i,open:.29,gaps: 1.61,out:.72, far: true });
     yield; for(const q of shop) sash(R,"front",q,{pairs:2,sill:.12});
     yield; sash(R,"left",garden,{pairs:2,sill:.16}); yield; sash(R,"right",sun,{pairs:4,lights:2});
     yield; floor(R,"ceramic",{tint:hex("#c6c5b9"),rot:true}); yield; ceiling(R,{mat:"pressedTin",tint:C.chalk,lm:8});

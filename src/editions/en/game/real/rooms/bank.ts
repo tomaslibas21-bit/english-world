@@ -47,7 +47,7 @@ export const bank: RoomSpec = {
     yield; wall(R, "back", [], L); yield; wall(R, "left", [], L); yield; wall(R, "right", [...side, bay], L); yield; wall(R, "front", [inn, ...front], L);
     yield; for (const q of side) sash(R, "right", q, { pairs: 1, casing: OAK });
     yield; for (const q of front) sash(R, "front", q, { pairs: 1, casing: OAK });
-    yield; for (const [i, q] of [...front, inn].entries()) yield* leaves(R, "front", q, { seed: 83 + i, open: .39, gaps: 1.92, out: 1.1 });
+    yield; for (const [i, q] of [...front, inn].entries()) yield* leaves(R, "front", q, { seed: 83 + i, open: .39, gaps: 1.19, out: 1.1, far: true });
     yield; floor(R, "pulido", { tint: [.46, .504, .515] });
     yield; ceiling(R, { mat: "pressedTin", tint: PAINT, lm: 8 });
     yield; coffers(R, 5, 4, { tint: PAINT });
