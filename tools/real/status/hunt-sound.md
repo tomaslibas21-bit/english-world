@@ -2,7 +2,7 @@ no new light
 
 # Sound · Puerto Colibrí and Maple Harbor · 26 December
 
-I took the assigned 50 minutes over the longer round sheet, starting at edb71bce7. The earlier sound brief describes the design. This handover follows the hunt rules (no media). I used both REAL_EDITION and VITE_EDITION for the sample servers. Volume is the master control. Sounds controls the world and effects relative to speech.
+I used the assigned 50-minute limit from edb71bce7 and stopped at the early cutoff. The earlier sound brief describes the design. This handover follows the hunt rules (no media). I used both REAL_EDITION and VITE_EDITION for the sample servers. Volume is the master control. Sounds controls the world and effects relative to speech.
 
 ## Repairs
 
@@ -28,9 +28,12 @@ I took the assigned 50 minutes over the longer round sheet, starting at edb71bce
 
 - The course recordings are absent. I used the local welcome line for media control and the established voice reference for comparing loudness. No assurance about the mix of every actual lesson or the level of a particular speaker. The loop measurements cannot rule out a perceptible rhythmic join.
 - The tests used mobile Chromium and the project's simulated iOS interruptions. A physical phone, locking its screen, an incoming phone call, an actual headset disconnection and another app playing music still need device tests. A page going into the background and an interrupted Web Audio context are the two software paths tested here.
-- The separate radio and karaoke players, the browser's fallback voice and operating system volume controls are outside the cinematic world desk. I left them alone. Silent stand-ins test the lifetime of missing course tracks only.
+- **Open issue with browser speech.** In both editions I simulated a missing line with a stub for speechSynthesis. Hiding the page or turning Volume to zero left an already started utterance active. In audio.ts, speakFallback clears the clip and sets utterance volume only at the start. The recording fixes above apply to media and buffer playback. I left the unfinished browser speech work out at the cutoff. The separate radio and karaoke players and operating system controls are also outside this check.
+- The full Spanish game saved the profile and showed Continue. I stopped that run after eleven minutes without reaching the town. The room and mode results below come from scripted audio paths. No full playthrough is claimed.
 
 ## Checks that held
+
+- Final tools/real/heavy.sh npx tsc --noEmit -p . finished with exit code 0 and no diagnostics. git diff --check against edb71bce7 was clean. The final Spanish rerun confirmed all 26 exits, all nine grounds, 90 of 90 foot contacts, 22 sources at peak and none retained.
 
 - tools/real/check_sound_modes.mjs calls the audio entry/exit paths of Game.ts for 18 mode IDs (MODE_SAMPLES plus surf, library reading, karaoke and friend meetings). It leaves during decode, reopens and repeats the entry, and counts actual looping sources until ended. Both editions passed. Road had three (motor, wind, music), sea three (motor, water, wind) plus the two Spanish bed parts. Four more Spanish modes had one bed part each, two had two. Two updates of the surf lesson’s WaveSound made two loops total, both gone after stop(). No remaining loops after 1.1 s. The three course-only music files had silent local stand-ins. This checks audio ownership, not gameplay or the radio's own karaoke player.
 
