@@ -1,8 +1,12 @@
-no new light
+New light needed — airport.
 
 # Puerto Colibrí · rooms-es-1
 
 I used the 50 minutes in the assignment, the four Spanish interiors only and the fetched realistic-sample at edb71bce7. I treated the film as leads to check against the current game. I read the earlier room and lettering reports first. A room's score takes the weaker view into account.
+
+## Repairs
+
+- Airport, door. In `src/game/real/rooms/airport.ts` I hung ADUANA farther into the hall at z = −2.8, still centred on the two lanes. Its face now spans heights 3.66–4.50 m. I increased the type area for the title and the pixels per metre, and raised the welcome strip 18 cm to clear it. `npx tsx tools/real/check_customs.ts` projects the actual sign at the two recorded camera poses. Its minimum margins went from −51.4 to +19.8 px on the phone and −4.8 to +68.4 on computer. Repeating the 5,022 rays across the resized panel gave **zero** hits in front of it.
 
 ## First checks
 
