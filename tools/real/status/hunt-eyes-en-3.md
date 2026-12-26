@@ -92,3 +92,4 @@ I added office and police to the existing English doors.ts test, plus two 5 cm s
 ## Repairs · paths under src/editions/en/game/real
 
 - Main Street · town/props.ts. Kept the crown at y .095 m and the same footprint and let the ends return to street level over 30 cm. Four wedges of the existing worn road paint face with traffic, two in each lane. I checked the normals and the vertices against the five-point profile. Paint clears asphalt by at least 5 mm. Still 48 drawn triangles. The centre paint slot stays empty so later pieces keep their light.
+- Rack · town/centre.ts. The pink bike alone gets an open, flat-backed basket with clipped corners, a bound lip and a darker inside. It follows the bike's lean. 29.2 cm across by 24.4 front to back by 17.5 high, 7.5 cm above the mudguard. I measured y .915–1.09 from the generated mesh, 112 triangles in place of 120. The shared bike and the other loads stay as they were.

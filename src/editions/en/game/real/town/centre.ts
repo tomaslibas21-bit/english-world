@@ -72,7 +72,23 @@ function kiosk(k: Kit) {
 function square(k: Kit) {
   // bicycles by the laurel, a scooter at the post office and one by the police, the ice man's tricycle behind the stalls
   k.at(16, Y, -16.85, 0, () => { /* (a flat bar on the ground: the front wheels stand over it, between the bows) */ k.box("steel", 0.12, 0, 0.42, 3.3, 0.01, 0.05, { tint: C.green, lm: 2, skip: "b" }); for (let i = 0; i < 6; i++) k.tube("steel", [[-1.4 + i * 0.56, 0.005, 0.42], [-1.4 + i * 0.56, 0.52, 0.42], [-1.28 + i * 0.56, 0.6, 0.42], [-1.16 + i * 0.56, 0.52, 0.42], [-1.16 + i * 0.56, 0.005, 0.42]], 0.012, 5, { tint: C.green, lm: 1 }); });
-  bike(k, 14.74, Y, -16.9, -Math.PI / 2 + 0.05, "#d8447a", { lean: 0.07, load: "basket" }); bike(k, 15.86, Y, -16.85, -Math.PI / 2 - 0.04, "#2f6fb0", { lean: 0.09, load: "crate", bag: "#e0a526" }); bike(k, 17.55, Y, -16.88, -Math.PI / 2, "#26302e", { lean: 0.08 });
+  // A shallow cane basket. The flat back follows the steering tube and the binding folds over the lip.
+  const turn = -Math.PI / 2 + 0.05, lean = 0.07;
+  bike(k, 14.74, Y, -16.9, turn, "#d8447a", { lean });
+  k.at(14.74, Y, -16.9, turn, () => {
+    const ring = (y: number, back: number, front: number, r: number): V3[] => {
+      const corners = [[front,r*.68],[front,-r*.68],[front-.042,-r],[back+.024,-r],
+        [back,-r*.8],[back,r*.8],[back+.024,r],[front-.042,r],[front,r*.68]];
+      return corners.map(([x,z]) => [x,y,z+y*lean]);
+    };
+    const floor = (y: number): V3[] => Array.from({length:9}, () => [.45,y,y*lean]);
+    k.grid("wood", [floor(.763),ring(.763,.357,.542,.114),ring(.914,.318,.55,.141),
+      ring(.918,.314,.556,.146),ring(.938,.312,.556,.146),ring(.938,.322,.545,.135),
+      ring(.778,.363,.532,.105),floor(.778)], {
+      tint: hex("#a87b45"), lm: 2.3, shade: [.42,.59,1,.43,.48,1,.44,.32].flatMap(a => Array(9).fill(a))
+    });
+  });
+  bike(k, 15.86, Y, -16.85, -Math.PI / 2 - 0.04, "#2f6fb0", { lean: 0.09, load: "crate", bag: "#e0a526" }); bike(k, 17.55, Y, -16.88, -Math.PI / 2, "#26302e", { lean: 0.08 });
   scooter(k, 38.55, Y, -1.0, Math.PI / 2 + 0.5, "#2f9a92"); scooter(k, 63.4, Y, -17.75, Math.PI / 2 + 0.25, "#e6dcc4", "M9A 4T");
   trike(k, 35.0, Y, -46.7, 0.12, "#2f6fb0", (q) => { for (const [a, b, c, d] of [[-0.3, 0.2, 0.3, 0.1], [0.12, 0.2, 0.34, -0.06], [-0.28, -0.2, 0.32, 0.05], [0.16, -0.18, 0.3, 0.2]]) q.box("gloss", a, 0, b, c, 0.26, 0.28, { tint: [0.55, 0.66, 0.7], lm: 2, bevel: 0.03, skip: "b" }); q.grid("cloth", [[-0.5, 0.36], [-0.2, 0.3], [0.1, 0.31], [0.4, 0.27], [0.52, 0.2]].map(([a, h]): V3[] => [-0.42, -0.2, 0, 0.2, 0.42].map((s): V3 => [a, h + (Math.abs(s) > 0.4 ? -0.12 : 0) + Math.sin(a * 7 + s * 9) * 0.012, -s])).reverse(), { tint: hex("#b9a27c"), lm: 3 }); });
   // the stand with papers and magazines, its flap up on two rods
