@@ -29,7 +29,7 @@ const INTO = 0.22, OUT = 0.36, STEP = 0.25; /** (nobody goes down or jumps befor
 /** Which way they turn for it (rad). */ const turnOf = (m: GyMoveId, lead: boolean) => (lead && m === "squats" ? -0.72 /* (she turns to the learner: so she sees how it goes) */ : (GYM_STAGE as { turn?: Record<string, number> }).turn?.[m] ?? 0);
 /** One of the two: their exercise with its clock, and the shade under them. */
 export class Athlete {
-  readonly body: Trainee; private move: GyMoveId | null = null; private next: GyMoveId | null = null; private t = 0; private turned = 0; private from = 0; private joined = false; /** the exercise that may well come once more (the scene says so): its feet stay where they are until something else is called */ stay: GyMoveId | null = null; /** in whose stance they have stayed (null: they stand as they wait), how long they have been stepping out of it (s; below 0: they still stand there); whether they end this one so, and whether they began it so */ private kept: GyMoveId | null = null; private go = -1; private keeps = false; private placed = false; /** right after another of the same, out of its last landing (ON) */ private again = false; private leaving = false; private hits = 0; private rot = 0; private rest = 0; private clock = Math.random() * 6; /** hands on the hips (0 to 1), as a trainer waits */ akimbo = 0; private hips = [0, 0]; /** how many exercises they have done, how long ago the last one was (s); the forehead, from the head's joint: how high, how far ahead, how round (whoever has one wipes it) */ private sets = 0; private since = 99; brow: readonly [number, number, number] | null = null;
+  readonly body: Trainee; private move: GyMoveId | null = null; private next: GyMoveId | null = null; private t = 0; private turned = 0; private from = 0; private joined = false; /** the exercise that may well come once more (the scene says so): its feet stay where they are until something else is called */ stay: GyMoveId | null = null; /** in whose stance they have stayed (null: they stand as they wait), how long they have been stepping out of it (s; below 0: they still stand there); whether they end this one so, and whether they began it so */ private kept: GyMoveId | null = null; private go = -1; private keeps = false; private placed = false; /** right after another of the same, out of its last landing (ON) */ private again = false; private leaving = false; private hits = 0; private rot = 0; private clock = Math.random() * 6; /** hands on the hips (0 to 1), as a trainer waits */ akimbo = 0; private hips = [0, 0]; /** how many exercises they have done, how long ago the last one was (s); the forehead, from the head's joint: how high, how far ahead, how round (whoever has one wipes it) */ private sets = 0; private since = 99; brow: readonly [number, number, number] | null = null;
   private floor: Grip[]; /** the fingers of each hand, palm to palm */ private flat: number[][][]; private soft: THREE.Material[];
   readonly under = [contact(0.17, 0.32, 0.86), contact(0.17, 0.32, 0.86), contact(0.17, 0.22, 0.6), contact(0.17, 0.22, 0.6), contact(1, 1, 0.24), contact(1, 1, 0.14)];
   constructor(readonly fig: Figure, /** they give the beat: their steps are heard */ private lead: boolean, own?: Own) { this.body = new Trainee(fig.p, own); this.floor = ([0, 1] as const).map((s) => ({ ...fig.flat(s), deg: WIDE, spread: 4 })); this.flat = ([0, 1] as const).map((s) => pressed(fig.paw(s))); (fig as unknown as { body: unknown }).body = () => this.pose(); this.soft = [4, 5].map((i) => (this.under[i].material = (this.under[i].material as THREE.Material).clone())); }
@@ -55,7 +55,7 @@ export class Athlete {
   /** Lets time pass; returns which way they look. */
   step(dt: number, heading: number): number {
     this.body.breathe(dt, !!this.move && this.t > 0);
-    if (!this.move) this.clock += dt; this.rest = near(this.rest, 1, dt, 5); this.since = this.move ? 0 : this.since + dt; /* (the learner takes a breath after each: one time both hands on the hips, the next time the back of one over the forehead) */ const tired = this.brow && !this.move && this.sets && this.since < 5.5 ? 1 : 0; for (const s of [0, 1]) this.hips[s] = near(this.hips[s], this.move ? 0 : tired && !(s && this.wipes) ? 1 : this.akimbo, dt, this.move ? 12 : 4); this.body.slack = near(this.body.slack, tired, dt, this.move ? 9 : 3); this.body.bow = this.wiped;
+    if (!this.move) this.clock += dt; this.since = this.move ? 0 : this.since + dt; /* (the learner takes a breath after each: one time both hands on the hips, the next time the back of one over the forehead) */ const tired = this.brow && !this.move && this.sets && this.since < 5.5 ? 1 : 0; for (const s of [0, 1]) this.hips[s] = near(this.hips[s], this.move ? 0 : tired && !(s && this.wipes) ? 1 : this.akimbo, dt, this.move ? 12 : 4); this.body.slack = near(this.body.slack, tired, dt, this.move ? 9 : 3); this.body.bow = this.wiped;
     // The last calls can be just 0.9 s of feedback and 0.35 s of listening apart.
     // Play each take in a little over a second, leaving room for the learner's
     // reaction. A queued repeat joins the landing instead of backing up the next call.
@@ -71,10 +71,12 @@ export class Athlete {
   /** Where the body and each foot are between waiting and the exercise: the feet go one after the other, one of them always stands. */
   private when() { const t = this.t, e = t - this.into - this.long, a = this.lead ? 0 : 1, foot = (x: number) => clamp(x / STEP, 0, 1), two = (x: number, y: number): [number, number] => (a ? [y, x] : [x, y]); return this.out ? { on: 1 - ss(-0.14, OUT, e), steps: this.keeps ? ([0, 0] as [number, number]) : two(foot(e + 0.15), foot(e - OUT + STEP)), again: this.again, out: true, turned: this.turned, goal: this.goal } : { on: this.joined ? 1 : ss(0, 0.36, t), steps: this.again ? ([1, 1] as [number, number]) : two(foot(t), foot(t - STEP - 0.01)), again: this.again, out: false, turned: this.turned, goal: this.goal }; }
   /** In the stance they have kept: the feet there, or on their way back to where they wait; the body as they wait. */
-  private still(m: GyMoveId) { const foot = (x: number) => clamp(x / STEP, 0, 1), a = foot(this.go), b = foot(this.go - STEP - 0.01); this.body.stand(this.clock, this.rest, this.lead ? 1 : 0, 0.75 * this.rest); this.body.lay(m, 1, { on: 0, steps: this.lead ? [a, b] : [b, a], out: true, turned: this.turned, goal: turnOf(m, this.lead) }); }
+  private still(m: GyMoveId) { const foot = (x: number) => clamp(x / STEP, 0, 1), a = foot(this.go), b = foot(this.go - STEP - 0.01); this.body.stand(this.clock, 1, this.lead ? 1 : 0, 0.75); this.body.lay(m, 1, { on: 0, steps: this.lead ? [a, b] : [b, a], out: true, turned: this.turned, goal: turnOf(m, this.lead) }); }
   private spot(c: string): V { const P = this.fig.p.P, M = this.fig.root.matrixWorld, o = c === "right" ? SIDE : 0; if (c === "palm") va.copy(P[HAND]).add(P[HAND + SIDE]).multiplyScalar(0.5); else if (c === "jack") va.copy(P[BALL]).add(P[BALL + SIDE]).multiplyScalar(0.5); else va.copy(P[BALL + o]); return va.setY(0).applyMatrix4(M).setY(MAT).clone(); }
   private pose() {
-    const m = this.move && this.t >= 0 ? this.move : null; this.body.palms[0].k = this.body.palms[1].k = this.body.fists = 0; if (!m && this.kept) this.still(this.kept); else if (!m) this.body.ready(this.clock, this.rest, this.lead ? 1 : 0, 0.75 * this.rest); else { this.body.stand(this.clock, this.rest, this.lead ? 1 : 0, 0.75 * this.rest); this.body.lay(m, this.u, this.when()); } const M = this.fig.root; M.updateWorldMatrix(true, false);
+    // The fade places the learner on a new mark. Blending in the walk would
+    // keep the feet at the old position while the hips are already on the mat.
+    const m = this.move && this.t >= 0 ? this.move : null; this.body.palms[0].k = this.body.palms[1].k = this.body.fists = 0; if (!m && this.kept) this.still(this.kept); else if (!m) this.body.ready(this.clock, 1, this.lead ? 1 : 0, 0.75); else { this.body.stand(this.clock, 1, this.lead ? 1 : 0, 0.75); this.body.lay(m, this.u, this.when()); } const M = this.fig.root; M.updateWorldMatrix(true, false);
     for (const s of [0, 1] as const) { const h = this.body.palms[s]; this.fig.reach[s] = h.k > 0.001 ? { at: h.at.clone().applyMatrix4(M.matrixWorld), up: h.up.clone().normalize().transformDirection(M.matrixWorld), palm: V3(0, -1, 0), elbow: h.elbow.clone().transformDirection(M.matrixWorld), grip: this.floor[s], k: h.k } : this.body.fists > 0.001 ? this.fist(s, this.body.fists) : s && this.wiped > 0.001 ? this.wipe(this.wiped) : this.hips[s] > 0.001 ? this.hip(s, this.hips[s]) : m && this.high(s) > 0.001 ? this.open(s, this.high(s)) : null; }
   }
   private get wipes() { return this.sets % 2 === 0; }
@@ -112,17 +114,29 @@ const light = (K: Lamp) => { K.fill.value = 0.60; K.dir.value.copy(WINDOW); K.co
 export function gymScene(S: Stage): Scene<GymScene> {
   const { r, room, hero, cast } = S, root = new THREE.Group(), id = GYM_ENTRY.npc, own = new Set<string>([id]); root.name = "real-gym"; room.scene.add(root); const down = fall(S.tier, [-6.4, MAT + 0.002, 3.1], [5.6, 4.4], 0.075), dark = lamp(); root.add(down.mesh); let mine: [number, number] | null = null, hers: [number, number] | null = null, face: number[] | null = null;
   /* (the learner is a moment behind, jumps a little lower, and doesn't get quite so far down) */ const me = new Athlete(new Me(hero), false, { fly: 0.85, arms: 0, deep: 0.96, slow: 1.04, shorts: hero.who === "woman" }); me.brow = hero.who === "man" ? [0.108, 0.101, 6.5] : [0.099, 0.092, 10]; let her: Athlete | null = null, place: import("../cast/life").Place | null = null, on = false, here = false, beat = 0; root.add(...me.under); for (const o of me.under) o.visible = false; const eyes = V3(), his = V3();
+  let easeBack = false;
   /** Jordan (she may still be on her way when the workout begins). */
   const come = () => { const n = cast.get(id); if (!n || place) return; place = n.place; n.place = { pose: "stand" }; n.work = null; n.light = light; hers = n.own.size; n.own.box(...BOX); face = [n.life.warm, n.life.beam, n.life.wake, n.life.laugh]; if (!her) { her = new Athlete(new Actor3(n, walkOf(hero), r), true); root.add(...her.under); } };
   return {
     // Inside.play already waits for the cast listed in own before it calls enter.
     // Repeated timers here also ran while leaving the gym and ate into the scene load timeout.
-    ready: Promise.resolve(), own, mine: true, soft: true,
+    ready: Promise.resolve(), own, mine: true,
+    // Ask for the incoming view. Ease back on the same side of the mat only.
+    // From behind, a straight return crosses the learner. Use the live fade there.
+    get soft() { return !on || easeBack; },
     enter() {
-      on = true; here = false; beat = -1; light(hero.lamp); mine = hero.own.size; hero.own.box(...BOX); root.visible = true; come(); (me.fig as Me).on(); hero.things = false; hero.chat = false; hero.move.busy = true;
+      on = true; here = easeBack = false; beat = -1; light(hero.lamp); mine = hero.own.size; hero.own.box(...BOX); root.visible = true; come(); (me.fig as Me).on(); hero.things = false; hero.chat = false; hero.move.busy = true;
     },
     leave() { if (!on) return; on = false; towards(hero.lamp, dark, 1); if (mine) hero.own.box(...mine); if (her) { const n = (her.fig as Actor3).npc; n.light = null; if (hers) n.own.box(...hers); if (face) [n.life.warm, n.life.beam, n.life.wake, n.life.laugh] = face; } down.of(null, null); root.visible = false; me.stop(); her?.stop(); for (const q of [me, her]) if (q) q.fig.root.userData.shaded = false; (me.fig as Me).off(); if (her && place) (her.fig as Actor3).npc.place = place; place = null; hero.things = true; hero.look = null; hero.chat = false; hero.move.busy = false; hero.ground = () => 0; },
     update(f): Lens {
+      // Inside reuses this camera for walking and blends its FOV, but never resets zoom.
+      // Fold the workout framing into FOV so the same projection hands off to a normal lens.
+      if (f.cam.zoom !== 1) {
+        f.cam.fov = f.cam.getEffectiveFOV();
+        f.cam.zoom = 1;
+        f.cam.updateProjectionMatrix();
+      }
+      if (f.from) easeBack = f.from.getWorldDirection(va).dot(f.cam.getWorldDirection(vb)) > 0;
       come(); const v = f.now, dt = f.dt, h = her?.fig as Actor3 | undefined, ch = f.actors.find((a) => a.id === id)?.ch;
       if (h && !here) { here = true; h.put(v.at.trainer.x, v.at.trainer.z, v.at.trainer.heading); }
       if (v.beat !== beat) { beat = v.beat; if (v.player) { me.do(v.player, 0.13 + Math.random() * 0.04); her?.do(v.trainer); } }

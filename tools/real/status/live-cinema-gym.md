@@ -64,3 +64,21 @@ seat measurement is keyed to the now-empty chair.
 - First phone workout from the mat, 10/10 first time, all eight exercises
   visible, followed by Again and a repeated squat. Type check passed and
   the 12 real test files passed (44 tests). Build and final checks in progress.
+
+## Return and stance
+
+- Phone second workout completed 10/10 with nine right first time, one
+  deliberate wrong answer (toes instead of run) and a queued repeat. Jordan
+  ran while the learner bent down. The exit restored (−6.4, 0, 2.4).
+- The room reused the gym's 0.709 zoom even after the 0.7 s transition.
+  Expressed the same projection as FOV with unit zoom. Verified with Three
+  projection matrices and view offsets at 428 × 926, 1024 × 600 and 1280 × 720
+  (maximum component error below 5e−16). Use the existing fade alone when
+  coming from behind the mat, avoiding a camera path through the learner.
+- The first widescreen ready picture showed the new mark taking the hips
+  before the walking pose released the feet. Use the complete ready stance
+  from the first frame after the fade.
+- The 1280 × 720 hall sample showed the audience already seated, lit, with
+  the curtains closed. Production build passed. Full-detail desktop startup
+  was too slow on this CPU. I am using the lighter tier at computer dimensions
+  with the game's own man rig, as in the visual tools' light option.
