@@ -101,3 +101,32 @@ Paths are relative to `src/game/real/`. The shape checks use the assembled east 
 With the same x/z bounding rectangle applied to the east kit, the original 140,864 fixed triangles became 140,292. The phone subset fell from 69,348 to 68,776 and the coarser phone subset from 50,890 to 50,678. The screen adds one sign quad. There are no new textures, shader changes or downloaded assets. The busiest original phone view here was T8 with 500,876 triangles. The full A1 desktop view had 1,144,319.
 
 The first `npx tsx tools/real/walkmap.ts` rebuild used 1,378,740 town triangles. The packed file is 123 KB and the read-back and `--check` both pass. It must be generated again after combining branches that change other streets. The game TypeScript check printed nothing.
+
+## Second look
+
+I repeated the same 24 eyes on both sets of meshes. Marks cover what both tiers share. For texture and lettering I also used the town sample. The original game shots cover all 24 on phone and A1–A7 on computer. After the first eight repairs I got phone shots of A1–A5, A7, T1–T4, T6–T7 and R1–R7, plus desktop T4, T9 and A4. I used one frame per camera for this second pass, with film and baked light off. This is a check of the shapes and the sightlines. Shadows on the changed parts still need a look after the bake. The rest of the comparison uses the 640×360 triangle views described above.
+
+- A1 · 8/10. Both signs now fit, with the road straight down the middle.
+- A2 · 8/10. You can see daylight between the columns and the signs. The middle of the entrance stays open.
+- A3 · 8/10. The iron plates meet the plaster, including in the low raking view along the glass.
+- A4 · 7.5/10. The foreground plant still masks parts of the handles, but the rims clear the carts and each panel fits its frame.
+- A5 · 7.5/10. Card, cash, keypad and welcome screen are distinct. At this distance the lettering looks a bit soft.
+- A6 · 8/10. No change to the bags, the bench or their feet.
+- A7 · 7.5/10. The brace clears the sign. The close crop now loses the far end of the frame.
+- A8 · 7.5/10. The arches still repeat. Real recesses, reflective glass and the continuous walkway carry this view.
+- T1 · 8/10. Clear departure sign at the edge, with the rank and its flowers in the centre.
+- T2 · 8/10. The reverse side of Salidas clears both columns.
+- T3 · 8/10. The driver's approach and the view of the seats under the tiles stay open.
+- T4 · 7.5/10. This eye now stands about half a metre from the board. The three centre rows fill the picture, with some softness at this magnification.
+- T5 · 8/10. The suitcase still clears the chair legs and roof supports.
+- T6 · 8/10. Continuous planks overhead with no strips of blue sky.
+- T7 · 8/10. The line along the crossing stays level with the bricks all the way to the yellow kerb.
+- T8 · 7.5/10. The near column still masks part of the back of SITIO. The route around it is clear.
+- R1 · 8/10. Clean sight down the avenue from the eaves, with the taxis on the left.
+- R2 · 8/10. Both ends of the crossing have a continuous pale border.
+- R3 · 8/10. The gutter and curved kerb make the corner easy to read.
+- R4 · 8/10. The stripes stand out against the road and the trees beyond.
+- R5 · 8/10. The tree pit and mural give the walk a distinct landmark.
+- R6 · 8/10. The full airport name has a narrow painted rim against the plaster.
+
+I checked the same reading distance as the old T4 with T9 at `[[124.55,1.65,4.7],[126.05,1.6,4.72],57]`. All five destinations and prices now read on both devices. A diagonal phone view from (123.45, 1.65, 2.38) confirms this. On computer I could still see a pink spray above TARIFAS and leaf tips across Hotel in T9, so I checked the actual sprigs too.
