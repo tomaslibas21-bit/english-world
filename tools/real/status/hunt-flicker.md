@@ -270,6 +270,8 @@ no new light
 
 - **Centre.** Spaced the hanging bags in both horizontal axes, recessed the notice board 7 mm and raised glass by 6 mm. Checked all three again from a distance.
 
+- **Fuel station.** Dropped the yellow strip 10 mm to the edge of the bevel.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
