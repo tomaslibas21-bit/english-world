@@ -2,7 +2,7 @@ New light needed — airport, clinic, gas-station, car-rental.
 
 # Puerto Colibrí · rooms-es-1
 
-I used the 50 minutes in the assignment, the four Spanish interiors only and the fetched realistic-sample at edb71bce7. I treated the film as leads to check against the current game. I read the earlier room and lettering reports first. A room's score takes the weaker view into account.
+I followed the assignment’s 50-minute limit and checked only the four Spanish interiors at edb71bce7. I treated the film as leads to check against the current game. I read the earlier room and lettering reports first. I give each stop one mark taking the weaker of the two devices into account.
 
 ## Repairs
 
@@ -16,36 +16,36 @@ I used the 50 minutes in the assignment, the four Spanish interiors only and the
 - Gas station, right wall by the ATM. In the PC and phone views from the hats and snacks the switch duct masked part of EXTINTOR. Its 24 mm width lay at 6.388–6.412 m along the wall, inside the sign at 6.25–6.45. In `tienda.ts` I moved the switch and its whole run together to 6.02 m. Its right edge is now 6.032, leaving 218 mm clear, also clear of the framed map. The extinguisher stays below its sign.
 - Car rental, round stand next to the display car. Each brochure consisted of two inclined faces 12 mm apart from bottom to top. They had nothing to lean against. In `rental.ts` I folded the same 34 faces in pairs, centring each ridge between two feet. Measured the generated vertices of all 17 folded cards. Maximum top gap went from 12 to 0 mm and each base spans 80 mm, still within its shelf. The three shelf diameters, printed faces and atlas are unchanged.
 
-## First checks
+## What I found on the fetched branch
 
-- The arrivals board no longer covers the customs sign from the door. I cast 31 × 9 rays at the panel in airport.ts from x = −1, 0, 1, each at heights 1.65 and 2.1 m and z = 12.5, 11.4 and 10.7. No board in the way on any of the 5,022 rays. A small part of a glossy shape crossed 12 rays, all from the right. The sign spans x = −3.65 to −0.35 at z = 1.9312, y = 4.14 to 5.14.
+- The arrivals board already cleared the customs sign at the door. I cast 31 × 9 rays at the panel in airport.ts from x = −1, 0, 1, each at heights 1.65 and 2.1 m and z = 12.5, 11.4 and 10.7. No board in the way on any of the 5,022 rays. A small part of a glossy shape crossed 12 rays, all from the right. The original sign spanned x = −3.65 to −0.35 at z = 1.9312, y = 4.14 to 5.14.
 - I kept the spelling Autodeclaración in the later signs-es pass (ffeb9b28e). The lesson says Auto declaración for the same lane. The poster in clinic.ts already draws both marks in “¡Respira hondo!”. The first room pass added an L-shaped rail with curtains 2.81, 1.44 and 1.17 m wide. The opening faces the doctor.
 - Before edits, `npx tsx tools/real/check_ways.ts airport clinic car-rental gas-station` passed all four, including exits and the conversation approaches. I recorded the fixed meshes, light coordinates, lamps, glass and obstacles for comparison.
 
 ## What the camera and fabric checks caught
 
-- At spawn the walking camera cuts off the left lane and part of the title at 390 × 760. At 390 × 844 the board starts 51.4 px outside the left edge. At 960 × 540 the top is 4.8 px above frame. This happens even with nothing between the sign and the eye. Measured by projecting all four corners after 90 frames of Follow at the plan spawn, yaw π, learner height 1.70 m. The 1.82 m learner also loses 51 px on the taller phone.
-- The mobile under the vault looks like black cut paper even on the computer. In airport.ts the body grids both reverse their rows and flip the faces, so their outsides point inward. The feathers also show their inside faces. The old back colours have no linear channel above 0.03. The room checker hits the backs of glossy surfaces throughout the flock.
+- At spawn the walking camera cut off the left lane and part of the title at 390 × 760. At 390 × 844 the board starts 51.4 px outside the left edge. At 960 × 540 the top is 4.8 px above frame. This happens even with nothing between the sign and the eye. Measured by projecting all four corners after 90 frames of Follow at the plan spawn, yaw π, learner height 1.70 m. The 1.82 m learner also loses 51 px on the taller phone.
+- The mobile under the vault looked like black cut paper even on the computer. In airport.ts the body grids both reverse their rows and flip the faces, so their outsides point inward. The feathers also show their inside faces. The old back colours have no linear channel above 0.03. The room checker hits the backs of glossy surfaces throughout the flock.
 - At the doctor's, tracing every segment of the gathered net at 2.68 m gives 3.069 + 2.740 = 5.809 m across the front. That is 45 cm short of the 6.26 m rail. The return is already 4.21 m of cloth on 2.85 m of rail. The current poster is legible with both marks in close-up and above the doctor on a phone. Waiting seats, pushchair, painted herbs, planted island, reception, scale, chart, cooler and sink already fill the edges. I counted the clear centre as circulation space.
 
-## Airport · first marks
+## Airport · before and after
 
-Each row combines the computer and phone at the same stop. I used room.mjs with guests, the woman learner for walking and talk, otherwise a 1.65 m eye. The upright phone is 390 × 760 for walking and talk, landscape 720 × 405 for looking around. Computer 960 × 540.
+Each row combines the computer and phone at the same stop. I used room.mjs with guests, the woman learner for walking and talk, otherwise a 1.65 m eye. The upright phone is 390 × 760 for walking and talk, landscape 720 × 405 for looking around. Computer 960 × 540. The original pictures use the supplied lighting. After changing fixed shapes I used `--raw` and exposure 1.18, so the new ratings cover geometry and legibility. The final shadows still need a check with the new lighting. A dash in the second score means I did not repeat that exact stop.
 
-| View | /10 | What stands out |
-| --- | ---: | --- |
-| Walking in | 5.5 | Customs is cropped, especially on the phone. |
-| Under the flock | 5.5 | Black wings and no readable throats or breasts. |
-| Queue | 6.5 | The pole feet have dark haloes but almost no length on the polished floor. |
-| Case trolley | 6.5 | Wheels sit on blobs that don't follow the eye. |
-| Nested trolleys | 6.5 | Dark holes at the tyres, bars run together where the carts nest. |
-| Tile planter | 7 | Two agaves now, with four small offsets and three ferns on computer. Polished brown fill swallows the limestone on a phone. |
-| Door at eye height | 7.5 | Both signs can be read, dark birds still clump at the top. |
-| Right of door | 7.5 | The boards clear each other but a wing breaks the outline. |
-| Lane exit | 8 | Dog, lectern and lanes make the checkpoint clear. |
-| Talking at baggage | 8 | Face reads well, a lot of light on the hands and tray. |
-| Carousel | 8 | Cases and metal edges are distinct. |
-| Gates | 8 | Security arch cuts across distant gate at an angle, tray instructions clear. |
+| View | Before | After | What stands out |
+| --- | ---: | ---: | --- |
+| Walking in | 5.5 | 8 | Customs is cropped, especially on the phone. Both lanes and the heading fit above baggage services. |
+| Under the flock | 5.5 | 8 | Black wings and no readable throats or breasts. Turquoise, blue and violet wings show against the battens. |
+| Queue | 6.5 | 8 | The pole feet have dark haloes but almost no length on the polished floor. Short reflections also line up when looking back at the entrance. |
+| Case trolley | 6.5 | 7.5 | Wheels sit on blobs that don't follow the eye. Still subtle on phone, but each tyre has a distinct dark reflection. |
+| Nested trolleys | 6.5 | 8 | Dark holes at the tyres, bars run together where the carts nest. Continuous tyres and separate tapered rails. |
+| Tile planter | 7 | 8 | Two agaves now, with four small offsets and three ferns on computer. Polished brown fill swallows the limestone on a phone. Stone chips, blue and orange rosettes read on phone. |
+| Door at eye height | 7.5 | 8 | Both signs can be read, dark birds still clump at the top. Complete lane board under the welcome strip. |
+| Right of door | 7.5 | 8 | The boards clear each other but a wing breaks the outline. The birds now clear the lettering. |
+| Lane exit | 8 | 8 | Dog, lectern and lanes make the checkpoint clear. The sign stays out of the way at the lectern. |
+| Talking at baggage | 8 | — | Face reads well, a lot of light on the hands and tray. |
+| Carousel | 8 | — | Cases and metal edges are distinct. |
+| Gates | 8 | — | Security arch cuts across distant gate at an angle, tray instructions clear. |
 
 ## Other rooms · first marks
 
@@ -89,3 +89,15 @@ Each row combines the computer and phone at the same stop. I used room.mjs with 
 | Drinks | 8 | Glazed doors, lit shelves and crates. Dark end trim looks solid from aisle. |
 | Hats and ATM | 6.5 | White conduit crosses the extinguisher symbol and word. |
 | Exit | 8 | Clear sight of the road, shaded mat and returnable water jugs. |
+
+## Checks on the changes
+
+- `check_ways.ts airport clinic car-rental gas-station` passed again. I compared the generated lamps, windows, solids, tall barriers, fans, guests and seat positions with edb71bce7. All four layouts matched. No extra material names. The light packing scales remain 1.632, 1.177, 1.386 and 1.000 respectively, and each picture atlas ends at the original row.
+- I ran `check_camera.ts` with esbuild supplying Vite’s DEV flag as false. Plain tsx trips on `import.meta.env.DEV` in six.ts. Across 62,500 poses in airport, 9,100 in clinic, 6,900 at rental and 5,900 in the shop per device, the camera never went outside a room. Peak submitted triangles at the new airport door with guests were 457,421 phone and 1,412,074 computer.
+- `tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` was clean on the airport, signs, rental and curtain repairs.
+
+## Left for others
+
+- The doctor’s broad grey band is especially conspicuous immediately below her chin when talking. I left this at 7 for the character team. People and clothes are outside this assignment.
+- The phone camera’s fastest jump in the airport is 1.24 m in the spin test, above the 1.20 m warning. Same before and after, also recorded in hunt-es-r6.md. I left camera behaviour and all routes alone.
+- I did not run a light bake. Recheck the bright welcome strip and flock, the curtain pleats, both counters and the two small displays after the four new light maps land.
