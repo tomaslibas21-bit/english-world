@@ -1,4 +1,4 @@
-New light needed in Maple Harbor west (Visitor Center porch).
+New light needed in Maple Harbor west (Visitor Center porch and museum approach).
 
 # Main Street on foot · Maple Harbor · eyes-en-4
 
@@ -7,6 +7,8 @@ I used realistic-sample at edb71bce7 (the fetched tip). The fifty-minute order s
 ## Repairs
 
 1. **Visitor Center rentals, 4/10 before.** In the phone view from (−58, −11) the tires hang over the roadway and the feet of the hoops have nothing under them. Moved all four bikes and five hoops onto the west end of the porch, the price board beside them and the map to the east wall in `town/west.ts`. Both ends leave the original door line and rocking chairs in place. Eight small soft patches use the existing patina pass under the wheel contacts. In `tools/real/maple/visitor.ts`, before → after, 38 → 0 low pieces over the road, curb clearance −1.243 → +0.834 m, largest gap at any of the eight tires 132 → 2 mm. Run with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/visitor.ts`. The collision map is to be rebuilt once for the fixed street changes together.
+
+2. **Museum approach, 5/10 before.** Two stray stools stand on the walking line in the phone view from (−29, −13.7). Removed just the last two kerb props in `town/west.ts`. Checked both coordinates against the people list and the owner's museum target. The two museum benches, porch furniture, tables and every occupied seat remain in place. A fresh buildWest pass found zero low prop pieces within 35 cm of either old center.
 
 ## First measurements
 
