@@ -3,6 +3,7 @@
 // pictures, so the rock's one material can turn to any of them: colour and roughness; relief with its hollows.
 import * as THREE from "three";
 import { NOISE } from "../surfaces";
+import { breath, usable } from "../shaders/warm";
 
 /** `s`: metres one tile covers, `d`: how deep its relief is (metres); `glsl` sets col, h (0-1), r. */
 export const LEAVES: { name: string; s: number; d: number; glsl: string }[] = [
@@ -40,13 +41,15 @@ export const LEAVES: { name: string; s: number; d: number; glsl: string }[] = [
 ];
 
 export interface Books { col: THREE.Texture; rel: THREE.Texture; dispose(): void }
-/** Paints them all, `S` pixels square. */
-export function paintBooks(r: THREE.WebGLRenderer, S: number): Books {
+/** Paints them all, `S` pixels square: their programs are asked for together and made beside the page, then one picture after the other. (In one go it held the page up for as long as the card needed for all of them, when one only walked by the cenote.) */
+export async function paintBooks(r: THREE.WebGLRenderer, S: number): Promise<Books> {
   const mk = () => { const t = new THREE.WebGLArrayRenderTarget(S, S, LEAVES.length, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); t.texture.anisotropy = Math.min(S > 600 ? 8 : 4, r.capabilities.getMaxAnisotropy()); return t; }, a = mk(), b = mk();
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad); const keep = r.getRenderTarget(), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping;
-  LEAVES.forEach((f, i) => { for (const [t, rel] of [[a, false], [b, true]] as const) { const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: "in vec3 position; out vec2 vP; void main(){ vP = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }",
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
+  const on = (t: THREE.WebGLRenderTarget, layer: number, f: () => void) => { const keep = r.getRenderTarget(), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(t, layer); try { f(); } finally { r.setRenderTarget(keep); r.toneMapping = tone; } };
+  const all = LEAVES.flatMap((f, i) => ([[a, false], [b, true]] as const).map(([t, rel]) => ({ t, i, m: new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: "in vec3 position; out vec2 vP; void main(){ vP = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }",
     fragmentShader: `precision highp float; precision highp int; in vec2 vP; out vec4 o; ${NOISE} void tex(vec2 p, out vec3 col, out float h, out float r){ ${f.glsl} }
-      void main(){ vec3 c, t; float h, hx, hy, r, q; tex(vP, c, h, r); ${rel ? `float e = 1. / ${S.toFixed(1)}; tex(vP + vec2(e, 0.), t, hx, q); tex(vP + vec2(0., e), t, hy, q); vec3 n = normalize(vec3(-(hx - h), -(hy - h), e * ${(f.s / f.d).toFixed(2)})); o = vec4(n * .5 + .5, clamp(h, 0., 1.));` : "o = vec4(sqrt(clamp(c, 0., 1.)), clamp(r, 0., 1.));"} }` });
-    quad.material = m; r.setRenderTarget(t, i); r.render(sc, cam); m.dispose(); } });
-  r.setRenderTarget(keep); r.toneMapping = tone; quad.geometry.dispose(); return { col: a.texture, rel: b.texture, dispose() { a.dispose(); b.dispose(); } };
+      void main(){ vec3 c, t; float h, hx, hy, r, q; tex(vP, c, h, r); ${rel ? `float e = 1. / ${S.toFixed(1)}; tex(vP + vec2(e, 0.), t, hx, q); tex(vP + vec2(0., e), t, hy, q); vec3 n = normalize(vec3(-(hx - h), -(hy - h), e * ${(f.s / f.d).toFixed(2)})); o = vec4(n * .5 + .5, clamp(h, 0., 1.));` : "o = vec4(sqrt(clamp(c, 0., 1.)), clamp(r, 0., 1.));"} }` }) })));
+  for (const q of all) { on(q.t, q.i, () => { quad.material = q.m; r.compile(sc, cam); }); await breath(); } await usable(r, all.map((q) => q.m));
+  for (const q of all) { /* (its smaller sizes once, with the last) */ q.t.texture.generateMipmaps = q.i === LEAVES.length - 1; on(q.t, q.i, () => { quad.material = q.m; r.render(sc, cam); }); await breath(); } for (const q of all) q.m.dispose();
+  quad.geometry.dispose(); return { col: a.texture, rel: b.texture, dispose() { a.dispose(); b.dispose(); } };
 }

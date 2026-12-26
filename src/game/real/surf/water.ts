@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { ROLL, openSwell } from "@/game/kit/openSea";
 import { HAZE_GLSL, SUN, SUN_COLOR } from "@/game/real/light";
 import type { Tier } from "@/game/real/materials";
-import { DRAWN, P0, P1, ROWS, faceAt, makeProfile, type Profile } from "@/game/real/surf/profile";
+import { DRAWN, P0, P1, ROWS, faceAt, makeProfile, readyProfile, type Profile } from "@/game/real/surf/profile";
 import { FoamSheet, SHEET, foams } from "@/game/real/surf/textures";
 
 /** The real town's sea at rest (the game's own lies at -0.25). */
@@ -200,7 +200,10 @@ const FRAG = (pc: boolean) => HAZE_GLSL + `
 export interface SurfWater { mesh: THREE.Mesh; tris: number; profile: Profile; /** shared with the spray, which rides the same wave */ uniforms: Record<string, THREE.IUniform>; head: string; table: string; swells: Swell[]; hero: Swell | null; /** the water that streams by, seen from the wave (m/s) */ stream: THREE.Vector2; splats: Splat[]; /** the boards that cut the water */ boards: { paint?: THREE.Color; rail?: THREE.Color; x: number; z: number; yaw: number; len: number; wid: number; k: number; lean: number; /** and how it lies: its height, nose down, roll: the water makes room for it */ y?: number; pitch?: number; roll?: number }[]; /** 0 to 1: the wave has broken for good, its foam falls apart */ spent: number; lane: number; rider: number; wide: number; /** no lesson: the fine part of the sheet lies round whoever is in the water */ free: boolean; /** out on the open sea: the game's own swell there; `uO` in the uniforms then says where in the world this sheet lies */ roll: { open: number; time: number; off: number } | null; /** a boat's waves */ hull: { x: number; z: number; yaw: number; v: number; half: number; wide: number; bend: number } | null; gate: { x: number; half: number; k: number } | null; gone: { x: number; half: number; k: number } | null; ownStream: number; at(x: number, z: number): { y: number; dx: number; dz: number }; phase(x: number): number; crest(x: number): number; /** where foam left at (x, z) belongs on the sheet that remembers it: along the surface, not the map */ along(x: number, z: number): number; /** the ridden wave's height there */ high(x: number): number; placeBoards(): void; update(dt: number, r: { x: number; z: number }): void; reset(): void; shade(u: Record<string, THREE.IUniform> | null): void; dispose(): void }
 
 /** (worked out beforehand by whoever has time for it: 0.1 s) */
-export const profileFor = (tier: Tier) => (tier === "pc" ? makeProfile(60, 18, 34) : makeProfile(36, 10, 20));
+const TABLE: Record<"pc" | "phone", readonly [number, number, number]> = { pc: [60, 18, 34], phone: [36, 10, 20] };
+const table = (tier: Tier) => TABLE[tier === "pc" ? "pc" : "phone"];
+export const profileFor = (tier: Tier) => makeProfile(...table(tier));
+/** (beforehand, bit by bit) */ export const profileSoon = (tier: Tier) => readyProfile(...table(tier));
 export function makeSurfWater(r: THREE.WebGLRenderer, tier: Tier, sky: { value: THREE.Texture | null }, fog: THREE.FogExp2, root: THREE.Object3D | null = null): SurfWater {
   const pc = tier === "pc", T = profileFor(tier), tex = (d: Float32Array) => { const t = new THREE.DataTexture(d, T.cols, ROWS, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }, shared = findSea(root)?.wave, rip = shared ?? windMap(tier), fo = foams(r, pc ? 1024 : 512), tA = tex(T.a), tB = tex(T.b);
   // ---- the sheet: columns close together round the rider, rows close together on the wave

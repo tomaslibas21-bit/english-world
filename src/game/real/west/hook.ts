@@ -45,7 +45,7 @@ export class Out {
     if (this.gone) { w.dispose(); return; } const come = new Arrival(w.group);
     try {
       await warm(r, tier === "pc", w.group, world, cam);
-      if (tier === "phone" && !this.gone) await unseen(r, false, w.group, world, cam, true, () => this.gone);
+      if (!this.gone) await unseen(r, tier === "pc", w.group, world, cam, true, () => this.gone);
     } catch (e) { w.dispose(); throw e; }
     if (this.gone) { w.dispose(); return; }
     stage.group.add(w.group); w.group.updateMatrixWorld(true); this.west = w; w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < EDGE);

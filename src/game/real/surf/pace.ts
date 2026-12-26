@@ -10,3 +10,5 @@ export const breath = (): Promise<void> | null => {
     const go = () => { const now = performance.now(); if (!pace.hurry && now - since < 6) return next(); /* (somebody else has had this picture's share) */ since = now; ok(); }; next();
   });
 };
+/** Work that can stop at each `yield`, with its small share of each picture. */
+export const steps = async <T>(w: Generator<void, T>): Promise<T> => { for (;;) { const b = breath(); if (b) await b; const q = w.next(); if (q.done) return q.value; } };
