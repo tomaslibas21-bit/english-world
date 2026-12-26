@@ -18,6 +18,14 @@ In `src/game/real/rooms/inside.ts`, leaving cleared the list of unavailable game
 
 With the Vite game server, `GAME_PORT=5312 node tools/real/late_scene.mjs` uses the real room manager, replacing each game's factory in turn with a delayed first file and a good second one. Call, leave, reject, return. Before, nothing was released on leaving, the factory was called once and the game stayed unavailable. Now leave removes and cancels just the unfinished scenes. All six (barista, karaoke, billiards, arcade, gym and reading) released once on departure, called the factory twice and were ready on return.
 
+## Stepping off the boat through the English pier railing
+
+`src/game/rides/Rides.ts` chose the closest rectangular deck before beginning the exit animation. At home the English pier boat chose (−19.4, −75) at +30 cm. The visible pier has no floor there, 5 cm clearance and wet sand 41 cm below zero. With the cinematic feet, no input and 20 steps at 20 fps the learner drifted 29.77 cm sideways.
+
+The exit now asks the active look about that one candidate before the animation starts. The optional check passes through `src/game/Game.ts` to `src/game/real/feet.ts`. It needs a floor within a step and the learner's radius free. Waiting until the player lands would still send the animation through the railing. Neither the old deck rectangles nor the boat positions changed.
+
+I replayed `Rides.boatExit` with the actual town, collisions and ride list through Vite's edition overlay. The existing beach fallback now chooses (−17.15, −71.8), 51 cm clearance and zero drift. Without the look, the calculation still returned (−19.4, −75). The other English boat and both Spanish boats gave identical answers with and without the check. Three home car exits per edition also had 51 cm clearance. `walk_edges.ts` now checks that the boards at (−30, −75) are still usable and the English railing is refused. This is a calculation of the animation endpoint, not a visual check of the whole arc.
+
 ## One lost window picture stopped the whole street
 
 `src/game/real/town/peek.ts` fetched the pictures for shop windows in series. A silent request left the loader busy forever. A good picture arriving after leaving the town allocated another graphics target and assigned it to the shared window map. I used the existing `fetchFile` watch for stalled lines, discarded late pictures before upload, and freed the window's drawing plane on disposal.
@@ -34,3 +42,7 @@ The window check in `late_scene.mjs` advances the idle watch through 30 ticks wi
 - `walk_traffic.ts` passed both editions. Four lanes, phone and computer, five minutes each, no displacement and nearest car centre 3.10 m. Forcing a person, a bicycle and a taxi through the learner 2,000 times each gave no crossings or pins and a maximum shove of 5.8 cm.
 
 - `walk_edges.ts` passed both editions after correcting its assumptions about the English map. At (50.68, −69.70) there is a 62 cm obstacle in Maple Harbor. The chair with no landing space is 10 cm west of the Spanish probe. The gravel reload spot there is flat, so EN now tests a reload on the station seat. Kept all three original Spanish checks. The moving jumps, long frames, bandstand, pool exit, pier and trough tests passed unchanged.
+
+- Compared the map signatures computed from `walkmap.ts` with the map each game actually imports. ES 1,379,324 triangles, hash −551351346. EN 1,056,698 triangles, hash 454247039. Both match. The standalone `--check` reads the base file, so I compared the overlay directly.
+- `APPROACHES=1` with `walk_town.ts 1 7` reached all three old failures in each town, at 60, 30 and 12 fps. English `walk_town.ts 3000 7` passed the 44 fixed routes in both directions. I ended that run during random routing to give the type check and the other town time. I do not count unfinished random trials.
+- Additional rooms in the wall and return-path checks included the salon, clinic, apartments, visitor centre and clothes shop. The indoor replay uses both normal and 20 fps movement. These checks cover walking in the room and reaching its stands. They do not measure where a conversation frames a face.
