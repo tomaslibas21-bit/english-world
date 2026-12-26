@@ -18,3 +18,19 @@ Before editing, I built each English RoomSet and saved the packed light rectangl
 | Sproutly | 159,684 | 337,434 |
 | Police | 63,259 | 92,331 |
 | Station | 88,647 | 155,117 |
+
+## First marks, before any changes to the game
+
+I used room.mjs at 1.65 m, the follow camera and the talking camera. Positions below are eye x,z then target x,y,z at 54° unless specified. The phone close-ups are 768 × 432, with the woman learner and guests for walks and talks.
+
+| Room | /10 | What gave it away |
+| --- | ---: | --- |
+| Office | 5.2 | Sixteen smooth balls with black stars and black leaves. All three blue signs look suspended in air. The pedal bin looks dull from above. |
+| Sproutly | 5.5 | From the aisle the green wall is a black rectangle behind the script. From a metre away there is bare board between dark blades. |
+| Police | 6.4 | Sun and shade sit beautifully across the lobby but only a few faint marks break up the grey between the door and Reyes. |
+| Station | 7.6 | The brass speaking rings look suspended and polygonal on phone. Walter's face is clear and the track and departure boards read across the benches. |
+
+- Office planter −1.56,−3.18 → −2.55,.9,−3.77. At the centre of 806 of 816 little flowers the normal points towards the nearest head's centre. Emily −4.6,1.55 → −6.45,1.54,1.2. Team 6.5,−.88 → 7.2,1.4,−3.3. Meeting −3.7,.74 → −4.5,1.42,−1.8. The plate backs are 40, 35 and 0 mm from their panes respectively. The three backs are open. I distinguish the pedal bin at 5.85,−2.75 from the two bins of rolled drawings.
+- Sproutly −2.4,−4.3 → −2.8,2.1,−8 at 62°, and −3.26,−6.8 → −2.6,2.4,−8. All 1,500 blade normals near the widest point have negative z. The room lies in positive z from this wall.
+- Police 0,2.75 → .2,0,−.8 at 62° and follow at 0,1.7. Station follow at 0,5.4 and Walter from −6,−4.85. I read station as the entire transport hall including the coach and train tickets.
+- EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_room.ts ID 6 reported zero unsupported fixed pieces in all four. The reverse-face test has candidates in all four, often from behind thin trim. Its rays do not prove a hole is visible to a player. Baseline tsc --noEmit -p . printed nothing after filtering audio.
