@@ -36,13 +36,16 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 - From `above` the deep floor was visible beyond the water, even though the waves faded into haze. In English `town/water.ts`, the surface runs x −700 to 740, z out to −900. The rectangle below it extended from −720 to 780 and out to −976. I brought those three edges in to match, still at y −1.6 and still two triangles. No change to a shader.
 - Projecting the old deep corner (780, −1.6, −976) gives pixel (429, 130) at 640 × 360, the visible bend. I cast a ray through each pixel centre against the two planes at −.125 m and −1.6 m. Before, 822 pixels hit exposed floor past the three edges. The equivalent count at 960 × 540 was 1,833. With the new size both counts are zero. This is most obvious from above. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
 
+- The English run of `tools/real/walk_town.ts 300 7` also passed all 44 fixed stair and platform routes. I stopped its optional random sweep after the fixed routes to leave time for the final type check.
+
 ## What I kept
 
 I used the beacon on the wooded headland and the ferry route to check the offshore view. The open water in the middle of the sound is deliberate in `far/plan.ts` and `far/green.ts`. There was no separate island silhouette to grade in these views. I left the distant yard walls and a tree without a visible soil cut in the concrete beyond the walkable boundary. They show at close zoom in `hill` and `houses`, but do not obstruct the learner.
 
 ## Checks and handover
 
-- The original phone views peak at 193,486 triangles in `sun` and the computer views at 739,719 in `rear`. Even on that tier the small line under the road is visible across the bottom of `southVerge`. The two trees behind the runway fence have trunks meeting grass when enlarged. On the high hill views the autumn tree colours repeat but the hills step back convincingly. I kept the sky, distant slopes, beacon and boats as they are.
+- All 36 cameras were inspected on both tiers. The original phone views peak at 193,486 triangles in `sun` and the computer views at 739,719 in `rear`. Even on that tier the small line under the road is visible across the bottom of `southVerge`. The two trees behind the runway fence have trunks meeting grass when enlarged. On the high hill views the autumn tree colours repeat but the hills step back convincingly. I kept the sky, distant slopes, beacon and boats as they are.
+- I could not verify a reduction on **every individual frame**. In the unchanged first PC camera order, `front` drops from 307,819 to 299,131. On phone the original `town_at` warms up four times before counting and the fast repeat draws once. Its cold `front` records 259,921 versus 78,755 warm. The next view `lawn` drops from 73,082 to 71,046. Some reordered PC shots also have higher raw counts. The edited meshes together use fewer triangles and every observed frame stays inside the hard limits.
 - The nine game source files total 116,384 bytes, previously 113,141. Gzipping the concatenated sources adds 1,196 bytes, an estimate before bundling. No new assets, longer shaders or changes to resolution.
 - The coordinator should refresh **east** and **beach** lighting with the combined shapes. Rebuild the English walk map with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/paths.ts` at integration, as in the Maple Harbor handover notes. The standalone English map commit `188f9189c` can be dropped on integration in favour of that combined rebuild. No baked light or screenshots committed.
 
@@ -52,22 +55,22 @@ Marks out of 10 from identical positions. A dash means no mark for that pass.
 
 | View | Phone before | PC before | Phone after | PC after | What I saw |
 | --- | ---: | ---: | ---: | ---: | --- |
-| front | 6.3 | 6.4 | — | — | Twin boxes and casks frame a clump right in the entrance. |
-| lawn | 5.5 | 5.2 | — | — | A hydrangea and straw grow straight through the route from the pond. |
-| door | 6.9 | 6.3 | — | — | Through the safety strip the sample cartons are a repeated row of blank blocks. |
-| left | 6.6 | 6.5 | — | — | Identical white sprays hang above a bare clay face. The mill looks out on square rocks. |
-| right | 6.7 | 6.9 | — | — | A duplicate box behind the second cask makes a mirror of the west front. |
-| cycles | 6.2 | 6.3 | — | — | A clean diagonal slices the pale ground off at the water. Tan blocks rise beyond it. |
+| front | 6.3 | 6.4 | 8.2 | 8.3 | Twin boxes and casks frame a clump right in the entrance. The bed now frames the open approach on the left. |
+| lawn | 5.5 | 5.2 | 8.1 | 8.1 | A hydrangea and straw grow straight through the route from the pond. Continuous grass leads to brick with no clump in the way. |
+| door | 6.9 | 6.3 | — | 7.7 | Through the safety strip the sample cartons are a repeated row of blank blocks. Soil sensors reads above the strip. The samples are faint through reflected sky. |
+| left | 6.6 | 6.5 | — | 7.8 | Identical white sprays hang above a bare clay face. The mill looks out on square rocks. Paving now opens up from the bike rack to the door. |
+| right | 6.7 | 6.9 | — | 8 | A duplicate box behind the second cask makes a mirror of the west front. The single rust-red barrel and exposed stone sill now read clearly. |
+| cycles | 6.2 | 6.3 | 7.8 | 7.8 | A clean diagonal slices the pale ground off at the water. Tan blocks rise beyond it. Grey asphalt now reads as road, with sloped rock faces beyond. |
 | picnic | 7.1 | 7.2 | — | — | The table casts a good shadow. Behind it the second identical window box stands out. |
 | side | 6.5 | 6.8 | — | — | The north glass catches the clouds, but the road shoulder is an abrupt seam lined in blocks. |
 | rear | 7.8 | 7.9 | — | — | Consistent brick, stone sills and reflected sky. The tree brushes the high brickwork. |
 | approach | 6.5 | 6.9 | — | — | Legible mill sign and tall steel glazing, but the lawn boils down to two isolated tufts. |
-| bikesSea | 5.6 | 5.6 | — | — | Behind the rack, flat tan blocks and an uninterrupted edge undercut a convincing bay. |
-| shore | 5.8 | 5.9 | — | — | From the bend the sunlit road reads as sand, and the block ends line up. |
-| wet | 5.1 | 5.3 | — | — | There is brown sand up close but the wash breaks offshore. The contact line is straight. |
-| rocks | 5.2 | 5.1 | — | — | Six straight walls, a constant bevel and a flat lid. No wet foot. |
+| bikesSea | 5.6 | 5.6 | — | 7.8 | Behind the rack, flat tan blocks and an uninterrupted edge undercut a convincing bay. From the rack the edge breaks into separate groups with water in between. |
+| shore | 5.8 | 5.9 | — | 7.6 | From the bend the sunlit road reads as sand, and the block ends line up. The cracks and centre stripe stand out on greyer asphalt, with gaps between the piles. |
+| wet | 5.1 | 5.3 | 7.5 | 7.5 | There is brown sand up close but the wash breaks offshore. The contact line is straight. Wash meets the low edges. The near boulder still has a sharp ridge. |
+| rocks | 5.2 | 5.1 | 7.5 | 7.5 | Six straight walls, a constant bevel and a flat lid. No wet foot. Distinct dark feet and a ragged white fringe. The granite remains faceted close up. |
 | east | 6.5 | 6.7 | — | — | The trees frame the headland well. Pale road surface runs unbroken to the water. |
-| return | 5.5 | 5.6 | — | — | Looking back along the wall shows the same shape over and over beside a straight pink strip. |
+| return | 5.5 | 5.6 | — | 7.6 | Looking back along the wall shows the same shape over and over beside a straight pink strip. From behind the stones, new foam runs up to the narrow strip. The asphalt itself still has a straight edge. |
 | bend | 7.6 | 7.9 | — | — | The grey road leads the eye around a wooded point. Stones on the outer bend look softer. |
 | road | 7.6 | 7.7 | — | — | A broad cut edge to the lawn, but road, wires, runway and distant hills all read clearly. |
 | out | 7.8 | 8 | — | — | Foliage, utility lines and the worn yellow stripe lead naturally to the turn. |
@@ -89,11 +92,54 @@ Marks out of 10 from identical positions. A dash means no mark for that pass.
 | pines | 7.6 | 7.8 | — | — | Pleasant light shaft between the trees. The right pair of shrubs repeat. |
 | above | 5.6 | 5.4 | — | — | Extra check at 55 m up. The sea fades into the haze, then a dark square edge appears. |
 
+The first computer load hit the 400 s timeout in `town_at`. For the computer pass I used `CHROME=/usr/bin/chromium REAL_PORT=5212 node tools/real/eastern-pass.mjs OUT CAMS.json` with the same cameras, sample page, people and film. It gives the page longer to open and renders scenery once after the windows load. The phone option uses the game's thrift setting. Incidental passers-by can differ between passes. For the post-fix comparisons I put the worst views first. The comparison order on PC was `front wet lawn cycles rocks door bikesSea left right shore return southVerge lane woods approach side east road steeple headland picnic out bend rear`, and on phone `front lawn wet rocks cycles door left right bikesSea shore above return lane southVerge woods steeple approach picnic east side headland road out bend rear`. A view marked in the table has been read. The full-frame counter includes other moving objects, nearby rooms and shadow passes. It varies with the route and warm-up. For geometry costs I counted the changed meshes directly.
+
+<details><summary>Full-frame triangle counts (including transient draws)</summary>
+
+| Camera | Phone before | Phone after | PC before | PC after |
+| --- | ---: | ---: | ---: | ---: |
+| front | 78755 | 259921 | 307819 | 299131 |
+| lawn | 73082 | 71046 | 191090 | 271351 |
+| door | 64828 | 123414 | 192900 | 270947 |
+| left | 62050 | — | 159553 | 159837 |
+| right | 89192 | — | 244589 | 331388 |
+| cycles | 62958 | 117406 | 223268 | 150817 |
+| picnic | 75371 | — | 283020 | — |
+| side | 66061 | — | 243132 | — |
+| rear | 95938 | — | 739719 | — |
+| approach | 68461 | — | 266121 | — |
+| bikesSea | 84460 | — | 257873 | 255339 |
+| shore | 59159 | — | 192449 | 190081 |
+| wet | 56589 | 96703 | 131425 | 179926 |
+| rocks | 53098 | 92572 | 124429 | 171797 |
+| east | 71107 | — | 218658 | — |
+| return | 176163 | — | 523427 | 483809 |
+| bend | 70936 | — | 245168 | — |
+| road | 82056 | — | 273934 | — |
+| out | 77560 | — | 280139 | — |
+| southVerge | 80431 | — | 225410 | — |
+| lane | 83629 | — | 249378 | — |
+| houses | 83150 | — | 271475 | — |
+| field | 84305 | — | 310823 | — |
+| hill | 66352 | — | 230726 | — |
+| country | 69543 | — | 246862 | — |
+| woods | 89136 | — | 252724 | — |
+| steeple | 91877 | — | 232672 | — |
+| far | 87471 | — | 235041 | — |
+| bay | 86982 | — | 159674 | — |
+| islands | 50994 | — | 126400 | — |
+| sound | 61810 | — | 155036 | — |
+| headland | 57919 | — | 177372 | — |
+| sun | 193486 | — | 425155 | — |
+| cloud | 57869 | — | 238408 | — |
+| pines | 72799 | — | 277659 | — |
+| above | 54178 | — | 140831 | — |
+
+</details>
+
 ## Cameras
 
 Use the following JSON with `tools/real/town_at.mjs`, once with `--phone --size=640x360` and once with `--size=960x540`. Eyes at 1.65 m except the approach and two views from the air. Angles in degrees.
-
-The first computer load hit the 400 s timeout in `town_at`. For the computer pass I used `CHROME=/usr/bin/chromium REAL_PORT=5212 node tools/real/eastern-pass.mjs OUT CAMS.json` with the same cameras, sample page, people and film. It gives the page longer to open and renders scenery once after the windows load. The phone option uses the game's thrift setting. Incidental passers-by can differ between passes.
 
 <details>
 <summary>Positions, targets and fields of view</summary>
