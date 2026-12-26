@@ -90,6 +90,10 @@ export class BeachPlane {
   private tail = new THREE.Vector3();
   private knot = new THREE.Vector3();
   private end = new THREE.Vector3();
+  private fading: THREE.Material[] = [];
+  private view = new THREE.Frustum();
+  private clip = new THREE.Matrix4();
+  private bounds = new THREE.Sphere();
   private first = 0;
   private pitch = 0;
   private was = new THREE.Vector3();
@@ -103,7 +107,13 @@ export class BeachPlane {
     this.root.name = "beach-tow";
     this.root.add(this.plane.group, this.cloth, this.line);
     this.root.traverse(o => {
-      if (o instanceof THREE.Mesh) o.material.transparent = true;
+      if (!(o instanceof THREE.Mesh)) return;
+      // The kit stores a visibility category (up to 2) in the fourth component.
+      // In the film's floating point buffer alpha > 1 would subtract the sky.
+      const color = o.geometry.getAttribute("color");
+      if (color?.itemSize === 4) for (let i = 0; i < color.count; i++) color.setW(i, 1);
+      o.material.transparent = true;
+      this.fading.push(o.material);
     });
     this.was.copy(tow.position);
     stage.group.add(this.root);
@@ -119,6 +129,20 @@ export class BeachPlane {
     cloth.position.copy(banner.position); cloth.quaternion.copy(banner.quaternion);
     cloth.material.map = banner.material.map;
     this.pole.position.x = w / 2;
+
+    // At the two ends of the game's run it melts into the haze. Also ease in a late first picture.
+    if (cloth.layers.mask) this.first += dt; // the town hides new shapes until their shaders are ready
+    const alpha = smoothstep(this.first, 0, 0.38) * smoothstep(position.x, -155, -141) * (1 - smoothstep(position.x, 150, 165));
+    this.shadow.move(position, alpha);
+    this.drone.pass(position, cam, audible ? alpha : 0);
+    // The listener and the shadow can still be near when the whole tow is behind the camera.
+    this.bounds.center.lerpVectors(position, cloth.position, 0.5);
+    this.bounds.radius = position.distanceTo(this.bounds.center) + cloth.geometry.boundingSphere!.radius;
+    this.view.setFromProjectionMatrix(this.clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.root.visible = this.view.intersectsSphere(this.bounds);
+    if (!this.root.visible) return;
+    for (const mat of this.fading) mat.opacity = alpha;
+    this.line.material.opacity = alpha * Math.max(0.4, Math.min(1, 31 / cam.position.distanceTo(position)));
 
     // Distance aft of the spar sets both travel time and slack. The bottom has more freedom than the top tape.
     const p = cloth.geometry.getAttribute("position");
@@ -140,14 +164,6 @@ export class BeachPlane {
       tie((i - 1) * h / 2).toArray(thread.array, 9 + 6 * i);
     }
     thread.needsUpdate = true;
-
-    // At the two ends of the game's run it melts into the haze. Also ease in a late first picture.
-    this.first += dt;
-    const alpha = smoothstep(this.first, 0, 0.38) * smoothstep(position.x, -155, -141) * (1 - smoothstep(position.x, 150, 165));
-    this.root.traverse(o => { if (o instanceof THREE.Mesh) o.material.opacity = alpha; });
-    this.shadow.move(position, alpha);
-    this.drone.pass(position, cam, audible ? alpha : 0);
-    this.line.material.opacity = alpha * Math.max(0.4, Math.min(1, 31 / cam.position.distanceTo(position)));
   }
 
   dispose() {

@@ -35,3 +35,10 @@ the learner's smaller map only when near. The bay has its own surface
 following the same swell, fading in the shallows. Highest added cost in
 the two-tier pass check was 6,794 visible triangles plus 17 for each
 shadow map and four line segments. Type check passed.
+
+Read “Top down!” from the promenade and Harbor Road on desktop, and
+“Got the keys?” from open beach and promenade on phone. All 44 real tests
+passed. Full-size desktop inspection exposed a kit category being used as
+alpha in the film buffer. Normalized this on the aircraft and delayed the
+fade until shader warmup. The pass check now also verifies that the buffers
+stay still off camera, with silhouette and sound tracked separately.
