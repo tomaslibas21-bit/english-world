@@ -1,9 +1,10 @@
 // Maple Harbor Town Hall. The public counter is the one box in passportRoom.
 import { HARBOR as C, brassSconce, milkPendant, sash } from "../maple/in-parts";
+import { colors, passport, townSeal } from "../maple/r-town-hall";
 import { table } from "./furniture";
 import { coffers } from "./office";
 import { ceiling, floor, line, THICK, wall } from "./parts";
-import { hex, type RoomSet, type RoomSpec } from "./set";
+import { hex, type RoomSet, type RoomSpec, type V3 } from "./set";
 import { turned } from "./shapes";
 import { dish } from "./shapes2";
 import { onFloor, roundShade, shade } from "./years";
@@ -48,11 +49,57 @@ export const townHall: RoomSpec = {
     milkPendant(R, 0, 2.98, 0, 1.16, 13);
     R.wall("front", () => { for (const x of [1.04, 7.96]) brassSconce(R, x, 2.74); });
     yield; counter(R);
+    yield; k.at(0, TOP + .009, Z, 0, () => passport(R));
+    yield; medallion(R);
+    for (const side of [-1, 1]) {
+      yield; standard(R, side);
+    }
     yield; bench(R);
     yield; table(k, 4.02, .93, -PI / 2, 2.24, .76, OAK, { h: .79, turned: true, legs: TRIM });
     R.solids.push([3.64, -.19, 4.4, 2.05]);
   },
 };
+
+function medallion(R: RoomSet) {
+  R.wall("back", (k, length) => {
+    const x = length / 2, y = 2.37, r = .716;
+    const gilt = { tint: C.brass, lm: 9, flip: true };
+    dish(k, "oak", x, y, 0, [[.8, 0], [.821, .018], [.821, .037], [.787, .062],
+      [.788, .08], [.77, .098], [.71, .1]], 72, { ...gilt, tint: TRIM });
+    dish(k, "brass", x, y, 0, [[.8, .048], [.803, .057], [.789, .071], [.782, .072]], 72, gilt);
+    dish(k, "brass", x, y, 0, [[.753, .095], [.75, .114], [.733, .12], [.716, .114], [.713, .097]], 72, gilt);
+    k.poly("pic", [x, y, .102], [1, 0, 0], [0, 1, 0], Array.from({ length: 72 }, (_, i) =>
+      [r * Math.cos(i * PI / 36), r * Math.sin(i * PI / 36)]), [], { pic: R.pic(r * 2, r * 2, townSeal, 700), lm: 19 });
+  });
+}
+
+// Each flag is fastened to a short crosspiece. The pleats open up towards the hem.
+function standard(R: RoomSet, side: number) {
+  const { k } = R, x = side * 1.48, z = -3.08;
+  const brass = { tint: C.brass, lm: 6 };
+  k.at(x, 0, z, -side * .19, () => {
+    roundShade(k, 0, 0, 0, .23);
+    k.lathe("oak", 0, 0, 0, [[.222, 0], [.226, .035], [.205, .047], [.198, .07], [.086, .083], [0, .083]],
+      32, { tint: TRIM, lm: 9 });
+    k.lathe("brass", 0, .08, 0, [[.096, 0], [.092, .019], [.054, .028], [.032, .086],
+      [.03, .15], [.037, .157], [.028, .17], [.016, .17]], 24, brass);
+    k.lathe("oak", 0, .24, 0, [[.02, 0], [.017, 2.64]], 16, { tint: OAK, lm: 6, rot: true });
+    k.lathe("brass", 0, 2.85, 0, [[.022, 0], [.027, .077], [.042, .084], [.033, .1],
+      [.024, .106], [.046, .124], [.061, .159], [.054, .19], [.035, .211], [0, .222]], 24, brass);
+    k.tube("brass", [[0, 2.89, 0], [0, 2.89, .091]], .01, 8, brass);
+    turned(k, "brass", [-.166, 2.89, .091], [.166, 2.89, .091],
+      [[0, 0], [.02, .041], [.012, .08], [.012, .92], [.02, .959], [0, 1]], 12, brass);
+    const rows = Array.from({ length: 25 }, (_, i) => Array.from({ length: 49 }, (_, j): V3 => {
+      const u = j / 48, v = 1 - i / 24, fold = Math.sin(20 * u + side * (.4 + v * 1.2) + .46 * Math.sin(v * 7));
+      const offset = (u - .5) * (.265 + .466 * Math.sin(v * 1.53)) + side * .03 * Math.sin(4 * v);
+      return [offset, 2.891 - v * (2.31 + .11 * (u - .5) + .034 * fold), .091 + (.009 + .081 * v) * fold + .092 * v];
+    }));
+    const pic = R.pic(.76, 1.7, colors(side > 0), 492);
+    k.grid("pic", rows, { pic, lm: 14 });
+    k.grid("pic", rows, { pic, lm: 8, flip: true, noCast: true });
+  });
+  R.solids.push([x - .325, z - .19, x + .325, z + .265]);
+}
 
 // The counter is free-standing. The same fielded panels return round the ends.
 function counter(R: RoomSet) {
