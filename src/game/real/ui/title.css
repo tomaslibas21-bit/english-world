@@ -90,6 +90,7 @@ html[data-title] .stage { background: none; }
 @keyframes title-leaves { to { opacity: 0; } }
 html[data-title] .ew-loading { background: linear-gradient(to top, rgba(8, 18, 24, 0.66), rgba(8, 18, 24, 0.12) 36%, rgba(8, 18, 24, 0) 58%); animation: title-waits 0.6s ease both; }
 html[data-title] .ew-loading .ew-logo > * { display: none; }
+/* (the first flight is on already: nothing over it says that something is loading) */ html.real-film .ew-loading { background: none; } html.real-film .ew-loading::before, html.real-film .ew-loading::after, html.real-film .ew-loading .ew-logo { opacity: 0 !important; }
 /* On a slow connection the line reaches its first stop long before the game arrives. */
 html[data-title] .ew-loading::before { content: attr(aria-label); position: absolute; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 90%; padding: 4px 12px; border-radius: 12px; background: #081218cf; color: white; font-weight: 600; }
 html[data-title] .ew-loading .ew-logo, html[data-title] .ew-loading::after { content: ""; position: absolute; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom)); width: 190px; height: 3px; margin-left: -95px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }

@@ -403,6 +403,8 @@ export class Game implements GameApi {
   private quests!: TownQuests;
   /** The first visit's look at the town from the air (flyover.ts): how long it has been going (s). */
   private flight: { t: number } | null = null;
+  /** The flight comes as a film (real/flight.ts), as long as it is on the screen. */
+  private flightFilm?: import("./real/flight").FlightFilm;
   private npcToSits = new Map<string, SituationMeta[]>();
   private secondary = new Map<string, SituationMeta>();
   private mapPanel: THREE.Mesh | null = null;
@@ -1268,6 +1270,7 @@ export class Game implements GameApi {
   }
   /** The flight is over, or cut short (any key, a tap, "Praleisti"): into the airport, where the first task is. */
   endFlight() {
+    if (this.flightFilm?.on) { this.flightFilm.skip(); return; } // (`startCinematic` goes on from there)
     if (!this.flight || this.transitioning || this.lookWaits) return;
     // (the realistic look makes the airport while one flies: whoever is quicker than that sees the pictures again, no dark room)
     const c = this.cinematic;
@@ -1835,6 +1838,7 @@ export class Game implements GameApi {
       if (e.key === "Escape" && !e.repeat) { e.preventDefault(); this.karaoke.action("back"); }
       return;
     }
+    if (this.flightFilm?.on && this.lookWaits && !this.typingInField(e)) { if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) { this.endFlight(); e.preventDefault(); } return; }
     if (this.typingInField(e) || this.lookWaits) return;
     if (IS_CINEMATIC && e.target instanceof HTMLElement && (e.target.tagName === "SELECT" ||
         ((e.key === " " || e.key === "Enter") && e.target.closest("button, a[href], [role=button]")))) return;
@@ -4139,13 +4143,24 @@ export class Game implements GameApi {
     if (this.renderer.getContext().isContextLost()) lost();
     const abandon = () => {
       clearTimeout(coverTimer); controller.abort(); this.cinematic = undefined; this.hop = originalHop;
-      current?.dispose(); current = undefined; this.lookWaits = false;
+      current?.dispose(); current = undefined; this.lookWaits = false; this.flightFilm?.dispose(); this.flightFilm = undefined;
       document.documentElement.classList.remove("real-look", "real-wait", "real-far");
       document.getElementById("real-veil-style")?.remove();
     };
+    /** The simple town instead. Whoever plays is told why it looks like that (as soon as the first flight is over), or they'd take it for all there is. */
+    const simple = (weak: boolean) => {
+      abandon();
+      const tell = () => {
+        if (this.disposed) return;
+        if (this.flight || this.transitioning || useStore.getState().conv.active) { setTimeout(tell, 1500); return; }
+        useStore.getState().toast({ kind: "info", ms: 12000, title: weak ? L("Matai paprastesnį miestą") : L("Šį kartą matai paprastesnį miestą"),
+          body: weak ? L("Šiam įrenginiui tikroviškas miestas per sunkus. Naujesniame kompiuteryje ar telefone pamatysi jį visą.") : L("Tikroviškas miestas nespėjo įsikelti. Atidaryk puslapį dar kartą, ir jis pasirodys.") });
+      };
+      setTimeout(tell, 2500);
+    };
     let finish!: () => void;
     const started = new Promise<void>((ok) => { finish = ok; });
-    const giveUp = () => { console.warn("cinematic startup timed out"); abandon(); finish(); }, limit = window.setTimeout(giveUp, 120000);
+    const giveUp = () => { console.warn("cinematic startup timed out"); simple(false); finish(); }, limit = window.setTimeout(giveUp, 120000);
     let patience = () => clearTimeout(limit); // (what ends the watch)
     this.stopLook = () => {
       patience(); restored(); abandon(); finish();
@@ -4164,12 +4179,13 @@ export class Game implements GameApi {
       console.warn("cinematic veil", e);
     });
     if (signal.aborted) return;
-    patience(); if (!module) { abandon(); return; }
+    patience(); if (!module) { simple(false); return; }
     patience = module.standstill(giveUp, 120000); // (two minutes in which nothing gets on, not two minutes in all: on a slow line the town takes its time)
+    const files = `${import.meta.env.BASE_URL}real/`, begun = module.takeFilm(), film = this.flight ? begun ?? new module.FlightFilm(module.askFlight(files)) : undefined; if (!film) begun?.dispose(); this.flightFilm = film;
     const show = () => {
       clearTimeout(coverTimer); current?.dispose();
       this.lookWaits = true; this.keys.clear(); this.pointer.down = false;
-      return current = new module.Veil(this.container, `${import.meta.env.BASE_URL}real/`, EDITION.town, !!this.flight);
+      return current = new module.Veil(this.container, files, EDITION.town, !!this.flight, this.flightFilm);
     };
     const lift = (v: import("./real/veil").Veil) => {
       if (current !== v || !this.lookWaits) return;
@@ -4238,9 +4254,14 @@ export class Game implements GameApi {
       await c.rehearse((k) => veil.step(0.45 + k * 0.25));
       if (signal.aborted) return;
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
-      if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight) await whole; } // (the flight shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
+      if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight || film?.on) await whole; } // (the flight shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
       veil.step(1);
-    }).catch((e) => { if (!signal.aborted) { console.warn("cinematic style", e); abandon(); } }).finally(done);
+      if (!film?.on) { film?.cancel(); this.flightFilm = undefined; return; }
+      // The flight is a film, and everything is ready behind it: when it is over (or cut short) its last picture melts into the airport's hall.
+      await film.over; if (signal.aborted) return;
+      this.flightFilm = undefined; this.lookWaits = false; this.enterZone("airport", ARRIVAL, true);
+      await new Promise<void>((ok) => { let n = 0; const next = () => (++n > 4 ? ok() : requestAnimationFrame(next)); requestAnimationFrame(next); }); if (!signal.aborted) veil.lift();
+    }).catch((e) => { if (!signal.aborted) { console.warn("cinematic style", e); simple((e as { weak?: boolean } | undefined)?.weak === true); } }).finally(done);
     await Promise.race([veil.ready, started]);
   }
 
@@ -4318,7 +4339,7 @@ export class Game implements GameApi {
   private stamped = 0;
   private loop = (time?: number) => {
     const look = this.cinematic; if (look && time && !look.due(time)) return; /* (evenly sixty a second, also on a screen that shows twice as many) */
-    const began = performance.now(); PICTURE.t = look && time ? time : 0; try { this.runFrame(); } finally { PICTURE.t = 0; PICTURE.page = performance.now() - began; }
+    const began = performance.now(); PICTURE.t = look && time ? time : 0; PICTURE.wait = time ? began - time : 0; try { this.runFrame(); } finally { PICTURE.t = 0; PICTURE.page = performance.now() - began; }
   };
 
   private runFrame() {
@@ -4356,10 +4377,11 @@ export class Game implements GameApi {
     if (this.flight && this.rig.stage) {
       // the first visit's flight over the town: the camera along its path, and down to the airport at its end
       const seconds = this.cinematic?.arrival ?? FLIGHT_SECONDS;
-      if (!this.lookWaits) this.flight.t += dt;
+      if (this.flightFilm?.on) this.flight.t = this.flightFilm.t;
+      else if (!this.lookWaits) this.flight.t += dt;
       flightAt(THEME.flyover, this.flight.t / seconds, this.rig.stage.pos, this.rig.stage.look);
-      if (this.cinematic && this.flight.t > 10) document.documentElement.classList.add("real-far");
-      if (this.flight.t >= seconds) this.endFlight();
+      if ((this.cinematic || this.flightFilm?.on) && this.flight.t > 10) document.documentElement.classList.add("real-far");
+      if (this.flight.t >= seconds && !this.flightFilm?.on) this.endFlight();
     }
     const blocked = talking || !!this.coconutCloseUntil || !!st.hud.panel || !!this.cave?.readerBlocking || this.transitioning || !!this.caveLoading || !!this.flight
       || (this.modes.world ? radio.store.getState().open : this.modes.modal);
