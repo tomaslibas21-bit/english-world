@@ -20,7 +20,7 @@ The 20 second loading picture limit in `real/cinematic.ts` was restarted after a
 
 `Inside.prepare` remembered a failed door and both indoor draw paths returned immediately, even when back online. In Chromium I substituted a builder that fails once and stepped the clock. After reconnecting, and separately after 21 seconds online, it still had one attempt and no room. In `rooms/inside.ts` and `cinematic.ts`, the current door can now retry in the background. The playable original view stays up through the retry. A detected offline spell permits a retry as soon as the connection returns. Otherwise the delay is 10 seconds, then one minute between further failures. Leaving cancels it.
 
-Both simulations now make two attempts, retain fallback while pending and then use the room. Leaving during retry left no room or failure flag. An immediate revisit needed no third build. A persistent failure made only two attempts in the first 25 seconds. The six English `real-rooms` tests passed, including out-of-order doors, a late result after timeout, failed people and ten circuits of all rooms. These are controlled loads, not a radio test on a physical phone.
+Both simulations now make two attempts, retain fallback while pending and then use the room. Leaving during retry left no room or failure flag. An immediate revisit needed no third build. A persistent failure made only two attempts in the first 25 seconds. The six English `real-rooms` tests passed, including out-of-order doors, a late result after timeout, failed people and ten circuits of all rooms. I used controlled loads in Chromium.
 
 ## A broken picture could spoil the next visit
 
@@ -59,17 +59,69 @@ I raised the contact heights to 530 and 535 mm in Maple Harbor's `linea.ts`, `pi
 
 The office tabletop starts at 722 mm, the pier top at 736 mm. The probe leaves 3–6 mm for the cushions to give. All eleven plan heights now pass. In a separate pose test of Sam, Emma, Brooks, Greg, Kate, Paul and Emily at 535 mm, knees stayed under 670 mm and shoe minima within 1 mm of zero. I still saw speaker clothes below cushion level, especially Emma's hem. Clothing alone does not measure pelvis contact. I left their rigs and clothing to the cast team.
 
-## Checks
-
-- `reach.ts` found a way from the spawn to every listed approach (43 in 26 plans) and to every exit. This is the game's route finder with the plan and the look's extra boxes.
-- `check_camera.ts` stopped before the first room with “Cannot read properties of undefined (reading 'DEV')”. In `src/game/real/six.ts` I put the existing test for a browser location first so that Node never needs Vite's settings. The camera check now gets to the rooms. The browser setting and lighting are unchanged.
-
 ## Losing the learner at Dan's house
 
-Stand by the short partition at (-3.17, -0.43), look west and tilt the rig to 0.12 on a 390 by 844 phone. The wall forces the lens upwards. Even as it looks down (vertical direction −0.558), Follow kept the full shoulder offset whenever centring the camera gained no extra distance. For the woman the head was beyond the left edge and both lower points below the frame. The robot's three points stayed out. This is a reproduction, not a claim to have the original robot's trace.
+Stand by the short partition at (-3.17, -0.43), look west and tilt the rig to 0.12 on a 390 by 844 phone. The wall forces the lens upwards. Even as it looks down (vertical direction −0.558), Follow kept the full shoulder offset whenever centring the camera gained no extra distance. For the woman the head was beyond the left edge and both lower points below the frame. The robot's three points stayed out. I reproduced this position independently. I did not have the original robot trace.
 
 In `src/game/real/play.ts`, on a narrow phone indoors the lens also eases behind the learner when both positions are tight. At the same spot the head is now at (−0.15, −0.59) in the frame (edges ±1) and the learner fully opaque after 60 frames. At Dan's, 223 floor points × 20 headings × 4 tilts with the woman gave 2 persistent misses before and 0 after in portrait, 0 before in either wide shape. The intentional fade of the learner closer than 0.74 m still occurs in some tight spots. `tools/real/maple/door_camera.ts` holds the partition case and checks the door with both heights.
 
 ## A lurch when turning beside tall furniture
 
 In the original `check_camera.ts`, four sweeps crossed the 1.2 m warning. In `play.ts` the arm was pulled in twice in the same frame when a cupboard could not be hidden. The first ease already applies rate 15. I reduced the extra rate to 10, bringing the two together to 25. The immediate wall cut is unchanged. Repeating those three rooms gave 1.24 → 1.08 m at the airport (phone), 1.28 → 1.08 and 1.21 → 0.86 m at the station (phone and computer), and 1.24 → 0.89 m at the office (computer). All zero past the room. Smaller rapid moves and close approaches remain, especially turning against furniture.
+
+## Guest seating for the people team
+
+I checked 152 seated guest entries in addition to the seven speakers and four learner positions. I took the stored seat height used for the pose where present, then the plan. I sampled support at the centre and 9 cm on each side, knee clearance at 42 cm forward and the floor at 48 cm forward, both 11 cm each side. These are geometry probes. They cannot establish where every moving leg or shoe is throughout an animation. I left `folk/`, `cast/`, the saved pose data and clothing alone under the hunt rules.
+
+- At car rental the stored heights for Pili and Chema are 460 mm over wood at 425, and Ana has 769 over 700. Hotel Ana has 427 over 383, clinic Lucy and Frank 471 over 443. These are possible gaps. Changing the room's seat value alone would leave the stored placement in use.
+- Sproutly, at (3.4, 1.3), (5.8, 3.1) and (4.6, 3.1), has only 95 mm between the 625 mm stools and the 720 mm underside of the table. Both knee probes hit the underside for all three typists. This is the first place I would check for a thigh clipping through the table.
+- Sunny Cup's Dot and the pool hall's Beto read 466 stored versus a 360 median, although the centre at Sunny Cup hits linen at 458. The station's Pili and gym's Lucy have support at only 2 and 4 of the 9 sample points respectively. Partial, open and edge seats need a pose check before altering a chair. The shoe probes all found a surface. Pool-hall Luis had 126 mm under the right probe, the other at floor level.
+- I verified the listed conversation chairs and measured settled poses. I did not verify every moving guest foot by eye or edit a townsperson.
+
+## Findings left open in the room geometry
+
+I ran `check_room.ts ROOM` for every room. These are counts of pieces and groups flagged by the two tests. The last column gives the highest ranked back-facing example in each room, in metres (x, y, z). The tool lists further examples in descending order. These warnings cover the whole room, including places invisible from the door.
+
+| Room | Unsupported pieces/groups | Back-facing pieces/groups | First back-facing example |
+| --- | ---: | ---: | --- |
+| airport | 617/166 | 24/20 | oak at -6.10, 1.05, -10.98 |
+| apartments | 304/36 | 97/39 | plaster at 6.57, 1.80, 3.40 |
+| bank | 0/0 | 37/18 | lacquer at -1.01, 0.92, -5.76 |
+| car-rental | 0/0 | 24/23 | gloss at -6.20, 0.81, -4.20 |
+| clinic | 0/0 | 23/13 | weave at -5.72, 0.56, 2.22 |
+| dans-house | 0/0 | 32/21 | gingham at 4.12, 0.51, -5.17 |
+| gas-station | 0/0 | 69/43 | lacquer at 2.75, 1.18, -4.50 |
+| gym | 0/0 | 36/26 | leather at 0.83, 1.49, -2.20 |
+| hotel | 0/0 | 25/22 | woolRug at -9.03, 0.73, -7.06 |
+| library | 0/0 | 131/36 | lacquer at -0.30, 0.38, -3.93 |
+| market | 0/0 | 23/11 | oak at 5.00, 1.62, -3.34 |
+| museum | 0/0 | 67/48 | oak at -2.67, 1.70, -4.15 |
+| office | 0/0 | 73/42 | weave at -2.04, 1.24, 7.05 |
+| pharmacy | 0/0 | 27/21 | lacquer at 4.20, 0.65, 5.15 |
+| police | 0/0 | 90/40 | weave at -5.54, 1.70, 4.24 |
+| pool-hall | 0/0 | 23/17 | gloss at -5.22, 3.43, 0.09 |
+| post-office | 0/0 | 74/41 | lacquer at 6.96, 0.47, -1.20 |
+| salon | 0/0 | 16/16 | lacquer at -0.40, 3.78, -3.23 |
+| sproutly | 0/0 | 28/19 | lacquer at 5.61, 1.55, -4.11 |
+| station | 0/0 | 57/44 | gloss at 11.45, 1.79, -3.50 |
+| sunny-cup | 0/0 | 45/19 | paper at 5.79, 1.18, -1.98 |
+| the-pier | 0/0 | 21/15 | weave at 3.10, 2.10, 2.45 |
+| threads | 0/0 | 55/37 | wool at 6.96, 1.12, 0.59 |
+| town-hall | 0/0 | 75/27 | painted at -2.98, 0.77, 0.71 |
+| trattoria | 0/0 | 42/33 | lacquer at 8.62, 0.13, -3.94 |
+| visitor-center | 0/0 | 65/24 | gloss at 6.68, 3.22, -0.77 |
+
+- 921 pieces in 202 groups missed the support test. At the airport the leading hits are apron equipment outside the hall, e.g. (−11.56, 0.42, −24.64), beyond its 13 m half-depth. At the apartments the leading cluster is below floor level around (−8.75, −1.31, 5.35), where `maple/r-apartments-hall.ts` deliberately descends 2.34 m to the lower door. The test starts its grid at −0.2 m. The other 24 rooms returned zero in this category.
+- The 1,279 pieces in 715 groups seen from behind include thin sheets, chair backs, shelves and fittings. A ray hitting a triangle from behind is a warning of a possible hole. I could not confirm a visible hole at the entrances or establish which of the other rays warrant flipping a baked face. I left these open. No static geometry changed.
+
+## What I checked at the doors
+
+I looked at local sheets of all 26 entrances in desktop, portrait and landscape proportions. The diagnostic renderer uses the room shapes, light maps, follow camera and learner mesh, simpler materials, and only some of the guests. I used the full phone sample for closer checks, including Dan's, the library, Sunny Cup, the pool hall, the gas station and the pier. The sheets stay off the branch as requested.
+
+- `door_camera.ts` checks both 1.70 and 1.82 m learners in all three shapes, 156 first frames in all. Both learner points in frame at full opacity. The smallest near plane was 1.07 m at town hall, well beyond 40 cm. The lens can stand outside the front wall and clip it away. The gas-station angle moved its minimum to 1.83 m. The other 24 minima were 1.53 m. These are lower bounds on visible depth.
+- At least one speaker projected into all six pictures at 18 doors. At market, station, museum, office, gym and Threads it was four of six. In portrait one can follow the aisle or go around the nearest display. Projection alone cannot rule out furniture in the way. The library and town hall have no listed speakers.
+- The complete `check_camera.ts` repeat returned “all right” with no views past the room in 675,600 frames. It still counted 907 quick frames, down from 916. The nearest point while sweeping the whole floor was 0.34 m in the post office, computer, (−4.7, −4.9), yaw 81°. This was away from the door.
+- For immediate exits I took “during a talk” to mean closing the conversation (X, back control or Escape) and leaving. The conversation owns input while open. The normal exit uses the room door, the airport departure point, or the town default. The first exterior can still require the game's own loading and retry prompt. The 9 s race in `Game.enterZone` is separate from the 20 s cinematic wait. `Inside.leave` cancels a pending build, clears the talk, chair and shot on an entered room, and keeps a completed room for the return. Walking beyond 24 m, opening another room or losing the graphics context may legitimately require rebuilding. I checked this by code path and controlled tests, without a complete lesson playthrough.
+
+- `reach.ts` found a way from the spawn to every listed approach (43 in 26 plans) and to every exit. This is the game's route finder with the plan and the look's extra boxes.
+- `check_camera.ts` stopped before the first room with “Cannot read properties of undefined (reading 'DEV')”. In `src/game/real/six.ts` I put the existing test for a browser location first so that Node never needs Vite's settings. The camera check now gets to the rooms. The browser setting and lighting are unchanged.
