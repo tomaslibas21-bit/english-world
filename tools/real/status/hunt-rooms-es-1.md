@@ -1,4 +1,4 @@
-New light needed — airport.
+New light needed — airport, clinic.
 
 # Puerto Colibrí · rooms-es-1
 
@@ -11,6 +11,7 @@ I used the 50 minutes in the assignment, the four Spanish interiors only and the
 - Airport, against the mural. All four trolleys had parallel 66 cm tracks sharing the same line for over half a metre. The tyres were open cylinders. In `airport.ts` the racks narrow towards the nose, so adjacent straight rails are now 50.4 mm apart for 40 mm tubes. The open centre takes the next front castor. Each wheel has two sidewalls, a hub and fork. The revised carts and earlier changes together remove 56 phone and 664 computer triangles after `RoomSet.detail`. The sign and bird changes alone cut the checker’s first hits from the wrong side from 245 pieces to 56, including a few small edges of the wings.
 - Airport, terrazzo. The old soft wheel streaks faced a single direction. Post streaks always went towards +z. I kept the contact marks, and grouped the soft images from `airport.ts` into one moving buffer via an optional `floorImages` call in `rooms/set.ts` and `rooms/room.ts`. No shader or extra render pass. A point h below the floor projects h/(eye height + h) of the way from foot to eye in plan, capped where the polish blurs it out. This is a soft approximation. After `slim` and upload I checked alignment from front, behind, oblique, near floor and entry positions. 60 quads × 5 × 2 tiers gave 600 finite images on the camera side of their feet, none misdirected.
 - Airport, round planter at the fork. The bed used the same glossy `granito` as the inlaid floor bird. In `airport.ts` I switched to the soil already used by the palms, varied the small rosettes' shape and colour and brought the matte limestone up to 35–85 mm radius. Counted 32 stones on phone, 64 on computer, as before. The whole airport now has 182,560 / 430,999 triangles after detail, down 32 / 640. Packing scale holds at 1.632 and the picture sheet still ends at row 3695.
+- Clinic, examining couch. In `clinic.ts` and `clinic-things.ts` the two gathered front panels now use a target flat width to determine fold depth. Width after the seeded variation is 3.518 + 3.482 = 7.000 m at the top. They could overlap by 74 cm. No change to the side return, rail, hook count, hem height, gap between the stacks, collision rectangles or doctor's position. The curtains stay open during play.
 
 ## First checks
 

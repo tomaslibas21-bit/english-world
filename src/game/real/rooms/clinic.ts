@@ -70,8 +70,9 @@ export const clinic: RoomSpec = {
     yield; const top = 2.68, z = -3.12, cloth: RGB = [0.74, 1.78, 1.58];
     drapeRail(R, top + 0.41, [[-2.61, -5.97], [-2.61, z], [3.65, z]]);
     wardCurtain(k, -2.61, -5.93, -P / 2, 2.81, top, cloth, 2, 16);
-    yield; wardCurtain(k, -2.61, z, 0, 1.44, top, cloth, 9, 14);
-    wardCurtain(k, 2.45, z, 0, 1.17, top, cloth, 8, 13);
+    // Two 3.55 m panels can cover the 6.26 m rail with room for overlap.
+    yield; wardCurtain(k, -2.61, z, 0, 1.44, top, cloth, 9, 14, 3.55);
+    wardCurtain(k, 2.45, z, 0, 1.17, top, cloth, 8, 13, 3.55);
     R.solids.push([-2.67, -5.94, -2.55, z], [-2.62, z - 0.06, -1.17, z + 0.06], [2.45, z - 0.06, 3.62, z + 0.06]);
     roundShade(k, 1.75, 0, -4.28, 0.42, 0.75);
     k.at(-2.3, 0, -2.36, P - 0.28, () => {
