@@ -1,4 +1,4 @@
-New light needed — threads, salon, bank
+New light needed — threads, salon, bank, post-office
 
 # Puerto Colibrí · rooms-es-4 · round two
 
@@ -11,11 +11,13 @@ I used the 50 minutes in the assignment, starting at 08:48 UTC, and the Spanish 
 - **Salon** · From the styling chairs the freestanding mint cabinet was transparent. Its one backing faced the bottles and the planks had no rear faces. In `rooms/salon.ts` I fitted a rear panel up to the underside of the bevel and omitted one concealed rectangle under the cap of the wall unit. No net triangles. Seated and standing rays in `check_room.ts salon` originally saw 44 pieces from behind. With the panel that fell to 35, with the entire 907-hit group gone. I also inset the oak back between the side boards of the wall unit and gave the rear row of bottles another 2 cm of clearance.
 - **Salon signs** · The two prints used the same depth and shared a 3.5 cm band. Their frames interlocked by 6.1 cm. Lowered the prices and swatch board together by 10 cm in `rooms/salon.ts` leaving the text and tilework as they were. The upper frames now clear by 3.9 cm. The panel test detects zero joins here, including at the new cabinet bevel. Type check clean.
 - **Salon plant** · At the original shelf camera I could still see isolated green tips through the mint panel. The trailing plant grew down inside the case, with 20 triangles crossing its back below the counter height. Turned the two sprays towards opposite sides and pruned to 14 and 16 cm in `rooms/salon.ts`. I built the two plants with the same seeds and checked every vertex. The lowest leaves now sit at 95.25 and 96.31 cm over a 94 cm top, with zero penetrations. This also frees 4,128 desktop triangles.
+- **Post office shelves** · Boxes on top of the parcel and letter cubbies sank 31 and 25 mm into their caps. Two pots stood 61 and 47 mm above them. In `rooms/post.ts` I derived the bearing heights from the rows, boards and caps, centred the rightmost carton over the shelf and led the vines over the front. Measured the built oak tops, carton bottoms and clay profiles again. All meet at 2.451 m on the left and 2.465 m on the right.
 - **Post office machine** · On phone at the door the heading almost disappeared. The bright cream field filled a self-lit panel at 1.5 times its colour. In `rooms/post.ts` I put the same words in pale ink on deep plum on the heading and prompt. Nominal text contrast went from 5.4 to 13.9 to one before exposure, with the background luminance down from 0.927 to 0.019. No change to the lamp, prices or wording.
 - **Threads** · The door trim showed through five shelves and the dressing room had a dark patch visible from the entrance aisle. In `rooms/threads.ts` I kept the shelf's left end, shortened the five bays and header together, inset the back between the end posts and ended the beam against the full-height partition. Its cap ends at 8.785 m on the wall, before the door casing at 8.82. The overlapping oak and lacquer faces and both shared plaster faces are gone in the built geometry. Packed piece count stays 12,721. `tall_things.ts threads` updated just the seven camera boxes in `rooms/tall.json`. Type check clean.
 
 ## Second look
 
+- **Bank 8.2/10** · Repeated the two Turnos views plus the rear and opposite side, and checked Infórmese from the same point. Both sides close the case all the way to its support. The ticket now emerges from the slot and there is wood behind all three rows of brochures.
 - **Threads 8.0/10** · Repeated both phone eye lines in even light, then checked from 0.25,1.65,-4.25 at the end of the shelves and 3.82,1.65,3 under the corner. The fifth bay has uninterrupted oak behind the folds and the jamb is clear. No shared faces at the partition. All second marks here judge the repair in even light, pending the new bake.
 
 ## First walk
