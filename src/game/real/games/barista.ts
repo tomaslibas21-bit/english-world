@@ -80,6 +80,9 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
     if (!cam) { if (led) { led = false; delete page.dataset.hand; } return; } if (!led) { led = true; page.dataset.hand = ""; } const set = (k: string, x: number, y: number) => { page.style.setProperty(`--${k}-x`, `${((1 + x) * 50).toFixed(1)}%`); page.style.setProperty(`--${k}-y`, `${((1 - y) * 50).toFixed(1)}%`); };
     if (at) { spot.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(0.27).add(at); const back = va.copy(spot).applyMatrix4(cam.matrixWorldInverse).z > -0.1; spot.project(cam); /* (whoever speaks may be outside the picture, close by the cup: their words stay at its edge) */ set("hand", back ? -0.94 : clamp(spot.x, -0.94, 0.9), back ? 0.8 : clamp(spot.y, -0.2, 0.84)); } if (cup) { cup.getWorldPosition(spot).y += 0.16; spot.project(cam); set("cup", spot.x, spot.y); }
   };
+  // Loose ice and lids leave the hand in a later animation step. A cut can cancel that step.
+  const inFlight = new THREE.Group();
+  root.add(inFlight);
   // ---- the stream: from a spout into the cup
   const stream = new Stream(new THREE.MeshPhysicalMaterial({ roughness: 0.12, envMapIntensity: 1.1 })); root.add(stream.mesh); let gives: { key: string; on: boolean; k: number } | null = null; const lip = V3(), pool = V3(), wander = V3();
   // ---- the machine at the end of the counter runs: coffee into two cups, steam
@@ -148,7 +151,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
     if (S0.ice !== cold) { S0.ice = cold; job(() => { if (!cold) { o.cubes(0); next(); return; } o.cap(false); const t = B.scoop, H: Handle = { p: V3(0, 0.006, -0.072), up: V3(0, 0, 1), palm: V3(0.25, -1, 0).normalize(), r: 0.0068, thumb: "along", slant: 0.25 }, home = homes.get(t)!, over = (tip: number) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, 0.9, -tip, "YXZ")), c = o.cup.getWorldPosition(V3()); c.y += CUPS[o.kind].h * o.size + 0.05; return R.poseFor(t, H, c.add(V3(-0.03, 0.01, -0.05)), q, V3(-0.8, -0.4, -0.4)); };
       // (three cubes lie in the scoop and slide into the cup as it tips)
       const ice = [0, 1, 2].map((i) => { const c = B.cube.clone(); c.rotation.set(i * 1.3, i * 2.1, i * 0.7); return c; }), lie = (u: number) => { t.updateMatrixWorld(true); ice.forEach((c, i) => { c.position.set((i - 1) * 0.017, 0.004 - (i % 2) * 0.004, 0.045 + (i % 2) * 0.012).applyMatrix4(t.matrixWorld); if (u > 0) { const e = o.cup.getWorldPosition(vc); c.position.lerp(vb.set(e.x + (i - 1) * 0.010, e.y + CUPS[o.kind].h * o.size * 0.55, e.z + (i % 2) * 0.008), ss(i * 0.12, 0.72 + i * 0.12, u)); } }); };
-      helps = 9; R.do({ d: 0.3, to: () => R.poseOn(t, H), lift: 0.05, done: () => { R.held = { o: t, h: H }; root.add(...ice); lie(0); } }, { d: 0.36, to: () => over(0), lift: 0.08, during: () => lie(0) }, { d: 0.30, to: () => over(1.5), during: (u) => lie(ss(0.35, 1, u)), done: () => { root.remove(...ice); o.cubes(3); helps = 0.6; next(); } }, { d: 0.40, own: true, to: () => R.poseFor(t, H, home.p, home.q), lift: 0.06, done: () => { R.held = null; t.position.copy(home.p); t.quaternion.copy(home.q); } }); }); }
+      helps = 9; R.do({ d: 0.3, to: () => R.poseOn(t, H), lift: 0.05, done: () => { R.held = { o: t, h: H }; inFlight.add(...ice); lie(0); } }, { d: 0.36, to: () => over(0), lift: 0.08, during: () => lie(0) }, { d: 0.30, to: () => over(1.5), during: (u) => lie(ss(0.35, 1, u)), done: () => { inFlight.remove(...ice); o.cubes(3); helps = 0.6; next(); } }, { d: 0.40, own: true, to: () => R.poseFor(t, H, home.p, home.q), lift: 0.06, done: () => { R.held = null; t.position.copy(home.p); t.quaternion.copy(home.q); } }); }); }
     const want = new Set(b.extras.filter((e) => e !== "iced")); for (const x of [...S0.food]) if (!want.has(x)) { S0.food.delete(x); job(() => { if (o.bag.visible) { if (o.food.size > 1) { o.eat(x, false); next(); return; } swap(bagLoad, () => { o.eat(x, false); o.bag.visible = false; S0.dine = ""; }, () => load([], PLATE_IN, BAG(0))); return; } swap(foodLoad, () => o.eat(x, false), foodLoad); }); }
     for (const x of want) if (!S0.food.has(x)) { S0.food.add(x); job(() => { if (o.bag.visible) { o.eat(x, true); o.food.get(x)!.visible = false; next(); return; } const t = B.tongs, H: Handle = { p: V3(0, 0, -0.045), up: V3(0, 0, 1), palm: V3(1, -0.25, 0).normalize(), r: 0.011, thumb: "along", slant: 0.3 }, home = homes.get(t)!, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.50, 0.12, 0, "YXZ")), tip = V3(0, 0, 0.112).applyQuaternion(q), n = S0.food.size, lay1 = o.bite(o.food.size, V3(), Math.max(n, o.food.size + 1)), spot = (y: number) => R.poseFor(t, H, o.root.localToWorld(PLATE_IN.clone().add(lay1).add(V3(0, 0.022 + y, 0))).sub(tip), q, V3(-0.7, -0.6, -0.4)), piece = pieces.get(x)!, from = pieceAt.get(x)!.clone(), carry = () => { piece.position.copy(tip).add(t.position); piece.position.y -= 0.022; };
       piece.position.copy(from); piece.visible = true; R.do({ d: 0.28, to: () => R.poseOn(t, H), lift: 0.04, done: () => { R.held = { o: t, h: H }; } }, { d: 0.30, to: () => R.poseFor(t, H, from.clone().add(V3(0, 0.022, 0)).sub(tip), q), lift: 0.05, done: () => { holds = carry; } }, { d: 0.42, to: () => spot(0), lift: 0.09, done: () => { holds = null; piece.visible = false; o.eat(x, true); next(); } }, { d: 0.14, own: true, to: () => spot(0.06) }, { d: 0.32, own: true, to: () => R.poseFor(t, H, home.p, home.q), done: () => { R.held = null; t.position.copy(home.p); t.quaternion.copy(home.q); } }); }); }
@@ -157,13 +160,22 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
     if (togo && !o.capped && !busy() && o.drink.level > 0.5 && (o.kind === "paper" || o.kind === "clear")) job(() => {
       // (a lid from the pile beside the jugs, held by its rim, pressed onto the cup)
       const paper = o.kind === "paper", lid = (paper ? B.lid : B.dome).clone(), from = paper ? LIDS.clone().setY(TOP + 0.0375) : V3(-2.40, TOP + 0.12, -3.70), H: Handle = round(1, 0.006, 0.0455), down = (y: number) => R.poseFor(lid, H, o.cup.getWorldPosition(V3()).add(V3(0, CUPS[o.kind].h * o.size + y, 0)), id4, V3(-0.3, -0.85, -0.4)); lid.scale.setScalar(o.size); lid.position.copy(from);
-      helps = 9; R.do({ d: 0.34, to: () => R.poseFor(lid, H, from, id4), lift: 0.05, done: () => { root.add(lid); R.held = { o: lid, h: H }; } }, { d: 0.42, to: () => down(0.03), lift: 0.08 }, { d: 0.14, to: () => down(0), done: () => { R.held = null; root.remove(lid); o.cap(true); helps = 0.4; next(); } }, { d: 0.12, to: () => R.poseFor(lid, H, o.cup.getWorldPosition(V3()).add(V3(0, CUPS[o.kind].h * o.size + 0.03, 0)), id4, V3(-0.8, -0.3, -0.5)) }); });
+      helps = 9; R.do({ d: 0.34, to: () => R.poseFor(lid, H, from, id4), lift: 0.05, done: () => { inFlight.add(lid); R.held = { o: lid, h: H }; } }, { d: 0.42, to: () => down(0.03), lift: 0.08 }, { d: 0.14, to: () => down(0), done: () => { R.held = null; inFlight.remove(lid); o.cap(true); helps = 0.4; next(); } }, { d: 0.12, to: () => R.poseFor(lid, H, o.cup.getWorldPosition(V3()).add(V3(0, CUPS[o.kind].h * o.size + 0.03, 0)), id4, V3(-0.8, -0.3, -0.5)) }); });
     begin();
   };
-  const o0 = { kind: "" as string }, clear = () => { L.forget(); R.forget(); for (const [o, h] of homes) { o.position.copy(h.p); o.quaternion.copy(h.q); } jobs = []; doing = false; moving = null; holds = null; gives = null; helps = 0; stream.mesh.visible = false; };
+  const o0 = { kind: "" as string };
+  const clear = () => {
+    L.forget(); R.forget();
+    inFlight.clear();
+    for (const [o, h] of homes) { o.position.copy(h.p); o.quaternion.copy(h.q); }
+    for (const [id, piece] of pieces) { piece.position.copy(pieceAt.get(id)!); piece.visible = true; }
+    for (const label of Object.values(B.labels)) label.visible = false;
+    jobs = []; doing = false; moving = null; holds = null; gives = null; sees = null; helps = 0;
+    stream.mesh.visible = false;
+  };
   /** The next order's tray. `cut`: the picture begins anew, so it lies there already; else the learner turns to where they are kept and comes back with one. */
   const fresh = (v: BaristaView, cut: boolean) => {
-    if (cut) { clear(); order?.dispose(); order = null; } const old = order; old?.root.removeFromParent(); order = new Order(B, tier, S.time); order.who = v.customer; root.add(order.root); jobs = []; doing = false; shown = { size: "", drink: "", milk: "", ice: false, food: new Set(), dine: "" }; o0.kind = ""; topped = false; index = v.index; if (cut) for (const p of pieces.values()) p.visible = true;
+    if (cut) { clear(); order?.dispose(); order = null; } const old = order; old?.root.removeFromParent(); order = new Order(B, tier, S.time); order.who = v.customer; root.add(order.root); jobs = []; doing = false; shown = { size: "", drink: "", milk: "", ice: false, food: new Set(), dine: "" }; o0.kind = ""; topped = false; index = v.index;
     /* (a tray whose cup and bag were taken is an empty one again, and stays) */ if (!old) { way.out = 0; way.up = 0; way.t = 0; way.far = cut ? 0 : 1; way.does = cut ? "lies" : "fetch"; } lay();
   };
   /** to go: only cup and bag are taken */ const packed = () => order?.kind === "paper" || order?.kind === "clear";
@@ -184,7 +196,11 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
   const people = (f: Frame<BaristaView>, offers: boolean) => {
     const v = f.now, eye = eyesOn ?? hero.head; for (const p of v.people) {
       let g = guests.get(p.id); if (!g) { g = { id: p.id, a: null, told: new Set(), later: [], here: false, gone: false, order: null, L: null, R: null, lift: 0, to: false }; guests.set(p.id, g); }
-      if (!g.a) { if (p.id === MIA) { const n = cast.get(MIA); if (n) g.a = new Actor3(n, walk, r); } else g.a = made.get(p.id) ?? null; if (!g.a) continue; g.L = new HandAt(g.a, 0); g.R = new HandAt(g.a, 1); g.L.pace = g.R.pace = [0.50, 0.02]; g.L.wake = g.R.wake = [0.42, 0.40]; g.warm = g.a.npc.life.warm; }
+      if (!g.a) { if (p.id === MIA) { const n = cast.get(MIA); if (n) {
+          const { place, work } = n;
+          restoreMia = () => { n.place = place; n.work = work; n.say(null); };
+          g.a = new Actor3(n, walk, r);
+        } } else g.a = made.get(p.id) ?? null; if (!g.a) continue; g.L = new HandAt(g.a, 0); g.R = new HandAt(g.a, 1); g.L.pace = g.R.pace = [0.50, 0.02]; g.L.wake = g.R.wake = [0.42, 0.40]; g.warm = g.a.npc.life.warm; }
       if (!g.here) { g.here = true; g.gone = false; g.later = []; const q = p.ch.root.position; g.a.put(q.x, q.z, p.ch.root.rotation.y); g.a.root.visible = true; g.told = new Set(); }
       for (const w of p.way) if (!g.told.has(w)) { g.told.add(w); /* (nobody goes before they have what they came for) */ if (p.leaving && order?.who === g.id) g.later.push(w.clone()); else g.a.go(w.x, w.z); } if (p.leaving && order?.who !== g.id) g.gone = true;
     }
@@ -211,10 +227,11 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
   /** Those at the tables look up when somebody gets their order: one after the other, for a moment. */
   let heads: { p: Folk["people"][number]; at: number; till: number }[] = []; const lookUp = () => { const near0 = (S.folk?.people ?? []).filter((p) => p.x < 1e3 && !p.passes && Math.hypot(p.x - SEAT.x, p.z - SEAT.z) < 7).sort((a, b) => Math.hypot(a.x - SEAT.x, a.z - SEAT.z) - Math.hypot(b.x - SEAT.x, b.z - SEAT.z)).slice(0, 4); heads = near0.map((p, i) => ({ p, at: 0.25 + i * 0.37, till: 1.9 + i * 0.55 })); }, glances = (dt: number) => { heads = heads.filter((h) => { h.at -= dt; h.till -= dt; h.p.passes = h.at <= 0 && h.till > 0 ? { x: SEAT.x, z: SEAT.z } : null; return h.till > 0; }); };
   let price: number | null = null, behind = 0, sharp = 0, soft = 0, looked = false;
+  let restoreMia: (() => void) | null = null;
   const scene: Scene<BaristaView> & { who(): object } = {
     ready, own, /** (for measuring: tools/real/barista-hold.mjs) */ who: () => ({ L, R, me, way, order, guests: [...guests.values()], stream, tools: B.tools, moving }),
     enter() { root.visible = true; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = false; }); me.on(); me.folds = true; hero.things = false; if (hero.who === "woman") hero.wind = V3(0, 0, -2.6); /* (her hair stays behind her shoulders while she bends over the counter) */ index = -1; was = ""; sharp = 0; },
-    leave() { if (!root.visible) return; root.visible = false; follow(null, null, null); near2 = near3 = still = 0; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = true; }); me.off(); hero.things = true; hero.wind = null; hero.look = null; hero.chat = false; clear(); for (const h of heads.splice(0)) h.p.passes = null; for (const g of guests.values()) { if (g.a) g.a.body = null; g.L?.forget(); g.R?.forget(); if (g.order) drop(g.order); if (g.id !== MIA && g.a) g.a.root.visible = false; } guests.clear(); order?.dispose(); order = null; },
+    leave() { if (!root.visible) return; root.visible = false; follow(null, null, null); near2 = near3 = still = 0; room.group.traverse((o) => { if (o.name.includes("#case")) o.visible = true; }); me.off(); hero.things = true; hero.wind = null; hero.look = null; hero.chat = false; clear(); for (const h of heads.splice(0)) h.p.passes = null; for (const g of guests.values()) { if (g.a) g.a.body = null; g.L?.forget(); g.R?.forget(); if (g.order) drop(g.order); if (g.id !== MIA && g.a) g.a.root.visible = false; } restoreMia?.(); restoreMia = null; guests.clear(); order?.dispose(); order = null; },
     update(f): Lens {
       const v = f.now, dt = f.dt, over = v.step === "closing" || v.step === "score"; let cut = index < 0; if (v.step === "intro" && was !== "intro") { for (const g of guests.values()) { g.here = false; if (g.order) drop(g.order); g.order = null; g.L?.forget(); g.R?.forget(); if (g.a && g.id !== MIA) g.a.root.visible = false; } index = -1; cut = true; want(0); want(1); } was = v.step;
       // (whoever has not got theirs yet gets it first, however quick the game goes on)
