@@ -186,6 +186,8 @@ no new light
 
 - **Airport jambs.** The inset bead was 1 mm off the lacquered jamb. Moved its edge 4 mm. Cleared two pairs in each game.
 
+- **Clipboards.** Raised the paper stack 4 mm above the board. Cleared the final 312 cm² airport overlap and the corresponding ones in both museums.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
