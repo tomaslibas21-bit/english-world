@@ -4,6 +4,10 @@ no new light
 
 I took the 50 minutes in the order over the general 90. Starting point `edb71bce7`. I took the three named places to include all their street fronts, even the north face of the rental building at z 0.5. Otherwise I stayed between x 70–130 and z 5–45. The separate rooms belong to rooms-es-1 in `places.txt`. I found no `tomas.md`.
 
+## Repairs and evidence
+
+1. **Rental garage, R4 and R5.** The same R4 camera on computer shows all eight oil cans. For players with house hiding on, the north edge of the rental block in `town/plan.ts` now starts at z 3.2, 10 cm behind the garage wall. The other three edges stay where they were. `npx tsx tools/real/check_garage.ts` failed at (79, 1.065) before. It now sees all 16 can bodies from both positions and still hides a box behind the wall. This changes rendering only. The first `heavy.sh npx tsc --noEmit -p .` passed.
+
 ## First walk · before touching the scene
 
 - On phone at R4 and R5 the caps hang by themselves. In `town/plan.ts` the solid core used to hide things inside rental starts at z 2.1. The open bay goes to 3.1. The oil cans at z 2.83 are inside that core. The 6 m squares in `squares.ts` split the row at x 78.
@@ -41,6 +45,9 @@ Repro for the walk is `town_at.mjs`, eye at y 1.65, vertical field 56°. The fir
 | R6 P | 87,-1 → 88,1.4,0.5 | 7.5 | | Strong reflections at an angle but the white rental lettering still reads. |
 | R7 P | 95,7 → 92,2.2,6.5 | 8 | | Mural and string of lamps make an excellent landmark. Soft outlines up close. |
 | R8 P | 74,8 → 76,1.6,6 | 8 | | Grilles sit well on the wall and the sill throws a good shadow. |
+| R4 D | 79.4,-2 → 79.4,1.35,1.5 | 6.5 | | On computer all eight cans are present. The leg runs through the first tyre and the hose has no support. |
+| G3 D | 111.2,6.6 → 110,1.4,7 | 5 | | A second view of pump 2. Both readouts blank. The gas sign hangs above the cage. |
+| C10 D | 105,32 → 101,2.5,28 | 7.5 | | Good depth to the flowers, but you can see the shelf through the side of the nearest bottle. |
 
 ## Baseline checks
 
