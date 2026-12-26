@@ -4,7 +4,11 @@
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { open } from "./browser.mjs";
-const only = process.argv[2]?.split(","), port = process.env.REAL_PORT ?? 5202, out = "public/real/places", tmp = process.env.PLACES_TMP ?? "/tmp/places"; for (const d of [out, tmp]) fs.mkdirSync(d, { recursive: true });
+const only = process.argv[2]?.split(",");
+const picked = (id) => !only || only.includes(id);
+const port = process.env.REAL_PORT ?? 5202;
+const out = "public/real/places", tmp = process.env.PLACES_TMP ?? "/tmp/places";
+for (const d of [out, tmp]) fs.mkdirSync(d, { recursive: true });
 const plans = JSON.parse(fs.readFileSync("src/game/real/rooms/plans.json", "utf8"));
 /** place: camera, looks at, angle (a room without an entry: from its door) */
 const ROOMS = {
@@ -18,8 +22,8 @@ const TOWN = {
   "cedar-lane": [[94, 1.7, 42.5], [102, 1.8, 50], 50],
   "town-square": [[16, 1.8, -19], [31, 2.2, -32], 52],
   "sophies-house": [[-44, 1.7, 43], [-54, 2.6, 51], 52],
-  "harbor-surf": [[-103.55, 1.7, -75.5], [-101.68, 1.51, -67.1], 40],
-  "lighthouse": [[70, 2, -75], [102, 8.35, -87], 41],
+  "harbor-surf": [[-103.55, 1.7, -75.5], [-101.72, 1.51, -67.1], 41],
+  "lighthouse": [[71, 6, -71.8], [100, 6.45, -86], 46],
   "gruta": [[-130.75, 1.2, -64.7], [-135, 1.54, -62.6], 51],
   "town-hall": [[82.5, 2.3, 37.5], [89.7, 4.1, 50], 46],
 };
@@ -36,7 +40,11 @@ im.save(sys.stdout.buffer, "WEBP", quality=80, method=6)
   fs.writeFileSync(`${out}/${n}.webp`, webp);
   console.log(n, webp.length, "bytes");
 }
-const towns = Object.keys(TOWN).filter((n) => !only || only.includes(n)), rooms = [...fs.readFileSync("src/game/real/rooms/index.ts", "utf8").matchAll(/^\s*"?([\w-]+)"?: \(\) => import/gm)].map((m) => m[1]).filter((n) => !(n in TOWN) && fs.existsSync(`public/real/rooms/${n}.webp`) && (!only || only.includes(n)));
+const towns = Object.keys(TOWN).filter(picked);
+const index = fs.readFileSync("src/game/real/rooms/index.ts", "utf8");
+const rooms = [...index.matchAll(/^\s*"?([\w-]+)"?: \(\) => import/gm)]
+  .map((m) => m[1])
+  .filter((id) => picked(id) && !(id in TOWN) && fs.existsSync(`public/real/rooms/${id}.webp`));
 if (towns.length) {
   const { page, close } = await open(`http://localhost:${port}/real-sample.html?who=none&folk=1&tier=phone&exits=1&cove=1`, { width: 960, height: 640, wait: 400000 });
   try {

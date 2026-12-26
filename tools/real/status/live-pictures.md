@@ -15,9 +15,11 @@ original canvas exactly.
 
 There are now 34 cards. I tried five street cameras for each of Harbor Surf,
 the lighthouse, Slate Cove and Town Hall with exits and the cove present.
-The first selections are in, plus fresh views of Harborview and Harbor
-Market. I'm comparing wider film shots for the clock, the cave and the
-jetty, and the pier from inside and out. The beach light files are here.
+I kept the rack and hut together on the sand and looked down the full
+length of the jetty from the southwest. The beach light files are here.
+I retook Harborview, Harbor Market and The Pier. The first two show the
+desk and water and the full market sign. I'm checking the cave and clock
+framing, the island behind the pier and the other changed window views.
 
 I tested 177 CSS assignments in Chromium across all 59 situations in both
 pickers and at the end of a conversation. All 52 set at a place resolved
