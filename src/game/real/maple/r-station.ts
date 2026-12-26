@@ -35,11 +35,11 @@ export const departures: Draw=(g,w,h)=>{
   g.fillStyle=cream;fit(g,"Departures",w*.5,h*.117,w*.67,h*.181,SERIF,"700");
   line(.22);
   const rows=[
-    ["10:15","Seaside","Track 2","Direct"],
-    ["10:40","Portland","Track 3","Direct"],
-    ["11:05","Boston","Track 1","Direct"],
-    ["11:05","New York","Track 1","via Boston"],
-    ["17:15","Salem","Track 2","Direct"],
+    ["10:15 a.m.","Seaside","Track 2","Direct"],
+    ["10:40 a.m.","Portland","Track 3","Direct"],
+    ["11:05 a.m.","Boston","Track 1","Direct"],
+    ["11:05 a.m.","New York","Track 1","via Boston"],
+    ["5:15 p.m.","Salem","Track 2","Direct"],
   ];
   rows.forEach((cols,i)=>{
     const y=.239+i*.15;
@@ -85,7 +85,7 @@ export const service=notice("Union Station",[
 export const stops=notice("7   Downtown",[
   "Riverside   ·   Main Street / Hotel", "Oak Avenue / Library   ·   Town Square",
   "Museum   ·   Water Street / Old Town","Hospital   ·   Pier   ·   Beach Road",
-  "Every 20 min   ·   Last return 11:30 PM","Return stop across the street",
+  "Every 20 min   ·   Last return 11:30 p.m.","Return stop across the street",
 ]);
 export const transit=notice("City buses",[
   "7    Downtown     ·     12    Downtown", "20    Airport & Mall   ·   West side",
@@ -196,7 +196,7 @@ export function boarding(R:RoomSet){
   soft(k,"lacquer",-.714,1.587,3.44,.015,.062,.062,{tint:hex("#ec241e"),lm:3,e:1,seg:10,rows:6});
   k.tube("linen",[[-.65,1.634,2.766],[-.65,1.656,3.44]],.005,6,{tint:C.brass,lm:2});
   k.box("steel",-1.27,2.43,-1.16,.04,.325,1.51,{tint:C.iron,lm:6,bevel:.007});
-  k.rect("pic-lit",[-1.292,2.445,-1.9],[0,0,1.48],[0,.295,0],{pic:R.pic(1.48,.295,enamel("Downtown","","#141913"),445),tint:[.43,.41,.38],lm:.5,noCast:true});
+  k.rect("pic-lit",[-1.292,2.445,-1.9],[0,0,1.48],[0,.295,0],{pic:R.pic(1.48,.295,enamel("7   Downtown","","#141913"),445),tint:[.43,.41,.38],lm:.5,noCast:true});
 }
 const inkRGB=hex("#1b2523");
 
@@ -406,7 +406,7 @@ export function publication(index:number):Draw {
     ["Orchard suppers","Apple season","Pie from scratch"],
     ["The back roads","Fall color","Into the woods"],
     ["Old houses","On the Cape","Front doors"],
-    ["The pennant","Extra innings","Fenway in fall"],
+    ["The pennant","Extra innings","The fall pennant race"],
     ["Beacon trail","Lights of Maine","The outer islands"],
   ][title][issue];
   return (g,w,h)=>{
@@ -482,7 +482,7 @@ const railFare:Draw=(g,w,h)=>{
   fit(g,"1",w*.895,h*.588,w*.16,h*.526,SERIF,"bold");
   g.fillStyle=ink;
   fit(g,"Maple Harbor to Boston",w*.395,h*.4,w*.728,h*.212,SERIF,"bold");
-  fit(g,"11:05      Arrives 1:50",w*.395,h*.641,w*.727,h*.167,SANS,"800");
+  fit(g,"11:05 a.m.   Arrives 1:50 p.m.",w*.395,h*.641,w*.727,h*.167,SANS,"800");
   fit(g,"COACH    /    $38.00",w*.395,h*.871,w*.726,h*.145,SANS,"bold");
   g.fillStyle="#a45434";for(let j=0;j<13;j++)g.fillRect(.766*w,h*(.252+.06*j),w*.004,h*.032);
 };

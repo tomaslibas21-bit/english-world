@@ -3,6 +3,7 @@
 // cars one may take. They stay what they are and where they are; they lie on this town's ground, and shine enough to be read
 // in its light.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
 import type { DriveSource } from "./game";
 import { decisionHeading, approach } from "../../taxi/route";
 import { ground } from "./stance";
@@ -28,6 +29,9 @@ export class Marks {
   begin(dt: number, exposure: number, more: THREE.Object3D | null, cam?: THREE.PerspectiveCamera, high = 1): THREE.Object3D | null {
     const T = this.G.taxi, list: THREE.Object3D[] = more ? [more] : [], put = (o: THREE.Object3D, y: number) => { const was = o.position.y; o.position.y = y; this.back.push(() => { o.position.y = was; }); list.push(o); }, dress = (m: THREE.Mesh, q: THREE.ShaderMaterial, k: number) => { const was = m.material as THREE.MeshBasicMaterial; q.uniforms.uC.value.copy(was.color); q.uniforms.uA.value = Math.min(1, (was.transparent ? was.opacity : 0.92) * k); m.material = q; this.back.push(() => { m.material = was; }); };
     this.t += dt; for (const q of [this.arrow, this.bay]) q.uniforms.uE.value = 1.35 / exposure; this.arrow.uniforms.uT.value = this.t;
+    const school = this.G.surfStart; if (EDITION.id === "es" && school?.visible) list.push(school);
+    // The diamonds follow the helms, including the lanchas on the sand. Rides hides them as soon as one boards.
+    const boats = this.G.rides["marks"]; if (EDITION.id === "es" && boats?.visible && boats.count) list.push(boats);
     const K = this.G.rides["parkingKeys"]; if (K.visible && K.count) { const c = (K.material as THREE.MeshBasicMaterial).color, was = c.clone(); c.multiplyScalar(1.1 / exposure); this.back.push(() => c.copy(was)); if (!cam || this.key(K, cam, high)) list.push(K); }
     if (T) {
       const M = T["marker"], H = T["highlight"], S = T["stopBay"]?.root; if (M.visible) { put(M, ground(M.position.x, M.position.z) + 0.03); for (const o of [T["ring"], T["halo"]]) { const c = o.material.color, was = c.clone(); c.multiplyScalar(1.3 / exposure); this.back.push(() => c.copy(was)); } }

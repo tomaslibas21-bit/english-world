@@ -16,7 +16,7 @@ export function floats(k:Kit,x:number,y:number,z:number,n:number){
     k.tube("rope",[[t-.029,y-drop,z+.145],[t-.016,y+.015,z+.097],[t+.014,y+.018,z+.097],[t+.029,y-drop,z+.145]],.011,5,{lm:1,tint:rope});
     k.lathe("trim",t,y-drop-.52,z+.145,[[.048,0],[.048,.095],[.103,.14],[.109,.319]],9,{tint:c,lm:3});
     k.lathe("trim",t,y-drop-.201,z+.145,[[.109,0],[.109,.103],[.068,.2],[0,.211]],9,{tint:white,lm:3});
-    k.lathe("trim",t,y-drop-.169,z+.145,[[.111,0],[.111,.03]],9,{tint:blue,lm:1});
+    k.lathe("trim",t,y-drop-.169,z+.145,[[.117,0],[.117,.03]],9,{tint:blue,lm:1});
   }
 }
 
@@ -116,7 +116,7 @@ export function pierHouse(k:Kit){
     for(const z of [z1,z2]) k.box("trim",x,0,z,.216,under(x,z),.216,{tint:white,lm:4,skip:"bt"});
     k.box("trim",x,4.783,-6,.2,.29,5.6,{lm:4,tint:white,skip:""});
   }
-  gable(k,18,12,height,rise,{roof:"cedar",mat:"clapboard",paint:"#909d9c",over:.84,porch:1.75});
+  gable(k,18,12,height,rise,{roof:"shakes",mat:"clapboard",paint:"#909d9c",over:.84,porch:1.75});
   // Exposed tails, with the tie beams showing over the dining room.
   for(let i=0;i<=15;i++) {
     const x=i*1.18+.15;

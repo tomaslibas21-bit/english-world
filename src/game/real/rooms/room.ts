@@ -15,7 +15,6 @@ import { freeSurfaces, paintSurfaces } from "@/game/real/surfaces";
 import type { Face } from "@/game/real/town/plan";
 import { goodsSheet } from "@/game/real/rooms/goods";
 import OPEN from "@/game/real/rooms/exposure.json"; // (how much further the eye opens in each room than its own say: tools/real/expose.mjs measures it)
-import { photosReady } from "@/game/real/rooms/photos";
 import { PARK, SEA } from "@/game/real/rooms/park";
 import WHITE from "@/game/real/rooms/white.json";
 import TALL from "@/game/real/rooms/tall.json"; import SUNS from "@/game/real/rooms/sun.json"; // (how far it gets used to the yellow of the light there: the same program)
@@ -52,7 +51,12 @@ const sunIn = (face: Face) => TOWN_SUN.clone().applyAxisAngle(new THREE.Vector3(
 /** The sun in a room: the town's, or (sun.json, found by tools/real/suns.py) from where it lays patches of light on the part of the floor one sees from the door: nobody compares the two, and every photograph of a room lives on them. */
 export const sunOf = (spec: { id: string; face: Face }) => { const s = (SUNS as unknown as Record<string, [number, number, number] | undefined>)[spec.id]; return s ? new THREE.Vector3(...s) : sunIn(spec.face); };
 export interface Plan { w: number; d: number; spawn: { x: number; z: number; rot: number }; exit: { x: number; z: number }; boxes: (number | string)[][]; rounds: number[][]; npcs: { npc: string; x: number; z: number; rot: number; ax?: number; az?: number; sit?: boolean; seat?: number; name?: string }[]; people: { x: number; z: number; rot: number; sit?: number; carry?: string; phone?: boolean; busy?: string; run?: number; chat?: number }[] }
-export const PLANS = plans as unknown as Record<string, Plan>;
+// The counters are in the same places. The game calls the people behind them by their Maple Harbor names (s71b-gas: Dot).
+export const PLANS = { ...plans } as unknown as Record<string, Plan>;
+for (const [room, from, npc, name] of [["gas-station", "tienda", "dot", "Dot"], ["pool-hall", "memo", "tina", "Tina"]]) {
+  const plan = PLANS[room];
+  PLANS[room] = { ...plan, npcs: plan.npcs.map((p) => p.npc === from ? { ...p, npc, ...(p.name ? { name } : {}) } : p) };
+}
 /** Where the pictures of a room are: its light, the light for people, and what one sees from its windows. */
 export interface RoomAssets { light: string | null; field: string | null; view: (s: Side) => string }
 export interface RoomStage {
@@ -155,7 +159,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   const lit = async (u: string) => { const t = await load(u); if (t) return t; throw new Error("no light " + u); }; /* (a room without its light would be black: then the game's own is drawn) */ let [light, field, ...views] = await Promise.all([A.light ? lit(A.light) : null, A.field ? load(A.field) : null, ...sides.map((s) => load(A.view(s)))]); spec = { ...spec, trees: undefined, park: undefined, sea: undefined }; /* Maple Harbor windows */
   if (off?.()) throw new Unwanted();
   if (light) { light.channel = 1; light.flipY = false; light.anisotropy = 4; light.needsUpdate = true; } if (field) field = carved(field);
-  const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0), deep: { value: new THREE.Vector2(middle(light), +(asked?.get("deep") ?? spec.deep ?? DEEP)) }, polish: +(asked?.get("polish") ?? spec.polish ?? 1) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sheetOnce(t); }; if (set.pics.length) await photosReady(A.view("back").replace(/rooms\/[^/]*$/, pc ? "photos.webp" : "photos-s.webp")); if (set.pics.length) { const { canvas, k: q } = await set.sheet(pc ? 4096 : 2048, breath), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } await breath(); if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
+  const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0), deep: { value: new THREE.Vector2(middle(light), +(asked?.get("deep") ?? spec.deep ?? DEEP)) }, polish: +(asked?.get("polish") ?? spec.polish ?? 1) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sheetOnce(t); }; if (set.pics.length) { const { canvas, k: q } = await set.sheet(pc ? 4096 : 2048, breath), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } await breath(); if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
   await breath(); const none = document.createElement("canvas"); none.width = none.height = 4; const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, surfacesFor(names)), lightMap: light, lightScale: ROOM_LIGHT, time, paint: new THREE.CanvasTexture(none), paintAt: new THREE.Vector4(0, 0, 0, 0), palettes: spec.palettes, sheets, box, wear: roomWear(tier, P, set.solids, (spec.people ?? []).map((q) => ({ x: q.x, z: q.z }))) };
   const cleanUp = () => {
     light?.dispose(); field?.dispose(); views.forEach((t) => t?.dispose());

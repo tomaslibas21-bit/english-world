@@ -33,6 +33,8 @@ export interface RideHost {
   cam: THREE.PerspectiveCamera;
   /** The town's ground plan and its way-finding. */
   colliders: Colliders;
+  /** A look with its own pier may have a railing or no boards at the proposed landing. */
+  canStepOnDeck?(p: THREE.Vector3): boolean;
   nav: NavGrid;
   ambient: Ambient;
   player: GameCharacter;
@@ -116,6 +118,10 @@ const HOP = 0.55;
 /** How long the player's way into a car and out of it takes (s), over an open car's door and through a closed one's, and how long
  *  they wait while its people leave: a look with real bodies takes its time (real/drive/index.ts). */
 export const HOPS = { open: HOP, closed: HOP, wait: 0.4 };
+const CAR_EXITS = [[1.8, -0.3], [-1.8, -0.3], [1.8, 0.9], [-1.8, 0.9], [1.8, -1.4], [-1.8, -1.4], [0, -3.1], [0, 3.1]];
+// The finer walking map can rule out every door. Try the corners before asking the driver to move.
+const CORNER_EXITS = [...CAR_EXITS, [1.8, 2.1], [-1.8, 2.1], [1.8, -2.2], [-1.8, -2.2],
+  [1, -3.1], [-1, -3.1], [1, 3.1], [-1, 3.1]];
 /** How high the hop into a closed car and out of it goes: a step through its door (over a convertible's door and a
  *  boat's side it is a jump). */
 const DOOR_HOP = 0.2;
@@ -727,15 +733,26 @@ export class Rides {
     return true;
   }
 
+  /** Riders which the cinematic town adds on the street. */
+  withRiders?: (people: ReturnType<RideHost["people"]>) => ReturnType<RideHost["people"]>;
+  private roadUsers() {
+    const people = this.host.people();
+    return this.withRiders ? this.withRiders(people) : people;
+  }
+
+  /** The cinematic town has its own street furniture and passers-by. */
+  canStepOut?: (x: number, z: number, seconds: number) => boolean;
+
   /** Where the driver steps out to: their own side first, then the other, then the ends. */
   carExit(r: Ride): THREE.Vector3 | null {
     const col = this.host.colliders;
-    for (const [x, z] of [[1.8, -0.3], [-1.8, -0.3], [1.8, 0.9], [-1.8, 0.9], [1.8, -1.4], [-1.8, -1.4], [0, -3.1], [0, 3.1]]) {
+    for (const [x, z] of this.canStepOut ? CORNER_EXITS : CAR_EXITS) {
       this.at(r, x, z, _v);
       if (_v.x < WORLD.minX + 1 || _v.x > WORLD.maxX - 1 || _v.z > WORLD.maxZ - 1 || _v.z < SHORE.limit) continue;
       if (col.blocked(_v.x, _v.z, 0.42)) continue;
       if (this.otherCarNear(r, _v.x, _v.z, 0.45)) continue;
       if (this.list.some((o) => o.owners.some((q) => q.state !== "in" && Math.hypot(q.ch.root.position.x - _v.x, q.ch.root.position.z - _v.z) < 0.8))) continue;
+      if (this.canStepOut && !this.canStepOut(_v.x, _v.z, this.hopTime(r))) continue;
       return _v.setY(floorY(_v.x, _v.z));
     }
     return null;
@@ -759,7 +776,7 @@ export class Rides {
       if (d === this.plan.island?.jetty || d.y === undefined || d.z0 > SHORE.limit) continue;
       const x = Math.max(d.x0 + 0.7, Math.min(m.x, d.x1 - 0.7)), z = Math.max(d.z0 + 0.7, Math.min(m.z, d.z1 - 0.7));
       const dist = this.reach(r, x, z);
-      if (dist < bd && !col.blocked(x, z, 0.4)) { bd = dist; best = _v.set(x, d.y, z); }
+      if (dist < bd && !col.blocked(x, z, 0.4) && this.host.canStepOnDeck?.(_w.set(x, d.y, z)) !== false) { bd = dist; best = _v.set(x, d.y, z); }
     }
     if (best) return best;
     // in the shallows: over the side nearest the beach, onto one's feet in the water (or onto the sand, run right in)
@@ -1188,7 +1205,7 @@ export class Rides {
     // all the same, it goes by at a careful pace)
     const curv = slide ? 0 : m.curve(dir);
     let gap = host.ambient.personAhead(m.x, m.z, fx, fz, 34, 1.5 + wide, curv), care = curv ? host.ambient.personAhead(m.x, m.z, fx, fz, 34, 1.5) : Infinity;
-    for (const q of host.people()) { gap = Math.min(gap, aheadOnArc(m.x, m.z, fx, fz, curv, q.x, q.z, 34, 1.35 + wide)); care = Math.min(care, aheadIn(m.x, m.z, fx, fz, q.x, q.z, 34, 1.35)); }
+    for (const q of this.roadUsers()) { gap = Math.min(gap, aheadOnArc(m.x, m.z, fx, fz, curv, q.x, q.z, 34, 1.35 + wide)); care = Math.min(care, aheadIn(m.x, m.z, fx, fz, q.x, q.z, 34, 1.35)); }
     for (const o of this.list) for (const w of o.owners) if (w.state !== "in") {
       const q = w.ch.root.position;
       gap = Math.min(gap, aheadOnArc(m.x, m.z, fx, fz, curv, q.x, q.z, 34, 1.35 + wide)); care = Math.min(care, aheadIn(m.x, m.z, fx, fz, q.x, q.z, 34, 1.35));
@@ -1342,7 +1359,7 @@ export class Rides {
       const dx = px - x, dz = pz - z, u = Math.abs(dx * s + dz * c) - half, w = Math.abs(dx * c - dz * s) - wide;
       gap = Math.min(gap, Math.hypot(Math.max(0, u), Math.max(0, w)));
     };
-    for (const q of this.host.people()) at(q.x, q.z);
+    for (const q of this.roadUsers()) at(q.x, q.z);
     for (const o of this.list) for (const w of o.owners) if (w.state !== "in") at(w.ch.root.position.x, w.ch.root.position.z);
     return gap;
   }

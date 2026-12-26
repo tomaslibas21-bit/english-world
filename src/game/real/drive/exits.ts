@@ -26,7 +26,21 @@ const height = (x: number, z: number) => {
 };
 /** how high one of these streets is at a place, or null: none there */
 export function exitY(x: number, z: number): number | null {
-  if (x > EDGE || x < END || z < -66 || z > 36) return null; for (const w of all()) { let d = 1e9; for (let i = 0; i < w.x.length; i++) { const q = (x - w.x[i]) ** 2 + (z - w.z[i]) ** 2; if (q < d) d = q; } if (d < (w.half - 0.1) ** 2) return height(x, z); } return null;
+  if (x > EDGE || x < END || z < -66 || z > 36) return null;
+  // The knots are 80 cm apart in x but up to eleven metres apart on the
+  // pharmacy bend. A wheel can be on the strip and far from either knot.
+  for (const w of all()) {
+    const r = w.half - 0.1;
+    for (let i = 1; i < w.x.length; i++) {
+      if (w.x[i] > x + r) continue;
+      if (w.x[i - 1] < x - r) break;
+      const dx = w.x[i] - w.x[i - 1], dz = w.z[i] - w.z[i - 1];
+      const u = x - w.x[i - 1], v = z - w.z[i - 1];
+      const t = Math.max(0, Math.min(1, (u * dx + v * dz) / (dx * dx + dz * dz)));
+      if ((u - dx * t) ** 2 + (v - dz * t) ** 2 < r * r) return height(x, z);
+    }
+  }
+  return null;
 }
 /** whether a place lies on one of them or within `by` metres: no tree may stand there */
 export const outWest = (x: number, z: number, by: number) => x < EDGE + 4 && x > END - 20 && all().some((w) => { const i = Math.min(w.x.length - 1, Math.max(0, Math.round((w.x[0] - x) / 0.8))); return [-6, -3, 0, 3, 6].some((k) => { const j = Math.min(w.x.length - 1, Math.max(0, i + k)); return Math.hypot(x - w.x[j], z - w.z[j]) < w.half + by; }); });

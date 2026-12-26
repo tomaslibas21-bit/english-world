@@ -143,7 +143,7 @@ export function home(k:Kit,b:Lot,o:typeof HOMES.sophie) {
   const {w,d,h,door:x}=b, cape=b.id==="sophie",red=b.id==="dan",victorian=b.id==="house3";
   const wall:Finish={...(o.paint?{paint:o.paint}:{mat:"cedar"}),base:.43,brackets:victorian};
   const upper=cape?[2.48,5.21,7.79,10.52]:red?[2.55,6.5,10.45]:victorian?[2.25,4.79,7.25,9.78]:[2.26,5.5,8.74];
-  front(k,w,h,[door(x,1.3,2.55,o.entry),sash(w*.19,.943,1.23,1.735,6,o.shutter),
+  front(k,w,h,[door(x,1.3,2.55,o.entry,cape||red?"panelled":false),sash(w*.19,.943,1.23,1.735,6,o.shutter),
     sash(w*.81,.943,1.23,1.735,6,o.shutter),
     ...upper.map(t=>sash(t,4.26,1.1,victorian?1.99:1.75,victorian?2:6,o.shutter))],wall);
   for(const s of [-1,1]) {

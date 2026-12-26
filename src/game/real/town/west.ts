@@ -21,7 +21,7 @@ const vent = (k: Kit, x: number, y: number, w = 0.42, h = 0.28) => { k.box("stee
 /** A kitchen's chimney of sheet steel up a wall, with its hood. */
 const flue = (k: Kit, x: number, y: number, h: number) => { airs(k, "flue", [x, h + 0.9, 0.18]); k.box("chrome", x, y - 0.18, 0.16, 0.42, 0.36, 0.32, { tint: STEEL, lm: 3, bevel: 0.01, skip: "n" }); k.tube("chrome", [[x, y + 0.1, 0.18], [x, h + 0.75, 0.18]], 0.12, 12, { tint: STEEL, lm: 3 }); for (let i = 1; i < 4; i++) k.lathe("chrome", x, y + ((h - y) * i) / 4, 0.18, [[0.124, 0], [0.13, 0.01], [0.13, 0.05], [0.124, 0.06]], 12, { tint: [0.45, 0.45, 0.45], lm: 0.6, fine: true }); k.lathe("chrome", x, h + 0.72, 0.18, [[0.1, 0], [0.1, 0.08], [0.21, 0.09], [0.03, 0.2], [0, 0.2]], 12, { tint: STEEL, lm: 1 }); };
 /** A door of sheet steel for whoever works here: frame, kick plate, handle, step, lamp. */
-const service = (k: Kit, x: number, c: RGB, text?: string) => { k.box("steel", x, 0, 0.02, 1.02, 2.12, 0.05, { tint: mul(c, 0.7), lm: 4, skip: "nb" }); k.box("steel", x, 0.02, 0.045, 0.9, 2.02, 0.03, { tint: c, lm: 5, bevel: 0.008, skip: "nb" }); k.box("steel", x, 0.05, 0.063, 0.86, 0.24, 0.006, { tint: [0.45, 0.45, 0.44], lm: 1, skip: "n", fine: true }); k.tube("chrome", [[x + 0.36, 0.95, 0.06], [x + 0.36, 0.95, 0.11], [x + 0.25, 0.95, 0.11]], 0.011, 5, { tint: STEEL, lm: 0.5, fine: true }); k.box("concrete", x, -0.02, 0.2, 1.3, 0.1, 0.42, { lm: 4, bevel: 0.015, skip: "nb" }); wallLamp(k, x, 2.32); if (text) paper(k, x, 1.55, 0.5, 0.16, text, undefined, "#f4efe2", "#7a2f22", 0.0615); };
+const service = (k: Kit, x: number, c: RGB, text?: string) => { k.box("steel", x, 0, 0.026, 1.02, 2.12, 0.05, { tint: mul(c, 0.7), lm: 4, skip: "nb" }); k.box("steel", x, 0.02, 0.045, 0.9, 2.02, 0.03, { tint: c, lm: 5, bevel: 0.008, skip: "nb" }); k.box("steel", x, 0.05, 0.063, 0.86, 0.24, 0.006, { tint: [0.45, 0.45, 0.44], lm: 1, skip: "n", fine: true }); k.tube("chrome", [[x + 0.36, 0.95, 0.06], [x + 0.36, 0.95, 0.11], [x + 0.25, 0.95, 0.11]], 0.011, 5, { tint: STEEL, lm: 0.5, fine: true }); k.box("concrete", x, -0.02, 0.2, 1.3, 0.1, 0.42, { lm: 4, bevel: 0.015, skip: "nb" }); wallLamp(k, x, 2.32); if (text) paper(k, x, 1.55, 0.5, 0.16, text, undefined, "#f4efe2", "#7a2f22", 0.0615); };
 /** A small lamp of enamel on a bent arm. */
 const wallLamp = (k: Kit, x: number, y: number, c: RGB = IR) => k.with({ fine: true }, () => { disc(k, "steel", x, y, 0.012, 0.05, c, { lm: 0.5 }); k.tube("steel", [[x, y, 0.01], [x, y + 0.1, 0.1], [x, y + 0.12, 0.22], [x, y + 0.04, 0.27]], 0.009, 5, { tint: c, lm: 0.6 }); k.lathe("gloss", x, y - 0.06, 0.27, [[0.115, 0], [0.1, 0.03], [0.035, 0.085], [0.02, 0.11], [0, 0.112]], 12, { tint: c, lm: 1 }); k.lathe("gloss", x, y - 0.075, 0.27, [[0, 0], [0.032, 0.02], [0.03, 0.05]], 8, { tint: [1.5, 1.2, 0.75], lm: 1 }); });
 /** A board one folds out before the door, with what there is today. */
@@ -45,9 +45,58 @@ export function buildWest(k: Kit) { hotel(k); museum(k); info(k); market(k); can
 
 // Keep the luggage trolley and the seats. People meet here.
 function hotel(k: Kit) {
-  wall(k,"hotel","front",()=>{
-    k.at(7.0, 0, 0.75, 0.25, () => { const B = hex("#b8923e"); k.box("cloth", 0, 0.16, 0, 1.1, 0.05, 0.62, { tint: hex("#7a1c26"), lm: 4, bevel: 0.01, skip: "" }); for (const [x, z] of [[-0.45, -0.22], [0.45, -0.22], [-0.45, 0.22], [0.45, 0.22]]) k.tube("rubber", [[x, 0.08, z - 0.02], [x, 0.08, z + 0.02]], 0.075, 10, { tint: [0.03, 0.03, 0.03], lm: 0.6 }); for (const z of [-0.27, 0.27]) k.tube("chrome", [[-0.5, 0.2, z], [-0.5, 1.45, z], [-0.42, 1.68, z], [-0.2, 1.8, z], [0.2, 1.8, z], [0.42, 1.68, z], [0.5, 1.45, z], [0.5, 0.2, z]], 0.018, 7, { tint: B, lm: 1 }); k.tube("chrome", [[0, 1.8, -0.27], [0, 1.8, 0.27]], 0.016, 6, { tint: B, lm: 1 }); k.box("gloss", -0.16, 0.21, 0, 0.62, 0.42, 0.26, { tint: hex("#7a4a28"), lm: 4, bevel: 0.03, skip: "" }); k.box("gloss", 0.33, 0.21, 0.02, 0.3, 0.62, 0.42, { tint: hex("#2f7f8a"), lm: 4, bevel: 0.05, skip: "" }); k.box("cloth", -0.14, 0.63, 0, 0.46, 0.24, 0.24, { tint: hex("#d8a03a"), lm: 3, bevel: 0.08, skip: "" }); });
-  });
+  wall(k,"hotel","front",()=>k.at(7,0,.75,.25,()=>{
+    const brass = hex("#c89d50"), leather = hex("#41241c"), dark = hex("#24232a");
+    k.box("chrome",0,.16,0,1.1,.017,.62,{tint:brass,lm:3,skip:"t"});
+    k.box("cloth",0,.177,0,1.1,.033,.62,{tint:hex("#72202a"),lm:4});
+    // The brick apron is 3 mm below the house frame. Seat the forks against the wheel faces.
+    for(const x of [-.45,.45]) for(const s of [-1,1]) {
+      const z = s*.22;
+      k.tube("rubber",[[x,.073,z-.02],[x,.073,z+.02]],.076,8,{tint:dark,lm:1});
+      for(const side of [-1,1]) k.poly("rubber",[x,.073,z+side*.02],[side,0,0],[0,1,0],
+        Array.from({length:8},(_,i)=>[.076*Math.cos(i*Math.PI/4),.076*Math.sin(i*Math.PI/4)]),[],{tint:dark,lm:1});
+      k.box("chrome",x,.056,z+s*.026,.035,.104,.012,{tint:brass,lm:1,skip:"t"});
+      k.rect("steel",[x-s*.01,.063,z+s*.033],[s*.02,0,0],[0,.02,0],{tint:GREY,lm:1});
+    }
+    for(const z of [-.27,.27]) k.tube("chrome",[[-.5,.21,z],[-.5,1.45,z],[-.42,1.68,z],[-.2,1.8,z],
+      [.2,1.8,z],[.42,1.68,z],[.5,1.45,z],[.5,.21,z]],.018,5,{tint:brass,lm:1});
+    k.tube("chrome",[[0,1.8,-.27],[0,1.8,.27]],.016,5,{tint:brass,lm:1});
+
+    // A leather trunk, its straps clear of the overnight bag.
+    k.box("gloss",-.16,.21,0,.62,.42,.26,{tint:hex("#895035"),lm:4,bevel:.025});
+    for(const x of [-.382,.062]) {
+      k.grid("rubber",[[.21,.133],[.606,.133],[.633,.106],[.633,-.106],[.606,-.133],[.21,-.133]]
+        .map(([y,z])=>[[x-.017,y,z],[x+.017,y,z]]),{tint:leather,lm:2});
+      k.rect("chrome",[x-.024,.486,.136],[.048,0,0],[0,.044,0],{tint:brass,lm:1});
+      k.rect("rubber",[x-.014,.496,.138],[.028,0,0],[0,.024,0],{tint:leather,lm:1});
+    }
+    k.tube("rubber",[[-.25,.48,.13],[-.225,.48,.165],[-.095,.48,.165],[-.07,.48,.13]],.014,4,{tint:leather,lm:1});
+    for(const x of [-.25,-.07]) k.rect("chrome",[x-.021,.46,.133],[.042,0,0],[0,.04,0],{tint:brass,lm:1});
+
+    // Ribbed carry-on with the handle up and a paper tag looped through it.
+    const teal = hex("#286474");
+    k.box("gloss",.325,.21,.012,.3,.62,.41,{tint:teal,lm:4,bevel:.037});
+    for(const x of [.237,.295,.353,.411]) k.grid("gloss",[.277,.753].map(y=>
+      [[x-.015,y,.217],[x,y,.228],[x+.015,y,.217]]),{tint:mul(teal,1.24),lm:2});
+    for(const x of [.249,.401]) k.tube("chrome",[[x,.83,-.12],[x,1.17,-.12]],.009,4,{lm:1});
+    k.box("rubber",.325,1.16,-.12,.182,.032,.031,{tint:dark,lm:1,skip:""});
+    k.tube("rubber",[[.389,1.174,-.11],[.393,1.092,-.087]],.003,3,{tint:leather,lm:1});
+    for(const flip of [true,false]) k.rect("trim",[.35,.999,-.078],[.057,-.009,0],[.014,.098,-.009],{tint:hex("#e7c999"),lm:1,flip});
+
+    // Mustard canvas pulled in at the zip. Two leather handles lie against the folds.
+    k.at(-.16,.63,0,0,()=>{
+      const profile: [number,number][] = [[-.096,0],[.096,0],[.116,.034],[.103,.144],[.05,.208],
+        [0,.222],[-.05,.208],[-.103,.144],[-.116,.034]];
+      const cloth = hex("#ce8832");
+      k.grid("cloth",[...profile,profile[0]].map(([z,y])=>[-1,0,1].map((s): V3=>
+        [s*(.196-.12*y),y*(s?.93:1),z*(s?.91:1)])),{tint:cloth,lm:3});
+      for(const side of [-1,1]) {
+        k.grid("cloth",[[.096,0],[.116,.034],[.103,.144],[.05,.208],[0,.222]].map(([z,y])=>
+          [-1,1].map((s): V3=>[side*(.196-.12*y),y*.93,s*z*.91])),{tint:mul(cloth,.83),flip:side>0,lm:2});
+        k.tube("rubber",[[-.104,.16,side*.08],[-.066,.303,side*.042],[.066,.303,side*.042],[.104,.16,side*.08]],.011,4,{tint:leather,lm:1});
+      }
+    });
+  }));
 }
 function museum(k: Kit) {
   wall(k,"museum","front",()=>{
@@ -57,8 +106,18 @@ function museum(k: Kit) {
 function info(k: Kit) {
   const T = hex("#2f6b4f"), y = 0.1; // (its porch's floor)
   wall(k, "visitor", "front", () => { // bicycles for hire, a map on a stand, two rocking chairs on the porch
-    k.at(1.2, 0, 3.35, 0, () => { racks(k, -0.65, 0, 5, T); bike(k, -0.287, 0, 0.02, Math.PI / 2, "#794936", { lean: 0.03, load: "basket" }); bike(k, 0.48, 0, -0.03, Math.PI / 2 + 0.03, "#2f8a80", { lean: 0.03, load: "basket" }); bike(k, 1.2, 0, 0.03, Math.PI / 2 - 0.02, "#953729", { lean: 0.03, load: "basket" }); bike(k, 1.98, 0, 0, Math.PI / 2, "#794936", { lean: 0.03 }); }); aBoard(k, 4.6, 3.05, 0.15, "#2f6b4f", "#1c5b45", "#fff8e8", "Bike Rentals", ["Hourly", "or daily", "Helmet included"]);
-    k.at(9.4, 0, 3.25, 0, () => { for (const s of [-0.75, 0.75]) k.tube("wood", [[s, 0, 0], [s, 1.95, 0]], 0.05, 8, { tint: C.wood, lm: 3 }); k.box("wood", 0, 0.85, 0, 1.42, 0.98, 0.05, { tint: hex("#1c5b45"), lm: 5, bevel: 0.01, skip: "" }); paper(k, 0, 1.72, 1.3, 0.14, "You are here", undefined, "#1c5b45", "#fff8e8", 0.028); k.rect("plain", [-0.63, 0.9, 0.027], [1.26, 0, 0], [0, 0.72, 0], { tint: hex("#efe3c4"), lm: 4, noCast: true }); const M = (x: number, h: number, w: number, d: number, c: string) => k.rect("plain", [-0.63 + x, 0.9 + h, 0.0295], [w, 0, 0], [0, d, 0], { tint: hex(c), lm: 1, noCast: true, fine: true }); M(0, 0.6, 1.26, 0.12, "#6fc4cf"); for (const v of [0.13, 0.32, 0.5]) M(0, v, 1.26, 0.025, "#c9a878"); for (const v of [0.2, 0.52, 0.86]) M(v, 0, 0.025, 0.6, "#c9a878"); for (const [x, h, w, d, c] of [[0.27, 0.36, 0.2, 0.1, "#c9714a"], [0.58, 0.36, 0.24, 0.11, "#8fbf6a"], [0.27, 0.18, 0.07, 0.09, "#d98a7a"], [0.36, 0.18, 0.07, 0.09, "#e0b85a"], [0.45, 0.18, 0.05, 0.09, "#8cc2c5"], [0.58, 0.18, 0.08, 0.1, "#e0b85a"], [0.7, 0.18, 0.08, 0.1, "#d98455"], [0.92, 0.18, 0.12, 0.09, "#c9b48a"], [0.04, 0.37, 0.12, 0.09, "#e6d3aa"], [0.06, 0.18, 0.1, 0.08, "#a9c763"], [0.6, 0.02, 0.2, 0.07, "#d9a85a"]] as [number, number, number, number, string][]) M(x, h, w, d, c); disc(k, "gloss", -0.63 + 0.24, 1.28, 0.034, 0.025, hex("#c3223c"), { fine: true });
+    // Park in the west bay under the porch roof. The sidewalk ends at local z = 3.
+    k.at(0, y, 0, 0, () => {
+      racks(k, -.12, 1.18, 5, T);
+      for (const [i, color] of ["#794936", "#2f8a80", "#953729", "#794936"].entries()) {
+        const x = .26 + .76 * i, z = [1.2, 1.15, 1.21, 1.18][i], turn = Math.PI / 2 + [0, .03, -.02, 0][i];
+        bike(k, x, 0, z, turn, color, { lean: .03, load: i < 3 ? "basket" : "none" });
+        // Contact under both tires, even on the coarser light map.
+        for (const hub of [-.53, .55]) ground(k, "soot", x + hub*Math.cos(turn), z - hub*Math.sin(turn), .17, .39, { y: .003, k: .7, seed: i });
+      }
+      aBoard(k, 4.82, 1.87, .15, "#2f6b4f", "#1c5b45", "#fff8e8", "Bike Rentals", ["Hourly", "or daily", "Helmet included"]);
+    });
+    k.at(12.32, y, .76, -.16, () => { for (const s of [-0.75, 0.75]) k.tube("wood", [[s, 0, 0], [s, 1.95, 0]], 0.05, 8, { tint: C.wood, lm: 3 }); k.box("wood", 0, 0.85, 0, 1.42, 0.98, 0.05, { tint: hex("#1c5b45"), lm: 5, bevel: 0.01, skip: "" }); paper(k, 0, 1.72, 1.3, 0.14, "You are here", undefined, "#1c5b45", "#fff8e8", 0.028); k.rect("plain", [-0.63, 0.9, 0.027], [1.26, 0, 0], [0, 0.72, 0], { tint: hex("#efe3c4"), lm: 4, noCast: true }); const M = (x: number, h: number, w: number, d: number, c: string) => k.rect("plain", [-0.63 + x, 0.9 + h, 0.0335], [w, 0, 0], [0, d, 0], { tint: hex(c), lm: 1, noCast: true, fine: true }); M(0, 0.6, 1.26, 0.12, "#6fc4cf"); for (const v of [0.13, 0.32, 0.5]) M(0, v, 1.26, 0.025, "#c9a878"); for (const v of [0.2, 0.52, 0.86]) M(v, 0, 0.025, 0.6, "#c9a878"); for (const [x, h, w, d, c] of [[0.27, 0.36, 0.2, 0.1, "#c9714a"], [0.58, 0.36, 0.24, 0.11, "#8fbf6a"], [0.27, 0.18, 0.07, 0.09, "#d98a7a"], [0.36, 0.18, 0.07, 0.09, "#e0b85a"], [0.45, 0.18, 0.05, 0.09, "#8cc2c5"], [0.58, 0.18, 0.08, 0.1, "#e0b85a"], [0.7, 0.18, 0.08, 0.1, "#d98455"], [0.92, 0.18, 0.12, 0.09, "#c9b48a"], [0.04, 0.37, 0.12, 0.09, "#e6d3aa"], [0.06, 0.18, 0.1, 0.08, "#a9c763"], [0.6, 0.02, 0.2, 0.07, "#d9a85a"]] as [number, number, number, number, string][]) M(x, h, w, d, c); disc(k, "gloss", -0.63 + 0.24, 1.28, 0.038, 0.025, hex("#c3223c"), { fine: true });
     // Both sides of the little pitched cap over the map.
     const cap=(y:number):V3[][]=>[.22,0,-.22].map(z=>[-.85,.85].map(x=>[x,y+(z===0?.17:0),z]));
     k.grid("wood",cap(1.95),{tint:T,lm:3});
@@ -95,6 +154,4 @@ function cantina(k: Kit) {
 // ---------------------------------------------------------------------------------------------- along the kerbs
 function kerb(k: Kit) {
   scooter(k, -34.6, Y, -2.25, 0.12, "#2f9a92", "T6M 1K"); scooter(k, -48.2, Y, -2.2, Math.PI - 0.1, "#d8573c", "R2C 9P");
-
-  for (const [x, z] of [[-37.2, -14.6], [-31.4, -14.5]]) k.at(x,Y,z,0,()=>stool(k,0,0,0),.45/.46);
 }

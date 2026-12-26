@@ -4,6 +4,7 @@
 // (shore.ts), borrowed for the run. They stay where they are on the sheet of water and the world goes past below: the
 // sheet's textures and swell are worked out for the place in the world, so nothing slides.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
 import type { SeaGate } from "../../sea/buoys";
 import type { SeaView } from "../../sea/view";
 import { surface } from "../../sea/backdrop";
@@ -14,7 +15,7 @@ import { CLOUDS, FAR_R, MOVES, SEE, WALKER, type Tier } from "../materials";
 import { fieldOf } from "../person";
 import { LEVEL } from "../surf/water";
 import { Isles } from "./isles";
-import { Marks } from "./marks";
+import { Marks, answerSparks } from "./marks";
 import { HERE, type BayRide, type Shore } from "./shore";
 
 export interface SeaFilm { readonly ready: boolean; draw(r: THREE.WebGLRenderer, time: number, gate?: SeaGate, passing?: SeaGate): boolean; dispose(): void }
@@ -40,6 +41,7 @@ class Out {
     const { sky } = this; this.day = day; sky.set(day, dt); const S = AIR_U.uSunC.value, low = smoothstep(day, 0.15, 1); this.sunD.copy(sky.sun); this.sunC.copy(S); this.skyA.set(lerp(0.40, 0.34, low), lerp(0.58, 0.33, low), lerp(0.80, 0.42, low)); AIR_U.uGround.value.set(0.022 * (S.x * 0.2 + 0.5), 0.062 * (S.y * 0.2 + 0.6), 0.075 * (S.z * 0.2 + 0.7)); AIR_U.uHaze.value.set(lerp(2.6e-4, 5.2e-4, low), 1 / 300, 0, 0); if (sky.surround(force) || force) this.world.environment = sky.env;
     if (force || Math.abs(day - this.seen) > 0.03) { this.seen = day; const r = this.r, dome = sky.dome, p = dome.parent, c = new THREE.CubeCamera(0.3, 2000, this.shore.light.cube), tone = r.toneMapping, t = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; this.around.add(dome, c); S.multiplyScalar(0.05); /* (without the sun itself: the water has its own glitter) */ c.update(r, this.around); S.copy(this.sunC); this.around.remove(c); p?.add(dome); r.toneMapping = tone; r.setRenderTarget(t); }
   }
+  private cheered: SeaView["now"]["burst"];
   /** The run begins: sea, boat and learner come over. */
   private begin(view: SeaView) {
     const N = view.now, L = this.shore.light, W = L.water, last = this.shore.last, b = N.ride.mesh.getWorldPosition(this.v); this.from.p.copy(last.at).sub(b); this.from.fov = last.fov; const m = new THREE.Matrix4().lookAt(last.at, last.look, new THREE.Vector3(0, 1, 0)); this.from.q.setFromRotationMatrix(m); if (!(this.from.p.length() < 30)) { this.from.p.copy(N.camera.position).sub(b); this.from.q.copy(N.camera.quaternion); this.from.fov = N.camera.fov; }
@@ -47,21 +49,27 @@ class Out {
     // (the game's own birds, in this light)
     view.scene.traverse((o) => { const i = o as THREE.InstancedMesh; if (i.isInstancedMesh && i.geometry.getAttribute("wingPose")) { const old = i.material as THREE.MeshBasicMaterial; this.birdM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }); this.birdM.onBeforeCompile = old.onBeforeCompile; this.birds = new THREE.InstancedMesh(i.geometry, this.birdM, i.count); this.birds.instanceMatrix = i.instanceMatrix; this.birds.frustumCulled = false; this.birds.userData.of = i; } }); if (this.birds) this.world.add(this.birds);
   }
-  leave(view: SeaView) { if (this.of !== view) return; this.of = null; const L = this.shore.light, W = L.water, k = this.kept; if (k) { W.uSun.value = k.sun; W.uSunC.value = k.sunC; W.uSkyA.value = k.skyA; W.fogDensity.value = k.fog; [L.spray.uSun.value, L.spray.uSunC.value, L.spray.uSkyA.value] = k.spray; } this.kept = null; for (const v of W.uIsle.value as THREE.Vector4[]) v.set(0, 0, 0, 1); if (this.birds) { this.birds.removeFromParent(); this.birdM?.dispose(); this.birds = null; } this.seen = -1; if (HERE.shore === this.shore) this.shore.giveBack(); }
+  leave(view: SeaView) { if (this.of !== view) return; this.of = null; this.marks.reset(); const L = this.shore.light, W = L.water, k = this.kept; if (k) { W.uSun.value = k.sun; W.uSunC.value = k.sunC; W.uSkyA.value = k.skyA; W.fogDensity.value = k.fog; [L.spray.uSun.value, L.spray.uSunC.value, L.spray.uSkyA.value] = k.spray; } this.kept = null; for (const v of W.uIsle.value as THREE.Vector4[]) v.set(0, 0, 0, 1); if (this.birds) { this.birds.removeFromParent(); this.birdM?.dispose(); this.birds = null; } this.seen = -1; if (HERE.shore === this.shore) this.shore.giveBack(); }
 
   draw(view: SeaView, time: number, gate?: SeaGate, passing?: SeaGate): boolean {
     if (this.of !== view) this.begin(view); const N = view.now, { r, shore, sky, cam, v } = this, L = shore.light, W = shore.water, boat = N.boat, dt = this.clock < 0 ? 1 / 60 : clamp(time - this.clock, 0, 0.1); this.clock = time; view.scene.updateMatrixWorld(); r.getDrawingBufferSize(this.size); const mesh = N.ride.mesh, h = this.size.y;
     mesh.getWorldPosition(v); const bx = v.x, bz = v.z, away = this.away.set(0, bz - BOAT_Z); this.light(clamp(N.day, 0, 1), dt); if (!W.roll) W.roll = { open: 0, time, off: 0 }; W.roll.open = surface.open; W.roll.time = time; W.roll.off = lerp(70, 50, smoothstep(N.age, 0, 6)); this.isles.group.position.set(this.start.x, LEVEL, this.start.y - away.y); this.isles.time.value = time; this.isles.about(bx - this.start.x, bz - this.start.y, W.uniforms.uIsle.value as THREE.Vector4[], this.start.x, this.start.y - away.y);
-    this.e.setFromQuaternion(mesh.getWorldQuaternion(this.q), "YXZ"); const own = shore.out(dt, { ride: N.ride as unknown as BayRide, x: bx, z: BOAT_Z, rotation: this.e, heading: this.e.y, speed: boat?.speed ?? N.ride.m.speed, steer: boat ? clamp(-boat.lateral / 9, -1, 1) : 0, floats: this.floats.slice(0, this.marks.close(bx, BOAT_Z, this.floats)) }, away, cam, h);
+    this.e.setFromQuaternion(mesh.getWorldQuaternion(this.q), "YXZ"); const own = shore.out(dt, { ride: N.ride as unknown as BayRide, x: bx, z: BOAT_Z, rotation: this.e, heading: this.e.y, speed: boat?.speed ?? N.ride.m.speed, steer: boat ? clamp(boat.lateral / 9, -1, 1) : 0, floats: this.floats.slice(0, this.marks.close(bx, BOAT_Z, this.floats)) }, away, cam, h);
     // ---- the camera: the game's (the words lie over its boards); from the bay's own over into it, and back again
     cam.copy(view.camera, false); cam.position.z -= away.y; cam.position.y += LIFT; cam.near = 0.3; cam.far = 9000; const g = own.group.position, into = N.departure ? 1 - smoothstep(N.age, 0.15, 1.55) : 0; if (into > 0 && N.home === undefined) { v.copy(this.from.p).add(g); v.y -= 0.0; cam.position.lerp(v, into); cam.quaternion.slerp(this.from.q, into); cam.fov = lerp(cam.fov, this.from.fov, into); if (into > 0.02) cam.clearViewOffset(); }
     if (N.home !== undefined) { this.back = near(this.back, 1, dt, 4); const y = this.e.y, k = smoothstep(this.back, 0, 0.97), a = new THREE.Vector3(g.x - Math.sin(y) * 7.4, g.y + own.line + 2.3, g.z - Math.cos(y) * 7.4), to = new THREE.Matrix4().lookAt(a, new THREE.Vector3(g.x + Math.sin(y) * 4, g.y + own.line + 0.6, g.z + Math.cos(y) * 4), new THREE.Vector3(0, 1, 0)); cam.position.lerp(a, k); cam.quaternion.slerp(this.q.setFromRotationMatrix(to), k); cam.fov = lerp(cam.fov, cam.aspect < 0.9 ? 62 : 54, k); cam.clearViewOffset(); }
     { const y = W.at(cam.position.x, cam.position.z).y + 0.5; if (cam.position.y < y) cam.position.y = y; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    if (EDITION.id === "es" && N.burst && this.cheered !== N.burst && view["sparks"].count) {
+      this.cheered = N.burst;
+      shore.fan(N.burst.x, N.burst.z - away.y, boat?.heading ?? this.e.y);
+      if (!N.reduced) sky.flash();
+    }
     this.marks.update([gate, passing], away, LIFT, (x, z) => W.at(x, z), sky.eye, cam.position.z); shore.drops(dt, cam, h); if (this.birds) { const i = this.birds.userData.of as THREE.InstancedMesh; this.birds.visible = i.visible; this.birds.position.set(0, LIFT, -away.y); this.birdM!.color.setRGB(this.sunC.x * 0.07 + 0.16, this.sunC.y * 0.07 + 0.17, this.sunC.z * 0.07 + 0.22); }
     // ---- shade round the boat
     const l = this.sun; l.target.position.set(bx, 0, BOAT_Z - 2); l.position.copy(l.target.position).addScaledVector(sky.sun, 60); l.color.copy(sky.sunColor); l.updateMatrixWorld(); l.target.updateMatrixWorld(); if (this.tier === "pc" || this.of) shore.T.hero.shadow(r);
     const target = r.getRenderTarget(), back = this.stage(), low = smoothstep(N.day, 0.45, 1);
-    try { if (this.lens) { this.lens.size(this.size.x, this.size.y); this.lens.render(this.world, cam, target, { sun: sky.sun, time, heat: 0, rush: N.reduced ? 0 : clamp(N.load, 0, 1) * 0.5, dusk: low }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { back(); }
+    const restore = answerSparks(view, this.world, LIFT, away.y);
+    try { if (this.lens) { this.lens.size(this.size.x, this.size.y); this.lens.render(this.world, cam, target, { sun: sky.sun, time, heat: 0, rush: N.reduced ? 0 : clamp(N.load, 0, 1) * 0.5, dusk: low }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { restore?.(); back(); }
     return true;
   }
   private solid() { const { state } = this.r, c = state.buffers.color, gl = this.r.getContext(); c.setMask(false); gl.colorMask(false, false, false, true); c.setClear(0, 0, 0, 1, false); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); c.setMask(true); }
@@ -71,11 +79,24 @@ class Out {
 // ---- one open sea for all runs, made while one is still on the way out of the bay; it goes with the shore it borrows from
 let live: { shore: Shore; at: Promise<Out>; out: Out | null; failed: boolean } | null = null;
 /** Makes it ready (shore.ts calls this when a boat heads out). */
-export function readyRun(r: THREE.WebGLRenderer) { const shore = HERE.shore; clearTimeout(timer); if (!shore) return null; if (live?.shore === shore) return live; live?.out?.dispose(); const h: NonNullable<typeof live> = { shore, at: Out.make(r, shore), out: null, failed: false }; live = h; h.at.then((o) => { if (live === h) h.out = o; else o.dispose(); }, (e) => { h.failed = true; console.warn("cinematic sea", e); }); return h; }
+export function readyRun(r: THREE.WebGLRenderer) { const shore = HERE.shore; clearTimeout(timer); if (!shore) return null; if (live?.shore === shore && !live.failed) return live; live?.out?.dispose(); const h: NonNullable<typeof live> = { shore, at: Out.make(r, shore), out: null, failed: false }; live = h; h.at.then((o) => { if (live === h) h.out = o; else o.dispose(); }, (e) => { h.failed = true; console.warn("cinematic sea", e); }); return h; }
 export function endRun(shore: Shore) { if (live?.shore !== shore) return; live.out?.dispose(); live = null; }
 /** (kept a little while in case another run follows, then its pictures go) */
 let timer: ReturnType<typeof setTimeout> | 0 = 0; const rest = () => { clearTimeout(timer); timer = setTimeout(() => { if (live) { live.shore.again(); live.out?.dispose(); live = null; } }, 40000); };
 export function seaFilm(view: SeaView): SeaFilm {
-  let gone = false; const drew = { on: false };
-  return { get ready() { return !!live?.out; }, draw(r, time, gate, passing) { if (gone || r.getContext().isContextLost()) return false; const o = (live?.shore === HERE.shore ? live : readyRun(r))?.out; if (!o) return false; drew.on = true; return o.draw(view, time, gate, passing); }, dispose() { if (gone) return; gone = true; if (drew.on) { live?.out?.leave(view); rest(); } } };
+  let gone = false, run: typeof live = null;
+  return {
+    get ready() { return !!live?.out; },
+    draw(r, time, gate, passing) {
+      if (gone || r.getContext().isContextLost()) return false;
+      // Even a warm start must cancel the last voyage's timer. Retry a failed load once per visit.
+      if (!run || run !== live || run.shore !== HERE.shore) run = readyRun(r);
+      return run?.out?.draw(view, time, gate, passing) ?? false;
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      if (run && run === live) { run.out?.leave(view); rest(); }
+    },
+  };
 }

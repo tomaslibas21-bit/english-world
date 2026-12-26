@@ -1,7 +1,7 @@
 // Many plants of a few kinds: each is drawn as finely as its distance asks for: two versions made of leaves, and from
 // there to the end of the view a picture of itself (pictures.ts). Nothing ever appears or vanishes: when a plant changes
 // from one version to the next, the new one comes in through a fine pattern of points while the old one goes out through
-// the others, in about half a second, and whatever is out of the picture changes at once.
+// the others, in a second in town, and whatever is out of the picture changes at once.
 import * as THREE from "three";
 import { PACE } from "../pace";
 import { hidden, inSun } from "../squares";
@@ -16,7 +16,9 @@ import { wrapped } from "./shape";
 export type { Place, Version } from "./sorts";
 interface One { p: THREE.Vector3; r: number; m: THREE.Matrix4; own: [number, number, number, number]; near: number; now: number; was: number; k: number }
 interface Kind { reach: number[]; at: One[]; lod: { mesh: THREE.InstancedMesh[]; M: THREE.InstancedBufferAttribute; I: THREE.InstancedBufferAttribute; n: number; /** who stands at each place now and how far faded in: only what is new goes to the card */ who: (One | undefined)[]; f: number[]; top: number; fresh: boolean }[]; pic: number; big: boolean; shade: THREE.InstancedMesh[]; far?: THREE.InstancedMesh; solid: THREE.BufferGeometry }
-const CHANGE = 0.55;
+// The old .55 s handover spent 2.75 m drawing both trees at a run. Keep the extra overlap
+// inside the old range, with a smaller allowance for short plants and lower detail settings.
+const CHANGE = 1, INSET = 1.5;
 export class Plants {
   lawn?: { blades?: (x: number, z: number) => void };
   readonly group = new THREE.Group(); private kinds: Kind[] = []; private todo: { name: string; kind: Kind; s: Subject; big: boolean }[] = []; private herds: Herd[] = []; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private s = new THREE.Sphere(); private last = new THREE.Vector3(1e6, 0, 0); 
@@ -40,12 +42,23 @@ export class Plants {
   }
   /** Which of them are drawn from here, and how finely; `dt`: time since the last picture (0: everything as it should be, at once). */
   update(cam: THREE.Camera | null, eye?: THREE.Vector3, dt = 0) {
-    if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position, snap = dt <= 0 || e.distanceTo(this.last) > 12, step = dt / CHANGE; this.last.copy(e); this.lawn?.blades?.(e.x, e.z);
+    if (cam) this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = eye ?? cam!.position, snap = dt <= 0 || e.distanceTo(this.last) > 12, step = dt / (this.L.town ? CHANGE : 0.55); this.last.copy(e); this.lawn?.blades?.(e.x, e.z);
     for (const k of this.kinds) { const herd = k.pic >= 0 ? this.herds[k.big ? 0 : 1] : null, top = herd ? k.lod.length : k.lod.length - 1;
       const put = (q: One, i: number, f: number) => { if (i >= k.lod.length) { herd!.add(q.m, q.own, f, k.pic); return; } const l = k.lod[i], n = l.n++; if (l.who[n] === q && l.f[n] === f) return; l.who[n] = q; l.f[n] = f; l.fresh = true; l.top = Math.max(l.top, n + 1); q.m.toArray(l.M.array as Float32Array, n * 16); l.I.setXYZW(n, f, q.own[1], q.own[2], q.own[3]); };
       for (const q of k.at) {
-        const d = Math.max(0, e.distanceTo(q.p) - q.r * 0.5), R = k.reach; let i = 0; while (i < top && d > R[i] * PACE.reach * q.near * (q.now > i ? 0.96 : 1.02)) i++; this.s.set(q.p, q.r * 1.1); const seen = !cam || (this.fr.intersectsSphere(this.s) && !hidden(e, q.p.x, q.p.y, q.p.z, q.r * 1.1));
-        if (snap || !seen || q.now < 0) { q.now = i; q.k = 1; } else if (q.k < 1) q.k = Math.min(1, q.k + step); else if (i !== q.now) { q.was = q.now; q.now = i; q.k = Math.min(1, step); }
+        const d = Math.max(0, e.distanceTo(q.p) - q.r * 0.5), R = k.reach; let i = 0;
+        while (i < top) {
+          const reach = R[i] * PACE.reach * q.near, inset = this.L.town ? Math.min(INSET, reach * .125) : 0;
+          if (d <= reach * (q.now > i ? .96 : 1.02) - inset) break;
+          i++;
+        }
+        this.s.set(q.p, q.r * 1.1); const seen = !cam || (this.fr.intersectsSphere(this.s) && !hidden(e, q.p.x, q.p.y, q.p.z, q.r * 1.1));
+        if (snap || !seen || q.now < 0) { q.now = i; q.k = 1; }
+        else if (q.k < 1 && i === q.was) { // turned back: keep the same points and run the change in reverse
+          q.k -= step;
+          if (q.k <= 0) { q.now = q.was; q.k = 1; }
+        } else if (q.k < 1) q.k = Math.min(1, q.k + step);
+        else if (i !== q.now) { q.was = q.now; q.now = i; q.k = Math.min(1, step); }
         if (!seen) continue; put(q, q.now, q.k); if (q.k < 1) put(q, q.was, -q.k); }
       for (const l of k.lod) { for (const m of l.mesh) { m.count = l.n; m.visible = l.n > 0; } if (l.fresh) { l.fresh = false; l.M.clearUpdateRanges(); l.M.addUpdateRange(0, l.top * 16); l.M.needsUpdate = true; l.I.clearUpdateRanges(); l.I.addUpdateRange(0, l.top * 4); l.I.needsUpdate = true; } l.n = 0; } }
     for (const h of this.herds) h?.done();

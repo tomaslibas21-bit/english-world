@@ -4,14 +4,16 @@
 // are made here; the names and the engine's maker are invented.
 import { EDITION } from "../../../edition";
 import * as THREE from "three";
-import { drawList, lists } from "../cast/coarse";
+import { drawList, lists } from "@/game/real/cast/coarse";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { looseMaterial, type Tier } from "../materials";
-import { random } from "../person";
+import { looseMaterial, type Tier } from "@/game/real/materials";
+import { random } from "@/game/real/person";
 
 type N3 = [number, number, number]; type RGB = [number, number, number];
 const hex = (c: string): RGB => { const q = new THREE.Color(c); return [q.r, q.g, q.b]; }, ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** how far an outboard turns for its boat to turn (rad) */
+export const LOCK = 0.17;
 export type Model = "motor" | "lancha";
 interface Lines { stern: number; bow: number; half: number; /** the hull's lowest line, its floor, its rim amidships, how much the rim rises to the bow (y of the game's boat) */ keel: number; floor: number; rim: number; rise: number; /** the waterline's height in the boat's room */ line: number; flare: number }
 const LINES: Record<Model, Lines> = { motor: { stern: -2.3, bow: 2.75, half: 0.87, keel: -0.03, floor: 0.2, rim: 0.76, rise: 0.2, line: 0.34, flare: 0.1 }, lancha: { stern: -3.0, bow: 3.3, half: 0.86, keel: -0.34, floor: -0.06, rim: 0.48, rise: 0.36, line: 0, flare: 0.12 } };
@@ -101,7 +103,7 @@ function hull(model: Model, stripe: RGB, base: RGB, pc: boolean, seed: number): 
 function letters(name: string, no: string, ink: string): THREE.CanvasTexture { const c = document.createElement("canvas"); c.width = 512; c.height = 160; const x = c.getContext("2d")!; x.fillStyle = ink; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "italic 700 92px Georgia, 'Times New Roman', serif"; x.fillText(name, 256, 56, 490); x.font = "700 36px Arial, sans-serif"; x.fillText(no, 256, 130); x.globalCompositeOperation = "destination-out"; const r = random(name.length * 77 + 3); for (let i = 0; i < 240; i++) { x.globalAlpha = r() * 0.5; x.beginPath(); x.ellipse(r() * 512, r() * 160, 1 + r() * 7, 0.6 + r() * 1.6, r() * 0.4, 0, 7); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 export interface Boat { group: THREE.Group; model: Model; line: number; half: number; wide: number; /** the outboard, which turns with the tiller */ motor: THREE.Group; prop: THREE.Mesh; near: THREE.Object3D[]; tris: number; /** where the hand holds the tiller now, and which way it lies (the boat's room) */ grip(out: THREE.Vector3, along: THREE.Vector3): void }
-const NAMES: [string, string][] = EDITION.id === "en" ? [["Lucy B.", "MH-0417"], ["Sea Rose", "MH-1130"], ["Abigail", "MH-0082"], ["Osprey", "MH-0951"], ["Breeze", "MH-0733"], ["Mary Ellen", "MH-1206"], ["High Tide", "MH-0268"], ["Three Brothers", "MH-0549"]] : [["Lupita", "QR-0417"], ["La Güera", "QR-1130"], ["Doña Chelo", "QR-0082"], ["El Pelícano", "QR-0951"], ["Brisa", "QR-0733"], ["Mi Rosalba", "QR-1206"], ["Marea Alta", "QR-0268"], ["Tres Hermanos", "QR-0549"]];
+const NAMES: [string, string][] = EDITION.id === "en" ? [["Lucy B.", "MH-0417"], ["Sea Rose", "MH-1130"], ["Abigail", "MH-0082"], ["Osprey", "MH-0951"], ["Breeze", "MH-0733"], ["Mary Ellen", "MH-1206"], ["High Tide", "MH-0268"], ["Three Brothers", "MH-0549"]] : [["Sea Glass", "ME 0417 MH"], ["Red Buoy", "ME 1130 MH"]];
 export class Boats {
   readonly group = new THREE.Group(); readonly list: Boat[] = []; readonly mat: THREE.Material; private maskM = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, transparent: true, forceSinglePass: true }); private kits = new Map<string, ReturnType<typeof hull>>(); private made: { dispose(): void }[] = []; private pc: boolean;
   constructor(tier: Tier) {

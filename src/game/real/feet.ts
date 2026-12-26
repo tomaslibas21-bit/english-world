@@ -50,12 +50,18 @@ class LifeHop extends Hop {
 }
 
 export class Feet {
+  truck?: () => import("./drive/truck").TruckPose | null;
   readonly hop: LifeHop; /** the town's ground, once it is built; whether they are out in the town, whether this look draws where they are */ ground: Ground | null = null; out = false; life = false; /** what else is in the way there: cars that stand, cars that drive, people */ parked: () => Car[] = () => []; cars: () => Car[] = () => []; people: () => { x: number; z: number; r: number }[] = () => []; private p = new THREE.Vector3(); private y = 0; private from = 0; private dir = 0; private speed = 0; /** how fast they really went; which way the figure faces; a wall they run at brakes them */ private real = 0; private facing = 0; readonly brake = new Brake(); get stopped() { return this.brake.now; } private face: { d: number; x: number; z: number } | null = null; private o = { x: 0, z: 0 };
   constructor() { this.hop = new LifeHop(() => this.life, () => leap(isWest(this.p.x, this.p.z) ? LEAPS : this.out && this.ground ? this.ground : NOWHERE, this.p.x, this.p.z, street(this.p.x, this.p.z) + this.hop.y, this.dir, this.speed).up, () => { const g = this.out ? this.ground : null, p = this.p; if (!g || !this.here(p.x, p.z)) return null; const s = street(p.x, p.z); if (Math.abs((g.floor?.(p.x, p.z) ?? 99) - s - this.hop.y) > 0.2) return null; /* (in the sea the game's floor is not this town's) */ const r = this.local(planRise(g, p.x, p.z, s + this.hop.y, this.real > 0.4 ? this.dir : this.facing, this.real)); if (r) this.hop.low = this.hop.y; return r; }); }
   /** Let the game take over when the front of the body reaches the wading limit.
    * Otherwise the cinematic brake can stop a wader short of the handoff on the
    * island rocks. Keep the boards of the pier to their end. */
   here(x: number, z: number) { return this.out && !!this.ground && x > -109.5 && x < 181 && (z > SHORE.limit + WIDE || (z > -88 && x > -42 && x < -18)) && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 1.3 && x < c + 1.3 && z > b - 1.3 && z < d + 1.3); } // (as far as one can wade, and El Muelle's deck to its end)
+  /** Before the boat exit starts, check the landing against the pier we actually draw. */
+  canStepOnDeck({ x, y, z }: THREE.Vector3) {
+    const floor = this.ground?.floor?.(x, z);
+    return floor != null && Math.abs(floor - y) <= STEP && (this.ground?.room?.(x, z, floor) ?? WIDE) >= WIDE;
+  }
   /** The game saves x and z, but the jump starts at street level. Find the standing
    * surface again before either the first move or a jump from rest at the new place. */
   private arrive(x: number, z: number, dir: number) {

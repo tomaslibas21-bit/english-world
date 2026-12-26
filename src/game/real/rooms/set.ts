@@ -21,9 +21,12 @@ export interface RoomSpec {
   /** how rough its floor is against others of its kind (1; 0.5: waxed, the windows show in it) */ polish?: number;
   /** how much stronger the sky's light comes in than outdoors (5: as a photographer's lamp outside the window would help it) */ day?: number;
   /** the walls' sides through which one sees out, and how far off the houses there are (m) */ views?: Partial<Record<Side, number>>; /** a tree in leaf stands so many metres outside that side's windows (2.5 to 5): sunlit leaves before the street, drawn in the glass itself, no shapes, no new light */ trees?: Partial<Record<Side, number>>; /** instead of what stands there: a garden, its trees from so many metres on (park.ts) */ park?: Partial<Record<Side, number>>; /** the sea, the water's edge so many metres off (park.ts) */ sea?: Partial<Record<Side, number>>;
+  /** Soft images of upright objects in a polished floor, set up before static geometry is released. */
+  floorImages?(scene: import("three").Scene, group: import("three").Group): void;
   /** steam over what cooks there: where it leaves the pot (x, y, z), how wide and how high it goes, how thick it is (0 to 1) */ steam?: [number, number, number, number, number, number][];
   /** all that stands in it. (`*build` with a `yield` between its parts: one may be walking up to its door, or flying to it. tools/real/room_steps.mjs puts them in.) */ build(R: RoomSet): void | Generator<void, void>; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];
   /** the chair the learner sits down on to talk to somebody who sits (x, z, the way it looks, how high) */ chairs?: Record<string, [number, number, number, number]>;
+  /** Eyes on a video screen in this room, by speaker. */ screens?: Record<string, [number, number, number]>;
   /** where one stops to talk to somebody, when the game sends one behind their desk (x, z) */ stands?: Record<string, [number, number]>;
   /** staff of the game with one line to say (world/roomPeople.ts `says`) who work at another place in this look (x, z, which way they face); one of `people` stands there */ staff?: Record<string, [number, number, number]>;
 }

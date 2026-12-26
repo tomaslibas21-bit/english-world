@@ -7,7 +7,7 @@ type Size = { x: number; z: number; bottom: number; top: number };
 export type PhotoComposition = { partial: boolean; paths: string[]; outlineOnly?: boolean };
 
 // Extents around the photo anchors, following the town's authored models.
-const SUBJECT_BOUNDS: Partial<Record<PhotoThingId, Size>> = {
+export const SUBJECT_BOUNDS: Partial<Record<PhotoThingId, Size>> = {
   mailbox: { x: 0.4, z: 0.35, bottom: -1.15, top: 0.59 },
   lighthouse: { x: 3, z: 3, bottom: -10, top: 11 },
   food_truck: { x: 1.7, z: 3.3, bottom: -1.9, top: 1.7 },

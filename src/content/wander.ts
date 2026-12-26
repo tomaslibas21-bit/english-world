@@ -1,0 +1,2 @@
+/** Talks in which somebody is waiting for the learner (a dinner, a meeting, a flat to look at). Everywhere else the people are simply at their work. Said when one walks into a place without a task there (Game.ts `whoIsHere`). */
+export const EXPECTED = new Set(["s84-date", "s85-dinner", "s87-interview", "s88-first-day", "s34-meeting", "p18-startup", "p27-meeting", "p28-kitchen", "p28b-review", "p29-landlord", "s81-apartment", "s63-party"]);

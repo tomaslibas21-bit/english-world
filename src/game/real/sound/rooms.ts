@@ -1,5 +1,6 @@
 // What each room sounds like: what hums in it, who talks (nobody says a word), what is used at its counter; and how long it answers.
 import { STATION_PHONE } from "../../world/stationPhone";
+import { EDITION } from "../../../edition";
 import type { Desk } from "./desk";
 import type { GroundKind } from "./bank";
 
@@ -10,6 +11,7 @@ const ESPRESSO = { x: 10.9, z: -12.72 };
 interface Air { hum?: [string, number][]; /** murmur: which, and how loud for a full room */ talk?: [string, number]; often?: [string, number, number, Where][]; /** walls that swallow or throw back: 1 as usual */ hard?: number; floor?: GroundKind }
 const SHOP: Air["often"] = [["till", -19, 34, "desk"], ["paper", -21, 15, "desk"], ["chair", -25, 40, "room"]], WORK: Air["often"] = [["typing", -22, 9, "desk"], ["paper", -21, 14, "desk"], ["phone", -29, 80, "far"], ["chair", -25, 45, "room"]], TABLE: Air["often"] = [["china", -19, 5, "room"], ["cutlery", -21, 4.5, "room"], ["chair", -23, 26, "room"]];
 export const AIRS: Record<string, Air> = {
+  library: { hum: [["fan", -29]], floor: "boards" },
   "sunny-cup": { hum: [["fan", -27]], talk: ["crowd", -17], often: [...TABLE, ["milk", -17, 24, "desk"], ["grinder", -18, 42, "desk"], ["till", -21, 48, "desk"]] },
   trattoria: { hum: [["fan", -29]], talk: ["crowd", -17], often: [...TABLE, ["china", -20, 13, "far"], ["paper", -26, 40, "desk"]] },
   "the-pier": { hum: [["fan", -29]], talk: ["crowd", -18], often: [...TABLE, ["cutlery", -22, 11, "desk"]], floor: "boards", hard: 0.8 },
@@ -32,16 +34,34 @@ export const AIRS: Record<string, Air> = {
   apartments: { hum: [["fridge", -28]], often: [["clock", -29, 1, "far"], ["china", -26, 38, "far"], ["chair", -27, 48, "far"]], hard: 0.7 }, "dans-house": { hum: [["fridge", -28]], often: [["clock", -29, 1, "far"], ["china", -26, 33, "far"], ["cutlery", -27, 45, "far"]], hard: 0.7 },
   gym: { hum: [["fan", -28]], often: [["iron", -18, 13, "room"], ["chair", -23, 24, "room"]], hard: 1.1, floor: "boards" }, sproutly: { hum: [["fan", -29], ["water", -28]], talk: ["few", -26], often: [["typing", -23, 8, "room"], ["paper", -22, 16, "room"], ["china", -26, 30, "far"]] },
 };
+// Maple Harbor laid floorboards in rooms that have tile in Puerto Colibrí.
+const maple = EDITION.id === "en";
+const boards = new Set(["sunny-cup", "trattoria", "pool-hall", "sproutly", "museum", "hotel", "office", "apartments", "dans-house", "threads", "salon", "post-office"]);
+/** The large rugs and carpeted areas in room coordinates (linea, biblioteca, hotel, casa and threads). */
+export function floorAt(id: string, x: number, z: number): GroundKind {
+  const box = (a: number, b: number, c: number, d: number) => x >= a && z >= b && x <= c && z <= d;
+  if (id === "office" && (box(-0.5, -7, 5.5, -3) || box(-0.5, -2.5, 8.5, 0.5) || box(-10.96, -7.96, -3.26, -1.86) || box(6.26, -7.96, 10.96, -3.36) || box(-4.4, 3.45, -0.8, 6.05))) return "carpet";
+  if (id === "library" && (maple ? ((x - 3.21) / 2.36) ** 2 + ((z + 0.37) / 2.675) ** 2 <= 1 : box(1.3, -2.7, 5.4, 2))) return "carpet";
+  if (id === "hotel" && (box(-8, 1, -3, 5) || box(5.6, 1.4, 10, 5))) return "carpet";
+  if (id === "dans-house") {
+    if (maple ? ((x + 5) / 1.8) ** 2 + ((z - 0.9) / 1.35) ** 2 <= 1 || box(3.46, 1.68, 6.72, 3.99) : box(-6.8, -0.45, -3.2, 2.25)) return "carpet";
+    const a = x - 3.35, b = z - 0.95;
+    if (!maple && Math.abs(0.99 * a - 0.14 * b) < 0.9 && Math.abs(0.14 * a + 0.99 * b) < 1.2) return "carpet";
+  }
+  if (!maple && id === "threads" && box(-2.46, -0.9, -0.54, 3)) return "carpet";
+  return maple && boards.has(id) ? "boards" : AIRS[id]?.floor ?? "tile";
+}
 const R = Math.random;
 export class Room {
   private next = new Map<string, number>(); private a: Air; private x: number; private z: number; private tock = 0;
   /** `w`, `d`, `h`: how big it is; `guests`: how many are in it */
   constructor(private desk: Desk, readonly id: string, private w: number, private d: number, h: number, private guests: number) {
-    this.a = AIRS[id] ?? { hum: [["fan", -29]] }; const size = Math.cbrt(w * d * h), hard = this.a.hard ?? 1; this.x = w / 2; this.z = d / 2; const names = new Set([...(this.a.hum ?? []).map((q) => q[0]), ...(this.a.talk ? [this.a.talk[0]] : []), ...(this.a.often ?? []).map((q) => q[0])]); if (id === "pool-hall") names.add("radio"); this.names = [...names]; desk.store.want(...this.names);
+    this.a = AIRS[id] ?? { hum: [["fan", -29]] }; const size = Math.cbrt(w * d * h), hard = this.a.hard ?? 1; this.x = w / 2; this.z = d / 2; const names = new Set([...(this.a.hum ?? []).map((q) => q[0]), ...(this.a.talk ? [this.a.talk[0]] : []), ...(this.a.often ?? []).map((q) => q[0])]); if (id === "pool-hall") names.add("radio"); this.names = [...names];
+    desk.store.first(...(this.a.hum ?? []).map((q) => q[0]));
+    desk.store.want(...this.names);
     desk.room((0.12 + 0.058 * size) * hard, Math.min(0.5, 0.20 + 0.013 * size) * Math.min(1.2, hard), 0.3);
   }
   readonly names: string[];
-  get floor(): GroundKind { return this.a.floor ?? "tile"; }
   /** `counter`: where whoever serves stands; `exit`: how close the learner is to the door (m); `radio`: the game's own music plays */
   update(t: number, counter: { x: number; z: number } | null, exit: number, radio: boolean) {
     const D = this.desk, A = this.a, full = Math.min(1, this.guests / 6); for (const [n, l] of A.hum ?? []) D.loop(`hum ${n}`, n, l + 4, { way: "room" }, 0.8);
@@ -56,5 +76,5 @@ export class Room {
     }
     D.door(exit < 2.4 ? 0.18 + 0.22 * (1 - exit / 2.4) : 0.12);
   }
-  leave() { for (const [n] of this.a.hum ?? []) this.desk.loop(`hum ${n}`, n, null); this.desk.pair("talk", "few", null); this.desk.loop("wireless", "radio", null); }
+  leave() { this.desk.hush("room"); }
 }

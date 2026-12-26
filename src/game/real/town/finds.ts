@@ -45,7 +45,7 @@ function keys(s: Shapes) {
     for (const x of [0.049, 0.064, 0.072]) s.box(x, 0, -0.008, 0.006, 0.004, x === 0.064 ? 0.009 : 0.015, c);
     for (const g of s.parts.slice(start)) g.rotateY(-sign * 0.34).translate(-0.006, 0.004, sign * 0.018);
   }
-  s.box(-0.061, 0.006, 0.022, 0.032, 0.01, 0.055, hex("#ba222f"), 0.6, 0, [0, -0.4, 0]);
+  s.box(-0.061, 0.007, 0.022, 0.032, 0.012, 0.055, hex("#ba222f"), 0.6, 0, [0, -0.4, 0]);
 }
 
 function hat(s: Shapes) {
@@ -82,7 +82,61 @@ function paper(s: Shapes) {
     s.box(j * 0.085 - 0.128, 0.014, i * 0.016 - 0.066, i % 5 ? 0.071 : 0.048, 0.001, 0.004, ink);
 }
 
+function sunglasses(s: Shapes) {
+  // Folded tortoiseshell frames, two smoke lenses and a brass bridge.
+  const frame = hex("#683722");
+  for (const sign of [-1, 1]) {
+    const x = sign * 0.035;
+    const ring = (a: number, y: number, k: number): N3 =>
+      [x + 0.032 * Math.cos(a) * k, y, (0.023 + 0.004 * Math.cos(a)) * Math.sin(a) * k];
+    s.grid([0, 0.91, 1].map((k,i) => rows(19, j => ring(tau * j / 18, 0.017 - i * 0.002, k))),
+      (i,j) => i ? frame : j < 5 ? hex("#38566c") : ink, 0.22, true);
+    s.tube(rows(16, j => ring(tau * j / 16, 0.014, 1)), 0.0026, frame, 0.4, 5, 0, 20, true);
+    s.tube([[sign*0.066,0.014,0],[sign*0.061,0.004,0],[-sign*0.032,0.004,sign*0.009],[-sign*0.055,0.004,sign*0.017]],0.0026,frame,0.5,5,0,10);
+    s.box(sign*0.065,0.016,0,0.005,0.003,0.007,brass);
+  }
+  s.tube([[-0.009,0.015,-0.009],[0,0.019,-0.009],[0.009,0.015,-0.009]],0.002,brass,0.3,5,0,5);
+}
+
+function cap(s: Shapes) {
+  const denim = hex("#20539a"), seam = hex("#7491bb");
+  s.lathe([0,0,0], [[0.10,0],[0.102,0.016],[0.098,0.055],[0.079,0.084],[0.046,0.102],[0,0.109]], denim, 1, 24);
+  for (const p of s.parts) p.scale(0.94,1,1.08);
+  // Curved peak and six stitched panels.
+  s.grid(rows(5, i => rows<N3>(17, j => {
+    const t = j / 8 - 1;
+    return [t*0.087, 0.019 - t*t*0.017, 0.055 + i*0.032*Math.sqrt(1 - t*t*0.86)];
+  })), (i) => i === 3 ? seam : denim, 1);
+  for (let j = 0; j < 6; j++) {
+    const a = j * tau / 6;
+    s.tube([[0,0.109],[0.046,0.102],[0.079,0.084],[0.098,0.055],[0.102,0.016]].map(([r,y]): N3 =>
+      [0.94*r*Math.sin(a),y,1.08*r*Math.cos(a)]),0.0014,seam,1,4,0,8);
+  }
+  s.lathe([0,0.109,0], [[0.008,0],[0.007,0.004],[0,0.006]],seam,1,10);
+}
+
+function pareo(s: Shapes) {
+  const lagoon = hex("#099c99"), edge = hex("#f19361");
+  // A broad fold under the trailing corner, with two narrow bands at each end.
+  s.grid(rows(31, i => rows<N3>(13, j => {
+    const x = i / 30 - 0.5, z = j / 12 - 0.5;
+    return [1.32*x + z*0.2, 0.024 + 0.021*Math.sin(j*1.6+i*0.32) + 0.115*Math.exp(-((i+j*0.4-21)**2)/3),
+      z*0.69 + 0.069*Math.sin(i*0.54)];
+  })), (i,j) => mul([1,4,25,28].includes(i) || j === 0 || j === 11 ? cream : i < 4 || i > 25 ? edge : lagoon, 0.83 + 0.17*Math.cos(j*2+i)), 1, true);
+}
+
+function tropical(s: Shapes, mango: boolean) {
+  const green = hex("#9ec22d"), gold = hex("#ffb32a"), blush = hex("#e2531d");
+  s.grid(rows(13, i => rows<N3>(17,j => {
+    const t = i*Math.PI/12, a = j*tau/16, h = Math.cos(t);
+    const r = Math.sin(t)*(mango ? 0.045 + 0.007*h : 0.031);
+    return [r*Math.cos(a) + (mango ? 0.016*h*h : 0), h*(mango ? 0.071 : 0.039), r*Math.sin(a)*(mango ? 0.89 : 1)];
+  })), (i,j) => mul(!mango ? green : i < 3 + 2*Math.sin(j*tau/16) ? blush : gold, 1 - i*0.025 + 0.035*Math.sin(j*4)), 0.6, true);
+  for (const g of s.parts) g.rotateZ(Math.PI / 2);
+}
+
 function fruit(s: Shapes, kind?: string) {
+  if (kind === "mangos" || kind === "limes") return tropical(s, kind === "mangos");
   const apple = kind === "apples", lemon = kind === "lemons";
   const c = hex(apple ? "#e63320" : lemon ? "#ffde28" : "#ff8615");
   s.grid(rows(11, i => rows<N3>(15, j => {
@@ -108,11 +162,11 @@ function torn(s: Shapes) {
   s.box(-0.155, 0.082, 0, 0.004, 0.16, 0.24, mul(kraft, 0.7));
 }
 
-const designs: Record<string, (s: Shapes, kind?: string) => void> = { glove, wallet, keys, hat, scarf, newspaper: paper, fruit, torn };
+const designs: Record<string, (s: Shapes, kind?: string) => void> = { glove, wallet, keys, sunglasses, hat, cap, scarf, newspaper: paper, fruit, torn };
 export function isFind(id: string) { return Object.hasOwn(designs, id); }
 export function findShape(id: string, kind?: string) {
   const s = new Shapes(false);
-  designs[id](s, kind);
+  if (kind === "pareo") pareo(s); else designs[id](s, kind);
   return s.merged(0);
 }
 

@@ -195,7 +195,7 @@ function partition(R:RoomSet){
   }
 }
 
-/** Between the door and the table: two old Windsor chairs and a table with a game of dominoes nobody has finished, the niece's homework and a market basket. */
+/** Between the door and the table: two old Windsor chairs and a table with a game of dominoes nobody has finished, and the niece's homework. */
 function* evening(R: RoomSet): Generator<void, void> {
   const k=R.k,q=rng(53),X=3.35,Z=.95;
   yield; windsor(k,X-.05,Z+.86,P+.2);windsor(k,X+.35,Z-.86,.35); R.solids.push([X - 0.37, Z + 0.54, X + 0.27, Z + 1.2], [X + 0.03, Z - 1.2, X + 0.67, Z - 0.54], [X - 0.4, Z - 0.4, X + 0.4, Z + 0.4]);
@@ -236,10 +236,12 @@ function* evening(R: RoomSet): Generator<void, void> {
   // on the third seat, a low stool: an exercise book, open, a pencil across it
   yield; k.lathe("oak", X - 0.88, 0.4, Z - 0.1, [[0, 0], [0.17, 0], [0.175, 0.012], [0.175, 0.03], [0, 0.034]], 24, { tint: OAK, lm: 8 }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; k.tube("oak", [[X - 0.88 + Math.cos(a) * 0.1, 0.4, Z - 0.1 + Math.sin(a) * 0.1], [X - 0.88 + Math.cos(a) * 0.17, 0, Z - 0.1 + Math.sin(a) * 0.17]], 0.014, 8, { tint: OAK, lm: 2 }); } R.solids.push([X - 1.07, Z - 0.29, X - 0.69, Z + 0.09]);
   yield; k.at(X - 0.88, 0.4345, Z - 0.1, 0.5, () => { for (const s of [-1, 1]) k.grid("linen", [[0, 0.002], [0.04, 0.011], [0.1, 0.009], [0.145, 0.004]].map(([u, y]) => [[s * u, y, 0.1] as V3, [s * u, y, -0.1] as V3]).map((r) => (s > 0 ? r : [...r].reverse())), { tint: hex("#f1ead8"), lm: 5 }); k.rect("pic", [0.012, 0.0118, 0.09], [0.125, 0, 0], [0, 0, -0.18], { pic: R.pic(0.125, 0.18, homework, 900), lm: 4, noCast: true }); k.box("lacquer", 0, 0, 0, 0.3, 0.0018, 0.206, { tint: hex("#2f5f86"), lm: 2, skip: "b" }); k.tube("lacquer", [[-0.1, 0.016, 0.05], [0.07, 0.016, -0.04]], 0.0036, 6, { tint: hex("#d9a441"), lm: 1 }); });
-  yield; k.at(-.28,0,.12,.3,()=>{
+  // The market basket sits behind the folded cloth between the lasagna and the sink.
+  yield; k.at(5.3,.92,-5.70,.3,()=>{
     basket(k,0,0,0,.178,.225,C.pine,"oak");
-    for(const y of [.05,.19])k.lathe("steel",0,y,0,[[y>.1?.178:.166,0],[y>.1?.179:.169,.012]],22,{tint:C.iron,lm:3});
-    k.lathe("linen",0,.021,0,[[.13,0],[.151,.147],[0,.147]],17,{tint:C.putty,lm:5});
+    // Both hoops keep the wood’s 22 sides on phones. Only the top of the lining shows.
+    for(const [y,r] of [[.08,.1725],[.19,.1795]])k.lathe("steel",0,y,0,[[r,0],[r+.001,.012]],22,{tint:C.iron,lm:3});
+    k.lathe("linen",0,.168,0,[[.151,0],[0,0]],17,{tint:C.putty,lm:5});
     for(let i=0;i<7;i++) apple(k,i?.093*Math.sin(i*1.047):0,.168,i?.093*Math.cos(i*1.047):0,i%3?RED:LEAF,1.14);
   });
   // a tea towel over the oven's handle, pulled down on one side
@@ -255,7 +257,7 @@ function* daily(R: RoomSet): Generator<void, void> {
   yield; R.solids.push([.28,-6,1.62,-5.38]);
   yield; k.box("rubber", 1.75, 0, 5.51, 0.832, 0.01, 0.36, { tint: [0.1, 0.1, 0.1], lm: 5 }); for (const [i, [x, t]] of ([[1.48, hex("#8a5230")], [1.75, hex("#e6dfd0")], [2.02, BLUE]] as [number, RGB][]).entries()) for (const s of [-1, 1]) k.at(x + s * 0.061, 0.01, 5.514 + s * 0.009 * i, P + s * 0.032 * (i + 1), () => { soft(k, i === 1 ? "weave" : "leather", 0, 0.012, 0.0, 0.088, i === 0 ? 0.045 : 0.075, 0.26, { tint: t, lm: 4, e: 0.75, ev: 0.6, seg: 16, rows: 6 }); k.box("rubber", 0, 0, 0, 0.09, 0.014, 0.265, { tint: i === 1 ? [0.85, 0.85, 0.82] : [0.06, 0.05, 0.045], lm: 2, bevel: 0.003 }); if (i) k.rect("rubber", [-0.026, 0.0855, -0.05], [0.052, 0, 0], [0, 0, -0.07], { tint: [0.04, 0.04, 0.04], lm: 1, noCast: true }); });
   yield; R.wall("front",()=>broom(k,4.98,{pan:true}));
-  yield; const notes=["Coffee\nMilk","Call Mom\n8 pm","Mittens\nVet Fri","Farmers’\nmarket","BBQ\nSat 4 pm"];
+  yield; const notes=["Coffee\nMilk","Call Mom\n8 p.m.","Mittens\nVet Fri","Farmers’\nMarket","BBQ\nSat 4 p.m."];
   yield; notes.forEach((note,i)=>{
     const x=7.65+(i%3-1)*.177,y=1.42-.255*Math.floor(i/3)+.051*Math.sin(i*2);
     const pic=R.pic(.134,.14,(g,w,h)=>{

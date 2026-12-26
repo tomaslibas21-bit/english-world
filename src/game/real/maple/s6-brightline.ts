@@ -3,6 +3,7 @@
 import type { Kit, RGB } from "@/game/real/kit";
 import { hex, PANES } from "@/game/real/street";
 import type { Lot } from "@/game/real/town/plan";
+import { marketBike } from "./street";
 import { bike, paper } from "@/game/real/town/things";
 import { numberPlate, rainPipe, serviceMeter } from "../town/fittings";
 import { PAINT as P, door, front, sign, type Opening } from "./house";
@@ -18,7 +19,7 @@ function lights(x:number,y:number,w:number,h:number,mx:number,shop=false,entry=f
     k.rect("glass",[-w/2,0,z],[w,0,0],[0,h,0],{lm:.5,noCast:true,tint:[1,entry?.39:.72,1]});
     // A broad reveal in the masonry. The thinner steel bars meet the glass at the back.
     for(const a of both) {
-      k.box("steel",a*(w/2-.022),0,z/2,.055,h,-z+.006,{tint:steel,lm:3,skip:a>0?"nbte":"nbtw"});
+      k.box("steel",a*(w/2-.022),0,z/2+.006,.055,h,-z+.006,{tint:steel,lm:3,skip:a>0?"nbte":"nbtw"});
       const v=a>0?h-.061:0;
       k.box("steel",0,v,z/2,w-.048,.061,.012-z,{tint:steel,lm:3,skip:"new"});
     }
@@ -28,13 +29,13 @@ function lights(x:number,y:number,w:number,h:number,mx:number,shop=false,entry=f
     }
     for(let i=1;i<my;i++) {
       const v=shop?h-.724:h*i/my,b=shop?.087:i===2?.058:.036;
-      k.box("steel",0,v,z+b*.57,w-.084,b,b*1.14,{tint:steel,lm:2,skip:"new",noCast:!shop});
+      k.box("steel",0,v,z+b*.57+.005,w-.084,b,b*1.14,{tint:steel,lm:2,skip:"new",noCast:!shop});
     }
     if(entry) {
       k.box("hammered",0,0,.012,w,.028,.386,{lm:4,skip:"nb"});
       for(const a of both) {
         const c=a*1.25;
-        k.box("steel",c,.057,z+.08,.087,2.324,.16,{tint:steel,lm:3,skip:"n"});
+        k.box("steel",c,.057,z+.08,.095,2.324,.16,{tint:steel,lm:3,skip:"n"});
         k.box("steel",a*.622,.049,z+.05,1.229,.234,.1,{tint:steel,lm:3,skip:"new"});
         k.box("lampBrass",a*.622,.088,z+.105,1.113,.154,.01,{tint:brass,lm:2,skip:"n"});
         const t=a*.121;
@@ -97,7 +98,7 @@ function entrance(k:Kit,b:Lot) {
   k.box("steel",x+3.335,1.206,.037,.184,.302,.074,{lm:4,tint:iron,skip:"n"});
   k.box("lampBrass",x+3.335,1.272,.078,.068,.071,.02,{lm:1,tint:brass,skip:"n"});
   for(const t of [16.7,18.55]) k.tube("steel",[[t-.35,0,.62],[t-.35,.75,.62],[t+.35,.75,.62],[t+.35,0,.62]],.024,7,{tint:steel,lm:2});
-  bike(k,16.7,0,.42,.03,"#1f7f86",{lean:-.12,load:"basket"});
+  marketBike(k,16.7,0,.42,.03,"#1f7f86",-.12);
   bike(k,18.55,0,.42,Math.PI+.02,"#e0a526",{lean:.12});
 }
 

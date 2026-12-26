@@ -16,9 +16,10 @@ export function sproutly(k:Kit,b:Lot) {
   head(7,3.257,3.57);
   for(const x of [2.6,11.4]) {
     head(x,3.05,3.15);
-    planter(k,x,.388,2.63,.196);
     wallLamp(k,x,3.88);
   }
+  // One box over the bike rack. The picnic side has the barrel of red mums.
+  planter(k,2.6,.388,2.63,.196);
   for(const x of [4.784,9.216]) wallLamp(k,x,2.77,true);
   sign(k,7,3.669,4.97,1.008,b.name!,P.green,P.white);
   k.at(0,0,-D,-Math.PI/2,()=>gable(k,D,W,H,2.47,{mat:"redbrick",over:.236}));

@@ -59,8 +59,8 @@ export function house(b:Build,cut:Build,p:Plot) {
         if(!side) {
           // White casings on the doors within sight of the last driveways.
           const x=(entry+.5)*step-width/2;
-          for(const s of [-1,1]) b.box(x+s*.612,0,.026,.097,2.284,.062,"plaster",WHITE,{skip:"n"});
-          b.box(x,2.28,.036,1.43,.134,.078,"plaster",WHITE,{skip:"n"});
+          for(const s of [-1,1]) b.box(x+s*.604,0,.026,.097,2.284,.062,"plaster",WHITE,{skip:"n"});
+          b.box(x,2.274,.036,1.43,.134,.078,"plaster",WHITE,{skip:"n"});
           b.box(x+.433,.923,-.067,.053,.262,.074,"slab",[1.58,.87,.29],{skip:"n"});
           if(shop) {
             b.quad([x-.423,1.035,-.09],[x+.423,1.035,-.09],[x+.423,2.136,-.09],[x-.423,2.136,-.09],
@@ -73,8 +73,8 @@ export function house(b:Build,cut:Build,p:Plot) {
             }
           }
         }
-        b.box(0,h-.245,.065,width,.205,.135,"plaster",WHITE,{skip:"n"});
-        for(const x of [-1,1]) b.box(x*(width/2-.115),0,.035,.205,h-.245,.07,"plaster",WHITE,{skip:"n"});
+        b.box(0,h-.245,.071,width-.012,.205,.135,"plaster",WHITE,{skip:"n"});
+        for(const x of [-1,1]) b.box(x*(width/2-.125),0,.035,.205,h-.245,.07,"plaster",WHITE,{skip:"n"});
       } else if(q>0) {
         b.quad([-width/2,h-.245,.045],[width/2,h-.245,.045],[width/2,h,.045],[-width/2,h,.045],"plaster",WHITE);
       }

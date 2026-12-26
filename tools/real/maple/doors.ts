@@ -21,10 +21,13 @@ function approach(name: string, x0: number, z0: number, x1: number, z1: number) 
   console.log(`${name.padEnd(12)} width clear on axis ${(room*2).toFixed(2)} m, largest step ${step.toFixed(2)} m`);
 }
 
-for (const name of ["hotel","visitor","museum","pharmacy","cafe","trattoria","threads","salon","bank","post"]) {
+for (const name of ["hotel","visitor","museum","pharmacy","cafe","trattoria","threads","salon","bank","post","office","police"]) {
   const b = lot(name), s = b.face === "s" ? 1 : -1;
   const x = b.x + s * (b.door - b.w/2), z = b.z + s * (b.d/2 - (name==="hotel"?3.2:0));
   approach(name,x,-8,x,z+s*.51);
 }
 // The way out between the rocking chair and the flower tubs, also walked in walk_town.ts.
 approach("porch exit",-51.4,-15.3,-51.6,-13.2);
+// The walk up the bandstand steps and across the speed hump by the newsstand.
+approach("bandstand",30,-23.6,30,-30);
+approach("Main Street",44,-8,48,-8);

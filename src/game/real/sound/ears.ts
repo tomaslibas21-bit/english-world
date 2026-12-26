@@ -19,7 +19,7 @@ export class Ears {
   private ready(g: GroundKind) { if (!this.seen.has(g)) { this.seen.add(g); this.feet.want(g); } }
   /** nothing to be heard now (a talk, a page over the picture, another look): `null`. */
   hear(F: Frame | null, volume = 1) {
-    const D = this.desk; if (!F) { if (!this.still) { this.still = true; D.hush(); this.town.rest(); } return; }
+    const D = this.desk; if (!F) { if (!this.still) { this.still = true; this.feet.rest(); D.hush(); this.town.rest(); } return; }
     if (this.still) { this.still = false; this.volume = -1; } if (F.up) volume *= 1 / (1 + F.up / 18);
     const t = this.ctx.currentTime, room = F.where === "room" ? F.room : null; Object.assign(D.ear, { x: F.x, z: F.z, rx: F.rx, rz: F.rz }); if (room) Object.assign(D.step, room.step); else Object.assign(D.step, D.ear);
     const first = !this.seen.size;

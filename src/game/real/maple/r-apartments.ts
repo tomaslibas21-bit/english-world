@@ -125,7 +125,7 @@ export function tools(R:RoomSet) {
     k.box("lacquer",.02,0,0,.416,.024,.039,{tint:C.madder,lm:5,bevel:.005});
     k.box("brushed",-.161,0,-.054,.031,.025,.114,steel);
     k.box("brushed",-.118,0,-.099,.103,.025,.024,steel);
-    k.box("brushed",-.105,0,-.02,.078,.024,.035,steel);
+    k.box("brushed",-.105,0,-.02,.078,.03,.035,steel);
     for(let i=0;i<6;i++)k.box("steel",-.178+i*.007,0,-.04,.005,.028,.022,{tint:C.iron,lm:3});
   });
 }

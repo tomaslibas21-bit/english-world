@@ -346,7 +346,7 @@ function key(R:RoomSet,x:number,y:number,z:number) {
 export function registerDetails(R:RoomSet,top:number) {
   const k=R.k;
   k.rect("pic-lit",[-2.255,top+.235,-2.7234],[.11,0,0],[0,.03,0],{tint:[.68,.9,.81],lm:.3,noCast:true,
-    pic:R.pic(.11,.03,plaque("$41.99","#183430","#c2ffb5",{font:TALL,border:null,size:.936}),2270)});
+    pic:R.pic(.11,.03,plaque("$41.99","#183430","#c2ffb5",{font:TALL,border:null,size:.76}),2270)});
   k.tube("rubber",[[-2.4,top+.005,-2.52],[-2.413,top+.004,-2.504],[-2.429,top+.005,-2.502],[-2.455,top+.012,-2.503]],.0033,6,{tint:C.iron,lm:2});
   key(R,-3.067,top,-2.657);
   phone(k,-1.62,top,-3.071,Math.PI-.24);

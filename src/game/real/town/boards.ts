@@ -245,7 +245,7 @@ class Print {
 
 export class Boards {
   private group = new THREE.Group();
-  private posts: [number, number][] = [];
+  readonly posts: [number, number][] = [];
   private prints: Print[] = [];
   private pages = new Map<string, ReturnType<typeof sheet>>();
   private roomLight?: THREE.DataTexture;

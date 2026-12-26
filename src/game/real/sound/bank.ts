@@ -12,7 +12,7 @@ const one = (rate: number, x: Float32Array, loop = false): Take => ({ rate, ch: 
 const takes = (n: number, seed: number, f: (r: R, i: number) => Take): Take[] => Array.from({ length: Math.ceil(n * share) }, (_, i) => f(seeded(seed * 97 + i * 13 + 1), i));
 
 // ---------------------------------------------------------------- steps
-export const GROUNDS = ["paving", "asphalt", "sand", "wood", "grass", "tile", "boards", "shingle", "slate", "gravel", "brick", "deck"] as const;
+export const GROUNDS = ["paving", "asphalt", "sand", "wood", "grass", "tile", "boards", "shingle", "slate", "gravel", "brick", "deck", "damp", "carpet"] as const;
 export type GroundKind = (typeof GROUNDS)[number];
 export type Shoe = "sneaker" | "sandal" | "boot";
 export type Gait = "walk" | "run" | "land";
@@ -32,6 +32,9 @@ const GROUND: Record<GroundKind, G> = {
   // Boards over an open space between joists. The low modes outlast the heel strike.
   deck: { ring: [[122, 0.49, 0.21], [216, 0.36, 0.155], [382, 0.3, 0.096], [790, 0.13, 0.063]], low: [74, 0.24], knock: [740, 0.95, 0.38, 0.044], grit: [65, 1600, 5400, 0.0018, 0.066], rub: [1800, 0.045], give: 0.0028 },
   boards: { ring: [[172, 0.30, 0.09], [288, 0.22, 0.07], [540, 0.12, 0.045], [1220, 0.05, 0.022]], low: [90, 0.36], knock: [980, 0.8, 0.45, 0.035], grit: [40, 2800, 7000, 0.0013, 0.06], rub: [2200, 0.04], give: 0.0025 },
+  // Packed sand near the waves gives less and scatters fewer grains. Carpet absorbs the heel and has no loose grit.
+  damp: { ring: [], low: [77, 0.44], knock: [470, 0.65, 0.44, 0.058], grit: [540, 920, 4200, 0.002, 0.075], rub: [1250, 0.12], give: 0.008 },
+  carpet: { ring: [], low: [76, 0.38], knock: [260, 0.65, 0.24, 0.06], grit: [0, 900, 2000, 0.002, 0], rub: [880, 0.09], give: 0.013 },
 };
 const SHOE: Record<Shoe, { top: number; ring: number; low: number; knock: number; give: number; slap: number }> = { sneaker: { top: 5200, ring: 0.75, low: 1.1, knock: 0.85, give: 2.2, slap: 0 }, sandal: { top: 9500, ring: 1.25, low: 0.8, knock: 1.15, give: 1, slap: 0.22 }, /* (a leather heel: a round, dry knock) */ boot: { top: 6800, ring: 1.05, low: 1.2, knock: 1.2, give: 1.3, slap: 0 } };
 /** One foot that comes down: the heel first, the ball after it (at a run nearly together), then what slides or trickles. */

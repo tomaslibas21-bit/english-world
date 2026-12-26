@@ -67,7 +67,7 @@ export function toursHut(k:Kit){
     k.box("cedar",0,1.04,-.879,2.54,1.52,.134,{lm:5,skip:"bt"});
     for(const s of [-1,1]){
       const x=s*1.2;
-      for(const z of [-.86,.86]) k.box("trim",x,.136,z,.163,2.417,.163,{lm:4,tint:white,skip:"bt"});
+      for(const z of [-.86,.86]) k.box("trim",x+s*.005,.136,z,.163,2.417,.163,{lm:4,tint:white,skip:"bt"});
       k.box("trim",x,2.321,0,.155,.209,1.702,{lm:3,tint:white,skip:""});
       k.box("trim",x,1.04,-.101,.155,.093,1.49,{lm:2,tint:white});
       k.rect("pane",[s*1.21,1.115,s*.82],[0,0,-1.64*s],[0,1.241,0],{lm:2,noCast:true});
@@ -82,7 +82,7 @@ export function toursHut(k:Kit){
     // The flukes on the gable and a board of departure times inside.
     k.poly("trim",[0,2.778,.981],[1,0,0],[0,1,0],
       [[-.052,0],[-.081,.098],[-.218,.18],[-.421,.251],[-.466,.365],[-.28,.323],[-.099,.302],[0,.218],[.099,.302],[.28,.323],[.466,.365],[.421,.251],[.218,.18],[.081,.098],[.052,0]],[],{tint:white,lm:3});
-    board(k,-.34,1.41,1.283,.642,{text:"Departures",sub:"9 am   ·   1 pm   ·   4 pm",bg:P.pine,fg:P.cream,edge:P.white,font:"serif"},-.742);
+    board(k,-.34,1.41,1.283,.642,{text:"Departures",sub:"10 a.m.   ·   2 p.m.",bg:P.pine,fg:P.cream,edge:P.white,font:"serif"},-.742);
     floats(k,.733,2.283,-.811,2);
     for(let i=0;i<5;i++) k.box("cloth",-.899+i*.18,1.095,.843,.143,.019+.009*(i%3),.223,{tint:hex([P.blue,P.cream,P.copper,P.navy,P.white][i]),lm:2});
   });

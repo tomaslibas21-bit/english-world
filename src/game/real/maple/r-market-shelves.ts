@@ -6,6 +6,7 @@ import { fit, SANS, SERIF } from "@/game/real/rooms/letters";
 import { table } from "@/game/real/rooms/furniture";
 import { HARBOR as C, panelDoor } from "./in-parts";
 import { dark, metal, hanging, label, price } from "./r-market";
+import { printFace } from "./r1-surfaces";
 
 const P = Math.PI;
 const packs = labels("bag"), boxes = labels("box");
@@ -76,7 +77,7 @@ function row(R:RoomSet,x:number,y:number,z:number,w:number,item:Item,seed:number
     const start=k.pieces.length;
     switch(item) {
       case "milk": case "skim": gallon(R,X,y,Z,item);break;
-      case "red": case "white": case "beer": k.with({pc:(i+seed*3)%7<2},()=>wine(R,X,y,Z,item));break;
+      case "red": case "white": case "beer": wine(R,X,y,Z,item);break;
       case "water": {
         const h=alt?.269:.288;
         k.lathe("gloss",X,y,Z,[[.045,0],[.045,.17],[.04,.189],[.016,h-.046],[.016,h-.015]],8,{tint:hex(alt?"#a8c7d7":"#699ba4"),lm:5});
@@ -110,21 +111,42 @@ function row(R:RoomSet,x:number,y:number,z:number,w:number,item:Item,seed:number
         else boxed(k,boxes[box],X,y,Z,step-.015,item==="tea"?.197:.282,.102);
       }
     }
-    // Leave occasional gaps between the dense runs of cartons and bottles on mobile.
-    if(n>=5 && (i+seed*3)%4===1 && !["red","white","beer"].includes(item)) {
-      for(const p of k.pieces.slice(start)) p.o.pc=true;
+    // The shelf lip shades the packets pushed back almost 8 cm. Keep the print legible in that recess.
+    const bag=item==="chips"||item==="coffee", lift=(bag?2.9:1.55)*(z-Z>.07?2.6:1);
+    for(let j=start;j<k.pieces.length;j++) {
+      const p=k.pieces[j];
+      if(p.o.pic) p.o.lift=[lift,lift,lift];
     }
   }
   const [name,,,cost] = stock[item];
   for (const s of [-1,1]) price(R,x+s*w*.268,y-.023,z+.131,name,cost,.172,.042);
 }
 
+// The perforated liner catches a strip of cool light at the top of each shelf.
+function liner(bays:number,levels:number): Draw {
+  return (g,w,h)=>{
+    const step=h*.36/(.116+.36*levels);
+    g.fillStyle="#29383e";g.fillRect(0,0,w,h);
+    for(let i=0;i<levels;i++) {
+      const y=i*step, light=g.createLinearGradient(0,y,0,y+step);
+      light.addColorStop(0,"#91b6c4");light.addColorStop(.24,"#597783");light.addColorStop(1,"#303f48");
+      g.fillStyle=light;g.fillRect(0,y,w,step);
+      g.fillStyle="rgba(13,32,41,.51)";
+      for(let v=y+5;v<y+step-2;v+=6) for(let u=4;u<w;u+=8) g.fillRect(u,v,3,1.5);
+    }
+    g.fillStyle="#364750";
+    for(let i=1;i<bays;i++) g.fillRect(i*w/bays-2,0,4,h);
+  };
+}
+
 /** A run of shelves in bays. A glazed bay has a light under its cornice. */
 function shelves(R:RoomSet,x:number,y:number,z:number,w:number,bays:Item[][],cold=false,turn=0) {
   const k=R.k, n=bays.length, L=(w-.044)/n, levels=bays[0].length, H=.162+.36*levels, D=cold?.57:.42;
-  const frame=cold?"brushed":"oak", tint=cold?dark:C.walnut;
+  const frame=cold?"brushed":"oak", tint=cold?metal:C.walnut;
   k.at(x,y,z,turn,()=>{
-    k.box(frame,0,0,-D/2+.02,w,H-.046,.04,{lm:5,tint,skip:"bt"});
+    const back=k.pieces.length;
+    k.box(frame,0,0,-D/2+.02,w,H-.046,.04,{lm:5,tint:cold?tint:C.pine,skip:"bt"});
+    if(cold) printFace(k.pieces[back],R.pic(w,H-.046,liner(n,levels),175),"pic-lit");
     k.box("rubber",0,0,.014,w-.02,.11,D-.055,{lm:4,tint:dark});
     for(let i=0;i<=n;i++) k.box(frame,L*(i-n/2),0,.017,.041,H-.046,D-.046,{lm:7,tint,bevel:.003,skip:"bt"});
     k.box(frame,0,H-.046,.02,w+.026,.046,D+.025,{lm:8,tint:cold?metal:C.oak,bevel:.005,skip:""});
@@ -135,16 +157,16 @@ function shelves(R:RoomSet,x:number,y:number,z:number,w:number,bays:Item[][],col
         k.box("brushed",X,Y-.049,.018,L-.041,.049,D-.048,{lm:7,tint:cold?metal:C.putty,skip:""});
         k.box("lacquer",X,Y-.048,D/2+.003,L-.043,.047,.018,{tint:dark,lm:6,skip:"n"});
         // The recessed stock gets its contact shade from the bake. The shelving casts the sun shadow.
-        k.with({noCast:true},()=>row(R,X,Y,D/2-.117,L-.073,item,i*7+j));
+        k.with({noCast:true,lift:cold?[1.86,2.25,2.75]:undefined},()=>row(R,X,Y,D/2-.117,L-.073,item,i*7+j));
       });
       if(!cold) return;
       // Ribbed kick plate below each glass door.
       for(let j=0;j<5;j++) k.box("rubber",X,.018+.016*j,D/2-.012,L-.136,.007,.009,{tint:dark,lm:3,skip:"n"});
       const F=D/2+.038;
-      k.rect("pane-clean",[X-L/2+.018,.114,F],[L-.036,0,0],[0,H-.162,0],{noCast:true,lm:.5});
-      for(const s of [-1,1]) k.box("brushed",X+s*(L/2-.018),.105,F,.035,H-.15,.036,{tint:dark,lm:4});
+      k.rect("pane",[X-L/2+.018,.114,F],[L-.036,0,0],[0,H-.162,0],{noCast:true,lm:.5});
+      for(const s of [-1,1]) k.box("gloss",X+s*(L/2-.018),.105,F,.035,H-.15,.036,{tint:hex("#708490"),lm:4});
       k.box("glow",X,H-.058,.23,L-.05,.012,.02,{tint:[4.8,4.7,4.4],lm:.5,skip:"",noCast:true});
-      k.tube("brushed",[[X-L*.421,.86,F],[X-L*.421,.876,F+.058],[X-L*.421,1.35,F+.058],[X-L*.421,1.366,F]],.014,8,{tint:metal,lm:4});
+      k.tube("gloss",[[X-L*.421,.86,F],[X-L*.421,.876,F+.058],[X-L*.421,1.35,F+.058],[X-L*.421,1.366,F]],.014,8,{tint:C.chalk,lift:[1.7,1.9,2.1],lm:4});
       R.lamp([X,1.66,.25],4,[.96,.98,1]);
     });
   });

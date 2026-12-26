@@ -116,7 +116,7 @@ export function gymScene(S: Stage): Scene<GymScene> {
   /* (the learner is a moment behind, jumps a little lower, and doesn't get quite so far down) */ const me = new Athlete(new Me(hero), false, { fly: 0.85, arms: 0, deep: 0.96, slow: 1.04, shorts: hero.who === "woman" }); me.brow = hero.who === "man" ? [0.108, 0.101, 6.5] : [0.099, 0.092, 10]; let her: Athlete | null = null, place: import("../cast/life").Place | null = null, on = false, here = false, beat = 0; root.add(...me.under); for (const o of me.under) o.visible = false; const eyes = V3(), his = V3();
   let easeBack = false;
   /** Jordan (she may still be on her way when the workout begins). */
-  const come = () => { const n = cast.get(id); if (!n || place) return; place = n.place; n.place = { pose: "stand" }; n.work = null; n.light = light; hers = n.own.size; n.own.box(...BOX); face = [n.life.warm, n.life.beam, n.life.wake, n.life.laugh]; if (!her) { her = new Athlete(new Actor3(n, walkOf(hero), r), true); root.add(...her.under); } };
+  const come = () => { const n = cast.get(id); if (!n || place) return; GYM_DRAWN.on = true; place = n.place; n.place = { pose: "stand" }; n.work = null; n.light = light; hers = n.own.size; n.own.box(...BOX); face = [n.life.warm, n.life.beam, n.life.wake, n.life.laugh]; if (!her) { her = new Athlete(new Actor3(n, walkOf(hero), r), true); root.add(...her.under); } };
   return {
     // Inside.play already waits for the cast listed in own before it calls enter.
     // Repeated timers here also ran while leaving the gym and ate into the scene load timeout.
@@ -127,7 +127,7 @@ export function gymScene(S: Stage): Scene<GymScene> {
     enter() {
       on = true; here = easeBack = false; beat = -1; light(hero.lamp); mine = hero.own.size; hero.own.box(...BOX); root.visible = true; come(); (me.fig as Me).on(); hero.things = false; hero.chat = false; hero.move.busy = true;
     },
-    leave() { if (!on) return; on = false; towards(hero.lamp, dark, 1); if (mine) hero.own.box(...mine); if (her) { const n = (her.fig as Actor3).npc; n.light = null; if (hers) n.own.box(...hers); if (face) [n.life.warm, n.life.beam, n.life.wake, n.life.laugh] = face; } down.of(null, null); root.visible = false; me.stop(); her?.stop(); for (const q of [me, her]) if (q) q.fig.root.userData.shaded = false; (me.fig as Me).off(); if (her && place) (her.fig as Actor3).npc.place = place; place = null; hero.things = true; hero.look = null; hero.chat = false; hero.move.busy = false; hero.ground = () => 0; },
+    leave() { if (!on) return; on = GYM_DRAWN.on = false; delete GYM_DRAWN.hit; towards(hero.lamp, dark, 1); if (mine) hero.own.box(...mine); if (her) { const n = (her.fig as Actor3).npc; n.light = null; if (hers) n.own.box(...hers); if (face) [n.life.warm, n.life.beam, n.life.wake, n.life.laugh] = face; } down.of(null, null); root.visible = false; me.stop(); her?.stop(); for (const q of [me, her]) if (q) q.fig.root.userData.shaded = false; (me.fig as Me).off(); if (her && place) (her.fig as Actor3).npc.place = place; place = null; hero.things = true; hero.look = null; hero.chat = false; hero.move.busy = false; hero.ground = () => 0; },
     update(f): Lens {
       // Inside reuses this camera for walking and blends its FOV, but never resets zoom.
       // Fold the workout framing into FOV so the same projection hands off to a normal lens.

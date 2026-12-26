@@ -54,27 +54,37 @@ export function landmarks(b: Build, cut: Build, W: Wire[], pc: boolean) {
   // the water tower
   { const [x, z] = TANK, y = H(x, z), c: RGB = [0.62, 0.74, 0.76]; for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.283; b.bar([x + Math.cos(a) * 2.9, y - 0.2, z + Math.sin(a) * 2.9], [x + Math.cos(a) * 2.3, y + 13, z + Math.sin(a) * 2.3], 0.17, "slab", WHITE); const e = ((k + 1) / 6) * 6.283; for (const h of [4.3, 8.6]) b.bar([x + Math.cos(a) * 2.7, y + h, z + Math.sin(a) * 2.7], [x + Math.cos(e) * 2.7, y + h, z + Math.sin(e) * 2.7], 0.1, "slab", WHITE); } b.lathe(x, y + 13, z, [[0.3, -0.6], [2.6, 0], [3.4, 0.7], [3.5, 3.6], [3.1, 4.4], [1.4, 5.1], [0.3, 5.3], [0, 5.35]], pc ? 18 : 12, "plaster", c); b.bar([x, y, z], [x, y + 13, z], 0.16, "plaster", c, 6); b.quad([x - 1.8, y + 14.6, z - 3.56], [x - 1.8, y + 14.6, z - 3.56], [x - 1.8, y + 14.6, z - 3.56], [x - 1.8, y + 14.6, z - 3.56], "plaster", c); }
   // boulders between the coast road and the water
-  // The cut by Sproutly has rough split granite in small piles, with
-  // the broad bedding planes exposed above the water.
+  // Split granite below Sproutly. The tide darkens the lower course.
+  // Tip the face of each outcrop towards a different bedding plane.
   const stone=rng(815);
-  for(const [start,end] of [[139,143],[144.3,149.5],[154.2,158.6],[159.6,167],[173,182.4]]) {
-    for(let x=start;x<end;x+=.62+stone()*1.08) {
-      const size=.52+stone()*.71, depth=.39+stone()*.47;
-      const z=Math.min(-72.34,shoreAt(x)+.37)-depth-stone()*.51;
-      const high=.11+stone()*.46, tilt=(stone()-.5)*.37, a=stone()*6.28;
-      const c=mul(stone()<.35?[.61,.53,.44]:[.42,.45,.48],.62+stone()*.53);
-      const ring=Array.from({length:6},(_,i)=>{
-        const t=a-i*Math.PI/3, u=Math.cos(t)*(.79+.29*stone()), v=Math.sin(t);
-        const point=(k:number,h:number):V3=>[x+size*u*k,h,z+depth*v*k];
-        return [point(1,-.5),point(.91,high+.11*v+tilt*u-.14),point(.51+stone()*.27,high+tilt*u)];
-      });
-      for(let j=0;j<2;j++) for(let i=0;i<6;i++) {
-        const p=ring[i],q=ring[(i+1)%6];
-        b.quad(p[j],q[j],q[j+1],p[j+1],"slab",c,j?[.81,1]:[.33,.81]);
-      }
-      const top=ring.map(row=>row[2]);
-      for(const i of [1,3]) b.quad(top[0],top[i],top[i+1],top[i+2],"slab",c);
+  const granite=(x:number,z:number,w:number,d:number,h:number,chip=false)=>{
+    const start=b.P.length/3, n=chip?4:6, a=stone()*6.28;
+    const c=mul(stone()<.26?[.45,.39,.35]:[.30,.35,.41],.64+stone()*.58);
+    const shift=(stone()-.5)*.49, pitch=(stone()-.5)*.95, tilt=(stone()-.5)*.68;
+    const ring=Array.from({length:n},(_,i)=>{
+      const t=a-i*2*Math.PI/n+(stone()-.5)*.32;
+      const u=Math.cos(t)*(.79+stone()*.28), v=Math.sin(t);
+      const k=.29+stone()*.35, top=h*(1+u*pitch+v*tilt);
+      const foot:V3=[x+w*u,-.53,z+d*v];
+      const shoulder:V3=[x+w*u*(.69+.22*stone()),top*.38-.074,z+d*v*.83];
+      const crown:V3=[x+w*(u*k+shift),top,z+d*v*k];
+      return chip?[foot,crown]:[foot,shoulder,crown];
+    });
+    for(let i=0;i<n;i++) {
+      const p=ring[i],q=ring[(i+1)%n];
+      if(!chip) b.quad(p[0],q[0],q[1],p[1],"slab",mul(c,.71),[.21,.77]);
+      const j=chip?0:1;
+      b.quad(p[j],q[j],q[j+1],p[j+1],"slab",c,[chip ? .22 : .68,1]);
     }
+    b.smooth(start);
+    const top=ring.map(row=>row[chip?1:2]);
+    for(let i=1;i<n-1;i+=2) b.quad(top[0],top[i],top[i+1],top[i+2],"slab",c);
+  };
+  for(const x of [131,132.7,135.4,138.9,140,141.6,144.7,146.5,148.8,154,155.4,157,160.8,162,165.7,173.1,175.6,177.1,180.7]) {
+    const w=.76+stone()*.88, d=.57+stone()*.51, h=.21+stone()*.49;
+    const z=Math.min(-72.02,shoreAt(x)+.77)-d-stone()*.51;
+    granite(x,z,w,d,h);
+    granite(x+(stone()-.5)*2.6,-72.38-stone()*.55,w*.43,.21+stone()*.17,.06+stone()*.19,true);
   }
   {
     const r=rng(5150);

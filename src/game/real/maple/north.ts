@@ -18,7 +18,7 @@ export function visitor(k:Kit,b:Lot){
     front(k,w,3.4,[door(x,1.8,2.5,P.pine,true,.1),...[2.6,10.4].map(t=>sash(t,.91,1.69,1.65))],o);
     sign(k,4.59,1.15,1.15,.429,"Town Maps",P.cream,P.pine,.072);
   });
-  for(const a of [-1,1]) k.at(a>0?w:0,0,a>0?0:-d,a*Math.PI/2,()=>front(k,d,3.4,row(3,d).map(t=>sash(t,1,1.18,1.52)),o));
+  for(const a of [-1,1]) k.at(a>0?w:0,0,a>0?0:-d,a*Math.PI/2,()=>front(k,d,3.4,row(3,d).map(t=>sash(t,1,1.18,1.52)),{...o,base:.316}));
   k.at(w,0,-d,Math.PI,()=>front(k,w,3.4,[door(4,1.02,2.12,P.pine),sash(9.4,.91,1.5,1.65)],o));
   porch(k,w,[0,4.2,8.8,13],2.39);
   gable(k,w,d,3.4,2.9,{...o,over:.57,porch:2.52,roof:"cedar"});

@@ -57,9 +57,9 @@ export function trike(k: Kit, x: number, y: number, z: number, rot: number, c: s
   });
 }
 /** A plastic crate, bottles in it if `caps`. */
-export function crate(k: Kit, x: number, y: number, z: number, c: RGB, caps?: RGB, rot = 0) { k.at(x, y, z, rot, () => { k.box("gloss", 0, 0, 0, 0.42, 0.24, 0.3, { tint: c, lm: 3, bevel: 0.012, skip: "t" }); for (const s of [1, -1]) k.at(0, 0, 0, s > 0 ? 0 : Math.PI, () => { for (const q of [-0.1, 0.1]) k.rect("gloss", [q - 0.075, 0.05, 0.152], [0.15, 0, 0], [0, 0.1, 0], { tint: mul(c, 0.35), lm: 1, fine: true, noCast: true }); }); k.rect("plain", [-0.2, caps ? 0.19 : 0.03, 0.14], [0.4, 0, 0], [0, 0, -0.28], { tint: caps ? [0.03, 0.015, 0.01] : mul(c, 0.5), lm: 2, noCast: true }); if (caps) for (let i = 0; i < 12; i++) k.lathe("gloss", -0.15 + (i % 4) * 0.1, 0.18, -0.09 + Math.floor(i / 4) * 0.09, [[0.03, 0], [0.028, 0.03], [0.013, 0.08], [0.014, 0.1], [0, 0.102]], 6, { tint: i % 5 === 3 ? [0.02, 0.05, 0.02] : [0.05, 0.02, 0.008], lm: 0.5, fine: true, noCast: true }); }); }
+export function crate(k: Kit, x: number, y: number, z: number, c: RGB, caps?: RGB, rot = 0) { k.at(x, y, z, rot, () => { k.box("gloss", 0, 0, 0, 0.42, 0.24, 0.3, { tint: c, lm: 3, bevel: 0.012, skip: "t" }); for (const s of [1, -1]) k.at(0, 0, 0, s > 0 ? 0 : Math.PI, () => { for (const q of [-0.1, 0.1]) k.rect("gloss", [q - 0.075, 0.05, 0.16], [0.15, 0, 0], [0, 0.1, 0], { tint: mul(c, 0.35), lm: 1, fine: true, noCast: true }); }); k.rect("plain", [-0.2, caps ? 0.19 : 0.03, 0.14], [0.4, 0, 0], [0, 0, -0.28], { tint: caps ? [0.03, 0.015, 0.01] : mul(c, 0.5), lm: 2, noCast: true }); if (caps) for (let i = 0; i < 12; i++) k.lathe("gloss", -0.15 + (i % 4) * 0.1, 0.18, -0.09 + Math.floor(i / 4) * 0.09, [[0.03, 0], [0.028, 0.03], [0.013, 0.08], [0.014, 0.1], [0, 0.102]], 6, { tint: i % 5 === 3 ? [0.02, 0.05, 0.02] : [0.05, 0.02, 0.008], lm: 0.5, fine: true, noCast: true }); }); }
 /** A cardboard box, taped. */
-export function carton(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, rot = 0, c: RGB = hex("#b48a5a")) { k.at(x, y, z, rot, () => { k.box("cloth", 0, 0, 0, w, h, d, { tint: c, lm: 4, bevel: 0.006, skip: "" }); k.rect("gloss", [-w / 2, h + 0.0025, 0.03], [w, 0, 0], [0, 0, -0.06], { tint: hex("#d8c08a"), lm: 1, fine: true, noCast: true }); k.rect("gloss", [w / 2 + 0.0025, h - 0.1, 0.03], [0, 0, -0.06], [0, 0.1, 0], { tint: hex("#d8c08a"), lm: 1, fine: true, noCast: true }); }); }
+export function carton(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, rot = 0, c: RGB = hex("#b48a5a")) { k.at(x, y, z, rot, () => { k.box("cloth", 0, 0, 0, w, h, d, { tint: c, lm: 4, bevel: 0.006, skip: "" }); k.rect("gloss", [-w / 2, h + 0.0025, 0.03], [w, 0, 0], [0, 0, -0.06], { tint: hex("#d8c08a"), lm: 1, fine: true, noCast: true }); k.rect("gloss", [w / 2 + 0.0085, h - 0.1, 0.03], [0, 0, -0.06], [0, 0.1, 0], { tint: hex("#d8c08a"), lm: 1, fine: true, noCast: true }); }); }
 /** A water jug of 20 litres. */
 export function jug(k: Kit, x: number, y: number, z: number, full = true) { k.lathe("gloss", x, y, z, [[0.1, 0], [0.132, 0.02], [0.135, 0.1], [0.127, 0.115], [0.135, 0.13], [0.135, 0.21], [0.127, 0.225], [0.135, 0.24], [0.135, 0.3], [0.1, 0.36], [0.032, 0.395], [0.03, 0.43]], 14, { tint: full ? [0.09, 0.27, 0.42] : [0.24, 0.46, 0.58], lm: 3 }); k.lathe("gloss", x, y + 0.42, z, [[0.036, 0], [0.036, 0.025], [0, 0.026]], 10, { tint: full ? hex("#e9e9e4") : hex("#2f6fb0"), lm: 1, fine: true }); }
 /** Gas bottles for the kitchen with their hose to the wall (behind them, at -z). */
@@ -69,22 +69,22 @@ export function gas(k: Kit, x: number, y: number, z: number, n = 2) { for (let i
 export function meter(k: Kit, x: number, y: number, up: number, n = 1, /** how high the line on the wall runs that its cable goes on to, round the moulding between them */ on = 0) {
   const tops: number[] = [];
   if (on) for (const d of [-0.012, 0.012]) k.tube("rubber", [[x + d, up + 0.05, 0.09], [x + d * 2, up + 0.0, 0.125], [x + 0.05 + d, up + 0.04, 0.14], [x + 0.08 + d, up + 0.2, 0.125], [x + 0.09 + d, on - 0.1, 0.09], [x + 0.12 + d * 4, on - 0.012, 0.032]], 0.0065, 5, { tint: [0.03, 0.03, 0.03], lm: 0.5 });
-  if (n > 2) { k.box("wood", x + (n - 1) * 0.17, y - 0.14, 0.012, n * 0.34 + 0.12, 0.7, 0.024, { tint: hex("#6f7d78"), lm: 3, bevel: 0.006, skip: "n" }); k.tube("steel", [[x - 0.02, y - 0.07, 0.05], [x + (n - 1) * 0.34 + 0.1, y - 0.07, 0.05]], 0.016, 6, { tint: [0.42, 0.42, 0.4], lm: 0.8, fine: true }); }
+  if (n > 2) { k.box("wood", x + (n - 1) * 0.17, y - 0.14, 0.004, n * 0.34 + 0.12, 0.7, 0.024, { tint: hex("#6f7d78"), lm: 3, bevel: 0.006, skip: "n" }); k.tube("steel", [[x - 0.02, y - 0.07, 0.05], [x + (n - 1) * 0.34 + 0.1, y - 0.07, 0.05]], 0.016, 6, { tint: [0.42, 0.42, 0.4], lm: 0.8, fine: true }); }
   for (let i = 0; i < n; i++) {
     const X = x + i * 0.34, u = pickAt(k, X, y, 41), Y = y + (n > 2 ? 0 : (u - 0.5) * 0.09), new_ = u > 0.55, t: RGB = u < 0.28 ? [0.42, 0.45, 0.44] : u < 0.8 ? GREY : [0.62, 0.61, 0.56];
     tops.push(Y + (new_ ? 0.32 : 0.36));
     if (new_) {
       k.box("gloss", X, Y + 0.02, 0.068, 0.19, 0.3, 0.09, { tint: [0.6, 0.6, 0.57], lm: 4, bevel: 0.016, skip: "n" });
       k.with({ fine: true, noCast: true }, () => {
-        k.rect("meterFace", [X - 0.055, Y + 0.2, 0.1145], [0.11, 0, 0], [0, 0.055, 0], { pic: [0.67, 0.505, 0.97, 0.655], lm: 1 });
-        k.rect("meterFace", [X - 0.045, Y + 0.12, 0.1145], [0.09, 0, 0], [0, 0.035, 0], { pic: [0.67, 0.174, 0.97, 0.286], lm: 0.6 });
+        k.rect("meterFace", [X - 0.055, Y + 0.2, 0.1205], [0.11, 0, 0], [0, 0.055, 0], { pic: [0.67, 0.505, 0.97, 0.655], lm: 1 });
+        k.rect("meterFace", [X - 0.045, Y + 0.12, 0.1205], [0.09, 0, 0], [0, 0.035, 0], { pic: [0.67, 0.174, 0.97, 0.286], lm: 0.6 });
         k.box("steel", X, Y - 0.005, 0.072, 0.15, 0.03, 0.05, { tint: [0.3, 0.3, 0.3], lm: 0.5, skip: "n" });
       });
     } else {
       k.box("steel", X, Y, 0.055, 0.25, 0.36, 0.11, { tint: t, lm: 4, bevel: 0.012, skip: "n" });
       k.with({ fine: true }, () => {
-        disc(k, "chrome", X, Y + 0.22, 0.114, 0.085, [0.4, 0.4, 0.4]);
-        disc(k, "meterFace", X, Y + 0.22, 0.12, 0.072, WHITE, { bow: 0.035 });
+        disc(k, "chrome", X, Y + 0.22, 0.12, 0.085, [0.4, 0.4, 0.4]);
+        disc(k, "meterFace", X, Y + 0.22, 0.126, 0.072, WHITE, { bow: 0.035 });
         // Lay the face flat across the curved glass.
         const face = k.pieces[k.pieces.length - 1];
         for (let j = 0; j < face.st.length; j += 2) {
@@ -92,7 +92,7 @@ export function meter(k: Kit, x: number, y: number, up: number, n = 1, /** how h
           face.uv[j] = 0.32 + l * Math.cos(a); face.uv[j + 1] = 0.5 + l * Math.sin(a);
         }
         k.box("steel", X + 0.1, Y + 0.05, 0.112, 0.02, 0.035, 0.012, { tint: hex("#a5442c"), lm: 0.3, skip: "n" });
-        k.rect("meterFace", [X - 0.05, Y + 0.05, 0.112], [0.1, 0, 0], [0, 0.028, 0], { pic: [0.67, 0.185, 0.97, 0.275], lm: 0.4, noCast: true });
+        k.rect("meterFace", [X - 0.05, Y + 0.05, 0.118], [0.1, 0, 0], [0, 0.028, 0], { pic: [0.67, 0.185, 0.97, 0.275], lm: 0.4, noCast: true });
       });
     }
     if (n > 2) { k.tube("steel", [[X, Y, 0.05], [X, y - 0.07, 0.05]], 0.012, 5, { tint: [0.42, 0.42, 0.4], lm: 0.4, fine: true }); k.tube("steel", [[X, Y + 0.33, 0.05], [X, y + 0.5, 0.05]], 0.012, 5, { tint: [0.42, 0.42, 0.4], lm: 0.4, fine: true }); }
@@ -150,7 +150,7 @@ export const run = (k: Kit, p: P[], c: RGB = [0.72, 0.72, 0.68], r = 0.022) => {
 /** A sun heater for water: glass pipes on a slope, the barrel over them. It looks to +z. */
 export const heater = (k: Kit, x: number, z: number, rot = 0) => k.at(x, 0, z, rot, () => { for (let i = 0; i < 14; i++) k.tube("gloss", [[-0.72 + i * 0.11, 0.16, 0.72], [-0.72 + i * 0.11, 0.98, -0.42]], 0.028, 5, { tint: [0.02, 0.022, 0.05], lm: 0.6 }); k.tube("gloss", [[-0.95, 1.16, -0.5], [-0.93, 1.16, -0.5], [0.93, 1.16, -0.5], [0.95, 1.16, -0.5]], (t) => (t < 0.01 || t > 0.99 ? 0.02 : 0.2), 12, { tint: [0.62, 0.63, 0.63], lm: 2 }); for (const s of [-0.8, 0.8]) { k.tube("steel", [[s, 0, 0.75], [s, 0.14, 0.74], [s, 1.0, -0.46], [s, 0, -0.62]], 0.018, 5, { tint: GREY, lm: 0.6 }); } k.box("steel", 0, 0.1, 0.75, 1.68, 0.06, 0.05, { tint: GREY, lm: 0.6, skip: "" }); });
 /** The little house over a roof's stairs, its door to +z. */
-export function hut(k: Kit, x: number, z: number, wall: RGB, trim: RGB, door: RGB, rot = 0, w = 2.5, d = 2.8) { k.at(x, 0, z, rot, () => { k.box("stucco", 0, 0, 0, w, 2.35, d, { tint: wall, lm: 3, skip: "bt" }); k.box("concrete", 0, 2.35, 0.12, w + 0.4, 0.14, d + 0.62, { tint: [0.95, 0.52, 0.38], lm: 2, bevel: 0.015, skip: "" }); k.box("stucco", 0, 0, d / 2 + 0.01, 1.1, 2.1, 0.06, { tint: trim, lm: 2, skip: "nb" }); k.box("steel", 0, 0.05, d / 2 + 0.03, 0.88, 1.96, 0.06, { tint: door, lm: 3, bevel: 0.01, skip: "nb" }); k.box("chrome", 0.33, 0.95, d / 2 + 0.07, 0.05, 0.14, 0.04, { tint: [0.6, 0.6, 0.6], lm: 0.4, fine: true }); k.rect("glass", [w / 2 + 0.004, 1.3, 0.35], [0, 0, -0.7], [0, 0.55, 0], { lm: 0.5, noCast: true }); k.box("concrete", 0, 0, d / 2 + 0.3, 1.3, 0.05, 0.6, { lm: 2 }); }); }
+export function hut(k: Kit, x: number, z: number, wall: RGB, trim: RGB, door: RGB, rot = 0, w = 2.5, d = 2.8) { k.at(x, 0, z, rot, () => { k.box("stucco", 0, 0, 0, w, 2.35, d, { tint: wall, lm: 3, skip: "bt" }); k.box("concrete", 0, 2.35, 0.12, w + 0.4, 0.14, d + 0.62, { tint: [0.95, 0.52, 0.38], lm: 2, bevel: 0.015, skip: "" }); k.box("stucco", 0, 0, d / 2 + 0.01, 1.1, 2.1, 0.06, { tint: trim, lm: 2, skip: "nb" }); k.box("steel", 0, 0.05, d / 2 + 0.03, 0.88, 1.96, 0.06, { tint: door, lm: 3, bevel: 0.01, skip: "nb" }); k.box("chrome", 0.33, 0.95, d / 2 + 0.07, 0.05, 0.14, 0.04, { tint: [0.6, 0.6, 0.6], lm: 0.4, fine: true }); k.rect("glass", [w / 2 + 0.01, 1.3, 0.35], [0, 0, -0.7], [0, 0.55, 0], { lm: 0.5, noCast: true }); k.box("concrete", 0, 0, d / 2 + 0.3, 1.3, 0.05, 0.6, { lm: 2 }); }); }
 /** A garden chair of white plastic; it looks to +z. */
 export const garden = (k: Kit, x: number, z: number, rot: number, c: RGB = [0.78, 0.77, 0.73]) => k.at(x, 0, z, rot, () => { k.box("gloss", 0, 0.41, 0, 0.46, 0.035, 0.44, { tint: c, lm: 2, bevel: 0.012, skip: "" }); for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) k.tube("gloss", [[a * 0.24, 0, b * 0.22], [a * 0.21, 0.42, b * 0.19]], 0.018, 5, { tint: c, lm: 0.7 }); k.grid("gloss", [[0.43, -0.21], [0.68, -0.26], [0.88, -0.31]].map(([y, q]) => [-0.22, -0.1, 0, 0.1, 0.22].map((s): V3 => [s, y - s * s * 0.5, q + s * s * 0.7])), { tint: c, lm: 1.5 }); k.grid("gloss", [[0.88, -0.32], [0.68, -0.27], [0.43, -0.22]].map(([y, q]) => [-0.22, -0.1, 0, 0.1, 0.22].map((s): V3 => [s, y - s * s * 0.5, q + s * s * 0.7])), { tint: mul(c, 0.9), lm: 1.5 }); for (const s of [-1, 1]) k.tube("gloss", [[s * 0.24, 0.42, 0.18], [s * 0.26, 0.62, 0.16], [s * 0.26, 0.64, -0.12], [s * 0.23, 0.68, -0.25]], 0.016, 5, { tint: c, lm: 0.6 }); });
 /** A fan that the wind turns on a roof's air shaft. */

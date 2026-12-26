@@ -41,15 +41,15 @@ function umbrella(k:Kit, seed:number) {
 }
 
 // A sawn board between two points, its width measured across the seat.
-function plank(k:Kit,a:V3,b:V3,width:number,thick:number,c:RGB) {
+function plank(k:Kit,a:V3,b:V3,width:number,thick:number,c:RGB,mat="drift") {
   const dy=b[1]-a[1], dz=b[2]-a[2], f=thick*.5/Math.hypot(dy,dz);
   const end=([x,y,z]:V3)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v]):V3=>[x+width*.5*u,y-dz*f*v,z+dy*f*v]);
   const start=end(a),stop=end(b);
   for(let i=0;i<4;i++) {
     const j=(i+1)%4;
-    k.grid("drift",[[start[i],start[j]],[stop[i],stop[j]]],{flip:true,rot:true,tint:c,lm:3});
+    k.grid(mat,[[start[i],start[j]],[stop[i],stop[j]]],{flip:true,rot:true,tint:c,lm:3});
   }
-  for(const [j,e] of [start,stop].entries()) k.grid("drift",[[e[0],e[1]],[e[3],e[2]]],{flip:j===1,tint:c,lm:1});
+  for(const [j,e] of [start,stop].entries()) k.grid(mat,[[e[0],e[1]],[e[3],e[2]]],{flip:j===1,tint:c,lm:1});
 }
 
 function chair(k:Kit,seed:number){
@@ -58,8 +58,8 @@ function chair(k:Kit,seed:number){
   for(const s of [-1,1]){
     const x=s*.304;
     plank(k,[x,.386,-.32],[x,.015,.608],.052,.105,c);
-    k.box("drift",x,-.026,-.22,.058,.638,.096,{tint:u(3),lm:3});
-    plank(k,[x,.215,.183],[x,.621,.33],.058,.083,u(1));
+    k.box("drift",x+s*.012,-.026,-.22,.058,.638,.096,{tint:u(3),lm:3});
+    plank(k,[x+s*.012,.215,.183],[x+s*.012,.621,.33],.058,.083,u(1));
     k.box("drift",s*.344,.607,.012,.144,.041,.738,{lm:4,tint:u(4),skip:"",bevel:.007});
     for(const z of [-.22,.297]) k.lathe("steel",x,.647,z,[[.007,0],[.007,.002],[0,.003]],6,{tint:hex(P.ink),lm:1,fine:true,pc:true});
   }
@@ -67,7 +67,7 @@ function chair(k:Kit,seed:number){
     const z=-.296+i*.075;
     k.box("drift",0,.306-.4*z,z,.557,.028,.069,{tint:u(i),lm:3,skip:""});
   }
-  k.box("drift",0,.579,.373,.681,.071,.052,{tint:c,lm:2,skip:""});
+  k.box("drift",0,.579,.373,.669,.071,.052,{tint:c,lm:2,skip:""});
   k.box("drift",0,.184,.223,.60,.075,.05,{tint:c,lm:2,skip:""});
   for(let i=-3;i<=3;i++){
     const h=1.064-.012*i*i;
@@ -80,11 +80,11 @@ function recliner(k:Kit,seed:number){
   const c:RGB=[.71,.66,.58], u=(i:number)=>mul(c,.88+((seed+i*3)%7)*.036);
   for(const s of [-1,1]){
     const x=s*.313;
-    plank(k,[x,.249,-.536],[x,.028,1.311],.067,.106,c);
-    k.box("drift",x,-.051,-.421,.061,.361,.089,{lm:2,tint:u(2)});
+    plank(k,[x-s*.004,.249,-.536],[x-s*.004,.028,1.311],.067,.106,c);
+    k.box("drift",x+s*.012,-.051,-.421,.061,.361,.089,{lm:2,tint:u(2)});
     // The feet rest at different levels on the slope. Keep the arms and seat fixed.
-    k.box("drift",x,-.044,.142,.061,.611,.089,{lm:2,tint:u(3)});
-    plank(k,[x,-.014,1.024],[x,.588,.991],.056,.086,u(1));
+    k.box("drift",x+s*.012,-.044,.142,.061,.611,.089,{lm:2,tint:u(3)});
+    plank(k,[x+s*.012,-.014,1.024],[x+s*.012,.588,.991],.056,.086,u(1));
     k.box("drift",s*.36,.562,.524,.156,.04,1.014,{lm:4,tint:u(4),skip:"",bevel:.007});
     k.box("drift",x,.216,.124,.06,.105,1.313,{lm:3,tint:c,skip:""});
   }
@@ -110,20 +110,33 @@ export function shade(k:Kit,x:number,z:number,seed:number){
 
 // A lookout above the east end of the beach. The ladder faces the water.
 export function lookout(k:Kit,x:number,z:number){
-  const c:RGB=[1.04,.987,.918];
+  const paint=hex(P.white), red=hex(P.barn);
   k.at(x,groundY(x,z),z,.23,()=>{
+    const front=(y:number)=>-.97+.32*y, rear=(y:number)=>.71-.24*y;
+    const board=(u:number,y:number,v:number,w:number,h:number,d:number,tint=paint)=>
+      k.box("trim",u,y,v,w,h,d,{tint,lm:3,skip:""});
+    // The ladder stiles reach the arms. Both feet bite into the sloping sand.
     for(const s of [-1,1]){
-      const a=s*.50;
-      plank(k,[a,-.04,-.83],[a,1.64,-.36],.099,.089,c);
-      plank(k,[a,-.04,.71],[a,1.64,.35],.099,.089,c);
-      for(const d of [-1,1]) plank(k,[a+d*.077,.25,-.75*d],[a+d*.077,1.46,.40*d],.05,.10,c);
-      k.box("drift",a,1.48,0,.117,.127,.953,{tint:c,skip:"",lm:3});
+      const a=s*.428;
+      plank(k,[a,-.085,front(-.085)],[a,2.24,front(2.24)],.088,.102,paint,"trim");
+      plank(k,[a,-.06,rear(-.06)],[a,1.61,rear(1.61)],.088,.102,paint,"trim");
+      for(const d of [-1,1]) {
+        const u=a+d*.066;
+        plank(k,[u,.22,d<0?front(.22):rear(.22)],[u,1.51,d<0?rear(1.51):front(1.51)],.048,.081,ivory,"trim");
+      }
+      board(a,1.483,-.047,.118,.124,1.006);
+      // A nearly upright back, joined to the platform, seat rails and arms.
+      plank(k,[a,1.65,.093],[a,2.704,.197],.087,.083,paint,"trim");
+      board(a,1.836,-.115,.096,.091,.582);
+      board(a,2.24,-.092,.153,.049,.658);
     }
-    for(let i=1;i<=5;i++) {
-      const y=i*.266;
-      k.box("drift",0,y,-.817+.28*y,.913,.048,.161,{tint:c,skip:"",lm:2});
+    for(let i=1;i<=5;i++){
+      const y=i*.275;
+      board(0,y-.052,front(y)-.048,.794,.052,.207);
+      board(0,y-.05,front(y)-.159,.788,.044,.017,red);
     }
-    for(let i=0;i<7;i++) k.box("drift",0,1.607,-.409+i*.134,1.14,.043,.124,{tint:c,skip:"",lm:3});
-    k.at(0,1.666,-.139,0,()=>chair(k,9),.91);
+    for(let i=0;i<7;i++) board(0,1.607,-.47+i*.143,1.09,.043,.134);
+    for(let i=0;i<5;i++) board(0,1.927,-.358+i*.11,.806,.04,.102,ivory);
+    for(let i=0;i<4;i++) board(0,2.047+i*.163,.085+i*.016,.938,.133,.032,i===3?red:paint);
   });
 }

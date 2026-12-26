@@ -53,14 +53,18 @@ class Karaoke implements Scene<KaraokeView> {
     if (!this.set.parent) return;
     this.down(); this.set.removeFromParent(); this.s.hero.say(null);
     // Leaving during applause can skip the last frame that gives the guests their cups back.
+    SINGER_NOW.t = SINGER_NOW.near = 0;
+    // Leaving during the applause skips the last pose that would give everyone their things back.
     for (const [o] of this.cheer) {
-      o.s.act = undefined;
+      { o.s.act = undefined;
       for (const h of o.life?.things ?? []) h.m.visible = true;
       delete o.root.userData.since;
       delete o.root.userData.watch;
     }
+    o.root.userData.since = o.root.userData.watch = 0; for (const h of o.life?.things ?? []) h.m.visible = true; }
     this.cheer.clear();
-    SINGER_NOW.t = SINGER_NOW.near = 0;
+    SINGER_NOW.t
+  = SINGER_NOW.near = 0;
   }
   /** off the stage, back to where they stood */
   private down() { if (!this.from) return; const h = this.s.hero; towards(h.lamp, this.dark, 1); for (const f of this.shade) f.of(null, null); this.me.off(); h.ground = () => 0; h.things = true; h.look = null; h.root.position.copy(this.from.p); h.root.rotation.y = this.from.rot; this.from = null; this.mic.visible = false; this.says = false; h.say(null); }

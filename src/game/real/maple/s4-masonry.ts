@@ -62,7 +62,7 @@ export function clock(k:Kit,r:number,paint=P.ink,both=false) {
       const numbers=["XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"];
       numbers.forEach((text,i)=>{
         const a=i*Math.PI/6, u=Math.cos(a), v=Math.sin(a);
-        const at=(x:number,y:number):V3=>[x*u+y*v,y*u-x*v,.144];
+        const at=(x:number,y:number):V3=>[x*u+y*v,y*u-x*v,.144+.006/r];
         const stroke=(x:number,d:number,f:number)=>{
           k.grid("steel",[[at(x+d-.012,.587),at(x+d+.012,.587)],[at(x+f-.012,.743),at(x+f+.012,.743)]],{lm:.5,tint:dark,noCast:true,pc:true});
         };

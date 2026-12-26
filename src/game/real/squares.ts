@@ -10,15 +10,36 @@ export const WHOLE = { on: true, hurry: 0, /** how large a point of the picture 
 
 /** Closed houses, a little smaller than they are (six numbers each, as above): what lies wholly behind one of them isn't drawn. */
 let houses = new Float32Array(0), stamp = 0; const from = new THREE.Vector3(1e9, 0, 0);
-export function standing(l: number[]) { houses = Float32Array.from(l); stamp++; }
+// Many thousands of rays share one eye. A house wholly west of it cannot cut a ray
+// going east, and likewise north and south. Keep any house touching an axis on both sides.
+const quarters: number[][] = [[], [], [], []], count = [0, 0, 0, 0];
+let eyeX = NaN, eyeZ = NaN;
+export function standing(l: number[]) { houses = Float32Array.from(l); stamp++; eyeX = NaN; }
+function sortHouses(e: THREE.Vector3) {
+  eyeX = e.x; eyeZ = e.z;
+  count.fill(0);
+  for (let h = 0; h < houses.length; h += 6) {
+    if (eyeX > houses[h] && eyeX < houses[h + 3] && eyeZ > houses[h + 2] && eyeZ < houses[h + 5]) continue;
+    if (houses[h] <= eyeX) { if (houses[h + 2] <= eyeZ) quarters[0][count[0]++] = h; if (houses[h + 5] >= eyeZ) quarters[2][count[2]++] = h; }
+    if (houses[h + 3] >= eyeX) { if (houses[h + 2] <= eyeZ) quarters[1][count[1]++] = h; if (houses[h + 5] >= eyeZ) quarters[3][count[3]++] = h; }
+  }
+}
+// x, y, z are the reciprocals of the ray direction, shared by all houses.
 const meets = (e: THREE.Vector3, x: number, y: number, z: number, H: Float32Array, h: number) => {
-  let a = 0, b = 1; const dx = x - e.x, dy = y - e.y, dz = z - e.z; let i = 1 / (dx || 1e-9), p = (H[h] - e.x) * i, q = (H[h + 3] - e.x) * i; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); if (a > b) return false;
-  i = 1 / (dz || 1e-9); p = (H[h + 2] - e.z) * i; q = (H[h + 5] - e.z) * i; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); if (a > b) return false; i = 1 / (dy || 1e-9); p = (H[h + 1] - e.y) * i; q = (H[h + 4] - e.y) * i; return Math.max(a, Math.min(p, q)) <= Math.min(b, Math.max(p, q));
+  let a = 0, b = 1; let p = (H[h] - e.x) * x, q = (H[h + 3] - e.x) * x; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); if (a > b) return false;
+  p = (H[h + 2] - e.z) * z; q = (H[h + 5] - e.z) * z; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); if (a > b) return false; p = (H[h + 1] - e.y) * y; q = (H[h + 4] - e.y) * y; return Math.max(a, Math.min(p, q)) <= Math.min(b, Math.max(p, q));
 };
 /** Whether nothing of a box can be seen from `e` because one house stands before all of it: what a house hides from one point is a round-about bulging room, so its eight corners tell. */
 export function behind(e: THREE.Vector3, B: ArrayLike<number>, b = 0): boolean {
   const x = (B[b] + B[b + 3]) / 2, y = (B[b + 1] + B[b + 4]) / 2, z = (B[b + 2] + B[b + 5]) / 2, H = houses;
-  for (let h = 0; h < H.length; h += 6) { if (!meets(e, x, y, z, H, h)) continue; let all = true; for (let c = 7; c >= 0 && all; c--) all = meets(e, B[b + (c & 1) * 3], B[b + 1 + ((c >> 1) & 1) * 3], B[b + 2 + ((c >> 2) & 1) * 3], H, h); if (all && !(e.x > H[h] && e.x < H[h + 3] && e.z > H[h + 2] && e.z < H[h + 5])) return true; } return false;
+  // Most houses are nowhere between the eye and the middle of this box. Keep the small allowance for parallel lines in meets.
+  const x0 = Math.min(e.x, x) - 1e-8, x1 = Math.max(e.x, x) + 1e-8, z0 = Math.min(e.z, z) - 1e-8, z1 = Math.max(e.z, z) + 1e-8;
+  // A house clear of the whole centre ray cannot hide the box. Include the tiny positive step in meets for a parallel ray.
+  const left = Math.min(e.x, x), right = Math.max(e.x, x) + 1e-9, near = Math.min(e.z, z), far = Math.max(e.z, z) + 1e-9;
+  if (e.x !== eyeX || e.z !== eyeZ) sortHouses(e);
+  const side = (x >= eyeX ? 1 : 0) + (z >= eyeZ ? 2 : 0), q = quarters[side];
+  const dx = 1 / (x - e.x || 1e-9), dy = 1 / (y - e.y || 1e-9), dz = 1 / (z - e.z || 1e-9);
+  for (let i = 0; i < count[side]; i++) { const h = q[i]; if (x1 < H[h] || x0 > H[h + 3] || z1 < H[h + 2] || z0 > H[h + 5] || H[h] > right || H[h + 3] < left || H[h + 2] > far || H[h + 5] < near || !meets(e, dx, dy, dz, H, h)) continue; let all = true; for (let c = 7; c >= 0 && all; c--) all = meets(e, 1 / (B[b + (c & 1) * 3] - e.x || 1e-9), 1 / (B[b + 1 + ((c >> 1) & 1) * 3] - e.y || 1e-9), 1 / (B[b + 2 + ((c >> 2) & 1) * 3] - e.z || 1e-9), H, h); if (all) return true; } return false;
 }
 const Q6 = new Float32Array(6);
 /** The same for somebody or a plant: a ball of `r` metres round a point (`up`: half as high as that, if it isn't round). */
@@ -40,8 +61,8 @@ function choose(o: THREE.Mesh, S: Squares, cam: THREE.Camera, full: boolean, /**
   const B = S.box, m = B.length / 6, wall = !full && WHOLE.hide && (cam as THREE.PerspectiveCamera).isPerspectiveCamera; E.copy(WHOLE.eye); let old = true, H = S.hid; if (wall) { L.setFromMatrixPosition(cam.matrixWorld); if (!L.equals(from)) { from.copy(L); stamp++; } H = S.hid ??= new Uint8Array(m); old = S.when === stamp; S.when = stamp; if (!old) H.fill(2); }
   const fast = (1 + 0.9 * WHOLE.hurry) * WHOLE.dot, end = (S.end * WHOLE.reach) / (1 + 0.7 * WHOLE.hurry); n = 0; let all = 0; if (m > starts.length) { starts = new Int32Array(m * 2); counts = new Int32Array(m * 2); }
   for (let i = 0; i < m; i++) {
-    const b = i * 6; let out = false; for (let p = 0; p < 24 && !out; p += 4) out = P[p] * B[P[p] > 0 ? b + 3 : b] + P[p + 1] * B[P[p + 1] > 0 ? b + 4 : b + 1] + P[p + 2] * B[P[p + 2] > 0 ? b + 5 : b + 2] + P[p + 3] < 0; if (out) continue; if (wall) { if (H![i] === 2) H![i] = behind(L, B, b) ? 1 : 0; if (H![i]) continue; }
-    let k = shade ? S.steps.length + 1 : 0; if (!full) { const x = Math.max(B[b] - E.x, 0, E.x - B[b + 3]), y = Math.max(B[b + 1] - E.y, 0, E.y - B[b + 4]), z = Math.max(B[b + 2] - E.z, 0, E.z - B[b + 5]), l = x * x + z * z; if (Math.sqrt(l) >= end) continue; if (!shade) { const d = Math.sqrt(l + y * y) * fast; while (k < S.steps.length && d > S.steps[k] * (k < S.k[i] ? 0.95 : 1)) k++; S.k[i] = k; } }
+    const b = i * 6; let out = false; for (let p = 0; p < 24 && !out; p += 4) out = P[p] * B[P[p] > 0 ? b + 3 : b] + P[p + 1] * B[P[p + 1] > 0 ? b + 4 : b + 1] + P[p + 2] * B[P[p + 2] > 0 ? b + 5 : b + 2] + P[p + 3] < 0; if (out) continue;
+    let k = shade ? S.steps.length + 1 : 0; if (!full) { const x = Math.max(B[b] - E.x, 0, E.x - B[b + 3]), y = Math.max(B[b + 1] - E.y, 0, E.y - B[b + 4]), z = Math.max(B[b + 2] - E.z, 0, E.z - B[b + 5]), l = x * x + z * z; if (Math.sqrt(l) >= end) continue; if (wall) { if (H![i] === 2) H![i] = behind(L, B, b) ? 1 : 0; if (H![i]) continue; } if (!shade) { const d = Math.sqrt(l + y * y) * fast; while (k < S.steps.length && d > S.steps[k] * (k < S.k[i] ? 0.95 : 1)) k++; S.k[i] = k; } }
     const a = (k * m + i) * 2, s = S.at[a], c = S.at[a + 1]; if (!c) continue; all += c; if (n && starts[n - 1] + counts[n - 1] === s) counts[n - 1] += c; else { starts[n] = s; counts[n++] = c; }
   }
   // Three still calls drawElements for a count of zero. An empty range

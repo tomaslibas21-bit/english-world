@@ -1,6 +1,8 @@
 // Pictures of the town that drift slowly and change into one another: behind the title page, and while the town is being built.
 // The browser moves them by itself (`transform`, `opacity`, Element.animate), so they stay smooth while the script is busy; and they go on where they
 // are when the whole of them is put elsewhere on the page (from the title page into the veil: ../veil.ts).
+import type { FlightFilm } from "../flight";
+
 export type Picture = "sea" | "square" | "avenue" | "cafe";
 const EACH = 8.5, CROSS = 1.5, DRIFT: [string, string][] = [["scale(1.03) translate3d(-1.2%, .6%, 0)", "scale(1.14) translate3d(1.6%, -.8%, 0)"], ["scale(1.14) translate3d(1.8%, 0, 0)", "scale(1.04) translate3d(-1.4%, 0, 0)"], ["scale(1.03)", "scale(1.15) translate3d(0, -1.2%, 0)"], ["scale(1.13) translate3d(-1.6%, -.6%, 0)", "scale(1.04) translate3d(1.2%, .4%, 0)"]];
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -27,6 +29,7 @@ export class Pictures {
 export const pictureAt = (at: string, p: Picture, woman = false) => `${at}veil/${p}${p === "avenue" && woman ? "-w" : ""}${innerHeight > innerWidth ? "-s" : ""}.webp`;
 /** The same picture for a screen that shows more points than the usual one has (`-l`, 2560 wide), or nothing. */
 const sharp = (url: string) => { const c = (navigator as { connection?: { saveData?: boolean } }).connection; return /-s\.webp$/.test(url) || innerWidth * devicePixelRatio < 1800 || c?.saveData ? null : url.replace(/\.webp$/, "-l.webp"); };
-/** The title page's pictures, as long as nobody has taken them over. */
-export const title: { pictures: Pictures | null } = { pictures: null };
+/** The title page's pictures, and the first flight that has begun over them, as long as nobody has taken them over. */
+export const title: { pictures: Pictures | null; film: FlightFilm | null } = { pictures: null, film: null };
+export const takeFilm = () => { const f = title.film; title.film = null; return f; };
 export const takePictures = () => { const p = title.pictures; title.pictures = null; return p; };

@@ -32,13 +32,15 @@ export function gourd(k:Kit,x:number,y:number,z:number,radius:number,height:numb
 function ear(k:Kit,x:number,y:number,z:number,l:number,a:number,r:Rand) {
   k.at(x,y,z,a,()=>{
     const c=hex(r()<.22?"#bc782c":"#e7b958");
-    k.lathe("trim",0,0,0,[[.025,0],[.031,l*.27],[.026,l*.79],[.018,l*.94],[0,l]],7,{tint:c,lm:1.5,fine:true});
+    // Shadow inside the husks and a lighter edge where the leaves turn out.
+    const shade=[.34,.65,.97,1.08,.82].flatMap(v=>Array(8).fill(v));
+    k.lathe("trim",0,0,0,[[.025,0],[.031,l*.27],[.026,l*.79],[.018,l*.94],[0,l]],7,{tint:c,lm:1.5,fine:true,shade});
     for(let i=0;i<3;i++) {
       const t=i*tau/3,h=(.68+r()*.66)*l;
       const p=(u:number,v:number,w:number):V3=>[Math.cos(t)*u+Math.sin(t)*w,v,-Math.sin(t)*u+Math.cos(t)*w];
       k.grid("buntingCloth",[[p(.024,0,-.013),p(.024,0,.013)],[p(.034,h*.55,-.024),p(.036,h*.55,.02)],
         [p(.047,h*.86,-.012),p(.055,h*.86,.011)],[p(.071,h,-.005),p(.071,h,0)]],
-        {lm:1.5,tint:hex(["#b1aa62","#dad099","#747838"][i]),fine:true,noCast:true});
+        {lm:1.5,tint:hex(["#a4a65d","#cbc484","#708040"][i]),shade:[.28,.44,.51,.94,.79,1.21,1.14,.86],fine:true,noCast:true});
     }
     // Only the exposed side of the cob needs the lines between rows of kernels.
     for(let i=0;i<6;i++) {

@@ -3,6 +3,7 @@
 import { DARK, STEEL, RUBBER, hex, mul, type N3, type RGB } from "../life/wheel-kit";
 import { bicycle } from "../life/wheel-shapes";
 import { Shapes } from "../sea/boats";
+import { stall } from "./puestos";
 
 const oak = hex("#a87447"), gold = hex("#e4a048"), red = hex("#b43228"), blue = hex("#245573");
 const white = hex("#fff3d4"), half = Math.PI / 2;
@@ -112,16 +113,6 @@ function bucket(s: Shapes) {
   }
 }
 
-function seat(s: Shapes) {
-  for (const x of [-0.62, 0.62]) {
-    for (const z of [-0.15, 0.15]) bar(s,[x,0,z],[x,0.42,z],0.032,DARK);
-    bar(s,[x,0.39,-0.17],[x,0.86,-0.24],0.027,DARK);
-    s.box(x,0.408,0,0.062,0.048,0.46,DARK);
-  }
-  for (let i = -2; i <= 2; i++) s.box(0,0.446,i * 0.09,1.56,0.033,0.081, i % 2 ? oak : mul(oak,0.88));
-  for (let i = 0; i < 3; i++) s.box(0,0.588 + i * 0.099,-0.165 - 0.015 * i,1.56,0.086,0.036,oak,0.6,0,[-0.15,0,0]);
-}
-
 function kite(s: Shapes, kind?: string) {
   const dragon = kind === "dragon", cloth = dragon ? hex("#26955e") : hex("#e5322d");
   // The two wings pitch back from the spine. A dragon has pointed wing tips.
@@ -147,11 +138,12 @@ function kite(s: Shapes, kind?: string) {
   }
 }
 
-const makers: Record<string, (s: Shapes, kind?: string) => void> = { kite, bread_bag: seat, easel, cart, skateboard, fish_bucket: bucket };
-export function isWare(id: string) { return id === "bike" || Object.hasOwn(makers, id); }
+const makers: Record<string, (s: Shapes, kind?: string) => void> = { kite, easel, cart, skateboard, fish_bucket: bucket };
+export function isWare(id: string) { return id === "bike" || id === "hammocks" || id === "shoeshine_box" || Object.hasOwn(makers, id); }
 export function wareShape(id: string, kind?: string) {
+  if (id === "hammocks" || id === "shoeshine_box" || (id === "cart" && (kind === "elotes" || kind === "esquites" || kind === "marquesitas"))) return stall(id,kind);
   if (id === "bike") {
-    const k = kind === "small" ? 0.71 : 1;
+    const k = kind === "small" || kind === "fallen" ? 0.71 : 1;
     const bike = bicycle(false, k < 1 ? "#be3c25" : "#268582", 0.86, { slipped: kind === "chain" })
       .rotateY(half).scale(k,k,k);
     if (kind === "flat") {
@@ -162,7 +154,7 @@ export function wareShape(id: string, kind?: string) {
         if (y < 0 && a.getX(i) > 0.3) a.setZ(i, a.getZ(i) * (1 - 14 * y));
         a.setY(i, Math.max(0, y));
       }
-    } else if (kind === "small") {
+    } else if (kind === "fallen") {
       bike.rotateX(-1.32);
       bike.computeBoundingBox();
       bike.translate(0, -bike.boundingBox!.min.y, 0);

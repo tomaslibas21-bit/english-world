@@ -23,8 +23,9 @@ const LIME = C.chalk, NAVY = hex("#254562"), OAK = C.walnut, ROPE = hex("#cdb283
 const EAVE = 3.3, RIDGE = 6.0, RX = 4.2;
 const catchOfDay = slate("Tonight’s specials", ["Cold beet soup|$8", "Hot potatoes|$5", "Clam chowder|$11", "Grilled haddock|$24", "Lobster roll|$29"],{bg:"#182327",accent:"#ecc48a"});
 
+// The west view includes a cormorant on a near piling. Keep the whole neck at the same depth.
 export const pier: RoomSpec = {
-  id: "the-pier", face: "s", stands: { sam: [0.66, -2.3], emma: [0.66, -2.3] }, chairs: { sam: [0, -2.53, Math.PI, 0.485], emma: [0, -2.53, Math.PI, 0.485] }, h: 6.15, day: 3.2, exposure: 4.0, outside: 1.15, polish: .85, deep: 0.15, views: { front: 16, back: 25, left: 30, right: 30 }, sea: { back: 0.5, left: 0.5, right: 0.5 },
+  id: "the-pier", face: "s", stands: { sam: [0.66, -2.3], emma: [0.66, -2.3] }, chairs: { sam: [0, -2.53, Math.PI + 0.05, 0.485], emma: [0, -2.53, Math.PI + 0.05, 0.485] }, h: 6.15, day: 3.2, exposure: 4.0, outside: 1.15, polish: .85, deep: 0.15, views: { front: 16, back: 25, left: 6.6, right: 30 }, sea: { back: 0.5, left: 0.5, right: 0.5 },
   *build(R) {
     const { k } = R;
     // Wide windows on three sides. Keep the west counter just above its sill.
@@ -42,7 +43,7 @@ export const pier: RoomSpec = {
     yield; yield* kitchen(R); yield; yield* bar(R);
     // ---- the tables the game knows, round, and their chairs
     yield; const T: [number, number][] = [[-5, -3.5], [0, -3.5], [5, -3.5], [-5, 1], [5, 1]], Y = 0.77;
-    yield; for (const [i, [x, z]] of T.entries()) { const m = i % 2 === 0; cafeTable(k, x, z, 0.74, { top: "oak", tint: m ? hex("#805339") : C.oak, h: Y, edge: m ? undefined : "brass", edgeTint: BRASS, iron: C.iron }); const c = [BLUE, NAVY, LINEN, RED, BLUE][i]; caneChair(k, x, z - 0.97, 0.04, { seat: 0.485, pad: c, wood: OAK }); caneChair(k, x, z + 0.97, Math.PI + 0.05, { seat: 0.485, pad: c, wood: OAK }); milkPendant(R, x, 2.08, z, i === 1 ? 1.05 : 0.95, 9, roofAt(x, z)-.036); }
+    yield; for (const [i, [x, z]] of T.entries()) { const m = i % 2 === 0; cafeTable(k, x, z, 0.74, { top: "oak", tint: m ? hex("#805339") : C.oak, h: Y, edge: m ? undefined : "brass", edgeTint: BRASS, iron: C.iron }); const c = [BLUE, NAVY, LINEN, RED, BLUE][i]; caneChair(k, x, z - 0.97, 0.04, { seat: 0.485, pad: c, wood: OAK }); k.with(i === 1 ? { part: "seat-0" } : {}, () => caneChair(k, x, z + 0.97, Math.PI + 0.05, { seat: 0.485, pad: c, wood: OAK })); milkPendant(R, x, 2.08, z, i === 1 ? 1.05 : 0.95, 9, roofAt(x, z)-.036); }
     // ---- what it has more: a ledge with stools along the water, a long table, two deep chairs, a small table by the window
     yield; k.box("oak", -8.64, 1.0, -0.1, 0.52, 0.05, 11.3, { tint: OAK, lm: 14, bevel: 0.012, skip: "w" }); for (let i = 0; i < 6; i++) { const z = -5.5 + i * 2.16; turned(k,"oak",[-9,.62,z],[-8.46,1.005,z],[[.02,0],[.02,1],[0,1]],8,{tint:OAK,lm:3}); } for (const [i, z] of [-4.75, -3.95, -1.0, 0.0, 3.2, 4.0].entries()) stool(k, -8.12, z, 0.7, OAK, { seat: "linen", seatTint: i % 2 ? NAVY : LINEN, r: 0.175 }); R.solids.push([-9, -5.8, -8.35, 5.6], ...[-4.75, -3.95, -1.0, 0.0, 3.2, 4.0].map((z) => [-8.32, z - 0.2, -7.92, z + 0.2]));
     yield; { cafeTable(k, 0, 0.55, 0.5, { top: "oak", tint: hex("#805339"), h: Y, iron: C.iron }); for (const s of [-1, 1]) caneChair(k, s * 0.8, 0.55, -s * Math.PI / 2 + 0.05, { seat: 0.485, pad: LINEN, wood: OAK }); R.solids.push([-1.02, 0.1, 1.02, 1.0]); }

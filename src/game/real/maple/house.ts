@@ -57,17 +57,19 @@ export function front(k: Kit, W: number, H: number, holes: Opening[], o: Finish 
 
 /** A shadow line, bed mould, brackets and projecting cap. */
 export function cornice(k: Kit, w: number, h: number, paint: string = P.white, brackets = true) {
+  // The return overlaps the front at both corners. Step all its mouldings together.
+  if (Math.abs(Math.sin(k.place([0,0,0]).rot)) > .707) h -= .008;
   const c = hex(paint);
-  board(k,w/2,h-.32,.042,w+.168,.26,.084,c);
-  board(k,w/2,h-.34,.06,w+.24,.048,.12,mul(c,.88));
-  board(k,w/2,h-.136,.107,w+.428,.098,.214,c);
-  board(k,w/2,h-.042,.137,w+.548,.064,.274,c);
+  board(k,w/2,h-.32,.034,w+.168,.26,.084,c);
+  board(k,w/2,h-.34,.052,w+.24,.048,.12,mul(c,.88));
+  board(k,w/2,h-.136,.099,w+.428,.098,.214,c);
+  board(k,w/2,h-.042,.129,w+.548,.064,.274,c);
   if (brackets) {
     const n = Math.round((w-.6)/.78);
     for (let i=0;i<=n;i++) {
       const x = .3+i*(w-.6)/n;
-      board(k,x,h-.277,.129,.106,.141,.09,c,{fine:true,skip:"nt"});
-      board(k,x,h-.192,.18,.13,.056,.054,c,{fine:true,pc:true,skip:"nt"});
+      board(k,x,h-.277,.121,.106,.141,.09,c,{fine:true,skip:"nt"});
+      board(k,x,h-.192,.172,.13,.056,.054,c,{fine:true,pc:true,skip:"nt"});
     }
   }
 }
@@ -83,8 +85,8 @@ function bead(k: Kit, x: number, y: number, z: number, w: number, h: number, c: 
 }
 function casing(k: Kit, w: number, h: number, c: RGB, depth: number, sill: boolean) {
   for (const s of both) {
-    board(k,s*(w/2+.033),0,(.049-depth)/2,.136,h,depth+.049,c,{skip:"nbt",lm:5});
-    board(k,s*(w/2+.083),0,.058,.027,h,.018,mul(c,.91),{skip:"nbt",fine:true,pc:true});
+    board(k,s*(w/2+.033),0,(.049-depth)/2+.006,.136,h,depth+.049,c,{skip:"nbt",lm:5});
+    board(k,s*(w/2+.083),0,.064,.027,h,.018,mul(c,.91),{skip:"nbt",fine:true,pc:true});
   }
   board(k,0,h-.04,(.06-depth)/2,w+.21,.13,depth+.06,c,{lm:5});
   board(k,0,h+.09,.046,w+.28,.048,.113,c);
@@ -109,7 +111,7 @@ export function sash(x: number, y: number, w=1.12, h=1.76, panes: 2|6 = 6, shutt
     const dark = hex(shutters), a = Math.min(.51,w*.435);
     for (const s of both) {
       const u = s*(w/2+.12+a/2);
-      k.box("louver",u,.034,.051,a,h-.042,.072,{tint:dark,lm:4,skip:"n"});
+      k.box("louver",u,.034,.042,a,h-.042,.072,{tint:dark,lm:4,skip:"n"});
       for (const t of both) board(k,u+t*(a/2-.026),.034,.095,.052,h-.042,.034,dark,{skip:"nbt"});
       for (const v of [.034,h/2-.04,h-.088]) board(k,u,v,.095,a-.104,.08,.034,dark,{skip:"new"});
       for (const v of [.2,h-.23]) board(k,u-s*a*.43,v,.115,.086,.04,.019,hex(P.ink),{fine:true,pc:true});
@@ -117,13 +119,30 @@ export function sash(x: number, y: number, w=1.12, h=1.76, panes: 2|6 = 6, shutt
   }};
 }
 
-function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB) {
+function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB, keepFace=false, showPanel=false) {
+  const start = k.pieces.length;
   board(k,x,y,z+.009,w,h,.018,mul(c,.55));
+  const panel = k.pieces.length;
   board(k,x,y+.019,z+.024,w-.04,h-.038,.02,mul(c,.92),{bevel:.008,fine:true,pc:true});
+  // Both boxes start with their front quad. The backing is in the raised panel's
+  // baked shadow. Keep the lit face instead when dropping the bevel on phones.
+  if (showPanel) {
+    k.pieces[start].o.pc = k.pieces[start].o.fine = true;
+    k.pieces[panel].o.pc = k.pieces[panel].o.fine = false;
+  }
+  if (!keepFace) return;
+  // The board behind the raised panel is in its baked shadow. On phones trade the board's
+  // four narrow edges for the lit front and its two upright bevels.
+  const n = k.pieces[start].nor;
+  for (const p of k.pieces.slice(start+1,panel)) p.o.pc = true;
+  for (const p of k.pieces.slice(panel)) {
+    if (p.h > h/2 && n[0]*p.nor[0]+n[2]*p.nor[2] > .5) p.o.pc = false;
+  }
 }
 
 /** One or two leaves under a transom. The door fills the cut without changing its width. */
-export function door(x: number, w: number, h=2.75, paint: string = P.walnut, glazed:boolean|"clear"=false, y=0, casingPaint: string = P.white): Opening {
+export function door(x: number, w: number, h=2.75, paint: string = P.walnut, style:boolean|"clear"|"panelled"=false, y=0, casingPaint: string = P.white, keepFace=false): Opening {
+  const panelled = style==="panelled", glazed = panelled ? false : style;
   return {x,y,w,h,fit(k) {
     const c = hex(paint), z = -.14, light = Math.min(.56,h*.17), t = h-light, N = w>1.45 ? 2 : 1, a = w/N;
     casing(k,w,h,hex(casingPaint),-z,false);
@@ -137,10 +156,10 @@ export function door(x: number, w: number, h=2.75, paint: string = P.walnut, gla
       for (const v of [0,.69,t-.18]) board(k,u,v,z+.022,a-.25,v===0?.146:.136,.044,c,{skip:"new"});
       const b = (a-.33)/2;
       for (const s of both) {
-        field(k,u+s*(b/2+.017),.18,z,b,.47,c);
+        field(k,u+s*(b/2+.017),.18,z,b,.47,c,keepFace,panelled);
         if (!glazed) {
-          field(k,u+s*(b/2+.017),.86,z,b,t-1.6,c);
-          field(k,u+s*(b/2+.017),t-.68,z,b,.46,c);
+          field(k,u+s*(b/2+.017),.86,z,b,t-1.6,c,keepFace,panelled);
+          field(k,u+s*(b/2+.017),t-.68,z,b,.46,c,keepFace,panelled);
         }
       }
       if (glazed) {
@@ -244,14 +263,42 @@ export function shopFront(k: Kit,W: number,x: number,dw: number,name: string,o: 
   return holes;
 }
 
+// Split cedar seen from below. Keep the butts at the rake boards and
+// sink each course under the next. The cedar surface repeats every 14 rows.
+function shakes(k:Kit,x:number,y:number,z:number,w:number,rise:number,run:number) {
+  const count=Math.round(Math.hypot(run,rise)/.21);
+  const rows:V3[][]=[], shade:number[]=[], uvs:number[]=[];
+  const row=(i:number,lap:number,drop:number,light:number)=>{
+    const points:V3[]=[];
+    for(let j=0;j<=3;j++){
+      // Slightly irregular exposures break up the long parallel lines from the sea.
+      const u=j/3, wear=((i*7+j*3)%13)/12-.5;
+      const t=i-lap, f=(t+(i===0||i===count?0:wear*.19))/count;
+      points.push([x+w*u,y+rise*f-drop,z-run*f]);
+      uvs.push(w*u*.83,.16*t);
+      shade.push(light+wear*.13);
+    }
+    rows.push(points);
+  };
+  row(0,0,0,1.08);
+  for(let i=1;i<=count;i++){
+    const wear=(i*17%11)/10;
+    // Low contrast at the lip keeps a subpixel row from flashing at sea level.
+    row(i,.085,.014+wear*.004,.83+wear*.08);
+    row(i,0,0,1.01+wear*.08);
+  }
+  k.grid("cedar",rows,{uvs,shade,lm:4});
+}
+
 /** Ridge along x. The two rake boards cover the ends of the shingles. */
-export function gable(k: Kit,w: number,d: number,eaves: number,rise: number,o: {roof?:"slate"|"cedar"; mat?: Siding; paint?: string; over?: number; porch?: number}={}) {
+export function gable(k: Kit,w: number,d: number,eaves: number,rise: number,o: {roof?:"slate"|"cedar"|"shakes"; mat?: Siding; paint?: string; over?: number; porch?: number}={}) {
   const x = o.over??.27, run=d/2, slope=rise/run, mat=o.mat??"clapboard", c=hex(o.paint??P.white);
   for (const s of both) {
     const over = s===1 ? o.porch??x : x;
     k.at(s===1?0:w,eaves,s===1?0:-d,s===1?0:Math.PI,()=>{
       const y = -over*slope, a = run+over, b = rise-y;
-      k.rect(o.roof??"slate",[-x,y+.12,over],[w+2*x,0,0],[0,b,-a],{lm:4});
+      if (o.roof==="shakes") shakes(k,-x,y+.12,over,w+2*x,b,a);
+      else k.rect(o.roof??"slate",[-x,y+.12,over],[w+2*x,0,0],[0,b,-a],{lm:4});
       k.rect("trim",[-x,y,over],[w+2*x,0,0],[0,b,-a],{tint:white,lm:2,flip:true});
       k.rect("trim",[-x,y,over],[w+2*x,0,0],[0,.12,0],{tint:white,lm:4});
       for (const t of both) k.rect("trim",[t===1?w+x:-x,y,over],[0,b,-a],[0,.12,0],{tint:white,flip:t<0,lm:4});

@@ -44,11 +44,11 @@ function clock(k:Kit){
 export function bank(k:Kit,b:Lot) {
   const {w,d,h,door:x}=b,o={mat:"granite" as const,base:.65};
   const a=[2.6,7.5,12.4],side=[1.93,5.32,8.68,12.07];
-  front(k,w,h,[door(x,2.2,3.36,P.walnut,false,.24),sash(2.6,1.03,1.6,2.72),sash(12.4,1.03,1.6,2.72),
+  front(k,w,h,[door(x,2.2,3.36,P.walnut,false,.24,P.white,true),sash(2.6,1.03,1.6,2.72),sash(12.4,1.03,1.6,2.72),
     ...a.map(t=>sash(t,5.69,1.51,2.16))],o);
   for(const s of [-1,1]) k.at(s>0?w:0,0,s>0?0:-d,s*Math.PI/2,()=>{
     front(k,d,h,side.flatMap(t=>[sash(t,1.12,1.41,2.56),sash(t,5.69,1.36,2.16)]),o);
-    for(const [y,h,r] of [[4.39,.064,.125],[4.46,.552,.097],[5.01,.133,.16]]) k.box("trim",d/2,y,r/2,d+.21,h,r,{lm:5,tint:white,skip:"n"});
+    for(const [y,h,r] of [[4.39,.064,.125],[4.46,.552,.105],[5.01,.133,.16]]) k.box("trim",d/2,y,r/2,d+.21,h,r,{lm:5,tint:white,skip:"n"});
   });
   k.at(w,0,-d,Math.PI,()=>{
     front(k,w,h,[door(5,1.02,2.12,P.pine),...a.map(t=>sash(t,5.69,1.51,2.16)),
@@ -69,7 +69,7 @@ export function bank(k:Kit,b:Lot) {
 export function post(k:Kit,b:Lot) {
   const {w,d,h,door:x}=b,o={mat:"redbrick" as const,base:.61};
   const a=[2,5.2,9.8,13];
-  front(k,w,h,[door(x,2,3.1,P.navy,true),...a.map(t=>sash(t,.91,1.48,2.21)),...[...a,7.5].map(t=>sash(t,4.7,1.08,1.83))],o);
+  front(k,w,h,[door(x,2,3.1,P.navy,true,0,P.white,true),...a.map(t=>sash(t,.91,1.48,2.21)),...[...a,7.5].map(t=>sash(t,4.7,1.08,1.83))],o);
   for (const s of [-1,1]) k.at(s>0?w:0,0,s>0?0:-d,s*Math.PI/2,()=>{
     front(k,d,h,[...[1.79,5.27,8.73,12.21].map(t=>sash(t,4.59,1.18,1.92)),...(s<0?[door(2,1.02,2.12,P.navy)]:[])],o);
   });

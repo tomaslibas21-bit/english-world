@@ -2,6 +2,8 @@
 // three boards of planks in a frame of the lane's colour. The boards hang exactly where the game has them (it lays the
 // words over them as text), stay bright enough to read against the sun, and show what the game says of an answer.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
+import type { SeaView } from "../../sea/view";
 import type { SeaGate } from "../../sea/buoys";
 import { SEA_BOARD_FRAME, SEA_LANE_PAINT, seaBoardRope } from "../../sea/buoys";
 import { LANE_WIDTH } from "../../sea/course";
@@ -12,6 +14,14 @@ type RGB = [number, number, number]; const hex = (c: string, k = 1): RGB => { co
 /** where the rope is tied on the mast, over the water */
 const EYE = 2.42 + 1.67;
 interface Set { gate: SeaGate | null; at: THREE.Vector3; buoys: THREE.Mesh[]; boards: { root: THREE.Group; face: THREE.MeshStandardMaterial; frame: THREE.MeshStandardMaterial }[] }
+
+/** The game's 16 sparks for a right answer, shifted with the boards for this picture. */
+export function answerSparks(view: SeaView, picture: THREE.Scene, lift: number, away: number) {
+  const sparks = view["sparks"];
+  if (EDITION.id !== "es" || !sparks.count) return;
+  sparks.position.set(0, lift, -away); picture.add(sparks);
+  return () => { sparks.position.set(0, 0, 0); view.scene.add(sparks); };
+}
 
 export class Marks {
   readonly group = new THREE.Group(); private made: { dispose(): void }[] = []; private sets: Set[] = []; private m4 = new THREE.Matrix4(); private e = new THREE.Euler();
@@ -33,11 +43,13 @@ export class Marks {
   /** `gates`: what the game shows now; `away`: from the world to the sheet; `level(x, z)`: the water there (sheet); `eye`: how wide the camera's eye opens; `behind`: past this z nobody sees them */
   update(gates: (SeaGate | undefined)[], away: THREE.Vector2, lift: number, level: (x: number, z: number) => { y: number; dx: number; dz: number }, eye: number, behind: number) {
     for (const g of gates) if (g && !this.sets.some((s) => s.gate === g)) { const s = this.sets.find((q) => !q.gate) ?? this.sets[0]; s.gate = g; }
-    for (const s of this.sets) { const g = s.gate, live = !!g && gates.includes(g); if (g && live) s.at.copy(g.mesh.position); const z = s.at.z - away.y, shown = !!g && z < behind + 3 && (!live || g.mesh.visible); if (g && !live && z >= behind + 3) s.gate = null;
+    for (const s of this.sets) { const g = s.gate, live = !!g && gates.includes(g); if (g && live) s.at.copy(g.mesh.position); const z = s.at.z - away.y, shown = !!g && z < behind + 3 && (live ? g.mesh.visible : g.crossed); if (g && !live && !shown) s.gate = null;
       s.buoys.forEach((b, i) => { b.visible = shown; if (!shown) return; const x = s.at.x - away.x + (i - 1.5) * LANE_WIDTH, w = level(x, z + 0.25); b.position.set(x, w.y, z + 0.25); this.e.set(w.dz * 0.8, i * 1.3, -w.dx * 0.8 + 0.03 * Math.sin(w.y * 30 + i)); b.quaternion.setFromEuler(this.e); });
       s.boards.forEach((b, i) => { const o = live ? (g!.mesh.children[i + 1] as THREE.Mesh) : null, m = o?.material as THREE.MeshLambertMaterial | undefined, k = o?.visible ? m!.opacity : 0; b.root.visible = shown && k > 0.01; if (!b.root.visible) return; this.m4.makeTranslation(-away.x, lift, -away.y); b.root.matrix.multiplyMatrices(this.m4, o!.matrixWorld); b.root.matrixWorldNeedsUpdate = true; const c = m!.color, em = m!.emissive, glow = m!.emissiveIntensity ?? 0; b.face.color.copy(c); b.frame.color.copy(c); b.face.opacity = b.frame.opacity = k; b.face.depthWrite = b.frame.depthWrite = k > 0.6; b.face.emissive.set("#fff4db").multiply(c).multiplyScalar(0.8 / eye); if (glow) { b.face.emissive.r += em.r * glow * 0.5 / eye; b.face.emissive.g += em.g * glow * 0.5 / eye; b.face.emissive.b += em.b * glow * 0.5 / eye; } });
     }
   }
+  /** A new trip starts back in the bay, even if the last gate never went behind the camera. */
+  reset() { for (const s of this.sets) { s.gate = null; for (const b of s.buoys) b.visible = false; for (const b of s.boards) b.root.visible = false; } }
   /** the buoys nearest to (x, z), for the foam round them */
   close(x: number, z: number, out: THREE.Vector3[]) { let n = 0; for (const s of this.sets) for (const b of s.buoys) if (b.visible && n < 40 && Math.abs(b.position.z - z) < 26) { const d = Math.hypot(b.position.x - x, b.position.z - z); let i = 0; while (i < Math.min(n, out.length) && out[i].y <= d) i++; if (i >= out.length) continue; for (let j = Math.min(n, out.length - 1); j > i; j--) out[j].copy(out[j - 1]); out[i].set(b.position.x, d, b.position.z); n = Math.min(out.length, n + 1); } return n; }
   dispose() { this.group.removeFromParent(); for (const m of this.made) m.dispose(); }

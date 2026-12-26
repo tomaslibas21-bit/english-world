@@ -6,6 +6,7 @@ import { rng, type RGB, type V3 } from "@/game/real/kit";
 import { looseMaterial, type Tier } from "@/game/real/materials";
 import { hazeOf } from "@/game/real/light";
 import { groundY } from "@/game/real/town/ground";
+import { seaY } from "@/game/real/town/swell";
 
 /** The last few inches on the beach, drawn on the sea's own sheet. The edge runs up
  *  quickly. Where it has just gone back the sand still mirrors the sky. */
@@ -88,7 +89,7 @@ function gulls(tier: Tier, time: { value: number }): THREE.InstancedMesh {
   const o = new THREE.InstancedMesh(g, m, N), I = new THREE.Matrix4(); o.frustumCulled = false; o.name = "real-harbor-gulls"; for (let i = 0; i < N; i++) o.setMatrixAt(i, I); return o;
 }
 /** Outside the moorings, a schooner under sail and the white ferry crossing the bay. */
-function offing(tier: Tier, time: { value: number }): THREE.Group {
+export function offing(tier: Tier, time: { value: number }): THREE.Group {
   const G = new THREE.Group(), mat = looseMaterial({ tier }, { vertexColors: true, roughness: 0.7, envMapIntensity: 0.8, side: THREE.DoubleSide }, undefined, "offing"), mesh = (T: { p: number[]; c: number[] }) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(T.p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(T.c, 3)); g.computeVertexNormals(); const o = new THREE.Mesh(g, mat); o.frustumCulled = false; return o; };
   const make = () => { const T = { p: [] as number[], c: [] as number[] }; return { T, tri: (a: V3, b: V3, q: V3, c: RGB) => { T.p.push(...a, ...b, ...q); for (let i = 0; i < 3; i++) T.c.push(...c); }, quad(a: V3, b: V3, q: V3, d: V3, c: RGB) { this.tri(a, b, q, c); this.tri(a, q, d, c); }, box(x: number, y: number, z: number, w: number, h: number, d: number, c: RGB) { const X = [x - w / 2, x + w / 2], Y = [y, y + h], Z = [z - d / 2, z + d / 2], P = (i: number, j: number, k: number): V3 => [X[i], Y[j], Z[k]], s = (v: number): RGB => [c[0] * v, c[1] * v, c[2] * v]; this.quad(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1), c); this.quad(P(1, 0, 0), P(0, 0, 0), P(0, 1, 0), P(1, 1, 0), s(0.8)); this.quad(P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), s(0.9)); this.quad(P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0), s(0.9)); this.quad(P(0, 1, 1), P(1, 1, 1), P(1, 1, 0), P(0, 1, 0), c); } }; };
   /** a hull whose bow is at +x: rows from the keel to the rail */
@@ -131,7 +132,7 @@ function offing(tier: Tier, time: { value: number }): THREE.Group {
     K.box(-2,2.52,0,18.19,.508,8.118,PAL.white);
     const o = mesh(K.T); G.add(o);
     const W = make(); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const a = -13 - i * 5, b = a - 5, f = (x: number, e: number): V3 => [x, 0.12, s * (2.2 + (-13 - x) * 0.085 + e * (1.2 + (-13 - x) * 0.03))]; const q = 0.9 - i * 0.03; W.quad(f(a, 0), f(b, 0), f(b, 1), f(a, 1), [q, q, q]); } const wk = mesh(W.T); (wk.material as THREE.Material) = new THREE.MeshBasicMaterial({ color: "#dfeaea", transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); wk.renderOrder = 3; o.add(wk); move.push((t) => { const T = 150, u = (t + 106) % (2 * T), back = u > T, q = (back ? 2 * T - u : u) / T; o.position.set(-230 + q * 460, -0.1 + Math.sin(t * 0.9) * 0.1, -322 - q * 40); o.rotation.y = back ? Math.PI + 0.087 : 0.087; o.scale.setScalar(Math.min(1, Math.max(0.001, Math.min(q, 1 - q) * 14))); }); }
-  { const r = rng(9), at: V3[] = []; for (let i = 0; i < 16; i++) at.push([-70 + i * 14 + r() * 6, 0, -128 - r() * 14]); const o = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 6, 4), looseMaterial({ tier }, { color: "#e2572b", roughness: 0.45 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(); o.frustumCulled = false; G.add(o); move.push((t) => { at.forEach(([x, , z], i) => { M.makeTranslation(x, -0.1 + Math.sin(t * 1.3 + i * 1.7) * 0.07, z); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; }); }
+  { const r = rng(9), at: V3[] = []; for (let i = 0; i < 16; i++) at.push([-70 + i * 14 + r() * 6, 0, -128 - r() * 14]); const o = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 6, 4), looseMaterial({ tier }, { color: "#e2572b", roughness: 0.45 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(); o.frustumCulled = false; G.add(o); move.push((t) => { at.forEach(([x, , z], i) => { M.makeTranslation(x, seaY(x, z, t) + .025, z); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; }); }
   const boats=fleet(tier,time);
   G.add(boats.group);
   move.push(boats.update);

@@ -19,10 +19,10 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
   k.rect(mill?"redbrick":"trim",[-x,0,-D],[W,0,0],[0,H,0],{lm:5,tint:paint});
   for(const s of [-1,1]) {
     k.rect("trim",[s*x,0,-D],[0,0,D-.11],[0,H,0],{lm:4,tint:paint,flip:s<0});
-    k.box("trim",s*(x-.027),0,(-D-.13)/2,.049,.949,D-.13,{tint:accent,lm:3,skip:"bt"});
+    k.box("trim",s*(x-.027),0,(-D-.13)/2,.049,.94,D-.13,{tint:accent,lm:3,skip:"bt"});
     k.box("wood",s*(x-.047),.94,(-D-.13)/2,.09,.078,D-.13,{tint:wood,lm:2});
   }
-  k.box("trim",0,0,-D+.027,W,.943,.054,{tint:accent,lm:3,skip:"nbt"});
+  k.box("trim",0,0,-D+.027,W,.937,.054,{tint:accent,lm:3,skip:"nbt"});
   k.box("wood",0,.943,-D+.054,W,.077,.11,{tint:wood,lm:2,skip:"n"});
   if(transit) {
     for(const s of [-1,1]) {
@@ -44,9 +44,23 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
     for(let i=0;i<4;i++) {
       const y=.43+.42*i;
       k.box("wood",0,y,-D+.341,W-.364,.059,.445,{tint:wood,lm:2,skip:"ew"});
+      // In the mill the top shelf, above the strip on the door, shows
+      // what the people inside make. Keep the lettering clear of the mullion.
+      if(mill && i===3) {
+        k.at(-.83,y+.059,-D+.38,0,()=>sign(k,0,0,1.31,.326,"Soil sensors",P.green,P.white));
+        for(const a of [.49,1.12]) {
+          k.lathe("clay",a,y+.059,-D+.34,[[.104,0],[.151,.179],[.16,.183],[.16,.209]],9,{tint:hex("#b65d3b"),lm:2});
+          k.lathe("clay",a,y+.268,-D+.34,[[.16,0],[0,0]],9,{tint:hex("#412d20"),lm:2});
+          k.box("trim",a,y+.267,-D+.34,.081,.151,.046,{tint:trim,lm:2,skip:"b"});
+          k.rect("trim",[a-.026,y+.357,-D+.315],[.052,0,0],[0,.041,0],{tint:accent,lm:1});
+        }
+        continue;
+      }
       for(let j=0;j<7;j++) {
+        if(mill && (i===0 && j===1 || i===1 && j===5 || i===2 && j===3)) continue;
         const a=(j-3)*(W-.46)/7, width=(W-.54)/7-.031, height=.182+.061*((i+j*j)%3);
         k.box("trim",a,y+.059,-D+.326,width,height,.268,{lm:2,tint:palette[(i*3+j)%palette.length],skip:"nb"});
+        if(mill) k.rect("trim",[a-width*.35,y+.068+height*.48,-D+.464],[width*.56,0,0],[0,.068,0],{lm:1,tint:trim});
         if(gas) k.rect("trim",[a-width*.4,y+.116,-D+.464],[width*.8,0,0],[0,.073,0],{lm:1,tint:trim,fine:true});
       }
     }
@@ -74,11 +88,11 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
     for(let i=0;i<13;i++) {
       const x=(i%7-3)*.214,y=1.88-Math.floor(i/7)*.38;
       k.box("lampBrass",x,y,-D+.122,.04,.067,.067,{lm:1,tint:brass});
-      if(i%4) k.box("trim",x,y-.144,-D+.143,.091,.164,.021,{lm:1,tint:i%2?trim:accent});
+      if(i%4) k.box("trim",x,y-.144,-D+.135,.091,.164,.021,{lm:1,tint:i%2?trim:accent});
     }
   } else if(kind==="airport") {
-    // Identify the desk from the pavement without inventing a timetable.
-    k.at(.35,2.013,-D,0,()=>sign(k,0,0,3.376,.568,"Baggage Claim",P.navy,P.white));
+    // Put the space between the words behind the centre bar of the doors.
+    k.at(-.22,2.013,-D,0,()=>sign(k,0,0,3.376,.568,"Baggage Claim",P.navy,P.white));
   } else {
     k.box("trim",0,1.48,-D+.058,.226,.754,.076,{lm:2,tint:accent,skip:"n"});
     k.box("trim",0,1.747,-D+.061,.757,.22,.076,{lm:2,tint:accent,skip:"n"});

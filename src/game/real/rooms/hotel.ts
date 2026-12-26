@@ -10,8 +10,9 @@ import { BRASS, WHITE, cafeTable, caneChair, cup, drumTable, floorLamp, glass, l
 import { books } from "@/game/real/rooms/goods";
 import { fern, within } from "@/game/real/rooms/greens";
 import { bin, camera, evacuation, exitSign, extinguisher, rubberMat } from "@/game/real/rooms/details";
+import { cover } from "@/game/real/rooms/mostrador";
 import { lectern } from "@/game/real/rooms/halls";
-import { HAND, SERIF, fit, sign } from "@/game/real/rooms/letters";
+import { HAND, SANS, SERIF, TALL, fit, sign } from "@/game/real/rooms/letters";
 import { flutes, leaflets, papers, phone, raised, sheetSign, trays } from "@/game/real/rooms/office";
 import { ceiling, entrance, fan, floor, wall } from "@/game/real/rooms/parts";
 import type { Kit } from "@/game/real/kit";
@@ -60,7 +61,6 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
     for(let n=-1;n<=1;n++) line(-.17+n*.039,-.24,-.17+n*.039,-.064);
     line(-.209,-.064,-.131,-.064); line(-.17,-.064,-.17,.23);
     line(.178,-.24,.178,.23); g.fillRect(.127,-.23,.048,.29);
-    fit(g,"2 blocks away",0,.43,.89,.118,SERIF,"700");
   } else if (i===3) {
     for (const s of [-1,1]) {
       g.beginPath(); g.moveTo(0,.084); g.quadraticCurveTo(.12*s,-.154,.35*s,-.095); g.stroke();
@@ -77,11 +77,44 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
     g.fillStyle=c; g.beginPath(); g.arc(-.198,-.029,.018,0,Math.PI*2); g.fill();
   }
   g.restore(); g.fillStyle="#fff4da"; g.fillRect(0,.718*h,w,.282*h);
+  if(i===2) fit(g,"2 blocks away",w/2,h*.658,.89*w,.118*w,SERIF,"700");
   g.fillStyle=c; fit(g,"MAPLE HARBOR",w/2,h*.811,.87*w,h*.063,SERIF,"700");
 };
 
 /** A game of dominoes in the middle of being played. */
-function dominoes(k: Kit, x: number, y: number, z: number) { const t = (a: number, b: number, r: number, up = false) => k.at(x + a, y, z + b, r, () => k.box("gloss", 0, 0, 0, 0.024, up ? 0.046 : 0.009, up ? 0.01 : 0.048, { tint: [0.9, 0.87, 0.78], lm: 4, bevel: 0.002, skip: "b" })); for (let i = 0; i < 7; i++) t(-0.13 + i * 0.05, i % 3 === 1 ? 0.004 : 0, i % 3 === 1 ? 0 : P / 2); for (let i = 0; i < 4; i++) t(0.19, 0.036 + i * 0.05, 0); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) t(s * 0.3, -0.055 + i * 0.027, P / 2, true); }
+function dominoes(R: RoomSet, x: number, y: number, z: number) {
+  const k = R.k;
+  const face = (a: number, b: number) => R.pic(.02, .044, (g, w, h) => {
+    g.fillStyle = "#fffdf2"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#231c1a"; g.fillRect(w * .06, h / 2 - w * .038, w * .88, w * .076);
+    for (const [i, n] of [a, b].entries()) {
+      const pip = (u: number, v: number) => {
+        g.beginPath(); g.arc(w * (.5 + .31 * u), h * (.25 + .5 * i) + .32 * w * v, w * .108, 0, 2 * P); g.fill();
+      };
+      if (n % 2) pip(0, 0);
+      for (const s of [-1, 1]) {
+        if (n >= 2) pip(s, s);
+        if (n >= 4) pip(s, -s);
+        if (n === 6) pip(s, 0);
+      }
+    }
+  }, 1800);
+  const tile = (a: number, b: number, r: number, p: number, q: number, side = 0) => {
+    const start = k.pieces.length;
+    k.at(x + a, y, z + b, r, () => k.box("gloss", 0, 0, 0, .024, side ? .046 : .009, side ? .01 : .048, { tint: [.9, .87, .78], lm: 4, bevel: .002, skip: "b" }));
+    // Played tiles face up. Each hand faces its owner.
+    const front = k.pieces.slice(start).find(f => (side ? side * f.nor[0] : f.nor[1]) > .99)!;
+    cover(front, face(p, q));
+  };
+  const chain = [2, 5, 5, 1, 4, 4, 3, 6, 0, 2, 4, 6];
+  for (let i = 0; i < 7; i++) {
+    const double = chain[i] === chain[i+1];
+    tile(-.13 + i * .05, double ? .004 : 0, double ? 0 : P / 2, chain[i], chain[i+1]);
+  }
+  for (let i = 0; i < 4; i++) tile(.19, .036 + i * .05, 0, chain[i+7], chain[i+8]);
+  const hands = [[[0,0],[0,3],[1,2],[3,5],[5,6]], [[0,1],[1,1],[2,6],[4,5],[3,3]]];
+  for (const s of [-1, 1]) hands[s < 0 ? 0 : 1].forEach(([p,q], i) => tile(s * .3, -.055 + i * .027, P / 2, p, q, s));
+}
 
 function* lived(R: RoomSet): Generator<void, void> {
   const k = R.k;
@@ -96,7 +129,7 @@ function* lived(R: RoomSet): Generator<void, void> {
   // The day's program by the door.
   yield; k.at(2.75, 0, 6.35, P + 0.35, () => { for (const s of [-1, 1]) k.tube("oak", [[s * 0.33, 0, 0.12], [s * 0.2, 1.62, -0.1]], 0.016, 8, { tint: OAK, lm: 3 }); k.tube("oak", [[0, 0, -0.52], [0, 1.5, -0.1]], 0.014, 8, { tint: OAK, lm: 2 }); k.box("oak", 0, 0.52, 0.075, 0.72, 0.03, 0.06, { tint: OAK, lm: 5, bevel: 0.006, skip: "" }); 
     board(k,"oak",[[0,.551,.073],[0,1.481,-.053]],[1,0,0],.68,.019,{tint:OAK,lm:8});
-    k.grid("pic",[[[-.31,.58,.0805],[.31,.58,.0805]],[[-.31,1.45,-.0374],[.31,1.45,-.0374]]],{pic:R.pic(.62,.88, (g, w, h) => { g.fillStyle = "#23302f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(230,235,230,.03)"; g.beginPath(); g.ellipse(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, w * 0.3, h * 0.05, i, 0, 7); g.fill(); } g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#f2c97a"; fit(g, "Today", w / 2, h * 0.12, w * 0.6, h * 0.15, SERIF); g.textAlign = "left"; [["6:30", "Breakfast", "#f3efe2"], ["10:30", "Harbor walk", "#f3efe2"], ["1 pm", "Lighthouse tour", "#f3efe2"], ["4 pm", "Tea by the fire", "#f0a58a"], ["6 pm", "Sunset sail", "#f3efe2"]].forEach(([a, b, c], i) => { const y = h * (0.29 + i * 0.125); g.fillStyle = "#8fc4bb"; fit(g, a, w * 0.07, y, w * 0.24, h * 0.062, HAND); g.fillStyle = c; fit(g, b, w * 0.31, y, w * 0.63, h * 0.066, HAND); }); g.strokeStyle = "rgba(243,239,226,.7)"; g.lineWidth = h * 0.005; g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(w * (0.12 + i * 0.0255), h * (0.93 + Math.sin(i * 0.8) * 0.009)); g.stroke(); }, 590), lm: 10, noCast: true }); k.box("paper", 0.2, 0.55, 0.094, 0.06, 0.011, 0.011, { tint: WHITE, lm: 1 }); }); R.solids.push([2.35, 6.0, 3.15, 6.85]);
+    k.grid("pic",[[[-.31,.58,.0805],[.31,.58,.0805]],[[-.31,1.45,-.0374],[.31,1.45,-.0374]]],{pic:R.pic(.62,.88, (g, w, h) => { g.fillStyle = "#23302f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(230,235,230,.03)"; g.beginPath(); g.ellipse(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, w * 0.3, h * 0.05, i, 0, 7); g.fill(); } g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#f2c97a"; fit(g, "Today", w / 2, h * 0.12, w * 0.6, h * 0.15, SERIF); g.textAlign = "left"; [["6:30 a.m.", "Breakfast", "#f3efe2"], ["10:30 a.m.", "Harbor walk", "#f3efe2"], ["1 p.m.", "Lighthouse tour", "#f3efe2"], ["4 p.m.", "Tea by the fire", "#f0a58a"], ["6 p.m.", "Sunset sail", "#f3efe2"]].forEach(([a, b, c], i) => { const y = h * (0.29 + i * 0.125); g.fillStyle = "#8fc4bb"; fit(g, a, w * 0.07, y, w * 0.24, h * 0.062, HAND); g.fillStyle = c; fit(g, b, w * 0.31, y, w * 0.63, h * 0.066, HAND); }); g.strokeStyle = "rgba(243,239,226,.7)"; g.lineWidth = h * 0.005; g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(w * (0.12 + i * 0.0255), h * (0.93 + Math.sin(i * 0.8) * 0.009)); g.stroke(); }, 590), lm: 10, noCast: true }); k.box("paper", 0.2, 0.55, 0.094, 0.06, 0.011, 0.011, { tint: WHITE, lm: 1 }); }); R.solids.push([2.35, 6.0, 3.15, 6.85]);
   yield; asters(k,-10.45,0,-2.75,2.1,14);
   yield; R.solids.push([-10.8,-3.1,-10.1,-2.4]);
   // the maid's cart between two rooms: fresh towels, a bag for the used ones, bottles
@@ -110,7 +143,7 @@ function* lived(R: RoomSet): Generator<void, void> {
 
 function* welcome(R: RoomSet): Generator<void, void> {
   const k = R.k;
-  yield; hydrangeas(k,-5.015,.38,2.26,1.44,12);
+  yield; hydrangeas(k,-5.015,.38,2.26,1.44,12,hex("#95b3d6"));
   yield; const x = 3.7, z = 3.15;
   yield; k.lathe("oak",x,0,z,[[.27,0],[.32,.42],[.32,.45],[.299,.45],[.248,.021],[0,.021]],32,{tint:OAK,lm:12,rot:true});
   yield; for (const y of [.056,.37]) {
@@ -168,7 +201,7 @@ export const hotel: RoomSpec = {
       const X0=7.25, X1=14.75;
       k.rect("beadboard",[X0,0,.02],[X1-X0,0,0],[0,h,0],{tint:hex("#213441"),lm:15});
       for (const x of [X0 - 0.05, X1 + 0.05]) k.box("oak", x, 0, 0.035, 0.1, h, 0.07, { tint: DEEP, lm: 7, bevel: 0.008, skip: "tbn", rot: true });
-      const [name, desk] = sign("Harborview Hotel · Reception").split(" · "); raised(R, 11, 3.98, 5.6, 0.56, name.toUpperCase(), [.23,.145,.061], { space: 0.16, deep: 0.03, z: .021, px: 260 }); raised(R, 11, 3.42, 2.4, 0.27, desk.toUpperCase(), [.18,.114,.05], { space: 0.34, deep: 0.014, z: .021, px: 420 }); for (const s of [-1, 1]) k.box("brass", 11 + s * 2.05, 3.415, 0.03, 1.2, 0.007, 0.012, { tint: BRASS, lm: 2, skip: "n" });
+      const [name, desk] = sign("Harborview Hotel · Reception").split(" · "); raised(R, 11, 3.98, 5.6, 0.56, name.toUpperCase(), [.23,.145,.061], { font: SANS, wt: "900", size: .91, space: .045, deep: 0.03, z: .021, px: 260 }); raised(R, 11, 3.42, 2.4, 0.27, desk.toUpperCase(), [.18,.114,.05], { font: SANS, wt: "900", size: 1.16, space: .08, deep: 0.014, z: .021, px: 420 }); for (const s of [-1, 1]) k.box("brass", 11 + s * 2.05, 3.415, 0.03, 1.2, 0.007, 0.012, { tint: BRASS, lm: 2, skip: "n" });
       const floors = [509,405,301,201].map(start=>Array.from({length:10},(_,i)=>String(start+i)));
       k.at(0,0,.02,0,()=>keyRack(R,11,1.405,floors,{cell:[.31,.325],wood:OAK,tassel:[C.brass,RED,LINEN],back:mul(OAK,.82)}));
       for (const y of [1.39,2.686]) k.box("brass",11,y,.194,3.14,.021,.015,{tint:BRASS,lm:6,bevel:.003});
@@ -207,7 +240,7 @@ export const hotel: RoomSpec = {
     yield; for (const y of [.098,.943]) k.box("oak",0,y,-4.002,7.02,.083,.061,{tint:mul(OAK,.84),lm:10,bevel:.006,skip:"n"});
     yield; for (const x of [-3.45,-1.725,0,1.725,3.45]) k.box("oak",x,.181,-4.004,.095,.762,.058,{tint:mul(OAK,.84),lm:10,bevel:.005,skip:"n",rot:true});
     yield; checkIn(R);
-    yield; hydrangeas(k,-2.72,top,-4.6,2.35,13);
+    yield; hydrangeas(k,-2.72,top,-4.6,2.35,13,hex("#ce9290"));
     yield; for(const x of [-3.05,3.05]) milkPendant(R,x,2.3,-4.6,1.52,11);
     yield; suitcase(k, 2.75, -2.45, 0.35, SEA, { h: 0.6, pull: true }); yield; backpack(k, 3.42, -2.45, -0.5, hex("#8a6a4a")); R.solids.push([2.5, -2.65, 3.65, -2.25]);
     // The elevators on the east wall.
@@ -228,9 +261,9 @@ export const hotel: RoomSpec = {
     yield; table(k, -10.15, 4.9, P / 2, 2.7, 0.66, OAK, { h: 0.75, legs: OAK }); for (const [z, i] of [[4.35, 0], [5.5, 1]]) caneChair(k, -9.05 - i * 0.12, z, -P / 2 + 0.06 - i * 0.16, { wood: OAK, pad: i ? SAGE : SAND }); yield; laptop(k, -9.98, 0.75, 4.35, P / 2, {}); yield; cup(k, -9.98, 0.75, 4.78, STONE, { fill: COFFEE, turn: 2 }); k.box("linen",-10.2,.75,5.32,.21,.03,.15,{tint:RED,lm:7,bevel:.004}); k.box("paper", -10.05, 0.75, 5.62, 0.2, 0.012, 0.28, { tint: DEEP, lm: 5, skip: "b" }); yield; glass(k, -9.98, 0.75, 5.95, 0.034, 0.12, hex("#c63d4f")); yield; asters(k,-10.3,.75,3.8,.83,5); R.solids.push([-10.6, 3.5, -9.75, 6.3], [-9.4, 4.05, -8.75, 4.65], [-9.5, 5.2, -8.85, 5.8]);
     // A second sofa by the windows and a game of dominoes.
     yield; caneSofa(k, -10.2, -0.9, P / 2, 2.0, { wood: OAK, linen: C.fir, cane: C.walnut, pillows: [SAGE, SEA, RED] }); yield; drumTable(k, -9.0, -0.9, 0.42, 0.4, { tint: STONE }); yield; glass(k, -9.1, 0.4, -0.7, 0.034, 0.12, hex("#e9b64a")); yield; hydrangeas(k,-8.86,.4,-1.05,.86,8); R.solids.push([-10.7, -1.95, -9.7, 0.15], [-9.45, -1.35, -8.55, -0.45]);
-    yield; cafeTable(k, 4.1, 5.6, 0.46, { top: "boards", tint: OAK, h: 0.75, iron: BRONZE }); for (const [x, r, c] of [[3.24, P / 2, SAND], [4.96, -P / 2, SAGE]] as [number, number, RGB][]) caneChair(k, x, 5.6, r + 0.05, { wood: OAK, pad: c }); yield; dominoes(k, 4.1, 0.75, 5.6); yield; glass(k, 4.02, 0.75, 5.9, 0.034, 0.12, hex("#c63d4f")); R.solids.push([3.7, 5.2, 4.5, 6.0], [2.98, 5.3, 3.5, 5.9], [4.7, 5.3, 5.22, 5.9]);
+    yield; cafeTable(k, 4.1, 5.6, 0.46, { top: "boards", tint: OAK, h: 0.75, iron: BRONZE }); for (const [x, r, c] of [[3.24, P / 2, SAND], [4.96, -P / 2, SAGE]] as [number, number, RGB][]) caneChair(k, x, 5.6, r + 0.05, { wood: OAK, pad: c }); yield; dominoes(R, 4.1, 0.75, 5.6); yield; glass(k, 4.02, 0.75, 5.9, 0.034, 0.12, hex("#c63d4f")); R.solids.push([3.7, 5.2, 4.5, 6.0], [2.98, 5.3, 3.5, 5.9], [4.7, 5.3, 5.22, 5.9]);
     // By the elevators.
-    yield; rug(k, 7.8, 3.2, 4.4, 3.6, { mat:"woolRug",ground:SAND,border:C.fir,line:LINEN }); yield; caneSofa(k, 7.2, 4.6, P, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [SAGE, SEA, SAND] }); yield; caneSofa(k, 9.4, 2.4, -P / 2, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [RED, STONE, SEA] }); yield; drumTable(k, 7.4, 2.6, 0.6, 0.38, { tint: STONE }); yield; cup(k, 7.62, 0.38, 2.78, SAGE, { fill: COFFEE, turn: 0.4 }); yield; glass(k, 7.7, 0.38, 2.34, 0.034, 0.12, hex("#c63d4f")); yield; hydrangeas(k,7.2,.38,2.5,1.15,7); yield; floorLamp(k, 9.55, 4.35, lamp, { power: 9 }); for (const a of [0.4, 2.5, 4.6]) k.tube("brass", [[9.55, 1.42, 4.35], [9.55 + Math.cos(a) * 0.155, 1.57, 4.35 + Math.sin(a) * 0.155]], 0.0025, 4, { tint: BRASS, lm: 1 }); R.solids.push([9.35, 4.15, 9.75, 4.55]);
+    yield; rug(k, 7.8, 3.2, 4.4, 3.6, { mat:"woolRug",ground:SAND,border:C.fir,line:LINEN }); yield; caneSofa(k, 7.2, 4.6, P, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [SAGE, SEA, SAND] }); yield; caneSofa(k, 9.4, 2.4, -P / 2, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [RED, STONE, SEA] }); yield; drumTable(k, 7.4, 2.6, 0.6, 0.38, { tint: STONE }); yield; cup(k, 7.62, 0.38, 2.78, SAGE, { fill: COFFEE, turn: 0.4 }); yield; glass(k, 7.7, 0.38, 2.34, 0.034, 0.12, hex("#c63d4f")); yield; hydrangeas(k,7.2,.38,2.5,1.15,7,hex("#eee2b8")); yield; floorLamp(k, 9.55, 4.35, lamp, { power: 9 }); for (const a of [0.4, 2.5, 4.6]) k.tube("brass", [[9.55, 1.42, 4.35], [9.55 + Math.cos(a) * 0.155, 1.57, 4.35 + Math.sin(a) * 0.155]], 0.0025, 4, { tint: BRASS, lm: 1 }); R.solids.push([9.35, 4.15, 9.75, 4.55]);
     // ---- the porter's cart
     yield; luggageCart(k,5.1,-3.1,.28,y=>{
       suitcase(k,-.247,-.132,.033,SEA,{h:.68,w:.397,d:.24,y});

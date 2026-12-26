@@ -16,7 +16,7 @@ html[data-look="film"] {
   --due-plate: #f6c86b; --due-ink: #2b1d05; --radius: 12px;
   --ui: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif; --en: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif;
   /* what stands straight on the picture */
-  --glass: rgba(12, 19, 21, 0.72); --glass-edge: rgba(248, 241, 227, 0.16); --veil: 9, 14, 16; --quick: 160ms; --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  /* (without blurring what is behind: the whole picture under it would have to be worked over again sixty times a second, a fifth of all the card has to do) */ --glass: rgba(12, 19, 21, 0.80); --glass-edge: rgba(248, 241, 227, 0.16); --veil: 9, 14, 16; --quick: 160ms; --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   color-scheme: dark;
 }
 /* (turning the view with the mouse or a thumb must not mark the words that lie over the picture) */
@@ -26,13 +26,16 @@ html[data-look="film"] body { font-weight: 500; }
 
 /* ---------- walking: almost nothing on the picture ---------- */
 [data-look="film"] .objective-card, [data-look="film"] .cave-card {
-  background: var(--glass); border-color: transparent; box-shadow: none; backdrop-filter: blur(10px);
+  background: var(--glass); border-color: transparent; box-shadow: none;
   animation: film-in var(--quick) var(--ease);
 }
 [data-look="film"] .objective-card:not(.collapsed) { background: rgba(12, 19, 21, 0.86); }
 [data-look="film"] .objective-card.collapsed { width: fit-content; max-width: 100%; border-radius: 999px; }
 [data-look="film"] .objective-card .objective-summary { border-color: transparent; padding-inline: 14px 12px; }
 [data-look="film"] .objective-card .objective-summary .objective-title { font-weight: 700; }
+[data-look="film"] .objective-card.collapsed:lang(lt) { height: auto; border-radius: 22px; }
+[data-look="film"] .objective-card:lang(lt) .objective-summary { height: auto; padding-block: 6px; }
+[data-look="film"] .objective-card:lang(lt) .objective-title { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 [data-look="film"] .objective-card .objective-summary .dist { color: var(--accent); font-weight: 700; }
 [data-look="film"] .objective-card .kicker { font-weight: 700; letter-spacing: 0.04em; }
 [data-look="film"] .objective-card.collapsed:not(:hover, :focus-within) { animation: film-in var(--quick) var(--ease), step-back 900ms ease 7s forwards; }
@@ -43,6 +46,11 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .minimap:not(.inside)::after { box-shadow: inset 0 0 0 1px #0004, inset 0 0 26px 2px rgba(12, 19, 21, 0.38); }
 [data-look="film"] :is(.minimap, .map-canvas) canvas { filter: saturate(0.86); }
 [data-look="film"] .minimap .label { background: linear-gradient(transparent, rgba(12, 19, 21, 0.72) 45%); color: var(--ink); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+[data-look="film"] .in-cave:lang(lt) .minimap .label { inset: auto 13% 14px; width: auto; line-height: 1.15; text-wrap: balance; }
+@media (max-width: 480px) {
+  [data-look="film"] .cave-card:lang(lt) .cave-summary-name b { white-space: normal; text-wrap: balance; line-height: 1.2; }
+  [data-look="film"] .cave-card:lang(lt) .cave-guide .btn.small { white-space: normal; padding-inline: 4px; flex: 0 0 90px; }
+}
 [data-look="film"] .minimap.inside, [data-look="film"] .mm-card { background: var(--glass); border-color: transparent; }
 [data-look="film"] .mm-ico, [data-look="film"] .mm-go { background: transparent; border-color: transparent; }
 
@@ -70,7 +78,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .zone-banner { background: none; box-shadow: none; color: #fff; text-shadow: 0 2px 14px #000c, 0 0 3px #0009; }
 [data-look="film"] .zone-banner::before { content: none; }
 [data-look="film"] .zone-banner h2 { font-weight: 700; letter-spacing: 0.01em; }
-[data-look="film"] .toast, [data-look="film"] .coach { background: rgba(14, 21, 24, 0.9); border-color: transparent; backdrop-filter: blur(10px); animation-duration: 200ms; }
+[data-look="film"] .toast, [data-look="film"] .coach { background: rgba(14, 21, 24, 0.9); border-color: transparent; animation-duration: 200ms; }
 [data-look="film"] .toast .x { background: transparent; border-color: transparent; color: var(--ink-soft); }
 [data-look="film"] .joy { background: rgba(12, 19, 21, 0.26); border-color: rgba(248, 241, 227, 0.4); }
 [data-look="film"] .hud.has-touch .joy, [data-look="film"] .hud.has-touch .jump-btn:not(.brake-btn) { box-shadow: none; }
@@ -147,7 +155,64 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .convo .ended-box .ended-destination { background: rgba(127, 220, 203, 0.13); }
 [data-look="film"] .convo .ended-box .ended-secondary .btn { background: none; border-color: transparent; }
 [data-look="film"] .scene-backdrop { background: #101719; }
+/* Keep the colour on the stationary frame. A composited scroller over WebGL can paint a second rectangle above the card. */
+[data-look="film"] .scene-intro .scene-story-reading { background: var(--accent-soft); }
+[data-look="film"] .scene-intro > .scene-story .scene-story-reading .scene-story-lines { background: transparent; }
 [data-look="film"] .view-chip button { border-color: rgba(12, 19, 21, 0.7); }
+
+/* Large letters can make microphone help taller than the entire reply column.
+   Leave room to browse answers and scroll the controls if even those cannot fit. */
+[data-look="film"] .convo .inputbar .mic { height: auto; }
+[data-look="film"] .convo:not([data-keyboard]) .yt-bottom {
+  max-height: max(98px, calc(100% - 154px)); overflow-y: auto; overscroll-behavior: contain;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+[data-look="film"] .convo .mic-status { max-block-size: 3lh; overflow-y: auto; }
+[data-look="film"] .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub { white-space: normal; }
+[data-look="film"] .convo .msg .meta { flex-wrap: wrap; }
+[data-look="film"] .convo .msg .meta .transcript-more { overflow-wrap: anywhere; }
+@container (width > 540px) {
+  [data-look="film"] .convo-head .toggle { width: auto; min-width: 44px; padding-inline: 5px; }
+}
+@media (max-width: 900px) {
+  [data-look="film"] .view-chip button { max-inline-size: min(40vw, 144px); }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  [data-look="film"] .convo[data-reading-turn][data-phase="you"]:not([data-keyboard]) > .transcript-window { flex-shrink: 1; }
+  [data-look="film"] .convo[data-reading-turn][data-phase="you"]:not([data-keyboard]) > .yourturn { min-height: min(254px, 35dvh); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Share the bottom row so that the listening buttons never cover the story at double size. */
+  [data-look="film"] .scene-intro:has(.scene-story-play) { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; }
+  [data-look="film"] .scene-intro:has(.scene-story-play) .scene-intro-head,
+  [data-look="film"] .scene-story-reading { grid-column: 1 / -1; }
+  [data-look="film"] .scene-story:has(.scene-story-play) { display: contents; }
+  [data-look="film"] .convo .scene-intro:has(.scene-story-play) button { padding-inline: 5px; }
+  [data-look="film"] .convo .scene-intro:has(.scene-story-play) .btn { padding: 8px clamp(4px, 10vw - 70px, 18px); align-self: center; }
+  [data-look="film"] .scene-intro .scene-story-reading .scene-story-lines { padding-block: 4px 32px; max-block-size: none; }
+  [data-look="film"] .convo .yt-title .yt-read-switch { letter-spacing: normal; gap: 4px; }
+  [data-look="film"] .convo[data-partner-turn] .mic-status[data-reading-hint] { min-block-size: 0; }
+}
+
+[data-look="film"] .convo .inputbar .mic { height: auto; min-height: 52px; padding-block: 4px; }
+@container (width > 540px) {
+  [data-look="film"] .convo-head .toggle { width: auto; min-width: 44px; padding-inline: 6px; }
+}
+
+/* A long microphone hint must leave room for the answers, even with double-size letters. */
+@media (orientation: landscape) {
+  [data-look="film"] .convo[data-phase="you"]:not([data-keyboard]) .choices-window { min-height: min(28%, 104px); }
+  [data-look="film"] .convo:not([data-keyboard]) .yt-bottom { flex-shrink: 1; overflow-y: auto; overscroll-behavior: contain; }
+  [data-look="film"] .convo .mic-status { max-height: 3lh; overflow-y: auto; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .convo[data-partner-turn]:not([data-choice-reading]) .mic-status[data-reading-hint] { grid-row: 2; }
+  [data-look="film"] .convo[data-partner-turn]:not([data-choice-reading]) .inputbar:has([data-reading-hint]) :is(.mic-control, .type-toggle) { grid-row: 1; }
+  /* When the controls need scrolling, start at the input and Send. */
+  [data-look="film"] .convo[data-phase="you"] .yt-bottom:has(.typebox) { display: flex; flex-direction: column-reverse; }
+  [data-look="film"] .convo .yt-bottom:has(.typebox) > * { flex: none; }
+  [data-look="film"] .convo .yt-bottom:has(.typebox) .inputbar { order: 1; }
+}
 
 /* A computer or a wide tablet: the speaker has the picture, the words stand low across it: what is said on the left, the answers on the
    right. The panel itself is the whole window (the game measures its room by it) and lets every touch through beside its parts. */
@@ -189,13 +254,12 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo .yt-scroll { padding: 0 2px 4px; }
   [data-look="film"] .convo .yt-bottom { padding: 6px 2px 6px; }
   [data-look="film"] .convo[data-answer-panel-v2] .mic-transcript { padding-block: 4px; }
-  [data-look="film"] .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub { white-space: normal; }
   [data-look="film"] .convo .guide-examples .gx { padding-block: 5px; }
   [data-look="film"] .convo[data-phase="ended"]:not(:has(.scene-intro)) > .ended-box { max-height: calc(100dvh - 90px); padding: 0 0 18px; }
   [data-look="film"] .convo:has(.typebox) { --talk-h: clamp(340px, 53dvh, 540px) !important; }
   [data-look="film"] .convo .choices-window[data-more-below] .yt-scroll { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
   [data-look="film"] .convo[data-phase="ended"] { --talk-h: clamp(300px, 54dvh, 520px) !important; }
-  [data-look="film"] .view-chip { right: 28px; bottom: calc(clamp(286px, 47dvh, 480px) + 30px); }
+  [data-look="film"]:not(:has(.scene-intro, [data-call-opening])) .view-chip { right: 28px; bottom: calc(clamp(286px, 47dvh, 480px) + 30px); }
   html[data-look="film"]:has(.convo .typebox) .view-chip { bottom: calc(clamp(340px, 53dvh, 540px) + 30px); }
   html[data-look="film"]:has(.convo[data-phase="ended"]) .view-chip { bottom: calc(clamp(300px, 54dvh, 520px) + 30px); }
 }
@@ -220,26 +284,30 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .objective-notes .coach-compact:not(.coach-photo-dock):not(:has([aria-expanded="true"])) { width: fit-content; border-radius: 999px; padding: 2px 14px 2px 7px; background: var(--glass); box-shadow: none; }
   [data-look="film"] .coach-toggle[aria-expanded="false"] .coach-icon { border-radius: 50%; }
   [data-look="film"] .mm-card { width: 112px; }
+  [data-look="film"] .objective-card:lang(lt) { max-width: min(100%, calc(100vw - 2 * var(--card-left) - 122px)); }
+  [data-look="film"] .objective-card:lang(lt) .objective-summary { padding-inline: 10px; }
   [data-look="film"] .mm-card small { font-size: 11px; letter-spacing: 0.04em; }
   [data-look="film"] .mm-card b { font-size: 13px; }
+  [data-look="film"] .billiards:lang(lt) .bl-power { min-width: 46px; padding-inline: 0; }
 }
 /* A phone held sideways: the picture keeps the left, the words stand on a veil that grows out of it. */
 @media (max-height: 520px) and (orientation: landscape) {
-  [data-look="film"] .convo { border-radius: 0; box-shadow: none; top: 0; right: 0; bottom: var(--convo-keyboard-inset, 0px); padding: 6px max(6px, env(safe-area-inset-right)) 4px 26px; background: linear-gradient(to right, rgba(var(--veil), 0), rgba(var(--veil), 0.86) 40px, rgba(var(--veil), 0.94)); }
+  [data-look="film"] .convo { border-radius: 0; box-shadow: none; top: 0; right: 0; bottom: var(--convo-keyboard-inset, 0px); padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) 26px; background: linear-gradient(to right, rgba(var(--veil), 0), rgba(var(--veil), 0.86) 40px, rgba(var(--veil), 0.94)); }
   [data-look="film"] .convo .yourturn { border-left: 0; }
   [data-look="film"] .convo[data-partner-turn]:is([data-phase="npc"], [data-phase="you"]):not([data-choice-reading]) { left: max(20vw, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1.12fr) minmax(218px, 1fr); }
   [data-look="film"] .convo[data-choice-reading] { left: max(20vw, env(safe-area-inset-left)); }
   html[data-look="film"]:has(.convo[data-partner-turn], .convo[data-choice-reading]) .scene-backdrop img { width: 24vw; }
-  [data-look="film"] .view-chip { right: auto; left: max(8px, env(safe-area-inset-left)); bottom: 8px; flex-direction: row; }
-  [data-look="film"] .view-chip button { width: 62px; height: 48px; }
+  [data-look="film"] .view-chip { right: auto; left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); flex-direction: column-reverse; align-items: start; }
+  [data-look="film"] .view-chip .vc-tip { max-width: calc(20vw - 16px); }
+  [data-look="film"] .view-chip button { width: max-content; max-inline-size: calc(20vw - 16px); height: 48px; }
   [data-look="film"] .minimap .label { display: none; }
 }
 
 /* ---------- pages ---------- */
-[data-look="film"] .overlay { background: rgba(6, 10, 12, 0.62); backdrop-filter: blur(6px); }
+[data-look="film"] .overlay { background: rgba(6, 10, 12, 0.72); }
 [data-look="film"] .sheet { border-radius: 16px; box-shadow: 0 0 0 1px var(--glass-edge), var(--shadow); animation-duration: 200ms; }
 [data-look="film"] .sheet-head { background: none; }
-[data-look="film"] .sheet-head h2 { font-weight: 700; }
+[data-look="film"] .sheet-head h2 { font-weight: 700; overflow-wrap: anywhere; }
 [data-look="film"] .btn { border-radius: 999px; font-weight: 700; }
 [data-look="film"] .btn:not(.soft, .ghost, :disabled) { color: var(--accent-ink); }
 [data-look="film"] .btn:disabled { background: rgba(248, 241, 227, 0.08); color: var(--ink-faint); box-shadow: none; opacity: 1; }
@@ -248,6 +316,8 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .chapter h3 { text-transform: none; letter-spacing: 0; font-size: 1.06em; font-weight: 700; color: var(--warm); }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Pictures checks the preference on arrival. Stop the drift already in progress too. */
+  .film-pictures > div { transform: none !important; }
   [data-look="film"] :is(.convo, .objective-card, .cave-card, .prompt, .toast, .coach, .sheet, .overlay) { animation: none !important; transition: none !important; }
 }
 
@@ -265,9 +335,12 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .hud > .photo-finder[data-ready="true"]::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { [data-look="film"] .hud > .photo-finder::before { transform: none; transition: none; } }
 /* (what to do stands below the picture, never over the thing in it) */
-[data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: calc(100% + 18px) -14px auto; max-width: none; padding: 7px 14px; border-radius: 14px; background: rgba(10, 18, 22, .74); backdrop-filter: blur(8px); }
+[data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: calc(100% + 18px) -14px auto; max-width: none; padding: 7px 14px; border-radius: 14px; background: rgba(10, 18, 22, .82); }
+@media (orientation: portrait) {
+  [data-look="film"] .hud > .photo-finder:lang(lt) .photo-finder-hint { inset: auto auto -6px 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); }
+}
 /* (the card: name and meaning on one line, below them the clue and one row of buttons. The reading tools come with "?", as the explanation does) */
-[data-look="film"] .hud .photo-target-card { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; background: rgba(12, 20, 24, .78); backdrop-filter: blur(10px); }
+[data-look="film"] .hud .photo-target-card { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; background: rgba(12, 20, 24, .84); }
 [data-look="film"] .photo-target-card > :is(header, .photo-where, .photo-status, .photo-intro) { flex: 1 0 100%; }
 [data-look="film"] .photo-target-name > :is(h3, .photo-name-helper) { display: inline-block; margin: 0 7px 0 0; }
 [data-look="film"] .photo-target-card .photo-where { margin-top: 4px; }
@@ -277,12 +350,12 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .photo-target-card[data-help="true"] .photo-tools-row { flex: 1 0 100%; }
 [data-look="film"] .photo-target-card .photo-intro { order: 3; }
 /* (the button for the picture: a shutter with a white ring; pale while there is nothing to take) */
-[data-look="film"] .photo-controls button { border-radius: 24px; background: rgba(12, 20, 24, .72); backdrop-filter: blur(8px); }
+[data-look="film"] .photo-controls button { border-radius: 24px; background: rgba(12, 20, 24, .80); }
 [data-look="film"] .photo-controls .photo-chip:not([data-near]) { flex: 0 0 58px; color: #e9f0ee; opacity: .78; }
 [data-look="film"] .photo-controls .photo-chip[data-near] { background: #ffe29a; color: #2f2610; border: 3px solid #fff; box-shadow: 0 0 0 2px #0b0e10, 0 8px 22px -8px #000a; }
 
 /* ---------- the snorkel tour: a low pane of dark glass, the sea stays in sight round it ---------- */
-[data-look="film"] .cenote-tour-card { color: var(--ink); background: rgba(8, 20, 25, .66); backdrop-filter: blur(9px); border-radius: 18px; box-shadow: 0 0 0 1px var(--glass-edge), 0 14px 34px -14px #000a; }
+[data-look="film"] .cenote-tour-card { color: var(--ink); background: rgba(8, 20, 25, .78); border-radius: 18px; box-shadow: 0 0 0 1px var(--glass-edge), 0 14px 34px -14px #000a; }
 [data-look="film"] .cenote-tour-card button { color: var(--ink); border-color: var(--glass-edge); background: rgba(255, 255, 255, .05); }
 [data-look="film"] .cenote-tour-heading button { color: var(--accent); border-radius: 50%; }
 [data-look="film"] .cenote-tour-heading button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
@@ -300,6 +373,19 @@ html[data-look="film"] body { font-weight: 500; }
   --g-page: #fff7e7; --g-card: #fff7e7; --g-well: #fff7e7; --g-raise: #fff7e7; --g-cream: #fff7e7; --g-strip: #f1e3ca; --g-head: #fff7e7; --g-chip: #fff7e7; --g-edge: #cfc2a6; --g-frame: #cfc2a6; --g-seg: #f1e3ca;
   --g-track: #cfc2a6; --g-switch: #665e50; --g-hover: #fae6c2; --g-hover-edge: #164e50; --g-on-accent: #fff9e9; --g-gold-bg: #f7edd8; --g-gold-fg: #805c24; --g-good-bg: #fff7e7; --g-good-fg: #285940;
   --g-warn-bg: #f7edd8; --g-warn-fg: #a14135; --g-bad-bg: #fff7e7; --g-bad-fg: #983d34; --due-plate: #ffe3a0; --due-ink: #493214; color-scheme: light;
+}
+
+/* The veil computes its pale ink before the stone reader switches to paper. */
+[data-look="film"] .glyph-card { color: var(--ink); }
+[data-look="film"] .loteria-play .loteria-shout { color: #fff9e7; }
+[data-look="film"] .road-overlay:lang(lt) .road-controls:not([data-ride-gesture]) {
+  width: max-content;
+  max-width: calc(100% - 32px);
+  white-space: normal;
+  text-align: center;
+}
+@media (orientation: portrait) {
+  [data-look="film"] .stone-phrase-phone:not(.stone-phrase-docked) .glyph-card:lang(lt) { max-height: min(72dvh, 540px); }
 }
 
 /* ---------- the arcade's menu: beside the machine (on a phone below it), so that one sees whom it is played by (games/arcade.ts looks where it lies) ---------- */
@@ -345,6 +431,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .passport-mark { letter-spacing: -0.01em; }
 /* (white words on what is a light colour now) */
 [data-look="film"] :is(.surf-said, [data-repeat-queued] .gym-repeat, .gym-choices [data-key-accent] .gym-keys, .rv-badge) { color: var(--accent-ink); }
+[data-look="film"] :is(.billiards .bl-nudge, .billiards .bl-replay, .billiards .bl-choice, .barista-row-label) { min-width: 44px; min-height: 44px; }
 /* (the workout's sheet names its light colours itself: here they are the dark page's, with words one can read) */
 [data-look="film"] .gym-overlay { --panel-solid: #141d20; --ink: #f8f1e3; --accent: #7fdccb; --accent-hi: #a5e9dc; --gold: #f6c86b; --good: #97e3a8; --gym-retry: #ffb27d; }
 [data-look="film"] .gym-overlay .gym-paper { background: rgba(14, 21, 23, 0.9); border-color: var(--glass-edge); }
@@ -400,3 +487,88 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 @media (max-height: 520px) and (orientation: landscape) {
   [data-look="film"]:has(.minimap.inside) .toolbar.folds.phone-menu:not(.surf-toolbar) { right: calc(max(14px, env(safe-area-inset-right)) + 124px); }
 }
+
+/* Keep the passport's close button on the cover even with large bilingual headings. */
+[data-look="film"] .passport :is(header, footer) button:focus-visible { outline-color: #fff5df; }
+@media (max-width: 640px) {
+  [data-look="film"] .passport > header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+  [data-look="film"] .passport > header > .ui-icon { display: none; }
+  [data-look="film"] .passport h2 { font-size: 1.28em; overflow-wrap: anywhere; }
+  [data-look="film"] .passport .passport-close { grid-area: 1 / 2; }
+  [data-look="film"] .passport-total { grid-column: 1 / -1; margin: 0; text-align: left; }
+  [data-look="film"] .passport-total small { display: inline; margin-left: 8px; }
+  [data-look="film"] .passport[data-detail=false] .passport-grid { grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr)); }
+  [data-look="film"] .passport > footer { flex-wrap: wrap; }
+}
+
+/* Let the task yield space to a call or hint before it reaches the stick. */
+[data-look="film"] .phone-ring[data-call] { display: flex; flex-direction: column; max-height: calc(100dvh - 2 * var(--card-top)); overflow-y: auto; }
+[data-look="film"] .phone-ring p { overflow-y: auto; min-height: 1.4em; }
+[data-look="film"] .phone-ring-id > div { min-width: 0; overflow-wrap: anywhere; }
+[data-look="film"] .phone-ring-actions { flex-wrap: wrap; }
+[data-look="film"] .phone-ring-actions .btn { flex: 1 1 auto; padding: 0.4em 0.6em; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 900px) {
+  [data-look="film"] .phone-ring[data-call] { max-height: calc(100dvh - max(28%, 112px) - 12px); }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  [data-look="film"] .phone-ring[data-call] { top: 64px; max-height: calc(100dvh - 76px); width: min(450px, 54vw); }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  [data-look="film"] .objective-notes:has(> :is(.phone-ring[data-call], .coach)) .objective-card:not(.collapsed) { flex-shrink: 100; min-height: 60px; }
+  [data-look="film"] .objective-notes > :is(.phone-ring[data-call], .coach) { width: var(--note-width); flex-shrink: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  [data-look="film"] .coach-row { flex-wrap: wrap; }
+}
+
+[data-look="film"] .map-pin-count { font-size: 15px; }
+[data-look="film"] .map-member small { font-size: max(15px, calc(14px * var(--scale))); }
+
+/* Unscaled phone copy stays readable. Larger type still follows the chosen size. */
+@media (max-width: 600px), (max-height: 520px) {
+  [data-look="film"] :is(.sit-card, .set-row) .txt span { font-size: max(15px, 0.82em); }
+  [data-look="film"] .scn-card .txt span,
+  [data-look="film"] .phone .contact .txt > span { font-size: max(15px, 0.8em, calc(14px * var(--scale))); }
+  [data-look="film"] .phone-status { font-size: max(15px, 0.8em); }
+  [data-look="film"] :is(.phone-ring-id, .text-thread) small { font-size: max(15px, 0.833em); }
+  [data-look="film"] :is(.text-hint, .objective-card p, .coach-text p) { font-size: max(15px, 0.86em); }
+  [data-look="film"] .objective-card .kicker { font-size: max(15px, calc(12px * var(--scale))); }
+  [data-look="film"] .nb-tabs button { font-size: max(15px, .78em); }
+  [data-look="film"] .nb-tabs button span { font-size: max(15px, .83em); }
+  [data-look="film"] .passport :is(.passport-total, .passport-condition) { font-size: max(15px, .82em); }
+  [data-look="film"] .passport small { font-size: max(15px, .79em); }
+  [data-look="film"] .passport h2 small { font-size: max(15px, .47em); }
+  [data-look="film"] .passport h3 small { font-size: max(15px, .55em); }
+  [data-look="film"] .passport .passport-cell strong small { font-size: max(15px, .73em); }
+  [data-look="film"] .passport :is(footer, .passport-pagination) button { font-size: max(15px, .88em); }
+  [data-look="film"] .passport-pages { font-size: max(15px, .85em); }
+}
+/* A missing portrait leaves a single initial in the 34 or 38 px disc. */
+[data-look="film"] .phone-ring-avatar.text-face { font-size: min(1em, 24px); line-height: 1; }
+/* A guide can grow up into the task in landscape. Let its explanation scroll first. */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .coach:not(.coach-compact) .coach-text { max-height: max(72px, calc(100dvh - 182px)); overflow-y: auto; overscroll-behavior: contain; }
+}
+[data-look="film"] :is(.passport-layer, .overlay[data-pad-phase="phonebooth"]) > button[data-pad-back] { min-width: 44px; min-height: 44px; padding: 6px 12px; color: var(--ink); background: var(--panel-solid); border: 1px solid var(--control-edge); border-radius: 12px; }
+
+/* While Don Polo works, keep the block above the words. On a phone give the space
+   of the disabled microphone to the picture. The answer panel returns on his last line. */
+@media (min-width: 901px) and (min-height: 521px) {
+  [data-look="film"][data-cocos] .convo:not(:has(.scene-intro), [data-call-opening])::before {
+    height: calc(var(--talk-h) + 32px); background: linear-gradient(transparent, rgba(var(--veil), 0.87) 40px, rgba(var(--veil), 0.93));
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"][data-cocos] .convo[data-partner-turn][data-phase="npc"]:not([data-choice-reading], :has(.typebox)) { left: max(clamp(20vw, 100vw - 580px, 36vw), env(safe-area-inset-left)); }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  :root[data-look="film"][data-cocos]:not(:has(.typebox)) { --conversation-image-height: min(80vw, 40dvh, max(100px, 100dvh - 404px)); }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) { top: var(--conversation-image-height); --convo-height: calc(100dvh - var(--conversation-image-height)); }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) > .transcript-window { flex: 1 1 0; min-height: 0; }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) > .yourturn { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 64px; flex: 0 0 auto; max-height: none; }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) .yourturn .yt-title:has(.yt-read-switch:disabled) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) .yourturn .mic-control:has(.mic:disabled), [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) .yourturn .mic-transcript:empty { display: none; }
+}
+/* One long turn. In the folded preview put the present line first while he speaks.
+   Opening the full text restores the order of the whole conversation. */
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content:has(> .speaking) { display: flex; flex-direction: column; }
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content > .bubble-part.speaking { order: -1; margin: 0; }
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content:has(> .speaking) > .bubble-part:not(.speaking) { visibility: hidden; }

@@ -40,7 +40,7 @@ export const trattoria: RoomSpec = {
     yield; R.wall("back", () => {
       k.box("beadboard",PX+PW/2,.12,.021,PW+.7,P.y-.14,.042,{tint:hex("#642c24"),lm:17,skip:"bn"});
       for(const x of [PX-.175,PX+PW+.175]) k.box("oak",x,P.y,.041,.35,P.h,.084,{tint:C.cream,lm:10,bevel:.01,skip:"nbt"});
-      k.box("oak", PX + PW / 2, P.y + P.h, 0.02, PW + 1.0, 0.27, 0.3, { tint: C.cream, lm: 11, bevel: 0.02, skip: "" }); k.box("boards", PX + PW / 2, P.y - 0.02, 0.06, PW + 0.02, 0.055, 0.8, { tint: C.walnut, lm: 22, bevel: 0.014, skip: "" }); for (let i = 0; i < 6; i++) k.at(PX + 0.3 + (i * (PW - 0.6)) / 5, 0, 0, 0, () => { k.box("steel", 0, P.y - 0.32, 0.046, 0.03, 0.3, 0.008, { tint: BRASS, lm: 2, skip: "n" }); k.tube("steel", [[0, P.y - 0.3, 0.048], [0, P.y - 0.03, 0.36]], 0.009, 6, { tint: BRASS, lm: 2 }); });
+      k.box("oak", PX + PW / 2, P.y + P.h - 0.008, 0.02, PW + 1.0, 0.27, 0.3, { tint: C.cream, lm: 11, bevel: 0.02, skip: "" }); k.box("boards", PX + PW / 2, P.y - 0.02, 0.06, PW + 0.02, 0.055, 0.8, { tint: C.walnut, lm: 22, bevel: 0.014, skip: "" }); for (let i = 0; i < 6; i++) k.at(PX + 0.3 + (i * (PW - 0.6)) / 5, 0, 0, 0, () => { k.box("steel", 0, P.y - 0.32, 0.046, 0.03, 0.3, 0.008, { tint: BRASS, lm: 2, skip: "n" }); k.tube("steel", [[0, P.y - 0.3, 0.048], [0, P.y - 0.03, 0.36]], 0.009, 6, { tint: BRASS, lm: 2 }); });
       k.rect("pic",[PX+PW/2-2.37,2.973,.006],[4.36,0,0],[0,1.105,0],{pic:R.pic(4.54,1.105,paint,310),lm:11,noCast:true});
       framed(k,12.35,2.19,2.16,1.83,R.pic(2.16,1.83,slate,360),C.walnut,{f:.063});
       for (const x of [11.7, 13.0]) { k.tube("brass", [[x, 3.42, 0.01], [x, 3.46, 0.12], [x, 3.42, 0.26]], 0.008, 7, { tint: BRASS, lm: 1 }); k.lathe("brass", x, 3.34, 0.26, [[0.075, 0], [0.078, 0.01], [0.03, 0.09], [0, 0.1]], 16, { tint: BRASS, lm: 3 }); k.lathe("glow", x, 3.352, 0.26, [[0.05, 0], [0.001, 0.004]], 12, { tint: [6, 4.6, 2.8], lm: 0.4, flip: true, noCast: true }); R.lamp([x, 3.32, 0.27], 7); }
@@ -88,13 +88,16 @@ export const trattoria: RoomSpec = {
     yield; R.wall("front",()=>extinguisher(R,3.8));
     yield; R.wall("left",()=>{
       // Bottles and a pair of views from the town.
-      k.rect("oak",[2.45,.95,-.294],[2.7,0,0],[0,2.35,0],{tint:C.walnut,lm:9});
+      // Pale boards behind the bottles keep their necks visible deep in the recess.
+      k.rect("oak",[2.45,.95,-.294],[2.7,0,0],[0,2.35,0],{tint:C.pine,lift:[2.6,2.4,2.15],lm:9});
       for(const X of [2.4,5.2]) k.box("oak",X,.91,.023,.1,2.44,.05,{tint:C.walnut,lm:6,bevel:.005});
-      for(const x of [2.468,5.132]) k.box("oak",x,.95,-.145,.04,2.35,.298,{tint:C.walnut,lm:7});
+      for(const x of [2.468,5.132]) k.box("oak",x,.95,-.145,.04,2.35,.298,{tint:C.oak,lm:7});
       for(let j=0;j<=5;j++) {
         const Y=.997+j*.462;
         k.box("oak",3.8,Y-.048,-.122,2.7,.048,.347,{tint:C.oak,lm:8,bevel:.006,skip:"n"});
-        if(j<5) for(let i=0;i<14;i++) if((i*3+j)%7!==0) houseWine(R,2.62+.182*i,Y,-.121,(i+j*7)%6);
+        if(j<5) k.with({lift:[2.6,2.5,2.35]},()=>{
+          for(let i=0;i<14;i++) if((i*3+j)%7!==0) houseWine(R,2.62+.182*i,Y,-.121,(i+j*7)%6);
+        });
       }
       shipPainting(R,8.05,2.25,1.9,1.2,15); coastMap(R,11.15,2.2,1.35,.93);
       for(const x of [6.45,9.65,12.55]) brassSconce(R,x,2.1,.94);

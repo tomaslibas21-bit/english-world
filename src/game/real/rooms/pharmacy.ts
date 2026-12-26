@@ -13,8 +13,8 @@ import { fern, fig, trailing, within } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
 import { coldcase } from "@/game/real/rooms/machines";
 import { door, entrance, wall, ceiling, floor } from "@/game/real/rooms/parts";
-import { hex, mul, type RGB, type RoomSet, type RoomSpec, type V3 } from "@/game/real/rooms/set";
-import { carousel, chest, cross, waitSeat } from "@/game/real/rooms/store";
+import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "@/game/real/rooms/set";
+import { carousel, chest, waitSeat } from "@/game/real/rooms/store";
 import { rod, soft, turned } from "@/game/real/rooms/shapes";
 import { bin, camera, cardReader, crates, evacuation, exitSign, extinguisher, handCard, receipts, register, rubberMat } from "@/game/real/rooms/details";
 import { keys, monitor, program, sheetSign } from "@/game/real/rooms/office";
@@ -79,7 +79,7 @@ export const pharmacy: RoomSpec = {
       for (const X of [5.79,9.01]) k.tube("brass",[[X,3.655,.034],[X,R.h,.034]],.008,7,{tint:BRASS,lm:3});
       k.box("oak",8,2.48,.20925,1.393,.47,.3485,{tint:DEEP,lm:6,skip:"bn"});
       for (const x of [5.6,7.4,9.2]) R.lamp([x,3.95,.5],4);
-      cross(k, 1.7, 3.2, .6, {body:DEEP,tint:[3.7,3.1,1.7]}); R.lamp([1.7, 3.2, 0.35], 3, [1,.9,.68], 0.2);
+      name(1.7,2.88,.0335,.7,.64,"Rx");
       framed(k, 12.95, 1.65, 0.6, 0.8, R.pic(0.6, 0.8, mapleLeaf, 580), OAK, { mount: 0.07, f: 0.018 }); });
     yield; medFridge(R, 4.78, -5.68, 0); R.solids.push([4.4, -6, 5.15, -5.3]);
     yield; R.solids.push([-3.65, -6, 4.4, -5.5]); k.box("lacquer", -4.6, 0, -5.8, 1.46, 2.05, 0.4, { tint: DEEP, lm: 7, bevel: 0.004, skip: "bn" }); yield; coldcase(k, -4.6, -5.3, 0, 1.46, 2.05, { tint: DEEP, light: true, kinds: ["bottle", "bottle", "can", "bottle"], head: R.pic(1.4, 0.17, plaque("Cold drinks", "#072e1b", "#f4ecdc", { font: SERIF, size: 0.72, border: null, worn: 0 }), 420) }); for (const y of [0.6, 1.2, 1.7]) R.lamp([-4.6, y, -5.05], 1.6, [0.9, 0.97, 1]);
@@ -90,7 +90,7 @@ export const pharmacy: RoomSpec = {
       k.box("lacquer",cx,.638,F-.034,4.96,.102,.03,{tint:C.chalk,lm:10,bevel:.005,skip:"n"});
       for (const e of [-1,1]) {
         k.box("lacquer",cx+e*2.489,.1,cz-.01,.018,.91,.94,{tint:C.chalk,lm:10,skip:"bt"});
-        k.box("lacquer",cx+e*2.486,.74,cz-.01,.044,.18,.94,{tint:GREEN,lm:10,skip:"bt"});
+        k.box("lacquer",cx+e*2.486,.74,cz-.01,.044,.18,.952,{tint:GREEN,lm:10,skip:"bt"});
       }
       k.box("lacquer",cx,.74,F-.025,5.012,.18,.046,{tint:GREEN,lm:12,bevel:.004});
       for(const y of [.1,.944]) k.box("lacquer",cx,y,F-.026,5,.066,.044,{tint:C.chalk,lm:9,bevel:.004,skip:"n"});
@@ -149,11 +149,18 @@ export const pharmacy: RoomSpec = {
     R.solids.push([X - .55,Z - .45,X + .55,Z + .45]); }
     yield; chest(R,4.2,5.45,P,1.3,.7,.88,{glass:true,trim:GREEN,front:gilt("Ice Cream\nBlueberry  •  Vanilla  •  Maple")}); R.solids.push([3.5,5.05,4.9,5.85]);
     // ---- the glass case, its sign over it
-    yield; { const x = 2.55, z = -0.4, W = 1.78, D = 0.72; k.box("lacquer", x, 0.08, z, W, 0.42, D, { tint: C.chalk, lm: 9, bevel: 0.006 }); k.box("rubber", x, 0, z, W - 0.1, 0.08, D - 0.1, { tint: [0.03, 0.03, 0.03], lm: 3, skip: "tb" }); for (const s of [-1, 1]) for (const e of [-1, 1]) k.box("brass", x + s * (W / 2 - 0.012), 0.5, z + e * (D / 2 - 0.012), 0.018, 0.52, 0.018, { tint: BRASS, lm: 2, skip: "tb" }); for (const e of [-1, 1]) { k.box("brass", x, 1.0, z + e * (D / 2 - 0.012), W, 0.02, 0.018, { tint: BRASS, lm: 2, skip: "" }); k.box("brass", x + e * (W / 2 - 0.012), 1.0, z, 0.018, 0.02, D - 0.03, { tint: BRASS, lm: 2, skip: "ns" }); k.rect("pane-clean", [x - (e * W) / 2 + e * 0.01, 0.5, z + e * (D / 2 - 0.006)], [e * (W - 0.02), 0, 0], [0, 0.5, 0], { noCast: true, lm: 0.4 }); k.rect("pane-clean", [x + e * (W / 2 - 0.006), 0.5, z + (e * D) / 2 - e * 0.01], [0, 0, -e * (D - 0.02)], [0, 0.5, 0], { noCast: true, lm: 0.4 }); } k.rect("pane-clean", [x - W / 2, 1.02, z + D / 2], [W, 0, 0], [0, 0, -D], { noCast: true, lm: 0.4 }); for (const end of [-1,1]) {
-        k.box("brass",x+end*(W/2-.022),.753,z,.023,.017,D-.036,{tint:BRASS,lm:6,skip:""});
+    yield; { const x = 2.55, z = -0.4, W = 1.78, D = 0.72; k.box("lacquer", x, 0.08, z, W, 0.42, D, { tint: C.chalk, lm: 9, bevel: 0.006 }); k.box("rubber", x, 0, z, W - 0.1, 0.08, D - 0.1, { tint: [0.03, 0.03, 0.03], lm: 3, skip: "tb" }); for (const s of [-1, 1]) for (const e of [-1, 1]) k.box("brass", x + s * (W / 2 - 0.012), 0.5, z + e * (D / 2 - 0.012), 0.018, 0.52, 0.018, { tint: BRASS, lm: 2, skip: "tb" }); for (const e of [-1, 1]) { k.box("brass", x, 1.0, z + e * (D / 2 - 0.012), W, 0.02, 0.018, { tint: BRASS, lm: 2, skip: "" }); k.box("brass", x + e * (W / 2 - 0.012), 1.0, z, 0.018, 0.02, D - 0.03, { tint: BRASS, lm: 2, skip: "ns" }); k.rect("pane-clean", [x - (e * W) / 2 + e * 0.01, 0.5, z + e * (D / 2 - 0.006)], [e * (W - 0.02), 0, 0], [0, 0.5, 0], { noCast: true, lm: 0.4 }); k.rect("pane-clean", [x + e * (W / 2 - 0.006), 0.5, z + (e * D) / 2 - e * 0.01], [0, 0, -e * (D - 0.02)], [0, 0.5, 0], { noCast: true, lm: 0.4 }); } k.rect("pane-clean", [x - W / 2, 1.026, z + D / 2], [W, 0, 0], [0, 0, -D], { noCast: true, lm: 0.4 }); for (const end of [-1,1]) {
+        k.box("brass",x+end*(W/2-.022),.747,z,.023,.017,D-.036,{tint:BRASS,lm:6,skip:""});
         k.box("brass",x,.743,z+end*(D/2-.025),W-.055,.014,.013,{tint:BRASS,lm:5,skip:""});
       }
-      k.rect("pane-clean", [x - W / 2 + 0.02, 0.77, z + D / 2 - 0.02], [W - 0.04, 0, 0], [0, 0, -D + 0.04], { noCast: true, lm: 0.4 }); k.box("glow", x, 1.012, z, W - 0.028, 0.008, 0.02, { tint: [4.6, 4.1, 3.3], lm: 0.3, skip: "", noCast: true }); for (const s of [-0.5, 0, 0.5]) R.lamp([x + s, 0.95, z], 1.2, [1, 0.88, 0.7]);
+      k.rect("pane-clean", [x - W / 2 + 0.02, 0.77, z + D / 2 - 0.02], [W - 0.04, 0, 0], [0, 0, -D + 0.04], { noCast: true, lm: 0.4 });
+      // The brass rails conceal the lights from above. Each strip shines down.
+      for(const e of [-1,1]) {
+        const rail=z+e*(D/2-.012);
+        k.rect("glow",[x-W/2+.03,.999,rail-.006],[W-.06,0,0],[0,0,.006],
+          {tint:[4.6,4.1,3.3],lm:.3,noCast:true});
+        for(const s of [-.5,0,.5]) R.lamp([x+s,.96,rail-e*.05],.6,[1,.88,.7],.025);
+      }
       for(const e of [0,1]) k.at(x,0,z,e*P,()=>{
         // Beaded trim around the painted case.
         for(const y of [.113,.437]) k.box("lacquer",0,y,D/2+.009,W-.046,.036,.022,{tint:C.chalk,lm:8,bevel:.005,skip:"n"});
@@ -192,10 +199,23 @@ export const pharmacy: RoomSpec = {
       k.box("woolRug",x,.77,z,1.595,.006,.617,{tint:C.fir,lm:13,skip:""});
       k.at(x,.776,z,0,()=>{
         for (let j=0;j<2;j++) {
-          const X=j?.514:-.514;
-          for(let i=0;i<4;i++) k.at(X+(i-1.5)*.123,0,.135+Math.sin(i)*.02,-.1+.05*i,()=>pack(R,k,storeBottles[j],undefined,true));
+          const X=j?.485:-.485;
+          for(let i=0;i<4;i++) k.at(X+(i-1.5)*.092,0,.161+Math.sin(i+j)*.016,-.1+.05*i,()=>pack(R,k,storeBottles[j],undefined,true));
         }
-        const label=plaque("Store brand\nIbuprofen $5.99  •  Acetaminophen $5.49","#1f3a30","#f7f0e0",{font:SERIF,size:.53,sub:.23,border:"#d9b56a",worn:.1});
+        // Keep the comparison legible on a phone even at the smaller bottle size.
+        const label:Draw=(g,w,h)=>{
+          g.fillStyle="#19372e"; g.fillRect(0,0,w,h);
+          g.strokeStyle="#d9b56a"; g.lineWidth=.014*h; g.strokeRect(.012*w,.035*h,.976*w,.93*h);
+          g.textBaseline="middle"; g.textAlign="center"; g.fillStyle="#ffe0a2";
+          fit(g,"Store brand",.5*w,.19*h,.88*w,.244*h,SERIF,"700");
+          for(const [j,{name,cents}] of storeBottles.entries()) {
+            const y=(.488+j*.297)*h;
+            g.textAlign="left"; g.fillStyle="#fffaf0";
+            fit(g,name,.054*w,y,.622*w,.258*h,SANS,"700");
+            g.textAlign="right";
+            fit(g,"$"+(cents/100).toFixed(2),.947*w,y,.235*w,.264*h,SANS,"800");
+          }
+        };
         k.box("lacquer",0,0,.271,.51,.149,.014,{tint:GREEN,lm:6,bevel:.003,skip:""});
         k.rect("pic",[-.248,.006,.279],[.496,0,0],[0,.137,0],{lm:9,noCast:true,pic:R.pic(.496,.152,label,940)});
         k.box("lacquer",0,0,.214,.3,.012,.1,{tint:GREEN,lm:3});

@@ -124,7 +124,7 @@ export function skiff(R:RoomSet) {
         k.box("oak",0,.618,s*.231,1.72,.108,.072,{tint:C.walnut,lm:8,skip:"tew"});
       }
       k.box("oak",0,.778,0,1.24,.048,.048,{tint:C.walnut,lm:6,skip:""});
-      for(const u of [-.46,.42]) k.box("oak",u,.752,0,.048,.026,.29,{tint:C.navy,lm:6});
+      for(const u of [-.46,.42]) k.box("oak",u,.76,0,.048,.026,.29,{tint:C.navy,lm:6});
       const keel = Array.from({length:17},(_,j):V3=>{
         const u=j/16;
         return [u*1.35-.665,.825+.033*u**5,0];
@@ -143,7 +143,7 @@ export function skiff(R:RoomSet) {
       k.box("oak",-.668,.826,0,.019,.15,.276,{tint:C.oak,lm:6,bevel:.007,skip:""});
       // A small block plane and spare stock beside the jig.
       for(let j=0;j<3;j++)k.box("oak",-.003,.752+j*.008,.224,1.31-j*.035,.008,.042,{tint:C.pine,lm:6});
-      k.at(-.861,.752,.065,-.427,()=>{
+      k.at(-.861,.762,.065,-.427,()=>{
         k.box("steel",0,0,0,.074,.026,.186,{tint:C.iron,lm:6,bevel:.005});
         k.box("oak",0,.026,-.036,.058,.045,.086,{tint:C.walnut,lm:6,bevel:.01});
         k.lathe("brass",0,.026,.05,[[.018,0],[.015,.026],[.023,.04],[.018,.054],[0,.057]],12,{tint:C.brass,lm:4});

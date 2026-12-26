@@ -172,6 +172,14 @@ export class Ambient {
   private cars: Car[] = [];
   get traffic() { return this.cars as readonly Car[]; }
   onHonk?: (car: TrafficCar) => void;
+  /** Cinematic traffic uses the curved approach to the town gates. */
+  private streetPose?: (car: TrafficCar, x: number) => ReturnType<typeof trafficPose>;
+  setStreetPose(pose?: Ambient["streetPose"]) {
+    this.streetPose = pose;
+    // Traffic may already be on the bend when the cinematic town opens.
+    for (const car of this.cars) this.poseCar(car);
+  }
+  bendGap?: (car: TrafficCar, x: number, z: number) => number | undefined;
   onBump?: (walker: Walker, look: THREE.Vector3) => void;
   private bumpContact = new Set<Walker>();
   private r = rand(4242);
@@ -554,13 +562,15 @@ export class Ambient {
   }
 
   private poseCar(c: Car) {
-    const pose = trafficPose(c.route, c.x);
+    const pose = this.streetPose?.(c, c.x) ?? trafficPose(c.route, c.x);
     if (Math.abs(pose.z - c.mesh.position.z) > 1e-5 || Math.abs(pose.y - c.mesh.position.y) > 1e-5) c.decks = undefined;
     c.mesh.position.set(pose.x, pose.y, pose.z);
     c.mesh.rotation.set(pose.pitch, pose.heading, 0, "YXZ");
   }
 
   private blockedAhead(c: Car, x: number, z: number): number {
+    const bend = this.bendGap?.(c, x, z);
+    if (bend !== undefined) return bend;
     const dx = x - c.x, dz = z - c.mesh.position.z;
     const ux = Math.sin(c.mesh.rotation.y), uz = Math.cos(c.mesh.rotation.y);
     const ahead = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
@@ -608,7 +618,7 @@ export class Ambient {
       const ex = s * b.hl + co * b.hw, ez = co * b.hl + s * b.hw;
       if (b.x - ex > c.to + h.x || b.x + ex < c.from - h.x) continue;
       // A tangent on a bend can point at a parked car that the lane curves past.
-      if (Math.abs(ux) < 0.995 && Math.abs(b.z - trafficPose(c.route, b.x).z) > b.hw + h.z + 0.25) continue;
+      if (Math.abs(ux) < 0.995 && Math.abs(b.z - (this.streetPose?.(c, b.x) ?? trafficPose(c.route, b.x)).z) > b.hw + h.z + 0.25) continue;
       const dx = b.x - c.x, dz = b.z - c.mesh.position.z;
       const a = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
       if (a <= 0 || a >= 18 + ex || across >= ez + h.z + TRAFFIC_RIDE_CLEARANCE) continue;

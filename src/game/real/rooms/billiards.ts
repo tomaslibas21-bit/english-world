@@ -1,5 +1,5 @@
 // The Corner Pocket, Maple Harbor. The game places the balls and cues on this exact table.
-// The camera for a shot looks past the three lamps over the far half of the felt.
+// The centers of the lamps match LAMPS in games/billiards-things.
 import { FELT } from "@/game/real/games/felt";
 import { paintCabinetArt } from "@/game/arcade/art";
 import { CABINETS, CABINET_Z, type Cabinet } from "@/game/arcade/cabinets";
@@ -9,6 +9,7 @@ import type { Spot } from "@/game/real/folk";
 import { MORE } from "@/game/real/materials";
 import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { candle } from "@/game/real/rooms/eat";
+import { clock } from "@/game/real/rooms/office";
 import { banquette, BRASS, framed, glass, IRON, napkins, ruralChair, socket, stool, WHITE } from "@/game/real/rooms/furniture";
 import { fit, inner, SERIF, plaque } from "@/game/real/rooms/letters";
 import { ceiling, entrance, fan, floor, wall, type WallLook } from "@/game/real/rooms/parts";
@@ -22,9 +23,10 @@ import { garage, lettering, photo, road, rules, scores } from "../maple/r-pool-h
 const TEAL=hex("#243b32"),WOOD=hex("#67432e"),DARK=hex("#482d20"),CLARET=hex("#503027"),CORAL=hex("#a33525"),OCHRE=hex("#dba03c"),CREAM=hex("#f1e6cf"),BLACK=hex("#22201e"),GREEN=hex("#13603b");
 type P2 = [number, number];
 const H2 = Math.PI / 2;
+const BOARD_X = 5.02, BULL = 1.73;
 const DART: Draw = (g, w) => { const c = w / 2; g.fillStyle = "#26221f"; g.fillRect(0, 0, w, w); const N = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]; for (let i = 0; i < 20; i++) { const a = -Math.PI / 2 + (i - 0.5) * 0.31416, b = a + 0.31416; for (const [r, q] of [[0.375, i % 2 ? "#2c7a52" : "#b7352c"], [0.352, i % 2 ? "#efe2c2" : "#1f1c1a"], [0.236, i % 2 ? "#2c7a52" : "#b7352c"], [0.214, i % 2 ? "#efe2c2" : "#1f1c1a"]] as [number, string][]) { g.fillStyle = q; g.beginPath(); g.moveTo(c, c); g.arc(c, c, r * w, a, b); g.fill(); } g.strokeStyle = "rgba(200,200,200,.7)"; g.lineWidth = w * 0.002; g.beginPath(); g.moveTo(c + Math.cos(a) * w * 0.035, c + Math.sin(a) * w * 0.035); g.lineTo(c + Math.cos(a) * w * 0.378, c + Math.sin(a) * w * 0.378); g.stroke(); g.fillStyle = "#e9e2d2"; g.font = `700 ${w * 0.052}px ${SERIF}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(N[i]), c + Math.cos(a + 0.157) * w * 0.43, c + Math.sin(a + 0.157) * w * 0.43); } for (const [r, q] of [[0.036, "#2c7a52"], [0.016, "#b7352c"]] as [number, string][]) { g.fillStyle = q; g.beginPath(); g.arc(c, c, r * w, 0, 7); g.fill(); } };
 const print = (id: Cabinet): Draw => (g, w, h) => { if (id==="road") return road(g,w,h); const [a, b] = [90, 207]; g.save(); g.scale(w / (b - a), h / 134); g.translate(-a, -1); paintCabinetArt(g, id); g.restore(); };
-const marquee = (id: Cabinet): Draw => (g, w, h) => { const road = id === "road", q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, road ? "#ffe9a1" : "#d6ffe5"); q.addColorStop(1, road ? "#f6ac62" : "#82d9be"); g.fillStyle = q; g.fillRect(0, 0, w, h); g.strokeStyle = road ? "#a74535" : "#267879"; g.lineWidth = h * 0.03; g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86); g.fillStyle = road ? "#692f27" : "#124744"; g.textAlign = "center"; g.textBaseline = "middle"; const L = road ? ["Desert", "Road"] : ["Billiards"]; L.forEach((t, i) => fit(g, t, w / 2, h * (road ? 0.31 + i * 0.4 : 0.53), w * 0.72, h * (road ? 0.42 : 0.62), "Georgia, serif", "italic bold")); for (const x of [0.075, 0.925]) { g.save(); g.translate(w * x, h / 2); g.rotate(Math.PI / 4); g.fillRect(-h * 0.07, -h * 0.07, h * 0.14, h * 0.14); g.restore(); } };
+const marquee = (id: Cabinet): Draw => (g, w, h) => { const road = id === "road", q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, road ? "#ffe9a1" : "#d6ffe5"); q.addColorStop(1, road ? "#f6ac62" : "#82d9be"); g.fillStyle = q; g.fillRect(0, 0, w, h); g.strokeStyle = road ? "#a74535" : "#267879"; g.lineWidth = h * 0.03; g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86); g.fillStyle = road ? "#692f27" : "#124744"; g.textAlign = "center"; g.textBaseline = "middle"; const L = road ? ["Desert", "Road"] : [CABINETS[id].title]; L.forEach((t, i) => fit(g, t, w / 2, h * (road ? 0.31 + i * 0.4 : 0.53), w * 0.72, h * (road ? 0.42 : 0.62), "Georgia, serif", "italic bold")); for (const x of [0.075, 0.925]) { g.save(); g.translate(w * x, h / 2); g.rotate(Math.PI / 4); g.fillRect(-h * 0.07, -h * 0.07, h * 0.14, h * 0.14); g.restore(); } };
 
 export const billiards: RoomSpec = {
   id: "pool-hall", face: "s", h: 5.35, size: 1536, day: 3.4, polish: 0.48, views: { front: 24, left: 14, right: 14 },
@@ -63,7 +65,7 @@ function* used(R:RoomSet): Generator<void, void> {
   yield; R.wall("right",()=>{
     const r=rng(23);
     for(let i=0;i<42;i++){
-      const a=r()*6.28,d=.48+r()*r()*.32,x=5.02+Math.cos(a)*d,y=2.05+Math.sin(a)*d*.89;
+      const a=r()*6.28,d=.32+r()*r()*.21,x=BOARD_X+Math.cos(a)*d,y=BULL+Math.sin(a)*d*.89;
       if(y<1.38) continue;
       k.box("rubber",x,y,.001,.005,.006,.003,{tint:BLACK,lm:.3,noCast:true});
     }
@@ -82,7 +84,7 @@ function* used(R:RoomSet): Generator<void, void> {
 }
 
 /** The table's cloth: wool, brushed towards the far end, darker where the nap lies the other way; paler tracks where the balls run and at the spot of the triangle, a little chalk. */
-MORE.felt = { surf: "plain", special: "in", rough: 1.7, env: 0.14, more: { key: "felt:", edit: (sh) => { sh.uniforms.uFelt = FELT; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFelt;"); }, alb: `{ vec2 p = vW.xz; float n = mn(p * vec2(9., 2.6) + 3.) * .55 + mn(p * vec2(26., 7.)) * .3 + mn(p * 71.) * .15, big = mn(p * 1.7 + 11.) * .6 + mn(p * 4.1) * .4, fz = mn(p * 420.) * .5 + mn(p * vec2(900., 300.)) * .5; alb *= mix(1., 1.80, uFelt) * (.70 + .34 * n + .26 * (big - .5) + .14 * (fz - .5)); alb += uFelt * vec3(.016, .019, .016) / max(vColor.rgb, vec3(.012)); float ck = smoothstep(.62, .9, mn(p * 13. + 7.)) * smoothstep(-.95,-.5,-length((p - vec2(0., .62)) * vec2(1.6, 1.5))); alb += vec3(.05, .09, .10) * ck; alb *= 1. - .16 * smoothstep(.36, .52, abs(p.x)); /* (seen flat, the fluff on the cloth catches the light: paler and warmer, its threads show) */ vec3 ev = cameraPosition - vW; float ed = length(ev), fl = 1. - abs(ev.y) / ed, tw = mn(p * vec2(1500., 260.)) * .5 + mn(p * vec2(260., 1500.)) * .5; alb *= mix(vec3(1.), vec3(1.55, 1.16, 1.02) * (1. + .55 * fl * fl), smoothstep(.25, .75, fl)); /* (nearly level with it, as at the shot, wool shows a pale bloom: measured on the photograph) */ alb = alb * mix(1., 1.1, uFelt * smoothstep(.45, .80, fl)) + uFelt * vec3(.040, .046, .036) * smoothstep(.45, .85, fl) / max(vColor.rgb, vec3(.012)); alb *= 1. + (tw - .5) * .75 * smoothstep(-3.2,-.8,-ed); }` } };
+MORE.felt = { surf: "plain", special: "in", rough: 1.7, env: 0.14, more: { key: "felt:", edit: (sh) => { sh.uniforms.uFelt = FELT; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFelt;"); }, alb: `{ vec2 p = vW.xz; float n = .65 * mn(p * vec2(17., 4.)) + .35 * mn(p * vec2(219., 91.)), r = length(p * vec2(1.62, 1.)), pool = 1. - smoothstep(.18, 1.02, r); alb *= (.42 + .62 * n) * (1. + .85 * uFelt + 1.24 * pool); alb += uFelt * vec3(.016, .019, .016) / max(vColor.rgb, vec3(.012)); float ck = smoothstep(.59, .93, mn(p * 43.)) * (1. - smoothstep(.02, .34, length(p - vec2(.15, .55)))); float wear = 1. - smoothstep(.004, .036, min(length(p - vec2(0., -.495)), abs(abs(p.x) - .465))); alb += vec3(.13, .28, .52) * ck + .18 * wear; /* (seen flat, the fluff on the cloth catches the light: paler and warmer, its threads show) */ vec3 ev = cameraPosition - vW; float ed = length(ev), fl = 1. - abs(ev.y) / ed, tw = mn(p * vec2(510., 152.)); alb *= mix(vec3(1.), vec3(1.55, 1.16, 1.02) * (1. + .55 * fl * fl), smoothstep(.25, .75, fl)); /* (nearly level with it, as at the shot, wool shows a pale bloom: measured on the photograph) */ alb = alb * mix(1., 1.1, uFelt * smoothstep(.45, .80, fl)) + uFelt * vec3(.040, .046, .036) * smoothstep(.45, .85, fl) / max(vColor.rgb, vec3(.012)); alb *= 1. + (tw - .5) * .62 * (1. - smoothstep(.8, 3.2, ed)); }` } };
 /** The playing surface, six pockets, turned legs and overhead lamp. */
 function* table(R: RoomSet): Generator<void, void> {
   const k = R.k, Y = FELT_Y, A = HALF_WIDTH, B = HALF_LENGTH, OX = A + 0.115, OZ = B + 0.115, r = 0.066, C = { tint: hex("#175239"), lm: 26 }, arc = (cx: number, cz: number, rad: number, a0: number, a1: number, n: number): P2[] => Array.from({ length: n + 1 }, (_, i): P2 => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * rad, cz + Math.sin(a) * rad]; }), H = Math.PI / 2;
@@ -106,8 +108,8 @@ function* table(R: RoomSet): Generator<void, void> {
   yield; for (const s of [-1, 1]) for (const e of [-1, 1]) { k.box("oak", s * 0.43, Y - 0.32, e * 0.73, 0.17, 0.075, 0.17, { tint: W.tint, lm: 5, bevel: 0.01, skip: "" }); k.lathe("oak", s * 0.43, 0.02, e * 0.73, [[0.045, 0], [0.062, 0.02], [0.05, 0.05], [0.038, 0.09], [0.05, 0.17], [0.075, 0.3], [0.08, 0.38], [0.055, 0.44], [0.07, 0.47], [0.075, 0.5]], 20, { tint: W.tint, lm: 9 }); k.lathe("brass", s * 0.43, 0, e * 0.73, [[0.05, 0], [0.056, 0.008], [0.05, 0.03]], 16, { tint: [0.75, 0.56, 0.32], lm: 3 }); }
   yield; for (const [x, z, c] of [[OX - 0.03, 0.42, hex("#4f9ec4")], [-OX + 0.03, -0.3, hex("#4f9ec4")]] as [number, number, RGB][]) { k.box("lacquer", x, Y + 0.046, z, 0.022, 0.018, 0.022, { tint: c, lm: 2, bevel: 0.002 }); k.rect("lacquer", [x - 0.008, Y + 0.0642, z + 0.008], [0.016, 0, 0], [0, 0, -0.016], { tint: mul(c, 1.25), lm: 1, noCast: true }); }
   // Three green shades hang from the brass bar.
-  yield; const G: RGB = [0.8, 0.6, 0.34], LZ = -0.82, y = 1.98; for (const s of [-1, 1]) { k.tube("brass", [[s * 0.42, y + 0.3, LZ], [s * 0.42, R.h - 0.005, LZ]], 0.008, 8, { tint: G, lm: 1 }); k.lathe("brass", s * 0.42, R.h - 0.03, LZ, [[0.012, 0], [0.05, 0.022], [0.05, 0.03]], 14, { tint: G, lm: 1 }); } k.tube("brass", [[-0.72, y + 0.3, LZ], [0.72, y + 0.3, LZ]], 0.016, 10, { tint: G, lm: 3 }); for (const s of [-1, 1]) soft(k, "brass", s * 0.735, y + 0.275, LZ, 0.05, 0.05, 0.05, { tint: G, lm: 1, e: 1, seg: 12, rows: 8 });
-  yield; for (const x of [-0.5, 0, 0.5]) { k.tube("brass", [[x, y + 0.16, LZ], [x, y + 0.29, LZ]], 0.012, 8, { tint: G, lm: 1 }); const P: P2[] = [[0.205, 0], [0.208, 0.01], [0.16, 0.08], [0.07, 0.15], [0.032, 0.165], [0.03, 0.185]]; k.lathe("gloss", x, y, LZ, P, 30, { tint: GREEN, lm: 8 }); k.lathe("lacquer", x, y, LZ, P.slice(0, 5).reverse().map(([p, h]) => [p - 0.005, h - 0.003]), 30, { tint: [0.96, 0.93, 0.84], lm: 7 }); soft(k, "glow", x, y + 0.045, LZ, 0.075, 0.085, 0.075, { tint: [7, 5.4, 3.4], lm: 0.4, e: 1, seg: 12, rows: 8, noCast: true }); R.lamp([x, y + 0.02, LZ], 21, [1, 0.86, 0.66]); }
+  yield; const G: RGB = [0.8, 0.6, 0.34], LZ = -0.12, y = 2.36; for (const s of [-1, 1]) { k.tube("brass", [[s * 0.42, y + 0.3, LZ], [s * 0.42, R.h - 0.005, LZ]], 0.008, 8, { tint: G, lm: 1 }); k.lathe("brass", s * 0.42, R.h - 0.03, LZ, [[0.012, 0], [0.05, 0.022], [0.05, 0.03]], 14, { tint: G, lm: 1 }); } k.tube("brass", [[-0.44, y + 0.3, LZ], [0.44, y + 0.3, LZ]], 0.016, 10, { tint: G, lm: 3 }); for (const s of [-1, 1]) soft(k, "brass", s * 0.45, y + 0.275, LZ, 0.05, 0.05, 0.05, { tint: G, lm: 1, e: 1, seg: 12, rows: 8 });
+  yield; for (const x of [-0.43, 0, 0.43]) { k.tube("brass", [[x, y + 0.16, LZ], [x, y + 0.29, LZ]], 0.012, 8, { tint: G, lm: 1 }); const P: P2[] = [[0.205, 0], [0.208, 0.01], [0.16, 0.08], [0.07, 0.15], [0.032, 0.165], [0.03, 0.185]]; k.lathe("gloss", x, y, LZ, P, 30, { tint: GREEN, lm: 8 }); k.lathe("lacquer", x, y, LZ, P.slice(0, 5).reverse().map(([p, h]) => [p - 0.005, h - 0.003]), 30, { tint: [0.96, 0.93, 0.84], lm: 7 }); soft(k, "glow", x, y + 0.045, LZ, 0.075, 0.085, 0.075, { tint: [7, 5.4, 3.4], lm: 0.4, e: 1, seg: 12, rows: 8, noCast: true }); R.lamp([x, y + 0.085, LZ], x === 0 ? 49 : 31, [1, 0.88, 0.69], 0.067); }
 }
 /** The bar in the back left corner (x -4.96 to -1.14, z -4.62 to -3.68), its stools and its wall of bottles. */
 function* bar(R: RoomSet): Generator<void, void> {
@@ -129,18 +131,7 @@ function* bar(R: RoomSet): Generator<void, void> {
     lettering(R,8.28,3.62,3.81,true);
     photo(R,6.753,2.255,1.034,.787,7);
     photo(R,9.548,2.255,1.031,.787,8);
-    // The old board above the chiller. The one in play is beside the cues.
-    k.box("oak",8.15,1.753,.033,.838,1.016,.066,{tint:DARK,rot:true,lm:7,bevel:.011,skip:"n"});
-    for(const s of [-1,1]){
-      k.box("oak",8.15+.391*s,1.77,.075,.035,.98,.027,{tint:WOOD,lm:4,bevel:.005,skip:"n",rot:true});
-      k.box("oak",8.15,2.243+s*.47,.075,.746,.035,.027,{tint:WOOD,lm:4,bevel:.005,skip:"n"});
-    }
-    k.at(8.15,2.26,.066,0,()=>{
-      turned(k,"lacquer",[0,0,0],[0,0,.1],[[.345,0],[.345,1.015]],40,{tint:BLACK,lm:3});
-      const pic=inner(R.pic(.7,.7,DART,520,"darts"));
-      k.rect("pic",[-.243,-.243,.1015],[.486,0,0],[0,.486,0],{pic:[pic[0]+(pic[2]-pic[0])*.153,pic[1]+(pic[3]-pic[1])*.153,pic[2]-(pic[2]-pic[0])*.153,pic[3]-(pic[3]-pic[1])*.153],lm:9,noCast:true});
-      dartRing(k,0,0,pic);
-    },.82);
+    clock(R,8.15,2.255,.316,{rim:BRASS});
     for (const X of [6.75, 8.15, 9.55]) { k.tube("brass", [[X, 2.93, 0.0], [X, 2.99, 0.12], [X, 2.95, 0.25]], 0.007, 6, { tint: [0.8, 0.6, 0.34], lm: 0.6 }); k.tube("brass", [[X - 0.13, 2.94, 0.255], [X + 0.13, 2.94, 0.255]], 0.02, 9, { tint: [0.8, 0.6, 0.34], lm: 1 }); R.lamp([X, 2.9, 0.29], 3.4, [1, 0.88, 0.7], 0.1); } });
 }
 /** The right wall: the cues in their rack, the slate for points, the dartboard. */
@@ -161,8 +152,16 @@ function* cueWall(R: RoomSet): Generator<void, void> {
     { const y = 1.78, s = 0.165, P: V3[] = [[4.25 - s, y, 0.045], [4.25, y + s * 1.72, 0.045], [4.25 + s, y, 0.045]]; for (let i = 0; i < 3; i++) k.tube("oak", [P[i], P[(i + 1) % 3]], 0.0125, 8, { tint: hex("#8a4f2b"), lm: 2 }); k.tube("brass", [[4.25, y + s * 1.72 - 0.02, 0], [4.25, y + s * 1.72 - 0.02, 0.07]], 0.006, 6, { tint: BRASS, lm: 0.4 }); }
     // points on two wires, as in every billiard hall: red and ivory beads
     { const y = 3.02; for (const [j, c] of [CORAL, CREAM].entries()) { k.tube("steel", [[1.6, y + j * 0.13, 0.09], [4.7, y + j * 0.13, 0.09]], 0.004, 5, { tint: [0.6, 0.6, 0.6], lm: 1 }); for (let i = 0; i < 25; i++) soft(k, "gloss", 1.68 + i * 0.052 + (i > [8, 13][j] ? 1.58 : 0), y - 0.02 + j * 0.13, 0.09, 0.045, 0.04, 0.04, { tint: i % 5 === 4 ? OCHRE : c, lm: 0.7, e: 1, seg: 8, rows: 6, pc: i % 2 === 1 }); } for (const X of [1.58, 4.72]) k.box("oak", X, y - 0.09, 0.055, 0.05, 0.31, 0.11, { tint: WOOD, lm: 2, bevel: 0.008, skip: "n" }); }
-    const dx = 5.02, dy = 2.05; k.box("oak", dx, dy - 0.43, 0.03, 0.86, 0.86, 0.06, { tint: DARK, rot:true, lm: 6, bevel: 0.01, skip: "n" }); turned(k, "lacquer", [dx, dy, 0.06], [dx, dy, 0.1], [[0.345, 0], [0.345, 1.0375]], 40, { tint: BLACK, lm: 2 }); { const pic = inner(R.pic(0.7, 0.7, DART, 520, "darts")); k.rect("pic", [dx - 0.243, dy - 0.243, 0.1015], [0.486, 0, 0], [0, 0.486, 0], { pic: [pic[0] + (pic[2] - pic[0]) * 0.153, pic[1] + (pic[3] - pic[1]) * 0.153, pic[2] - (pic[2] - pic[0]) * 0.153, pic[3] - (pic[3] - pic[1]) * 0.153], lm: 9, noCast: true }); dartRing(k, dx, dy, pic); } for (const [X, Y, c] of [[0.05, 0.11, CORAL], [-0.13, 0.02, TEAL], [0.02, -0.07, OCHRE]] as [number, number, RGB][]) { const p: V3 = [dx + X, dy + Y, 0.102], e: V3 = [dx + X + 0.01, dy + Y + 0.03, 0.225]; k.tube("steel", [p, [p[0] + 0.004, p[1] + 0.011, 0.145]], 0.0022, 5, { tint: [0.7, 0.7, 0.7], lm: 0.3 }); k.tube("brass", [[p[0] + 0.004, p[1] + 0.011, 0.145], [p[0] + 0.0075, p[1] + 0.021, 0.187]], 0.0042, 6, { tint: BRASS, lm: 0.4 }); k.tube("lacquer", [[p[0] + 0.0075, p[1] + 0.021, 0.187], e], 0.002, 5, { tint: BLACK, lm: 0.3 }); for (const s of [0, 1]) { const u: V3 = s ? [0.017, 0, 0] : [0, 0.017, 0]; for (const f of [false, true]) k.grid("lacquer", [[[e[0] - u[0], e[1] - u[1], e[2] - 0.02], [e[0] + u[0], e[1] + u[1], e[2] - 0.02]], [[e[0] - u[0], e[1] - u[1], e[2] + 0.012], [e[0] + u[0], e[1] + u[1], e[2] + 0.012]]], { tint: c, lm: 0.4, flip: f, noCast: true }); } }
-    for(const X of [x,dx]) sconce(R,X);
+    // A 455 mm board. Keep the darts full size, starting at its face.
+    k.at(BOARD_X, BULL, 0, 0, () => {
+      k.box("oak", 0, -0.43, 0.03, 0.86, 0.86, 0.06, { tint: DARK, rot:true, lm: 6, bevel: 0.01, skip: "n" });
+      turned(k, "lacquer", [0, 0, 0.06], [0, 0, 0.1], [[0.345, 0], [0.345, 1.0375]], 40, { tint: BLACK, lm: 2 });
+      const pic = inner(R.pic(0.7, 0.7, DART, 520, "darts"));
+      k.rect("pic", [-0.243, -0.243, 0.1015], [0.486, 0, 0], [0, 0.486, 0], { pic: [pic[0] + (pic[2] - pic[0]) * 0.153, pic[1] + (pic[3] - pic[1]) * 0.153, pic[2] - (pic[2] - pic[0]) * 0.153, pic[3] - (pic[3] - pic[1]) * 0.153], lm: 9, noCast: true });
+      dartRing(k, 0, 0, pic);
+    }, 0.66);
+    for (const [X, Y, c] of [[0.05, 0.11, CORAL], [-0.13, 0.02, TEAL], [0.02, -0.07, OCHRE]] as [number, number, RGB][]) { const p: V3 = [BOARD_X + X, BULL + Y, 0.066], e: V3 = [BOARD_X + X + 0.01, BULL + Y + 0.03, 0.1905]; k.tube("steel", [p, [p[0] + 0.004, p[1] + 0.011, 0.1105]], 0.0022, 5, { tint: [0.7, 0.7, 0.7], lm: 0.3 }); k.tube("brass", [[p[0] + 0.004, p[1] + 0.011, 0.1105], [p[0] + 0.0075, p[1] + 0.021, 0.1525]], 0.0042, 6, { tint: BRASS, lm: 0.4 }); k.tube("lacquer", [[p[0] + 0.0075, p[1] + 0.021, 0.1525], e], 0.002, 5, { tint: BLACK, lm: 0.3 }); for (const s of [0, 1]) { const u: V3 = s ? [0.017, 0, 0] : [0, 0.017, 0]; for (const f of [false, true]) k.grid("lacquer", [[[e[0] - u[0], e[1] - u[1], e[2] - 0.02], [e[0] + u[0], e[1] + u[1], e[2] - 0.02]], [[e[0] - u[0], e[1] - u[1], e[2] + 0.012], [e[0] + u[0], e[1] + u[1], e[2] + 0.012]]], { tint: c, lm: 0.4, flip: f, noCast: true }); } }
+    for(const X of [x,BOARD_X]) sconce(R,X);
     framed(k,1.53,2.152,1.643,1.24,R.pic(1.643,1.24,rules,560),DARK,{f:.048});
   });
 }

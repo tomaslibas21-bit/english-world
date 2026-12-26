@@ -14,7 +14,7 @@ const CSS = `
 let seen = -1e9; /* (when a door's one went: what follows it at once goes on where it was) */ const all = new Set<HTMLElement>(), off = (el: HTMLElement, after = 0) => { window.setTimeout(() => el.classList.remove("on"), after); window.setTimeout(() => { el.remove(); all.delete(el); }, after + 500); };
 
 export class Pause {
-  private el: HTMLElement | null = null; private place = ""; private since = 0; private waits = false;
+  private el: HTMLElement | null = null; private since = 0; private place?: string; private waits = false;
   /** `at`: where the look's files are. */
   constructor(private readonly canvas: HTMLElement, private readonly at: string) {}
   private show(place: string, door: boolean) {
@@ -27,21 +27,17 @@ export class Pause {
     const from = performance.now(); let el: HTMLElement | null = null; const end = () => { clearInterval(often); if (el) { seen = performance.now(); off(el, 160); } el = null; };
     const often = window.setInterval(() => { if (!dark()) end(); else if (!el && performance.now() - from > 500) el = this.show(place, true); }, 80); return end;
   }
-  /** This picture stays dark, `place` isn't ready and one is in it already. */
+  /** Count the whole wait, even when pictures come seconds apart. Once the game draws its own room, keep it in sight. */
   wait(place: string) {
     const now = performance.now(), on = now - seen < 1000;
-    this.since ||= now; this.waits = true;
-    // A second jump can come before the first destination has drawn a frame.
-    if (this.el) {
-      if (this.place === place) return;
-      off(this.el);
-    } else if (!on && now - this.since < 750) return;
-    this.place = place; this.el = this.show(place, false);
-    if (on) this.el.style.transition = "opacity 0s";
-    requestAnimationFrame(() => this.el?.style.removeProperty("transition"));
+    if (place !== this.place) { this.over(); this.place = place; this.since = now; }
+    this.waits = true;
+    if (now - this.since >= 20000) { if (this.el) off(this.el); this.el = null; return false; }
+    if (!this.el && (on || now - this.since >= 750)) { this.el = this.show(place, false); if (on) this.el.style.transition = "opacity 0s"; requestAnimationFrame(() => this.el?.style.removeProperty("transition")); }
+    return true;
   }
   /** Before every picture: if the last one could be drawn, the waiting is over. */
   turn() { if (!this.waits) this.over(); this.waits = false; }
-  private over() { this.since = 0; if (this.el) off(this.el); this.el = null; }
+  private over() { this.place = undefined; if (this.el) off(this.el); this.el = null; }
   dispose() { this.el = null; for (const el of all) el.remove(); all.clear(); }
 }

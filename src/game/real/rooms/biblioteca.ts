@@ -49,7 +49,7 @@ function flat(R: RoomSet, i: number, x: number, y: number, z: number, rot: numbe
         printFace(face, R.pic(.21, .3, jacket(issue), 1110, "cloth"+issue));
     }
     const spine = k.pieces.length;
-    k.box("lacquer", 0, 0, d/2 - .002, w, h, .004, { tint, lm: 5, skip: "tb" });
+    k.box("lacquer", 0, 0, d/2 + .002, w, h, .004, { tint, lm: 5, skip: "tb" });
     printFace(k.pieces[spine], R.pic(.2, .03, bookSpine(issue), 1360, "spine"+issue));
     k.box("plaster", 0, .0035, -.003, w - .012, h - .007, d - .012, { tint: [.86,.81,.69], lm: 5, skip: "tb" });
   });
@@ -131,12 +131,12 @@ function board(R: RoomSet) {
   const k = R.k; R.wall("right", () => { const X = 8.3, Y = 1.32, W = 1.5, H = 1.0; k.box("carton", X, Y, 0.012, W, H, 0.024, { tint: hex("#b98a58"), lm: 12, skip: "n" }); for (const [a, b, c, e] of [[X, Y - 0.045, W + 0.09, 0.045], [X, Y + H, W + 0.09, 0.045]]) k.box("oak", a, b, 0.018, c, e, 0.036, { tint: FRAME, lm: 5, bevel: 0.005, skip: "n" }); for (const s of [-1, 1]) k.box("oak", X + s * (W / 2 + 0.022), Y, 0.018, 0.045, H, 0.036, { tint: FRAME, lm: 5, bevel: 0.005, skip: "tbn", rot: true });
     const N: [number, number, number, number, number, Draw][] = [
       [.24,.66,.34,.44,.03,posters("story")],
-      [.62,.7,.3,.38,-.05,notice("Book club",["Thursday, 6 pm","Sea stories","New readers welcome"],{band:"#304f46",bg:"#f3ead5"})],
-      [1.02,.62,.32,.42,.04,notice("Hours",["Mon–Fri 9 am to 7 pm","Sat 10 am to 2 pm","Closed Sunday"],{band:"#2a3a44"})],
+      [.62,.7,.3,.38,-.05,notice("Book club",["Thursday, 6 p.m.","Sea stories","New readers welcome"],{band:"#304f46",bg:"#f3ead5"})],
+      [1.02,.62,.32,.42,.04,notice("Hours",["Mon–Fri 9 a.m. to 7 p.m.","Sat 10 a.m. to 2 p.m.","Closed Sunday"],{band:"#2a3a44"})],
       [1.3,.72,.22,.3,-.09,posters("cat")],
       [.2,.24,.27,.19,-.04,notice("Fiddle lessons",["Tuesdays at 5"],{band:"#625967"})],
       [.52,.27,.26,.34,.08,posters("sale")],
-      [.86,.22,.3,.22,-.02,notice("Harbor walk",["Meet at the pier","Sunday at 10"],{band:"#3f6f8c",bg:"#e6f0f4"})],
+      [.86,.22,.3,.22,-.02,notice("Harbor walk",["Meet at the pier","Sunday at 10 a.m."],{band:"#3f6f8c",bg:"#e6f0f4"})],
       [1.24,.28,.3,.4,.05,notice("Local history",["Bring old photos","of the shipyard","to the desk"],{band:"#305445"})]
     ];
     N.forEach(([x, y, w, h, a, dr], i) => { const c = Math.cos(a), s = Math.sin(a), z = 0.0265 + i * 0.0007; k.rect("pic", [X - W / 2 + x - (w / 2) * c + (h / 2) * s, Y + y - (w / 2) * s - (h / 2) * c, z], [w * c, w * s, 0], [-h * s, h * c, 0], { pic: R.pic(w, h, dr, 790), lm: 8, noCast: true }); soft(k, "gloss", X - W / 2 + x - (h / 2 - 0.02) * s, Y + y + (h / 2 - 0.02) * c - 0.006, z + 0.005, 0.013, 0.013, 0.012, { tint: hex(["#d8402f", "#e6b02f", "#2f6fa8", "#f2efe6"][i % 4]), lm: 1, e: 1, seg: 8, rows: 5 }); }); });

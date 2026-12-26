@@ -70,6 +70,10 @@ function other(b: Bits, y: number, a: number, e: number): number {
 interface Packed { w: number; h: number; x0: number; z0: number; data: string }
 function* unpack(f: Packed): Generator<void, Cells> { const s = atob(f.data), d = new Uint8Array(s.length); for (let i = 0; i < d.length; i++) d[i] = s.charCodeAt(i); const m = empty(f.w, f.h, f.x0, f.z0); yield* passes(new Read(d), m, false); m.sub = m.sub.slice(0, m.n * 16); return m; }
 
+// These four-corner lookups run many times a step. Don't make a new function capturing the map and height for each query.
+function neighbour(m: Cells, y: number, J: number, K: number) { if (J < 0 || K < 0 || J >= m.w || K >= m.h) return y; const e = K * m.w + J, r = m.high[e]; return r === NO || m.at[e] || Math.abs(r - y) > 5 ? y : r; }
+function clearance(m: Cells, up: number, J: number, K: number) { if (J < 0 || K < 0 || J >= m.w || K >= m.h) return 0; const i = K * m.w + J, r = m.high[i]; if (r === NO || r > up) return 0; return m.low[i] < m.wall[i] && m.top[i] > up ? m.low[i] : m.wall[i]; }
+
 /** The map, ready to ask. All in metres. */
 export class Ways {
   readonly m: Cells;
@@ -80,20 +84,35 @@ export class Ways {
   floor(x: number, z: number): number | null {
     const m = this.m, u = (x - m.x0) / CELL, v = (z - m.z0) / CELL, j = Math.floor(u), k = Math.floor(v); if (j < 0 || k < 0 || j >= m.w || k >= m.h) return null; const i = k * m.w + j, o = m.at[i];
     if (o) {
-      const y = m.sub[o * 16 + Math.floor((v - k) * 4) * 4 + Math.floor((u - j) * 4)];
+      const row = Math.floor((v - k) * 4), col = Math.floor((u - j) * 4), q = row * 4 + col, y = m.sub[o * 16 + q];
       // A narrow seam in open ground (the sandpit border, a steep patch of gravel).
       // Keep the cell's floor there, but never bridge a wall or a ledge.
-      if (y === NO && m.high[i] !== NO && m.wall[i] === FAR && m.low[i] >= 30) return m.high[i] / 100;
+      if (y === NO && m.high[i] !== NO && m.wall[i] === FAR && m.low[i] >= 30) {
+        // At a missing corner on a slope the centre can be a whole tread too high.
+        // Only interpolate between samples 10 cm either side if the slope continues for three samples.
+        if ((col === 0 || col === 3) && (row === 0 || row === 3)) {
+          for (const d of [col === 0 ? 1 : -1, row === 0 ? 4 : -4]) {
+            const n = i - Math.sign(d) * (Math.abs(d) === 1 ? 1 : m.w);
+            if (m.wall[n] !== FAR || m.low[n] < 30 || Math.abs(n % m.w - j) > 1) continue;
+            const a = m.sub[o * 16 + q + d], b = m.sub[o * 16 + q + 2 * d], c = m.sub[o * 16 + q + 3 * d];
+            const other = m.at[n] ? m.sub[m.at[n] * 16 + q + 2 * d] : m.high[n];
+            if (a === NO || b === NO || c === NO || other === NO || (b - a) * (c - b) < 4 || (b - a) * (b - other) <= 0) continue;
+            const mid = (b + other) / 2;
+            if (Math.abs(b - other) <= 20 && Math.abs(mid - m.high[i]) <= 10) return mid / 100;
+          }
+        }
+        return m.high[i] / 100;
+      }
       return y === NO ? null : y / 100; }
     const y = m.high[i]; if (y === NO) return null;
     // (between the middles of even cells it goes over gently: slopes, sand)
-    const p = u - 0.5, q = v - 0.5, a = Math.floor(p), b = Math.floor(q), s = p - a, t = q - b, g = (J: number, K: number) => { if (J < 0 || K < 0 || J >= m.w || K >= m.h) return y; const e = K * m.w + J, r = m.high[e]; return r === NO || m.at[e] || Math.abs(r - y) > 5 ? y : r; };
-    return ((g(a, b) * (1 - s) + g(a + 1, b) * s) * (1 - t) + (g(a, b + 1) * (1 - s) + g(a + 1, b + 1) * s) * t) / 100;
+    const p = u - 0.5, q = v - 0.5, a = Math.floor(p), b = Math.floor(q), s = p - a, t = q - b;
+    return ((neighbour(m, y, a, b) * (1 - s) + neighbour(m, y, a + 1, b) * s) * (1 - t) + (neighbour(m, y, a, b + 1) * (1 - s) + neighbour(m, y, a + 1, b + 1) * s) * t) / 100;
   }
   /** How far it is to whatever is in the way of somebody whose feet are at `y` (up to about half a metre). `g`: gets the way out. */
   room(x: number, z: number, y: number, step: number, g?: { x: number; z: number }): number {
     const m = this.m, u = (x - m.x0) / CELL - 0.5, v = (z - m.z0) / CELL - 0.5, j = Math.floor(u), k = Math.floor(v), s = u - j, t = v - k, up = (y + step) * 100 + 1 + 1e-8; // e.g. -2 cm + 30 cm rounds just below 28 cm
-    const f = (J: number, K: number) => { if (J < 0 || K < 0 || J >= m.w || K >= m.h) return 0; const i = K * m.w + J, r = m.high[i]; if (r === NO || r > up) return 0; return m.low[i] < m.wall[i] && m.top[i] > up ? m.low[i] : m.wall[i]; }, a = f(j, k), b = f(j + 1, k), c = f(j, k + 1), d = f(j + 1, k + 1);
+    const a = clearance(m, up, j, k), b = clearance(m, up, j + 1, k), c = clearance(m, up, j, k + 1), d = clearance(m, up, j + 1, k + 1);
     if (g) { g.x = ((b - a) * (1 - t) + (d - c) * t) / (CELL * 100); g.z = ((c - a) * (1 - s) + (d - b) * s) / (CELL * 100); } return ((a * (1 - s) + b * s) * (1 - t) + (c * (1 - s) + d * s) * t) / 100;
   }
 }

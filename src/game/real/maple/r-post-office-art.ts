@@ -162,5 +162,5 @@ export const rates:Draw=(g,w,h)=>{
     g.fillRect(w*.029,y+h*.061,w*.94,h*.004);
   });
   fit(g,"Business days   •   Extra insurance $4.35",w*.5,h*.833,w*.94,h*.066,SANS,"700");
-  g.fillStyle=red; fit(g,"Global Forever   •   Europe   $1.75 each",w*.5,h*.941,w*.92,h*.078,SERIF,"700");
+  g.fillStyle=red; fit(g,"Postcard stamps   •   Europe   $1.75 each",w*.5,h*.941,w*.92,h*.078,SERIF,"700");
 };

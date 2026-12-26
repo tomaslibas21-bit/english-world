@@ -260,7 +260,7 @@ export const posters = (kind: "sale" | "story" | "cat"): Draw => (g, w, h) => {
     g.save();g.beginPath();g.rect(0,95,240,81);g.clip();
     g.translate(-13,64);whale(g,263,141);g.restore();
     g.fillStyle=ivory;
-    fit(g,"Saturdays at 11",120,212,214,29,SERIF,"bold");
+    fit(g,"Saturdays at 11 a.m.",120,212,214,29,SERIF,"bold");
     fit(g,"Ages 4 to 9",120,248,184,22,SANS,"600");
     fit(g,"Free admission",120,286,186,19,SERIF,"italic");
   } else {

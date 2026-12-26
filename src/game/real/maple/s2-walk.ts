@@ -85,22 +85,39 @@ function lemonade(k:Kit){
       }
     }
     k.box("drift",0,2.246,0,1.993,.037,.039,{lm:1,skip:""});
-    k.box("drift",.292,.981,0,.782,.088,.531,{lm:3});
+    k.box("drift",.292,.981,0,.68,.088,.36,{lm:3});
     for(const a of [-1,1]){
-      k.box("drift",.292,1.069,a*.26,.801,.096,.019,{lm:2});
-      k.box("drift",.292+a*.39,1.069,0,.018,.096,.504,{lm:2});
+      k.box("drift",.292,1.069,a*.17,.68,.062,.019,{lm:2});
+      k.box("drift",.292+a*.33,1.069,0,.018,.062,.32,{lm:2});
     }
     for(const z of [-.209,.208]) k.lathe("trim",-.72,.981,z,
       [[.033,0],[.052,.171],[.052,.211],[.054,.225],[.045,.225],[.027,.101],[0,.09]],10,{tint:white,lm:1});
 
-    for(let i=0;i<18;i++) {
-      const t=i%12, col=t%(i<12?4:3),row=Math.floor(t/(i<12?4:3));
-      k.lathe("gloss",-.002+col*.187+(i<12?0:.093),i<12?1.069:1.155,-.153+.155*row+(i<12?0:.077),
-        [[.008,0],[.073,.041],[.078,.096],[.045,.139],[0,.152]],8,{tint:hex(i%3?"#e9c855":"#e9ce64"),lm:2});
-    }
-    k.lathe("gloss",-.453,.981,0,[[.139,0],[.161,.031],[.161,.274],[0,.276]],14,{tint:hex("#e3c677"),lm:3});
-    k.lathe("gloss",-.453,1.255,0,[[.161,0],[.161,.066],[.126,.122]],14,{tint:hex("#ced7d2"),lm:2});
-    k.lathe("steel",-.453,1.377,0,[[.132,0],[.139,.021],[.033,.048],[.032,.073],[0,.083]],14,{tint:hex("#a7a5a1"),lm:2});
-    k.tube("lampBrass",[[-.453,1.065,.149],[-.453,1.065,.232],[-.453,1.027,.239]],.015,6,{tint:hex(P.brass),lm:1});
+    // Lemons lying on their sides. A few sit in the gaps of the first layer.
+    const r=rng(413);
+    const lemon=(x:number,z:number,upper:boolean)=>{
+      const scale=.94+r()*.09, angle=(r()-.5)*(upper?2.8:.65);
+      const tint=hex(["#edbf37","#e3b533","#f2cd45","#e7c84a"][Math.floor(r()*4)]);
+      k.at(x,1.069+.048*scale+(upper ? .0655 : 0),z,angle,()=>{
+        const profile=[[-.062,0],[-.038,.036],[0,.048],[.037,.035],[.065,0]];
+        k.grid("plain",profile.map(([u,radius])=>Array.from({length:7},(_,i):V3=>{
+          const a=Math.PI*i/3;
+          return [u,-radius*Math.cos(a),-radius*Math.sin(a)];
+        })),{tint,lm:2});
+      },scale);
+    };
+    for(let i=-2;i<=2;i++) for(let j=-1;j<=1;j++) lemon(.292+i*.128,j*.103+(r()-.5)*.009,false);
+    for(const [x,z] of [[.101,.103],[.226,-.099],[.237,.097],[.354,.006],[.482,-.1]]) lemon(x,z,true);
+
+    // A cup must fit below the spout on the counter.
+    k.lathe("trim",-.453,.981,0,[[.171,0],[.165,.024],[.108,.045],[.108,.174],[.167,.182],[.167,.204],[0,.204]],10,{tint:blue,lm:2});
+    k.at(0,.204,0,0,()=>{
+      k.lathe("gloss",-.453,.981,0,[[.139,0],[.161,.031],[.161,.274],[0,.276]],14,{tint:hex("#e3c677"),lm:3});
+      k.lathe("gloss",-.453,1.255,0,[[.161,0],[.161,.066],[.126,.122]],14,{tint:hex("#ced7d2"),lm:2});
+      k.lathe("steel",-.453,1.377,0,[[.132,0],[.139,.021],[.033,.048],[.032,.073],[0,.083]],14,{tint:hex("#a7a5a1"),lm:2});
+      k.tube("lampBrass",[[-.453,1.065,.149],[-.453,1.065,.232],[-.453,1.027,.239]],.015,6,{tint:hex(P.brass),lm:1});
+      k.tube("lampBrass",[[-.453,1.066,.209],[-.453,1.111,.209]],.009,6,{tint:hex(P.brass),lm:1});
+      k.box("trim",-.453,1.108,.212,.025,.014,.066,{tint:blue,lm:1,skip:""});
+    });
   });
 }

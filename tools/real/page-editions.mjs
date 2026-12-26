@@ -2,6 +2,8 @@
 // VITE_EDITION=en, is Maple Harbor; nothing, or es, is Puerto Colibrí. (The test, page-play.mjs, reads it from the page itself.) Each page has an address, a list
 // of its files (`sent`) and, by `store`, a memory of its own: neither ever reads the other's progress.
 export const EDITION = (process.env.EDITION || process.env.VITE_EDITION) === "en" ? "en" : "es";
+/** VITE_LEARNER=lt beside it: Puerto Colibrí for Lithuanians (docs/es/LEARNER-LT.md), the same town with the other language under the Spanish. */
+export const LEARNER = EDITION === "es" && process.env.VITE_LEARNER === "lt" ? "lt" : "";
 
 // Both ask for these behind the title page; what only one town has stands with it below.
 const code = "Game cinematic veil shore characters carModelLoader GLTFLoader talks-s65 life animals airs wheels road-mode sea-mode wheel-kit".split(" "), fonts = "script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`);
@@ -23,12 +25,14 @@ const TOWNS = {
     sent: "page-sent.json", store: "puerto-colibri", voices: "audio-es",
     /** a file only this town's build has: a folder that holds the other town is noticed */ mark: "assets/pc-fleet.bin",
     /** the pictures of the talks: the folder with one folder for each situation */ scenes: "scenes-es",
+    /** where the game asks its course's own site for a picture (the cover of a book, a song or a word on a board in the street): a page can't reach it, its helper says at once that it isn't there, without asking anybody */ course: ["/art/", "/atlasas/", "/songs/"],
     /** never asked for here: the other town's title pictures, the phrases for Lithuanians, the list of the recorded voices */ leave: /^title\/|^assets\/phrase-game\.pc-lt\.js$|^audio-es\/phrase-clip-index\.json$/,
     start: { ...before, code: [...code, "world", "ads-pc", "chase"], both: ["assets/pc-fleet.bin", "assets/game-town-collision.worker.js", "sfx/birds.mp3", ...before.both], then: after } /* (measured on 25 December at 22:58) */,
     /** what the page's own lines say (page-shim.js); `target`: the language one learns */
     say: {
       target: "es", off3d: "This browser has its 3D graphics switched off at the moment, so the town can't start. Quit the browser completely and open it again: that usually brings them back. Light mode works without them.",
       link: "This link leads into the course; it doesn't work from this page.", mic: "The microphone is off here. To speak, open this page in a browser and choose Allow.", again: "Tap once more to confirm.",
+      shelf: "Books and songs are kept in the course, so they aren't in this page. In the game itself they work.",
     },
   },
   // the live English game itself (the branch it is built from comes from its own `main`)
@@ -50,4 +54,9 @@ const TOWNS = {
     },
   },
 };
+const { es, en } = TOWNS; if (LEARNER) Object.assign(es, {
+  title: "Puerto Colibrí lietuviams, new look", about: es.about.replace("a game for learning Spanish:", "a game for learning Spanish, for people who speak Lithuanian:"), sent: "page-sent-lt.json",
+  leave: /^title\/|^assets\/phrase-game\.pc-en\.js$|^audio-es\/phrase-clip-index\.json$/,
+  say: { ...en.say, target: "es", shelf: "Knygos ir dainos laikomos kurse, todėl šiame puslapyje jų nėra. Pačiame žaidime jos veikia." },
+});
 export const TOWN = TOWNS[EDITION];

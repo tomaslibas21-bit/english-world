@@ -55,23 +55,25 @@ function sides(s: Stone) {
 }
 /** One stone: rows go round it from its foot up its sides, over the edge and in to the middle of its top. Points lie close together beside every edge, so edges are edges. */
 export function shape(s: Stone): { rows: V3[][]; cols: number[] } {
-  const { S, corner, r } = sides(s), H = s.hi - s.lo, big = Math.min(s.a, s.b), e = Math.min(.195, big*.227, H*.23), t1 = (r() - 0.5) * 0.16 * (s.flat ?? 1), t2 = (r() - 0.5) * 0.16 * (s.flat ?? 1), top = (x: number, z: number) => s.hi + x * t1 + z * t2;
+  const { S, corner, r } = sides(s), H = s.hi - s.lo, big = Math.min(s.a, s.b), wear = Math.min(.195, big*.227, H*.23), e = wear * (.22 + .18 * h3(s.seed,1,7)), t1 = (r() - 0.5) * 0.16 * (s.flat ?? 1), t2 = (r() - 0.5) * 0.16 * (s.flat ?? 1), top = (x: number, z: number) => s.hi + x * t1 + z * t2;
   // corners knocked off: planes that cut the upper edge where two sides meet
   const chops = Array.from({ length: Math.round(S.length * 0.42 * (s.chop ?? 1)) }, () => { const i = Math.floor(r() * S.length), A = S[i], B = S[(i + 1) % S.length], c = corner(A, B, s.hi), l = Math.hypot(A.x + B.x, A.z + B.z), y = 0.35 + r() * 1.2, q = Math.hypot(1, y), n: V3 = [(A.x + B.x) / l / q, y / q, (A.z + B.z) / l / q]; return { n, d: n[0] * c[0] + n[1] * top(...c) + n[2] * c[1] - Math.min(big * 0.34, H * 0.5) * (0.35 + r() * 0.9) }; });
   // where along the outline there are points, and where the beds part
-  const at: [number, number][] = []; S.forEach((B, i) => { const p = corner(S[(i + S.length - 1) % S.length], B, 0), q = corner(B, S[(i + 1) % S.length], 0), l = Math.hypot(q[0] - p[0], q[1] - p[1]), f = Math.min(0.2, e / l), m = Math.max(1, Math.round(l / s.cell)); at.push([i, f]); for (let j = 1; j < m; j++) at.push([i, j / m + (r() - 0.5) * 0.3 / m]); at.push([i, 1 - f]); }); at.push(at[0]);
-  // The swell rounds the lip more than the sides.
+  const at: [number, number][] = []; S.forEach((B, i) => { const p = corner(S[(i + S.length - 1) % S.length], B, 0), q = corner(B, S[(i + 1) % S.length], 0), l = Math.hypot(q[0] - p[0], q[1] - p[1]), f = Math.min(.12, e / l), m = Math.max(1, Math.round(l / s.cell)); at.push([i, f]); for (let j = 1; j < m; j++) at.push([i, j / m + (r() - 0.5) * 0.3 / m]); at.push([i, 1 - f]); }); at.push(at[0]);
+  // Granite splits across broad planes. Use the last band of each side
+  // for a narrow chipped arris, even when the block is low and broad.
   const Y:number[]=[s.lo];
   const count=Math.max(2,Math.ceil(H/s.cell));
-  for (let i=1;i<count;i++) Y.push(s.lo+H*i/count);
+  const bands = H/count > 2*wear ? count : count-1;
+  for (let i=1;i<bands;i++) Y.push(s.lo+H*i/count);
   const ct = Math.cos(s.turn), st = Math.sin(s.turn), cp = Math.cos(s.tip[0]), sp = Math.sin(s.tip[0]), cq = Math.cos(s.tip[1]), sq = Math.sin(s.tip[1]), rows: V3[][] = [], cols: number[] = [], tone = 0.86 + r() * 0.24, warm = (r() - 0.5) * 0.08;
   /** from the stone's own place to where it lies, worn as such stone is; `c`: how dark (0 to 1) it is in there */
   const lay = (x: number, y: number, z: number, edge: number): [V3, number] => {
     for (const c of chops) { const o = x * c.n[0] + y * c.n[1] + z * c.n[2] - c.d; if (o > 0) { x -= o * c.n[0]; y -= o * c.n[1]; z -= o * c.n[2]; } }
     const l = Math.hypot(x, z) || 1, X = x + s.x * 3.1, Z = z + s.z * 3.1, w = Math.min(1, big); let dark = 0;
     const lip = Math.max(0,1-Math.abs(top(x,z)-y)/(e*1.6));
-    let o = -e*(.78*lip*lip+.28*edge);
-    const big1 = n3(X * 0.75, y * 0.9 + s.seed, Z * 0.75) - 0.5, mid = n3(X * 2.1, y * 2.6 + s.seed, Z * 2.1) - 0.5, crest = 1 - Math.abs(n3(X * 1.3 + 9, y * 1.1, Z * 1.3) * 2 - 1), side = Math.min(1, l / (big * 0.55)); o = (o + (big1 * 0.34 + mid * 0.17 + (crest - 0.6) * 0.1) * w) * side - edge * (0.012 + 0.05 * w * n3(X * 3.3, y * 3.3, Z * 3.3)); dark = Math.max(dark, 0.55 * Math.max(0, -mid - big1 * 0.6 + 0.06));
+    let o = -e*(.65*lip*lip+.21*edge);
+    const big1 = n3(X * 0.75, y * 0.9 + s.seed, Z * 0.75) - 0.5, mid = n3(X * 2.1, y * 2.6 + s.seed, Z * 2.1) - 0.5, crest = 1 - Math.abs(n3(X * 1.3 + 9, y * 1.1, Z * 1.3) * 2 - 1), side = Math.min(1, l / (big * 0.55)); o = (o + (big1 * 0.29 + mid * 0.15 + (crest - 0.6) * 0.1) * w) * side - edge * (.006 + .028 * w * n3(X * 3.3, y * 3.3, Z * 3.3)); dark = Math.max(dark, 0.55 * Math.max(0, -mid - big1 * 0.6 + 0.06));
     x += (x / l) * o; z += (z / l) * o; y += (big1 * 0.16 + mid * 0.13 + (crest - 0.6) * 0.09) * w * (s.flat ?? 1) * (y > s.hi - H * 0.35 ? 1 : 0.25) - edge * e * .32;
     let u = y * cp - z * sp; z = y * sp + z * cp; y = u; u = x * cq - y * sq; y = x * sq + y * cq; x = u; return [[FARO[0] + s.x + x * ct + z * st, s.y + y, FARO[1] + s.z - x * st + z * ct], dark];
   };
@@ -80,10 +82,13 @@ export function shape(s: Stone): { rows: V3[][]; cols: number[] } {
   // (its upper edge: where the side meets the top)
   const rim = at.map((_, i) => { let y = s.hi; for (let k = 0; k < 4; k++) y = top(...flank(i, y)); return y; });
   if (s.under) { add(at.map(() => [0, s.lo, 0]), () => 0, 0.6); }
-  Y.forEach((y, j) => add(at.map((_, i) => { const h = Math.min(y, rim[i] - e * (1 + (Y.length - j) * 0.02)); return [flank(i, h)[0], h, flank(i, h)[1]]; }), near, s.under && !j ? 0.7 : 1));
-  if (Y[Y.length - 1] < s.hi - 2 * e) add(at.map((_, i) => [flank(i, rim[i] - e)[0], rim[i] - e, flank(i, rim[i] - e)[1]]), (i) => 0.4 + near(i));
+  Y.forEach((y, j) => add(at.map((_, i) => { const h = Math.min(y, rim[i] - e * (1 + (Y.length - j) * 0.02)); return [flank(i, h)[0], h, flank(i, h)[1]]; }), near, !j ? .65 : .92));
+  add(at.map((_, i) => {
+    const h = rim[i] - e, [x,z] = flank(i,h);
+    return [x,h,z];
+  }), (i) => .18 + near(i), .91);
   add(at.map((_, i) => [flank(i, rim[i])[0], rim[i], flank(i, rim[i])[1]]), () => 1, 1.1);
-  const n = Math.max(2, Math.round((big * 0.9) / (s.cell * 1.25))), ins = Math.min(.38, e * 1.32 / big); for (let j = 0; j < n; j++) { const f = 1 - ins - ((1 - ins) * j) / n; add(at.map((_, i) => { const p = flank(i, rim[i]), x = p[0] * f, z = p[1] * f; return [x, top(x, z), z]; }), (i) => (j ? 0 : 0.35 + near(i) * 0.5), 1.04); }
+  const n = Math.max(2, Math.round((big * 0.9) / (s.cell * 1.25))), ins = Math.min(.28, e * 1.65 / big); for (let j = 0; j < n; j++) { const f = 1 - ins - ((1 - ins) * j) / n; add(at.map((_, i) => { const p = flank(i, rim[i]), x = p[0] * f, z = p[1] * f; return [x, top(x, z), z]; }), (i) => (j ? 0 : 0.35 + near(i) * 0.5), 1.04); }
   add(at.map(() => [0, top(0, 0), 0]), () => 0, 1.02); return { rows, cols };
 }
 

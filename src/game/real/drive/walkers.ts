@@ -12,7 +12,7 @@ import type { Ambient } from "../../ambient";
 const MEN = ["luis", "rene", "mark", "beto", "gael"], WOMEN = ["ana", "sophie", "ines", "pili", "lucy"], wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 interface Led { w: Walker; o: One; x: number; z: number; /** how long ago something startled them (s) */ since: number }
 /** A car people keep clear of: middle, heading, half its length and width, how fast it goes; `room`: how far off its side they keep (m). */
-export interface Danger { x: number; z: number; h: number; hl: number; hw: number; v: number; room?: number }
+export interface Danger { x: number; z: number; h: number; hl: number; hw: number; v: number; room?: number; truck?: boolean }
 export class Walkers {
   private led: Led[] = []; private all: Led[] = []; private theirs = new Set<One>(); private off = new Map<One, { x: number; z: number; v: number }>();
   /** every car that is about: nobody stands in one */ cars: readonly Danger[] = [];

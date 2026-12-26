@@ -9,6 +9,8 @@ import { imprint, terminal } from "../maple/r2-lettering";
 import { publication, changeTray, dispatchLabel, departures, enamel, poster, gazette, railway, platformGlass, boarding, windowCards, clock, urn, stops, transit } from "../maple/r-station";
 import { BRASS, IRON, WHITE, framed, garrafon, minisplit, napkins, posy, pot, stool, till } from "@/game/real/rooms/furniture";
 import { bottle, labels } from "@/game/real/rooms/goods";
+import { curves } from "@/game/real/rooms/curves";
+import { lay } from "@/game/real/rooms/mostrador";
 import { clothCase, rucksack } from "@/game/real/rooms/equipaje";
 import { fern, trailing, within } from "@/game/real/rooms/greens";
 import { bin, broom, camera, evacuation, exitSign, extinguisher, fuseBox, rubberMat } from "@/game/real/rooms/details";
@@ -89,6 +91,7 @@ export const station: RoomSpec = {
       k.lathe("brass",x,y,z,[[r-.012,.028],[r,.03],[r,.04],[r*.7,.066],[.11,.075]],28,{tint:BRASS,lm:5});
     }
     yield; for (const [x, z] of [[-10.4, -5.8], [-5.2, 2.6], [0, -3.4], [0, 5.6], [5.2, 2.6], [10.4, 6.6]]) milkPendant(R,x,3.14,z,1.37,17,crown(x)-.006); yield; fan(R, 0, 1.6, { drop: 1.35, blades: C.walnut, size: 2.1 }); yield; fan(R, -10.4, 1.4, { drop: 1.35, blades: C.walnut, size: 1.7 }); yield; fan(R, 5.2, -4.4, { drop: 1.35, blades: C.walnut, size: 1.7 });
+    R.detail = phone => curves(k, phone);
   },
 };
 
@@ -168,7 +171,26 @@ function* tickets(R: RoomSet): Generator<void, void> {
   const k = R.k, x = -6, z = -6, w = 6, d = 1.1, T = 1.08, F = z + d / 2; k.box("rubber", x, 0, z, w - 0.1, 0.1, d - 0.12, { tint: COAL, lm: 3, skip: "tb" }); k.box("oak", x, 0.1, z - 0.02, w - 0.03, T - 0.15, d - 0.06, { tint: mul(OAK, 0.7), lm: 7, skip: "t" }); k.rect("beadboard", [x - w / 2 + 0.01, 0.1, F - 0.008], [w - 0.02, 0, 0], [0, T - 0.16, 0], { tint: GREEN, lm: 14 }); for (const s of [-1, 1]) k.rect("beadboard", s < 0 ? [x - w / 2 + 0.006, 0.1, z - d / 2 + 0.03] : [x + w / 2 - 0.006, 0.1, F - 0.02], [0, 0, s * -(d - 0.05)], [0, T - 0.16, 0], { tint: GREEN, lm: 9 }); k.box("marble", x, T - 0.06, z, w + 0.08, 0.06, d + 0.08, { tint: STONE, lm: 14, bevel: 0.012, skip: "" }); k.box("brass", x, 0.1, F, w, 0.018, 0.014, { tint: BRASS, lm: 3, skip: "n" }); k.tube("brass", [[x - w / 2 + 0.1, 0.2, F + 0.12], [x + w / 2 - 0.1, 0.2, F + 0.12]], 0.02, 9, { tint: BRASS, lm: 4 }); for (let i = 0; i < 5; i++) k.tube("brass", [[x - w / 2 + 0.3 + i * 1.35, 0.2, F - 0.02], [x - w / 2 + 0.3 + i * 1.35, 0.2, F + 0.12]], 0.011, 6, { tint: BRASS, lm: 1 });
   // A brass ring to speak through, with room for a hand underneath.
   yield; const zs = F - 0.08, y0 = T + 0.02, y1 = 2.44; for (const X of [-9, -7.5, -4.5, -3]) { const e = X === -9 ? 0.04 : X === -3 ? -0.04 : 0; k.box("brass", X + e, T, zs, 0.08, y1 - T, 0.1, { tint: BRASS, lm: 6, bevel: 0.008, skip: "b", rot: true }); } k.box("oak", x, y1, zs, w + 0.06, 0.12, 0.16, { tint: OAK, lm: 7, bevel: 0.012, skip: "" }); k.box("glow", x, y1 - 0.012, zs - 0.03, w - 0.3, 0.01, 0.014, { tint: [5.2, 4, 2.6], lm: 0.4, skip: "", noCast: true }); for (const X of [-8.2, -6.7, -5.2, -3.8]) R.lamp([X, y1 - 0.05, zs - 0.12], 4, [1, 0.78, 0.54]);
-  yield; for (const X of [-8.23, -6.75, -5.25, -3.77]) { const hw = .69, l=X===-5.25?.75:X===-6.75?.71:hw, r=X===-6.75?.75:X===-5.25?.71:hw, ring = 0.17, cy = 1.62, n = 24; k.poly(Math.abs(X-x)<1?"pane-clean":"pane", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-l, y0 + 0.2], [r, y0 + 0.2], [r, y1], [-l, y1]], [Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { noCast: true, lm: 0.4 }); k.box("brass", X+(r-l)/2, y0 + 0.19, zs, l+r, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" }); k.grid("brass", [0, 1, 2, 3, 4].map((j) => { const b = (j / 4) * P * 2; return Array.from({ length: n + 1 }, (_, i): V3 => { const a = (i / n) * P * 2, r = ring + Math.cos(b) * 0.012; return [X + Math.cos(a) * r, cy + Math.sin(a) * r, zs + Math.sin(b) * 0.016]; }); }), { tint: hex("#bf9d65"), lm: 2 }); }
+  yield; for (const X of [-8.23, -6.75, -5.25, -3.77]) {
+    const hw = .69, l=X===-5.25?.75:X===-6.75?.71:hw, r=X===-6.75?.75:X===-5.25?.71:hw, ring = 0.17, cy = 1.62, n = 24;
+    k.poly("pane-vessel", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-l, y0 + 0.2], [r, y0 + 0.2], [r, y1], [-l, y1]], [Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { tint: hex("#c6e1de"), noCast: true, lm: 0.4 });
+    const rail = k.pieces.length;
+    k.box("brass", X+(r-l)/2, y0 + 0.19, zs, l+r, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" });
+    // Etched lines above the hand slot, well below Walter's face.
+    lay(k, k.pieces[rail], () => {
+      for (const h of [.24, .263]) k.rect("linen", [X-l, y0+h, zs+.001], [l+r,0,0], [0,.008,0], { tint: hex("#dce8df"), noCast: true });
+    });
+    // Keep the 24 points of the opening on phones too. Tarnish the inner lip.
+    const cols: number[] = [];
+    k.grid("brass", [0, 1, 2, 3, 4].map((j) => {
+      const b = (j / 4) * P * 2;
+      return Array.from({ length: n + 1 }, (_, i): V3 => {
+        const a = (i / n) * P * 2, r = ring + Math.cos(b) * 0.012, t = j === 2 ? .72 : 1;
+        cols.push(t,t,t);
+        return [X + Math.cos(a) * r, cy + Math.sin(a) * r, zs + Math.sin(b) * 0.016];
+      });
+    }), { tint: hex("#bf9d65"), lm: 2, cols });
+  }
   yield; for (const [i, X] of [-8.23, -6.75, -5.25, -3.77].entries()) { changeTray(R,X,T+.001,zs); if (i % 2 === 0) continue; monitor(k, X + 0.36, T, z - 0.1, P - 0.3, { pic: R.pic(0.5, 0.3, seats, 420, "seats"), w: 0.46, h: 0.3 }); keyboard(k, X + 0.3, T, z - 0.36, P); } k.box("lacquer", -5.5, T, z - 0.2, 0.24, 0.14, 0.22, { tint: COAL, lm: 4, bevel: 0.014 }); k.rect("pic", [-5.55, T + 0.141, z - 0.12], [0.1, 0, 0], [0, 0, -0.1], { pic:R.pic(.1,.1,(g,w,h)=>{
     g.fillStyle="#f8f0d7";g.fillRect(0,0,w,h);
     g.textBaseline="middle";g.textAlign="center";g.fillStyle="#204034";
@@ -216,7 +238,7 @@ function* backWall(R: RoomSet): Generator<void, void> {
 function* leftWall(R: RoomSet): Generator<void, void> {
   const k = R.k; R.wall("left", (_, len) => { const W = 4.8, H = 2.6, X = len - 0.5 - W, Y = 1.56; k.box("oak", X + W / 2, Y - 0.05, 0.02, W + 0.1, H + 0.1, 0.035, { tint: OAK, lm: 6, bevel: 0.01, skip: "n" }); k.rect("pic-gloss", [X, Y, 0.0385], [W, 0, 0], [0, H - 0.12, 0], { pic: R.pic(W, H - 0.12, railway, 255), lm: 13, noCast: true }); for (const x of [X + 1.2, X + 3.6]) R.lamp([x, 4.1, 0.9], 6, [1, 0.82, 0.6]); for (const x of [X + 1.2, X + 3.6]) { rod(k, "brass", [[x, Y + H + 0.02, 0.0], [x, Y + H + 0.08, 0.25], [x, Y + H - 0.02, 0.42]], 0.009, { tint: BRASS, lm: 1 }); k.lathe("brass", x, Y + H - 0.1, 0.42, [[0.07, 0], [0.072, 0.006], [0.03, 0.08], [0.012, 0.1]], 16, { tint: BRASS, lm: 2 }); }
     // (between the wall's tiles and the window: the clock of the shoeshine, prices)
-    framed(k, 8.9, 2.15, 0.62, 0.86, R.pic(0.62, 0.86, (g, w, h) => { g.fillStyle = "#f3e6c4"; g.fillRect(0, 0, w, h); g.fillStyle = "#a5432c"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Shoe Shine", w / 2, h * 0.17, w * 0.8, h * 0.2, SCRIPT); g.fillStyle = "#17352b"; fit(g, "WHILE YOU WAIT", w / 2, h * 0.33, w * 0.86, h * 0.09, SANS, "900"); g.fillRect(w * 0.1, h * 0.42, w * 0.8, 3); ["Shoes  $8", "Boots  $12", "Sneakers  $10"].forEach((t, i) => fit(g, t, w / 2, h * (0.54 + i * 0.14), w * 0.8, h * 0.1, SANS, "800")); }, 330), OAK, { f: 0.025 }); });
+    framed(k, 8.9, 2.15, 0.62, 0.86, R.pic(0.62, 0.86, (g, w, h) => { g.fillStyle = "#f3e6c4"; g.fillRect(0, 0, w, h); g.fillStyle = "#a5432c"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Shoeshine", w / 2, h * 0.17, w * 0.8, h * 0.2, SCRIPT); g.fillStyle = "#17352b"; fit(g, "WHILE YOU WAIT", w / 2, h * 0.33, w * 0.86, h * 0.09, SANS, "900"); g.fillRect(w * 0.1, h * 0.42, w * 0.8, 3); ["Shoes  $8", "Boots  $12", "Sneakers  $10"].forEach((t, i) => fit(g, t, w / 2, h * (0.54 + i * 0.14), w * 0.8, h * 0.1, SANS, "800")); }, 330), OAK, { f: 0.025 }); });
   // the cash machine
   yield; k.at(-12.68, 0, -2.4, P / 2, () => { k.box("lacquer", 0, 0, 0, 0.84, 1.76, 0.56, { tint: hex("#3a4442"), lm: 7, bevel: 0.03 }); k.box("lacquer", 0, 1.76, 0.03, 0.9, 0.26, 0.64, { tint: GREEN, lm: 5, bevel: 0.02, skip: "" }); k.rect("pic-lit", [-0.42, 1.78, 0.3512], [0.84, 0, 0], [0, 0.22, 0], { pic: R.pic(0.84, 0.22, plaque("ATM", "#f3e6c4", "#17352b", { border: null, size: 0.5, worn: 0 }), 330), tint: [0.42, 0.42, 0.42], lm: 0.5, noCast: true }); k.box("lacquer", 0, 1.16, 0.28, 0.56, 0.44, 0.02, { tint: COAL, lm: 4, bevel: 0.006, skip: "n" }); k.rect("pic-lit", [-0.22, 1.22, 0.2915], [0.44, 0, 0], [0, 0.32, 0], { pic: R.pic(0.44, 0.32, (g, w, h) => { g.fillStyle = "#1f5a6a"; g.fillRect(0, 0, w, h); g.fillStyle = "#fbf6ea"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Insert your card", w / 2, h * 0.3, w * 0.84, h * 0.15, SANS, "800"); g.fillStyle = "#e8a33d"; g.beginPath(); g.roundRect(w * 0.3, h * 0.48, w * 0.4, h * 0.34, 8); g.fill(); g.fillStyle = "#1f5a6a"; g.fillRect(w * 0.3, h * 0.56, w * 0.4, h * 0.07); }, 420), tint: [0.42, 0.42, 0.42], lm: 0.5, noCast: true }); k.box("steel", 0, 1.0, 0.33, 0.66, 0.03, 0.16, { tint: STEEL, lm: 4, bevel: 0.006, skip: "n" }); for (let i = 0; i < 12; i++) k.box("steel", -0.07 + (i % 3) * 0.05, 1.03, 0.29 + Math.floor(i / 3) * 0.03, 0.036, 0.006, 0.02, { tint: [0.55, 0.56, 0.57], lm: 1, pc: true }); k.box("rubber", 0.24, 1.09, 0.283, 0.16, 0.016, 0.012, { tint: COAL, lm: 1, skip: "n" }); k.box("glow", 0.24, 1.112, 0.285, 0.16, 0.008, 0.008, { tint: [0.4, 1.8, 0.8], lm: 0.3, skip: "", noCast: true }); k.box("rubber", 0, 0.84, 0.283, 0.36, 0.03, 0.012, { tint: COAL, lm: 1, skip: "n" }); });
   // the throne: a step, a seat of red leather, two soles of brass, the box with brushes
@@ -224,7 +246,7 @@ function* leftWall(R: RoomSet): Generator<void, void> {
 }
 /** The stand with papers and sweets, under its striped awning. */
 function* paper(R: RoomSet): Generator<void, void> {
-  const k = R.k, x = -11, z = 6.2, T = 1.03; k.box("oak", x, 0.08, z, 2.0, T - 0.12, 0.9, { tint: GREEN, lm: 7, skip: "t" }); k.box("rubber", x, 0, z, 1.86, 0.08, 0.78, { tint: COAL, lm: 2, skip: "tb" }); for (let i = 0; i < 4; i++) k.box("oak", x - 0.735 + i * 0.49, 0.14, z + 0.452, 0.44, 0.74, 0.02, { tint: mul(GREEN, 1.12), lm: 5, bevel: 0.006, skip: "n" }); k.box("oak", x, T - 0.04, z, 2.1, 0.045, 1.0, { tint: OAK, lm: 9, bevel: 0.01, skip: "" }); k.box("oak", x, T, z - 0.44, 2.0, 1.5, 0.05, { tint: GREEN, lm: 7, skip: "b" }); for (const s of [-1, 1]) { k.box("oak", x + s * 0.99, T, z - 0.42, 0.05, 1.5, 0.09, { tint: OAK, lm: 3, skip: "b", rot: true }); k.box("steel", x + s * 1.0, T, z + 0.42, 0.028, 1.32, 0.028, { tint: BRASS, lm: 2, skip: "b" }); }
+  const k = R.k, x = -11, z = 6.2, T = 1.03; k.box("oak", x, 0.08, z, 2.0, T - 0.12, 0.9, { tint: GREEN, lm: 7, skip: "t" }); k.box("rubber", x, 0, z, 1.86, 0.08, 0.78, { tint: COAL, lm: 2, skip: "tb" }); for (let i = 0; i < 4; i++) k.box("oak", x - 0.735 + i * 0.49, 0.14, z + 0.452, 0.44, 0.74, 0.02, { tint: mul(GREEN, 1.12), lm: 5, bevel: 0.006, skip: "n" }); k.box("oak", x, T - 0.04, z, 2.1, 0.045, 1.0, { tint: OAK, lm: 9, bevel: 0.01, skip: "" }); k.box("oak", x, T, z - 0.44, 2.0, 1.5, 0.05, { tint: GREEN, lm: 7, skip: "b" }); for (const s of [-1, 1]) { k.box("oak", x + s * 0.99, T - 0.008, z - 0.428, 0.05, 1.5, 0.09, { tint: OAK, lm: 3, skip: "b", rot: true }); k.box("steel", x + s * 1.0, T, z + 0.42, 0.028, 1.32, 0.028, { tint: BRASS, lm: 2, skip: "b" }); }
   yield; k.at(x,0,z-.468,P,()=>{
     k.box("oak",0,1.365,0,1.784,.866,.029,{tint:OAK,lm:6,skip:"n"});
     k.rect("pic",[-.86,1.394,.016],[1.72,0,0],[0,.81,0],{pic:R.pic(1.72,.81,harborPainting("Maple Harbor",44),353),lm:10,noCast:true});

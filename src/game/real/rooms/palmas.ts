@@ -108,7 +108,7 @@ function flat(R:RoomSet) {
       k.box("lacquer",X,0,z,.176,2.85,.048,q);
       k.box("lacquer",X+s*.064,0,z+f*.03,.027,2.85,.018,q);
     }
-    k.box("lacquer",x,2.85,z,3.7,.171,.063,{...q,skip:""});
+    k.box("lacquer",x,2.844,z,3.7,.171,.063,{...q,skip:""});
     k.box("lacquer",x,3.021,z,3.751,.038,.108,{...q,skip:""});
   }
   heat(R);
@@ -238,7 +238,7 @@ function* bedroom(R: RoomSet): Generator<void, void> {
   yield; R.solids.push([6.578,3.862,7.45,4.016]);
   yield; k.at(X, 0, Z + T, 0, () => { strip(k, "plaster", N, 0, R.h, [], q); foot(N); });
   yield; k.at(10, 0, Z, P, () => { strip(k, "plaster", N, 0, R.h, [], q); foot(N); });
-  yield; k.rect("beadboard", [X, 0, Z], [0, 0, T], [0, R.h, 0], q);
+  yield; k.rect("beadboard", [X - 0.006, 0, Z], [0, 0, T], [0, R.h, 0], q);
   yield; for (const b of [[X, Z, X + T, Z + D.x], [X, Z + D.x + D.w, X + T, 7], [X, Z, 10, Z + T]]) { R.solids.push(b); R.tall.push(b); }
   yield; k.at(8.2, 0, 0.16, 0, () => { soft(k, "linen", 0, 0, 0, 1.9, 1.36, 0.2, { tint: hex("#e9e6de"), lm: 13, e: 0.18, ev: 0.3, seg: 34, rows: 12 }); for (const y of [0.35, 1.0]) k.box("lacquer", 0, y, 0, 1.92, 0.03, 0.225, { tint: hex("#7d9aa8"), lm: 3, bevel: 0.004, skip: "" }); }); R.solids.push([7.2, -0.06, 9.2, 0.32]);
   yield; milkPendant(R,8.2,2.5,3,.75,5);

@@ -2,6 +2,7 @@
 // cloth, two cues, chalk, the long rest, and the lines and rings that tell where one aims. All sizes are the game's own
 // (billiards/physics.ts), so a ball touches a cushion or drops into a pocket exactly where it does there.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
 import { HALF_LENGTH as B, HALF_WIDTH as A, POCKETS, RADIUS as R, type Ball, type Pocket, type Point } from "../../billiards/physics";
 import { BALL_COLORS, FELT_Y as Y } from "../../billiards/table";
 import type { Tier } from "../materials";
@@ -11,7 +12,10 @@ import type { Things, Kit } from "./things";
 import { glance } from "../glance";
 
 /** The lamp over the table (rooms/billiards.ts): three bulbs in a row; how high the rails are over the cloth, how wide they lie. */
-export const LAMPS = [-0.43, 0, 0.43].map((x) => new THREE.Vector3(x, 2.445, -0.12)), RAIL = 0.0455, WIDE = 0.115;
+export const LAMPS = EDITION.id === "es"
+  ? [-0.43, 0, 0.43].map((x) => new THREE.Vector3(x, 2.445, -0.12))
+  : [-0.5, 0, 0.5].map((x) => new THREE.Vector3(x, 2, -0.82));
+export const RAIL = 0.0455, WIDE = 0.115;
 /** The cues are drawn with their tip at 0, 0, 0 and their butt at z = -CUE. */
 export const CUE = 1.45;
 const SIX = Object.values(POCKETS), BALLS = 10; /** arms, back and head of whoever leans over the table; on computers the fingers of the hand on the cloth too */ const caps = (pc: boolean) => (pc ? 12 : 8);
@@ -36,7 +40,7 @@ export function shadeOnTable(U: Shade, tier: Tier): THREE.Group {
         ${pc ? "for (int l = 0; l < 3; l++) { vec3 d = uLamp[l] - p; float s = .085;" : "{ vec3 d = uLamp[1] - p; float s = .26;"} float D = length(d); d /= D; float e = d.y / (D * D) * ${pc ? ".5" : "1.5"}, k = 1.; for (int i = 0; i < ${BALLS}; i++) k *= past(p, d, D, uBall[i], s); for (int i = 0; i < ${caps(pc)}; i++) k *= bar(p, d, D, uCapA[i], uCapB[i], s); all += e; left += e * k; }
         float f = left / all; vec3 c = mix(vec3(f), vec3(1.), .04) * mix(vec3(.90, 1.0, .97), vec3(1.), f);
         // (the cloth: brightest under the lamp, its nap brushed towards the far end, a little worn where the balls stand)
-        if (vP.y < ${(Y + 0.01).toFixed(3)}) { vec2 q = vP.xz; float l = 1. / (1. + dot(vec2(q.x * .8, q.y + .82), vec2(q.x * .8, q.y + .82)) * .16), n = cn(q * vec2(9., 2.4)) * .6 + cn(q * vec2(31., 11.)) * .4, fib = cn(q * vec2(900., 260.)) - .5, near2 = smoothstep(-2.6,-.5,-distance(cameraPosition,vP)); c *= mix(.74, 1., l) * (.955 + .045 * n) * (1. + fib * .16 * near2); }
+        if (vP.y < ${(Y + 0.01).toFixed(3)}) { vec2 q = vP.xz, a = (q - uLamp[1].xz) * vec2(.8, 1.); float l = 1. / (1. + dot(a, a) * .16), n = cn(q * vec2(9., 2.4)) * .6 + cn(q * vec2(31., 11.)) * .4, fib = cn(q * vec2(900., 260.)) - .5, near2 = smoothstep(-2.6,-.5,-distance(cameraPosition,vP)); c *= mix(.74, 1., l) * (.955 + .045 * n) * (1. + fib * .16 * near2); }
         #if defined( TONE_MAPPING )
         c = pow(c, vec3(.52)); // (where the picture has its curve already)
         #endif
@@ -69,7 +73,7 @@ export class Balls {
           vec2 u; float d; if (abs(n.x) > abs(n.z)) { d = abs(n.x); u = vec2(-n.z * sign(n.x), n.y); } else { d = abs(n.z); u = vec2(n.x * sign(n.z), n.y); } float r=length(u); vec2 t=u/.70+.5, uv=vec2(t.x,1.-t.y)*.25, dx=dFdx(uv), dy=dFdy(uv); if(d>.7 && r<.46){ c=mix(I*1.04,c,smoothstep(-e,e,r-.375)); if(r<.37){ float i=floor(id+.5); vec2 cell=vec2(mod(i,4.),floor(i/4.)); float k=textureGrad(uNum,cell*.25+uv,dx,dy).r; c=mix(c,vec3(.012),smoothstep(.3,.7,k)); } } return c; }
         // the room as a ball mirrors it: caught in one picture from the middle of the table, looked up from where the ball lies
         vec3 seen(vec3 p, vec3 d, float lod, vec3 own){ vec3 h; float k = 1.; if (d.y < 0. && p.y > Y) { h = p + d * ((Y + .001 - p.y) / d.y); if (abs(h.x) < ${(A + WIDE).toFixed(3)} && abs(h.z) < ${(B + WIDE).toFixed(3)}) { float q = length(h.xz - own.xz) / R; k = mix(.12, 1., smoothstep(.15, 1.9, q)); for (int i = 0; i < ${BALLS}; i++) { vec4 b = uBall[i]; if (b.w > 0.) k *= mix(.35, 1., smoothstep(.3, 1.7, length(h.xz - b.xz) / R)); } return textureLod(uRoom, h - uFrom, lod).rgb * k; } }
-          else if (d.y > 0.) { h = p + d * ((2.57 - p.y) / d.y); if (abs(h.x) < .8 && abs(h.z + .82) < .3) return min(textureLod(uRoom, h - uFrom, lod).rgb, vec3(9.)); }
+          else if (d.y > 0.) { h=p+d*((uLamp[1].y-p.y)/d.y); if (abs(h.x)<.8 && abs(h.z-uLamp[1].z)<.3) return min(textureLod(uRoom, h - uFrom, lod).rgb, vec3(9.)); }
           vec3 s = (mix(uLo, uHi, step(0., d)) - p) / (d + sign(d) * 1e-5 + 1e-7); h = p + d * max(0., min(s.x, min(s.y, s.z))); return min(textureLod(uRoom, h - uFrom, lod).rgb, vec3(9.)); }
         void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vP), alb = paint(normalize(vL), uCol[vI], vId); float nv=clamp(dot(n,v),1e-3,1.); vec3 lit = vec3(0.);
           // ---- lamps, sky of the room, green light from the cloth

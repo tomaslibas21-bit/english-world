@@ -1,3 +1,4 @@
+import { L } from "./i18n";
 import { Cinema } from "./Cinema";
 import { GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
@@ -373,7 +374,11 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, hint = fal
   }, []);
   const keepOpen = useCallback(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMenuOpen(false), 5000);
+    timer.current = setTimeout(function fold() {
+      if (document.documentElement.dataset.look === "film" && toolbar.current?.querySelector(":focus-visible")) {
+        timer.current = setTimeout(fold, 5000);
+      } else setMenuOpen(false);
+    }, 5000);
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -384,8 +389,16 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, hint = fal
       if (target.closest?.(".coach-row")) setMenuOpen(false);
       else closeMenu();
     };
-    const escape = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") closeMenu(); };
     const drawer = toolbar.current;
+    const escape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.documentElement.dataset.look === "film") {
+        e.preventDefault();
+        e.stopPropagation();
+        drawer?.querySelector<HTMLButtonElement>(".ride-menu")?.focus({ preventScroll: true });
+      }
+      closeMenu();
+    };
     drawer?.addEventListener("padfocus", keepOpen);
     document.addEventListener("pointerdown", outside, true);
     window.addEventListener("keydown", escape, true);
@@ -734,8 +747,9 @@ function touchActionText({ kind, label, touchLabel }: NonNullable<HudState["prom
     case "climb": return "Užlipti";
     case "surf": return "Banglentė";
     case "paddle": return "Irkluoti";
-    case "bench": case "taxi": case "barista": case "gofish": case "billiards": case "gym":
-      return touchLabel ?? label;
+    case "bench": case "taxi": case "barista": case "gofish": case "billiards": return label;
+    case "gym":
+      return touchLabel ?? L(label);
     default: return touchLabel || "Įeiti";
   }
 }
@@ -809,7 +823,7 @@ function TouchControls({ road = false, stickOnly = false }: { road?: boolean; st
       {(ride === "car" || ride === "taxi") && <HornButton touch />}
       {/* (at a wheel the same button is the brake, for as long as it is held; in the water, a dive and the way back up) */}
       {ride === "car" || ride === "boat" || ride === "taxi"
-        ? <button className={"jump-btn brake-btn" + (prompt ? " beside" : "")} aria-label={road ? ROAD_UI.drift : "Stabdyti"} title={road ? ROAD_UI.drift : "Stabdyti"} onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); game?.hold(true); }} onPointerUp={() => game?.hold(false)} onPointerCancel={() => game?.hold(false)} onLostPointerCapture={() => game?.hold(false)}><span aria-hidden>{road ? ROAD_UI.drift : fast ? "DRIFT" : "STOP"}</span></button>
+        ? <button className={"jump-btn brake-btn" + (prompt ? " beside" : "")} aria-label={road ? ROAD_UI.drift : "Stabdyti"} title={road ? ROAD_UI.drift : "Stabdyti"} onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); game?.hold(true); }} onPointerUp={() => game?.hold(false)} onPointerCancel={() => game?.hold(false)} onLostPointerCapture={() => game?.hold(false)}><span aria-hidden>{road ? ROAD_UI.drift : fast ? L("DRIFT") : "STOP"}</span></button>
         : ride === "swim" || ride === "dive"
           ? <button className={"jump-btn" + (prompt ? " beside" : "")} aria-label={ride === "dive" ? "Išnirti" : "Panerti"} title={ride === "dive" ? "Išnirti" : "Panerti"} onPointerDown={(e) => { e.preventDefault(); game?.jump(); }}><Icon name={ride === "dive" ? "chevronUp" : "chevronDown"} size={34} strokeWidth={2.5} /></button>
           : ride === "surf"

@@ -18,13 +18,53 @@ function dial(x: G, r: number, from: number, to: number, n: number, small: numbe
   for (let i = 0; i <= n * small; i++) { const a = at(i / (n * small)), big = i % small === 0; x.lineWidth = r * (big ? 0.035 : 0.016); x.beginPath(); x.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); x.lineTo(Math.cos(a) * r * (big ? 0.76 : 0.83), Math.sin(a) * r * (big ? 0.76 : 0.83)); x.stroke(); if (big) { x.font = `700 ${r * 0.17}px ${FONT}`; x.fillText(label(i / small), Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6); } }
   x.font = `600 ${r * 0.13}px ${FONT}`; x.fillText(name, 0, r * 0.36); const a = at(needle); x.strokeStyle = "#d8452e"; x.lineWidth = r * 0.04; x.beginPath(); x.moveTo(-Math.cos(a) * r * 0.16, -Math.sin(a) * r * 0.16); x.lineTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78); x.stroke(); x.fillStyle = "#0a0b0c"; x.beginPath(); x.arc(0, 0, r * 0.09, 0, 7); x.fill();
 }
+// Use both halves of the old ambulance print, so the unit stays on the
+// sliding door and the town name stays on the rear panel on either side.
+function rescue(g:G) {
+  const navy="#153d6c", red="#ad211e";
+  for(const side of [0,1]) {
+    g.save();
+    g.translate(side*256,0);
+    const door=side?204:52, rear=side?76:180;
+    g.textBaseline="middle"; g.textAlign="center";
+    g.fillStyle=navy;
+    g.font="900 19px Arial, sans-serif";
+    g.fillText("MAPLE HARBOR",rear,18,139);
+    g.fillRect(rear-68,29,136,2);
+    g.fillStyle=red;
+    g.font="900 25px Arial, sans-serif";
+    g.fillText("AMBULANCE",rear,46,141);
+    g.fillStyle=navy;
+    g.font="900 38px Arial, sans-serif";
+    g.fillText("12",door+26,34,41);
+    // Star of Life and the staff with one serpent.
+    g.translate(door-21,32);
+    g.fillStyle="#115399";
+    for(let i=0;i<3;i++) {
+      g.fillRect(-6,-26,12,52);
+      g.rotate(Math.PI/3);
+    }
+    g.rotate(Math.PI);
+    g.lineCap="round";
+    g.strokeStyle="#fff"; g.lineWidth=2.2;
+    g.beginPath(); g.moveTo(0,-18); g.lineTo(0,18); g.stroke();
+    g.beginPath(); g.moveTo(-2,-12);
+    g.bezierCurveTo(8,-16,9,-7,0,-5);
+    g.bezierCurveTo(-9,-3,-7,2,0,4);
+    g.bezierCurveTo(8,6,6,10,-2,12);
+    g.stroke();
+    g.fillStyle="#fff"; g.beginPath(); g.ellipse(-2,-12,3,2,0,0,Math.PI*2); g.fill();
+    g.restore();
+  }
+}
+
 export function sheet(k = 1): THREE.Texture {
   const [c, x] = canvas(1024 * k, 1024 * k); x.scale(k, k); const put = (n: string, f: (w: number, h: number) => void) => { const [a, b, w, h] = PLACES[n]; x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.translate(a, b); f(w, h); x.restore(); };
   put("emblem", (w) => { x.fillStyle = "#cfd3d4"; x.fillRect(0, 0, w, w); x.fillStyle = "#17415a"; x.beginPath(); x.arc(64, 64, 54, 0, 7); x.fill(); x.translate(64, 68); x.fillStyle = "#e8eaea"; heron(x, 62); });
   put("blank", () => { x.fillStyle = "#8a8378"; x.fillRect(0, 0, 9, 9); });
   put("speedo", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(w / 2, w / 2); dial(x, w / 2, 2.4, 7.02, 8, 4, (i) => String(i * 20), 0, "MPH"); x.fillStyle = "#e9e2cf"; x.fillRect(-26, 48, 52, 14); x.fillStyle = "#14171a"; x.font = `700 12px ${FONT}`; x.fillText("87 412", 0, 56); });
   put("gauge1", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(64, 64); dial(x, 64, 3.6, 5.8, 2, 2, (i) => ["E", "½", "F"][i], 0.62, "FUEL"); });
-  put("gauge2", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(64, 64); dial(x, 64, 3.6, 5.8, 2, 2, (i) => ["40", "80", "120"][i], 0.45, "TEMP °C"); });
+  put("gauge2", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(64, 64); dial(x, 64, 3.6, 5.8, 2, 2, (i) => ["104", "176", "248"][i], 0.45, "TEMP °F"); });
   put("radio", (w, h) => { x.fillStyle = "#23272a"; x.fillRect(0, 0, w, h); x.fillStyle = "#ece2c4"; x.fillRect(18, 14, w - 36, 34); x.fillStyle = "#3a3226"; x.font = `700 13px ${FONT}`; x.textAlign = "center"; for (let i = 0; i < 7; i++) x.fillText(String([54, 60, 70, 80, 100, 130, 160][i]), 34 + i * 31, 30); x.fillStyle = "#c33a26"; x.fillRect(142, 14, 3, 34); for (let i = 0; i < 5; i++) { x.fillStyle = "#d9d5c9"; x.fillRect(34 + i * 39, 60, 32, 20); } });
   put("cluster", (w, h) => { x.fillStyle = "#101214"; x.fillRect(0, 0, w, h); x.save(); x.translate(150, 82); dial(x, 70, 2.4, 7.02, 9, 2, (i) => String(i * 20), 0, "MPH"); x.restore(); x.save(); x.translate(296, 82); dial(x, 62, 2.6, 6.8, 7, 2, (i) => String(i), 0, "x1000"); x.restore(); x.save(); x.translate(46, 100); dial(x, 36, 3.6, 5.8, 2, 2, (i) => ["C", "", "H"][i], 0.45, ""); x.restore(); x.save(); x.translate(388, 100); dial(x, 32, 3.6, 5.8, 2, 2, (i) => ["E", "", "F"][i], 0.6, ""); x.restore(); });
   put("map", (w0, h0) => { // (a folded map of the coast, worn through at its folds)
@@ -42,17 +82,31 @@ export function sheet(k = 1): THREE.Texture {
   });
   word("busside","MAPLE HARBOR TRANSIT","#faf3df",78);
   word("taxi","Harbor Cab","#161915",154);
-  word("police","POLICE","#101923",96);
+  put("police",()=>{
+    // Navy on the white doors. Keep the town and the unit inside the handle at both ends.
+    x.fillStyle="#101e34"; x.textAlign="center";
+    x.font=`900 37px ${FONT}`; x.fillText("MAPLE HARBOR",211,33,296);
+    x.font=`900 70px ${FONT}`; x.fillText("POLICE",211,89,296);
+    x.fillStyle="#ac8038"; x.fillRect(373,9,6,78);
+    x.fillStyle="#101e34"; x.font=`900 68px ${FONT}`; x.fillText("07",429,73,81);
+  });
   word("routeside","HARBOR SHUTTLE","#1c3651",64);
-  word("ambulance","AMBULANCE","#b3221c",54);
+  put("ambulance",()=>rescue(x));
   word("bomberos","FIRE DEPT.","#f3efe2",54);
   word("limpia","PUBLIC WORKS","#f3efe2",54);
   put("boxside",(w,h)=>{
-    x.fillStyle="#193c60"; x.fillRect(0,0,w,14); x.fillRect(0,h-14,w,14);
-    x.fillStyle="#ab3530"; x.fillRect(0,19,w,7); x.fillRect(0,h-26,w,7);
-    x.fillStyle="#193c60"; x.textAlign="center"; x.font=`900 86px ${FONT}`;
-    x.fillText("MAIL",w/2,112);
-    x.font=`800 31px ${FONT}`; x.fillText("MAPLE HARBOR",w/2,150);
+    const blue="#17385d", red="#c63634";
+    x.fillStyle=red; x.fillRect(0,h-13,w,10);
+    // A letter in flight, big enough to see across Main Street.
+    x.save(); x.translate(53,45); x.transform(1,0,-.17,1,0,0);
+    x.fillStyle=blue; x.fillRect(16,0,134,91);
+    x.strokeStyle="#fff"; x.lineWidth=8;
+    x.beginPath(); x.moveTo(20,6); x.lineTo(83,51); x.lineTo(146,6); x.stroke();
+    x.fillStyle=red; x.fillRect(-28,14,34,10); x.fillRect(-15,36,21,10);
+    x.restore();
+    x.fillStyle=blue; x.textAlign="center"; x.font=`900 115px ${FONT}`;
+    x.fillText("MAIL",345,106,267);
+    x.font=`900 34px ${FONT}`; x.fillText("MAPLE HARBOR",345,151,265);
   });
   // Raised letters for the sidewall, in the space below the badge.
   x.save(); x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `700 18px ${FONT}`;

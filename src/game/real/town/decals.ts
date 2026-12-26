@@ -69,7 +69,7 @@ const brightline: Draw = (g,w,h)=>{
   }
   g.fillRect(w*.204,cy,w*.592,h*.013);
   line(g,"Brightline",cx,.588*h,w*.91,h*.383,"Georgia, serif",gold);
-  line(g,"120 MAIN STREET",cx,.875*h,w*.72,h*.104,SANS,gold,"700");
+  line(g,"MAPLE HARBOR",cx,.875*h,w*.72,h*.104,SANS,gold,"700");
   g.restore();
 };
 const DECALS: Decal[] = [

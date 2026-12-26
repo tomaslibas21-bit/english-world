@@ -60,7 +60,7 @@ export function stationRoad(k:Kit) {
     // A few bits of broken granite kicked out of the tracks.
     for(let i=0;i<38;i++) {
       const t=r(), a=x+(i%2?1:-1)*(half+flare*(1-t)**3+r()*.54-.27), size=.018+r()*.057;
-      k.at(a,.093,80.11+(d-.19)*t,r()*6,()=>k.box("granite",0,0,0,size,.023+r()*.019,size*.71,
+      k.at(a,.093-(i%3)*.004,80.11+(d-.19)*t,r()*6,()=>k.box("granite",0,0,0,size,.023+r()*.019,size*.71,
         {lm:1,fine:true,pc:true,tint:mul(rock,.35+r()*.91)}));
     }
   }

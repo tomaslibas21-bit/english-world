@@ -38,31 +38,44 @@ export class Desk {
   }
   private free(rank: number, strength: number): Channel | null {
     const t = this.ctx.currentTime; let n = 0, idle: Channel | null = null, least: Channel | null = null; for (const q of this.all) { if (q.src && !q.key && q.until < t) { q.src.disconnect(); q.src = null; } if (!q.src) idle = q; else { n++; if (!q.key && q.until - t < 1e6 && q.rank * 10 + q.level < (least ? least.rank * 10 + least.level : 1e9)) least = q; } }
+    // A replacement overlaps the source fading out and needs another filter. On phones leave
+    // space for the learner's own feet (up to three contacts overlap in a sprint). Loops retry next tick.
+    if (this.most === 24 && n >= this.most - (rank < 1 ? 3 : 0)) return null;
     if (n < this.most) return idle ?? this.channel(); if (!least || least.rank * 10 + least.level >= rank * 10 + strength) return null; this.stop(least, 0.02); return this.channelAfter(least);
   }
   private channelAfter(q: Channel): Channel { this.all.splice(this.all.indexOf(q), 1); setTimeout(() => q.end.disconnect(), 200); return this.channel(); }
   private stop(q: Channel, fade: number) { const t = this.ctx.currentTime; q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, fade / 3); try { q.src?.stop(t + fade * 1.6); } catch { /* it has ended */ } }
   private wire(q: Channel, way: Way) { if (q.way === way) return; q.end.disconnect(); q.end.connect(this.ways[way]); q.way = way; }
+  /** A pause may leave the desk idle for a long time. Release even if nobody asks for another channel. */
+  private source(q: Channel) {
+    const s = this.ctx.createBufferSource();
+    s.onended = () => {
+      s.onended = null;
+      s.disconnect();
+      if (q.src === s) { q.src = null; q.until = 0; } // the same channel may already be playing the next step
+    };
+    return s;
+  }
   /** Plays one of a sound's takes once, never the same twice in a row. Returns how long it is (s), or 0. */
   shot(name: string, loud: number, o: Shot = {}): number {
     const S = this.store.get(name); if (!S) return 0; const [k, hi, side] = this.from(o); let g = lin(loud) * k; if (g < 0.0006) return 0; const q = this.free(o.rank ?? 0.5, g); if (!q) return 0;
     let i = o.take ?? Math.floor(this.r() * S.bufs.length); if (o.take === undefined && S.bufs.length > 1 && i === S.last) i = (i + 1) % S.bufs.length; i %= S.bufs.length; S.last = i; const b = S.bufs[i], c = this.ctx, t = c.currentTime + (o.in ?? 0), rate = (o.rate ?? 1) * (0.97 + this.r() * 0.06), len = b.duration / rate;
     // Reduce the whole take, preserving its attack. Apply distance even to a loud take.
     if (o.peak !== undefined && S.peaks[i]) g = Math.min(g, k * lin(o.peak) / S.peaks[i]);
-    this.wire(q, o.way ?? "me"); const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; q.g.gain.cancelScheduledValues(0); q.g.gain.setValueAtTime(g, c.currentTime); q.f.frequency.cancelScheduledValues(0); q.f.frequency.setValueAtTime(hi, c.currentTime); if (q.p) { q.p.pan.cancelScheduledValues(0); q.p.pan.setValueAtTime(side, c.currentTime); } s.connect(q.g); s.start(t); s.stop(t + len + 0.01); q.src = s; q.until = t + len + 0.03; q.rank = o.rank ?? 0.5; q.level = g; q.key = null; return len;
+    this.wire(q, o.way ?? "me"); const s = this.source(q); s.buffer = b; s.playbackRate.value = rate; q.g.gain.cancelScheduledValues(0); q.g.gain.setValueAtTime(g, c.currentTime); q.f.frequency.cancelScheduledValues(0); q.f.frequency.setValueAtTime(hi, c.currentTime); if (q.p) { q.p.pan.cancelScheduledValues(0); q.p.pan.setValueAtTime(side, c.currentTime); } s.connect(q.g); s.start(t); s.stop(t + len + 0.01); q.src = s; q.until = t + len + 0.03; q.rank = o.rank ?? 0.5; q.level = g; q.key = null; return len;
   }
   /** Keeps a sound that goes round at this loudness from now on (`loud` null: not to be heard; it stops after a while). Returns whether it plays, and since when. */
   loop(key: string, name: string, loud: number | null, o: Shot = {}, ease = 0.4): { from: number } | null {
     let q = this.loops.get(key); const c = this.ctx, t = c.currentTime, [k, hi, side] = loud === null ? [0, 1000, 0] : this.from(o), g = loud === null ? 0 : lin(loud) * k;
-    if (!q) { if (g < 0.0008) return null; const S = this.store.get(name); if (!S) return null; const f = this.free(0.9, g); if (!f) return null; q = f; const b = S.bufs[(o.take ?? 0) % S.bufs.length], s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = o.rate ?? 1; q.g.gain.cancelScheduledValues(0); q.g.gain.setValueAtTime(0, t); q.f.frequency.cancelScheduledValues(0); q.f.frequency.setValueAtTime(hi, t); if (q.p) { q.p.pan.cancelScheduledValues(0); q.p.pan.setValueAtTime(side, t); } this.wire(q, o.way ?? "street"); s.connect(q.g); const off = (o.start ?? this.r() * b.duration) % b.duration; s.start(t, off); q.src = s; q.until = 1e9; q.key = key; q.rank = 1; q.quiet = 0; q.from = t - off; this.loops.set(key, q); }
+    if (!q) { if (g < 0.0008) return null; const S = this.store.get(name); if (!S) return null; const f = this.free(0.9, g); if (!f) return null; q = f; const b = S.bufs[(o.take ?? 0) % S.bufs.length], s = this.source(q); s.buffer = b; s.loop = true; s.playbackRate.value = o.rate ?? 1; q.g.gain.cancelScheduledValues(0); q.g.gain.setValueAtTime(0, t); q.f.frequency.cancelScheduledValues(0); q.f.frequency.setValueAtTime(hi, t); if (q.p) { q.p.pan.cancelScheduledValues(0); q.p.pan.setValueAtTime(side, t); } this.wire(q, o.way ?? "street"); s.connect(q.g); const off = (o.start ?? this.r() * b.duration) % b.duration; s.start(t, off); q.src = s; q.until = 1e9; q.key = key; q.rank = 1; q.quiet = 0; q.from = t - off; this.loops.set(key, q); }
     this.wire(q, o.way ?? "street"); q.level = g; q.g.gain.setTargetAtTime(g, t, ease / 2); if (g > 0) { q.f.frequency.setTargetAtTime(hi, t, 0.15); q.p?.pan.setTargetAtTime(side, t, 0.12); if (o.rate) q.src!.playbackRate.setTargetAtTime(o.rate, t, 0.12); }
     if (g < 0.0008) { q.quiet ||= t; if (t - q.quiet > 2.5) { this.end(key); return null; } } else q.quiet = 0; return { from: q.from };
   }
   /** The same for what must not be known again when it comes round (a murmur, leaves): twice, at two paces, now one ahead and now the other. */
   pair(key: string, name: string, loud: number | null, o: Shot = {}, ease = 0.8) { const t = this.ctx.currentTime, w = Math.sin(t * 0.171 + key.length) * 3.2 + Math.sin(t * 0.083) * 1.6, r = o.rate ?? 1; this.loop(key, name, loud === null ? null : loud - 3 + w, o, ease); this.loop(`${key} 2`, name, loud === null ? null : loud - 3 - w, { ...o, rate: r * 0.917 }, ease); }
-  private end(key: string) { const q = this.loops.get(key); if (!q) return; this.loops.delete(key); this.stop(q, 0.15); q.key = null; q.until = this.ctx.currentTime + 0.4; }
+  end(key: string) { const q = this.loops.get(key); if (!q) return; this.loops.delete(key); this.stop(q, 0.15); q.key = null; q.until = this.ctx.currentTime + 0.4; }
   /** Everything stops (the game is somewhere else, or silent). */
-  hush() { for (const k of [...this.loops.keys()]) this.end(k); const t = this.ctx.currentTime; for (const q of this.all) if (q.src && q.until > t + 0.4) { this.stop(q, 0.2); q.until = t + 0.4; } }
+  hush(way?: Way) { for (const [k, q] of this.loops) if (!way || q.way === way) this.end(k); const t = this.ctx.currentTime; for (const q of this.all) if ((!way || q.way === way) && q.src && q.until > t + 0.4) { this.stop(q, 0.2); q.until = t + 0.4; } }
   /** how many play at once just now */
   get busy() { const t = this.ctx.currentTime; return this.all.filter((q) => q.src && q.until > t).length; }
   /** how loud a loop is just now, 0 if it doesn't play */

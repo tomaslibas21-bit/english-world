@@ -42,7 +42,7 @@ function garage(k:Kit){
     }
     k.box("trim",x,2.513,51.6,.24,.211,6.634,{tint:white,lm:3,skip:"t"});
   }
-  for(const z of [48.4,51.6,54.8]) k.box("trim",99.25,2.515,z,4.146,.21,.173,{tint:white,lm:3,skip:"tew"});
+  for(const z of [48.4,51.6,54.8]) k.box("trim",99.25,2.509,z,4.146,.21,.173,{tint:white,lm:3,skip:"tew"});
   k.at(96.961,0,48.312,-Math.PI/2,()=>gable(k,6.576,w,2.724,1.69,{mat:"cedar",over:.221}));
   k.at(99.25,0,48.311,Math.PI,()=>{
     const rim=hex("#a54422");

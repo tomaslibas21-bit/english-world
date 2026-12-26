@@ -44,7 +44,7 @@ const guestCard:Draw=(g,w,h)=>{
   g.fillStyle=gold;g.fillRect(.071*w,h*.548,w*.858,h*.005);
   g.textAlign="center";g.fillStyle="#f1ca8c";
   fit(g,"Breakfast included",w*.5,h*.657,w*.834,.102*h,SERIF,"bold");
-  g.fillStyle=paper;fit(g,"6:30–10 am   ·   Harbor Room",w*.5,h*.792,w*.864,h*.087,SANS,"bold");
+  g.fillStyle=paper;fit(g,"6:30–10 a.m.   ·   Harbor Room",w*.5,h*.792,w*.864,h*.087,SANS,"bold");
   fit(g,"First floor",w*.5,h*.901,w*.75,h*.074,SANS);
 };
 
@@ -54,8 +54,8 @@ const services:Draw=(g,w,h)=>{
   g.textBaseline="middle";g.textAlign="center";g.fillStyle=blue;
   fit(g,"Guest services",.5*w,.141*h,.85*w,.124*h,SERIF,"bold");
   for(const [j,[a,b]] of [
-    ["Check-in","3 pm"],["Check-out","11 am"],["Late check-out","Ask us"],
-    ["Noon   Free","2 pm   $30"],["Parking","$15 a night"]
+    ["Check-in","3 p.m."],["Check-out","11 a.m."],["Late check-out","Ask us"],
+    ["Noon   Free","2 p.m.   $30"],["Parking","$15 a night"]
   ].entries()){
     const y=h*(.291+.141*j);
     if(j===0||j===2||j===4){g.fillStyle=gold;g.fillRect(.066*w,y-.073*h,.868*w,.004*h);}
@@ -193,7 +193,7 @@ export function checkIn(R: RoomSet) {
   tent(-.78,-4.205,guestCard);
   tent(.826,-4.206,services);
   tent(-1.54,-4.27,stationery("Nightly rates",["Queen   $129      King   $159","Two queens   $179","Ocean view   +$20 per night","Plus tax   ·   All rooms non-smoking"]));
-  tent(2.69,-4.26,stationery("Concierge",["Luggage storage   ·   Taxis","Wake-up calls   ·   Extra towels","Room service until 10 pm","Gym   ·   Floor 2   ·   Open 24 hours"],true));
+  tent(2.69,-4.26,stationery("Concierge",["Luggage storage   ·   Taxis","Wake-up calls   ·   Extra towels","Room service until 10 p.m.","Gym   ·   Floor 2   ·   Open 24 hours"],true));
 }
 
 // A two-masted schooner on its way home, painted for the mantel.
@@ -309,7 +309,7 @@ export function loanFan(R:RoomSet,x:number,y:number) {
 }
 
 // The guest by the window has kept the tide table.
-export const tides = stationery("Harbor Tides",["Gull Isle","High     7:15 am","Low     1:27 pm","High     7:38 pm","Maple Harbor"]);
+export const tides = stationery("Harbor Tides",["Gull Isle","High     7:15 a.m.","Low     1:27 p.m.","High     7:38 p.m.","Maple Harbor"]);
 
 // The thin, torn edges of a wood fire. Paint it once, between the logs and the brick.
 const firelight: Draw = (g,w,h) => {

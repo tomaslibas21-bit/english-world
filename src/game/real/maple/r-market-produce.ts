@@ -95,7 +95,8 @@ function sweetCorn(k:Kit,x:number,y:number,z:number,turn:number) {
 // A pale heart and two circles of darker, crinkled leaves.
 function lettuce(k:Kit,x:number,y:number,z:number,seed:number) {
   const rand=rng(seed*81);
-  soft(k,"leafy",x,y,z,.17,.184,.171,{e:.88,tint:hex("#abca62"),seg:10,rows:6,lm:6});
+  // Give the closed heart a minimum of room light. The folded leaves still show on both sides.
+  soft(k,"clay",x,y,z,.17,.184,.171,{e:.88,tint:hex("#abca62"),seg:10,rows:6,lm:6});
   for(let n=0;n<2;n++) for(let i=0;i<5;i++) {
     const mid=i*Math.PI*.4+n*.73+.22*rand(), lift=rand()*.018;
     const ring=n?[.034,.081,.072,.032]:[.033,.099,.108,.103];
@@ -104,7 +105,8 @@ function lettuce(k:Kit,x:number,y:number,z:number,seed:number) {
       const a=mid+(m/7-.5)*[.79,1.14,1.39,1.14][j], u=r+(rand()-.5)*j*.004;
       return [x+Math.cos(a)*u,y+heights[j]+j*(lift-.019*Math.abs(m/7-.5)+(rand()-.5)*.021)/3,z+Math.sin(a)*u];
     }));
-    k.grid("leafy",leaf,{tint:mul(hex(n?"#86b144":"#4d892d"),.9+.26*rand()),lm:5,flip:true});
+    k.grid("leafy",leaf,{tint:mul(hex(n?"#94b955":"#60933a"),(.9+.26*rand())*(n?2.2:1)),lm:5,flip:true,
+      shade:[.79,.93,.97,1.3,1.3,.97,.93,.79]});
   }
 }
 

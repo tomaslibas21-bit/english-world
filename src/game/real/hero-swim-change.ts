@@ -15,7 +15,7 @@ const V = () => new THREE.Vector3(), clamp = (x: number, a: number, b: number) =
 const DRY = 20, LOOK = { in: 1.15, out: 0.95 }, DEEP = 0.17;
 
 export interface Water { /** m of water over what they stand on, its height, whether they swim or dive (0 to 1) */ depth: number; surf: number; swim: number; dive: number; /** nobody else throws up drops there: we do */ bare?: boolean }
-export interface Moment { water: Water; floor: number; /** off the ground: they jump or fall */ air?: boolean; /** they have been put here from somewhere else, or nobody has seen the last moments */ fresh: boolean; speed: number; /** the picture is somebody else's now (a talk, a game, a gift): no look at their feet */ busy: boolean; /** in a car or on a boat */ riding: boolean; lawn: { on(x: number, z: number, m?: number): boolean } | null; /** how much of the way between two places is open */ free: (a: THREE.Vector3, b: THREE.Vector3) => number }
+export interface Moment { at: THREE.Vector3; water: Water; floor: number; /** off the ground: they jump or fall */ air?: boolean; /** they have been put here from somewhere else, or nobody has seen the last moments */ fresh: boolean; speed: number; /** the picture is somebody else's now (a talk, a game, a gift): no look at their feet */ busy: boolean; /** in a car or on a boat */ riding: boolean; lawn: { on(x: number, z: number, m?: number): boolean } | null; /** how much of the way between two places is open */ free: (a: THREE.Vector3, b: THREE.Vector3) => number }
 
 /** Prints of wet bare feet: dark on the stone, they dry from their edges within a minute. */
 export class Prints {
@@ -59,7 +59,7 @@ export class Bather {
     const S = this.swimmer, w = M.water, hero = this.T.hero, wet = w.depth > 0.02 || w.swim > 0; this.prints.update(dt); if (this.look && (this.look.t += dt) > LOOK[this.look.kind]) this.look = null; if (!S) return;
     if (!S.on) { if (w.swim > 0 || w.depth > DEEP) { S.wear(true); this.high = this.fresh = this.out = 0; if (!M.fresh && !M.busy) this.glance("in", M, cam.aspect < 0.9, true, plunge); } else return; }
     // (put somewhere else in town, a talk chosen from the list: nobody stands on the square in swimwear)
-    if (wet) this.sea.copy(hero.root.position); else if (M.fresh && this.sea.distanceTo(hero.root.position) > 12) { this.dressed(); return; }
+    if (wet) this.sea.copy(M.at); else if (M.fresh && this.sea.distanceTo(M.at) > 12) { this.dressed(); return; }
     // ---- how wet: up to where the water has been; what is higher runs off first
     const u = S.soak.value, y0 = hero.root.position.y; if (wet) { this.out = 0; this.high = Math.max(w.swim > 0.4 ? 2.3 : 0, this.high, w.depth + 0.06); this.fresh = 1; u.x = near(u.x, 1, dt, 9); } else { this.out += dt; this.fresh = Math.max(0, this.fresh - dt / 11); if (this.out > 2.5) this.high = Math.max(0.3, this.high - dt * 0.05); u.x = Math.max(0, 1 - ss(5, DRY + 3, this.out) * 0.92); } u.y = w.swim > 0.4 ? 99 : y0 + this.high; u.z = wet ? 0.5 : this.fresh; S.water = wet ? w.surf : -1e3; S.flow.value = near(S.flow.value, wet ? ss(0.75, 1.0, w.depth) : 0, dt, 5);
     hero.root.userData.shade = 1 - 0.78 * ss(0.05, 0.6, w.depth);

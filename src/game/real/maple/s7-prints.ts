@@ -2,7 +2,7 @@
 // the water, so the prints need to read across Shore Road as well as close up.
 import type { Sign } from "@/game/real/town/parts";
 
-export function coastalPrint(g: CanvasRenderingContext2D, s: Sign, w: number, h: number) {
+export function coastalPrint(g: CanvasRenderingContext2D, s: Pick<Sign, "text">, w: number, h: number) {
   const light=s.text==="First Light", boat=s.text==="Working Water";
   if(!light && !boat && s.text!=="Home Tide") return false;
   const paper="#f3e5bf", ink="#203442", blue="#447177", red="#a64029";

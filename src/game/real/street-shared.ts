@@ -46,15 +46,24 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     const r = ring(h), dd = h.kind === "arcade" ? 0.5 : D, closed = [...r.slice(1), r[0]];
     if (h.y > 0.05) closed.push(r[1]);
     { const face = h.surround ? 0.045 : 0, big2 = ring(big(h)), wide2 = [...big2.slice(1), big2[0]]; if (h.y > 0.05) wide2.push(big2[1]); k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, face - (h.surround ? 0.01 : E)])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true }); if (!h.surround) k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -E]), wide2.map(([a, b]): V3 => [a, b, 0])], { tint, lm: 3, flip: true, noCast: true, fine: true }); }
-    if (h.surround) { // a raised moulding round the opening, its two edges broken
+    if (h.surround) { // Keep the bevel shoulders at 35 mm, with the face 10 mm behind the plinth.
       const S = 0.14, e = 0.01, c = (x: number, y: number, s: number): [number, number] => { const cx = h.x, sy = h.arch ? h.y + h.h - h.arch : h.y + h.h; const dx = x - cx, top = y >= sy - 1e-3; return [x + Math.sign(dx) * s * (top && h.arch ? Math.abs(dx) / (h.w / 2) : 1), y + (top ? s * (h.arch ? Math.max(0.2, (y - sy) / h.arch) : 1) : 0)]; };
       const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), row = (s: number, z: number) => path.map(([a, b]): V3 => { const q = c(a, b, s); return [q[0], q[1], z]; });
-      k.grid("stucco", [row(e, 0.045), row(S - e, 0.045)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
-      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.045)], [row(S - e, 0.045), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
-      if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" }), dripNose(k, h.x, h.y - 0.122, h.w + 0.44, 0.128, h.surround);
+      k.grid("stucco", [row(e, 0.04), row(S - e, 0.04)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
+      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.04)], [row(S - e, 0.04), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
+      if (h.sill !== false && h.y > 0.3) {
+        // Clear the plaster below the window, and the paving too where an arcade has a raised floor.
+        const top = h.y + (h.kind === "arcade" ? 0.008 : 0.004);
+        k.box("stucco", h.x, top - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" });
+        dripNose(k, h.x, top - 0.122, h.w + 0.44, 0.128, h.surround);
+      }
     }
     // (where the plinth stops at an opening its end is closed: one saw into the house there)
-    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2, 0, q < 0 ? 0.05 : -E], [0, 0, (q < 0 ? -1 : 1) * (0.05 + E)], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true });
+    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) {
+      // Keep the front edge flush. Tuck the back of the return into the wall where it would share 48 mm with the arch or door lining.
+      const tuck = h.surround ? 0.01 : 0;
+      k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2 + (q > 0 ? tuck : 0), 0, q < 0 ? 0.05 : -E], [-tuck, 0, q * (0.05 + E)], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true, flat: { at: [0, 1], w: 0.05 + E } });
+    }
     if (h.kind === "arcade" || h.kind === "open") continue;
     if (h.y < 0.05) k.box("stone", h.x, -0.02, (0.06 - dd) / 2, h.w - 0.004, 0.04, dd + 0.06, { lm: 5, skip: "bn", bevel: 0.008 }); // a threshold
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;
@@ -123,8 +132,8 @@ export function buildAirport(k: Kit) {
     k.with({ lm: 4 }, () => { cornice(k, W, H + 0.02, C.red, 1.15, 4, true); k.extrude("stucco", [0, 7.95, 0], [W, 7.95, 0], [[0, -0.1], [0.05, -0.08], [0.05, 0.02], [0, 0.06]], { tint: C.red }); });
     k.at(0, 8.12, 0, 0, () => greca(k, W, 0, 0.92, C.red, 4));
     for (const [q, r2] of [[W, Math.PI / 2], [0, -Math.PI / 2]] as const) k.at(q, 0, q ? 0 : -36, r2, () => { facade(k, 36, H, Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 1.2, w: 2.2, h: 2.6, kind: "shop", frame: fr, mull: [2, 2] })).concat(Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 5.75, w: 1.8, h: 1.45, frame: fr, mull: [2, 1], sill: false }))), C.cream, { lm: 4, plinth: [0.55, C.red], round: 0.028 }); cornice(k, 36, H + 0.02, C.red, 1.15, 2, true); }); k.at(W, 0, -36, Math.PI, () => { facade(k, W, H, Array.from({ length: 9 }, (_, i): Hole => ({ x: 3.2 + i * 4.7, y: 0.5, w: 3.4, h: 3.6, kind: "shop", frame: fr, mull: [3, 2] })), C.cream, { lm: 3, plinth: [0.55, C.red], round: 0.028 }); cornice(k, W, H + 0.02, C.red, 1.15, 2, true); }); k.rect("concrete", [0, H, -0.2], [W, 0, 0], [0, 0, -35.8], { lm: 0.6, tint: [0.95, 0.52, 0.38] });
-    // uplights and the name board's frame
-    k.box("wood", 22, 6.25, 0.06, 0.02, 0.02, 0.02, { lm: 1 });
+    // Back the name above the thatch, just behind the lettering at 0.14.
+    k.box("wood", 22, 6.32, 0.066, 9.5, 1.23, 0.136, { tint: C.red, lm: 5, skip: "n" });
   });
   // the palapa over the drop-off: a hipped roof of palm thatch on round columns
   {
@@ -157,7 +166,7 @@ export function buildAirport(k: Kit) {
     for (const x of [-w / 2 + 0.15, 0, w / 2 - 0.15]) for (const z of [-d / 2 + 0.12, d / 2 - 0.12]) { k.box("steel", x, 0, z, 0.13, z < 0 ? 2.34 : 2.78, 0.13, s); k.box("steel", x, 0, z, 0.24, 0.02, 0.24, { tint: C.teal, lm: 8 }); }
     k.box("steel", 0, 2.34, -d / 2 + 0.12, w + 0.3, 0.18, 0.13, { ...s, skip: "" }); k.box("steel", 0, 2.78, d / 2 - 0.12, w + 0.3, 0.18, 0.13, { ...s, skip: "" });
     for (let i = 0; i < 7; i++) { const x = -w / 2 + 0.1 + (i * (w - 0.2)) / 6; k.grid("wood", [[[x - 0.04, 2.5, -d / 2 - 0.3], [x - 0.04, 3.02, d / 2 + 0.25]], [[x - 0.04, 2.6, -d / 2 - 0.3], [x - 0.04, 3.12, d / 2 + 0.25]]], { tint: C.wood, lm: 6 }); k.grid("wood", [[[x + 0.04, 3.02, d / 2 + 0.25], [x + 0.04, 2.5, -d / 2 - 0.3]], [[x + 0.04, 3.12, d / 2 + 0.25], [x + 0.04, 2.6, -d / 2 - 0.3]]], { tint: C.wood, lm: 6 }); k.rect("wood", [x - 0.04, 2.5, -d / 2 - 0.3], [0, 0.52, d + 0.55], [0.08, 0, 0], { tint: C.wood, lm: 4 }); }
-    /* (boards under the tiles, grey from the damp) */ for (let i = 0; i < 9; i++) k.rect("drift", [w / 2 + 0.2, 2.6 + (i * 0.55) / 9, -d / 2 - 0.34 + (i * (d + 0.62)) / 9], [-w - 0.4, 0, 0], [0, 0.55 / 9 - 0.0015, (d + 0.62) / 9 - 0.008], { tint: mul([0.86, 0.72, 0.56], 0.82 + ((i * 7) % 5) * 0.07), lm: 8, flip: true, off: [i * 0.83, i * 0.37] });
+    /* (boards under the tiles, grey from the damp) */ for (let i = 0; i < 9; i++) k.rect("drift", [w / 2 + 0.2, 2.6 + (i * 0.55) / 9, -d / 2 - 0.34 + (i * (d + 0.62)) / 9], [-w - 0.4, 0, 0], [0, 0.55 / 9, (d + 0.62) / 9], { tint: mul([0.86, 0.72, 0.56], 0.82 + ((i * 7) % 5) * 0.07), lm: 8, flip: true, off: [i * 0.83, i * 0.37] });
     k.at(0, 0, 0, Math.PI, () => tiles(k, [-w / 2 - 0.28, 2.66, d / 2 + 0.42], w + 0.56, d + 0.75, 0.56, { lm: 6 }));
     // the bench: planks on iron legs
     k.at(-0.5, 0, 0.55, 0, () => { for (let i = 0; i < 4; i++) k.box("wood", 0, 0.43, -0.2 + i * 0.13, 2.3, 0.04, 0.11, { tint: C.wood, lm: 16, bevel: 0.008, skip: "" , off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 3; i++) for (const back of [0, 0.022]) k.grid("wood", [[[-1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back], [1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back]], [[-1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back], [1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back]]].map((q) => q.map(([a, b, c]): V3 => [back ? a : -a, b, c])), { tint: C.wood, lm: 14, off: [i, i * 0.4] }); for (const x of [-0.95, 0.95]) { k.box("steel", x, 0, -0.16, 0.06, 0.43, 0.06, s); k.tube("steel", [[x, 0, 0.26], [x, 0.44, 0.24], [x, 1.02, 0.4]], 0.028, 6, { tint: C.teal, lm: 6 }); k.box("steel", x, 0.38, 0.02, 0.05, 0.05, 0.5, s); } });

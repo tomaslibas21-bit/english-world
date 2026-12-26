@@ -29,16 +29,15 @@ export function buildAirport(k: Kit) {
       k.box("trim",0,y+(t>0?rise:0),t*a,5.535,.158,.057,{tint:white,lm:4,skip:t>0?"n":"s"});
     }
     // the bench: planks on iron legs
-    k.at(-0.5, 0, 0.55, 0, () => { for (let i = 0; i < 4; i++) k.box("wood", 0, 0.43, -0.2 + i * 0.13, 2.3, 0.04, 0.11, { tint: C.wood, lm: 16, bevel: 0.008, skip: "" , off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 3; i++) for (const back of [0, 0.022]) k.grid("wood", [[[-1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back], [1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back]], [[-1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back], [1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back]]].map((q) => q.map(([a, b, c]): V3 => [back ? a : -a, b, c])), { tint: C.wood, lm: 14, off: [i, i * 0.4] }); for (const x of [-0.95, 0.95]) { k.box("steel", x, 0, -0.16, 0.06, 0.43, 0.06, s); k.tube("steel", [[x, 0, 0.26], [x, 0.44, 0.24], [x, 1.02, 0.4]], 0.028, 6, { tint: C.teal, lm: 6 }); k.box("steel", x, 0.38, 0.02, 0.05, 0.05, 0.5, s); } });
+    k.at(-0.5, 0, 0.55, 0, () => { for (let i = 0; i < 4; i++) k.box("wood", 0, 0.43, -0.2 + i * 0.13, 2.3, 0.04, 0.11, { tint: C.wood, lm: 16, bevel: 0.008, skip: "" , off: [i * 0.7, i * 0.33] }); for (let i = 0; i < 3; i++) for (const back of [0, 0.022]) k.grid("wood", [[[-1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back], [1.15, 0.6 + i * 0.14, 0.27 + i * 0.035 + back]], [[-1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back], [1.15, 0.71 + i * 0.14, 0.297 + i * 0.035 + back]]].map((q) => q.map(([a, b, c]): V3 => [back ? a : -a, b, c])), { tint: C.wood, lm: 14, off: [i, i * 0.4] }); for (const x of [-0.95, 0.95]) { k.box("steel", x, 0, -0.16, 0.06, 0.43, 0.06, s); k.tube("steel", [[x, 0, 0.26], [x, 0.44, 0.24], [x, 1.02, 0.4]], 0.028, 6, { tint: C.teal, lm: 6 }); k.box("steel", x, 0.38, 0.02, 0.062, 0.05, 0.5, s); } });
   });
   // A raised bed between the shelter and the terminal.
   k.box("granite",131.2,.15,9.4,4.2,.55,6.4,{lm:6,bevel:.025});
   k.rect("soil",[129.3,.704,12.4],[3.8,0,0],[0,0,-6],{lm:4,noCast:true});
   // bollards, the stand's sign on its pole, street lamps
   for (const z of [-15.4, -14.4, -1.2, 1.6]) k.lathe("steel", 131, 0.15, z, [[0.085, 0], [0.085, 0.8], [0.075, 0.86], [0.045, 0.9], [0, 0.91]], 14, { tint: hex("#4c5a5e"), lm: 8 });
-  for (const z of [.13,1.77]) {
-    k.lathe("steel",125.95,.152,z,[[.096,0],[.096,.045],[.057,.115],[.041,.435],[.036,2.87],[.069,2.91],[.051,2.98],[0,3.015]],8,{tint:iron,lm:3});
-  }
+  // The street lamp in town/plan.ts doubles as the north post of the Taxi sign.
+  k.lathe("steel",125.95,.152,1.77,[[.096,0],[.096,.045],[.057,.115],[.041,.435],[.036,2.87],[.069,2.91],[.051,2.98],[0,3.015]],8,{tint:iron,lm:3});
   k.box("steel",125.95,2.32,.95,.128,.64,1.6,{tint:iron,lm:5,skip:"",bevel:.012});
   // A short cast standard under the rental canopy. Keep the iron foot
   // in its socket and the top of the globe below the low edge of the cloth.

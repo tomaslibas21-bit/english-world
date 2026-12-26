@@ -69,7 +69,7 @@ export function mailbox(R:RoomSet,x:number,z:number,rot:number) {
     k.box("lacquer",0,1.044,.284,.476,.027,.077,{...q,bevel:.006,skip:"n"});
     k.box("brushed",0,.941,.266,.407,.013,.028,{...B,skip:"n"});
     k.box("lacquer",0,.41,.254,.49,.43,.018,{...q,tint:mul(blue,.89),skip:"n"});
-    k.rect("pic",[-.206,.514,.264],[.412,0,0],[0,.238,0],{pic:R.pic(.412,.238,plaque("U.S. MAIL\nCOLLECTION   •   5 PM","#f1eee4","#193763",{font:SERIF,size:.4,sub:.145}),640),lm:8,noCast:true});
+    k.rect("pic",[-.206,.514,.264],[.412,0,0],[0,.238,0],{pic:R.pic(.412,.238,plaque("U.S. MAIL\nCOLLECTION   •   5 p.m.","#f1eee4","#193763",{font:SERIF,size:.4,sub:.145}),640),lm:8,noCast:true});
     k.lathe("brass",.205,.43,.266,[[.013,0],[.013,.028],[0,.028]],9,B);
   });
 }

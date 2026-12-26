@@ -82,7 +82,7 @@ function boat(k:Kit,paint:string,cabin:boolean){
     }
     for(const v of [-.403,.403]) {
       k.box("trim",.75+s*1.071,2.004,v,.051,.854,.78,{lm:2,tint:ink,skip:""});
-      k.rect("glass",[.75+s*1.102,2.037,v+s*.357],[0,0,-s*.714],[0,.788,0],{tint:[0,0,0],lm:1,noCast:true});
+      k.rect("glass",[.75+s*1.108,2.037,v+s*.357],[0,0,-s*.714],[0,.788,0],{tint:[0,0,0],lm:1,noCast:true});
     }
     k.lathe("trim",1.58,3.033,s*.876,[[.084,0],[.084,.034],[.073,.117],[0,.124]],8,{lm:2,tint:hex(s>0?P.green:P.barn)});
     for(const t of [-1.47,-2.496]) {
@@ -93,7 +93,7 @@ function boat(k:Kit,paint:string,cabin:boolean){
     k.tube("steel",[[-.665,1.956,s*.845],[-.665,2.929,s*.845]],.039,6,{tint:ink,lm:2});
   }
   k.box("trim",.55,2.911,0,2.781,.112,1.986,{lm:4,tint:white,skip:"",bevel:.018});
-  k.box("trim",.55,2.971,0,2.793,.063,2.004,{lm:3,tint:ink,skip:""});
+  k.box("trim",.55,2.971,0,2.803,.063,2.004,{lm:3,tint:ink,skip:""});
   k.tube("steel",[[.22,3.026,0],[.22,4.118,0]],.042,7,{lm:3});
   k.tube("steel",[[.22,3.913,-.465],[.22,3.913,.465]],.031,6,{lm:2});
   k.lathe("milk",.22,4.084,0,[[.068,0],[.071,.164],[0,.173]],8,{lm:2,tint:white});
@@ -123,7 +123,7 @@ function stack(k:Kit,x:number,z:number){
     for(const s of [-1,1]) {
       const x=1.54*s;
       k.lathe("trim",x,0,.461,[[.069,0],[.107,.046],[.107,.272],[.062,.36],[0,.389]],10,{tint:hex(s>0?P.barn:"#c57428"),lm:3});
-      k.lathe("trim",x,.115,.461,[[.109,0],[.109,.102]],10,{tint:white,lm:3});
+      k.lathe("trim",x,.115,.461,[[.115,0],[.115,.102]],10,{tint:white,lm:3});
       k.tube("wood",[[x,.345,.461],[x,.561,.461]],.022,6,{tint:wood,lm:1});
     }
   });

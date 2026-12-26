@@ -40,7 +40,7 @@ export const police: RoomSpec = {
     yield; wall(R,"back",[],L); yield; wall(R,"left",W.left,L); yield; wall(R,"right",W.right,L); yield; wall(R,"front",[inn,...W.front],L);
     yield; for(const s of ["front","left","right"] as const) for(const q of W[s]) sash(R,s,q,{pairs:2, sill:.135});
 
-    yield; floor(R, "linoleum", { lm:24, tint:hex("#717367") });
+    yield; floor(R, "floorboards", { lm:24, tint:WOOD });
     yield; for (const [i, q] of W.front.entries()) yield* leaves(R, "front", q, { seed: 51 + i, open: 0.42, gaps: 1.21, out: 1.1, far: true });
     yield; ceiling(R, { mat: "boards", tint: hex("#f1ece0"), lm: 8 }); yield; vigas(R, 9, -d / 2, d / 2, { tint: C.walnut, w: 0.19, h: 0.25, seed: 3 }); yield; yield* name(k, R);
     // ---- behind the counter: the name, the plan of the town, the cabinets, what was lost
@@ -49,7 +49,7 @@ export const police: RoomSpec = {
       corkboard(R, X(.25), 2.05);
       clock(R, X(-5.18), 2.86, .252, {rim:IRON});
       wallScreen(k, X(-2.171), 2.28, 0.98, 0.58, R.pic(0.98, 0.58, harborCameras, 870), { glow: [0.28, 0.32, 0.35] }); duct(k, [[X(-2.554), 2.566], [X(-2.554), 3.72], [X(-5.44), 3.72], [X(-5.44), 1.95]], { w: 0.02, tint: [0.5, 0.51, 0.5] }); duct(k, [[X(-5.62), 1.95], [X(-5.62), 3.98]], { w: 0.02, tint: [0.5, 0.51, 0.5] }); fuseBox(k, X(-5.55), 1.55, { tint: [0.52, 0.55, 0.5] }); 
-      notes(R, X(-3.05), 2.41, 3, 12, { notes:["Dock patrol\n10 PM","Car 2\nspare key","Found dog\nPier 4"], w:.145 });
+      notes(R, X(-3.05), 2.41, 3, 12, { notes:["Dock patrol\n10 p.m.","Car 2\nspare key","Found dog\nPier 4"], w:.145 });
       k.box("oak",X(4.08),0,.19,2.214,.1,.35,{tint:C.walnut,lm:6,skip:"nbt"});
       cubbies(k, X(2.95), 0.98, 4, 2, 0.56, 0.46, 0.34, { wood: WOOD, back: [0.46, 0.36, 0.26] }, lost(R)); sheetSign(R, X(4.08), 2.076, 1.5, .25, sign("Lost & Found"), "#593923", "#ffefd2", {z:.275,rim:BRASS,px:530,size:.65}); k.box("oak",X(4.08),1.951,.267,1.495,.25,.016,{tint:C.walnut,lm:8,skip:"bs"});
       k.box("oak", X(4.08), 0.1, 0.2, 2.26, 0.88, 0.38, { tint: [0.24, 0.135, 0.072], lm: 7, skip: "bn" }); for (let i = 0; i < 4; i++) { k.box("oak", X(2.95) + 0.565 * (i + 0.5), 0.14, 0.395, 0.545, 0.78, 0.02, { tint: [0.27, 0.155, 0.085], lm: 7, bevel: 0.005, skip: "n", rot: true, off: [i * 0.6, i * 0.3] }); k.box("brass", X(2.95) + 0.565 * (i + 0.5) + (i % 2 ? -0.2 : 0.2), 0.55, 0.412, 0.014, 0.12, 0.016, { tint: BRASS, lm: 1, skip: "" }); } minisplit(k, X(4.6), 2.98); grime(k, "hands", X(-3.4), 1.1, 1.2, 0.8, { seed: 5, k: 0.6 }); grime(k, "pale", X(-3.36), 1.62, 0.3, 0.42, { seed: 2 });
@@ -183,19 +183,19 @@ function* name(k: Kit, R: Parameters<RoomSpec["build"]>[0]): Generator<void, voi
 function corkboard(R: Parameters<RoomSpec["build"]>[0], x: number, y: number) {
   const a=.238,b=.302;
   noticeBoard(R,x,y,3.38,1.14,C.walnut,[
-    [-1.46,.21,a,.39,bulletin("Shift schedule",["Pier|6 am","Front desk|8 am","Beach|9 am","Square|2 pm","Station|4 pm","Harbor|8 pm"])],
+    [-1.46,.21,a,.39,bulletin("Shift schedule",["Pier|6 a.m.","Front desk|8 a.m.","Beach|9 a.m.","Square|2 p.m.","Station|4 p.m.","Harbor|8 p.m."])],
     [-1.13,.19,.32,.49,leaflet("Found dog",["On the town pier","Small, brown","Ask at the desk"],{band:"#8f4834",pic:terrier})],
     [-.79,.27,a,b,bulletin("Harbor patrol",["Radio check","Dock gates","Pier lights","Fuel log"],"#40645e")],
     [-.78,-.125,a,b,leaflet("Car 2",["Friday at 9","Oil change"],{hand:true,bg:"#f6edce"})],
-    [-1.405,-.29,.34,.29,leaflet("Town Hall",["Public meeting","Sept. 23 · 7 PM"],{band:"#455e62"})],
+    [-1.405,-.29,.34,.29,leaflet("Town Hall",["Public meeting","Sep 23 · 7 p.m."],{band:"#455e62"})],
     [-1.09,-.30,a,b,bulletin("Call sheet",["Town Hall|201","Records|206","Dispatch|220","Garage|225"])],
     [0,.072,1.19,.755,coastChart("Maple Harbor")],
     [-.377,-.407,.33,.15,leaflet("Pier 4",["Night watch"],{hand:true})],
-    [.09,-.39,.42,.152,leaflet("Farmers’ market",["Saturdays · Town Square"],{band:"#59664b"})],
+    [.09,-.39,.42,.152,leaflet("Farmers’ Market",["Saturdays · Town Square"],{band:"#59664b"})],
     [.827,.214,.34,.50,leaflet("Lost a wallet?",["Call your bank","Check your cards","File a report"],{band:NV,pic:billfold})],
-    [1.209,.271,.32,.43,bulletin("September",["School opens|Sept 3","Pier walk|Sept 8","Fall fair|Sept 14","Town Hall|Sept 23","Staff day|Sept 26"],"#4e6d70")],
-    [1.517,.321,.206,.32,bulletin("Permits",["Apply at","Town Hall","Mon – Fri","9 am – 4 pm"])],
-    [.84,-.299,.32,.35,bulletin("Dock repairs",["West Pier","Sept 9 – 12","Use east gate"],"#964635")],
+    [1.209,.271,.32,.43,bulletin("September",["School opens|Sep 3","Pier walk|Sep 8","Fall fair|Sep 14","Town Hall|Sep 23","Staff day|Sep 26"],"#4e6d70")],
+    [1.517,.321,.206,.32,bulletin("Permits",["Apply at","Town Hall","Mon – Fri","9 a.m. – 4 p.m."])],
+    [.84,-.299,.32,.35,bulletin("Dock repairs",["West Pier","Sep 9–12","Use east gate"],"#964635")],
     [1.218,-.244,.29,.43,leaflet("Found",["Blue backpack","Town Square"],{hand:true,bg:"#e7e7d8"})],
     [1.506,-.118,.2,.39,bulletin("Patrol",["Car 1|Pier","Car 2|Main","Car 3|Bank","Car 4|Park"])],
   ]);

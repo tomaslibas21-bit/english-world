@@ -193,7 +193,7 @@ export const harborCameras:Draw=(g,w,h)=>{
     for(let j=0;j<190;j+=3)box("rgba(14,32,36,.12)",0,j,320,1);
     box("#152022",0,162,320,28);g.textAlign="left";g.textBaseline="middle";g.fillStyle="#eef7f7";
     fit(g,"0"+(i+1)+"   "+name,9,177,204,17,SANS,"700");
-    fit(g,"10:14:32",236,177,78,15,"monospace","600");
+    fit(g,"3:42 PM",236,177,78,15,"monospace","600");
     box("#c45851",8,8,8,8);g.restore();
   }
 };
