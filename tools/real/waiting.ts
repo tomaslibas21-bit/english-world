@@ -2,20 +2,26 @@
 //   npx tsx tools/real/waiting.ts   (also VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/waiting.ts)
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { HAND, LOW, PEL, SIDE, type Pose } from "../../src/game/real/hero-move";
+import { HAND, HEAD, LOW, PEL, SIDE, type Pose } from "../../src/game/real/hero-move";
 import { mover } from "./gait";
 
 for (const who of ["man", "woman"]) {
   const m = await mover(who), root = new THREE.Object3D(), tick = () => m.update(1 / 60, root, 0, 0);
   m.busy = true; // only the poses asked for here
   for (let i = 0; i < 60; i++) tick();
-  for (const pose of ["back", "hip", "cross", "hold", "clasp"] as Pose[]) {
+  for (const pose of ["back", "hip", "cross", "hold", "clasp", "chin"] as Pose[]) {
     m.pose = pose;
     let bend = 0, forward = -1, step = 0;
     for (let i = 0; i < 640; i++) {
       if (i === 600) m.pose = null;
       const from = [m.P[HAND].clone(), m.P[HAND + SIDE].clone()];
       tick();
+      if (pose === "chin" && i >= 45 && i < 600) {
+        const d = m.P[HAND + SIDE].clone().sub(m.P[HEAD]).applyQuaternion(m.G[HEAD].clone().invert());
+        assert.ok(d.z > 0.145 && d.y < -0.14, who + " knuckles clear of the cheek");
+        const support = m.P[LOW + SIDE].y - m.P[HAND].y;
+        assert.ok(support > 0.06 && support < 0.11, who + " hand under elbow");
+      }
       if ((pose === "hold" || pose === "clasp") && i >= 45 && i < 600) {
         const d = m.P[HAND + SIDE].clone().sub(m.P[HAND]).applyQuaternion(m.G[PEL].clone().invert());
         const depth = pose === "hold" ? -d.z : d.z;
