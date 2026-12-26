@@ -19,9 +19,16 @@ export class Cues {
   him = false; me = false; /** how long the learner has been speaking this answer (s) */ spoke = 0; /** how loud he is */ loud = 0; /** how long he has been speaking this line, and how long it may take (s) */ gone = 0; total = 0; /** how many lines he has begun */ turns = 0; asks = false; /** how long nobody has spoken */ quiet = 0; /** the learner wasn't understood, or didn't understand: how long ago (s) */ puzzled = 99; /** a moment ago one of them said something that a hand goes with */ hand: Hand | null = null; thing: Thing = "papers"; handT = 99; over = false; /** how long the talk is on (s) */ t = 0; /** the card that sets the scene is still open */ waits = false; /** the learner has just been understood (s ago) */ glad = 99; /** the microphone is on and nothing comes: they look for a word, for so long already (s; -1: no) */ seek = -1;
   private mute = 0; private sought = -99; private run = -1; private line: number | null = null; private you = -1; private misses = 0; private words = ""; private since = 9; private before = ""; /** a card is asked for in this line */ private due = false;
   read(dt: number, who: Voice | undefined) {
-    const c = useStore.getState().conv; if (c.run !== this.run) { this.run = c.run; this.line = null; this.you = c.transcript.at(-1)?.id ?? -1; this.turns = 0; this.t = 0; this.misses = 0; this.hand = null; this.handT = this.puzzled = this.glad = 99; this.gone = this.total = 0; this.before = this.words = ""; this.sought = -99; }
+    const c = useStore.getState().conv; if (c.run !== this.run) { this.run = c.run; this.line = null; this.you = c.transcript.at(-1)?.id ?? -1; this.turns = 0; this.t = 0; this.misses = 0; this.hand = null; this.handT = this.puzzled = this.glad = 99; this.gone = this.total = 0; this.before = this.words = ""; this.sought = -99; this.due = false; this.seek = -1; this.mute = this.quiet = 0; }
     this.waits = c.active && c.introOpen; this.t += dt; this.handT += dt; this.puzzled += dt; this.glad += dt; this.over = !c.active || c.phase === "ended"; this.him = (who?.talking ?? 0) > 0; const w = who?.mouthOpen ?? 0; this.loud += (w - this.loud) * (1 - Math.exp(-dt * 12)); if (this.him) this.gone += dt;
-    const last = c.transcript.findLast((l) => l.who === "you"); if (last && last.id > this.you) { this.you = last.id; const s = last.text ?? ""; if (last.understood) { this.glad = 0; if (HERE.test(s) || BY_CARD.test(s)) { const all = s + " " + this.before; if (CASH.test(s)) this.pass("give", "cash"); else if (CARD.test(all) && !DOCS.test(all)) this.pass("tap", "card"); else if (DOCS.test(all)) this.pass("give", "papers"); else this.pass("give", PAPER.test(all) ? "paper" : "cash"); } } }
+    const last = c.transcript.findLast((l) => l.who === "you"); if (last && last.id > this.you) { this.you = last.id; const s = last.text ?? ""; if (last.understood) {
+      this.glad = 0;
+      const shop = c.sitId === "x04-surf" || c.sitId === "x09-box-office";
+      if (shop && OFFER_ID.test(s)) this.pass("give", "papers");
+      else if (shop && PAY_CASH.test(s)) this.pass("give", "cash");
+      else if (shop && PAY_CARD.test(s)) this.pass("tap", "card");
+      else if (HERE.test(s) || BY_CARD.test(s)) { const all = s + " " + this.before; if (CASH.test(s)) this.pass("give", "cash"); else if (CARD.test(all) && !DOCS.test(all)) this.pass("tap", "card"); else if (DOCS.test(all)) this.pass("give", "papers"); else this.pass("give", PAPER.test(all) ? "paper" : "cash"); }
+    } }
     if (c.speaking !== null && c.speaking !== this.line) { this.line = c.speaking; const s = c.transcript.find((l) => l.id === c.speaking)?.sentence?.say ?? ""; this.gone = 0; this.total = Math.max(1.1, s.length * 0.066) / (c.slowMode ? 0.82 : 1); this.turns++; this.asks = /\?\s*$/.test(s); this.before = s; const g = GIVES.test(s) ? THINGS.find(([r]) => r.test(s))?.[1] : null; if (g) this.pass("take", g); this.due = TAP.test(s); }
     if (this.due && this.gone > Math.min(1.6, this.total * 0.65)) { this.due = false; this.pass("tap", "card"); }
     // (the learner speaks as long as new words come in at the microphone)
@@ -32,8 +39,12 @@ export class Cues {
   }
   private pass(h: Hand, what: Thing) { if (this.handT > 3.4) { this.hand = h; this.thing = what; this.handT = 0; } }
 }
+// An offer at the counter. Asking whether they take cards or explaining that one has no cash is different.
+const OFFER_ID = /^here(?:['’]s| is) my (?:student id|id|passport|driver['’]s license)\b/i;
+const PAY_CASH = /^(?:i(?:['’]ll| will) pay |actually,? )?(?:in )?cash\b/i;
+const PAY_CARD = /^(?:i(?:['’]ll| will) pay |(?:great|perfect),? )?(?:by |with (?:my |a )?)?card\b|^here(?:['’]s| is) my card\b/i;
 const GIVES = /\b(aqu[ií] (tiene|está|tienes|van|están) (su|tu|el|la|los|las|sus)|here('s| is) your|here (is|are) (the|your))\b/i, HERE = /\b(aqu[ií] (tiene|está|tienes|lo tiene|la tiene|van|están)|tenga|tome|here you (go|are)|here (it )?is)\b/i, BY_CARD = /\b(pago|voy a pagar|le pago)? ?con (mi |la )?tarjeta\b/i;
-const CASH = /\b(efectivo|pesos|cambio|billetes?|cash)\b/i, CARD = /\b(tarjeta|terminal|card)\b/i, DOCS = /\b(pasaporte|passport|identificación|visa|licencia|documentos?|residente)\b/i, PAPER = /\b(boletos?|pase|recibo|cuenta|mapa|folleto|receta|formulario|ticket|paper|contrato|factura)\b/i;
+const CASH = /\b(efectivo|pesos|cambio|billetes?|cash)\b/i, CARD = /\b(tarjeta|terminal|card)\b/i, DOCS = /\b(pasaporte|passport|identificación|visa|licencia|documentos?|residente)\b/i, PAPER = /\b(boletos?|pase|recibo|cuenta|mapa|folleto|receta|formulario|tickets?|paper|contrato|factura)\b/i;
 const TAP = /\b(acerque|acerca|inserte|inserta|pase|pasa) (la|su|tu) tarjeta\b|\btap your card\b/i;
 const THINGS: [RegExp, Thing][] = [[DOCS, "papers"], [/\b(café|té|chocolate|jugo|agua|latte|capuchino|coffee|tea)\b/i, "cup"], [PAPER, "paper"], [/\btarjeta|card\b/i, "card"], [/\bcambio|change\b/i, "cash"]];
 
@@ -57,7 +68,20 @@ export class TalkCam {
     D.subVectors(him, me).setY(0); const d = D.length() || 1; D.multiplyScalar(1 / d); R.set(-D.z * h, 0, D.x * h); const thin = clamp((1.7 - aspect) / 0.9, 0, 1), tall = (k1: number, w: number) => Math.max(k1, w / aspect); let want = 1, down = 0.33, aside = 0;
     // (from further back where they stand far from each other: the near one would be a giant)
     const back = clamp(0.40 + d * 0.30, 0.78, 1.30);
-    if (k === "first") { const w = this.way; /* (no two talks begin alike) */ p.copy(me).addScaledVector(D, w[0]).addScaledVector(R, w[1] - 0.25 * thin); p.y = Math.max(me.y, him.y) + w[2]; at.copy(me).lerp(him, 0.72); at.y = Math.min(me.y, him.y) - 0.06; want = tall(1.95, 1.9); down = 0.28; if (this.cues.hand && this.cues.handT < 3) { want *= 0.86; down = 0.48; } }
+    if (k === "first") {
+      // Keep the near head in frame even when the words leave less than half the phone for the picture.
+      const narrow = clamp(2 - aspect, 0, 1);
+      if (!this.sits && me.y - him.y > 0.28) {
+        // Look down between the two when a cave companion is well below eye level.
+        p.copy(me).addScaledVector(D, -1.68).addScaledVector(R, 1.48 - 0.30 * narrow); p.y = me.y + 0.31;
+        at.copy(me).lerp(him, 0.48); at.y = him.y + 0.34 * (me.y - him.y); want = tall(2.40, 2.50); down = 0.16;
+      } else {
+        const w = this.way, extra = 0.42 * narrow + 0.24 * clamp(d - 1.9, 0, 1);
+        p.copy(me).addScaledVector(D, w[0] - extra).addScaledVector(R, Math.max(0.60, w[1] - 0.40 * narrow)); p.y = Math.max(me.y, him.y) + w[2];
+        at.copy(me).lerp(him, 0.70 - 0.22 * narrow); at.y = Math.min(me.y, him.y) - 0.06; want = tall(1.95 + 0.28 * narrow, 2.2); down = 0.26;
+        if (this.cues.hand && this.cues.handT < 3) { want *= 0.86; down = 0.48; }
+      }
+    }
     else if (k === "hands") { at.copy(me).lerp(him, 0.48); p.copy(me).addScaledVector(D, -0.42).addScaledVector(R, 1.45); p.y = Math.max(me.y, him.y) + 0.06; at.y = Math.min(me.y, him.y); want = tall(1.35, d + 0.85); down = 0.58; }
     else if (k === "over") { p.copy(me).addScaledVector(D, -(back - 0.05 * push)).addScaledVector(R, 0.55 - 0.08 * thin); p.y = Math.max(me.y + (him.y - me.y) * 0.35, him.y - 0.04) + 0.05; at.copy(him); want = tall(1.0, 1.0); aside = 0.05; }
     else if (k === "close") { p.copy(me).addScaledVector(D, d * 0.22 - 0.06 + 0.08 * push).addScaledVector(R, 0.40); p.y = me.y + (him.y - me.y) * 0.55 + 0.02; at.copy(him); want = tall(0.66, 0.66); aside = 0.07; }

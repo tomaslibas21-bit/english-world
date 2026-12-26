@@ -74,6 +74,8 @@ export class Acts {
   /** It changes hands now. */
   private pass(h: Hero, take: boolean) {
     if (take) { this.to = "me"; h.empty = false; return; } const o = h.held[h.move.doing ?? "papers"]; const near = !!this.him && this.reach(this.him); this.to = near ? "him" : "down"; if (!o || !h.root.parent) return;
+    // A stand-in without a hand rig takes the object off camera. Leave it behind only on a counter.
+    if (!near && !this.flat) return;
     const w = (this.world = o.clone()); w.visible = true; w.scale.setScalar(1); w.matrixAutoUpdate = false; o.updateWorldMatrix(true, false); w.matrix.copy(o.matrixWorld); if (this.flat) { /* (flat on the counter) */ const y = Math.atan2(o.matrixWorld.elements[8], o.matrixWorld.elements[10]); w.matrix.makeRotationY(y).multiply(m.makeRotationZ(-Math.PI / 2)).setPosition(this.place.x - Math.sin(y) * 0.06, this.place.y + 0.002, this.place.z - Math.cos(y) * 0.06); } h.root.parent.add(w); w.updateMatrixWorld(true); if (near) { const b = this.him!.life.frame[17]; b.updateWorldMatrix(true, false); this.grip.copy(b.matrixWorld).invert().multiply(w.matrix); this.flies = V().setFromMatrixPosition(this.grip); }
   }
   /** Hands back to themselves. */

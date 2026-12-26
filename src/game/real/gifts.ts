@@ -3,6 +3,7 @@
 // on it is made up, in the town's own language (Maple Harbor: `EN`). In the hand's own frame (hero.ts `grip`): x out of the palm, y towards the thumb, z along the fingers.
 import * as THREE from "three";
 import type { KeepsakeKind } from "../../content/keepsakes";
+import { useStore } from "../../state/store";
 import { EDITION } from "../../edition";
 import type { Hero } from "./hero";
 import type { Pose } from "./hero-move";
@@ -51,16 +52,115 @@ const flat: Way = { pose: "phone", look: 4.2, show: "open", out: 0.007, carry: "
 type Kind = KeepsakeKind | "cold_coconut" | "loteria_card" | "seashell" | "pebble" | "leaf";
 const WAY: Record<Kind, Way> = { slate_pebble: small, oak_leaf: flat, cue_chalk: small, passport_stamp: flat, boarding_pass: flat, baggage_tag: flat, ticket: flat, room_key: small, home_key: small, car_key: small, map: flat, cold_coconut: { ...drink, plumb: "up" }, coffee_cup: { ...drink, plumb: "up" }, receipt: flat, shopping_bag: { pose: null, look: 0, carry: "grip", plumb: "down" }, business_card: flat, badge: flat, note: flat, flower: { ...small, look: 5 }, loteria_card: flat, balloon: { pose: null, look: 0, carry: "grip", plumb: "up" }, water_bottle: { ...drink, plumb: "up" }, prescription: flat, wallet: flat, seashell: small, pebble: small, leaf: flat };
 
+/** Ben sells two seats for the same show. Leave the ticket for the bus
+ * and ordinary museum admission alone. */
+function cinemaTickets(M: Maker) {
+  for (const i of [0, 1]) {
+    const face = M.print(640, 280, (g, w, h) => {
+      const ink = "#532f25";
+      g.fillStyle = "#f4ce69"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(14, 14, w - 28, h - 28);
+      g.fillStyle = "#963d31"; g.fillRect(26, 26, 446, 54);
+      text(g, "MAPLE HARBOR MUSEUM", 248, 54, 412, 32, "#fff5d5", TALL);
+      text(g, "7:00 PM", 248, 144, 410, 92, ink, SERIF);
+      text(g, "CINEMA  ·  ADMIT ONE", 248, 222, 412, 36, ink, TALL);
+      g.setLineDash([9, 7]); g.beginPath(); g.moveTo(486, 16); g.lineTo(486, h - 16); g.stroke();
+      g.translate(554, h / 2); g.rotate(-Math.PI / 2);
+      text(g, "No. 048" + (2 + i), 0, -22, 206, 40, "#963d31", TALL);
+      bars(g, -98, 8, 196, 44);
+    });
+    M.sheet(0.114, 0.050, face, { x: 0.009 + 0.002 * i, low: 0.027 - 0.017 * i, y: 0.006 - 0.012 * i, bow: 0.001, back: "#e5ba58" });
+  }
+}
+
+/** The keeper's own sketch on yellow paper. */
+function lighthouseNote(M: Maker) {
+  M.sheet(0.09, 0.09, M.print(512, 512, (g, w, h) => {
+    g.fillStyle = "#fbe389"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = g.fillStyle = "#29465b"; g.lineWidth = 5; g.lineJoin = g.lineCap = "round";
+    const line = (...points: P2[]) => { g.beginPath(); for (const [x, y] of points) g.lineTo(x, y); g.stroke(); };
+    line([38, 365], [132, 338], [186, 344], [261, 319], [364, 350], [428, 361], [474, 362]);
+    line([198, 338], [221, 148], [291, 147], [318, 336]);
+    line([206, 145], [306, 147]); g.strokeRect(229, 98, 53, 47);
+    line([212, 98], [257, 65], [298, 98], [212, 98]); g.fill();
+    g.fillRect(247, 110, 17, 26); g.fillRect(248, 189, 14, 25); g.fillRect(245, 276, 24, 46);
+    line([87, 67], [211, 115]); line([74, 164], [209, 129]); line([302, 123], [427, 87]);
+    line([82, 254], [106, 266], [121, 251]); line([371, 205], [390, 212], [411, 199]);
+    text(g, "Maple Harbor", w / 2, 426, 420, 53, "#29465b", SERIF);
+  }), { bow: 0.003, back: "#eed069" });
+}
+
 const MAKE: Record<Kind, (M: Maker, G: Gift) => void> = {
-  slate_pebble(M, G) { MAKE.pebble(M, G); },
-  oak_leaf(M, G) { MAKE.leaf(M, G); },
-  cue_chalk(M) { const b = new THREE.BoxGeometry(0.022, 0.022, 0.022); M.add(b, M.mat("#2f6fae", { roughness: 0.9 }), 0.020, 0, 0.012); M.add(new THREE.CylinderGeometry(0.0075, 0.0085, 0.003, 20).rotateZ(Math.PI / 2), M.mat("#6fb2df", { roughness: 1 }), 0.0325, 0, 0.012); M.add(new THREE.BoxGeometry(0.018, 0.0224, 0.0224), M.mat("#24486f", { roughness: 0.7 }), 0.017, 0, 0.012); },
+  slate_pebble(M) {
+    // Smooth from the tide, but still thin across the grain. A vein runs
+    // through the stone, so its two ends match on the underside.
+    const g = new THREE.SphereGeometry(1, 36, 24), p = g.getAttribute("position");
+    const colours = [], slate = new THREE.Color("#59656e"), quartz = new THREE.Color("#e5dbc6");
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const k = 1 + 0.06 * Math.sin(4 * y + z) + 0.05 * Math.sin(5 * z - x);
+      const line = y - 0.28 * z + 0.05 * Math.sin(z * 6 + x);
+      const band = Math.max(0, 1 - Math.abs(line - 0.32) * 9);
+      const grain = 0.92 + 0.11 * Math.sin(x * 29 + y * 4) + 0.04 * Math.cos(z * 33);
+      colours.push(...slate.clone().multiplyScalar(grain).lerp(quartz, band * 0.78).toArray());
+      p.setXYZ(i, 0.011 * x * (1.24 - 0.24 * x * x), 0.022 * y * k, 0.029 * z * k);
+    }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    g.computeVertexNormals();
+    M.add(g, M.mat("#ffffff", { vertexColors: true, roughness: 0.42 }), 0.020, 0, 0.016);
+  },
+  oak_leaf(M) {
+    // Half-widths in mm along a golden white-oak leaf. Each lobe has
+    // its own vein, rising from the midrib towards the edge.
+    const widths = [0, 7, 11, 12, 9, 8, 15, 20, 19, 13, 11, 21, 26, 25, 16, 13, 23, 28, 27, 21, 14, 14, 21, 22, 19, 11, 9, 12, 11, 8, 0];
+    const g = new THREE.BufferGeometry(), positions: number[] = [], colours: number[] = [], indices: number[] = [];
+    const gold = new THREE.Color("#edac32"), russet = new THREE.Color("#a54318");
+    for (let i = 0; i < widths.length; i++) {
+      const t = i / (widths.length - 1), z = 0.003 + t * 0.103;
+      for (let j = -5; j <= 5; j++) {
+        const s = j / 5, edge = Math.abs(s), y = widths[i] * s * 0.001;
+        const x = 0.010 + 0.010 * Math.sin(2.8 * t) + Math.abs(y) * 0.24 + y * Math.sin(t * 12) * 0.13;
+        positions.push(x, y, z + Math.abs(y) * 0.35 + y * 0.09);
+        const vein = j === 0 || (i % 5 === 2 && edge < 1);
+        colours.push(...gold.clone().lerp(russet, 0.12 + 0.53 * edge ** 2 + 0.11 * Math.sin(t * 37 + s)).multiplyScalar(vein ? 1.28 : 0.94).toArray());
+        if (i && j > -5) {
+          const a = positions.length / 3 - 1;
+          if (i > 1) indices.push(a - 12, a - 11, a);
+          if (i < widths.length - 1) indices.push(a - 12, a, a - 1);
+        }
+      }
+    }
+    g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    g.setIndex(indices); g.computeVertexNormals();
+    M.add(g, M.mat("#ffffff", { vertexColors: true, side: THREE.DoubleSide, roughness: 0.72 }));
+    M.tube([[0.009, -0.003, -0.026], [0.010, 0, 0.003], [0.017, 0, 0.031], [0.020, 0, 0.060]], 0.0009, M.mat("#925326"), 12);
+  },
+  cue_chalk(M) {
+    // A paper sleeve and a powdery top worn hollow by the cue tip.
+    const block = new THREE.BoxGeometry(0.026, 0.028, 0.028, 1, 12, 12);
+    const p = block.getAttribute("position"), colours = [];
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const dent = x > 0 ? Math.max(0, 1 - (y * y + z * z) / 0.000075) : 0;
+      p.setX(i, x - 0.005 * dent);
+      const k = 1 - 0.58 * dent;
+      colours.push(k, k, k);
+    }
+    block.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    block.computeVertexNormals();
+    M.add(block, M.mat("#75bde6", { vertexColors: true, roughness: 1 }), 0.022, 0, 0.015);
+    M.add(new THREE.BoxGeometry(0.020, 0.0285, 0.0285), M.mat("#204978"), 0.0185, 0, 0.015);
+    M.add(new THREE.BoxGeometry(0.0016, 0.0287, 0.0287), M.mat("#e5c874"), 0.027, 0, 0.015);
+  },
   passport_stamp(M) { // (open at the page with the new stamp)
     M.add(new THREE.BoxGeometry(0.0024, 0.180, 0.127), M.mat("#16334f", { roughness: 0.55 }), 0.0072, 0, 0.055); const page = M.print(720, 512, (g, w, h) => { g.fillStyle = "#efe9da"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(90,140,150,.35)"; g.lineWidth = 1.5; for (let i = 0; i < 46; i++) { g.beginPath(); for (let x = 0; x <= w; x += 12) g.lineTo(x, h * (i / 45) + 9 * Math.sin(x * 0.02 + i * 0.4)); g.stroke(); } g.fillStyle = "rgba(60,50,40,.22)"; g.fillRect(w / 2 - 3, 0, 6, h); g.save(); g.translate(w * 0.27, h * 0.45); g.rotate(-0.16); g.strokeStyle = "#a5303a"; g.lineWidth = 7; g.strokeRect(-130, -84, 260, 168); text(g, "MÉXICO", 0, -52, 220, 42, "#a5303a", TALL); text(g, "ENTRADA", 0, -4, 220, 46, "#a5303a", TALL); text(g, "PUERTO COLIBRÍ", 0, 48, 220, 32, "#a5303a", TALL); g.restore(); g.strokeStyle = "#2f5f86"; g.lineWidth = 6; g.beginPath(); g.arc(w * 0.75, h * 0.5, 82, 0, 7); g.stroke(); text(g, "180", w * 0.75, h * 0.46, 120, 64, "#2f5f86", TALL); text(g, "DÍAS", w * 0.75, h * 0.6, 120, 34, "#2f5f86", TALL); });
     for (const s of [-1, 1]) { const f = M.sheet(0.086, 0.120, page, { low: -0.005, y: s * 0.0435, x: 0.0092, bow: 0.0008 }), u = f.geometry.getAttribute("uv"); for (let i = 0; i < u.count; i++) u.setX(i, (s > 0 ? 0.5 : 0) + u.getX(i) * 0.5); } },
   boarding_pass(M) { M.sheet(0.150, 0.066, M.print(900, 396, (g, w, h) => { g.fillStyle = "#fbf8ef"; g.fillRect(0, 0, w, h); g.fillStyle = "#1f6f7a"; g.fillRect(0, 0, w, h * 0.2); g.textAlign = "left"; text(g, "AEROCOLIBRÍ", 30, h * 0.105, 360, 46, "#fff", TALL); text(g, "PASE DE ABORDAR", 470, h * 0.105, 300, 34, "#fff", TALL); text(g, "PCB", 40, h * 0.42, 190, 104, "#16334f", TALL); text(g, "→", 245, h * 0.42, 80, 70, "#c6503c"); text(g, "MEX", 340, h * 0.42, 190, 104, "#16334f", TALL); text(g, "PUERTA 4 · ASIENTO 12A", 40, h * 0.68, 520, 40, "#2b2b2b"); text(g, "ABORDAJE 17:20", 40, h * 0.85, 420, 34, "#6b6b6b"); g.setLineDash([9, 9]); g.strokeStyle = "#999"; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.72, h * 0.2); g.lineTo(w * 0.72, h); g.stroke(); bars(g, w * 0.76, h * 0.3, w * 0.2, h * 0.4); text(g, "12A", w * 0.78, h * 0.85, 160, 56, "#16334f", TALL); }), { bow: 0.0012 }); },
   baggage_tag(M) { M.sheet(0.135, 0.048, M.print(720, 256, (g, w, h) => { g.fillStyle = "#fdfbf4"; g.fillRect(0, 0, w, h); g.fillStyle = "#e0752a"; g.fillRect(0, 0, w * 0.2, h); g.fillStyle = "#fdfbf4"; g.beginPath(); g.arc(w * 0.1, h / 2, 26, 0, 7); g.fill(); g.textAlign = "left"; text(g, "PCB", w * 0.24, h * 0.32, 240, 104, "#1c1c1e", TALL); text(g, "EQUIPAJE · 1 PIEZA", w * 0.24, h * 0.72, 300, 32, "#444"); bars(g, w * 0.68, h * 0.14, w * 0.28, h * 0.72); }), { bow: 0.004 }); },
-  ticket(M) { M.sheet(0.118, 0.052, M.print(720, 318, (g, w, h) => { g.fillStyle = "#edc25a"; g.fillRect(0, 0, w, h); g.strokeStyle = "#8a5a22"; g.lineWidth = 6; g.strokeRect(18, 18, w - 36, h - 36); text(g, "BOLETO", w * 0.4, h * 0.34, w * 0.6, 92, "#7a3a1c", TALL); text(g, "ADMITE UNO", w * 0.4, h * 0.62, w * 0.5, 40, "#7a3a1c", TALL); text(g, "Puerto Colibrí", w * 0.4, h * 0.8, w * 0.5, 34, "#7a3a1c", SERIF); g.setLineDash([10, 8]); g.beginPath(); g.moveTo(w * 0.77, 18); g.lineTo(w * 0.77, h - 18); g.stroke(); g.save(); g.translate(w * 0.88, h / 2); g.rotate(-Math.PI / 2); text(g, "Nº 0482", 0, 0, h * 0.8, 44, "#a5303a", TALL); g.restore(); }), { bow: 0.002, back: "#e3bb5c" }); },
+  ticket(M) {
+    if (useStore.getState().conv.sitId === "x09-box-office") return cinemaTickets(M);
+    M.sheet(0.118, 0.052, M.print(720, 318, (g, w, h) => { g.fillStyle = "#edc25a"; g.fillRect(0, 0, w, h); g.strokeStyle = "#8a5a22"; g.lineWidth = 6; g.strokeRect(18, 18, w - 36, h - 36); text(g, "BOLETO", w * 0.4, h * 0.34, w * 0.6, 92, "#7a3a1c", TALL); text(g, "ADMITE UNO", w * 0.4, h * 0.62, w * 0.5, 40, "#7a3a1c", TALL); text(g, "Puerto Colibrí", w * 0.4, h * 0.8, w * 0.5, 34, "#7a3a1c", SERIF); g.setLineDash([10, 8]); g.beginPath(); g.moveTo(w * 0.77, 18); g.lineTo(w * 0.77, h - 18); g.stroke(); g.save(); g.translate(w * 0.88, h / 2); g.rotate(-Math.PI / 2); text(g, "Nº 0482", 0, 0, h * 0.8, 44, "#a5303a", TALL); g.restore(); }), { bow: 0.002, back: "#e3bb5c" }); },
   room_key(M) { const b = M.mat("#b98d3f", { metalness: 0.9, roughness: 0.32 }); key(M, b, 0.022, 0.012, -0.5); M.tube([[0.010, 0.012, 0.020], [0.016, 0.004, 0.026], [0.012, -0.008, 0.030], [0.008, 0.002, 0.024], [0.010, 0.012, 0.020]], 0.0009, b, 30); const w = M.add(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 28).rotateZ(Math.PI / 2), M.mat("#7a4a2c", { roughness: 0.5 }), 0.013, -0.022, 0.040); void w; M.add(new THREE.CircleGeometry(0.0165, 28).rotateY(Math.PI / 2), M.mat("#ffffff", { map: M.print(128, 128, (g, w2, h) => { g.fillStyle = "#7a4a2c"; g.fillRect(0, 0, w2, h); text(g, "12", w2 / 2, h * 0.54, 90, 78, "#f0dcae", SERIF); }), roughness: 0.5 }), 0.0172, -0.022, 0.040); },
   home_key(M) { const s = M.mat("#b9bec2", { metalness: 0.9, roughness: 0.28 }); key(M, s, 0.024, 0.014, -0.35); key(M, M.mat("#c39550", { metalness: 0.9, roughness: 0.3 }), 0.024, 0.008, 0.25, false); M.add(new THREE.TorusGeometry(0.0125, 0.0010, 8, 36).rotateY(Math.PI / 2), s, 0.011, 0.010, 0.014); M.add(new THREE.BoxGeometry(0.004, 0.022, 0.034), M.mat("#1f6f7a", { roughness: 0.5 }), 0.011, -0.018, 0.016); },
   car_key(M) { const b = M.add(new THREE.CapsuleGeometry(0.017, 0.030, 8, 20).rotateX(Math.PI / 2).scale(0.42, 1, 1), M.mat("#17191c", { roughness: 0.4 }), 0.016, 0, 0.018); void b; for (const [z, c] of [[0.008, "#3b4046"], [0.024, "#a5303a"]] as const) M.add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.002, 20).rotateZ(Math.PI / 2), M.mat(c, { roughness: 0.5 }), 0.0235, 0, z); const k = key(M, M.mat("#b9bec2", { metalness: 0.9, roughness: 0.28 }), 0.034, 0, Math.PI, false); k.position.x = 0.015; M.add(new THREE.TorusGeometry(0.011, 0.001, 8, 30), M.mat("#b9bec2", { metalness: 0.9, roughness: 0.3 }), 0.016, 0, -0.026); },
@@ -74,7 +174,12 @@ const MAKE: Record<Kind, (M: Maker, G: Gift) => void> = {
     for (const s of [-1, 1]) M.tube([[s * X * 0.94, t - 0.02, -0.045], [s * 0.030, t + 0.06, -0.040], [s * 0.006, -0.012, -0.022], [s * 0.004, -0.006, 0], [s * 0.006, -0.012, 0.022], [s * 0.030, t + 0.06, 0.040], [s * X * 0.94, t - 0.02, 0.045]], 0.0026, M.mat("#8a5f3a", { roughness: 0.9 }), 40); },
   business_card(M) { M.sheet(0.090, 0.054, M.print(600, 360, (g, w, h) => { g.fillStyle = "#fbf8f0"; g.fillRect(0, 0, w, h); g.fillStyle = "#16334f"; g.fillRect(0, 0, w * 0.045, h); g.textAlign = "left"; text(g, "LÍNEA CLARA", w * 0.12, h * 0.26, w * 0.7, 62, "#16334f", TALL); text(g, "Sofía Lara Cruz", w * 0.12, h * 0.52, w * 0.6, 40, "#333", SERIF); text(g, "Av. Colibrí 52 · Puerto Colibrí", w * 0.12, h * 0.74, w * 0.72, 28, "#666"); }), { rough: 0.55, t: 0.0008 }); },
   badge(M) { M.add(new THREE.BoxGeometry(0.0022, 0.062, 0.094), M.mat("#1f6f7a", { roughness: 0.35 }), 0.0080, 0, 0.048); M.sheet(0.058, 0.090, M.print(384, 600, (g, w, h) => { g.fillStyle = "#fbf8f0"; g.fillRect(0, 0, w, h); g.fillStyle = "#1f6f7a"; g.fillRect(0, 0, w, h * 0.2); text(g, "LÍNEA CLARA", w / 2, h * 0.11, w * 0.84, 54, "#fff", TALL); g.fillStyle = "#cfe0dc"; g.fillRect(w * 0.27, h * 0.26, w * 0.46, h * 0.34); g.fillStyle = "#5f7f86"; g.beginPath(); g.arc(w / 2, h * 0.38, w * 0.1, 0, 7); g.fill(); g.beginPath(); g.ellipse(w / 2, h * 0.6, w * 0.19, h * 0.11, 0, Math.PI, 0); g.fill(); text(g, "PERSONAL", w / 2, h * 0.7, w * 0.7, 50, "#16334f", TALL); bars(g, w * 0.2, h * 0.8, w * 0.6, h * 0.12); }), { x: 0.0094, low: 0.003, rough: 0.25 }); M.tube([[0.008, 0, 0], [0.012, 0.010, -0.03], [0.006, 0.02, -0.055], [0.0, 0.0, -0.075]], 0.0028, M.mat("#16334f", { roughness: 0.8 })); },
-  note(M) { M.sheet(0.090, 0.090, M.print(512, 512, (g, w, h) => { g.fillStyle = "#f7dc74"; g.fillRect(0, 0, w, h); const q3 = g.createLinearGradient(0, 0, 0, h); q3.addColorStop(0, "rgba(160,120,20,.16)"); q3.addColorStop(0.3, "rgba(255,255,255,.08)"); g.fillStyle = q3; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.rotate(-0.04); text(g, "No olvidar:", 0, -130, w * 0.7, 60, "#3a4a7a", HAND, ""); text(g, "mañana, 10:30", 0, -30, w * 0.8, 66, "#3a4a7a", HAND, ""); text(g, "¡con calma!", 0, 80, w * 0.66, 60, "#3a4a7a", HAND, ""); g.strokeStyle = "#3a4a7a"; g.lineWidth = 5; g.beginPath(); g.moveTo(-140, 130); g.quadraticCurveTo(0, 150, 150, 122); g.stroke(); g.restore(); }), { bow: 0.0035, back: "#eed069" }); },
+  note(M) {
+    const sit = useStore.getState().conv.sitId;
+    if (sit === "x05-lighthouse-keeper") return lighthouseNote(M);
+    // Repeat the safety reminder Maren gives at the surf school.
+    const lines = sit === "x04-surf" ? ["Stay inside", "the buoys!", "Maren"] : ["No olvidar:", "mañana, 10:30", "¡con calma!"];
+    M.sheet(0.090, 0.090, M.print(512, 512, (g, w, h) => { g.fillStyle = "#f7dc74"; g.fillRect(0, 0, w, h); const q3 = g.createLinearGradient(0, 0, 0, h); q3.addColorStop(0, "rgba(160,120,20,.16)"); q3.addColorStop(0.3, "rgba(255,255,255,.08)"); g.fillStyle = q3; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.rotate(-0.04); text(g, lines[0], 0, -130, w * 0.7, 60, "#3a4a7a", HAND, ""); text(g, lines[1], 0, -30, w * 0.8, 66, "#3a4a7a", HAND, ""); text(g, lines[2], 0, 80, w * 0.66, 60, "#3a4a7a", HAND, ""); g.strokeStyle = "#3a4a7a"; g.lineWidth = 5; g.beginPath(); g.moveTo(-140, 130); g.quadraticCurveTo(0, 150, 150, 122); g.stroke(); g.restore(); }), { bow: 0.0035, back: "#eed069" }); },
   flower(M) { const st = M.mat("#3f7a3a", { roughness: 0.6 }); M.tube([[0.020, -0.12, 0.004], [0.018, -0.02, 0.002], [0.024, 0.08, 0.006], [0.034, 0.15, 0.014]], 0.0022, st); for (const [y, a] of [[0.03, 0.6], [0.075, 3.4]]) { const l = new THREE.SphereGeometry(0.022, 14, 8).scale(1, 0.12, 0.45).translate(0.022, 0, 0).rotateZ(0.5).rotateY(a); M.add(l, st, 0.021, y, 0.004); } const red = M.mat("#c8263a", { roughness: 0.55, side: THREE.DoubleSide }), c = new THREE.Vector3(0.036, 0.158, 0.015); for (let i = 0; i < 5; i++) { const g = new THREE.SphereGeometry(0.030, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(0.72, 0.42, 1).rotateX(1.05).translate(0, 0.010, 0.026).rotateY((i / 5) * Math.PI * 2); M.add(g, red, c.x, c.y, c.z); } M.tube([[c.x, c.y, c.z], [c.x + 0.004, c.y + 0.026, c.z + 0.004], [c.x + 0.010, c.y + 0.046, c.z + 0.010]], 0.0016, M.mat("#e9b23a", { roughness: 0.6 })); M.add(new THREE.SphereGeometry(0.0045, 12, 8), M.mat("#f0c24a", { roughness: 0.8 }), c.x + 0.010, c.y + 0.046, c.z + 0.010); },
   loteria_card(M) { M.sheet(0.076, 0.112, M.print(440, 648, (g, w, h) => { g.fillStyle = "#f6ead0"; g.fillRect(0, 0, w, h); g.strokeStyle = "#b3281f"; g.lineWidth = 12; g.strokeRect(16, 16, w - 32, h - 32); g.fillStyle = "#8fc0c4"; g.fillRect(36, 70, w - 72, h - 170); g.fillStyle = "#e6b04a"; g.beginPath(); g.arc(w / 2, h * 0.45, 92, 0, 7); g.fill(); g.strokeStyle = "#d98a2a"; g.lineWidth = 12; for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 106, h * 0.45 + Math.sin(a) * 106); g.lineTo(w / 2 + Math.cos(a) * (i % 2 ? 132 : 150), h * 0.45 + Math.sin(a) * (i % 2 ? 132 : 150)); g.stroke(); } g.fillStyle = "#7a3a1c"; for (const s of [-1, 1]) { g.beginPath(); g.arc(w / 2 + s * 32, h * 0.43, 9, 0, 7); g.fill(); } g.strokeStyle = "#7a3a1c"; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, h * 0.45, 48, 0.5, 2.64); g.stroke(); g.textAlign = "left"; text(g, "46", 40, 46, 70, 44, "#b3281f", TALL); g.textAlign = "center"; text(g, "EL SOL", w / 2, h * 0.9, w * 0.7, 62, "#2b2622", TALL); }), { rough: 0.5, back: "#a5303a", t: 0.0007 }); },
   balloon(M) { const r = M.mat("#cf2f3c", { roughness: 0.16, envMapIntensity: 1.3 }); M.tube([[0.004, -0.02, 0], [0.010, 0.10, 0.012], [0.0, 0.26, -0.004], [0.006, 0.42, 0]], 0.0008, M.mat("#efe9dc", { roughness: 0.8 }), 40); M.turned([[0.001, 0.412], [0.007, 0.415], [0.003, 0.424], [0.010, 0.436], [0.055, 0.480], [0.098, 0.545], [0.112, 0.610], [0.098, 0.672], [0.060, 0.712], [0, 0.726]], r, 0.006, 0, 0); },
@@ -94,7 +199,11 @@ export class Gifts {
   get on() { return !!this.now; }
   /** Before the learner moves: what they hold, and how. `free`: their hands are their own (not at a wheel, not swimming). */
   before(g: Gift | null, free: boolean) {
-    const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000), h = this.hero; this.last = now; if (!g || !free) { if (this.now) { this.clear(); h.things = true; h.move.carry = null; } return; }
+    const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000), h = this.hero; this.last = now;
+    // The street marks all cave frames as busy. The two cave rewards are
+    // issued on foot and the game clears them on swimming or a zone change.
+    const caveGift = g?.kind === "slate_pebble" || g?.kind === "oak_leaf";
+    if (!g || (!free && !(caveGift && !h.over))) { if (this.now) { this.clear(); h.things = true; h.move.carry = null; } return; }
     if (g.kind !== this.kind || g.since !== this.since) { this.clear(); const M = new Maker(this.tier); MAKE[g.kind](M, g); this.now = M; this.kind = g.kind; this.since = g.since; this.t = 0; h.grip.add(M.root); }
     this.t += dt; const w = WAY[g.kind]; if (h.pose === "call" || h.pose === "phone") { this.now!.root.visible = false; h.things = true; if (h.pose === "call") h.move.carry = null; return; } this.now!.root.visible = true; h.things = false; const shown = !!w.pose && this.t < w.look && !h.chat; h.move.carry = (shown && w.show) || w.carry; if (shown) h.pose = w.pose; this.now!.root.position.x += ((shown ? w.out ?? 0 : 0) - this.now!.root.position.x) * (1 - Math.exp(-dt * 6)); if (this.t < 0.2) this.now!.root.position.x = w.out ?? 0; this.now!.root.scale.setScalar(Math.max(0.001, g.k) * Math.min(1, 0.3 + this.t * 3));
   }
