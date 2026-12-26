@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import type { Hero } from "../hero";
 import { fingersOf } from "../cars/fingers";
-import { FOOT, HAND, HEAD, NECK, Puppet, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, drift, frame, mix, near, ss, turn, type V } from "../cars/puppet";
+import { BALL, CALF, CLA, FOOT, HAND, HEAD, LOW, NECK, Puppet, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, drift, frame, mix, near, ss, turn, type V } from "../cars/puppet";
 import { Strokes, blank, wiping, type N3, type Pose } from "../hero-swim-move";
 import { LOOSE, OPEN, REST } from "../cars/seat";
 
@@ -16,12 +16,14 @@ export interface Seafarer { readonly hero: Hero; readonly puppet: Puppet; /** a 
 export function makeSeafarer(hero: Hero): Seafarer {
   const move = hero.move, J = move.J.map((j) => [j.x, j.y, j.z]), p = new Puppet(J.slice(0, 22), (move.parents as number[]).slice(0, 22)), skin = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh, F = [0, 1].map((s) => fingersOf(skin, J, HAND + s * SIDE)); p.hands = F.map((f) => f.paw);
   const K = hero.height / 1.75, now = blank(), flow = new Strokes(hero.who, K), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3(), q1 = Q4(), q2 = Q4(), q3 = Q4(), m4 = new THREE.Matrix4(), one = V3(1, 1, 1), wind = V3();
-  let mode: "" | "swim" | "helm" = "", amount = 0, S: Swim | null = null, H: Helm | null = null, time = hero.who === "man" ? 1 : 4, lean = 0, roll = 0, push = 0, bounce = 0, vb = 0, look = 0, shallow = 0, grips: number[][][] = [];
-  /** the pose goes to the bones; `fr`: 1 hands lie as they hold something */
-  const put = (P: Pose, rollK: number, look: number) => {
+  let mode: "" | "swim" | "helm" = "", amount = 0, S: Swim | null = null, H: Helm | null = null, time = hero.who === "man" ? 1 : 4, lean = 0, roll = 0, push = 0, bounce = 0, vb = 0, look = 0, shallow = 0, grip: number[][] | undefined;
+  const torso = (P: Pose, rollK: number, look: number) => {
     turn(P.body[0], P.body[1], P.body[2], q1); q1.multiply(q2.setFromAxisAngle(v1.set(0, 1, 0), -rollK)); p.sit(v1.set(...P.hip), q1); const [bx, by, bz] = P.bend; for (const i of [S1, S2, S3]) turn(bx / 3, by / 3, bz / 3, p.L[i]); p.L[NECK].identity(); p.L[HEAD].identity(); p.fk(0, 5);
     // the head looks where they go, as far as a neck lets it
     turn(P.head[0], P.head[1] + look, 0, q2); if (P.head[2]) q2.premultiply(q3.setFromAxisAngle(v1.set(0, 0, 1), P.head[2])); q3.copy(p.G[S3]).invert().multiply(q2); const ang = 2 * Math.acos(Math.min(1, Math.abs(q3.w))), most = 1.25; if (ang > most) q3.slerp(Q0, 1 - most / ang); p.L[NECK].identity().slerp(q3, 0.45); p.L[HEAD].copy(q2.copy(p.L[NECK]).invert().multiply(q3)); p.fk(0, p.n - 1);
+  };
+  const put = (P: Pose, rollK: number, look: number) => {
+    torso(P, rollK, look);
     for (const s of [0, 1]) { const i = s * SIDE; p.limb(THIGH + i, v1.set(...P.foot[s]), v2.set(...P.knee[s])); q2.setFromAxisAngle(v3.set(1, 0, 0), P.toe[s]); p.L[FOOT + i].copy(q2); const H = p.hands[s], f = P.fing[s], n = P.palm[s]; let at = v1.set(...P.hand[s]), po = v2.set(...P.elbow[s]); if (H && f[0] * f[0] + f[1] * f[1] + f[2] * f[2] > 0.01) { v3.set(...f).normalize(); v4.set(...n); H.turn(v3, v4, q2); const w = P.wipe[0] * (hero.who === "man" && s === 0 ? 0 : 1); if (w > 0.001) { wiping(hero.who === "man", s, P.wipe[1], wa, wf, wn); v5.set(...wf).applyQuaternion(p.G[HEAD]).normalize(); v6.set(...wn).applyQuaternion(p.G[HEAD]); H.turn(v5, v6, q3); v7.set(...wa).applyQuaternion(p.G[HEAD]).add(p.P[HEAD]).addScaledVector(v5, -H.deep * 0.9); at.lerp(v7, w); q2.slerp(q3, w); po.lerp(v7.set(s ? -0.8 : 0.8, -0.7, 0.35), w); } p.limb(UP + i, at, po, q2); H.lay(REST, P.open[s] > 0.4 ? LOOSE : OPEN, 0.5); } else { p.limb(UP + i, at, po); p.L[HAND + i].identity(); H?.lay(REST, P.open[s] > 0.4 ? LOOSE : OPEN, 0.5); } } p.fk();
   };
   const Q0 = Q4(), v5 = V3(), v6 = V3(), v7 = V3(), wa: N3 = [0, 0, 0], wf: N3 = [0, 0, 0], wn: N3 = [0, 0, 0];
@@ -33,15 +35,63 @@ export function makeSeafarer(hero: Hero): Seafarer {
       if (amount < 1) p.blend(stand.L, v4.copy(stand.hip), 1 - amount);
     } else if (mode === "helm" && H) {
       // A right turn (positive steer) takes the tiller to port, the eyes to starboard.
-      const h = H, T = time; roll = near(roll, clamp(h.side * 0.030, -0.3, 0.3), dt, 4); push = near(push, clamp(-h.ahead * 0.03, -0.09, 0.14), dt, 4); vb += (-bounce * 260 - vb * 16 - clamp(h.bump, -2, 2) * 9) * dt; bounce = clamp(bounce + vb * dt, -0.05, 0.05); const sp = ss(1, 9, h.speed); look = near(look, -h.steer * 0.22 + 0.035 * drift(T * 0.6, 2), dt, 4);
-      const s = h.seat, man = hero.who === "man"; now.hip = [s.x, s.y + 0.085 * K + bounce, s.z + 0.02]; now.body = [-0.10 - 0.04 * sp + push * 0.4, 0.30, -roll * 0.35]; now.bend = [0.26 + 0.14 * sp + push + bounce * 1.5, 0.10, -roll * 0.7]; now.head = [0.02, 0.02, 0]; now.fing = [[0, 0, 0], [0, 0, 0]]; now.hand[0] = [h.grip.x, h.grip.y, h.grip.z]; now.elbow[0] = [1, -0.6, -0.7]; now.hand[1] = [h.rail.x, h.rail.y, h.rail.z]; now.elbow[1] = [-1, -0.3, -0.5]; const w = man ? 0.2 : 0.11; now.foot[0] = [s.x + w, h.floor + 0.085 * K, s.z + 0.52 * K]; now.foot[1] = [s.x - w * 0.9, h.floor + 0.085 * K, s.z + 0.40 * K]; now.knee[0] = [0.25, 1, 0.6]; now.knee[1] = [-0.3, 1, 0.6]; now.toe = [0, 0]; now.open = [0, 1]; put(now, 0, look);
-      // feet flat on the boards, the left hand round the tiller
-      for (const i of [0, SIDE]) p.face(FOOT + i, turn(0, i ? -0.16 : 0.2, 0, q1)); const P0 = p.hands[0]!; if (!grips.length) { const d = P0.thumb.clone().multiplyScalar(0.97).addScaledVector(P0.along, 0.2).normalize(), at = P0.along.clone().multiplyScalar(P0.deep * 0.92).addScaledVector(P0.palm, P0.thick + 0.021); grips = [P0.close(at, d, 0.02)]; gd.copy(d); ga.copy(at); } P0.lay(grips[0]); frame(q2, gd, P0.palm).invert(); frame(q3, v1.copy(h.along), v2.set(0.15, -1, 0.1)).multiply(q2); p.limb(UP, v1.copy(h.grip).sub(v3.copy(ga).applyQuaternion(q3)), v2.set(1, -0.55, -0.6), q3); const P1 = p.hands[1]!; P1.turn(v1.set(-0.12, -0.18, 1), v2.set(0.05, -1, -0.15), q3); p.limb(UP + SIDE, v1.set(h.rail.x, h.rail.y + P1.thick, h.rail.z - 0.05), v2.set(-1, -0.25, -0.5), q3); P1.lay(LOOSE); p.fk();
+      const h = H, s = h.seat, man = hero.who === "man", sp = ss(1, 9, h.speed);
+      roll = near(roll, clamp(h.side * 0.008, -0.08, 0.08), dt, 4);
+      push = near(push, clamp(-h.ahead * 0.012, -0.05, 0.08), dt, 4);
+      look = near(look, -h.steer * 0.22 + 0.035 * drift(time * 0.6, 2), dt, 4);
+      // Sit across the bench, shoulders further round than the hips. Brace against the turn.
+      const bare = hero.root.userData.bareLift ?? 0, high = s.y - h.floor > 0.31;
+      const pad = man ? (bare ? 0.071 : 0.089) : 0.087;
+      now.hip = [s.x + (man ? 0 : 0.035), s.y + pad + (high ? 0.009 : 0), s.z + 0.015];
+      now.body = [-0.08, man ? 0.41 : 0.48, 0];
+      now.bend = [0.19 + 0.045 * sp + push, man ? 0.48 : 0.44, roll - 0.17 * h.steer];
+      now.head = [0.02, 0.02, 0];
+      for (const i of [0, SIDE]) { p.L[CLA + i].identity(); p.L[BALL + i].identity(); }
+      torso(now, 0, look);
+      // Flat on the boards, left foot forward and turned out.
+      for (const i of [0, SIDE]) {
+        const a = i ? -0.03 : man ? 0.68 : 0.58, foot = FOOT + i;
+        v1.set(s.x + (i ? -0.06 : man ? 0.50 : 0.42), h.floor + p.J[foot].y - bare, s.z + (i ? 0.49 : 0.53) * K);
+        p.limb(THIGH + i, v1, v2.set(Math.sin(a), 1, Math.cos(a)), turn(0, a, 0, q1));
+      }
+      // Rest the other hand over the right knee.
+      const right = p.hands[1]!, knee = p.P[CALF + SIDE];
+      right.turn(v1.set(0.35, -0.24, 1), v2.set(0.08, -1, 0), q3);
+      v1.copy(knee).add(v3.set(-0.02, (man ? 0.072 : 0.077) * K + (high ? 0.007 : 0), -0.015)).addScaledVector(v4.copy(right.along).applyQuaternion(q3), -right.deep);
+      p.limb(UP + SIDE, v1, v2.set(-0.74, -0.85, -0.58), q3, 0.9); right.lay(REST, OPEN, 0.35);
+
+      // Incline the hand about the tiller, keeping the thumb towards the bow.
+      const left = p.hands[0]!, d = h.along;
+      if (!grip) {
+        gd.copy(left.thumb).addScaledVector(left.along, 0.20).normalize();
+        ga.copy(left.along).multiplyScalar(left.deep * 0.92).addScaledVector(left.palm, left.thick + (man ? 0.031 : 0.027));
+        const thumb = ga.clone().addScaledVector(gd, 0.46 * left.deep).addScaledVector(left.along, -0.03).addScaledVector(left.palm, 0.009);
+        grip = left.close(ga, gd, 0.021, thumb); frame(hold, gd, left.palm).invert();
+      }
+      left.lay(grip);
+      frame(q3, d, v1.set(0, -1, 0)).multiply(hold);
+      // With the wrist straight the elbow lies on a circle about the bar. Intersect
+      // that circle with the sphere of the upper arm, taking the lower elbow.
+      const R = v1.subVectors(h.grip, p.P[UP]), arm = v2.copy(ga).addScaledVector(left.along, p.rest[HAND].length()).applyQuaternion(q3);
+      const above = arm.dot(d), dot = (R.lengthSq() + arm.lengthSq() - p.rest[LOW].lengthSq()) / 2 - above * R.dot(d);
+      arm.addScaledVector(d, -above);
+      const x = R.dot(arm), y = R.dot(v3.crossVectors(d, arm));
+      const angle = Math.atan2(y, x) + Math.acos(clamp(dot / Math.hypot(x, y), -1, 1));
+      q3.premultiply(q2.setFromAxisAngle(d, clamp(angle, -0.32, 0.58)));
+      // At the limit of palm roll, choose the elbow nearest the straight wrist.
+      p.limb(UP, v1.copy(h.grip).sub(v3.copy(ga).applyQuaternion(q3)), v2.copy(left.along).applyQuaternion(q3).negate());
+      // Swing the upper arm from its rest direction. Carry the turn of the palm
+      // along the forearm, so the wrist cannot flip as the elbow opens.
+      v1.copy(p.rest[LOW]).applyQuaternion(p.G[CLA]).normalize(); v2.subVectors(p.P[LOW], p.P[UP]).normalize();
+      p.face(UP, q1.setFromUnitVectors(v1, v2).multiply(p.G[CLA]));
+      v1.copy(p.rest[HAND]).applyQuaternion(q3).normalize(); v2.subVectors(p.P[HAND], p.P[LOW]).normalize();
+      p.face(LOW, q1.setFromUnitVectors(v1, v2).multiply(q3)); p.face(HAND, q3);
+      p.fk();
       if (amount < 1) { stand.L[0].premultiply(q1.setFromRotationMatrix(standM)); p.blend(stand.L, v4.copy(stand.hip).applyMatrix4(standM), 1 - amount); }
     }
-    send(); if (mode === "helm" && H) { H.frame.updateWorldMatrix(true, false); m4.copy(H.frame.matrixWorld).decompose(hero.root.position, hero.root.quaternion, one); }
+    send(); if (mode === "helm" && H) { move.hip.y += (hero.root.userData.bareLift ?? 0) * amount; H.frame.updateWorldMatrix(true, false); m4.copy(H.frame.matrixWorld).decompose(hero.root.position, hero.root.quaternion, one); }
   };
-  const gd = V3(), ga = V3(), standM = new THREE.Matrix4(), out = (dt: number, x: number, y: number, z: number) => { wind.x = near(wind.x, x, dt, 3); wind.y = near(wind.y, y, dt, 3); wind.z = near(wind.z, z, dt, 3); hero.wind = wind; };
+  const hold = Q4(), gd = V3(), ga = V3(), standM = new THREE.Matrix4(), out = (dt: number, x: number, y: number, z: number) => { wind.x = near(wind.x, x, dt, 3); wind.y = near(wind.y, y, dt, 3); wind.z = near(wind.z, z, dt, 3); hero.wind = wind; };
   const wide = (on: boolean) => { for (const o of hero.root.children) { const q = (o as THREE.SkinnedMesh).boundingSphere; if ((o as THREE.SkinnedMesh).isSkinnedMesh && q) q.radius = on ? 4 : 1.6; } };
   const places = () => { hero.root.updateMatrixWorld(true); for (const s of [0, 1] as const) { self.hands[s].copy(p.P[HAND + s * SIDE]).applyMatrix4(hero.root.matrixWorld); self.feet[s].copy(p.P[FOOT + s * SIDE]).applyMatrix4(hero.root.matrixWorld); } self.chest.copy(p.P[S3]).applyMatrix4(hero.root.matrixWorld); self.mouth.copy(hero.head).addScaledVector(v1.set(0, 0, 0.1).applyQuaternion(hero.root.quaternion), 1); };
   const self: Seafarer = {
