@@ -37,8 +37,8 @@ function notices(k:Kit,x:number) {
     for(const a of [-.49,.49]) k.box("trim",a,0,.127,.057,1.417,.058,{tint:hex("#663a24"),lm:3,skip:"n"});
     paper(k,0,1.202,.874,.199,"PUBLIC NOTICES",undefined,P.navy,P.white,.122);
     const pins:[number,number,string,string,string][]=[
-      [-.216,.817,"Lost dog","Brown lab · Oak St","#fbefcc"],[.217,.838,"Bike Safety","Sat · 10 am","#f1d178"],
-      [-.213,.338,"Beach Cleanup","Sun · 8 am","#bcd7de"],[.217,.346,"Town Meeting","Tue · 7 pm","#efe9d8"]
+      [-.216,.817,"Lost dog","Brown lab · Oak St","#fbefcc"],[.217,.838,"Bike Safety","Sat · 10 a.m.","#f1d178"],
+      [-.213,.338,"Beach Cleanup","Sun · 8 a.m.","#bcd7de"],[.217,.346,"Town Meeting","Tue · 7 p.m.","#efe9d8"]
     ];
     for(const [a,y,title,sub,bg] of pins) {
       paper(k,a,y,.397,.418,title,sub,bg,"#242b32",.123);

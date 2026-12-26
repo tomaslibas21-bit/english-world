@@ -16,7 +16,7 @@ const SANS = "Nunito, 'Arial Rounded MT Bold', Arial, sans-serif", HAND = "'Coli
 /** What stands there in Maple Harbor: the flight, the ninety days, the doctor and her pills are those of the game's own talks. */
 const EN: Record<string, string> = {
   "MÉXICO": "U.S.A.", ENTRADA: "ADMITTED", "PUERTO COLIBRÍ": "MAPLE HARBOR", "Puerto Colibrí": "Maple Harbor", "180": "90", "DÍAS": "DAYS",
-  "AEROCOLIBRÍ": "HARBOR AIR", "PASE DE ABORDAR": "BOARDING PASS", PCB: "MHB", MEX: "BOS", "PUERTA 4 · ASIENTO 12A": "GATE 8 · FLIGHT 223", "ABORDAJE 17:20": "BOARDING 7:30 AM", "12A": "GROUP 3", "12": "412",
+  "AEROCOLIBRÍ": "HARBOR AIR", "PASE DE ABORDAR": "BOARDING PASS", PCB: "MHB", MEX: "BOS", "PUERTA 4 · ASIENTO 12A": "GATE 8 · FLIGHT 223", "ABORDAJE 17:20": "BOARDING 7:30 a.m.", "12A": "GROUP 3", "12": "412",
   "EQUIPAJE · 1 PIEZA": "BAGGAGE · 1 PIECE", BOLETO: "TICKET", "ADMITE UNO": "ADMIT ONE", "Nº 0482": "No. 0482", "NOTA DE VENTA": "RECEIPT", TOTAL: "PAYMENT", "$ 184.00": "PAID", "¡Gracias por su visita!": "Thank you! Come again!",
   "Colibrí": "Maple", GRACIAS: "THANK YOU", "LÍNEA CLARA": "BRIGHTLINE", "Sofía Lara Cruz": "Let’s keep in touch", "Av. Colibrí 52 · Puerto Colibrí": "Main Street · Maple Harbor", PERSONAL: "STAFF",
   "No olvidar:": "Don’t forget:", "mañana, 10:30": "Tomorrow, 10:30 a.m.", "¡con calma!": "No rush!",

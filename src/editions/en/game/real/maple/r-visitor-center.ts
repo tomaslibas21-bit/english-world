@@ -195,7 +195,7 @@ export const busSchedule:Draw=(g,w,h)=>{
   box("#f5ebd6",0,0,420,540);box("#25463f",0,0,420,106);
   dot("#f6ead7",62,53,35);word("5",62,55,61,55);
   word("Union Station",249,54,270,43,"#fff6dc");
-  word("BUS SCHEDULE",210,146,340,34);
+  word("MORNING BUSES",210,146,340,34);
   word("Stop across Main Street",210,196,384,31);
   for(const [i,s] of ["8:00   ·   8:30   ·   9:00","9:30   ·   10:00   ·   10:30","11:00   ·   11:30   ·   Noon"].entries()) word(s,210,251+45*i,380,30,"#314e4b",SANS);
   box("#963f2e",0,391,420,149);word("Every 30 minutes",210,438,363,39,"#fff6dc");word("Passes at the desk",210,497,351,35,"#fff6dc");
@@ -212,7 +212,7 @@ export const jazz:Draw=(g,w,h)=>{
     box("#f4e3bf",x,201,26,151); if(![2,6,9,11].includes(i)) box("#28313b",x+17,201,16,89);
   }
   for(let i=0;i<5;i++)line("#ebd29c",1,[50,379+i*8,451,379+i*8]);
-  word("Jazz Night",250,137,398,85,"#fff0c8",SERIF,"italic 700");word("Friday  ·  7 PM",250,488,437,57,"#f9e3bc");
+  word("Jazz Night",250,137,398,85,"#fff0c8",SERIF,"italic 700");word("Friday  ·  7 p.m.",250,488,437,57,"#f9e3bc");
   word("Free admission   ·   Bring a chair",250,544,395,24,"#fff4cd");
   word("T O W N   S Q U A R E",250,598,401,21,"#efcf97");g.restore();
 };
@@ -601,12 +601,12 @@ export const localHours:Draw=(g,w,h)=>{
   const {word,box,line}=painter(g);
   box("#f9f0d9",0,0,520,688); box("#3d5646",0,0,520,116);
   word("Local Hours",260,58,443,62,"#fff4d8");
-  for(const [i,[p,t]] of [["Art Museum","Tue – Sun   ·   10 AM – 5 PM"],["Farmers Market","Saturday   ·   8 AM – 1 PM"],["Sunny Cup Café","7 AM – 6 PM"],["Harbor Bank","Mon – Fri   ·   9 AM – 5 PM"]].entries()) {
+  for(const [i,[p,t]] of [["Art Museum","Tue – Sun   ·   10 a.m. – 5 p.m."],["Farmers Market","Saturday   ·   8 a.m. – 1 p.m."],["Sunny Cup Café","7 a.m. – 6 p.m."],["Harbor Bank","Mon – Fri   ·   9 a.m. – 5 p.m."]].entries()) {
     const y=167+i*122;
     word(p,260,y,472,39);word(t,260,y+44,470,27,"#593622",SANS,"500");
     line("#b79c72",1.3,[55,y+74,465,y+74]);
   }
-  word("Friday jazz at 7 PM in Town Square",260,647,464,27,"#455146",SERIF,"italic");
+  word("Friday jazz at 7 p.m. in Town Square",260,647,464,27,"#455146",SERIF,"italic");
   g.restore();
 };
 

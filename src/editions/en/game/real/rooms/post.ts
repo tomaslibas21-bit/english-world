@@ -126,7 +126,7 @@ export const post: RoomSpec = {
       writingShelf(k,7.4,1.04,1.3,OAK,IRON,F.map(([t,s,c])=>s===6?R.pic(.21,.297,customs,1360,"customs"):R.pic(.21,.297,form(t,s,{band:c}),640,"form"+t)));
       const lf = ([["Domestic", PK], ["Overseas", GR], ["Customs", "#2f6f79"], ["Stamps", "#d58a2a"]] as [string, string][]).map(([t, c]) => R.pic(0.105, 0.22, (g, a, b) => { g.fillStyle = "#fbf7ee"; g.fillRect(0, 0, a, b); g.fillStyle = c; g.fillRect(0, 0, a, b * 0.45); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, a / 2, b * 0.2, a * 0.84, b * 0.12, SANS, "800"); g.fillStyle = "rgba(40,45,55,.45)"; for (let j = 0; j < 7; j++) g.fillRect(a * 0.12, b * (0.52 + j * 0.06), a * (0.5 + ((j * 3) % 4) * 0.08), b * 0.018); }, 700)); leaflets(k, 9.6, 0.95, 0.72, 3, 4, lf, { wood: OAK }); sheetSign(R, 9.6, 2.24, 0.6, 0.14, "Mailing rates", "#ece6d8", "#3f5f70", { font: SANS, px: 460 }); duct(k, [[4.3, 0.15], [4.3, 1.24], [4.3, 2.25]], { w: 0.026 });
     }); R.solids.push([6.58, 1.22, 7, 2.58]);
-    yield; R.wall("front", () => { framed(k, 4.605, 1.64, 0.36, 0.48, R.pic(0.36, 0.48, notice("Hours",["Mon–Fri|8 am–5 pm","Saturday|9 am–noon","Sunday|Closed"],{band:GR}), 520), BRONZE, { f: 0.012, mat: "lacquer" }); exitSign(R, 7, 2.96, { w: 0.44 }); extinguisher(R, 9.48); evacuation(R,4.605,2.24); });
+    yield; R.wall("front", () => { framed(k, 4.605, 1.64, 0.36, 0.48, R.pic(0.36, 0.48, notice("Hours",["Mon–Fri|8 a.m.–5 p.m.","Saturday|9 a.m.–noon","Sunday|Closed"],{band:GR}), 520), BRONZE, { f: 0.012, mat: "lacquer" }); exitSign(R, 7, 2.96, { w: 0.44 }); extinguisher(R, 9.48); evacuation(R,4.605,2.24); });
     yield; garrafon(k, 6.55, 3.3, -P / 2, { stand: hex("#7c8a93") }); R.solids.push([6.3, 3.05, 6.8, 3.55]); yield; bin(R, 6.5, 0.35, -P / 2, "sorted"); R.solids.push([6.2, -0.2, 6.8, 0.9]); yield; gel(R, -1.75, 1.05, 4.95, { post: true, rot: P }); R.solids.push([-1.95, 4.75, -1.55, 5.15]); yield; camera(k, 0, R.h, 0.2); yield; camera(k, 3.0, R.h, 4.65);
     // Milk glass shades on long stems over the counter.
 
@@ -143,7 +143,7 @@ export const post: RoomSpec = {
 function notice3(R: Parameters<RoomSpec["build"]>[0], x: number, y: number) {
   const cat: Draw = (g, w, h) => { g.fillStyle = "#cfd3cc"; g.fillRect(0, 0, w, h); g.fillStyle = "#6d6f73"; g.beginPath(); g.ellipse(w * 0.5, h * 0.72, w * 0.24, h * 0.3, 0, 0, 7); g.arc(w * 0.5, h * 0.42, h * 0.22, 0, 7); g.fill(); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w * 0.5 + s * h * 0.21, h * 0.36); g.lineTo(w * 0.5 + s * h * 0.2, h * 0.08); g.lineTo(w * 0.5 + s * h * 0.05, h * 0.24); g.fill(); } g.fillStyle = "#e6c84a"; for (const s of [-1, 1]) { g.beginPath(); g.arc(w * 0.5 + s * h * 0.085, h * 0.42, h * 0.035, 0, 7); g.fill(); } };
   noticeBoard(R, x, y, 1.46, 0.96, OAK, [
-    [-.52,.17,.21,.297,leaflet("Hours",["Weekdays|8–5","Saturday|9–12","Sunday|Closed"],{band:GR})],
+    [-.52,.17,.21,.297,leaflet("Hours",["Mon–Fri|8 a.m.–5 p.m.","Saturday|9 a.m.–noon","Sunday|Closed"],{band:GR})],
     [-.49,-.18,.27,.325,leaflet("Sending gifts",["Check the gift box","Sign the form","Keep your receipt"],{band:PK})],
     [-.19,.15,.25,.35,leaflet("Missed delivery?",["Bring your notice","and a photo ID","Sign at the desk"],{band:PK})],
     [-.18,-.21,.215,.29,leaflet("MISSING",["Smokey","Near Town Square"],{pic:cat,bg:"#faf2d0"})],
@@ -151,7 +151,7 @@ function notice3(R: Parameters<RoomSpec["build"]>[0], x: number, y: number) {
     [.15,-.14,.24,.295,leaflet("Insurance",["Up to $200","Extra cover $4.35"],{bg:"#e5efee",band:"#416455"})],
     [.47,.21,.24,.28,leaflet("English classes",["Public library","Tuesday at 6"],{hand:true,bg:"#dcebf2"})],
     [.51,-.08,.24,.22,leaflet("Room for rent",["Near the pier"],{hand:true,bg:"#f6e2c7"})],
-    [.39,-.32,.19,.11,leaflet("Collection",["5 pm"],{hand:true,bg:"#f7eeb5"})],
+    [.39,-.32,.19,.11,leaflet("Collection",["5 p.m."],{hand:true,bg:"#f7eeb5"})],
   ]);
 }
 /** Raised panels, rubbed oak curb and a brass rail. */

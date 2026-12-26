@@ -336,7 +336,7 @@ function desk(R:RoomSet) {
     k.box("oak",0,0,0,.574,.258,.085,{tint:WALNUT,lm:6,bevel:.008});
     k.rect("pic",[-.278,.012,.043],[.556,0,0],[0,.234,0],{pic:R.pic(.556,.234,plaque("Tickets","#382b24","#ead5a9",{font:SERIF,size:.63,border:"#c99a58"}),520),lm:9,noCast:true});
   });
-  label(R,-5.931,.188,F-.01,1.307,.691,"Visitor Information",["Open 10 AM – 5 PM   ·   Closed Mondays","Free guided tour at 2 PM   ·   Allow 2 hours","Groups of 10 or more must book ahead.","Cash, card or phone   ·   Tickets valid today"]);
+  label(R,-5.931,.188,F-.01,1.307,.691,"Visitor Information",["Open 10 a.m. – 5 p.m.   ·   Closed Mondays","Free guided tour at 2 p.m.   ·   Allow 2 hours","Groups of 10 or more must book ahead.","Cash, card or phone   ·   Tickets valid today"]);
   R.wall("left",()=>label(R,9.105,1.064,0,1.121,1.196,"In the Galleries",["Photos welcome","No flash, please","Please do not touch the art.","","Large bags and coats","Free coat check by the door"]));
 }
 /** Along the left wall: two large pictures, the restrooms, the bag check; the lift at the back. */

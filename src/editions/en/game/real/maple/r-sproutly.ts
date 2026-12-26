@@ -10,7 +10,7 @@ const pine="#24493b", charcoal=hex("#26302d"), oak=hex("#936c47");
 const group = [
   ["Leaf ID","Window light","Herb kits","Voice alerts","Pet safe?","Ask a gardener","Winter mode","Plant swap","Care tips"],
   ["Soil tests","Try basil","Sensor v2","Save water","Photo log","Plant names","Light meter","Gift codes","Local farms"],
-  ["Bug reports","Code","Ben","Customer emails","Sales","Rachel","Print deck","Payroll","8 AM?"],
+  ["Bug reports","Code","Ben","Customer emails","Sales","Rachel","Print deck","Payroll","8 a.m.?"],
   ["Investor slides","Friday at noon","Budget","Launch party","Newsletter photo","Kevin","Cake order","Invite list","Party lights"],
 ];
 const paper=["#ead98d","#ecd8ac","#eeeea4","#eba794","#f2ca8b","#cadb99","#edb392"];
@@ -30,7 +30,7 @@ export const notes:Draw=(g,w,h)=>{
     const t=group[j][i],s=w*(j===3 && i<=1?.068:.052+.01*random());
     const x=(j*.25+.049+(i%3)*.075+(random()-.5)*(j===3?.005:.015))*w,y=(.265+Math.floor(i/3)*.221+(random()-.5)*.036)*h;
     // A few ideas have already been taken down. Two marker sketches remain.
-    if(["Voice alerts","Herb kits","Care tips","Sensor v2","Payroll","Sales","8 AM?"].includes(t)){
+    if(["Voice alerts","Herb kits","Care tips","Sensor v2","Payroll","Sales","8 a.m.?"].includes(t)){
       if(t==="Herb kits"||t==="Sensor v2"){
         g.save();g.translate(x,y);g.scale(s,s);
         g.strokeStyle="#4a7662";g.lineWidth=.024;
@@ -182,7 +182,7 @@ export function ben(R:RoomSet,x:number,y:number) {
 export function workPhone(R:RoomSet) {
   const k=R.k;
   k.box("lacquer",0,0,0,.074,.009,.15,{tint:charcoal,lm:3,bevel:.003});
-  k.rect("pic-lit",[-.032,.0096,.069],[.064,0,0],[0,0,-.138],{pic:R.pic(.064,.138,inbox("Sproutly",["6 PM","Cactus alert","Water me!","Water me!","Water me!"],true),1980,"sprout-phone"),tint:[.53,.61,.55],lm:.4,noCast:true});
+  k.rect("pic-lit",[-.032,.0096,.069],[.064,0,0],[0,0,-.138],{pic:R.pic(.064,.138,inbox("Sproutly",["6 p.m.","Cactus alert","Water me!","Water me!","Water me!"],true),1980,"sprout-phone"),tint:[.53,.61,.55],lm:.4,noCast:true});
 }
 
 export function notices(R:RoomSet) {
@@ -267,11 +267,11 @@ export const calendar:Draw=(g,w,h)=>{
   g.strokeStyle="#4a5855";g.lineWidth=.004*h;
   g.beginPath();g.moveTo(.052*w,.191*h);g.lineTo(.937*w,.184*h);g.stroke();
   const dates=[
-    ["Wed","6 pm","Launch check"],
-    ["","9 pm?","Paid overtime"],
-    ["Thu","8 am?","Touch base"],
+    ["Wed","6 p.m.","Launch check"],
+    ["","9 p.m.?","Paid overtime"],
+    ["Thu","8 a.m.?","Touch base"],
     ["Fri","Noon","Slides due"],
-    ["","2 pm","Investors arrive"],
+    ["","2 p.m.","Investors arrive"],
   ];
   dates.forEach(([day,time,task],i)=>{
     const y=h*(.278+i*.152);

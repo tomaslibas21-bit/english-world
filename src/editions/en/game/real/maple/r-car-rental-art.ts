@@ -137,7 +137,7 @@ export const agreement:Draw=(g,w,h)=>{
   text("Harbor Car Rental    /    B4",.06,.166,.9,.044,red);
   for(const [j,[a,b]] of [
     ["Compact","Silver   •   Automatic"],["Rental","3 days at $45   •   $135"],
-    ["Return","Friday by 5 PM"],["Card hold","$300"],["Liability","Included"],["Full coverage","Optional   •   $25 a day"],
+    ["Return","Friday by 5 p.m."],["Card hold","$300"],["Liability","Included"],["Full coverage","Optional   •   $25 a day"],
     ["Fuel","Return full or prepay"]
   ].entries()){
     const y=.245+.075*j;

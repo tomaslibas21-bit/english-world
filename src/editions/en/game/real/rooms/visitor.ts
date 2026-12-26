@@ -87,7 +87,7 @@ export const visitor: RoomSpec = {
     yield; R.wall("front", () => { exitSign(R, 7, 2.94, { w: 0.44 });
       // The notices are clipped to the open doors, just above the handles.
       k.at(5.79,0,.06,.10,()=>{ k.box("oak",-.54,1.33,.0185,.74,.98,.006,{tint:C.walnut,lm:8,skip:"s"});
-        k.at(-.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,notice("Visitor Center", ["Mon – Sat|9 AM – 5 PM", "Sunday|Closed", "Free maps", "Bus passes"],{band:SE,foot:"Free Wi-Fi   •   harborfun",size:.42}),650),C.walnut,{f:.032})); });
+        k.at(-.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,notice("Visitor Center", ["Mon – Sat|9 a.m. – 5 p.m.", "Sunday|Closed", "Free maps", "Bus passes"],{band:SE,foot:"Free Wi-Fi   •   harborfun",size:.42}),650),C.walnut,{f:.032})); });
       k.at(8.21,0,.06,-.10,()=>{ k.box("oak",.54,1.33,.0185,.74,.98,.006,{tint:C.walnut,lm:8,skip:"s"});
         k.at(.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,localHours,650),C.walnut,{f:.032})); });
       raised(R, 7, 3.38, 2.2, 0.2, "Enjoy your walk!", INK, { deep: 0.016, px: 340 }); });
