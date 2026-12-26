@@ -4,11 +4,11 @@ no new light
 
 I used the 50 minutes in the order and the limits of the street patch (x −5…70, z −36…12). The room orders cover the interiors. I counted the bandstand, stalls and benches separately. No tomas.md in this checkout. Baseline `origin/realistic-sample` = `edb71bce7`. I checked the earlier changes to opening hours, notices, prices and bandstand access in hunt-signs-es and hunt-walk. The black patch in streets-6 was an older lighting observation, separate from the scooter overlap.
 
-## First findings
+## Repairs
 
 **Red scooter between Banco del Puerto and Correos.** B1, B2 and B8 on phone show the wheel disappearing into the rim and leaves coming through the steering column and footboard. The scooter at (22.05, −0.60) points east, slightly towards the wall. In the pieces from `town/centre.ts` it reaches x 22.930, the postal bicycle starts at 25.200. The bed in `plants.ts` starts at 22.350. The red hibiscus grows at (22.94, −0.10) with a 0.79 m brush radius. The front mudguard ends only about 0.31 m from its stem.
 
-In a local test I shifted that single bed from (23.30, −0.10) to (23.97, −0.18) in `src/game/real/plants.ts`. Both seeds select the same red hibiscus, lantana and aloe. The vehicles, actors and adjacent beds stay in place. `npx tsx tools/real/check_post_bed.ts` failed before and now passes with 45 mm clear at the scooter and 129 mm at the bike, including the plants' radii. The rim ends at z 0.485 against a wall at 0.50. No extra geometry. Type check running.
+I shifted that single bed from (23.30, −0.10) to (23.97, −0.18) in `src/game/real/plants.ts`. Both seeds select the same red hibiscus, lantana and aloe. The vehicles, actors and adjacent beds stay in place. `npx tsx tools/real/check_post_bed.ts` failed before and now passes with 45 mm clear at the scooter and 129 mm at the bike, including the plants' radii. The rim ends at z 0.485 against a wall at 0.50. No extra geometry. `bash tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no output.
 
 ## Measurements on the unchanged streets
 
