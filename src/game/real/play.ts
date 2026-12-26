@@ -69,7 +69,11 @@ export class Follow {
     const turning = this.ready && dt > 0 ? turnTo(this.faced, heading) / dt : 0; this.faced = heading; this.quick = Math.max(v, ease(this.quick, v, dt, 2)); if (this.round && !this.swift && !CALM && this.since > 0.6 && v > 1.2 && this.quick > 2.4 && Math.abs(turning) > 11.2) { this.swift = Math.sign(turning); this.gone = 0; } else if (this.since < 0.6) this.swift = 0;
     if (this.swift) { let e = turnTo(this.yaw, heading); if (e * this.swift < 0 && Math.abs(e) > 2.2) e += this.swift * 2 * Math.PI; this.gone += dt; const q = Math.abs(e); this.spin = ease(this.spin, Math.sign(e) * Math.min(SWIFT[0], Math.sqrt(2 * SWIFT[1] * q), 12 * q) * ss(-0.03, 0.2, this.gone), dt, 40); this.way.x = Math.sin(heading); this.way.z = Math.cos(heading); if (Math.abs(e) < 0.04 && Math.abs(this.spin) < 0.3 && Math.abs(turning) < 1) this.swift = 0; } else
     this.spin = ease(this.spin, clamp(d * k * (0.95 + 0.35 * run) * (0.35 + 0.65 * ss(0, 0.5, Math.abs(d))), -1.6, 1.6), dt, 4); this.yaw += this.spin * dt; this.pitch = ease(this.pitch, 0.12, dt, k * 0.55);
-    this.floor = at.y; const y = at.y + height * 0.862; const snap = !this.ready; const flow = this.flow, been = M.copy(this.last); this.last.copy(at); if (snap) { flow.x = flow.z = 0; this.focus.set(at.x, y, at.z); this.ready = true; this.side.x = this.side.z = this.drift.x = this.drift.z = 0; } /* (it stays as far behind them at a run as at a walk: it reckons with their speed) */ for (const c of ["x", "z"] as const) { const go1 = snap || dt <= 0 ? 0 : clamp((at[c] - been[c]) / dt, -12, 12); flow[c] = ease(flow[c], go1, dt, 14); this.focus[c] = ease(this.focus[c], at[c] + flow[c] / 18, dt, 18); } this.focus.y = ease(this.focus.y, y, dt, 7);
+    this.floor = at.y; const y = at.y + height * 0.862; const snap = !this.ready; const flow = this.flow, been = M.copy(this.last); this.last.copy(at); if (snap) { flow.x = flow.z = 0; this.focus.set(at.x, y, at.z); this.ready = true; this.side.x = this.side.z = this.drift.x = this.drift.z = 0; }
+    // Easing towards the end of each step trails a steady runner by v * dt / (exp(18 dt) - 1).
+    // Keep the lead of the 60 Hz camera even when long and short steps alternate.
+    const lead = dt > 0 ? 1 / 18 + (dt / Math.expm1(18 * dt) - lag60) : 1 / 18;
+    for (const c of ["x", "z"] as const) { const go1 = snap || dt <= 0 ? 0 : clamp((at[c] - been[c]) / dt, -12, 12); flow[c] = ease(flow[c], go1, dt, 14); this.focus[c] = ease(this.focus[c], at[c] + flow[c] * lead, dt, 18); } this.focus.y = ease(this.focus.y, y, dt, 7);
     // (in a room on an upright phone: higher up, looking down past her into the room, she to one side)
     { const to = clamp(v / 7.4, 0, 1) ** 1.6, k = to > this.pace ? 10 : 8; if (snap) { this.pace = to; this.paced = 0; } else for (let i = 0, m = Math.max(1, Math.ceil(dt / 0.02)); i < m; i++) { const d = dt / m; this.paced += ((to - this.pace) * k * k - this.paced * 2 * k) * d; this.pace += this.paced * d; } } /* (running it goes a little further back and sees a little wider, out in half a second, back in a little more: standing they fill 46 percent of the picture's height, jogging 43, at a full run 40) */
     const In = this.inside, high = tall && !!In, fv = tall ? 62 + this.pace * 3.5 : 50 + this.pace * 4.5, th = Math.tan((fv * Math.PI) / 360), tw = th * aspect, least = tall ? 1.8 : 1.5, P = this.pitch + (high ? 0.05 : 0);
@@ -104,6 +108,7 @@ export class Follow {
     SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, 0.34); SEE.b.value.set(this.focus.x, this.focus.y - 0.25, this.focus.z);
   }
 }
+const lag60 = (1 / 60) / Math.expm1(18 / 60);
 const A = new THREE.Vector3(), B = new THREE.Vector3(), M = new THREE.Vector3(), D = new THREE.Vector3(), R = new THREE.Vector3();
 
 /** Two people talking, filmed over a shoulder: on the one who speaks. Both shots keep to the same side of them. */
