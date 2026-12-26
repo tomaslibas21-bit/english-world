@@ -23,7 +23,6 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 
 I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples. I reviewed all 82 originals. I worked on rooms with completed captures while the other desktop views rendered separately.
 
-
 ### Biblioteca · 4/10
 
 | View | /10 | What gives it away |
@@ -57,7 +56,7 @@ At (3.43, 1.65, 2.53) looking at (3.65, 1.06, 4.1), the staff member sits at z =
 | Stairs | 8 | Step lighting and the sign for the show are clear, handrail quite thin. |
 | Price | 8.5 | The admission categories and all prices fit, even on the small screen. |
 
-The inset is the translated 84% × 94% area erased by `story` inside the Estela 9 picture. A trace of the draw call on the 210 × 269 picture confirmed a 176.4 × 252.86 clear after filling the cream background. The other two uses of `story` start on transparent wall overlays. I checked the 1,318 support warnings in the hall against the miniature's plinth. The recessed foot and top both meet at y = 0.08 with hidden faces omitted. This is a limitation of checking for triangles directly under each object.
+The inset is the translated 84% × 94% area erased by `story` inside the Estela 9 picture. A trace of the draw call on the 210 × 269 picture confirmed a 176.4 × 252.86 clear after filling the cream background. The other two uses of `story` start on transparent wall overlays. I checked the 1,318 support warnings in the hall against the miniature's plinth. The recessed foot and top both meet at y = 0.08 with hidden faces omitted. For a diagnostic only, I closed the missing underside with one 2.20 × 1.50 m face at y = 0.08. All 1,318 warnings in 47 places dropped to zero. The 3 cm support check cannot bridge the 7 cm inset between the two side walls. I left the game's geometry alone.
 
 ### Hotel Mar Azul · 5.4/10
 
@@ -95,18 +94,18 @@ From (−0.48, 1.65, −2.25) both edges of the book show air underneath. From (
 
 ## Second look
 
-I repeated the affected angles with the original field of view, baked light and size. For small objects I removed the crowd from the repeat shots. The library comparison keeps the people to check their hands.
+I repeated the affected angles with the original field of view, baked light and size. For small objects I removed the crowd from the repeat shots. The library comparison keeps the people to check their hands. The marks below are for repeated views. Other angles retain their initial scores. My overall marks now are **8/10** for each of the four rooms.
 
-- Library desk **8.5** on the phone. Study table **8**, cart **8**, children's corner **8**, chair **7.5**, field guide **8.5**, door **8**. The bird book and the three different drawings are visible. The lid now hides the hands from the visitor. A second view at (4.57, 1.65, 3.79) shows both hands above the printed keys on the librarian's side.
-- Museum entrance **8** and guides **8** on both tiers. The black hole is gone. From (5.05, 1.65, 3.04) all seven lines fit, with the original date and story intact. I could read all numbers 01–07. The price card **8.5** and Chac mool **8** still read as before.
-- Hotel phone lounge **8**, lift sofas **8**, entrance **8**, easel **8**, register **7.5**, bird book **8**. Three cups stand clear, the hat has an uninterrupted crown, and the back of the sign is solid even at (2.98, 1.65, 7.81). The schedule still fits. Payment **8** now has twelve keys and a card symbol. Pool window **7.5** at 12 m.
-- Visitor phone book **8**, map and binoculars **8**, model **8**, desk **7.5**, entrance **7.5**. The cut edges sit on the cover, each leaflet has a destination, and the lenses catch a blue reflection. From (−0.44, 1.65, 1.82) looking up, the bulb is attached.
+- Library desk **8.5** on both tiers. Study table **8**, cart **8**, children's corner **8**, chair **7.5**, field guide **8.5**, door **8**. The bird book and the three different drawings are visible. The study screen is still very bright from the aisle. From the visitor's side the lid now hides the hands. A second view at (4.57, 1.65, 3.79) shows both hands above the printed keys on the librarian's side.
+- Museum entrance **8** and guides **8** on both tiers. The cream panel is legible again. From (5.05, 1.65, 3.04) all seven lines fit, with the original date and story intact. I could read all numbers 01–07. The price card **8.5** and Chac mool **8** still read as before.
+- Hotel lounge **8**, lift sofas **8**, entrance **8**, easel **8**, register **7.5**, bird book **8**. Three cups stand clear, the hat has an uninterrupted crown, and the back of the sign is solid even at (2.98, 1.65, 7.81). I could read all five times from inside. Payment **8** now has twelve keys and a card symbol. Pool window **7.5** at 12 m on the phone. I also looked through the next three panes. The ring and far fence hold from the centre of the room and the writing table.
+- Visitor centre guest book on phone **8**, map and binoculars **8**, model **8**, desk **7.5**, entrance **7.5**. The cut edges sit on the cover, each leaflet has a destination, and the lenses catch a blue reflection. From (−0.44, 1.65, 1.82) looking up, the bulb is attached.
 
 ## Checks
 
-All four passed `check_ways.ts` under `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs`. For the hotel I also sampled Mark, Lucy and Pili with `check_folk.ts hotel --moments=24`. The largest counted contact was 2.8 mm for Mark's drink. I stopped that longer run after those three to prioritise the room pictures.
+`bash tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no output on the repaired tree. All four passed `check_ways.ts` under `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs`. For the hotel I also sampled Mark, Lucy and Pili with `check_folk.ts hotel --moments=24`. The largest counted contact was 2.8 mm for Mark's drink. I stopped that longer run after those three to prioritise the room pictures.
 
-I measured fixed vertices, indices, light coordinates and packed rectangles together with the plan, extra solids, interior walls, guests, lamps and windows. Counts include the room's wear marks and loose objects. The digest is the first 20 hexadecimal digits of SHA-256 over those arrays before the display pass.
+I measured fixed vertices, indices, light coordinates and packed rectangles together with the plan, extra solids, interior walls, guests, lamps, glass and fans. Counts include the room's wear marks and loose objects. The digest is the first 20 hexadecimal digits of SHA-256 over those arrays before the display pass.
 
 | Room | Digest before and after | Phone before → after | Computer before → after |
 | --- | --- | ---: | ---: |
@@ -116,3 +115,17 @@ I measured fixed vertices, indices, light coordinates and packed rectangles toge
 | library | 0d2d2a53576d09485702 | 59,910 → 59,910 | 105,814 → 105,814 |
 
 Both builds of all four rooms produced finite attributes. Totals here are for the rooms alone. The most crowded frames in the initial walk included the hotel entrance at 426,297 triangles on phone and 1,015,044 on computer, below the 515,000 and 1,600,000 limits.
+
+
+The five production files grow by 8,337 source bytes in total, about 2,993 bytes compressed when gzipped individually. This is a source comparison. I added no external files and kept the same shaders and resolution. Both new checks, `tools/real/check_library_laptops.ts` and `tools/real/check_hotel.ts`, pass with the Spanish edition hook.
+
+## Left open
+
+- **Don Arturo, 7/10**. In the museum conversation from (−5.3, 1.7), yaw 2.62, one side of his forehead catches an unusually bright highlight. This is the one view still under 7.5. I left his face and position to the character team and found no misplaced lamp to justify new light.
+- **Pool fence**. The nearest rails still stretch where a single panorama projects them across the paving. Moving the projection closer pulled the far railing and the pool out of place.
+- **Museum till**. I checked for the hotel reader elsewhere. The tourist office uses a different reader and already has keys on phone. The museum shares the hotel's simplified reader. The device is only a few pixels wide in the portrait desk shot. Its twelve physical keys are omitted on phone and restoring all those boxes here would push this room above its original triangle count. I left this one alone.
+- **Smaller details**. From the visitor centre door the welcome almost meets a pendant, but the letters clear it at the desk. The hot sauce bottles repeat. Some narrow library spines break up at an oblique angle. I left the fittings, shelves and bottle shapes in place to preserve the light and the triangle budget.
+
+## Sound
+
+The hotel keys 207, 305, 412 and 518 and the 18:10 sunset remain in place. The museum ticket sign and the four categories on the price card still read correctly, including free admission for children under 12 and the $50 audio guide. The visitor centre still gives high tide at 11:20 and daylight from 7:00 to 18:10. Its model, postcard stand and exit are distinct. The library's field guide, bookmark, tile mural and reading aisle hold up at phone size. I kept all four plans, speakers, seats, counters, doors, conversations and routes unchanged.
