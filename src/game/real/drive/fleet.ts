@@ -4,7 +4,8 @@
 // what it does, dents come where the game has them, somebody sits at the wheel (cars/crowd.ts).
 import * as THREE from "three";
 import type { TrafficCar } from "../../ambient";
-import { PARKED_CARS, TAXI } from "../../world/layout";
+import { EDITION } from "../../../edition";
+import { CONVERTIBLE, PARKED_CARS, TAXI } from "../../world/layout";
 import { trafficPose } from "../../world/trafficRoad";
 import { lockAt } from "../../rides/drive";
 import type { Crowd } from "../cars/crowd";
@@ -26,7 +27,12 @@ const near = (x: number, z: number) => PARKED.find((p) => Math.hypot(p[1] - x, p
 /** (some of the game's small cars are round old ones here) */
 const kind = (model: string, i: number) => (model === "hatchback" && i > 3 && i % 2 ? "beetle" : model);
 /** The town's parked cars as the game has them (its list, places and kinds; this town's paint). */
-export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }, i) => ({ model: kind(model, i), x, z, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, z) ? 0.02 : 0.152 }));
+export const parkedCars = (): Parked[] => {
+  const cars = HOMES.map(({ model, x, z, rot, color }, i) => ({ model: kind(model, i), x, z, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, z) ? 0.02 : 0.152 }));
+  // Margarita’s car for sale has its own collider but no ride. Keep all the parked ride indices intact.
+  if (EDITION.id === "es") cars.push({ ...CONVERTIBLE, model: "convertible", rot: CONVERTIBLE.rot - Math.PI / 2, color: hex("#cf1f3a"), y: 0.152 });
+  return cars;
+};
 
 /** Something the game has just broken on a car: where in the world, which way it went in, how hard. */
 export interface Hit { car: Live; at: THREE.Vector3; dir: THREE.Vector3; k: number; scrape: number; side: string; mine: boolean }

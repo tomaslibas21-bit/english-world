@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { EDITION } from "../../src/edition";
 import { withGuide } from "../../src/game/real/guide";
 import { Marks } from "../../src/game/real/drive/marks";
+import { CONVERTIBLE, PARKED_CARS, TAXI } from "../../src/game/world/layout";
+import { parkedCars } from "../../src/game/real/drive/fleet";
 import type { DriveSource } from "../../src/game/real/drive/game";
 
 const boats = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshBasicMaterial(), 8);
@@ -43,3 +45,16 @@ for (const town of [false, true]) {
   assert.equal(tap.position.y, 0.05);
 }
 console.log("tap rings OK");
+
+// The car being sold isn't a ride. Keep the indices used by Fleet.update and add just the prop.
+const homes = PARKED_CARS.filter(c => c !== TAXI);
+const cars = parkedCars();
+assert.deepEqual(cars.slice(0, homes.length).map(c => [c.x, c.z]), homes.map(c => [c.x, c.z]));
+assert.equal(cars.length, homes.length + Number(EDITION.id === "es"));
+if (EDITION.id === "es") {
+  const sale = cars[homes.length];
+  assert.equal(sale.model, "convertible");
+  assert.deepEqual([sale.x, sale.z, sale.rot], [CONVERTIBLE.x, CONVERTIBLE.z, CONVERTIBLE.rot - Math.PI / 2]);
+  assert(sale.color[0] > sale.color[2] && sale.color[0] > sale.color[1]);
+}
+console.log(EDITION.id, "car for sale and parking order OK");
