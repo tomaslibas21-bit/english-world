@@ -8,7 +8,7 @@ Base `origin/mh/live` at `818e6b94`. I followed the 50-minute order and used `/w
 
 The live loop in `world/maple.ts` makes **44 draws, 35 kept**. I kept its exclusions for the lighthouse island, pier, beach boat and surf lane and used the original loop index for each owner's paint. The cinematic generator `rng(511)` gives the same sequence as `world/util.ts`'s `rand(511)`. Each float has a dark wet foot, a stripe, a rounded shoulder and a wood stick. The five liveries are instanced.
 
-I compared the instance matrices against a separate run of the live generator at 0, 2.38 and 125 seconds. Both tiers gave 35 matching positions and liveries at the sampled sea heights, **4,620 triangles** total.
+I compared the instance matrices against a separate run of the live generator at 0, 2.38 and 125 seconds. Both tiers gave 35 matching positions and liveries at the sampled sea heights, **4,620 triangles** total. Against the pier footprint the nearest centre was 8.15 m away, against the island jetty 6.92 m. The southernmost float was at z -81.75, over 9 m out from z -72.4. The shallowest seabed under a float was 1.19 m below mean water level. None lay on the island or inside either lobster hull.
 
 ## Reading the live layout
 
@@ -24,7 +24,7 @@ Measured the rendered mesh coordinates on both tiers. Forward extent 3.919 m, af
 
 ## Driving
 
-The given (-26.6, -72) missed the live pier launch. At (-17.15, -71.7) the live game offered the pier boat. I boarded in the phone game and used its driveBoat for seven straight runs from 9 m away, both ends and a side of the west boat and all four sides of the east one. Final centre distances 6.099 m end on, 3.499 m abeam, speed effectively zero. I also ran the same Rides collision code on open water from all eight directions and raycast the stationary meshes at 36 cm above datum. Stop errors at the lobster hulls were 5 to 18 cm. These are scripted tests with reset approaches. The 44 real-style tests passed.
+The given (-26.6, -72) missed the live pier launch. At (-17.15, -71.7) the live game offered the pier boat. I boarded in the phone game and used its driveBoat for seven straight runs from 9 m away, both ends and a side of the west boat and all four sides of the east one. Final centre distances 6.099 m end on, 3.499 m abeam, speed effectively zero. I also ran the same Rides collision code on open water from all eight directions and raycast the stationary meshes at 36 cm above datum. Stop errors at the lobster hulls were 5 to 18 cm. These are scripted tests with reset approaches.
 
 I repeated the eight approaches with the moving cinematic Fleet and the actual motorboat bow on both tiers. For each stop I sampled the bow's projection along the approach against the visible lobster hull at y = 0.36, every 125 ms for 20 s using the town swell. Across 2,560 samples the extremes were 1.5 cm overlap and 26.2 cm gap, within the 30 cm target. I checked that shared motorboat geometry gets shortened only once and that returning a lobster boat to its berth restores the line.
 
@@ -42,4 +42,13 @@ Checked the bounds of 2,267 new patches against 25,397 patches from `buildBeach`
 
 The supplied west camera looks into the tour booth, so I also used (-49, 2, -74) toward (-43.6, 1, -80.5) to see the boat.
 
-I reviewed fourteen phone-tier landscape pictures from the rack west of the pier through the gear and along the beach, including both lobster boats from the sand. The pier entrance was clear. The widest count in this pass was 308,259 triangles. This pass led me to add the contact shadows beneath the chairs, pots, line, skiff, crates and logs.
+I reviewed fourteen phone-tier landscape pictures from the rack west of the pier through the gear and along the beach, including both lobster boats from the sand. The pier entrance was clear. The highest count in this pass was 308,259 triangles. This pass led me to add the contact shadows beneath the chairs, pots, line, skiff, crates and logs.
+
+## Verification and limits
+
+- `npx tsc --noEmit -p .` passed without diagnostics.
+- `npx vitest run tests/real-` passed all 44 tests in 12 files.
+- `VITE_WORLD_STYLES=1 npx vite build` succeeded. Vite reported the existing static and dynamic imports of `life/wheel-kit.ts` and a timing notice.
+- The three harbor modules together are 24,444 source bytes, up from 8,511. No new asset, package, light map or live gameplay change.
+
+The game returned the driving measurements before its first cinematic capture. I stopped that capture after a seven-minute stall waiting for the rendered scene. The beach pictures come from the sample renderer. Contact distances were checked with the ride code and moving meshes as described above. Oblique impacts away from the principal axes and a continuous manual trip between the boats remain unverified.
