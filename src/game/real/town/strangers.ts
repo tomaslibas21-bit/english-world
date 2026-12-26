@@ -81,7 +81,7 @@ export class Strangers implements StreetSight {
         // while it sniffs about on its own and when it runs back to the owner.
         const [dog, lead] = s.things.children, kind = s.cast.propKind;
         this.dogs.push({ o: lead.visible ? q.o : null, at: dog.position, heading: dog.rotation.y,
-          sit: lead.visible ? 1 : 0, sniff: !lead.visible, size: dog.scale.x,
+          sit: lead.visible ? 1 : 0, sniff: !lead.visible && kind !== "black", size: dog.scale.x,
           coat: kind === "white" ? 2 : kind === "black" ? 1 : kind === "gold" ? 3 : 0 });
       } else if (!q || !this.goods.show(s, q.o, me)) this.lay(s.things);
     }

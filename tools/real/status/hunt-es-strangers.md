@@ -63,3 +63,9 @@ Through 4b8333c69, comparing the changed game modules against 44a57e0fd with esb
 ## The visitor kept the gift
 
 The first acceptance test with StreetLife.streetNow("a_mango", "a") and TownActor.answer(true) showed the game prop hidden after 0.48 s but the cup in the look still visible. The same code path serves the bracelet and the coffee. In town/belongings.ts the held object's visibility now follows the gift the game put in its right hand. On a new encounter it shows again. Reran the nine gift calls in the phone fixture with real game actors, the original scheduler, flat empty ground and no renderer. Each started visible and all nine agreed with the game on acceptance.
+
+## Returning the lead and the things people drop
+
+In i_lost_dog, a and b sniff. In c the text says the black dog trots. I had set sniff on every lost dog. In strangers.ts c now follows the game's moving target with its head up. Repeated 13 calls per tier with two standing leads already in the herd. Counted three visible leads for either of Lupita's dogs, two for each lost dog, two afterwards and no leftover visitor. Coat indices 0, 2 and 1 and sniff on, on and off as intended.
+
+Ran the complete Spanish cast through StreetLife.streetNow and TownStreet.prepare with the real street characters, Strangers, Folk, dogs and a synthetic empty floor, no display, input or audio. All 60 variants on each tier had a visible townsperson. I stepped dropped things at 1/60 s through pickup. The glimmer vanished, wallet, keys and glasses centres were 63–90 mm from the right wrist and all three disappeared after the handoff. The nine gifts agreed with the game on the computer as well.
