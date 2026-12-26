@@ -91,3 +91,9 @@ Retest with the same screens and both sizes shows the work against the apron and
 above the words (y=314 on desktop), with 260 clear pixels high on the phone. The picture
 stays in place through the throw, cuts and offer. The projected bounds check and incremental
 type check pass again. I am checking the first frame and the view of the handoff separately.
+
+In the first pictures the waiting machete appeared to touch the seller's chin even
+though it was well in front of him. `town/polo.ts` holds it more upright to his right
+and moves the wrist across later in the stroke. Point and face are now separate on both
+screens, including at the peak of the toss. Added a clearance check for the raised point
+to `check_cocos.ts`. All 12,906 poses still reach their targets.

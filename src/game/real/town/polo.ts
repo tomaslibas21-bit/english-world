@@ -39,12 +39,12 @@ export class Polo {
     const p = this.p, k = this.scale, base = BOARD + k * 0.084, cut = base + k * CUT;
     const after = phase === "named" || phase === "straw_show", offer = phase === "named" ? ss(0.30, Math.min(1.6, d), t) : 0;
     this.fruit.set(X, base, Z); this.spin.identity();
-    let air = 0, angle = 0.72, take = 0, cup = 0, pitch = 0.42, yaw = 0.11, lean = 0.08, away = after ? 1 : 0;
-    this.knife.set(-0.315, 1.26, Z);
+    let air = 0, angle = 0.98, take = 0, cup = 0, pitch = 0.42, yaw = 0.11, lean = 0.08, away = after ? 1 : 0;
+    this.knife.set(-0.33, 1.26, Z);
     this.hit = 0; this.since = -1; this.open = after;
     if (phase === "machete") {
       const lift = Math.sin(Math.PI * ss(0.06, Math.min(d, 1.65), t));
-      this.knife.y += 0.115 * lift; angle += 0.39 * lift; yaw = -0.26 * lift; pitch = 0.10;
+      this.knife.y += 0.115 * lift; angle += 0.13 * lift; yaw = -0.26 * lift; pitch = 0.10;
     }
     if (phase === "show") {
       // A little dip, a push from below, free flight, then the hand gives with the catch.
@@ -63,7 +63,7 @@ export class Polo {
         const since = t - d * fraction;
         if (since >= 0) { this.since = since; this.hit++; }
         const down = ss(width, 0, Math.abs(since));
-        this.knife.lerp(V3(-0.246, cut + EDGE, Z), down);
+        this.knife.lerp(V3(-0.246, cut + EDGE, Z), ss(0.35, 1, down));
         angle *= 1 - down; lean += 0.09 * down;
       }
       this.open = this.hit === 3;
