@@ -19,7 +19,7 @@ import { CELL } from "./walkable";
 
 type Car = { x: number; z: number; rot: number; model: string };
 /** The street's own height, as if nobody had built the bandstand on it: what the game takes for the ground. */
-export const street = (x: number, z: number) => (Math.abs(x - 30) < 5 && z > -35 && z < -23 ? 0.152 : groundY(x, z));
+export const street = (x: number, z: number) => (Math.abs(x - 30) < 5 && z > -35 && z < -23 ? 0.152 : z < -80 && groundY(x, z) > 0.5 ? 0 /* (the lighthouse island: the game counts its height from the sea) */ : groundY(x, z));
 /** level ground with nothing on it */
 const NOWHERE: Ground = { resolve() {}, height: (x, z) => street(x, z), free: () => 1 };
 const ease = (a: number, b: number, k: number) => a + (b - a) * (1 - Math.exp(-k));

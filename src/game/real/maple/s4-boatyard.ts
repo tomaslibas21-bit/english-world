@@ -99,7 +99,7 @@ function boat(k:Kit,paint:string,cabin:boolean){
   k.lathe("milk",.22,4.084,0,[[.068,0],[.071,.164],[0,.173]],8,{lm:2,tint:white});
 }
 
-function trap(k:Kit,n:number){
+export function trap(k:Kit,n:number){
   const c=hex(n%3?"#395949":"#385169");
   for(const x of [-.411,0,.411]) k.box("wood",x,0,0,.079,.049,.677,{tint:wood,lm:2,skip:""});
   const section=(x:number):V3[]=>[[x,.043,-.313],[x,.311,-.313],[x,.419,-.23],[x,.419,.23],[x,.311,.313],[x,.043,.313]];

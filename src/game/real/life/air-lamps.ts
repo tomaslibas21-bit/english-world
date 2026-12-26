@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { looseMaterial, type Tier } from "../materials";
 import { AIRS } from "../town/parts";
+import { TOWER_DOWN } from "../town/rocks";
 import type { Now } from "./part";
 
 const at = (is: string) => AIRS.filter((a) => a.is === is);
@@ -9,7 +10,7 @@ const at = (is: string) => AIRS.filter((a) => a.is === is);
 export function together(L: THREE.BufferGeometry[]) { const P: number[] = [], N: number[] = [], U: number[] = [], X: number[] = []; for (const g of L) { const b = P.length / 3, x = g.index; P.push(...g.getAttribute("position").array); N.push(...g.getAttribute("normal").array); U.push(...g.getAttribute("uv").array); if (x) for (let i = 0; i < x.count; i++) X.push(x.getX(i) + b); else for (let i = 0; i < g.getAttribute("position").count; i++) X.push(i + b); g.dispose(); } const o = new THREE.BufferGeometry(); o.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); o.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); o.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); o.setIndex(X); return o; }
 
 /** The lighthouse's lantern (town/buildings.ts), and how long its lamp takes once round (s). */
-const LIGHT = new THREE.Vector3(104, 16.5, -88), ROUND = 9;
+const LIGHT = new THREE.Vector3(104, 16.5 + TOWER_DOWN, -88), ROUND = 9;
 export function makeLamps(tier: Tier, time: { value: number }) {
   const group = new THREE.Group(), pc = tier === "pc", gone: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => (gone.push(x), x), list: { o: THREE.Object3D; p: THREE.Vector3; far: number }[] = [], add = (o: THREE.Object3D, p: THREE.Vector3, far: number) => { group.add(o); list.push({ o, p, far }); return o; };
   // ---- fans: four blades with a little pitch, their irons

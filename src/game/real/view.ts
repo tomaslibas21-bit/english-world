@@ -34,7 +34,7 @@ export class View {
   /** posts, columns and trunks: x, z, radius, height */
   readonly posts: [number, number, number, number][] = []; /** thinner ones, too: they matter only before a face in a talk */ private slim: [number, number, number, number][] = [];
   private t: Float32Array; private from: Int32Array; private list: Int32Array; private seen: Int32Array; private n = 0; private w: number; private h: number;
-  constructor(kits: Iterable<Kit>, private x0 = -120, private z0 = -96, x1 = 190, z1 = 104) {
+  constructor(kits: Iterable<Kit>, private x0 = -120, private z0 = -100, x1 = 190, z1 = 104) {
     const w = (this.w = Math.ceil((x1 - x0) / G)), h = (this.h = Math.ceil((z1 - z0) / G)), P: Piece[] = []; let n = 0; for (const k of kits) for (const p of k.pieces) { if (p.o.gone) continue; if (broad(p)) { P.push(p); n += p.idx.length / 3; } const q = post(p); if (q && !this.posts.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.12)) this.posts.push(q); if (!q) { const s = post(p, 0.05); if (s) this.slim.push(s); } }
     this.posts.push(...trunks()); const t = (this.t = new Float32Array(n * 9)); let o = 0; for (const p of P) for (const i of p.idx) { t[o++] = p.pos[i * 3]; t[o++] = p.pos[i * 3 + 1]; t[o++] = p.pos[i * 3 + 2]; }
     const each = (f: (c: number, i: number) => void) => { for (let i = 0; i < n; i++) { const a = i * 9, [j0, j1, k0, k1] = this.span(Math.min(t[a], t[a + 3], t[a + 6]), Math.max(t[a], t[a + 3], t[a + 6]), Math.min(t[a + 2], t[a + 5], t[a + 8]), Math.max(t[a + 2], t[a + 5], t[a + 8])); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) f(k * w + j, i); } };

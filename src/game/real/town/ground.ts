@@ -3,6 +3,7 @@ import { base, isWest } from "@/game/real/west/plan";
 import { Kit, rng, type RGB, type V3 } from "@/game/real/kit";
 import { COLORS as C, hex, mul } from "@/game/real/street";
 import { ADOQUIN, BENDS, EW, NS, STEPS, SURF_FLOOR, WALL_Z } from "@/game/real/town/plan";
+import { ISLE_Y, JETTY, onIsle } from "@/game/real/town/rocks";
 import { RAMPS } from "@/game/real/town/lists";
 export { RAMPS } from "@/game/real/town/lists";
 
@@ -25,7 +26,7 @@ const B0 = BENDS[0].p, B1 = BENDS[1].p, mainN = edge(B0, 5), mainS = edge(B0, -5
 { const a = edge(B0, -5), i = a.findIndex(([, z]) => z < -13), t = (-13 - a[i - 1][1]) / (a[i][1] - a[i - 1][1]); mainS.unshift([a[i - 1][0] + (a[i][0] - a[i - 1][0]) * t, -13]); }
 
 /** Harbor Road's bend round the hotel: its edge by the house (the road is narrower at the corner, so that kerb and pavement pass between them) and the one by the point; both begin at the straight street and end at the town's edge. */
-const B2 = BENDS[2].p, TIGHT: Record<number, number> = { 10: 4.25, 11: 3.7, 12: 3.4, 13: 3.4, 14: 3.55, 15: 3.9, 16: 4.25 }, by = (d: (i: number) => number): P2[] => B2.map((q, i) => { const a = B2[Math.max(0, i - 1)], b = B2[Math.min(B2.length - 1, i + 1)], l = left(a, b), k = d(i); return [q[0] + l[0] * k, q[1] + l[1] * k]; });
+const B2 = BENDS[2].p, TIGHT: Record<number, number> = { 10: 4.25, 11: 3.7, 12: 3.4, 13: 3.4, 14: 3.55, 15: 3.9, 16: 4.25 }, by = (d: (i: number) => number): P2[] => B2.map((q, i) => { const a = i ? B2[i - 1] : ([q[0] + 1, q[1]] as P2), b = B2[Math.min(B2.length - 1, i + 1)], l = i ? left(a, b) : ([0, 1] as P2), k = d(i); return [q[0] + l[0] * k, q[1] + l[1] * k]; });
 const innS = by((i) => TIGHT[i] ?? 4.5), pointN = by(() => -4.5);
 /** The point's pavement and lawn: how far they reach (the same places again, further from the road's middle). */
 const POINT_IN = by(() => -6.1), INN_IN: P2[] = [[-94, -47.3], [-94.9, -46.8], [-95.6, -45.6], [-96.1, -44.2], [-96.5, -42.05], [-98, -42], [-98, -35.3], ...by(() => 6.1).slice(16)];
@@ -119,7 +120,7 @@ export function buildGround(K: Kits) {
         const a = s0 + ((s1 - s0) * j) / m, c = s0 + ((s1 - s0) * (j + 1)) / m, A = at(a), D = at(c), k = K[zoneOf((A[0] + D[0]) / 2 + l[0], (A[1] + D[1]) / 2 + l[1])], near = (j === 0 && cut[i]) || (j === m - 1 && cut[(i + 1) % n]); const forecourt = A[0] > 108 && A[1] > -13.1 && A[1] < -2.9;
         const E = j === m - 1 && into((i + 1) % n) ? at(L + 0.16) : D; kerb(k,A,E); if (b.bare?.(i)) continue;
         // the pavement: mitred where the outline turns
-        const ends = (s: number, first: boolean): P2 => { if (first && j === 0) return inn[i]; if (!first && j === m - 1) return inn[(i + 1) % n]; return at(s, w[i]); };
+        const ends = (s: number, first: boolean): P2 => { if (first && j === 0) return inn[i]; if (!first && j === m - 1 && !(b.id === "hotel" && i === 2)) return inn[(i + 1) % n]; return at(s, w[i]); }; // (where the bend begins it is cut straight across)
         const I0 = ends(a, true), I1 = ends(c, false), O0 = j === 0 && into(i) ? own[i] : at(a, 0.16), O1 = j === m - 1 && into((i + 1) % n) ? own[(i + 1) % n] : at(c, 0.16), stand = A[0] > 103 && A[0] < 134 && A[1] > -13.5 && A[1] < 0; patch(k, b.pave, [O0, O1, I1, I0], WALK_Y, stand ? 26 : A[0] > 180 ? 1 : 9, b.id === "airport" ? EAST : undefined);
       }
       // the rounded corner at this side's end
@@ -177,8 +178,11 @@ export function onRoad(x: number, z: number): boolean {
   if (z > -13 && z < -3 && x > -112 && x < 131.4) return true; if (x > 100 && near(B0, x, z) < 5) return true; if (x > 114 && near(B1, x, z) < 4.5) return true;
   if (EW.some(([c, w, a, b]) => Math.abs(z - c) < w / 2 && x > (c === -55 ? a : a - 80) && x < (c === -8 ? 101 : c === -55 ? 115 : b + 40))) return true; return NS.some(([c, w, a, b]) => Math.abs(x - c) < w / 2 && z > a - 1 && z < b + 30);
 }
+/** The lighthouse island and its jetty (rocks.ts). */
+const isle = (x: number, z: number): number | null => (z > -80 || x < JETTY[0] || x > 119.5 ? null : x < JETTY[2] && z > JETTY[1] && z < JETTY[3] ? JETTY[4] : onIsle(x, z) ? ISLE_Y : null);
 /** The ground's height, for feet and camera. */
 export function groundY(x: number, z: number): number {
+  const on = isle(x, z); if (on !== null) return on;
   if (x < -112 && isWest(x, z)) return base(x, z); // (the meadow, the cenote, the ruins: west/)
   const kd = Math.hypot(x - 30, z + 30); if (kd < 4.3) return 1.15; if (Math.abs(x - 30) < 1.6 && z > -25.9 && z < -23.8) return 1.15 - (z + 25.9) * 0.475; // the kiosco and its steps
   if (x > SURF_FLOOR.x0 && x < SURF_FLOOR.x1 && z > SURF_FLOOR.z0 && z < SURF_FLOOR.z1) return SURF_FLOOR.y; // (the surf school's floor)
