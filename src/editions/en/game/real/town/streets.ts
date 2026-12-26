@@ -81,8 +81,8 @@ MORE.street = { surf: "concrete", special: "mark", env: 0.9, bump: 0.55, more: {
 
 /** Everything that lies in the streets. */
 export function makeStreets(look: Look, lawn?: { on(x: number, z: number, m?: number): boolean }): THREE.Group {
-  const cells = new Map<string, Buf>(), r = rng(515), out = new THREE.Group(); out.name = "real-streets";
-  const buf = (x: number, z: number, top = false) => { const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)},${top ? 1 : 0}`; let b = cells.get(key); if (!b) cells.set(key, (b = { p: [], n: [], uv: [], q: [], k: [], c: [], i: [] })); return b; };
+  const cells = new Map<string, Buf>(), r = rng(515), out = new THREE.Group(), size = look.tier === "pc" ? 1e4 : CELL; out.name = "real-streets";
+  const buf = (x: number, z: number, top = false) => { const key = size > 1000 ? `0,0,${top ? 1 : 0}` : `${Math.floor(x / size)},${Math.floor(z / size)},${top ? 1 : 0}`; let b = cells.get(key); if (!b) cells.set(key, (b = { p: [], n: [], uv: [], q: [], k: [], c: [], i: [] })); return b; };
   const quad = (kind: Kind, P: [number, number, number][], N: [number, number, number], Q: P2[], s: P2, o: Opts) => { const b = buf(P[0][0], P[0][2], kind !== "gutter" && kind !== "trench" && kind !== "foot"), j = b.p.length / 3, [cr, cg, cb] = o.tint ?? [1, 1, 1]; P.forEach((p, i) => { b.p.push(...p); b.n.push(...N); b.uv.push(p[0] + (N[1] ? 0 : p[1]), -p[2] + (N[1] ? 0 : p[1])); b.q.push(Q[i][0], Q[i][1], s[0], s[1]); b.k.push(KINDS.indexOf(kind), o.seed ?? 1, o.k ?? 1, o.n ?? 0); b.c.push(cr, cg, cb, 1); }); b.i.push(j, j + 1, j + 2, j, j + 2, j + 3); };
   /** a flat thing round x, z: `w` along its own x, `d` across; turned by `rot` */
   const plate = (kind: Kind, x: number, z: number, w: number, d: number, o: Opts = {}) => { const c = Math.cos(o.rot ?? 0), s = Math.sin(o.rot ?? 0), y = o.y ?? (onRoad(x, z) ? ROAD_Y : WALK_Y) + 0.004, at = (u: number, v: number): [number, number, number] => [x + u * c + v * s, y, z - u * s + v * c]; quad(kind, [at(-w / 2, d / 2), at(w / 2, d / 2), at(w / 2, -d / 2), at(-w / 2, -d / 2)], [0, 1, 0], [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], [w, d], o); };

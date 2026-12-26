@@ -69,6 +69,10 @@ export function hairs(m: THREE.Mesh) {
   const g = m.geometry; for (const k of ["aT", "aC"]) { const a = g.getAttribute(k) as THREE.BufferAttribute | undefined; if (a?.itemSize === 4 && a.array instanceof Float32Array) { const h = new Uint16Array(a.array.length), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < h.length; i++) h[i] = f(a.array[i]); g.setAttribute(k, new THREE.Float16BufferAttribute(h, 4)); } }
   const w = g.getAttribute("skinWeight") as THREE.BufferAttribute | undefined; if (w?.array instanceof Float32Array) { const h = new Uint16Array(w.array.length); for (let i = 0; i < h.length; i++) h[i] = Math.round(w.array[i] * 65535); g.setAttribute("skinWeight", new THREE.BufferAttribute(h, 4, true)); } if (THRIFT.on) once(g);
 }
+/** The hair of somebody who is finished (it was only done for the woman: the man's and Don Rigo's lay twice in the page and at full length on the card, 90 MB). */
+export function lean(root: THREE.Object3D) {
+  if (!THRIFT.on) return; root.traverse((o) => { const m = o as THREE.SkinnedMesh, a = m.geometry?.getAttribute("aT") as THREE.BufferAttribute | undefined; if (!a || !m.geometry.getAttribute("aC") || !a.array?.length || a.usage !== THREE.StaticDrawUsage) return; if (m.isSkinnedMesh && m.frustumCulled && !m.boundingSphere) m.computeBoundingSphere(); hairs(m); });
+}
 /** The numbers of faces that change (`thinMorphs`): once drawn, the picture on the card has them all. */
 export function slimMorphs(root: THREE.Object3D) {
   if (!THRIFT.on) return; root.traverse((o) => { const m = o as THREE.Mesh, A = m.geometry?.morphAttributes; if (!A?.position?.length) return; const was = m.onAfterRender; m.onAfterRender = function (...a) { was.apply(this, a); for (const l of Object.values(A)) for (const b of l ?? []) if (b.array.length) gone.call(b as THREE.BufferAttribute); m.onAfterRender = was; }; });

@@ -88,7 +88,7 @@ void main(){ float a = 0., c = 0., whole = 1.; for (int i = 0; i < 256; i++) { v
   if (whole > .5 && sqrt(a / 256.) < most && sqrt(c / 256.) < most * 2.5) discard; o0 = vec4(1.); }`;
 const program = (gl: GL, frag: string, pile: boolean) => { const p = gl.createProgram()!; for (const [t, s] of [[gl.VERTEX_SHADER, "void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }"], [gl.FRAGMENT_SHADER, frag]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, "#version 300 es\n" + (pile ? "#define PILE\n" : "") + s); gl.compileShader(h); gl.attachShader(p, h); gl.deleteShader(h); } gl.linkProgram(p); return p; };
 
-interface Job { /** the most blocks one step may work out: its buffer holds no more */ most: number; /** (a pile of pictures of one size, or 0) */ pile: number; layer: number; t: THREE.Texture; old: WebGLTexture; w: number; h: number; levels: number; srgb: boolean; lod: number; row: number; /** the bands worked out in the last step, on their way into the small picture: which copy, which of a pile, from which row, how many, where in the buffer */ bands: [number, number, number, number, number][]; buf: WebGLBuffer; fence: WebGLSync | null; small: WebGLTexture | null; step: 0 | 2 | 3; /** the question whether they are alike */ ask?: WebGLQuery; view?: WebGLBuffer }
+interface Job { /** when the last step was handed over (ms) and how many blocks it had */ at: number; did: number; /** the most blocks one step may work out: its buffer holds no more */ most: number; /** (a pile of pictures of one size, or 0) */ pile: number; layer: number; t: THREE.Texture; old: WebGLTexture; w: number; h: number; levels: number; srgb: boolean; lod: number; row: number; /** the bands worked out in the last step, on their way into the small picture: which copy, which of a pile, from which row, how many, where in the buffer */ bands: [number, number, number, number, number][]; buf: WebGLBuffer; fence: WebGLSync | null; small: WebGLTexture | null; step: 0 | 2 | 3; /** the question whether they are alike */ ask?: WebGLQuery; view?: WebGLBuffer }
 /** three.js's names for how a picture is looked at, and the card's. */
 const WAY = new Map<number, number>([[THREE.NearestFilter, 0x2600], [THREE.LinearFilter, 0x2601], [THREE.NearestMipmapNearestFilter, 0x2700], [THREE.LinearMipmapNearestFilter, 0x2701], [THREE.NearestMipmapLinearFilter, 0x2702], [THREE.LinearMipmapLinearFilter, 0x2703], [THREE.RepeatWrapping, 0x2901], [THREE.ClampToEdgeWrapping, 0x812f], [THREE.MirroredRepeatWrapping, 0x8370]]);
 export class Squeezer {
@@ -107,6 +107,9 @@ export class Squeezer {
     this.rest();
   }
   get busy() { return !!this.job; }
+  /** The shortest time a large step has taken (ms, with whatever else the card had to do). */ private least = Infinity;
+  /** A strong card: a large step is through within one picture's time, so it needn't stop while one plays. (The pictures that are left when the game begins are done after eight seconds then, instead of after some minutes.) */
+  get fast() { return this.least < 13; }
   /** It has been let go. */
   get over() { return this.gone; }
   /** What has been done so far (tools/real/machine.mjs). */
@@ -122,7 +125,7 @@ export class Squeezer {
     if (!this.kind) { waiting.clear(); return false; } const J = this.job ?? this.next(); if (!J) { if (this.fb && ++this.idle > 120) this.rest(); return waiting.size > 0; }
     this.idle = 0; const gl = this.gl; if (gl.isContextLost()) { this.job = null; return false; }
     { /* (thrown away in the meantime, with the room it hung in: nothing to do any more) */ const P = this.r.properties as unknown as { has(o: object): boolean; get(o: object): { __webglTexture?: WebGLTexture } }; if ((P.has(J.t) ? P.get(J.t).__webglTexture : null) !== J.old) { if (J.fence) { gl.deleteSync(J.fence); J.fence = null; } this.end(false, 97); return true; } }
-    if (J.fence) { const s = gl.clientWaitSync(J.fence, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return true; gl.deleteSync(J.fence); J.fence = null; if (s === gl.WAIT_FAILED) { this.end(false, 99); return true; } }
+    if (J.fence) { const s = gl.clientWaitSync(J.fence, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return true; gl.deleteSync(J.fence); J.fence = null; if (s === gl.WAIT_FAILED) { this.end(false, 99); return true; } if (J.did > RUSH * 0.6) this.least = Math.min(this.least, performance.now() - J.at); J.did = 0; }
     try { if (J.step === 0) this.encode(J); else if (J.step === 2) this.compare(J); else this.judge(J); } finally { this.clean(); } return true;
   }
   private next(): Job | null {
@@ -134,7 +137,7 @@ export class Squeezer {
       const im = t.image as { width: number; height: number }, srgb = t.colorSpace === THREE.SRGBColorSpace; // (a drawn sheet's canvas is gone by now: the card is asked how large the picture is)
       const s = this.size(t, im); if (!s || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || s.w * s.h < 16384 || s.w > this.large || s.h > this.large || (this.kind !== "astc" && (s.w % 4 || s.h % 4))) { this.clean(); continue; }
       const pile = (t as THREE.DataArrayTexture).isDataArrayTexture ? (im as unknown as { depth: number }).depth : 0, buf = gl.createBuffer()!, small = this.lay(t, pile, s.w, s.h, s.levels, srgb), most = Math.max(this.pace, Math.min(this.large < 4096 ? RUSH / 4 : RUSH, Math.ceil((s.w * s.h * Math.max(1, pile)) / 12) + 512)); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, (most + this.large / 4) * 16, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.clean();
-      return (this.job = { most, pile, layer: 0, t, old, w: s.w, h: s.h, levels: s.levels, srgb, lod: 0, row: 0, buf, bands: [], fence: null, small, step: 0 });
+      return (this.job = { at: 0, did: 0, most, pile, layer: 0, t, old, w: s.w, h: s.h, levels: s.levels, srgb, lod: 0, row: 0, buf, bands: [], fence: null, small, step: 0 });
     }
     return null;
   }
@@ -156,10 +159,10 @@ export class Squeezer {
     let left = this.quick ? J.most : Math.min(this.pace, J.most), at = 0; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, J.buf);
     while (left > 0 && J.lod < J.levels) { const bw = Math.ceil(Math.max(1, J.w >> J.lod) / 4), bh = Math.ceil(Math.max(1, J.h >> J.lod) / 4), n = Math.min(bh - J.row, 512, Math.max(1, Math.floor(left / bw))), u = this.plain(p, this.grid, bw, n); this.bind(0, J.old, J.pile); if (J.pile) gl.uniform1i(u("layer"), J.layer);
       gl.uniform1i(u("map"), 0); gl.uniform1i(u("lod"), J.lod); gl.uniform1i(u("row"), J.row); gl.uniform1i(u("curve"), J.srgb ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.readPixels(0, 0, bw, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, at); J.bands.push([J.lod, J.layer, J.row, n, at]); at += bw * n * 16; left -= bw * n; J.row += n; if (J.row >= bh) { J.row = 0; if (++J.layer >= J.pile) { J.layer = 0; J.lod++; } } }
+      gl.readPixels(0, 0, bw, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, at); J.bands.push([J.lod, J.layer, J.row, n, at]); at += bw * n * 16; left -= bw * n; J.did += bw * n; J.row += n; if (J.row >= bh) { J.row = 0; if (++J.layer >= J.pile) { J.layer = 0; J.lod++; } } }
     this.wait(J);
   }
-  private wait(J: Job) { const gl = this.gl; J.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+  private wait(J: Job) { const gl = this.gl; J.at = performance.now(); J.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
   private form(srgb: boolean) { return this.kind === "astc" ? (srgb ? 0x93d0 : 0x93b0) : this.kind === "bc3" ? (srgb ? 0x8c4f : 0x83f3) : srgb ? 0x8e8d : 0x8e8c; }
   /** The small picture, still empty, to be looked at in the same way as the large one. */
   private lay(t: THREE.Texture, pile: number, w: number, h: number, levels: number, srgb: boolean): WebGLTexture {
