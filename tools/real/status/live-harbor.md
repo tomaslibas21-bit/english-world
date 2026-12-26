@@ -10,17 +10,21 @@ The live loop in `world/maple.ts` makes **44 draws, 35 kept**. I kept its exclus
 
 I compared the instance matrices against a separate run of the live generator at 0, 2.38 and 125 seconds. Both tiers gave 35 matching positions and liveries at the sampled sea heights, **4,620 triangles** total.
 
-## Inspection in progress
+## Reading the live layout
 
-The live lobster boats have `rideBoat` set. Rides treats each as a movable 3.9 by 1.3 m half-extent box, not the fallback row of circles. The look currently adds generic launches for them as well as an unrelated decorative fleet. The live pier motorboat starts at (-17.15, -75), east of the pier.
+The live lobster boats have `rideBoat` set. Rides treats each as a movable 3.9 by 1.3 m half-extent box, not the fallback row of circles. The original look added generic launches for them as well as an unrelated decorative fleet. The live pier motorboat starts at (-17.15, -75), east of the pier.
 
-The promenade view shows Harbor Kayaks at the buoy rack site. The dining terraces also occupy part of both trap sites. I will keep the baked structures and work around them.
+The promenade view shows Harbor Kayaks at the buoy rack site. The dining terraces also occupy part of both trap sites. I kept the baked structures and worked around them.
 
 ## Boats
 
 The sample now places just the two working boats, ivory with red trim at (-43.6, -80.5, π) and green with ivory trim at (76, -92, 2). In the game the lobster hull replaces the generic launch on the ride's own moving frame. The mooring ball floats independently and the pennant follows the bow until the boat leaves. The buoys use the finer water when it is on.
 
-Measured the rendered mesh coordinates on both tiers. Forward extent 3.919 m, aft 3.825 m and amidships half beam 1.309 m against the live 3.9/3.9/1.3. Verified the pennant endpoints against the cleat and the ball every 0.2 s for 60 s and checked that moving one boat away leaves just one pennant. Type check clean. Game and picture checks underway.
+Measured the rendered mesh coordinates on both tiers. Forward extent 3.919 m, aft 3.825 m and amidships half beam 1.309 m against the live 3.9/3.9/1.3. Verified the pennant endpoints against the cleat and the ball every 0.2 s for 60 s and checked that moving one boat away leaves just one pennant. The visible motorboat nose originally reached 2.81 m from centre, 61 cm beyond the stop. In the cinematic fleet I shortened the forward half to 2.206 m on PC and 2.204 m on phone, keeping the driver, tiller and outboard in place.
+
+## Driving
+
+The given (-26.6, -72) missed the live pier launch. At (-17.15, -71.7) the live game offered the pier boat. I boarded in the phone game and used its driveBoat for seven straight runs from 9 m away, both ends and a side of the west boat and all four sides of the east one. Final centre distances 6.099 m end on, 3.499 m abeam, speed effectively zero. I also ran the same Rides collision code on open water from all eight directions and raycast the stationary meshes at 36 cm above datum. Stop errors at the lobster hulls were 5 to 18 cm. These are scripted tests with reset approaches. The 44 real-style tests passed.
 
 ## The sand
 

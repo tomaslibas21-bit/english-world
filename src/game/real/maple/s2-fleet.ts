@@ -122,6 +122,37 @@ function boat(id:number,pc:boolean,far:boolean) {
   return b.merged(0);
 }
 
+// The launch in sea/boats has a 2.80 m bow. Rides stops it at 2.20 m.
+// Fair the forward half back to that point, including its name and water
+// mask. The bench, tiller and outboard keep their original positions.
+const fitted = new WeakSet<THREE.BufferGeometry>(); // the two launches can share one hull
+function fitLaunch(boat: Boat) {
+  const normal = new THREE.Vector3();
+  for (const part of boat.group.children) {
+    if (!(part instanceof THREE.Mesh)) continue;
+    const geometry: THREE.BufferGeometry = part.geometry;
+    if (fitted.has(geometry)) continue;
+    const pos = geometry.getAttribute("position"), n = geometry.getAttribute("normal");
+    if (!pos.array.length) continue;
+    for (let i=0; i<pos.count; i++) {
+      const z = pos.getZ(i);
+      if (z <= 0) continue;
+      const taper = .6 * z / (2.8 * 2.8);
+      pos.setZ(i, z * (1 - taper));
+      if (n) {
+        normal.fromBufferAttribute(n, i);
+        normal.z /= 1 - 2*taper;
+        normal.normalize();
+        n.setXYZ(i, normal.x, normal.y, normal.z);
+      }
+    }
+    fitted.add(geometry);
+    pos.needsUpdate = true;
+    if (n) n.needsUpdate = true;
+  }
+  boat.half = 2.2;
+}
+
 // Keep Fleet's frame, its wake and the tiller animation. Only the generic
 // launch inside it is replaced. The mooring stays behind when the boat goes.
 function fitHull(ride: Boat, hull: THREE.LOD) {
@@ -162,6 +193,11 @@ export function fleet(tier: Tier, time: { value: number }) {
   const transform = new THREE.Matrix4(), cleat = new THREE.Vector3();
   const surface = (x: number, z: number) => HERE.shore?.on ? HERE.shore.water.at(x, z).y : seaY(x, z, time.value);
   const update = () => {
+    if (HERE.shore) {
+      for (const boat of HERE.shore.T.fleet.boats.list) {
+        if (boat.model === "motor" && boat.half !== 2.2) fitLaunch(boat);
+      }
+    }
     buoys.update(time.value, surface);
     ropes.count = 0;
     for (const [i, p] of berths.entries()) {
