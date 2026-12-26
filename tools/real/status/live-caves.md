@@ -4,7 +4,7 @@ no new light
 
 Working from mh/live at 818e6b94. I take the two heights as the full neutral mesh spans including Bram's cap and Fern's dangling feet. The packed vertices span 0.86525 m and 0.91225 m respectively. The look now scales each whole figure to 0.52 m and 0.50 m about its own support, follows the game's position, turn and hop, and aims the talk at the moving eyes. The stand-ins' faces and clothes stay as supplied.
 
-I use the main door on the west and return through the cleft. The machine has no recordings, so the listening check uses the reader's displayed phrase and meaning choices. Shots and route verification in progress.
+I use the main door on the west and return through the cleft. The machine has no recordings, so the listening check uses the reader's displayed phrase and meaning choices. The cinematic phone run uses selected frames at a reduced drawing resolution.
 
 Baseline Chromium views (grotto/shots.mjs, phone tier) covered the entrance, hut, all five halls, bridge seat and cleft. At [0,2,6] the learner was a silhouette, with the wet ground nearly black at the feet. Added cool spill along both approaches and a local sky/ground fill on the learner fading out before Tide Hall. The camera now follows CameraRig's own collision-tested animation and immediate gate cut directly. Bram's cue also uses stoneShot, without a specified field of view.
 
@@ -16,11 +16,19 @@ The five pairs of gateposts now continue the rune sequence after the fifteen sto
 
 First TypeScript run clean. Full-town software startup on the phone timed out. For testing I also use a temporary browser launcher outside the worktree that omits town scenery and supplies the game's own cave, camera, actors and HUD to Show, stepping frames and drawing selected ones.
 
+## Blocking finding outside the look
+
+**Fern awards completion but the bridge stays shut.** Start fresh, finish Bram, light all six Tide and Root stones, talk to Fern at (−6.3, −99.5) and give “I'm ready”, “acorn”, “echo”, “Thanks!”. The session ends completed. The saved pass list still contains only Bram, the gate mask remains 7, Fern's blue curtain is visible across the bridge, and opening river-1 fails. The renderer is showing the actual blockage.
+
+In src/content/situations/x07-fern.ts, finishGuess emits cave-pass on the second correct answer, before the optional closing reply. At that turn the session is incomplete. In src/game/cave/interactions.ts, applyCaveEvent requires session.conv.completed. The goodbye calls complete without repeating the event. The content owner should deliver the pass on the completing turn and regression-test both early exit and normal thanks. Left both files untouched as ordered.
+
+For the rest of the walkthrough only, after verifying the saved x07 completion and failed river-1, I invoked the quest's pass("fern") once in the test browser. The mask changed to 63 and all six veil uniforms reached 1. Each of the next three reader choices then lit the corresponding stone. I loaded the new camera and card styles into the same browser. Fern was visible above the reply panel. River's reader now measures rgb(37, 45, 48) on rgb(255, 247, 231), about 13.2 to 1 contrast, including the heading.
+
 ## What to expect on this route
 
 The live rules do not have one gate per completed hall. Bram releases the first passage, the third Tide answer opens g2 and the first Root answer opens g3. With six answers already lit, Fern releases the bridge and both remaining veils together. The oak can wake at five answers. I am testing all fifteen before finishing the oak conversation. No progress, dialogue, collisions or classic-mode code changed.
 
-There are no new downloaded assets or dependencies. Even all added grotto lines before subtracting removals and minifying are under 23 KB. The largest of my nine baseline phone-tier views was Root at 258k visible triangles plus 61k in the mirror. No street geometry changes. The first low-priority test run hit a five-second timeout in the room circuit with both browsers running. Rechecking with a longer timeout.
+There are no new downloaded assets or dependencies. Even all added grotto lines before subtracting removals and minifying are under 24 KB. The largest of my nine baseline phone-tier views was Root at 258k visible triangles plus 61k in the mirror. No street geometry changes. The first low-priority test run hit a five-second timeout in the room circuit with both browsers running. Rechecking with a longer timeout.
 
 ## Phone walkthrough
 
