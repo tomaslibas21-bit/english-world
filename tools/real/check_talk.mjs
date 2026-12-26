@@ -123,6 +123,20 @@ try {
           if (between(target,cam.position,near.x,near.z,near.y+.12) && Math.hypot(bx-eye,by-ey) < Math.abs(proj(near,.14)[1]-by)+pad) note("back");
           if (cy > words || cx < 0 || cx > width+2*inset) note("chest");
         }
+        // Sara joins on the monitor. Switch to her from either chair without moving the learner.
+        if (zone === "office" && (id === "kate" || id === "paul")) {
+          const face = new Vector3(...spec.screens.sara);
+          tc.screen = true;
+          const see = (f,e) => clear(f,e) && !between(f,e,n.x,n.z,1.42);
+          assert(tc.shot(cam,me,face,undefined,.05,aspect,see) && tc.cut);
+          cam.fov = 360/Math.PI * Math.atan(Math.tan(cam.fov*Math.PI/360)*(height/h < .5 ? .8 : 1)*h/height);
+          cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+          const project = (x,y) => face.clone().add(new Vector3(x,y,0)).project(cam);
+          const top = (1-project(0,.36).y)*h/2, bottom = (1-project(0,-.28).y)*h/2;
+          assert(top >= 0 && bottom < words && (bottom-top)/words >= .1 && (bottom-top)/words <= .5);
+          assert(project(-.24,0).x >= -1 && (project(.24,0).x+1)*w/2 < width+2*inset);
+          assert(see(face,cam.position));
+        }
       }
     }
     console.log(zone, roster.size);
