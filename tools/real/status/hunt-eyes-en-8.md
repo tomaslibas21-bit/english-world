@@ -13,12 +13,12 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 ## Coast road below the bikes
 
 - **The road swallowed the shoreline.** Looking east along the road and out between the bikes, a pale stripe meets a row of squared-off stones. In `town/ground.ts` I cooled the tint of this stretch of asphalt and gave the narrow sand shoulder a scalloped drop to the wash. Its inside edge stays tucked below the road. I kept the original waves and foam.
-- **Moving water test.** On the actual sand triangles I interpolated y at z −72.4, x 135 through 181 in half-metre steps, and compared to `seaY` every tenth of a second for 12 seconds. Water reached the bed on 525 of 11,160 samples before, 7,113 after. All 93 positions now go both wet and dry. At z −72.25 the count went from 153 to 2,793. This measures water contact, not the colour of the foam.
-- **Block-shaped stones.** In `far/things.ts` I split up the piles, angled and tapered the granite, darkened the wet bases, softened the sides and left a small broken stone near each outcrop. The road stays clear. The two tiers each save 146 landmark triangles (11,720 to 11,574 on phone, 16,958 to 16,812 on computer). The extra sand rows cost 126 visible triangles after the town cut at x 182.
+- **Moving water test.** On the actual sand triangles I interpolated y at z −72.4, x 135 through 181 in half-metre steps, and compared to `seaY` every tenth of a second for 12 seconds. Water reached the bed on 525 of 11,160 samples before, 7,113 after. On the phone mesh the new count is 7,106. All 93 positions now go both wet and dry on each tier. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/coast.ts` for this check. At z −72.25 the count went from 153 to 2,793. This checks moving water contact. The renders show the foam.
+- **Block-shaped stones.** In `far/things.ts` I split up the piles, angled and tapered the granite, darkened the wet bases, softened the sides and left a small broken stone near each outcrop. The road stays clear. The two tiers each save 146 landmark triangles (11,720 to 11,574 on phone, 16,958 to 16,812 on computer). The extra sand rows cost 126 triangles on computer and 118 on phone after the cut at x 182.
 
 ## Work on the entrance
 
-- I moved the hydrangea to a mulched border beside the bikes and gathered the small plants there. Both tiers now have zero roots in the approach. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/sproutly.ts` checks both sets of plants and the 570 clearance samples. It failed on both original sets of plants and passes here.
+- I moved the hydrangea to a mulched border beside the bikes and gathered the small plants there. Both tiers now have zero roots in the approach. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/sproutly.ts` checks both sets of plants, the hydrangea’s position in the bed and the 570 clearance samples. It failed on both original sets of plants and passes here.
 - Looking straight at the mill, the white window boxes and tubs came in mirrored pairs. `maple/s3-planting.ts` keeps the rust-coloured mums by the picnic table and `maple/s3-sproutly.ts` keeps the white box by the rack. In the street view behind the glass, I put two demonstration pots and the “Soil sensors” label above the safety strip, added labels and left gaps between sample cartons (`maple/s8-lobby.ts`, mill only). This is the product in the existing Sproutly slides. Built house plus barrels went from 9,678 + 448 triangles to 9,704 + 224 before culling. Door, lamps, seats and table stay put.
 
 ## Road exits
@@ -30,6 +30,11 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 
 - From `above` the deep floor was visible beyond the water, even though the waves faded into haze. In English `town/water.ts`, the surface runs x −700 to 740, z out to −900. The rectangle below it extended from −720 to 780 and out to −976. I brought those three edges in to match, still at y −1.6 and still two triangles. No change to a shader.
 - Projecting the old deep corner (780, −1.6, −976) gives pixel (429, 130) at 640 × 360, the visible bend. I cast a ray through each pixel centre against the two planes at −.125 m and −1.6 m. Before, 822 pixels hit exposed floor past the three edges. With the new size there are zero. This is most obvious from above. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
+
+## Checks and handover
+
+- The original **36 phone views** peak at 193,486 triangles in `sun`. I checked the mill, shore and exits again on the computer. Even on that tier the small line under the road is visible across the bottom of `southVerge`. The two trees behind the runway fence have trunks meeting grass when enlarged. On the high hill views the autumn tree colours repeat but the hills step back convincingly. I kept the sky, distant slopes, beacon and boats as they are.
+- The coordinator should refresh **east** and **beach** lighting with the combined shapes. Rebuild the English walk map with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/paths.ts` at integration, as in the Maple Harbor handover notes. No baked files, screenshots or generated map in this branch.
 
 ## Views
 

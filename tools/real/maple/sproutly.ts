@@ -20,4 +20,10 @@ for (const tier of ["phone","pc"] as const) {
     .map(({p})=>[kind,...p]));
   console.log(tier, crowd.length, "roots in the approach");
   if (crowd.length) process.exitCode = 1;
+  const shrub = plants.kinds.find(([kind])=>kind==="harbor-hydrangea")![1].places
+    .find(({p:[x,,v]})=>x>front-10 && x<front && v<z-1.5 && v>z-5);
+  if (!shrub || !plants.beds.some(([x,v,a,b,q])=>{
+    const dx = shrub.p[0]-x, dz = shrub.p[2]-v;
+    return Math.hypot((dx*Math.cos(q)-dz*Math.sin(q))/a,(dx*Math.sin(q)+dz*Math.cos(q))/b)<.9;
+  })) throw Error("The hydrangea needs a bed beside the rack");
 }
