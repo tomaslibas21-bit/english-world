@@ -8,6 +8,7 @@ import { hex } from "../street";
 import { groundY, WALK_Y } from "../town/ground";
 import { hydrant } from "../town/props";
 import { pumpkin } from "./garden";
+import { trees } from "./planting";
 
 type Place = [x: number, y: number, z: number, scale?: number, turn?: number];
 
@@ -44,6 +45,14 @@ function nearest(x: number, z: number, places: Place[]) {
 
 /** Match the old camera marks to these stands, including those already in the bake. */
 export function smallPlace({ id, x, z }: PhotoSpot) {
+  if (id === "maple") {
+    // Some wells now hold oaks, birches or pines. Read the planting plan
+    // after all districts have registered their trees.
+    const maples = trees.filter(t => t[2] === "maple");
+    const distance = (t: typeof maples[number]) => Math.hypot(t[0] - x, t[1] - z);
+    const [X, Z, , scale] = maples.reduce((a, b) => distance(a) < distance(b) ? a : b);
+    return { x: X, y: 3.2 * scale, z: Z };
+  }
   if (id === "hydrant") {
     const [X, y, Z] = nearest(x, z, [...plugs, [44, WALK_Y, -14.2], [-78, WALK_Y, 43]]);
     return { x: X, y: y + 0.39, z: Z };

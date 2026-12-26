@@ -15,7 +15,7 @@ import { turnTo } from "./play";
 export interface Aim { id: string; x: number; y: number; z: number; cx: number; cy: number }
 /** Where this look has the things to photograph, if not where the game has them (the letter box stands by the wall, the piñatas hang below their sign). */
 const PLACES: Record<string, Partial<Record<"x" | "y" | "z", number>>> = {
-  mailbox: { x: 33.9, y: 0.95, z: -0.25 },
+  mailbox: { x: 22, y: 0.8, z: -0.75 },
   gazebo: { x: 30, y: 3.6, z: -30 },
   fountain: HERON,
   food_truck: { x: 33.5, y: 1.57, z: -17.118 },
@@ -24,8 +24,8 @@ const PLACES: Record<string, Partial<Record<"x" | "y" | "z", number>>> = {
 };
 export function photoThings(spots: PhotoSpot[]) {
   for (const s of spots) { const p = PLACES[s.id] ?? smallPlace(s); if (p) for (const [k, v] of Object.entries(p)) Object.defineProperty(s, k, { value: v, writable: true, configurable: true }); }
-  // (its outline in the finder: a square pillar with a round cap)
-  MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.34 }), box({ x: 0.25, z: 0.13, bottom: 0.34, top: 0.50 }));
+  // The rolled hood and body above the four short feet (maple/street.ts).
+  MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.29, z: 0.28, bottom: -0.65, top: 0.24 }), box({ x: 0.28, z: 0.18, bottom: 0.24, top: 0.49 }));
   // (the bandstand: its roof with the drum on top, and its platform; the columns between them only made a tangle of lines)
   const ring = (r: number, ...ys: number[]) => ys.flatMap((y) => Array.from({ length: 8 }, (_, i): [number, number, number] => { const a = ((i + 0.5) / 8) * Math.PI * 2; return [Math.cos(a) * r, y - 3.6, Math.sin(a) * r]; }));
   GAZEBO_PARTS.splice(0, GAZEBO_PARTS.length, [...ring(4.98, 4.09, 4.36), ...ring(1.3, 6.61)], [...ring(1.84, 7.05), ...ring(0.12, 8.1)], ring(4.42, 0.15, 1.15));
