@@ -264,6 +264,8 @@ no new light
 
 - **Street props.** Brought ALTO and its lettering 6 mm forward together. Stepped overlapping paint on the Maple bus. In both games moved the rear rubber and red boards clear of their edges. The corresponding runs are clean.
 
+- **Beach.** Recessed pier support sides 5 mm. Brought board stripes and wall paint forward. Seated the plaster at each outside corner 4 mm inside the skirting, preserving the original lengths after a shorter trial changed the pack. Both street runs clear.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

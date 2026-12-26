@@ -62,7 +62,7 @@ function hung(k: Kit, x: number, y: number, z: number, w: number, h: number, y1:
 
 /** The way out, two terraces and the deck on its piles. */
 export function elMuelle(k: Kit) {
-  const Y = 0.32, beam = (a: V3, b: V3, h = 0.17, w = 0.11) => { const dx = Math.abs(b[0] - a[0]), dz = Math.abs(b[2] - a[2]); k.box("drift", (a[0] + b[0]) / 2, a[1] - h, (a[2] + b[2]) / 2, Math.max(w, dx), h, Math.max(w, dz), { tint: mul(GREY, 0.62), lm: 2.5, skip: "" }); };
+  const Y = 0.32, beam = (a: V3, b: V3, h = 0.17, w = 0.11) => { const dx = Math.abs(b[0] - a[0]), dz = Math.abs(b[2] - a[2]); k.box("drift", (a[0] + b[0]) / 2, a[1] - h, (a[2] + b[2]) / 2, Math.max(w - 0.01, dx), h, Math.max(w, dz), { tint: mul(GREY, 0.62), lm: 2.5, skip: "" }); };
   // ---- the ways: boards across the walk, along the terraces, across the big deck
   boards(k, -31.5, -74.2, -28.5, -64, 0.3, false, 1, { screws: [-31.36, -30, -28.64], lm: 8 }); boards(k, -40.6, -71.6, -31.5, -68.6, Y, true, 2, { lm: 6, screws: [-68.75, -71.45] }); boards(k, -28.5, -71.6, -19.4, -68.6, Y, true, 3, { lm: 6, screws: [-68.75, -71.45] });
   boards(k, -40.6, -74.05, -19.4, -73.9, Y, false, 4, { lm: 4 }); k.rect("deck", [-40.6, Y, -74.05], [21.2, 0, 0], [0, 0, -13.05], { lm: 5, tint: [1.0, 0.98, 0.95], noCast: true }); k.rect("deck", [-40.6, Y - 0.06, -87.1], [21.2, 0, 0], [0, 0, 13.2], { lm: 1.5, tint: [0.4, 0.36, 0.32] });
@@ -184,7 +184,7 @@ function kayak(k:Kit,l:number,c:RGB) {
   }
 }
 /** A surfboard that stands or lies: length along y. */
-export function surfboard(k: Kit, x: number, y: number, z: number, c: string, i: number, lean = 0) { const L = 2.0 + (i % 3) * 0.18, n = 16, w = (t: number) => 0.265 * Math.sin(Math.min(1, t * 1.9 + 0.08) * 1.5708) * Math.sqrt(Math.max(0, 1 - Math.max(0, t - 0.35) ** 2 * 2.2)) + 0.005; k.at(x, y, z, 0, () => { const P = (t: number, u: number, d: number): V3 => [u * w(t) + lean * t * L, t * L, 0.03 * d * (1 - Math.abs(u) ** 3) * (1 - (2 * t - 1) ** 6) - t * 0.16 + (t > 0.8 ? (t - 0.8) ** 2 * 1.4 : 0)]; for (const s of [1, -1]) k.grid("gloss", Array.from({ length: n + 1 }, (_, j) => [-1, -0.6, 0, 0.6, 1].map((u) => P(j / n, u, s))), { tint: s > 0 ? hex(c) : WHITE, lm: 4, flip: s < 0 }); k.grid("gloss", Array.from({ length: n + 1 }, (_, j) => [-0.03, 0.03].map((u): V3 => { const q = P(j / n, 0, 1); return [q[0] + u, q[1], q[2] + 0.002]; })), { tint: WHITE, lm: 1, noCast: true }); }); }
+export function surfboard(k: Kit, x: number, y: number, z: number, c: string, i: number, lean = 0) { const L = 2.0 + (i % 3) * 0.18, n = 16, w = (t: number) => 0.265 * Math.sin(Math.min(1, t * 1.9 + 0.08) * 1.5708) * Math.sqrt(Math.max(0, 1 - Math.max(0, t - 0.35) ** 2 * 2.2)) + 0.005; k.at(x, y, z, 0, () => { const P = (t: number, u: number, d: number): V3 => [u * w(t) + lean * t * L, t * L, 0.03 * d * (1 - Math.abs(u) ** 3) * (1 - (2 * t - 1) ** 6) - t * 0.16 + (t > 0.8 ? (t - 0.8) ** 2 * 1.4 : 0)]; for (const s of [1, -1]) k.grid("gloss", Array.from({ length: n + 1 }, (_, j) => [-1, -0.6, 0, 0.6, 1].map((u) => P(j / n, u, s))), { tint: s > 0 ? hex(c) : WHITE, lm: 4, flip: s < 0 }); k.grid("gloss", Array.from({ length: n + 1 }, (_, j) => [-0.03, 0.03].map((u): V3 => { const q = P(j / n, 0, 1); return [q[0] + u, q[1], q[2] + 0.01]; })), { tint: WHITE, lm: 1, noCast: true }); }); }
 /** The original counter faces west. The boats hang on the east wall. */
 export function laOla(k: Kit) {
   k.at(-44.3, groundY(-44.3, -68.15), -68.15, -Math.PI / 2, () => {
