@@ -26,6 +26,25 @@ trials with both towns and both traffic counts. Use
 `CROSSINGS=1 VITE_EDITION=es node tools/real/wheels_check.mjs traffic_hour`,
 then en, or omit CROSSINGS for an hour in each setting as well.
 
+## Driving into a waiting cyclist
+
+Put a bicycle at (26, -51.2) on the trike circuit, pointing east. Drive
+a taxi east from ten metres back at full throttle. The car's centre
+passes through the rider. The same happens with the trike and scooter,
+whereas the taxi stops for a walker. life/wheels.ts looks out for cars
+but the game's driver has no way to see these riders.
+
+In real/drive/index.ts the game now gets the current riders from
+stage.traffic.light. withBikes in landing.ts adds the rider and ends of
+each machine to the existing stopping and manoeuvring checks in Rides.ts.
+The list reverts when Drive closes. In drive_stop.ts I ran Rides.driveCar
+with town colliders and no passing traffic, at 20 and 60 Hz in both towns.
+With a standing rider the bumper stopped 1.36 to 1.40 m short of the bike,
+then backed away over 2.4 m in one second. The standing pedestrian check
+was unchanged. Run with `VITE_EDITION=es node tools/real/wheels_check.mjs drive_stop`
+or en. These are stationary cases. Cyclists can still move in a frame
+after the car has moved.
+
 ## Oncoming traffic
 
 The same bend also brings the bus through oncoming cars. Over an hour at

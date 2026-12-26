@@ -27,3 +27,22 @@ export function canStepOut(feet: Feet, traffic: readonly TrafficCar[], x: number
   }
   return true;
 }
+
+// The rider and the two ends of the bike. Use the same approach and side
+// checks as for walkers, including when a car is reversing or turning.
+export function withBikes(people: { x: number; z: number }[], bikes: readonly { x: number; z: number; model: string; rot: number }[]) {
+  if (!bikes.length) return people;
+  const all = people.slice();
+  for (const bike of bikes) {
+    const b = SIZES[bike.model];
+    if (!b) continue;
+    const c = Math.cos(bike.rot), s = Math.sin(bike.rot), along = b.A - 0.2;
+    all.push(bike);
+    for (const i of [-1, 1]) {
+      const x = bike.x + i * c * along, z = bike.z - i * s * along;
+      if (b.B < 0.4) all.push({ x, z });
+      else all.push({ x: x + s * 0.3, z: z + c * 0.3 }, { x: x - s * 0.3, z: z - c * 0.3 });
+    }
+  }
+  return all;
+}

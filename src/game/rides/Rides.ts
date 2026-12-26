@@ -829,6 +829,13 @@ export class Rides {
     return true;
   }
 
+  /** Riders which the cinematic town adds on the street. */
+  withRiders?: (people: ReturnType<RideHost["people"]>) => ReturnType<RideHost["people"]>;
+  private roadUsers() {
+    const people = this.host.people();
+    return this.withRiders ? this.withRiders(people) : people;
+  }
+
   /** The cinematic town has its own street furniture and passers-by. */
   canStepOut?: (x: number, z: number, seconds: number) => boolean;
 
@@ -1248,7 +1255,7 @@ export class Rides {
     // all the same, it goes by at a careful pace)
     const curv = slide ? 0 : m.curve(dir);
     let gap = host.ambient.personAhead(m.x, m.z, fx, fz, 34, 1.5 + wide, curv), care = curv ? host.ambient.personAhead(m.x, m.z, fx, fz, 34, 1.5) : Infinity;
-    for (const q of host.people()) { gap = Math.min(gap, aheadOnArc(m.x, m.z, fx, fz, curv, q.x, q.z, 34, 1.35 + wide)); care = Math.min(care, aheadIn(m.x, m.z, fx, fz, q.x, q.z, 34, 1.35)); }
+    for (const q of this.roadUsers()) { gap = Math.min(gap, aheadOnArc(m.x, m.z, fx, fz, curv, q.x, q.z, 34, 1.35 + wide)); care = Math.min(care, aheadIn(m.x, m.z, fx, fz, q.x, q.z, 34, 1.35)); }
     for (const o of this.list) for (const w of o.owners) if (w.state !== "in") {
       const q = w.ch.root.position;
       gap = Math.min(gap, aheadOnArc(m.x, m.z, fx, fz, curv, q.x, q.z, 34, 1.35 + wide)); care = Math.min(care, aheadIn(m.x, m.z, fx, fz, q.x, q.z, 34, 1.35));
@@ -1421,7 +1428,7 @@ export class Rides {
       const dx = px - x, dz = pz - z, u = Math.abs(dx * s + dz * c) - half, w = Math.abs(dx * c - dz * s) - wide;
       gap = Math.min(gap, Math.hypot(Math.max(0, u), Math.max(0, w)));
     };
-    for (const q of this.host.people()) at(q.x, q.z);
+    for (const q of this.roadUsers()) at(q.x, q.z);
     for (const o of this.list) for (const w of o.owners) if (w.state !== "in") at(w.ch.root.position.x, w.ch.root.position.z);
     return gap;
   }
