@@ -50,8 +50,29 @@ export function pumps(k: Kit) {
   for (const x of [108.1, 113]) k.poly("mark", [x, 0.148, 1.6], [1, 0, 0], [0, 0, -1], [[-0.09, 0], [0.09, 0], [0.09, 0.9], [0.3, 0.9], [0, 1.4], [-0.3, 0.9], [-0.09, 0.9]], [], { tint: [0.8, 0.79, 0.75], lm: 1, noCast: true });
 }
 // ---------------------------------------------------------------------------------------------- the airport's forecourt and what lies along the avenue
-/** A row of luggage trolleys pushed into each other, front to +x. */
-function trolleys(k: Kit, n: number) { for (let i = 0; i < n; i++) k.at(i * 0.27, 0, 0, 0, () => { const q = { tint: [0.6, 0.61, 0.62] as RGB, lm: 2 }; for (const s of [-1, 1]) { k.tube("chrome", [[-0.42, 0.14, s * 0.3], [0.46, 0.14, s * 0.21], [0.5, 0.17, s * 0.18]], 0.014, 6, q); k.tube("chrome", [[-0.42, 0.14, s * 0.3], [-0.5, 1.02, s * 0.27]], 0.015, 6, q); turned(k, "rubber", [-0.36, 0.07, s * 0.3 - 0.014], [-0.36, 0.07, 9], [[0, 0], [0, 0.07], [0.028, 0.07], [0.028, 0]], 10, { tint: BLACK, lm: 1, fine: true }); } turned(k, "rubber", [0.38, 0.06, -0.014], [0.38, 0.06, 9], [[0, 0], [0, 0.06], [0.028, 0.06], [0.028, 0]], 10, { tint: BLACK, lm: 1, fine: true }); k.box("steel", 0.02, 0.15, 0, 0.86, 0.012, 0.44, { ...q, tint: [0.45, 0.46, 0.47], skip: "" }); k.tube("rubber", [[-0.5, 1.03, -0.29], [-0.5, 1.03, 0.29]], 0.018, 6, { tint: hex("#1f5257"), lm: 1 }); k.box("gloss", -0.475, 0.62, 0, 0.012, 0.3, 0.46, { tint: hex("#1f7f7c"), lm: 3, skip: "" }); for (const y of [0.4, 0.94]) k.tube("chrome", [[-0.445 - y * 0.05, y, -0.28], [-0.445 - y * 0.05, y, 0.28]], 0.009, 5, { ...q, lm: 1, fine: true }); }); }
+/** Two carts fit between the flower tubs. The rigid decks cannot nest. Front to +x. */
+function trolley(k: Kit) {
+  const metal={tint:ZINC,lm:2}, grip={tint:hex("#1f5257"),lm:2};
+  // Casters with a fork on either side of the tyre, hung from the deck.
+  for(const [x,z] of [[-.35,-.223],[-.35,.223],[.36,0]]) {
+    turned(k,"rubber",[x,.068,z-.016],[x,.068,z+1],[[0,0],[0,.068],[.032,.068],[.032,0]],12,{tint:BLACK,lm:1});
+    for(const s of [-1,1]) k.box("steel",x,.055,z+s*.021,.035,.109,.009,metal);
+  }
+  k.box("steel",0,.164,0,.852,.018,.49,{...metal,skip:""});
+  for(const z of [-.18,-.09,0,.09,.18]) k.box("rubber",0,.182,z,.79,.006,.02,{tint:BLACK,lm:1});
+  for(const s of [-1,1]) {
+    const z=s*.256;
+    k.tube("chrome",[[.42,.235,z],[.42,.171,z],[-.42,.171,z],[-.48,1.025,z]],.017,8,metal);
+    k.tube("chrome",[[-.437,.42,z],[-.17,.172,z]],.012,6,metal);
+  }
+  k.tube("rubber",[[-.48,1.025,-.275],[-.48,1.025,.275]],.023,8,grip);
+  k.tube("chrome",[[.42,.235,-.256],[.42,.235,.256]],.015,6,metal);
+  // A shallow rack for a handbag, with a solid back between the uprights.
+  k.box("gloss",-.46,.635,0,.024,.248,.505,{...grip,skip:""});
+  k.box("steel",-.31,.65,0,.281,.014,.478,{...metal,skip:""});
+  for(const z of [-.232,.232]) k.tube("chrome",[[-.18,.66,z],[-.18,.847,z]],.01,6,metal);
+  for(const y of [.745,.847]) k.tube("chrome",[[-.46,y,-.232],[-.18,y,-.232],[-.18,y,.232],[-.46,y,.232]],.01,6,metal);
+}
 // The dispatch window, facing the stand. The desk stays just below its ledge.
 function booth(k:Kit) {
   const w=1.7,d=1.5,h=2.35,wall={paint:"#788776",base:0,eaves:false as const};
@@ -98,7 +119,25 @@ export function along(K: Kits) {
     for(const s of [-1,1]) k.at(125.95,0,.95,s*Math.PI/2,()=>{
       SIGNS.push({...k.place([0,2.488,.073]),w:1.297,h:.463,text:"Taxi",font:"serif",bg:PAINT.pine,fg:PAINT.white,edge:PAINT.gilt});
     });
-    k.at(133.25, 0, -13.1, Math.PI / 2, () => trolleys(k, 6)); bench(k, 133.35, -3.4, -Math.PI / 2, 0, TE); for (const [x, z, a, c, s] of [[132.75, -2.75, 0.4, "#24406b", 1], [132.6, -3.4, -0.2, "#e8a02c", 0.8]] as [number, number, number, string, number][]) suitcase(k, x, z, a, hex(c), s); k.at(133.4, 0, -5.55, -Math.PI / 2, () => { k.box("steel", 0, 0, 0, 0.72, 1.62, 0.42, { tint: hex("#1f5f9b"), lm: 6, bevel: 0.03 }); k.box("gloss", 0, 1.1, 0.215, 0.44, 0.3, 0.012, { tint: [0.3, 0.55, 0.75], lm: 3, skip: "n" }); k.box("rubber", 0, 0.92, 0.24, 0.42, 0.05, 0.1, { tint: BLACK, lm: 1, skip: "" }); paper(k, 0, 1.44, 0.6, 0.14, { text: "ATM", bg: "#1f5f9b", fg: "#ffffff" }, 0.224); });
+    for(const z of [-12.17,-13.32]) k.at(133.25,0,z,Math.PI/2,()=>trolley(k));
+    bench(k, 133.35, -3.4, -Math.PI / 2, 0, TE); for (const [x, z, a, c, s] of [[132.75, -2.75, 0.4, "#24406b", 1], [132.6, -3.4, -0.2, "#e8a02c", 0.8]] as [number, number, number, string, number][]) suitcase(k, x, z, a, hex(c), s);
+    k.at(133.4, 0, -5.55, -Math.PI / 2, () => {
+      k.box("steel", 0, 0, 0, 0.72, 1.62, 0.42, { tint: hex("#1f5f9b"), lm: 6, bevel: 0.03 });
+      paper(k, 0, 1.44, 0.6, 0.14, { text: "ATM", bg: "#1f5f9b", fg: "#ffffff" }, 0.224);
+      k.box("rubber", 0, 1.09, 0.221, 0.47, 0.32, 0.024, { tint: BLACK, lm: 2, skip: "n" });
+      paper(k, 0, 1.12, 0.41, 0.26, { text: "Harbor Bank|Welcome", bg: "#10385a", fg: "#ffffff", edge: "#85c4cd" }, 0.237);
+      // A keypad on the shelf, card reader on the right, cash slot below.
+      k.box("steel", -0.08, 0.925, 0.29, 0.28, 0.046, 0.17, { tint: ZINC, lm: 2, skip: "n" });
+      k.box("rubber", -0.08, 0.971, 0.295, 0.234, 0.008, 0.144, { tint: BLACK, lm: 1, skip: "b" });
+      for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+        const tint = col < 3 ? PLASTIC : hex(["#d94c37", "#f7b733", "#568f89", "#46b177"][row]);
+        k.rect("gloss", [-0.181 + col * 0.054, 0.981, 0.35 - row * 0.031], [0.04, 0, 0], [0, 0, -0.021], { tint, lm: 1, fine: true, noCast: true });
+      }
+      k.box("rubber", 0.16, 0.954, 0.23, 0.15, 0.071, 0.042, { tint: BLACK, lm: 1, skip: "n" });
+      k.rect("gloss", [0.103, 1, 0.253], [0.114, 0, 0], [0, 0.009, 0], { tint: hex("#63e9a1"), lm: 1, noCast: true });
+      k.box("steel", 0, 0.705, 0.22, 0.42, 0.1, 0.028, { tint: ZINC, lm: 2, skip: "n" });
+      k.rect("rubber", [-0.182, 0.731, 0.236], [0.364, 0, 0], [0, 0.043, 0], { tint: BLACK, lm: 1, noCast: true });
+    });
     k.box("rubber", 132.9, 0, -8, 1.5, 0.014, 4.4, { tint: [0.06, 0.06, 0.065], lm: 4 });
     // The stone bands follow the crown of the road.
     const left=123.9,right=131.24;
