@@ -47,6 +47,13 @@ no new light
 
 - **Mirador.** At the corners of the deck the ends of the handrails shared a top and the posts grazed the face of the beams. Raised the cross rail 4 mm and tucked the posts in 8 mm in `west/ends.ts`. All 32 hits removed. Rescanned with the town and far country joined in each edition. No remaining west hits.
 
+## Finding and reproducing a pair
+
+- Run `npx tsx tools/real/flicker.ts` at the repository root for both games. Optional `es` or `en`, then one or more of `town west far rooms` or room IDs. Use `--json` for face and piece numbers, normal, camera, target, overlap in m² and gap in metres. Scan the outdoor sets together for seams and occlusion across zones. The finder builds the actual indexed pieces, including loose parts and room detail, loads the local rock, and reads painted mesh positions without rendering textures.
+- A bounding volume tree supplies pairs and tests sight lines. Clip each triangle against the other in its plane, require matching normals and strictly more than 1 cm². Compare different surface, tint or picture. Respect depth writes and polygon offset. Test normal gap against distance² × view cosine / (0.08 × (2²⁴ − 1)). Rank visible overlap by its projected area at a nearby sampled walkable eye, within 100 m (60 m for fine parts). Visibility is sampled, not an exhaustive proof about all possible camera positions.
+- `npx vitest run tests/real-flicker.test.ts` takes about a second here. Checks include the red arcade, overlap threshold, colour, winding, distance, bias and an intervening wall.
+- For picture proof run `CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/flicker-views.mjs /tmp/flicker es tools/real/flicker-views.jsonl 28` with that edition's sample server. Repeat with `en` and its port. The 28 views are the worst distinct sites by projected area in the initial town and room scan after the Palacio repair, grouping repeated instances at the same pair of source lines. Keep these coordinates fixed to compare against 799e83f93. Each file has the original view, the camera 1 cm sideways at the same target, then absolute RGB difference. The picture check includes parallax. It cannot alone distinguish a depth swap from an edge moving.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
