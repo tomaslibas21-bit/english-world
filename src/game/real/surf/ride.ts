@@ -45,6 +45,12 @@ export class Ride {
     if (fresh) this.was[0] = want; this.p.y = this.h.to(this.ahead(0, want, 28, dt), 28, dt);
     // (two feet land on it: it gives a little, tail first, and comes up again)
     { const k = bell(0.28, 0.38, 0.74, t) * on; this.p.y -= 0.034 * k; this.pitch -= 0.075 * k; this.roll += 0.035 * Math.sin(k * 5) * k; }
+    // On the steep advanced wave the crest can rise faster than the
+    // spring during the pop. Keep the centre of the hull in contact and
+    // the deck above water, with enough travel for the rail to bite.
+    const contact = clamp(this.p.y, m - D.thick * .72, m + .008);
+    this.h.x += contact - this.p.y;
+    this.p.y = contact;
     this.speed = near(this.speed, (3.1 + 1.1 * ss(0.3, 1.2, t) + 0.7 * trim * (0.5 + 0.5 * slow) + clamp(this.q.v, -0.8, 1.2) * 1.1 + 0.9 * I.boost - 1.2 * I.skid) * on + 0.5 * I.flat, dt, 2.6);
   }
 }

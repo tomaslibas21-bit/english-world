@@ -28,7 +28,7 @@ const FRAG = HAZE_GLSL + `
   }`;
 const LIGHT = `uniform vec3 uSkyA; vec3 lit(vec3 w){ vec3 V = normalize(cameraPosition - w); float g = pow(max(dot(-V, uSun), 0.), 5.); return vec3(1.18, 1.27, 1.36) * (uSunC * (.42 + .75 * g) + uSkyA) * .3183 * 1.25; }`;
 
-export interface Spray { group: THREE.Group; /** its light, and where in the world the sheet lies when it moves along with a boat (`uAway`) */ uniforms: { uLens: { value: number }; uSunC: { value: THREE.Vector3 }; uSun: { value: THREE.Vector3 }; uSkyA: { value: THREE.Vector3 }; uAway: { value: THREE.Vector2 } }; /** something throws water up: where, how fast, how many, how big */ burst(p: THREE.Vector3, v: THREE.Vector3, n: number, o?: { spread?: number; size?: number; life?: number; mist?: number; box?: number }): void; update(dt: number, cam: THREE.PerspectiveCamera, h: number, force: number): void; dispose(): void }
+export interface Spray { reset(): void; group: THREE.Group; /** its light, and where in the world the sheet lies when it moves along with a boat (`uAway`) */ uniforms: { uLens: { value: number }; uSunC: { value: THREE.Vector3 }; uSun: { value: THREE.Vector3 }; uSkyA: { value: THREE.Vector3 }; uAway: { value: THREE.Vector2 } }; /** something throws water up: where, how fast, how many, how big */ burst(p: THREE.Vector3, v: THREE.Vector3, n: number, o?: { spread?: number; size?: number; life?: number; mist?: number; box?: number }): void; update(dt: number, cam: THREE.PerspectiveCamera, h: number, force: number): void; dispose(): void }
 
 export function makeSpray(tier: Tier, W: SurfWater): Spray {
   const pc = tier === "pc", N = pc ? 3400 : 1000, M = pc ? 3000 : 900, group = new THREE.Group(), T = W.profile, U = W.uniforms, shared = { ...U, uLens: { value: -1 }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, uSun: { value: SUN }, uPx: { value: 500 }, uForce: { value: 1 }, uSkyA: { value: new THREE.Vector3(0.42, 0.55, 0.7) }, uAway: { value: new THREE.Vector2() } };
@@ -76,6 +76,7 @@ export function makeSpray(tier: Tier, W: SurfWater): Spray {
   };
   return {
     group, uniforms: shared,
+    reset() { at = 0; S0.array.fill(-99); dirty = true; },
     burst(p, v, n, { spread = 0.5, size = 0.05, life = 0.7, mist = 0.1, box = 0.1 } = {}) { const t = U.uT.value as number, away = shared.uAway.value; for (let i = 0; i < Math.round(pc ? n : n * 0.45); i++) { const f = 0.45 + 0.6 * r(), q = spread * v.length(), b = () => (r() + r() - 1); P0.setXYZ(at, p.x + b() * box + away.x, p.y + b() * box * 0.4, p.z + b() * box + away.y); V0.setXYZW(at, v.x * f + b() * q, v.y * f + Math.abs(b()) * q * 0.7, v.z * f + b() * q, r()); const z = r(); S0.setXYZW(at, t - r() * 0.02, life * (0.55 + 0.7 * r()), size * (0.35 + 1.3 * z * z), Math.min(1, mist * (0.4 + 1.2 * r()))); at = (at + 1) % M; } dirty = true; },
     update(_dt, cam, h, force) { shared.uPx.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360)); shared.uForce.value = force; own.visible = force > 0.01; if (dirty) { P0.needsUpdate = V0.needsUpdate = S0.needsUpdate = true; dirty = false; } },
     dispose() { g.dispose(); m.dispose(); B.dispose(); mb.dispose(); },
