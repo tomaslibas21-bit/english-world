@@ -26,6 +26,7 @@ export interface RoomSpec {
   /** steam over what cooks there: where it leaves the pot (x, y, z), how wide and how high it goes, how thick it is (0 to 1) */ steam?: [number, number, number, number, number, number][];
   /** all that stands in it. (`*build` with a `yield` between its parts: one may be walking up to its door, or flying to it. tools/real/room_steps.mjs puts them in.) */ build(R: RoomSet): void | Generator<void, void>; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];
   /** the chair the learner sits down on to talk to somebody who sits (x, z, the way it looks, how high) */ chairs?: Record<string, [number, number, number, number]>;
+  /** Eyes on a video screen in this room, by speaker. */ screens?: Record<string, [number, number, number]>;
   /** where one stops to talk to somebody, when the game sends one behind their desk (x, z) */ stands?: Record<string, [number, number]>;
 }
 /** All of it in one go (room.ts goes through it bit by bit). */

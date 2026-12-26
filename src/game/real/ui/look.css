@@ -194,6 +194,26 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo[data-partner-turn] .mic-status[data-reading-hint] { min-block-size: 0; }
 }
 
+[data-look="film"] .convo .inputbar .mic { height: auto; min-height: 52px; padding-block: 4px; }
+@container (width > 540px) {
+  [data-look="film"] .convo-head .toggle { width: auto; min-width: 44px; padding-inline: 6px; }
+}
+
+/* A long microphone hint must leave room for the answers, even with double-size letters. */
+@media (orientation: landscape) {
+  [data-look="film"] .convo[data-phase="you"]:not([data-keyboard]) .choices-window { min-height: min(28%, 104px); }
+  [data-look="film"] .convo:not([data-keyboard]) .yt-bottom { flex-shrink: 1; overflow-y: auto; overscroll-behavior: contain; }
+  [data-look="film"] .convo .mic-status { max-height: 3lh; overflow-y: auto; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .convo[data-partner-turn]:not([data-choice-reading]) .mic-status[data-reading-hint] { grid-row: 2; }
+  [data-look="film"] .convo[data-partner-turn]:not([data-choice-reading]) .inputbar:has([data-reading-hint]) :is(.mic-control, .type-toggle) { grid-row: 1; }
+  /* When the controls need scrolling, start at the input and Send. */
+  [data-look="film"] .convo[data-phase="you"] .yt-bottom:has(.typebox) { display: flex; flex-direction: column-reverse; }
+  [data-look="film"] .convo .yt-bottom:has(.typebox) > * { flex: none; }
+  [data-look="film"] .convo .yt-bottom:has(.typebox) .inputbar { order: 1; }
+}
+
 /* A computer or a wide tablet: the speaker has the picture, the words stand low across it: what is said on the left, the answers on the
    right. The panel itself is the whole window (the game measures its room by it) and lets every touch through beside its parts. */
 @media (min-width: 901px) and (min-height: 521px) {
@@ -239,7 +259,7 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo:has(.typebox) { --talk-h: clamp(340px, 53dvh, 540px) !important; }
   [data-look="film"] .convo .choices-window[data-more-below] .yt-scroll { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
   [data-look="film"] .convo[data-phase="ended"] { --talk-h: clamp(300px, 54dvh, 520px) !important; }
-  [data-look="film"] .view-chip { right: 28px; bottom: calc(clamp(286px, 47dvh, 480px) + 30px); }
+  [data-look="film"]:not(:has(.scene-intro, [data-call-opening])) .view-chip { right: 28px; bottom: calc(clamp(286px, 47dvh, 480px) + 30px); }
   html[data-look="film"]:has(.convo .typebox) .view-chip { bottom: calc(clamp(340px, 53dvh, 540px) + 30px); }
   html[data-look="film"]:has(.convo[data-phase="ended"]) .view-chip { bottom: calc(clamp(300px, 54dvh, 520px) + 30px); }
 }
@@ -272,7 +292,7 @@ html[data-look="film"] body { font-weight: 500; }
 }
 /* A phone held sideways: the picture keeps the left, the words stand on a veil that grows out of it. */
 @media (max-height: 520px) and (orientation: landscape) {
-  [data-look="film"] .convo { border-radius: 0; box-shadow: none; top: 0; right: 0; bottom: var(--convo-keyboard-inset, 0px); padding: 6px max(6px, env(safe-area-inset-right)) 4px 26px; background: linear-gradient(to right, rgba(var(--veil), 0), rgba(var(--veil), 0.86) 40px, rgba(var(--veil), 0.94)); }
+  [data-look="film"] .convo { border-radius: 0; box-shadow: none; top: 0; right: 0; bottom: var(--convo-keyboard-inset, 0px); padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) 26px; background: linear-gradient(to right, rgba(var(--veil), 0), rgba(var(--veil), 0.86) 40px, rgba(var(--veil), 0.94)); }
   [data-look="film"] .convo .yourturn { border-left: 0; }
   [data-look="film"] .convo[data-partner-turn]:is([data-phase="npc"], [data-phase="you"]):not([data-choice-reading]) { left: max(20vw, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1.12fr) minmax(218px, 1fr); }
   [data-look="film"] .convo[data-choice-reading] { left: max(20vw, env(safe-area-inset-left)); }
