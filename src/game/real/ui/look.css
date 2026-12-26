@@ -248,6 +248,8 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .chapter h3 { text-transform: none; letter-spacing: 0; font-size: 1.06em; font-weight: 700; color: var(--warm); }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Pictures checks the preference on arrival. Stop the drift already in progress too. */
+  .film-pictures > div { transform: none !important; }
   [data-look="film"] :is(.convo, .objective-card, .cave-card, .prompt, .toast, .coach, .sheet, .overlay) { animation: none !important; transition: none !important; }
 }
 
