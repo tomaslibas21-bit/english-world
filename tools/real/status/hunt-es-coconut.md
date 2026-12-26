@@ -91,9 +91,9 @@ and the right keepsake appeared in hand.
 * At 50 Hz the projected extents of the large order were −0.394 to 0.410 across,
   −0.368 to 0.421 up (offset divided by depth), inside ±0.515 and ±0.465.
   Props peaked at 1,386 triangles with straw and 1,210 without. Highest observed
-  town draws during testing were 394,634 on phone and 1,522,360 on computer.
+  town draws during testing were 424,723 on phone and 1,522,360 on computer.
 * The seven runtime files minified separately with esbuild and compressed together
-  with gzip -9 grew by 4,923 bytes against `origin/realistic-sample` (13,104 before
+  with gzip -9 grew by 5,028 bytes against `origin/realistic-sample` (13,569 before
   compression). No new assets, lights or shaders.
 * `npx tsc --noEmit -p .` passed. Seven tests first exceeded five seconds under load.
   All 17 passed twice with `npx vitest run --project es tests/es/cocos.test.ts --testTimeout=120000 --hookTimeout=120000`.
@@ -117,3 +117,14 @@ wrist now draws 4 cm farther out at mid-stroke. Projecting 8,728 head vertices
 against the outline every 5 ms gave no overlap and 4.4 px minimum clearance
 at 390×640. The new guard in `check_cocos.ts` failed before and passes now.
 Reach and hand clearances stayed the same.
+
+## A phone held sideways
+
+Also tried the woman learner 65 cm to one side of the centre line, turning from
+844×390 to 428×926 and back during the offer. The whole action fitted, but the
+side panel left just 149 px wide and the small coconut was about 22 px across.
+In `real/ui/look.css` leave the side panel 580 px where there is room, instead
+of taking four fifths of the screen. `town/cocos.ts` reads the new edge for the
+first frame before the observer catches up. At 844×390 the show now gets 244 px
+clear width. Checked the toss, count, straw, offer and translations at this width.
+The original panel returns for the final question.

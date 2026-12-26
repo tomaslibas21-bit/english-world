@@ -408,6 +408,9 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
     height: calc(var(--talk-h) + 32px); background: linear-gradient(transparent, rgba(var(--veil), 0.87) 40px, rgba(var(--veil), 0.93));
   }
 }
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"][data-cocos] .convo[data-partner-turn][data-phase="npc"]:not([data-choice-reading], :has(.typebox)) { left: max(clamp(20vw, 100vw - 580px, 36vw), env(safe-area-inset-left)); }
+}
 @media (max-width: 900px) and (orientation: portrait) {
   :root[data-look="film"][data-cocos]:not(:has(.typebox)) { --conversation-image-height: min(80vw, 40dvh, max(100px, 100dvh - 404px)); }
   [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) { top: var(--conversation-image-height); --convo-height: calc(100dvh - var(--conversation-image-height)); }

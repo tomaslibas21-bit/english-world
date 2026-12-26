@@ -65,6 +65,9 @@ export class Cocos {
         b = { ...b, y1: b.y1 + dy };
         obstacles = obstacles.map(r => ({ ...r, y0: r.y0 + dy, y1: r.y1 + dy }));
       }
+    } else if (!this.box && film && layout && h <= 520 && w > h) {
+      const left = document.querySelector(".convo")?.getBoundingClientRect().left;
+      if (left && left > b.x0 + 20) b = { ...b, x1: left - 10 };
     }
     const room = (q: typeof b) => Math.min((q.x1 - q.x0) / 1.03, (q.y1 - q.y0) / 0.93);
     for (const r of obstacles) {
