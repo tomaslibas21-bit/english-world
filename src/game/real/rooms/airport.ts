@@ -162,8 +162,27 @@ function* belt(R: RoomSet): Generator<void, void> {
   // carts, one pushed into the next, by the painted wall
   for (let i = 0; i < 4; i++) trolley(k, -20.7, 7.4 - i * 0.36, 0); R.solids.push([-21.05, 5.5, -20.35, 7.95]); suitcase(k, -11.0, 0, 4.85, 0.5, { tint: hex("#2f5a78"), pull: 0.36 });
 }
-/** A cart for luggage: a rack on three wheels, its handle to -z. */
-function trolley(k: Kit, x: number, z: number, rot: number) { k.at(x, 0, z, rot, () => { const q = { tint: STEEL, lm: 2.5 }; for (const s of [-1, 1]) { k.tube("brushed", curve([[s * 0.33, 0.19, 0.52], [s * 0.33, 0.18, -0.2], [s * 0.32, 0.22, -0.44], [s * 0.32, 0.7, -0.52], [s * 0.32, 0.98, -0.56], [s * 0.3, 1.04, -0.62]], 3), 0.021, 9, q); k.tube("steel", [[s * 0.3, 0.42, -0.45], [s * 0.3, 0.16, -0.32]], 0.01, 5, q); k.with({ pc: true }, () => { for (const y of [0.76, 0.84, 0.92]) k.tube("brushed", [[s * 0.3, y, -0.54], [s * 0.28, y, -0.72], [0, y, -0.74]], 0.006, 5, q); }); for (const z of [-0.40, 0.44]) { onTop(k, "round", s * 0.3, 0, z, 0.2, 0.28); k.tube("rubber", [[s * 0.3 - 0.017, 0.075, z], [s * 0.3 + 0.017, 0.075, z]], 0.075, 12, { tint: COAL, lm: 2 }); k.box("brushed", s * 0.3, 0.06, z, 0.075, 0.12, 0.03, { tint: STEEL, lm: 2, bevel: 0.006 }); } } for (const [y, z0] of [[0.18, 0.42], [0.175, 0.2], [0.17, 0], [0.18, -0.24], [0.42, -0.45], [0.72, -0.505]]) k.tube("steel", [[-0.3, y, z0], [0.3, y, z0]], 0.011, 6, q); k.tube("rubber", [[-0.32, 1.0, -0.56], [0.32, 1.0, -0.56]], 0.022, 9, { tint: TEAL, lm: 3 }); k.box("lacquer", 0, 0.74, -0.522, 0.44, 0.17, 0.012, { tint: TEAL, lm: 4, skip: "" }); }); }
+/** Nested luggage carts. The nose fits between the rails of the one ahead, with the centre clear for its front castor. */
+function trolley(k: Kit, x: number, z: number, rot: number) {
+  k.at(x, 0, z, rot, () => {
+    const q = { tint: STEEL, lm: 2.5 }, half = (d: number) => 0.26 - 0.14 * d;
+    for (const s of [-1, 1]) {
+      k.tube("brushed", curve([[s * half(0.52), 0.19, 0.52], [s * half(-0.2), 0.19, -0.2], [s * 0.322, 0.22, -0.44], [s * 0.32, 0.7, -0.52], [s * 0.32, 0.98, -0.56], [s * 0.3, 1.04, -0.62]], 2), 0.02, 8, q);
+      k.tube("steel", [[s * 0.32, 0.42, -0.47], [s * 0.3, 0.19, -0.3]], 0.01, 5, q);
+      k.with({ pc: true }, () => { for (const y of [0.76, 0.84, 0.92]) k.tube("brushed", [[s * 0.32, y, -0.54], [s * 0.28, y, -0.72], [0, y, -0.74]], 0.006, 5, q); });
+    }
+    for (const d of [0.52, 0.41, 0.30]) k.tube("steel", [[-half(d), 0.19, d], [half(d), 0.19, d]], 0.014, 5, q);
+    for (const [a, b] of [[-0.316, -0.4], [0.316, -0.4], [0, 0.41]]) {
+      onTop(k, "round", a, 0, b, 0.18, 0.22, 0, 0.55);
+      turned(k, "rubber", [a - 0.017, 0.075, b], [a + 0.017, 0.075, b], [[0.026, 0], [0.075, 0], [0.075, 1], [0.026, 1]], 10, { tint: COAL, lm: 2 });
+      turned(k, "brushed", [a - 0.023, 0.075, b], [a + 0.023, 0.075, b], [[0, 0], [0.027, 0], [0.027, 1], [0, 1]], 6, q);
+      for (const s of [-1, 1]) k.box("brushed", a + s * 0.023, 0.06, b, 0.008, b < 0 ? 0.16 : 0.14, 0.031, q);
+    }
+    for (const [y, d] of [[0.42, -0.47], [0.72, -0.52]]) k.tube("steel", [[-0.32, y, d], [0.32, y, d]], 0.011, 5, q);
+    k.tube("rubber", [[-0.3, 1.04, -0.62], [0.3, 1.04, -0.62]], 0.022, 8, { tint: TEAL, lm: 3 });
+    k.box("lacquer", 0, 0.74, -0.522, 0.44, 0.17, 0.012, { tint: TEAL, lm: 4, skip: "" });
+  });
+}
 /** The heavier cart of the first metres: tubes of steel bent round, a basket under its handle, black wheels in their forks. The handle to -z. */
 function oldCart(k: Kit) {
   const q = { tint: [0.80, 0.79, 0.76] as RGB, lm: 4 }, y = 0.21, a = 0.3, m = "brushed";
