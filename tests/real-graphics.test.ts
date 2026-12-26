@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { materials } from "../src/game/real/materials";
 import { leafMaterial, barkMaterial } from "../src/game/real/green/look";
 import { Plants } from "../src/game/real/green/herd";
-import { shape, strip } from "../src/game/real/green/shape";
+import { card, shape, strip, type Card } from "../src/game/real/green/shape";
 import { Pictures } from "../src/game/real/green/pictures";
 import { Film } from "../src/game/real/stage";
 import { halfSamples } from "../src/game/real/thrift";
@@ -111,4 +111,13 @@ it("town plants change over one second and reverse the same pattern when we turn
   }
   expect(k.lod[1].mesh[0].count).toBe(0);
   map.dispose();
+});
+
+it("a bigger twig in the middle model stays centred on the twig it replaces", () => {
+  const twig: Card = { at: [3, 5, 6], way: [1, 2, 1], out: [1, 0, 0], size: .7, wide: .9, pic: 0, c: [1, 1, 1], open: 1, s: [0, 0, 0, 0], roll: .3 };
+  const near = shape(), mid = shape();
+  card(near, twig, false, 1.8);
+  card(mid, twig, false, 2.4, 1, 1.8);
+  for (let i = 0; i < 3; i++) expect(mid.p[i] + mid.p[9 + i]).toBeCloseTo(near.p[i] + near.p[9 + i], 8);
+  expect(mid.i).toEqual(near.i);
 });
