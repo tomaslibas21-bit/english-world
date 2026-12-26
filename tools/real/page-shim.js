@@ -147,9 +147,9 @@
     const S = Object.getPrototypeOf(speechSynthesis), list = S.getVoices, speak = S.speak, odd = (v) => /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/.test(v.name);
     S.getVoices = function () { const all = [...list.call(this)]; return [...all.filter((v) => !odd(v)), ...all.filter(odd)]; };
     S.speak = function (u) {
-      const long = u.text.length / (u.rate || 1), failed = u.onerror; let on = false, over = false, timer = 0;
-      const end = () => { if (!over) { over = true; u.dispatchEvent(new Event("end")); } }, within = (ms) => { clearTimeout(timer); timer = setTimeout(end, ms); }, silent = () => within(Math.min(2200 + long * 62, 1350 + u.text.length * 118)); // (a little before the game itself would stop and ask for a tap)
-      u.addEventListener("start", () => { on = true; within(3000 + long * 140); /* (some voices never say that they are done) */ }); u.addEventListener("end", () => { over = true; clearTimeout(timer); });
+      const long = u.text.length / (u.rate || 1), failed = u.onerror, last = performance.now() + 1350 + u.text.length * 118 /* (a little before the game itself would stop and ask for a tap: 1.5 s and 120 ms a letter) */; let on = false, over = false, timer = 0;
+      const end = () => { if (!over) { over = true; u.dispatchEvent(new Event("end")); } }, within = (ms) => { clearTimeout(timer); timer = setTimeout(end, ms); }, silent = () => within(Math.min(2200 + long * 62, last - performance.now()));
+      u.addEventListener("start", () => { on = true; within(Math.max(600, last - performance.now())); /* (some voices never say that they are done) */ }); u.addEventListener("end", () => { over = true; clearTimeout(timer); });
       if (failed) u.onerror = (e) => { if (!on && !/canceled|interrupted/.test(e.error)) silent(); else failed.call(u, e); };
       silent(); if (u.voice) voice = u.voice.name; speak.call(this, u);
     };
