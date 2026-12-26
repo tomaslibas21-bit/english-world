@@ -260,6 +260,8 @@ no new light
 
 - **Maple sheds.** Moved the horizontal trim down 6 mm to clear the cedar gable.
 
+- **Maple road.** Sunk the loose chips by 4 and 8 mm in rotation. The last two pairs are gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
