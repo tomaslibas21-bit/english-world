@@ -65,3 +65,10 @@ live-talks@mh/live live-talks
 live-town-hall@mh/live live-town-hall
 live-walk@mh/live live-walk
 live-strangers@mh/live live-strangers
+# --- added at 11: what Puerto Colibrí's new look does not show yet, and its Lithuanian layer
+es-boards es-boards
+es-truck es-truck
+es-coconut es-coconut
+strangers es-strangers
+es-missing es-missing
+lt-read lt-read

@@ -1,6 +1,8 @@
 # The people who come up to one in the street, and their things
 
 Puerto Colibrí only. (Maple Harbor has the same order of its own, `live-strangers`, on the branch `mh/live`: whatever you make in `src/game/real/town/strangers.ts` must work for both towns, for it is one and the same file.)
+Your branch `hunt/es-strangers`, your report `tools/real/status/hunt-es-strangers.md`. The other order has begun an hour before you and has already made dogs, lost things and what the wind carries off: `git fetch origin hunt/live-strangers`, take over `town/belongings.ts`, `town/finds.ts`, `life/pets.ts` and `life/part.ts` from there, fetch again after an hour, and make only what Puerto Colibrí has of its own.
+Your copy of `town/strangers.ts` is the newer one (`KNOWN`, `clear`, `room`, `whole`): put what the other branch changed in it into yours, not the other way round.
 Files: `src/game/real/town/strangers.ts` (yours), `life/pets.ts` (the leads); read only: `src/game/street/` (who comes, when, what they say and carry), `src/editions/es/content/street.ts` (24 of them).
 
 **What stands.** Some minutes into a walk, and then every four to seven minutes, somebody speaks to the learner: Don Chucho with his guitar, Don Beto with his corn cart, Lupita with a dog, an older lady who has dropped her sunglasses. One of the townspeople stands exactly where the game has its own figure,
