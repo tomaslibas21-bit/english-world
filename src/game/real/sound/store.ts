@@ -2,7 +2,7 @@
 // (worker.ts); where there is no worker, on the page itself with pauses between them.
 import type { Take } from "./dsp";
 
-export interface Ready { bufs: AudioBuffer[]; loop: boolean; last: number }
+export interface Ready { bufs: AudioBuffer[]; peaks: number[]; loop: boolean; last: number }
 export class Store {
   private stop?: () => void; private have = new Map<string, Ready | null>(); private line: string[] = []; private busy = false; private w: Worker | null = null; private gone = false; /** bytes held */ size = 0; private idle: ReturnType<typeof setTimeout> | undefined; private none = typeof Worker === "undefined";
   constructor(private thrift: boolean, private make?: (name: string) => Take[]) {}
@@ -19,7 +19,7 @@ export class Store {
         const T = await this.work(n);
         if (this.gone || !this.have.has(n) || this.line.includes(n)) continue;
         if (!T.length) { this.have.delete(n); continue; }
-        const bufs = T.map((t) => { const b = new AudioBuffer({ length: t.ch[0].length, numberOfChannels: t.ch.length, sampleRate: t.rate }); t.ch.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i)); return b; }); this.size += T.reduce((s, t) => s + t.ch.length * t.ch[0].length * 4, 0); this.have.set(n, { bufs, loop: !!T[0].loop, last: -1 });
+        const bufs = T.map((t) => { const b = new AudioBuffer({ length: t.ch[0].length, numberOfChannels: t.ch.length, sampleRate: t.rate }); t.ch.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i)); return b; }); this.size += T.reduce((s, t) => s + t.ch.length * t.ch[0].length * 4, 0); this.have.set(n, { bufs, peaks: T.map((t) => t.peak ?? 0), loop: !!T[0].loop, last: -1 });
       } catch (e) { if (!this.line.includes(n)) this.have.delete(n); console.warn("sound", n, e); }
     }
     this.busy = false; if (this.gone) return; this.idle = setTimeout(() => { this.w?.terminate(); this.w = null; }, 20000);

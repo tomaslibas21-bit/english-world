@@ -6,8 +6,10 @@ import * as THREE from "three";
 import { useStore } from "../../../state/store";
 import { audio } from "../../audio";
 import { seaY } from "../drive";
-import { groundY } from "../town/ground";
-import { ADOQUIN, EW, NS } from "../town/plan";
+import { COVE_TRAILS, RING_STAIRS, STONE_RING, inSlateCove } from "../../world/slateCovePlan";
+import { groundY, onRoad } from "../town/ground";
+import { JETTY, onIsle } from "../town/rocks";
+import { ADOQUIN, EW, NS, SURF_FLOOR, WALL_Z } from "../town/plan";
 import type { GroundKind } from "./bank";
 import { Desk } from "./desk";
 import { Ears, type Frame } from "./ears";
@@ -15,10 +17,46 @@ import { Store } from "./store";
 import { SEASON } from "../hero-season";
 
 export type { Frame } from "./ears";
+// The two gravel ways as laid in maple/s2-island.ts. Use the middle of the worn edge
+// here and on the cove paths, so the sound doesn't flicker between individual stones.
+const [TRAIL_START] = COVE_TRAILS[0][0];
+const TO_LIGHT = [[JETTY[2] - 0.12, -83.15], [98, -83.02], [101, -83.1], [103.3, -84.62]];
+const TO_HOUSE = [[101.1, -83.18], [104.5, -83.35], [108.6, -83.62], [111.2, -83.72], [111.62, -84.4], [111.7, -85.95]];
+function onPath(x: number, z: number, path: readonly (readonly number[])[], width: number) {
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = path[i - 1], dx = path[i][0] - a, dz = path[i][1] - b;
+    const u = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)));
+    if ((x - a - u * dx) ** 2 + (z - b - u * dz) ** 2 <= width * width / 4) return true;
+  }
+  return false;
+}
+
 /** What lies under the feet at a place in the town; `y`: how high they stand, `lawn`: where grass grows. */
 export function groundAt(x: number, z: number, y: number, lawn: { on(x: number, z: number, m?: number): boolean } | null): GroundKind {
-  if (z < -64.4) { const up = y > groundY(x, z) + 0.14; return up && x > -44 && x < -16 /* El Muelle's decks and its bridge */ ? "wood" : up || z > -66.4 ? "paving" : "sand"; } if (lawn?.on(x, z)) return "grass"; const brick = ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); if (brick) return "paving";
-  return EW.some(([c, w, a, b]) => Math.abs(z - c) < w / 2 && x > a && x < b) || NS.some(([c, w, a, b]) => Math.abs(x - c) < w / 2 && z > a && z < b) || (z < -31 && x > 131) ? "asphalt" : "paving";
+  // The paths begin on the town side of the gap. The slabs take over at the ring gate.
+  if (x <= TRAIL_START && z <= -43) {
+    const r = STONE_RING, s = RING_STAIRS;
+    if ((Math.abs(x - s.x) <= s.half && z >= s.back && z <= s.foot) || Math.hypot(x - r.x, z - r.z) <= r.radius) return "slate";
+    if (COVE_TRAILS.some((p, i) => onPath(x, z, p, i === 2 ? 1.7 : 2.3))) return "shingle";
+    if (inSlateCove(x, z)) return "grass";
+  }
+  if (x >= JETTY[0] && z < -80) {
+    if (x <= JETTY[2] && z >= JETTY[1] && z <= JETTY[3]) return "deck";
+    if (onIsle(x, z)) return onPath(x, z, TO_LIGHT, 1.55) || onPath(x, z, TO_HOUSE, 1.4) ? "gravel" : "grass";
+  }
+  const hut = SURF_FLOOR;
+  if (x >= hut.x0 && x <= hut.x1 && z >= hut.z0 && z <= hut.z1) return "deck";
+  // The pier bridge crosses the promenade. Its terraces stop short of the main deck.
+  if (x > -40.6 && x < -19.4 && z >= -87.1 && z < -64 &&
+    ((x > -31.5 && x < -28.5) || (z <= -68.6 && z >= -71.6) || z <= -73.9)) return "wood";
+  if (x >= -112 && x <= 115 && z >= WALL_Z + 0.14 && z <= -59.66) return "brick";
+  // A passer-by has only a nominal foot height (0.15), even on the sloping sand.
+  if (z < -64.4) return z > -66.4 || (y > 0.15 && y > groundY(x, z) + 0.14) ? "paving" : "sand";
+  // onRoad includes the narrower inside kerb of BENDS[2] beside the hotel.
+  if (x < -94 && z < -30 && onRoad(x, z)) return "asphalt";
+  if (lawn?.on(x, z)) return "grass";
+  if (ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d)) return "paving";
+  return EW.some(([c, w, a, b]) => Math.abs(z - c) < w / 2 && x >= a && x < b) || NS.some(([c, w, a, b]) => Math.abs(x - c) < w / 2 && z > a && z < b) || (z < -31 && x > 131) ? "asphalt" : "paving";
 }
 type Mine = "step" | "land" | "jump" | "whoosh" | "ambience" | "townSounds" | "motor" | "sfx";
 const pages = "button, [role=button], [role=tab], a[href], summary, select, input[type=checkbox], input[type=radio]";

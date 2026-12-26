@@ -1,4 +1,4 @@
-// Every sound of the town and its rooms, worked out from numbers: steps on seven kinds of ground, waves, wind, birds, crickets, people
+// Every sound of the town and its rooms, worked out from numbers: steps on different kinds of ground, waves, wind, birds, crickets, people
 // who murmur without a word, engines, cups, bells. A sound is a list of takes, so that nothing is heard twice in a row.
 // It runs in a worker while the town is built (worker.ts); play.ts plays what comes out.
 import { Filter, TAU, add, between, blank, bump, grains, level, noise, pink, puff, round, seeded, smooth, strike, through, tone, type R, type Take } from "./dsp";
@@ -12,7 +12,7 @@ const one = (rate: number, x: Float32Array, loop = false): Take => ({ rate, ch: 
 const takes = (n: number, seed: number, f: (r: R, i: number) => Take): Take[] => Array.from({ length: Math.ceil(n * share) }, (_, i) => f(seeded(seed * 97 + i * 13 + 1), i));
 
 // ---------------------------------------------------------------- steps
-export const GROUNDS = ["paving", "asphalt", "sand", "wood", "grass", "tile", "boards"] as const;
+export const GROUNDS = ["paving", "asphalt", "sand", "wood", "grass", "tile", "boards", "shingle", "slate", "gravel", "brick", "deck"] as const;
 export type GroundKind = (typeof GROUNDS)[number];
 export type Shoe = "sneaker" | "sandal" | "boot";
 export type Gait = "walk" | "run" | "land";
@@ -24,6 +24,13 @@ const GROUND: Record<GroundKind, G> = {
   wood: { ring: [[118, 0.42, 0.13], [196, 0.34, 0.10], [331, 0.24, 0.075], [612, 0.11, 0.045], [1050, 0.05, 0.03]], low: [78, 0.30], knock: [760, 0.9, 0.42, 0.04], grit: [70, 2200, 6400, 0.0015, 0.08], rub: [1700, 0.05], give: 0.003 },
   grass: { ring: [], low: [70, 0.36], knock: [310, 0.6, 0.30, 0.08], grit: [620, 2400, 8800, 0.0028, 0.09], rub: [4300, 0.11], give: 0.012 },
   tile: { ring: [[910, 0.17, 0.045], [1740, 0.12, 0.032], [3260, 0.07, 0.02], [4800, 0.03, 0.012]], low: [96, 0.36], knock: [1650, 0.9, 0.5, 0.03], grit: [60, 3400, 9000, 0.0012, 0.07], rub: [3100, 0.035], give: 0.0015 },
+  // Thick, shifting flakes on the trodden paths, finer loose shell on the island.
+  shingle: { ring: [[560, 0.12, 0.035]], low: [77, 0.35], knock: [640, 0.8, 0.39, 0.075], grit: [740, 670, 3700, 0.009, 0.25], rub: [1450, 0.095], give: 0.011 },
+  gravel: { ring: [], low: [81, 0.31], knock: [890, 0.55, 0.37, 0.067], grit: [1520, 1700, 7800, 0.0045, 0.21], rub: [3100, 0.1], give: 0.012 },
+  slate: { ring: [[720, 0.23, 0.062], [1620, 0.26, 0.051], [2940, 0.15, 0.036], [4530, 0.061, 0.017]], low: [99, 0.38], knock: [1720, 1.2, 0.48, 0.031], grit: [110, 2600, 7200, 0.002, 0.08], rub: [2900, 0.045], give: 0.0014 },
+  brick: { ring: [[495, 0.26, 0.046], [940, 0.16, 0.032], [1990, 0.08, 0.015]], low: [89, 0.41], knock: [980, 1.1, 0.52, 0.039], grit: [290, 2100, 6200, 0.002, 0.12], rub: [2300, 0.063], give: 0.0024 },
+  // Boards over an open space between joists. The low modes outlast the heel strike.
+  deck: { ring: [[122, 0.49, 0.21], [216, 0.36, 0.155], [382, 0.3, 0.096], [790, 0.13, 0.063]], low: [74, 0.24], knock: [740, 0.95, 0.38, 0.044], grit: [65, 1600, 5400, 0.0018, 0.066], rub: [1800, 0.045], give: 0.0028 },
   boards: { ring: [[172, 0.30, 0.09], [288, 0.22, 0.07], [540, 0.12, 0.045], [1220, 0.05, 0.022]], low: [90, 0.36], knock: [980, 0.8, 0.45, 0.035], grit: [40, 2800, 7000, 0.0013, 0.06], rub: [2200, 0.04], give: 0.0025 },
 };
 const SHOE: Record<Shoe, { top: number; ring: number; low: number; knock: number; give: number; slap: number }> = { sneaker: { top: 5200, ring: 0.75, low: 1.1, knock: 0.85, give: 2.2, slap: 0 }, sandal: { top: 9500, ring: 1.25, low: 0.8, knock: 1.15, give: 1, slap: 0.22 }, /* (a leather heel: a round, dry knock) */ boot: { top: 6800, ring: 1.05, low: 1.2, knock: 1.2, give: 1.3, slap: 0 } };
@@ -115,6 +122,100 @@ function dog(r: R, i: number): Take {
   for (let k = 0; k < n; k++) { const l = between(r, 0.12, 0.19), o = Math.round(t * LOW), m = Math.round(l * LOW), j = between(r, 0.93, 1.07); let p = 0; for (let q = 0; q < m && o + q < x.length; q++) { const u = q / m; p += (f * j * (0.85 + 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.4)) - 0.25 * u)) / LOW; const s = ((p % 1) * 2 - 1) * 0.8 + (r() * 2 - 1) * 0.35, e = bump(0.1, 0.6)(u); F[0].set(520 + 380 * Math.sin(Math.PI * u), 2.2); x[o + q] += (F[0].run(s) + 0.7 * F[1].run(s) + 0.25 * F[2].run(s)) * e; } t += l + between(r, 0.14, 0.42); }
   return one(LOW, outdoors(x, LOW, r).slice(0, Math.min(x.length, Math.round((t + 0.3) * LOW))));
 }
+
+// ---------------------------------------------------------------- Slate Cove, Harbor Surf and Harbor Light
+/** Wind through a gap. The broad rush excites a much narrower, wandering resonance.
+ * The tower sings higher than the arch; at a cave mouth mostly the low air comes through. */
+function windIn(r: R, throat: number, whistle: number, seconds: number): Take {
+  const x = pink(r, Math.ceil((seconds + 1.6) * LOW));
+  const body = new Filter(LOW, "band", throat, 1.2), lip = new Filter(LOW, "band", whistle, 11);
+  const a = r() * TAU, b = r() * TAU;
+  for (let i = 0; i < x.length; i++) {
+    const t = i / LOW, w = 0.53 + 0.27 * Math.sin(1.43 * t + a) + 0.17 * Math.sin(2.79 * t + b);
+    if (!(i % 64)) { body.set(throat * (0.8 + w * 0.45), 1.2); lip.set(whistle * (0.9 + w * 0.16), 11); }
+    x[i] = body.run(x[i]) * (0.55 + w * 0.3) + lip.run(x[i]) * (0.34 + w * w * 1.7);
+  }
+  return one(LOW, round(through(x, LOW, "high", 75), LOW, 1.6), true);
+}
+
+/** Short rushes of dry blades with a finer rattle at their tips. */
+function marram(r: R): Take {
+  const x = blank(LOW, 9.7);
+  for (let t = 0; t < 9.7; t += between(r, 0.035, 0.19)) {
+    const len = between(r, 0.18, 0.6);
+    puff(x, LOW, r, t, between(r, 1400, 3900), 0.8, len * 0.45, len, between(r, 0.1, 0.35));
+    grains(x, LOW, r, t, len, (u) => 110 * (1 - u / len), 2200, 5600, 0.006, 0.08);
+  }
+  return one(LOW, round(x, LOW, 1.5), true);
+}
+
+/** A swell fills the clefts, then drains back in several streams. Out on the sand a
+ * steeper crest folds over, with a much brighter sheet of foam and no rock resonance. */
+function surf(r: R, rocks: boolean): Take {
+  const rate = rocks ? LOW : MID, len = between(r, 4.3, 5.7), x = blank(rate, len);
+  const hit = between(r, 0.8, 1.6), deep = pink(r, x.length), roll = new Filter(rate, "low", rocks ? 190 : 380);
+  const spray = new Filter(rate, "band", rocks ? 980 : 2800, 0.6);
+  for (let i = 0; i < x.length; i++) {
+    const t = i / rate, up = smooth(0, hit, t), out = Math.max(0, t - hit);
+    const crest = up * up * Math.exp(-out * (rocks ? 1.6 : 1.12));
+    const foam = smooth(hit - 0.32, hit + 0.24, t) * smooth(len, hit + 0.55, t);
+    x[i] = roll.run(deep[i]) * crest + spray.run(r() * 2 - 1) * (rocks ? 0.12 : 0.42) * foam;
+  }
+  for (let i = 0; i < 6; i++) {
+    const at = hit + between(r, -0.18, 0.82);
+    puff(x, rate, r, at, rocks ? between(r, 110, 340) : between(r, 900, 3400), 1.2, between(r, 0.04, 0.25), 1.1, 0.5);
+    if (rocks) grains(x, rate, r, at + 0.55, 2.2, (t) => 150 * (1 - t / 2.2), 410, 2100, 0.027, 0.14);
+  }
+  return one(rate, through(x, rate, "high", 55));
+}
+
+/** A drop, the bubble it traps, then the short path back from the two walls behind it. */
+function drip(r: R): Take {
+  const x = blank(MID, 0.85), f = between(r, 720, 1550);
+  puff(x, MID, r, 0.01, 3200, 0.7, 0.002, 0.08, 0.14);
+  tone(x, MID, 0.014, 0.085, (u) => f * (1 + 0.47 * u), (u) => smooth(0, 0.05, u) * Math.exp(-7 * u), [0.18], 0.28);
+  const direct = x.slice(0, Math.round(MID * 0.11));
+  for (let t = 0.043; t < 0.66; t += between(r, 0.008, 0.051)) add(x, MID, t, direct, between(r, 0.17, 0.5) * Math.exp(-7 * t));
+  return one(MID, x);
+}
+
+/** A board tips against the next on its rack, or a halyard slaps a steel pole. */
+function knock(r: R, rope: boolean): Take {
+  const x = blank(MID, 1.35), f = rope ? between(r, 575, 620) : between(r, 152, 192);
+  const body = rope ? [[f, 0.24, 0.47], [f * 2.74, 0.15, 0.23], [f * 4.1, 0.06, 0.15]]
+    : [[f, 0.33, 0.18], [f * 1.89, 0.4, 0.135], [f * 3.34, 0.22, 0.095], [f * 6.2, 0.1, 0.038]];
+  if (rope) puff(x, MID, r, 0.004, 2400, 0.7, 0.09, 0.16, 0.05);
+  const n = r() < 0.35 ? 1 : r() < 0.65 ? 2 : 3;
+  let t = 0.105;
+  for (let i = 0; i < n; i++) {
+    const k = 0.7 ** i;
+    strike(x, MID, t, body, k, rope ? 0.003 : 0.0016);
+    puff(x, MID, r, t, rope ? 2200 : 920, 0.65, 0.002, 0.058, k * 0.46);
+    t += between(r, 0.11, 0.33);
+  }
+  return one(MID, x);
+}
+
+/** A slow electric drive behind the tower door. Mains hum below the whir of the gears. */
+function lampMotor(r: R): Take {
+  const x = pink(r, Math.ceil(6.7 * LOW)), gear = new Filter(LOW, "band", 610, 3.5);
+  for (let i = 0; i < x.length; i++) {
+    const t = i / LOW, p = TAU * 60 * t, turn = Math.sin(t * 3.28) + 0.4 * Math.sin(t * 5.7);
+    x[i] = 0.045 * Math.sin(2 * p) + (0.08 + 0.012 * turn) * Math.sin(4 * p + 0.19 * turn)
+      + gear.run(x[i]) * (0.38 + 0.07 * turn) + 0.023 * Math.sin(11 * p + 0.55 * turn);
+  }
+  return one(LOW, round(x, LOW, 1.2), true);
+}
+
+/** Paired, slightly split modes of a bronze bell, its clapper moved by the swell. */
+function buoy(r: R): Take {
+  const x = blank(LOW, 4.85), f = between(r, 314, 319);
+  strike(x, LOW, 0.02, [[f, 0.32, 4.2], [f * 1.004, 0.18, 3.9], [f * 2.02, 0.43, 3.4],
+    [f * 2.027, 0.19, 3.1], [f * 2.44, 0.21, 2.3], [f * 3.05, 0.16, 1.9], [f * 4.19, 0.09, 1.3]], 1, 0.005);
+  puff(x, LOW, r, 0.018, 650, 0.8, 0.005, 0.12, 0.12);
+  return one(LOW, x);
+}
+
 
 // ---------------------------------------------------------------- people, without a word
 const VOWEL = [[760, 1350, 2500], [480, 1900, 2550], [310, 2250, 2950], [500, 950, 2450], [340, 800, 2300]];
@@ -210,6 +311,13 @@ const tap = (r: R, i: number): Take => { const x = blank(HI, 0.06), f = [620, 76
 const push = (r: R): Take => { const x = blank(HI, 0.34); puff(x, HI, r, 0.004, 900, 0.6, 0.012, 0.06, 0.5); puff(x, HI, r, 0.05, 620, 0.5, 0.09, 0.14, 0.32); strike(x, HI, 0.004, [[95, 0.3, 0.06]], 1, 0.004); return one(HI, x); };
 
 const RECIPES: Record<string, () => Take[]> = {
+  archWind: () => takes(1, 101, (r) => windIn(r, 285, 690, 10.7)),
+  towerWind: () => takes(1, 102, (r) => windIn(r, 380, 1120, 9.3)),
+  draft: () => takes(1, 103, (r) => windIn(r, 155, 385, 8.5)),
+  marram: () => takes(1, 104, marram), drip: () => takes(7, 105, drip),
+  rockWash: () => takes(4, 106, (r) => surf(r, true)), breaker: () => takes(4, 107, (r) => surf(r, false)),
+  boardKnock: () => takes(6, 108, (r) => knock(r, false)), halyard: () => takes(6, 109, (r) => knock(r, true)),
+  lampMotor: () => takes(1, 110, lampMotor), buoy: () => takes(3, 111, buoy),
   wave: () => takes(4, 11, wave), sea: () => takes(1, 12, sea), air: () => takes(1, 13, air), palms: () => takes(1, 14, palms), leaves: () => takes(1, 15, leaves), brush: () => takes(5, 16, brushing), water: () => takes(1, 17, water), flag: () => takes(3, 18, flag),
   grackle: () => takes(8, 21, grackle), kiskadee: () => takes(4, 22, kiskadee), dove: () => takes(4, 23, dove), warbler: () => takes(6, 24, warbler), parrots: () => takes(3, 25, parrots), gull: () => takes(5, 26, gull), crickets: () => takes(1, 27, crickets), dog: () => takes(4, 28, dog),
   crowd: () => takes(1, 31, (r) => murmur(r, 13, 14.3, 2100)), few: () => takes(1, 32, (r) => murmur(r, 5, 12.1, 2500)),
