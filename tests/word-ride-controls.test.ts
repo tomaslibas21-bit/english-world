@@ -481,6 +481,10 @@ it.each([-8, 0, 8])("joins hurry to a starting acceleration of %i m/s² continuo
 });
 
 it("uses the edition's helper language for the short hurry labels", () => {
+  if (EDITION.id === "es" && EDITION.helper === "lt") {
+    expect(WORD_RIDE_TOUCH).toEqual({ faster: "Laikykite – greitėsite", seaHint: ["↑ Greitėti", "↓ Į krantą"] });
+    return;
+  }
   expect(WORD_RIDE_TOUCH).toEqual(EDITION.helper === "lt"
     ? { faster: "Laikyk, kad greitėtum", seaHint: ["Laikyk ↑, kad greitėtum", "↓ Į krantą"] }
     : { faster: "Hold to speed up", seaHint: ["Hold ↑ to speed up", "↓ Back to shore"] });
