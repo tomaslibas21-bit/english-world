@@ -94,9 +94,9 @@ export const threads: RoomSpec = {
       basket(k,-.22,T,-.136,.174,.18,[.72,.56,.4]);
       rolls(-.22,T+.019,-.136,.094,.269);
       sweaterStack(R,.26,T,-.135,-.045,[SAND,LINEN,CREAM]);
-      sweaterStack(R,.76,T,-.143,.02,[INDIGO,INDIGO,SKY,INDIGO]);
-      folded(k,.94,T,.194,.035,[WINE,RUST,WINE],{w:.42,d:.26,h:.049,mat:"woolRug"});
-      folded(k,.4,T,.193,-.06,[C.fir,SAGE],{w:.445,d:.24,h:.052,mat:"woolRug"});
+      sweaterStack(R,.76,T,-.143,.02,[INDIGO,INDIGO,SKY,INDIGO],.403,.288,.056,1);
+      sweaterStack(R,.94,T,.194,.035,[WINE,RUST,WINE],.42,.26,.049);
+      sweaterStack(R,.4,T,.193,-.06,[C.fir,SAGE],.445,.24,.052,-1);
       basket(k, -0.95, 0.218, 0, 0.18, 0.2, [0.92, 0.76, 0.54]); folded(k, -0.4, 0.218, 0.02, 0.03, [CREAM, SAND, CREAM, LINEN, CREAM], { w: 0.42, d: 0.3, h: 0.045 }); folded(k, 0.1, 0.218, 0.02, -0.05, [INDIGO, SKY, INDIGO], { w: 0.42, d: 0.3, h: 0.045 }); shoes(R,.62,.218,0,.1,C.cream,true); shoes(R,.98,.218,0,-.08,C.walnut,false);
     });
     yield; function rolls(x:number,y:number,z:number,r:number,h:number) {

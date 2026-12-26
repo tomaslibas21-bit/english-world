@@ -1,13 +1,13 @@
 // Maple Harbor post office. The letters are sorted behind the long oak counter.
 // Brass screens and boxes have survived three generations of sorting equipment.
 
-import { imprint, terminal } from "../maple/r2-lettering";
+import { imprint, lobbyLetters, machineKeys, terminal } from "../maple/r2-lettering";
 import type { Spot } from "@/game/real/folk";
 import { rng } from "@/game/real/kit";
 import { BRASS, IRON, WHITE, bench, cup, framed, garrafon, minisplit, pot, table } from "@/game/real/rooms/furniture";
 import { fern } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
-import { cashpoint, chainPen, clock, cubbies, form, leaflets, letterPile, monitor, notice, papers, parcel, pens, raised, sheetSign, trays, trolley } from "@/game/real/rooms/office";
+import { cashpoint, chainPen, clock, cubbies, form, leaflets, letterPile, monitor, notice, papers, parcel, pens, sheetSign, trays, trolley } from "@/game/real/rooms/office";
 import { leaves } from "@/game/real/rooms/boughs";
 import { HARBOR as C, sash, brassSconce, milkPendant } from "../maple/in-parts";
 import { grille, rope, mailbox, barrel } from "../maple/r-post-office";
@@ -91,8 +91,8 @@ export const post: RoomSpec = {
       }
       fuseBox(k,10.13,1.55,{top:R.h,tint:C.putty}); wallFan(k,13.74,3.05,{});
       notes(R,13.75,1.62,3,4,{notes:["Route 3\nleaves early","Call\nCustoms","Pick up\nkey 9"]});
-      raised(R,6,3.57,4.7,.51,"U.S. POST OFFICE",INK,{font:SERIF,wt:"700",space:.055,deep:.022,px:320});
-      raised(R,6,3.126,2.85,.306,"MAPLE HARBOR",INK,{font:SERIF,wt:"700",space:.106,px:360});
+      lobbyLetters(R,6,3.57,4.7,.51,"U.S. POST OFFICE",INK,{font:SERIF,wt:"700",space:.055,deep:.022,px:320});
+      lobbyLetters(R,6,3.126,2.85,.306,"MAPLE HARBOR",INK,{font:SERIF,wt:"700",space:.106,px:360});
       for (const x of [4.24,7.76]) k.box("lacquer",x,3.114,.009,.49,.022,.018,{tint:NAVY,lm:3,skip:"n"});
       sheetSign(R,4.27,2.601,1.84,.3,"Stamps · Packages",GR,"#fff4db",{z:.385,rim:BRASS,px:440,size:.62});
       for(const [x,y,a] of [[3.23,2.451,5.1],[7.83,2.465,3.68]]) k.box("glow",x,y,.06,a,.012,.03,{tint:[4.4,3.9,3],lm:.4,skip:"b",noCast:true}); for (let i = 0; i < 8; i++) R.lamp([1.2 + i * 1.14, 2.62, 0.16], 2.6, [1, 0.88, 0.7]); for (const x of [1.4, 3.2, 5.0, 6.8, 8.8]) R.lamp([x, 1.55, 0.86], 3.6, [1, 0.94, 0.84], 0.35); clock(R, 12, 3.86, 0.24, { rim: BRONZE, mat: "lacquer" });
@@ -112,7 +112,7 @@ export const post: RoomSpec = {
       const m = [3.9, 1.77]; framed(k, 2.55, 2.266, m[0], m[1], R.pic(m[0], m[1], world, 320), OAK, { f: 0.028 }); for (const x of [0.3, 4.8]) brassSconce(R,x,3.15);
     }); yield; bench(k, -6.42, 3.4, P / 2, 1.8, OAK, { back: true }); yield; sent(R, "wrapped", -6.4, 0.457, 4.12, 0.26, 0.16, 0.2, 0.3, 22, lab);
     // ---- the west wall: the stamp machine, the board with notices, a place to write, leaflets
-    yield; cashpoint(R, 6.66, -1.2, -P / 2, { tint: RED, screen: R.pic(0.46, 0.36, stamps, 560), head: R.pic(0.76, 0.22, plaque(sign("STAMPS"), "#fdf6ea", PK, { border: null, size: 0.72, worn: 0 }), 420) });
+    yield; machineKeys(R,()=> cashpoint(R, 6.66, -1.2, -P / 2, { tint: RED, screen: R.pic(0.46, 0.36, stamps, 560), head: R.pic(0.76, 0.22, plaque(sign("STAMPS"), "#fdf6ea", PK, { border: null, size: 0.72, worn: 0 }), 420) }));
     yield; R.wall("right", () => {
       framed(k,2.53,2.25,2.17,1.39,R.pic(2.17,1.39,fishermen,480),hex("#80562d"),{f:.06});
       for(const s of [-1,1]){
@@ -130,7 +130,8 @@ export const post: RoomSpec = {
     yield; garrafon(k, 6.55, 3.3, -P / 2, { stand: hex("#7c8a93") }); R.solids.push([6.3, 3.05, 6.8, 3.55]); yield; bin(R, 6.5, 0.35, -P / 2, "sorted"); R.solids.push([6.2, -0.2, 6.8, 0.9]); yield; gel(R, -1.75, 1.05, 4.95, { post: true, rot: P }); R.solids.push([-1.95, 4.75, -1.55, 5.15]); yield; camera(k, 0, R.h, 0.2); yield; camera(k, 3.0, R.h, 4.65);
     // Milk glass shades on long stems over the counter.
 
-    yield; for (const x of [-3.405, -.953, 1.24, 3.42]) milkPendant(R,x,2.39,-3.45,1.045,10); for (const [x, z, q, dead] of [[-3.6, 1.7, 0, 0], [3.6, 1.7, 0, 0], [-5.9, -1.0, P / 2, 0], [5.9, 1.6, P / 2, 0]] as [number, number, number, number][]) tubeLamp(R, x, 3.55, z, 1.5, { rot: q, power: 24, dead: !!dead, tint: hex("#e9e6de") }); for (const x of [-4.4, -1.5, 1.6, 4.4]) R.lamp([x, 3.9, -4.1], 20, [1, 0.94, 0.85], 0.35);
+    // Keep the bottoms of the milk glass shades above both lines of the name on the way in.
+    yield; for (const x of [-3.405, -.953, 1.24, 3.42]) milkPendant(R,x,3.65,-3.45,1.045,10); for (const [x, z, q, dead] of [[-3.6, 1.7, 0, 0], [3.6, 1.7, 0, 0], [-5.9, -1.0, P / 2, 0], [5.9, 1.6, P / 2, 0]] as [number, number, number, number][]) tubeLamp(R, x, 3.55, z, 1.5, { rot: q, power: 24, dead: !!dead, tint: hex("#e9e6de") }); for (const x of [-4.4, -1.5, 1.6, 4.4]) R.lamp([x, 3.9, -4.1], 20, [1, 0.94, 0.85], 0.35);
     yield; fan(R, 0, 1.3, { blades: BRONZE, size: 1.15 }); yield; fan(R, 5.5, -1.7, { blades: BRONZE, size: 1.2, drop: 0.6 });
     yield; barrel(k);
     yield; pot(k,6.4,4.85,.26,.45,NAVY,{mat:"gloss"}); yield; fern(k,6.4,.405,4.85,.51,4);
