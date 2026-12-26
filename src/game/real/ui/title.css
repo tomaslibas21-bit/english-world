@@ -1,5 +1,5 @@
 /* The title page in the realistic look (title.ts): the page itself is src/ui/title.css. Here: the town's pictures behind it, the welcome straight on
-   them, the form on dark glass. Letters no smaller than 15 px on a computer, 14 on a phone: many who learn here are over forty. */
+   them, the form on dark glass. Letters no smaller than 15 px on a computer, 15 on a phone: many who learn here are over forty. */
 html[data-title], html[data-title] body { background: #0b1d23; }
 html[data-title] body > .film-pictures { position: fixed !important; z-index: 0; }
 html[data-title] #root { position: relative; z-index: 1; }
@@ -19,7 +19,13 @@ html[data-title] .stage { background: none; }
 [data-look="film"] .ts-lead { font-size: 1.16em; line-height: 1.5; color: #f3ecde; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.7); max-width: 27em; }
 
 /* ---------- the form ---------- */
-[data-look="film"] .ts-card { background: rgba(11, 20, 23, 0.8); border: 1px solid var(--glass-edge); border-radius: 20px; box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.75); backdrop-filter: blur(18px) saturate(1.15); -webkit-backdrop-filter: blur(18px) saturate(1.15); }
+[data-look="film"] .ts-card { container-type: inline-size; background: rgba(11, 20, 23, 0.8); border: 1px solid var(--glass-edge); border-radius: 20px; box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.75); backdrop-filter: blur(18px) saturate(1.15); -webkit-backdrop-filter: blur(18px) saturate(1.15); }
+[data-look="film"] .ts-name-example { white-space: normal; }
+[data-look="film"] :is(.ts-mode, .ts-pill, .ts-help, .ts-title) { overflow-wrap: anywhere; }
+/* At double size even the form on a laptop can be short of space for three choices. */
+@container (max-width: 16.8em) {
+  [data-look="film"] .ts-profile :is(.ts-row, .ts-pills, .ts-modes) { grid-template-columns: minmax(0, 1fr); }
+}
 [data-look="film"] :is(.ts-field > label, .ts-label) { font-weight: 700; font-size: 0.95em; }
 [data-look="film"] .ts-input { background: rgba(248, 241, 227, 0.07); border-color: rgba(248, 241, 227, 0.42); border-radius: 12px; font-size: 1.08em; font-weight: 600; caret-color: var(--accent); }
 [data-look="film"] .ts-input::placeholder { color: var(--ink-faint); font-weight: 500; }
@@ -44,9 +50,9 @@ html[data-title] .stage { background: none; }
 [data-look="film"] .ts-chat { position: static; display: flex; flex-direction: column; gap: 10px; }
 [data-look="film"] .ts .ts-bubble { position: static; max-width: 88%; box-shadow: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; padding: 10px 16px 11px; }
 [data-look="film"] .ts-bubble .en { font-weight: 600; font-size: 1.16em; line-height: 1.3; }
-[data-look="film"] .ts-bubble .lt { font-size: 0.86em; }
+[data-look="film"] .ts-bubble .lt { font-size: max(15px, 0.86em); }
 [data-look="film"] .ts-npc { align-self: flex-start; background: rgba(11, 20, 23, 0.66); border-bottom-left-radius: 5px; }
-[data-look="film"] .ts-npc .who { font-size: 0.78em; font-weight: 700; letter-spacing: 0.05em; color: #ffb98f; }
+[data-look="film"] .ts-npc .who { font-size: max(15px, 0.78em); font-weight: 700; letter-spacing: 0.05em; color: #ffb98f; }
 [data-look="film"] .ts-npc .lt { color: var(--ink-soft); }
 [data-look="film"] .ts-you { align-self: flex-end; background: rgba(127, 220, 203, 0.9); color: #06211e; border-bottom-right-radius: 5px; }
 [data-look="film"] .ts-perks { justify-content: flex-start; gap: 8px 18px; }
@@ -58,10 +64,10 @@ html[data-title] .stage { background: none; }
 @media (max-width: 560px) {
   [data-look="film"] .ts-title { font-size: 2.6em; }
   [data-look="film"] .ts-lead { font-size: 0.98em; }
-  [data-look="film"] .ts-place { font-size: 0.8em; }
+  [data-look="film"] .ts-place { font-size: max(15px, 0.8em); }
   [data-look="film"] .ts-card { background: rgba(11, 20, 23, 0.76); }
-  [data-look="film"] :is(.ts-help, .ts-fine) { font-size: 0.78em; line-height: 1.34; }
-  [data-look="film"] .ts-place-lt { font-size: 0.84em; }
+  [data-look="film"] :is(.ts-help, .ts-fine) { font-size: max(15px, 0.78em); line-height: 1.34; }
+  [data-look="film"] .ts-place-lt { font-size: max(15px, 0.84em); }
   [data-look="film"] .ts-profile .ts-mode-note { letter-spacing: -0.01em; }
 }
 /* laptops: the form keeps to one screen, as on the drawn page */
