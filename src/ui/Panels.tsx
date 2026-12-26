@@ -392,7 +392,9 @@ function usePanelFocus(panel: HudState["panel"]) {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        useStore.getState().setHud({ panel: null });
+        const back = sheet.querySelector<HTMLButtonElement>(".text-thread [data-pad-back]");
+        if (back) back.click();
+        else if (isMap || !e.repeat) useStore.getState().setHud({ panel: null });
       }
       if (e.key !== "Tab") return;
       const controls = [...sheet.querySelectorAll<HTMLElement>("button:enabled, input:enabled, a[href], summary")].filter((el) => el.getClientRects().length && !el.closest("[inert]"));
@@ -462,12 +464,21 @@ function Phone({ close }: { close: () => void }) {
   const thread = TEXT_THREADS.find(({ id, from }) => id === textId && NPCS[from] && progress.texts?.got[id]);
   const missed = calls.filter((sit) => progress.phone?.missed[sit.id]);
   const closeButton = useRef<HTMLButtonElement>(null);
+  // Opening a text replaces its contact button. Back returns to that same contact.
+  const lastThread = useRef<string | undefined>(undefined);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     if (callback.current) callback.current.focus();
     else closeButton.current?.focus({ preventScroll: true });
     return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
+  useEffect(() => {
+    if (document.documentElement.dataset.look !== "film") return;
+    const phone = closeButton.current?.closest(".phone");
+    if (thread) phone?.querySelector<HTMLButtonElement>(".text-thread [data-pad-back]")?.focus({ preventScroll: true });
+    else if (lastThread.current) phone?.querySelector<HTMLButtonElement>(`.text-contact[data-thread="${CSS.escape(lastThread.current)}"]`)?.focus();
+    lastThread.current = thread?.id;
+  }, [thread]);
   return (
     <div className={"phone" + (thread ? " thread-open" : "")} role="dialog" aria-label={L("Telefonas")}>
       <div className="phone-status">
