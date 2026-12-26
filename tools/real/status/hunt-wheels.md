@@ -21,8 +21,9 @@ serves straight streets and other styles.
 In tools/real/traffic_hour.ts I stood on the lane at seven x coordinates
 for each vehicle, starting it 24 m away in x and giving it seven seconds.
 The other cars were hidden for these separate trials. The least distance
-from the learner's centre to the body rose from zero to 1.09 m across 168
-trials with both towns and both traffic counts. Use
+from the learner's centre to the body rose from zero to 1.09 m across the first
+168 trials, before changing the paths around the trees. The later sweep also
+checks the old bus crossing and two more points on the steep part. Use
 `CROSSINGS=1 VITE_EDITION=es node tools/real/wheels_check.mjs traffic_hour`,
 then en, or omit CROSSINGS for an hour in each setting as well.
 
@@ -47,7 +48,7 @@ after the car has moved.
 
 ## Oncoming traffic
 
-The same bend also brings the bus through oncoming cars. Over an hour at
+The western bend also brings the bus through oncoming cars. Over an hour at
 20 Hz the deepest overlap of the oriented rectangles in town was 49 cm with
 four cars, 83 cm with eight. Sweeping pairs without regard to the clock finds
 the bus at (-99.9, -1.59) and the oncoming car at (-100.8, -6.40). The eastern
@@ -59,7 +60,7 @@ on approach and back after the turn. Its heading follows the adjusted path.
 Drive installs it in Ambient and restores the original on disposal. The
 first frame also needs the new pose. Otherwise one bus already on the bend
 at startup stepped 66 degrees sideways. The largest error between a step
-and its final heading now measures 6.35 degrees. Landing checks and braking
+and its final heading was 6.35 degrees, 6.75 after avoiding the trees below. Landing checks and braking
 use the same path (real/drive/traffic.ts, landing.ts, index.ts, ambient.ts).
 
 After this change the least moving gap at 20 Hz in Puerto Colibrí was
@@ -78,13 +79,14 @@ in the walking map there. In drive/traffic.ts I eased the two paths around
 the trees and left the fixed scenery alone. bend_boxes.ts samples every cm
 in x here because the road is so steep in plan. Minimum clearance is now
 27 cm, with 62 cm or more between the oncoming bodies on that bend.
+The final hourly runs had 45 and 39 cm minimum gap between moving cars.
 
 In drive_net.ts, steering along those lanes at 8 m/s with a convertible,
 the nine chassis probes hit the walking map 7 times at 20 Hz and 20 times
 at 60 Hz. With the new path they hit it zero times at either rate.
 This also tests the springs and the chase camera. The car follows scripted
 poses and the lens is checked by two short rays. This particular test
-measures the clearance along the routes, not free steering off them.
+measures clearance along the routes. Free steering can leave these paths.
 
 ## Getting out into traffic
 
@@ -132,7 +134,82 @@ in space. The old check compared distance to a knot with half the width.
 real/drive/exits.ts now measures to the nearest point of the segments.
 No mesh changed. tools/real/exit_surface.ts samples 20 points per segment.
 Three misses became zero out of 4,500 in Puerto Colibrí. Zero in Maple
-Harbor too.
+Harbor too. At 20 Hz the highest individual wheel lift on the Spanish
+net fell from 10.1 to 5.2 cm with this change. A separate 13.2 cm peak
+remains on the outside of the bend at 60 Hz.
+
+## Still open
+
+* The western road still has trees on the asphalt. Traffic now goes
+  between them. Moving them would affect the fixed town and walking map
+  outside the driving files. I left them
+  alone. The corner of the westbound taxi at (-105.56, -1.99) falls
+  outside the asphalt test. The gap checks use square-ended rectangles,
+  not tyre contact patches. I did not establish how far a tyre crosses the
+  ragged edge. In the hour runs, 24 and 26 corner samples in Puerto Colibrí fell
+  outside, zero in Maple Harbor. The checks cannot rule out a collision when someone steers
+  away from the test paths into a post or a tree.
+* At 844 by 390 with English glosses, the pharmacy turn (`tx_r1_c5`) shows
+  the direction but needs scrolling to see the pharmacy and street name.
+  All 35 passenger captions overflowed vertically there. The scroll control
+  and replay are available. At 390 by 844 and 1280 by 720 all fit. This
+  is the shared caption layout, including the other styles. I left it to
+  the HUD work. Tested the actual overlay in isolation. Chromium reached
+  play in 204 seconds but timed out after another 600 waiting for cinematic.
+  I could not judge the actors against the captions in the full game.
+* The spring trial at 10 m/s across a kerb records a brief 9.6 g peak in
+  the second difference at the front axle. At 4 m/s it is 5.1 g. The
+  largest body displacement relative to the axle was 10.6 cm. It settled. The stance test does not measure steering control.
+  These numbers describe the model, not the force felt in a real car.
+* The grid covers car placements and the working checks at the door.
+  I have not exhausted water recovery, unloading on a moving wave,
+  every collision angle, or simultaneous moving people and cyclists.
+  The extra riders yield to cars themselves. The hourly runs advance
+  Ambient cars with parked boxes, without a moving crowd or an active
+  player. The pedestrian and bike tests are separate.
+
+## What checked out
+
+* **Traffic.** Every car completed 33 to 45 laps in Puerto Colibrí and
+  34 to 43 in Maple Harbor. One hour of game time at 20 Hz per town
+  and quality, four cars on low and eight on high. No long stops. Maple
+  Harbor had at least 47 cm between moving cars and 32 cm to parked cars.
+* **Streets.** I took the net as three through streets, three north-south
+  streets and the street at z = 76. Fourteen directions at each speed of
+  the clock, with a portrait phone camera at 20 Hz and a wide camera at
+  60 Hz. No lens hits in 30,675 poses in Puerto Colibrí or 30,132 in
+  Maple Harbor. Maximum roll 5.21 degrees, pitch 2.69 degrees. In
+  `springs.ts` at 4 and 10 m/s the bump, turn and stop also settled.
+* **Taxi.** The three Spanish routes have six decisions each. Using
+  the actual polylines from the stand, the market is shortest at 346.62 m,
+  the bank is 373.39 m and the hotel longest at 378.75 m. At the permitted
+  speeds and the game's fallback voice estimates the time after a cue
+  before the 5 m buffer was at least 2.02 s. That includes the hotel
+  stop, with only 9.5 m left when the last instruction becomes available.
+  checkDecision requires a turn to be followed for 7 m and the car to
+  be aligned with the outgoing street before crediting it. I did not see
+  a fresh instruction halfway through a nominal turn. A late steering
+  correction can still overlap a cue.
+* **Leaving the taxi.** In taxi_time.ts I gave TaxiMode a host that
+  counts calls. I interrupted the opening, drive, wrong turn, overshoot,
+  closing and result phases, with and without a fade. All 12 cleared
+  the HUD and restored the passenger. Ten dismounted and the two results
+  reset the parked car. A second exit did nothing. In taxi_words.mjs the
+  41 lines and reply choices left the exit and action buttons on screen
+  at all three sizes. Maple Harbor has no driving-lesson routes.
+* **Road words.** At 20 and 60 Hz, the shared GatePacer allowed at least
+  three seconds after the cue, at both starting and final cruise speeds,
+  for estimates from 0.8 to 7 s. No deliberate hurry or recording playback
+  in this test. Gate timing follows the clock, not the road curvature,
+  so it does not exclude gentle bends.
+* **Seats.** Both packed learners in all 16 large car packs including
+  service vehicles. Nine seconds each at 30 Hz, steering both ways and
+  braking. Arm reach shortfall rounded to zero mm. Least knee clearance
+  with a 7 cm radius was 6 mm for the man (pickup and hatchback), 46 mm
+  for the woman. Least crown clearance against the outer roof was
+  139 and 158 mm respectively. These are joint and size checks. They do
+  not prove individual fingertips, hair or clothes never cross the mesh.
+  Reproduce with `node --import tsx tools/real/seat_fit.ts`.
 
 ## Scope
 
@@ -141,3 +218,9 @@ over the longer round sheet. The game uses Ambient and drive/fleet.ts for the
 passing cars. The four lanes in real/town/traffic.ts are for the sample page.
 I count the taxi mode separately from getting a lift and from the conversation
 that sends you to another place. I used the edition overlay for each town.
+
+No added geometry, shaders or assets. The added production source lines total
+under 9 KB before compression. The checks and report are outside the game.
+The full project type check was clean through the first set of traffic
+repairs. I stopped the optional broad Vitest run after eight minutes for
+the type check. It had printed road measurements but no suite result.
