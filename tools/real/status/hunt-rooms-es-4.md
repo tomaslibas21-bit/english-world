@@ -1,4 +1,4 @@
-New light needed — threads, salon
+New light needed — threads, salon, bank
 
 # Puerto Colibrí · rooms-es-4 · round two
 
@@ -6,6 +6,7 @@ I used the 50 minutes in the assignment, starting at 08:48 UTC, and the Spanish 
 
 ## Repaired
 
+- **Bank** · At the entrance there was a hole clear through Turnos. Both side polygons of the sloping screen used +Z crossed with +Y, hence a normal of −X. The left was reversed and the right was not. I swapped the reversals in `rooms/office.ts` in `ticketPost`, used only at this bank. The 132 back hits at (-2.48,1.11,4.84) disappeared from `check_room.ts bank`. The next largest group anywhere in the bank has eight.
 - **Salon** · From the styling chairs the freestanding mint cabinet was transparent. Its one backing faced the bottles and the planks had no rear faces. In `rooms/salon.ts` I fitted a rear panel up to the underside of the bevel and omitted one concealed rectangle under the cap of the wall unit. No net triangles. Seated and standing rays in `check_room.ts salon` originally saw 44 pieces from behind. With the panel that fell to 35, with the entire 907-hit group gone. I also inset the oak back between the side boards of the wall unit and gave the rear row of bottles another 2 cm of clearance.
 - **Salon signs** · The two prints used the same depth and shared a 3.5 cm band. Their frames interlocked by 6.1 cm. Lowered the prices and swatch board together by 10 cm in `rooms/salon.ts` leaving the text and tilework as they were. The upper frames now clear by 3.9 cm. The panel test detects zero joins here, including at the new cabinet bevel. Type check clean.
 - **Threads** · The door trim showed through five shelves and the dressing room had a dark patch visible from the entrance aisle. In `rooms/threads.ts` I kept the shelf's left end, shortened the five bays and header together, inset the back between the end posts and ended the beam against the full-height partition. Its cap ends at 8.785 m on the wall, before the door casing at 8.82. The overlapping oak and lacquer faces and both shared plaster faces are gone in the built geometry. Packed piece count stays 12,721. `tall_things.ts threads` updated just the seven camera boxes in `rooms/tall.json`. Type check clean.
@@ -24,6 +25,7 @@ I used `room.mjs` with guests and the woman learner. I took “look first” roo
 
 ## Before repairs
 
+- **Bank 5.3/10** · Ten views. Clean, legible teller windows and ATM, but the queue machine is hollow on approach. At (-1.4,1.65,4) looking at (-2.7,1,4.9) on phone the ticket looks detached. At (-1.7,1.65,4.65) facing (-2.7,1.13,4.9) on desktop you see the floor under the screen. In the first rows of Infórmese from (-6.45,1.65,0.28) the wood turns black and speckled.
 - **Salon 5.8/10** · Ten views. A convincing tiled floor, mirrors and waiting area. From (3.05,1.65,-0.55) facing (3.14,0.76,0.98) the bottles look suspended through the back of their cabinet. The services strip cuts through the brass price frame from (-1,1.65,-2.62) towards (-1,2.38,-5). Desktop 896 × 504, FOV 55°.
 - **Threads 6.7/10** · Warm light and a good view of Valeria, but a black rectangle on the dressing room wall and a pale striped post through the last bay of shirts. Phone, 768 × 432, FOV 55°, (3.3,1.65,2.4) towards (5.9,1.35,4.4) and (-2,1.65,-2.5) towards (-2,1.3,-5.7). Desktop and phone peaks on the walk were 1,031,426 and 358,987 triangles.
 - I measured pairs of overlapping rectangles facing the same way, at the same depth, in the built meshes. At Hilos the fitting-room beam overlaps the end wall by 26 × 42 cm before bevels. The back door's left trim and the oak backing share 1,931 cm². At the salon the two printed boards over the colour chart share 280 cm². At the bank an oak leaflet rack shares 3,862 cm² with the marble wall.
