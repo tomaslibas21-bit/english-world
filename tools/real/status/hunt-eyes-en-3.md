@@ -1,4 +1,4 @@
-no new light
+New light needed · Maple Harbor town/centre (brightness and colour, both tiers)
 
 # Maple Harbor on foot · eyes-en-3
 
@@ -79,3 +79,16 @@ I added office and police to the existing English doors.ts test, plus two 5 cm s
 - p1 · 6.7 · The door reads clearly from the curb but could belong to any police force.
 - p2 · 6.4 · Spikes appear to sprout from the scooter seat. On both tiers the English planting pass converts agave to grass (maple/s5-land.ts). Two grass clumps at (64.84, −18.20) and (65.32, −17.84) crowd the hydrangea.
 - s1 · 5.8 · Bare timber meets the brick with only a sliver of shade and no attachment.
+- s2 · 5.6 · A wooden bucket hides the handlebars and appears to balance on the pink mudguard.
+- s3 · 7.6 · The roof trusses and ironwork read well against sky. An existing bench breaks the straight sightline from the truck to the steps.
+- s4 · 8.0 · Clear edges to the treads, a little bright on the nearest white post.
+- s5 · 7.8 · Baskets hang visibly from the roof. A few rail spindles look identical.
+- s6 · 7.5 · The bikes sit between the hoops from behind. The pink load still reads as a pail.
+- m1 · 8.0 · Good sag and support at the apple canopy, a rigid line of fruit boxes below.
+- m2 · 7.7 · Labels and fruit agree, the rows of pears look very orderly.
+- m3 · 7.9 · The Farm Fresh canopy fits against the building. Square-edged timbers show below the counter.
+- m4 · 6.9 · Pumpkins have real ridges but the corn husks beside them look like cut paper.
+
+## Repairs · paths under src/editions/en/game/real
+
+- Main Street · town/props.ts. Kept the crown at y .095 m and the same footprint and let the ends return to street level over 30 cm. Four wedges of the existing worn road paint face with traffic, two in each lane. I checked the normals and the vertices against the five-point profile. Paint clears asphalt by at least 5 mm. Still 48 drawn triangles. The centre paint slot stays empty so later pieces keep their light.
