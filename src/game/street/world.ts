@@ -56,6 +56,12 @@ interface Placement {
   dog?: THREE.Vector3;
 }
 
+/** Extra scenery known only to the camera drawing this street. */
+export interface StreetScenery {
+  open(x: number, z: number, radius: number): boolean;
+  clear(from: THREE.Vector3, to: THREE.Vector3): boolean;
+}
+
 export class TownStreet implements StreetWorld {
   private group = new THREE.Group();
   private departures = new Map<TownActor, number>();
@@ -76,7 +82,7 @@ export class TownStreet implements StreetWorld {
   }
 
   /** The camera of the picture on the screen, where another one than the game's own draws it (the realistic look). */
-  eye: () => THREE.Camera | null = () => null;
+  eye: () => (THREE.Camera & { street?: StreetScenery }) | null = () => null;
   private get camera() { return this.eye() ?? this.own; }
 
   acting() { return new ActorTalk(); }
@@ -101,6 +107,7 @@ export class TownStreet implements StreetWorld {
     const { x, z } = p;
     return this.dry(p) && sidewalkDistance(x, z) > 0.45 && this.nav.free(this.nav.idx(x, z))
       && !this.colliders.blocked(x, z, clearance, true)
+      && (this.eye()?.street?.open(x, z, clearance) ?? true)
       && !this.ambient.waterReserved(x, z, Math.max(0.45, clearance))
       && !this.ambient.obstacles.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < 1.1)
       && !this.ambient.rideBoxes.some((car) => Math.hypot(x - car.x, z - car.z) < Math.hypot(car.hl, car.hw) + clearance);
@@ -176,7 +183,8 @@ export class TownStreet implements StreetWorld {
       const left = Math.min(playerHead.x, playerFeet.x) - playerHalfWidth - margin / 2;
       const right = Math.max(playerHead.x, playerFeet.x) + playerHalfWidth + margin / 2;
       if (hit.y >= playerHead.y - 0.026 && hit.y <= playerFeet.y + 0.016 && hit.x > left && hit.x < right) return false;
-      return this.clearSight(this.camera.position, point);
+      return this.clearSight(this.camera.position, point)
+        && (this.eye()?.street?.clear(this.camera.position, point) ?? true);
     };
     const fitsActor = (at: THREE.Vector3) => {
       const distance = flatDistance(p, at);
@@ -365,13 +373,28 @@ export class TownStreet implements StreetWorld {
 
 const NOBODY: readonly Stranger[] = [];
 /** One of them: their figure, who they are (the same key each time), how they look, and what lies or stands about them (what they hold is in the figure's hand). */
-export interface Stranger { readonly person: Pick<GameCharacter, "root" | "talkPose">; readonly key: string; readonly cast: StreetCast; readonly look: Look; readonly things: THREE.Object3D }
+export interface Stranger { readonly person: Pick<GameCharacter, "root" | "talkPose">; readonly key: string; readonly cast: StreetCast; readonly look: Look; readonly things: THREE.Object3D;
+  /** The prop and its timing stay with the game even after pickup. */
+  readonly item?: THREE.Group;
+  readonly seconds?: number;
+  readonly helpedFor?: number;
+  readonly leaving?: boolean;
+  /** A look can draw the dog sitting at the search spot until the learner helps. */
+  readonly companion?: ReturnType<typeof makeStreetDog>;
+  readonly waitingDog?: THREE.Vector3;
+}
 
 class TownActor implements StreetActor, Stranger {
   person: GameCharacter;
   get cast() { return this.draw.cast; }
   get key() { return this.draw.cast.name ?? this.draw.cast.voice; }
   get things() { return this.stage; }
+  get item() { return this.prop; }
+  get seconds() { return this.age; }
+  get helpedFor() { return this.age - this.answeredAt; }
+  get leaving() { return this.gone; }
+  get companion() { return this.dog; }
+  get waitingDog() { return this.answeredAt === Infinity ? this.place.dog : undefined; }
   private stage = new THREE.Group();
   private prop?: THREE.Group;
   private easelBounds?: THREE.Box3;

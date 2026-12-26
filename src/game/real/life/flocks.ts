@@ -27,13 +27,35 @@ function flock(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, name: "pigeon" | 
   // Both keep the small bird skeleton. The sparrows have a shorter stride
   // and a much quicker wing beat.
   const source=name==="grackle"?{...zoo,grackle:wildlife(zoo.grackle,"songbird")}:zoo;
-  const H = herd(source, name, K.tier, K.field, n), B = BIRDS[name], r = chance(seed), all: Bird[] = []; for (let i = 0; i < n; i++) { const home = i % o.groups, h = homes[home], [x, z] = Y.free(h.x, h.z, 0.12, r, h.r), bird=name==="grackle",crow=i%3===0, b = H.add({ x, z, y: Y.floor(x, z), h: r() * 6.28, size: bird?(crow?1.39:.49)+.05*r():.94+.12*r(), tint: [...B.tints[bird?(crow?0:1):r() < 0.55 ? 0 : Math.floor(r() * B.tints.length)], r() * 9], soft: B.soft }), q = make(b, seed * 31 + i); q.home = home; all.push(q); } let quiet = 40 + r() * 40, clock = 0; const voice = new Voice(1.5), song = new Voice(name === "pigeon" ? 14 : 8);
+  const H = herd(source, name, K.tier, K.field, name === "pigeon" ? n + 3 : n), B = BIRDS[name], r = chance(seed), all: Bird[] = []; for (let i = 0; i < n; i++) { const home = i % o.groups, h = homes[home], [x, z] = Y.free(h.x, h.z, 0.12, r, h.r), bird=name==="grackle",crow=i%3===0, b = H.add({ x, z, y: Y.floor(x, z), h: r() * 6.28, size: bird?(crow?1.39:.49)+.05*r():.94+.12*r(), tint: [...B.tints[bird?(crow?0:1):r() < 0.55 ? 0 : Math.floor(r() * B.tints.length)], r() * 9], soft: B.soft }), q = make(b, seed * 31 + i); q.home = home; all.push(q); } let quiet = 40 + r() * 40, clock = 0; const voice = new Voice(1.5), song = new Voice(name === "pigeon" ? 14 : 8);
+  // Ruth's three visitors keep the game's hops, pecks and flights, but
+  // share this flock's bones, plumage, light and drawing calls.
+  const fed: Bird[] = [], at = new THREE.Matrix4(), angles = new THREE.Euler();
+  function feeding(dt: number) {
+    const host = K.folk()?.people.find(o => o.busy?.street?.birds), source = host?.busy?.street?.birds;
+    for (let i = 0; i < 3; i++) {
+      if (!host || !source || i >= source.count) { if (fed[i]) fed[i].b.seen = false; continue; }
+      const { b, p } = fed[i] ??= make(H.add({ tint: [...B.tints[i], 11 + i], soft: B.soft }), 91 + i);
+      source.getMatrixAt(i, at); angles.setFromRotationMatrix(at, "YXZ");
+      // Feed on the pavement in front of the bench. The game's circular
+      // scatter can put all three behind its back or beyond a phone's edge.
+      const y = at.elements[13], free = ss(0.06, 1, y);
+      const side = (i - 1) * 0.39, ahead = i === 1 ? 1.05 : 0.55 + i * 0.095;
+      const c = Math.cos(host.rot), s = Math.sin(host.rot);
+      b.x = mix(host.x + side * c + ahead * s, at.elements[12], free);
+      b.z = mix(host.z - side * s + ahead * c, at.elements[14], free);
+      b.seen = true; b.y = Y.floor(b.x, b.z) + y; b.h = angles.y;
+      p.t += dt; p.peck = Math.max(0, angles.x / 0.7); p.fly = Math.min(1, y * 6);
+      p.beat += dt * 30; p.pitch = -angles.x * p.fly;
+    }
+  }
   const off = (g: number, from: { x: number; z: number } | null) => {
     // (up and away from whoever it was, half way or once round the square, to another place where nobody is)
     const free = homes.map((_, i) => i).filter((i) => i !== g && !all.some((q) => q.home === i) && (!from || Math.hypot(homes[i].x - from.x, homes[i].z - from.z) > 9)); if (!free.length) return; voice.say("wings", homes[g].x, homes[g].z, -16, clock); const to = free[Math.floor(r() * free.length)], H0 = homes[g], T = homes[to], [cx, cz, R, up] = round, a0 = Math.atan2(H0.x - cx, H0.z - cz), a1 = Math.atan2(T.x - cx, T.z - cz), s = r() < 0.5 ? 1 : -1; let sweep = turnTo(a0, a1); if (Math.sign(sweep) !== s) sweep += s * 6.2832; if (Math.abs(sweep) < 1.6) sweep += s * 6.2832;
     for (const q of all) if (q.home === g) { q.home = to; const b = q.b, away = from ? Math.atan2(b.x - from.x, b.z - from.z) + (q.dice() - 0.5) * 1.0 : q.dice() * 6.28, hi = up * (0.8 + q.dice() * 0.45), w = R + (q.dice() - 0.5) * 3.4; q.act = "off"; /* (the nearest one goes first, the alarm runs through the others) */ q.wait = from ? Math.min(0.9, Math.max(0, Math.hypot(b.x - from.x, b.z - from.z) - o.near) * 0.13) + q.dice() * 0.16 : q.dice() * 0.5; q.way = [[b.x + Math.sin(away) * 3.2, b.y + 3.2 + q.dice() * 0.9, b.z + Math.cos(away) * 3.2]]; const m = Math.max(3, Math.ceil(Math.abs(sweep) / 0.7)); for (let i = 1; i < m; i++) { const a = a0 + (sweep * i) / m; q.way.push([cx + Math.sin(a) * w, hi * Math.min(1, 0.55 + i * 0.25, 0.55 + (m - i) * 0.25), cz + Math.cos(a) * w]); } const [x, z] = Y.free(T.x, T.z, 0.12, q.dice, T.r), y = Y.floor(x, z); q.way.push([x, y, z]); } };
   return { herd: H, voice: { say() {}, dispose() { voice.dispose(); song.dispose(); } } as unknown as Voice, floor: (b) => Y.floor(b.x, b.z, 0.15),
     live(n) {
+      if (name === "pigeon") feeding(n.dt);
       const dt = n.dt, walkers = K.folk()?.at ?? []; clock = n.t; { const q = all[Math.floor(n.t * 3) % all.length]; if (q.act === "stand") name === "pigeon" && song.say("dove", q.b.x, q.b.z, -24, n.t); } quiet -= dt; if (quiet < 0) { quiet = 45 + r() * 60; const g = all[Math.floor(r() * all.length)]; if (g.act !== "off") off(g.home, null); }
       for (const q of all) { const b = q.b, p = q.p; p.t += dt; if (q.act === "off") { if (q.wait > 0) { q.wait -= dt; p.nod = near(p.nod, 0.25, dt, 12); p.peck = near(p.peck, 0, dt, 12); continue; } p.nod = near(p.nod, 0, dt, 6); p.v = 0; if (wing(q, dt, o.speed, name==="grackle"?(b.size>1?31:69):o.rate)) { q.act = "stand"; q.left = 0.5 + q.dice() * 1.5; b.y = Y.floor(b.x, b.z); } continue; }
         down(q, dt); const d = Math.hypot(n.me.x - b.x, n.me.z - b.z); if (d < (n.speed > 3 ? o.near * 2.4 : n.speed > 0.4 ? o.near : 0.7)) { off(q.home, n.me); if (q.act === "off") { q.wait = 0; continue; } }
@@ -41,7 +63,7 @@ function flock(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, name: "pigeon" | 
         const go = q.act === "walk" && Math.hypot(q.tx - b.x, q.tz - b.z) > 0.06; p.v = near(p.v, go ? o.pace * (shy ? 1.7 : 1) : 0, dt, 10); if (go) { b.h += turnTo(b.h, Math.atan2(q.tx - b.x, q.tz - b.z)) * Math.min(1, dt * 8); const X = b.x + Math.sin(b.h) * p.v * dt, Z = b.z + Math.cos(b.h) * p.v * dt; if (Y.room(X, Z, b.y) > 0.07) { b.x = X; b.z = Z; } else q.left = 0; p.way += p.v * dt; b.y = near(b.y, Y.floor(b.x, b.z, b.y), dt, 16); }
         const beat = Math.sin(p.t * 7.5); p.peck = near(p.peck, q.act === "peck" ? ss(-0.35, 0.45, beat) : 0, dt, 22); p.preen = near(p.preen, q.act === "preen" ? 1 : 0, dt, 5); p.yaw = near(p.yaw, q.act === "stand" ? Math.round(drift(p.t * 1.1, 2) * 2.4) * 0.5 : 0, dt, 14); }
     },
-    pose(b) { wingPose(b, all.find((q) => q.b === b)!.p, B.how); } };
+    pose(b) { wingPose(b, (all.find(q => q.b === b) ?? fed.find(q => q.b === b))!.p, B.how); } };
 }
 export const pigeons = (K: LifeKit, Y: Yard, zoo: Record<string, Kind>) => flock(K, Y, zoo, "pigeon", K.tier === "pc" ? 24 : 12, [{ x: 20.5, z: -21.5, r: 2.2 }, { x: 33.5, z: -39.4, r: 1.9 }, { x: 38.6, z: -22.6, r: 1.7 }, { x: 19.8, z: -37.2, r: 1.8 }, { x: 29.5, z: -20.3, r: 1.8 }], [30, -30, 12.5, 7.2], 41, { near: 1.7, pace: 0.42, speed: 7.6, rate: 46, groups: 2 });
 export const grackles = (K: LifeKit, Y: Yard, zoo: Record<string, Kind>) => flock(K, Y, zoo, "grackle", K.tier === "pc" ? 5 : 3, [{ x: -48.6, z: -2.2, r: 1.5 }, { x: -34, z: -14.6, r: 1.6 }, { x: -58.5, z: -14.2, r: 1.4 }, { x: -20, z: -14.5, r: 1.6 }], [-42, -8, 9, 6.2], 43, { near: 1.9, pace: 0.55, speed: 7, rate: 40, groups: 1 });

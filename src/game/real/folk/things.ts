@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { KIND, type N3 } from "./shape";
 
-export type Thing = "cup" | "glass" | "coconut" | "phone" | "fork" | "pen" | "book" | "menu" | "pad" | "paper" | "tray" | "bag" | "basket" | "flowers" | "parcel" | "cloth" | "broom" | "ladle" | "knife" | "cue" | "case" | "letter" | "taco" | "camera" | "wallet" | "plate" | "food" | "fruit" | "jar" | "pack" | "board" | "paddle" | "ball";
+export type Thing = "rod" | "mic" | "flask" | "pie" | "cup" | "glass" | "coconut" | "phone" | "fork" | "pen" | "book" | "menu" | "pad" | "paper" | "tray" | "bag" | "basket" | "flowers" | "parcel" | "cloth" | "broom" | "ladle" | "knife" | "cue" | "case" | "letter" | "taco" | "camera" | "wallet" | "plate" | "food" | "fruit" | "jar" | "pack" | "board" | "paddle" | "ball";
 const lin = (h: string): N3 => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, WHITE = lin("#f1ece1"), DARK = lin("#15120f"), STEEL = lin("#d6d6d8"), WOOD = lin("#a8743f"), TAU = Math.PI * 2;
 /** Collects surfaces: points with their normal, colour and kind. */
 class Form {
@@ -40,6 +40,18 @@ const glass = (f: Form, juice: N3, straw = lin("#e4307c")) => f.lathe([[0, 0], [
 /** rice, beans, meat and a little salad, as they lie on a plate */
 const food = (f: Form) => { f.put(-0.032, 0.010, 0.012, 0, 0.3).ball(0.034, C, lin("#f3ead2"), 0.42, 12, 6).put(0.034, 0.009, 0.026).ball(0.028, S, lin("#4a2418"), 0.40, 12, 6).put(0.012, 0.012, -0.030, 0, 0.5, 0.06).ball(0.036, S, lin("#b8642c"), 0.36, 12, 6); for (let i = 0; i < 7; i++) f.put(-0.045 + (i % 4) * 0.012, 0.021 + 0.003 * (i % 2), 0.002 + (i >> 2) * 0.016).ball(0.0052, S, lin(i % 2 ? "#4f8a3a" : "#c23b26"), 0.9, 6, 4); return f; };
 const MAKE: Record<Thing, (t?: string) => Form> = {
+  rod: () => new Form().tube([[0,-0.23,0],[0,0.17,0]],0.02,C,WOOD)
+    .tube([[0,0.16,0],[0,0.93,0],[0,1.63,0.08],[0,2.01,0.18]],[0.012,0.004],S,DARK,8)
+    .put(0,0.15,0.053,0,0,Math.PI/2).lathe([[0,-0.028],[0.058,-0.025],[0.051,0.025],[0,0.028]],S,STEEL)
+    .put().tube([[0,2.01,0.18],[0,1.42,0.61],[0,0.94,1.14]],0.0026,S,WHITE,4)
+    .put(0,0.94,1.14).ball(0.026,S,lin("#db3827"),1.5),
+  mic: () => new Form().lathe([[0,-0.113],[0.018,-0.11],[0.025,0.093],[0,0.105]],S,DARK)
+    .put(0,0.12,0).ball(0.044,S,STEEL,1.13).put(0,0.085,0).lathe([[0.031,0],[0.033,0.012]],C,lin("#285784")),
+  flask: () => new Form().lathe([[0,-0.095],[0.036,-0.095],[0.039,-0.08],[0.039,0.067],[0.021,0.094],[0.02,0.114]],S,lin("#388fab"))
+    .lathe([[0.024,0.1],[0.024,0.128],[0,0.13]],S,DARK),
+  pie: () => new Form().box(0.27,0.058,0.217,C,lin("#c7a781"),0.004)
+    .put(0,0.021,0).lathe([[0.091,0],[0.104,0.013],[0.1,0.033],[0.092,0.038],[0,0.026]],C,lin("#ce792b"),20)
+    .put(0,0.049,0).disc(0.081,0.004,C,lin("#943a20"),18),
   cup: (t) => cup(new Form(), t ? lin(t) : WHITE), glass: (t) => glass(new Form(), lin(t ?? "#d9572b")),
   coconut: () => new Form().lathe([[0.0, 0], [0.03, 0.002], [0.055, 0.02], [0.0655, 0.052], [0.063, 0.085], [0.047, 0.115], [0.036, 0.124]], S, (b) => [0.10 + 0.05 * b, 0.27, 0.05], 16).lathe([[0.036, 0.124], [0.030, 0.125], [0.028, 0.112], [0.0, 0.110]], S, lin("#efe7d3"), 16).tube([[0.0, 0.10, 0.008], [0.024, 0.205, -0.012]], 0.0032, S, lin("#e4307c"), 6),
   phone: (t) => new Form().box(0.071, 0.147, 0.0084, G, t ? lin(t) : DARK, 0.004).put(0, 0, 0.0044).sheet(1, 6, (a, b) => [(a - 0.5) * 0.065, (b - 0.5) * 0.139, 0], S, (_, b) => (b > 0.8 ? [0.35, 0.5, 0.62] : [0.62, 0.68, 0.72])),
