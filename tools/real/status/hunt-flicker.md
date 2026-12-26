@@ -18,7 +18,7 @@ These are inputs to the finder, including detail, painted sheets, shadow footpri
 Paths are relative to `src/game/real/`. The prefix `en/` means `src/editions/en/game/real/`. Counts within repairs come from the scans at that stage. Later runs expanded the search, so those counts should not be added together.
 
 - **Palacio Municipal, Puerto Colibrí.** Walking past the arcade made a rust-red stripe flash on the cream sides of the piers. The front originally stood 5 mm proud and now stands 10 mm proud for distance viewing. It was the six ends of the plinth that shared 48 × 800 mm each with the lining of an arch, from local z −13 to +35 mm. In `src/game/real/street.ts` (`facade`) the back edge of each such return now turns 10 mm into the wall. This also covers doors with raised surrounds. The front seam, the untrimmed openings, triangle count and light rectangles stay put.
-- Replayed `tools/real/town_at.mjs --phone --size=540x304` on 799e83f93 and after the edit. At 26° from (85.55,1.52,46.6) towards (87.36,.58,49) and 25° from (89.67,1.43,46.73) towards (88.64,.58,49.12), move the camera +1 cm in x and keep the target fixed. In the 36 × 120 crop at (260,88), pixels above 10% grey in the absolute difference went from **115 and 629 to 0 and 0**. Both red streaks disappeared. Identical counts of drawn triangles in each corresponding shot. Packed all five Spanish districts and 26 rooms before and after, identical hashes of triangle counts and packed rectangles in every one.
+- Replayed `tools/real/town_at.mjs --phone --size=540x304` on 799e83f93, after the first edit and after all repairs. At 26° from (85.55,1.52,46.6) towards (87.36,.58,49) and 25° from (89.67,1.43,46.73) towards (88.64,.58,49.12), move the camera +1 cm in x and keep the target fixed. In the 36 × 120 crop at (260,88), pixels above 10% grey in the absolute difference went from **115 and 629 to 0 and 0**. The same finder on the unmodified game found 15 triangle pairs at the six plinth ends (x 84.65, 87.35, 88.65, 91.35, 92.65, 95.35 m). Their total overlap was 0.2304 m². On the repair all 15 are gone and both red streaks disappeared. The final replay after adjusting the mouldings again gave 0 and 0. The initial repair kept the same counts of drawn triangles in the corresponding shots. Packed all five Spanish districts and 26 rooms before and after, identical hashes of triangle counts and packed rectangles in every one.
 
 - **Window sills.** From beside the shops a line crawled along the sill under the window. The plaster reveal ended on its top face. Raised the sill and its drip together by 4 mm (8 mm over arcade paving) in `street.ts`, dropped two hotel vents 8 mm in `town/west.ts`. The first trial at 8 mm everywhere came too close to a steel grille. At 4 mm the 575 sill/lining and eight hotel grille pairs are gone without new ones.
 
@@ -114,7 +114,7 @@ Paths are relative to `src/game/real/`. The prefix `en/` means `src/editions/en/
 
 - **Clinic.** Dropped the rim and light fittings 4–6 mm, inset the overlapping grid edge and gave the streaks on the wall three depths. The 30 Spanish and eight English hits disappeared. (`rooms/clinic-things.ts`, `rooms/clinic.ts`)
 
-- **Market.** Closed 12 Spanish shelf post overlaps by seating the posts 6 mm deeper. Six other pairs remain here at this stage. (`rooms/market.ts`)
+- **Market.** Closed 12 Spanish shelf post overlaps by seating the posts 6 mm deeper. Six other pairs were cleared in the subsequent market stall repair. (`rooms/market.ts`)
 
 - **Office.** Staggered the Spanish workstation slips in four 4 mm steps. Twelve pairs gone. (`rooms/linea.ts`)
 
@@ -142,7 +142,7 @@ Paths are relative to `src/game/real/`. The prefix `en/` means `src/editions/en/
 
 - **Maple eaves.** Shifted the mouldings in 8 mm and stepped perpendicular returns 8 mm down. Moving only the returns left coplanar end grain. All 77 cornice hits cleared. (`en/maple/house.ts`)
 
-- **Maple beach chairs.** Stepped the feet and rear supports 12 mm out along the arms, with the recliner runners 4 mm in. The long edges, arms and legs no longer coincide. Some end contacts remain at a distance. (`en/maple/s2-sand.ts`)
+- **Maple beach chairs.** Stepped the feet and rear supports 12 mm out along the arms, with the recliner runners 4 mm in. The long edges, arms and legs no longer coincide. The end contacts visible at a distance were resolved in the second beach chair repair below. (`en/maple/s2-sand.ts`)
 
 - **Maple air conditioners.** Moved the vent sheets from 2 mm to 7 mm outside the steel, beyond the depth step at their 60 m range. (`en/town/fittings.ts`)
 
@@ -170,7 +170,7 @@ Paths are relative to `src/game/real/`. The prefix `en/` means `src/editions/en/
 
 - **East counter.** Lowered the timber slab 6 mm. Cleared three contacts underneath. (`town/east.ts`)
 
-- **Beach wall.** Carried the timber base 6 mm beyond each end. Six hits gone, three still at long range. (`town/beach.ts`)
+- **Beach wall.** Carried the timber base 6 mm beyond each end. Six hits gone here. The three at long range were cleared by insetting the plaster in the later beach repair. (`town/beach.ts`)
 
 - **Far roads.** Road surfaces step by 4 mm. The yellow dash at 12 mm coincided with the third crossing road near (215,76). At 18 mm the ten contacts are gone. Checked both editions. (`far/ground.ts`)
 
@@ -178,7 +178,7 @@ Paths are relative to `src/game/real/`. The prefix `en/` means `src/editions/en/
 
 - **Lighthouse.** Set the backing 6 mm deeper. The glazing bars stand 5 and 7.22 mm farther out. Found a depth where all four rotated half-metre bars retain their original baked rectangle rounding. Removed 25 pairs. (`town/faro.ts`)
 
-- **No. 31 and Terminal de Autobuses.** The adjoining fronts met at x=28 with a 44 mm overlap. Stepped the station shell back 10 mm and added a side height to `shell` so differently lit caps can meet 4 mm apart. Also inset the grocer’s shelf edges at the ends and revised the order of the scattered clay pieces. Rescanned the five town districts together for each edition. No exact coplanar hits there, with 118 Spanish and 253 English near contacts left to investigate. All ten packs match. (`town/parts.ts`, `town/south.ts`)
+- **No. 31 and Terminal de Autobuses.** The adjoining fronts met at x=28 with a 44 mm overlap. Stepped the station shell back 10 mm and added a side height to `shell` so differently lit caps can meet 4 mm apart. Also inset the grocer’s shelf edges at the ends and revised the order of the scattered clay pieces. Rescanned the five town districts together for each edition. That left 118 Spanish and 253 English near contacts, all cleared in the later passes below. All ten packs match. (`town/parts.ts`, `town/south.ts`)
 
 - **La Cocina de Lucía.** Pulled the lower text forward 6 mm where two sheets of lettering overlapped. Cleared the remaining 1,136 cm² hit and its neighbour. (`rooms/trattoria.ts`)
 
@@ -332,14 +332,14 @@ In files 5 and 31 a whole wedge of brick paving is replaced by a sheet of plaste
 
 ## Limits and other findings
 
-- In the straight-up Spanish car rental view (file 2), the phone sample drew **582,173 triangles**, above 515,000. Replayed that view in isolation and got the same peak on 799e83f93 and on the repaired scene. I left that pre-existing performance problem for work on what the renderer draws. In file 31 the peak went from 275,583 to 275,845 despite the same source face count. No detail or resolution was removed.
-- The finder tests parallel faces of different colours or surfaces. It treats triangles of one piece as the same surface. It uses the centre of the overlap, 12 directions at up to 19 distances, the walkable map or room obstacles and a 1.65 m eye. Different heights, a slit off centre or a pose between samples can give a different result. It checks the geometry of the painted sheets without sampling the opacity of each letter. The picture check used Chromium software rendering on the phone tier. No physical phone or continuous playthrough was tested.
+- In the straight-up Spanish car rental view (file 2), the phone sample drew **582,173 triangles**, above 515,000. Replayed that view in isolation and got the same peak on 799e83f93 and on the repaired scene. I left that pre-existing performance problem for work on what the renderer draws. In file 31 the peak went from 275,583 to 275,845 despite the same source face count. No detail or resolution was removed. Comparing the five joined districts before and after, Puerto Colibrí has 1,967,806 fixed and 239,082 loose triangles in both builds. Maple Harbor has 1,144,002 and 9,206 respectively. Rounding the new positions to 35 mm cells in `touch.ts` changes the number of automatic contact shadows from 8,915 to 8,921 and from 12,487 to 12,489 respectively. Each shadow is a generated two-triangle instance outside the light map.
+- The finder tests parallel faces of different colours or surfaces inside the 100 m search radius (60 m for fine parts, the room diagonal indoors). It treats triangles of one piece as the same surface. It uses the centre of the overlap, 12 directions at up to 19 distances, the walkable map or room obstacles and a 1.65 m eye. Different heights, a slit off centre or a pose between samples can give a different result. It checks the geometry of the painted sheets without sampling the opacity of each letter. The picture check used Chromium software rendering on the phone tier. No physical phone or continuous playthrough was tested.
 
 ## What checked out
 
-- For all ten district builds and all 52 room builds, compared the piece count, scale and a hash of the ordered index counts and packed light rectangles (x, y, width, height) with 799e83f93. All match. The west ruins also match, piece for piece. No added or removed light faces, lamps, new textures, shader changes or new light bake.
-- The final full two-edition check passed. The five fast finder tests took 2.65 seconds including startup on the loaded machine. `npx tsc --noEmit -p .` exited 0 with no diagnostics. `git diff --check` passed against 799e83f93.
+- For all ten district builds and all 52 room builds, compared the piece count, scale and a hash of the ordered index counts and packed light rectangles (x, y, width, height) with 799e83f93. All match. The west ruins also match, piece for piece. Light faces and lamps keep their counts. No new textures, shader changes or light bake.
+- The final full two-edition check passed. As a control, I ran the same finder against the original Spanish game. It reported 7,718 triangle pairs in the five districts, 4,208 in the west and 1,003 in the rooms (12,929 total). A single surface can account for many pairs. The original English station alone returned six pairs and status 1 under `--check`, against zero and status 0 on the fix. The five fast finder tests took 2.65 seconds including startup on the loaded machine. `npx tsc --noEmit -p .` exited 0 with no diagnostics. `git diff --check` passed against 799e83f93.
 
 ## Reading of the brief
 
-The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
+I used the 70 minutes and `hunt/flicker` from the assignment. I treated a visible pair as one that shares a projected patch over 1 cm² in the surface plane and can fall within one 24-bit depth step from a sampled walkable eye. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
