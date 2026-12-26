@@ -32,8 +32,8 @@ type Cue = { key: string; speaker: PoolKid; at: number; hold: number; slot: CueS
 type Voice = { sentence?: Sentence; count: boolean; expires: number; key: string; speaker: PoolKid; voice: string; speed: number; say: string; seconds: number; male: boolean };
 const handY: Record<PoolKid, number> = { vale: 0.58, diego: 0.70, santi: 0.64 };
 const paddlePhase: Record<Receiver, number> = { learner: 1.5, vale: 0, diego: 2.6, santi: 4.3 };
-/** Where another way of drawing the pool puts the camera (the realistic look, src/game/real/pool/); empty: as it is. */
-export const POOL_VIEW: { frame?: (stage: { pos: THREE.Vector3; look: THREE.Vector3 }, portrait: boolean) => void } = {};
+/** Where another way of drawing the pool puts the camera and ball (the realistic look, src/game/real/pool/); empty: as it is. */
+export const POOL_VIEW: { frame?: (stage: { pos: THREE.Vector3; look: THREE.Vector3 }, portrait: boolean) => void; ball?: (out: THREE.Vector3) => void } = {};
 
 const moveKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"]);
 const catchReach = 0.54;
@@ -374,7 +374,9 @@ class PoolMode implements GameMode {
   projectBall(out: THREE.Vector3) {
     if (!this.ball.visible) return 0;
     const camera = this.host.rig.cam;
-    out.copy(this.ball.position).applyMatrix4(camera.matrixWorldInverse);
+    out.copy(this.ball.position);
+    POOL_VIEW.ball?.(out);
+    out.applyMatrix4(camera.matrixWorldInverse);
     const depth = Math.max(camera.near, -out.z);
     // Bound the sphere's nearest edge, including the perspective shift away from center.
     const offAxis = Math.max(Math.abs(out.x), Math.abs(out.y)) / depth;

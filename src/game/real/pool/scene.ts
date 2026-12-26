@@ -66,6 +66,8 @@ export class PoolScene {
       return;
     }
     void this.make().catch((e) => console.warn("pool", e)); POOL_VIEW.frame = this.eye;
+    // The call bubble must avoid the ball at their hands, in the coordinates of the game's camera.
+    POOL_VIEW.ball = (out) => { if (this.ready && this.inIt && this.on) out.copy(this.toy).y -= UP; };
   }
   /** The game's camera: a quarter nearer than the game has it and more from behind the learner, so that left and right on the picture are left and right in the pool, faces are large enough to read and the water is seen at an angle at which it mirrors. */
   private eye = (stage: { pos: THREE.Vector3; look: THREE.Vector3 }, tall: boolean) => { const az = tall ? 0.20 : 0.35, up = tall ? 0.62 : 0.55, d = tall ? 7.3 : 4.75, y = 0.72 + (tall ? -0.05 : 0); stage.look.set(POOL_CENTER.x, y, POOL_CENTER.z + (tall ? 0.25 : 0)); stage.pos.set(stage.look.x + Math.sin(az) * Math.cos(up) * d, y + Math.sin(up) * d, stage.look.z + Math.cos(az) * Math.cos(up) * d); };
@@ -149,7 +151,7 @@ export class PoolScene {
   private again = 0;
   dispose() {
     if (this.basin) { const i = POOLS.indexOf(this.basin); if (i >= 0) POOLS.splice(i, 1); }
-    this.gone = true; if (POOL_VIEW.frame === this.eye) delete POOL_VIEW.frame; this.leave(); for (const k of this.kids.values()) { k.wet.dispose(); k.n.dispose(); k.ring?.geometry.dispose(); (k.ring?.material as THREE.Material | undefined)?.dispose(); } this.kids.clear(); this.drops.dispose(); for (const o of [this.ball, this.mark]) { o?.geometry.dispose(); (o?.material as THREE.Material | undefined)?.dispose(); } this.group.removeFromParent(); }
+    this.gone = true; if (POOL_VIEW.frame === this.eye) { delete POOL_VIEW.frame; delete POOL_VIEW.ball; } this.leave(); for (const k of this.kids.values()) { k.wet.dispose(); k.n.dispose(); k.ring?.geometry.dispose(); (k.ring?.material as THREE.Material | undefined)?.dispose(); } this.kids.clear(); this.drops.dispose(); for (const o of [this.ball, this.mark]) { o?.geometry.dispose(); (o?.material as THREE.Material | undefined)?.dispose(); } this.group.removeFromParent(); }
 }
 /** the game's height of the ball at each one's hands (mode.ts) and of the learner */
 const HANDS: Record<PoolKid, number> = { vale: 0.58, diego: 0.70, santi: 0.64 }, GAME_TALL = 1.75, NONE = { paddle: 0, reach: 0, surprise: 0, laugh: 0 };
