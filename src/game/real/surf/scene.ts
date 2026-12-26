@@ -40,6 +40,18 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
   const water = makeSurfWater(r, T.tier, sky, T.scene.fog as THREE.FogExp2, T.group), spray = makeSpray(T.tier, water), boards = makeBoards(r, T.tier, T.scene.environment), leash = boards.leash(2.1), leash2 = boards.leash(1.9); group.add(water.mesh, spray.group, hero.root, coach.root, leash.mesh, leash2.mesh);
   water.shade(hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
   const cb = boards.mesh("coach"); group.add(cb); let rack: THREE.Group | null = null, bm: THREE.Group | null = null, kind: Kind | null = null;
+  // Kit keeps the part name on each material and distance variant. Detail
+  // changes .visible on small parts (including fins), so mask the draw layer.
+  const school: { object: THREE.Object3D; part: string; mask: number }[] = [];
+  T.group.getObjectByName("real-town")?.traverse(object => {
+    const part = /#surf-(long|short|start)(?:@|$)/.exec(object.name)?.[1];
+    if (part) school.push({ object, part, mask: object.layers.mask });
+  });
+  const borrow = (board: Kind | null, active: boolean) => {
+    for (const { object, part, mask } of school) {
+      object.layers.mask = active && (part === "start" || part === board) ? 0 : mask;
+    }
+  };
   const caps = new WeakMap<object, { cap: number; curl: number; ride: number; z: number; v: number; /** short correction for a jump in the rules' crest position */ back: number; rule: number }>(), softX = new Eased(), softZ = new Eased(), turnS = new Eased(), board = new Ride(), hers = new Ride(), me = new V3(), place = new V3(), place2 = new V3(), at = new V3(), at2 = new V3(), rot = new THREE.Euler(0, 0, 0, "YXZ"), rot2 = new THREE.Euler(0, 0, 0, "YXZ"), tail = new V3(), a = new V3(), b = new V3(), step = { left: new V3(), right: new V3(), blend: 0, kl: 0, kr: 0, go: 0, low: 0, arms: 0, free: 0 };
   /* getting off: the board drifts away from under them to the side of the beach's far end, so that they step down on the side their chest looks to (and the camera stands); then it runs on by itself */ const off = { x: 0, run: 0, v: 0, t: 0, /** when the last foot left it, and from where */ upT: 0, from: new V3(), up: false, /** the rings of foam round where the two feet went in: how old, where */ ring: [0, 0], at: [new V3(), new V3()] };
   const st = (): SurferState => ({ prone: 0, stance: 0, crouch: 0, pitch: 0, stroke: 0, wobble: 0, straddle: 0, swim: 0, flip: 0, lean: 0, duck: 0, popT: 9, boost: 0, skid: 0, rail: 0, walk: false, moveSpeed: 0, heading: 0, wet: 0, pose: "stand" }), s1 = st(), s2 = st();
@@ -84,7 +96,7 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
   let framing = 0, portrait = false;
   const self: SurfScene = {
     me, focus: 0, board, water, get on() { return group.visible; },
-    show(on) { if (group.visible === on) return; group.visible = on; cut = true; if (!on) { roar.stop(); boards.cast(null); wasLogic = null; } },
+    show(on) { if (group.visible === on) return; group.visible = on; cut = true; if (!on) { borrow(null, false); roar.stop(); boards.cast(null); wasLogic = null; } },
     update(dt, surf, cam, aspect, H) {
       // Keep the framing through tiny renders while the next picture is being prepared.
       if (H >= 96) portrait = aspect < 1 / 1.15;
@@ -102,7 +114,19 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       ride = near(ride, pose === "stand" && !off.up ? 1 : 0, dt, off.up ? 9 : 5); /* (the camera stays with the learner, not with the board that runs on) */ me.set(up ? mix(pp.x, board.p.x, ride) : pp.x, 0, up ? mix(pp.z, board.p.z, ride) : pp.z); water.rider = gx; { const o = L.phase === "ride" ? L.opening : null, g = L.phase === "ride" ? L.clearedOpening : null; open = o ? near(open, 1, dt, 7) : 0; water.gate = o ? { x: S.x + shX - o.center, half: o.half, k: open } : null; water.gone = g ? { x: S.x + shX - g.center, half: g.half, k: Math.min(1, L.boostT / 0.3) } : null; } waves(surf, dt, gx, d); water.update(dt, me);
       wet = onBeach ? 0 : Math.min(1, wet + dt * (pose === "swim" || L.duckT > 0 ? 3 : 0.25)); boards.wet.value = onBeach ? 0 : 1;
       // ---- the learner's board
-      const want = (L.board ?? null) as Kind | null; if (want !== kind) { if (bm) group.remove(bm); bm = want ? boards.mesh(want) : null; if (bm) group.add(bm); kind = want; } if (bm) bm.visible = true;
+      // The three choices are set up on the teaching beach for the
+      // conversation only. The selected board now lies at their feet.
+      rack.visible = onBeach;
+      const want = L.board;
+      borrow(want, true);
+      if (want !== kind) {
+        if (kind) rack.getObjectByName("surfboard-" + kind)!.visible = true;
+        if (want) rack.getObjectByName("surfboard-" + want)!.visible = false;
+        if (bm) group.remove(bm);
+        bm = want ? boards.mesh(want) : null;
+        if (bm) group.add(bm);
+        kind = want;
+      }
       const old = L.board ? V.boards.get(L.board) : null, W0 = water.at(pp.x, pp.z), oldSea = SEA_LEVEL + oldSwell(pp.x, pp.z, wasT < 0 ? 0 : wasT); void oldSea; let thick = 0.09, gY = T.ground(pp.x, pp.z);
       const dip = L.duckT > 0 ? Math.sin(Math.PI * clamp(1 - L.duckT, 0, 1)) : 0;
       if (bm && old) {
@@ -171,7 +195,7 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       film(surf, dt, cam, aspect, tall, onBeach, demo, pose, flat); spray.update(dt, cam, H, 1); cut = false; { let best = 0, white = 0; for (const w of water.swells) { const k = Math.min(1, w.h / 1.2) * Math.exp(-Math.abs(w.z - me.z) / 9); if (k > best) { best = k; white = clamp((w.cap + 0.2) / 1.2, 0, 1); } } b.set(water.hero ? water.hero.curl - 2 : me.x, 0.8, water.hero?.z ?? me.z - 20).project(cam); if (dt > 0) roar.update(dt, onBeach ? 0.18 : Math.max(0.12, best), white, b.z < 1 ? clamp(b.x, -1, 1) : 0); }
     },
     shadows() { hero.shadow(r); boards.cast(hero.own); coach.shadow(r); },
-    dispose() { roar.stop(); group.removeFromParent(); hero.dispose(); coach.dispose(); boards.dispose(); water.dispose(); spray.dispose(); cube.dispose(); },
+    dispose() { borrow(null, false); roar.stop(); group.removeFromParent(); hero.dispose(); coach.dispose(); boards.dispose(); water.dispose(); spray.dispose(); cube.dispose(); },
   };
   /** Water thrown about, and the foam it leaves. */
   function splashes(surf: Surf, dt: number, pose: string, demo: boolean, landing: number) {

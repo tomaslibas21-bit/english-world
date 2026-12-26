@@ -135,14 +135,34 @@ export function harborSurf(k:Kit) {
   const [[ax,az],[bx,bz],[cx,cz]]=SURF_SPOT.boards, y=sand(az);
   for(const h of [.2,1.17]) k.box("drift",ax,y+h,az,2.42,.085,.09,{lm:3,skip:"",tint:[.95,.88,.8]});
   for(const s of [-1.12,1.12]) { k.box("drift",ax+s,y-.12,az,.12,1.45,.13,{lm:3,tint:[.95,.88,.8]}); k.tube("drift",[[ax+s,y+.98,az+.05],[ax+s,y-.05,az+.62]],.04,6,{lm:2,rot:true}); }
-  for(const [s,L,W,c,t] of [[-.47,2.74,.58,"#f1e8d5","#d97a35"],[.46,1.98,.52,"#2f7f7c","#f1e8d5"]] as [number,number,number,string,string][])
-    surfboard(k,[ax+s,y+.0,az-.34],[.03,1,.2],[0,.2,-1],L,W,.07,hex(c),hex(t));
+  // Keep the baked pieces in their original order and light-map slots, but
+  // separate their draws so the lesson can borrow one board, fins and all.
+  for(const [kind,s,L,W,c,t] of [["long",-.47,2.74,.58,"#f1e8d5","#d97a35"],["short",.46,1.98,.52,"#2f7f7c","#f1e8d5"]] as const)
+    k.with({part:"surf-"+kind},()=>surfboard(k,[ax+s,y,az-.34],[.03,1,.2],[0,.2,-1],L,W,.07,hex(c),hex(t)));
   for(const [dx,a,L,W,c,t,up] of [[-.46,.12,2.85,.79,"#2f7f7c","#f1e8d5",.0],[.44,-.1,2.7,.77,"#f0e6d2","#2f7f7c",.12]] as [number,number,number,number,string,string,number][]) {
     const dir:V3=[Math.sin(a),0,-Math.cos(a)]; surfboard(k,[bx+dx-dir[0]*L/2,.195+up,bz+1.05-dir[2]*L/2],dir,[0,1,0],L,W,.105,hex(c),hex(t),1);
     for(const q of [-.85,.85]) k.box("drift",bx+dx+dir[0]*q,.152,bz+1.05+dir[2]*q,.95,.045+up,.09,{lm:2,tint:[.8,.72,.62]});
   }
   paddle(k,[bx-1.02,.3,bz+2.1],[bx-.86,.3,bz+.35]);
   kayak(k,cx,cz,.39,hex("#e2ab37"));
+
+  // A loose orange ring painted on the sloping sand at the prompt. Sample
+  // the existing sand patch's light at each point, without repacking it.
+  const start = SURF_SPOT.start;
+  const on = k.pieces.find(p => p.mat === "sand" && p.wide === 2 && p.pos[0] <= start.x && p.pos[3] >= start.x);
+  if (on) {
+    const ring = (radius:number):V3[] => Array.from({length:49}, (_,i) => {
+      const a = i * Math.PI / 24, x = start.x + radius * Math.cos(a), z = start.z + radius * Math.sin(a);
+      return [x, (z + 68.5) * .024 + .009, z];
+    });
+    k.grid("trim", [ring(.62),ring(.84)], {part:"surf-start", tint:hex("#fa822c"), noCast:true});
+    const p = k.pieces.pop()!;
+    for (let i=0; i<p.pos.length / 3; i++) {
+      p.st[2*i] = (p.pos[3*i] - on.pos[0]) / (on.pos[3] - on.pos[0]);
+      p.st[2*i+1] = (on.pos[2] - p.pos[3*i+2]) / (on.pos[2] - on.pos[on.pos.length-1]);
+    }
+    k.loose.push({p,on});
+  }
 
   // The orange mark at the end of the beach. The rider sees the wave run past it.
   const m=SURF_SPOT.crestMarker; k.tube("drift",[[m.x,-1.1,m.z],[m.x,m.y+.1,m.z]],.06,8,{lm:2,rot:true}); k.box("trim",m.x,m.y-.2,m.z,.09,.42,.86,{tint:hex("#dd7b31"),lm:4,bevel:.01,skip:""}); k.box("trim",m.x,m.y-.05,m.z,.1,.12,.87,{tint:white,lm:3,skip:""});
