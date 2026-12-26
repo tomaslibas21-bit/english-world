@@ -39,9 +39,16 @@ export class Belongings {
   // Keep the solved grip and all of its movement. Replace just the object in it.
   hands(s: Stranger, o: One) {
     const id = s.cast.prop;
-    if (!id || !inHand(id)) return;
+    if (!id) return;
+    const gift = id === "coffee_cup" || id === "postcard" || id === "pie" || id === "bracelet" || id === "fruit_cup";
+    if (!gift && !inHand(id)) return;
     const h = o.live()?.things[0];
     if (!h) return;
+    // TownActor adds its gift to the right hand and hides it on acceptance.
+    if (gift && "rightHand" in s.person && s.person.rightHand instanceof THREE.Object3D) {
+      h.m.visible = s.person.rightHand.children.at(-1)?.visible ?? true;
+    }
+    if (!inHand(id)) return;
     if (h.m.material !== this.mat) {
       h.m.geometry = this.shape(id, id === "fruit_cup" ? s.cast.id : undefined);
       h.m.material = this.mat;

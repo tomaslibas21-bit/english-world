@@ -59,3 +59,7 @@ The mesh check counts 176 and 116 triangles for the two sails, 92 for the spool 
 HOLDS gave both the man unfolding a map and the woman with a tablet two leaves of the café menu. It put a market bag in one hand and a basket in the other, and used a taped brown parcel for the cake. In strangers.ts and handiwork.ts the open street plan now uses the wider newspaper grip. The tablet is rigid, the cake has a lidded carton and ribbon and both hands hold market bags. The mesh checks measure the plan at 493 mm, tablet at 255 mm and carton at 272 mm wide. Repeated the 120 pose checks.
 
 Through 4b8333c69, comparing the changed game modules against 44a57e0fd with esbuild.transform (minified ES2022) then gzip gave a delta of 11,282 bytes. This is a module estimate, before the final build splits chunks. No new textures, shader code or changes to resolution.
+
+## The visitor kept the gift
+
+The first acceptance test with StreetLife.streetNow("a_mango", "a") and TownActor.answer(true) showed the game prop hidden after 0.48 s but the cup in the look still visible. The same code path serves the bracelet and the coffee. In town/belongings.ts the held object's visibility now follows the gift the game put in its right hand. On a new encounter it shows again. Reran the nine gift calls in the phone fixture with real game actors, the original scheduler, flat empty ground and no renderer. Each started visible and all nine agreed with the game on acceptance.
