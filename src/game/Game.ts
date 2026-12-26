@@ -1,3 +1,4 @@
+import { AD_SPOTS } from "./ads/spots";
 import { addAdStandColliders } from "./ads/stands";
 import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 import type { TownAds } from "./ads/world";
@@ -1634,7 +1635,6 @@ export class Game implements GameApi {
   }
 
   private async startAds() {
-    if (this.cinematic) return; // (the realistic look doesn't draw the boards yet: tools/real/briefs/hunt/live-boards.md)
     try {
       const { loadTownAds } = await import("./ads/world");
       this.ads = await loadTownAds(this.scene, () => this.haltForAd(), () => !this.disposed);
@@ -4070,7 +4070,10 @@ export class Game implements GameApi {
     const done = () => { patience(); lift(veil); };
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       signal, renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
-      boards: () => ({ notice: this.town.noticeboard.mesh.material.map! }),
+      boards: () => ({
+        notice: this.town.noticeboard.mesh.material.map!, spots: AD_SPOTS,
+        ad: (id) => this.ads?.["boards"].find(b => b.spot.id === id)?.mesh,
+      }),
       old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("photowalk") || this.modes.owns("friend-meeting") || (this.modes.owns("road") && !this.road?.["mode"]?.["run"])), pool: () => null, drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, road: this.road!, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => null,
       flight: () => this.flight ? this.flight.t : null,
@@ -4420,7 +4423,7 @@ export class Game implements GameApi {
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     if (this.ads) {
       const townView = !talking && !st.conv.active && !this.modes.engaged && !this.flight && !this.transitioning && !document.hidden;
-      this.ads.update({ dt, position, zone: this.zone.id, camera: this.rig.cam,
+      this.ads.update({ dt, position, zone: this.zone.id, camera: this.eyeCam,
         observable: townView && !st.hud.panel, inSight: this.adSight,
         planeAllowed: townView && this.zone.id === "town" && this.rideTimer === undefined && (!riding || this.rides.phase === "on") });
     }
