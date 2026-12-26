@@ -4,13 +4,28 @@ no new light
 
 I took the fifty minutes in the order over the longer round sheet. Start `edb71bce7`, Spanish cinematic exteriors. The rooms have their own rounds. I counted the playground by No. 31 and the domino tables across from the terminal as the southern park. The named PARK in `world/layout.ts` is at z −50 to −14. I included its pond and paths for comparison and kept changes within z 14 to 85. There was no tomas.md in the branch.
 
-## Measured before touching the scene
+## Findings before edits
 
-- Las Palmas has air conditioners built twice. In `town/south.ts`, the balcony loop calls `acUnit`, then calls `drip` on odd floors. That function calls `cooler`, itself another `acUnit`, just 3 cm lower. This happens at (floor, bay from zero) (1,1), (1,4), (3,0) and (3,3). Measuring outward facing rectangles in `buildTown().south` gives 91 × 59 cm of steel lying exactly on steel at (−80.09, 5.675, 45.58) and 77.2 × 50.2 cm at (−96.31, 5.625, 45.61). The grilles occupy the same space too.
-- The station's two hanging boards each have two wooden backs sharing 2.584 m × 3.4 cm on the underside. The roof post is centred on the lettering as seen straight on from the street. Checking how much the player can see.
-- The taquería sign and the chrome counter edge share a 2.384 m × 3 cm strip at (80.8, 1.055, 49.66). Checking how much of that strip is exposed.
+I sent rays to the words from eye height, over 11 columns and three rows of each sign. These counts are blocked samples, not a percentage of the letters.
 
-`town_at.mjs`, eye y 1.65 m, 55°, townspeople on. The first five views in each row are phone (768 × 432), the rest computer (960 × 540). These are camera positions along the walk, including close inspection where a shoulder would hide the detail. Marks out of ten give extra weight to the way in, the words a learner reads and anything within reach.
+- **Ruta 7 by the gym.** The text faces +z, away from the road at z 38. Even looking towards it from behind at eye height, the roof masks 33/33. Its wooden seat also ends 30 cm short of either rear post and 6 cm in front of the glass, with nothing under it.
+- **Station.** The post crosses both directions of both Andén signs. 3/33 blocked on each street side and 9/33 at each exit. The two wooden backs also share 2.584 m × 3.4 cm on the underside. `check_back.ts 400000 20` caught the underside of a platform beam at (50, 3.2, 46.6). Its normal points up.
+- **Las Palmas.** Six blocked points on Recargas, three on Tortillas and nine each on Pan dulce and Copias. The pipe and raised trim stand in front. Above the shop and beside the washing, I counted 11 steel unit fronts on seven mountings. In `town/south.ts`, the balcony loop calls `acUnit`, then calls `drip` on odd floors. That function calls `cooler`, itself another `acUnit`, just 3 cm lower. This happens at (floor, bay from zero) (1,1), (1,4), (3,0) and (3,3). Measuring outward facing rectangles in `buildTown().south` gives 91 × 59 cm of steel lying exactly on steel at (−80.09, 5.675, 45.58) and 77.2 × 50.2 cm at (−96.31, 5.625, 45.61).
+- **Taquería.** A canopy pole crosses TACOS and each of the four prices, three samples each. The counter sign and chrome lip share a 2.384 m × 3 cm strip at (80.8, 1.055, 49.66).
+- **Playground.** The post at z 54.9 stops 5.3 cm below the slide. Both handles end at ±14 cm across a beam of radius 5.5 cm. The roof corners at the posts' outer edges are about 7.5 cm above the post tops. These gaps are smaller than `check_hang.ts` can see. It found no groups in the southern streets.
+
+## First walk
+
+`town_at.mjs`, eye y 1.65 m, 55°, townspeople on. The first five planned views per row are phone (768 × 432), the rest computer (960 × 540). The computer run timed out during startup after 400 s. I retried on the same Spanish sample page with a longer wait, small ambient life off and one rendered frame per stop. Marks out of ten give extra weight to the way in, the words a learner reads and anything within reach.
+
+| Place | Before | What gives it away |
+| --- | ---: | --- |
+| Las Palmas | 6.7 | Clear house name and convincing laundry. Bare wooden entrance without a pull, rows of blocky packets, cropped signs and doubled grilles above. |
+| No. 12 | 7.3 | The wall, shutters, number and tree shade read well. At arm's length the wood panels have no means of opening the door. |
+
+## Checks
+
+Before edits, `walkmap.ts --check` counted 1,379,324 triangles and the map matched. `check_hang.ts 150` and `check_back.ts 400000 20` ran against this same build. The glass behind the bus bench is intentionally transparent.
 
 ## Repeat the views
 
