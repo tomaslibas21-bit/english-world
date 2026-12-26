@@ -36,6 +36,10 @@ For Brightline and Sproutly I used room.mjs --raw, as the old light belongs to t
 - **Sproutly 8.0/10.** Leaf tips stand out at the edge, with veins behind them. The sign still reads from the door on both tiers. The backing is softer than the blades when the eye is close to the wall.
 - **Police 8.1/10.** In the lit phone views, board ends, small nail holes and knots read in shade and in the patches of sun. The sun shapes stay put.
 
+## Plant regression check
+
+`EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/check_plants.ts` fails against the old room code and passes here. Testing each spray against its own flower centre, instead of guessing the nearest centre, found **816/816** inward faces before and **0/512** after. The Sproutly wall went from **1,500/1,500** back-facing leaves to **0/1,500** at the broad row of each blade. The full room type check and incremental check with the test passed.
+
 ## First checks
 
 - Brightline. The long planter at (−2.55, −4.1) uses four batches of four round heads. In maple/r-office.ts, border draws 51 little flowers per head but leaves only five on the phone. Their grids run from centre to edge without the outward flip used by the tabletop hydrangeas in in-garden.ts. The office partitions in rooms/linea.ts use pane-clean (7% opacity). The office support pass found no detached pieces within its 3 cm tolerance.
