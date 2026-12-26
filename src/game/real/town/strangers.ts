@@ -30,7 +30,7 @@ const parcel: Busy = { do: "parcel" }, bag = (tint: string): Busy => ({ do: "bag
   package: parcel, box: parcel, cake_box: parcel, pie: parcel, water_jug: parcel, flowers: { do: "flowers" }, watering_can: { do: "basket", left: true }, coffee_cup: { do: "drink" }, water_bottle: { do: "drink", thing: "glass" }, fruit_cup: { do: "drink", thing: "glass" }, coconuts: { do: "drink", thing: "coconut" },
   phone: { do: "phone" }, camera: { do: "look", thing: "camera" }, postcard: { do: "look", thing: "letter" }, map: sheet("#2f6d86"), guidebook: sheet("#a8433a"), tablet: sheet("#2b3036"), clipboard: { do: "order" }, mailbag: bag("#6b4a30"), bread_bag: bag("#c9b48c"),
   market_bags: { do: "bag", tint: "#8a5a34", also: "basket" }, net: { do: "paper" },
-  chair_fan: { do: "flowers" }, microphone: { do: "flowers" }, bracelet: { do: "look", thing: "letter" },
+  kite: { do: "flowers" }, chair_fan: { do: "flowers" }, microphone: { do: "flowers" }, bracelet: { do: "look", thing: "letter" },
 }, holds = (c: StreetCast): Busy => ({ ...(c.propKind === "newspaper" ? { do: "paper" as const } : HOLDS[c.prop!] ?? { do: "free" as const }) });
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 interface Stand { o: One; of: THREE.Object3D | null }
@@ -65,7 +65,7 @@ export class Strangers implements StreetSight {
     for (const s of here) {
       const key = `${s.key} ${s.cast.propKind === "newspaper" ? "paper" : s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) {
         q.of = s.person.root; q.o.x = 1e4;
-        if (s.cast.prop === "chair_fan") { q.o.s.x = q.of.position.x; q.o.s.z = q.of.position.z; q.o.s.rot = q.of.rotation.y; }
+        if (s.cast.prop === "chair_fan" || s.cast.prop === "kite") { q.o.s.x = q.of.position.x; q.o.s.z = q.of.position.z; q.o.s.rot = q.of.rotation.y; }
       }
       if (q && s.cast.prop === "chair_fan") {
         // Stand up as soon as the game starts walking her away. Leave the chair behind.

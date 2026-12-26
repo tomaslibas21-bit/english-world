@@ -11,6 +11,7 @@ import { handShape, inHand } from "./handiwork";
 import { isWare, wareShape } from "./wares";
 import { findShape, glimmer, isFind } from "./finds";
 
+const UP = new THREE.Vector3(0,1,0), line = new THREE.Vector3();
 interface Piece { mesh: THREE.Mesh; shade: THREE.Mesh }
 interface Display { source: THREE.Object3D; pieces: Piece[]; star?: THREE.Sprite }
 
@@ -66,11 +67,12 @@ export class Belongings {
     // Keep hold of the original even when TownActor moves it to the hand.
     let d = this.displays.get(s);
     const item = d?.source ?? s.things.children[0];
-    if (!id || !item || (id !== "chair_fan" && !isFind(id) && !isWare(id))) return false;
+    if (!id || !item || (id !== "chair_fan" && id !== "kite" && !isFind(id) && !isWare(id))) return false;
     const drop = id === "glove" || id === "wallet" || id === "keys" || id === "sunglasses";
     if (!d) {
       this.displays.set(s, d = { source: item, pieces: [] });
-      this.piece(d, id === "fruit" ? "torn" : id === "chair_fan" ? "seat" : id, kind);
+      if (id === "kite") { this.piece(d, "sail", kind); this.piece(d, "thread"); }
+      else this.piece(d, id === "fruit" ? "torn" : id === "chair_fan" ? "seat" : id, kind);
       if (id === "fruit") for (let i = 1; i < s.things.children.length; i++) this.piece(d, id, kind);
       if (drop) {
         d.star = new THREE.Sprite(this.light ??= glimmer());
@@ -97,6 +99,21 @@ export class Belongings {
         star.position.copy(p); star.position.y += 0.135;
         star.scale.setScalar(0.16 + 0.18 * flash!.scale.x);
       }
+    } else if (id === "kite") {
+      // The game flies it 7.6 m up, out of the walking picture. Let it rise on
+      // a short line just behind the boy. Keep the game's dips and turns.
+      const boy = s.person.root.position, cord = d.pieces[1].mesh, spool = o.life!.things[0].m;
+      const yaw = o.s.rot, side = 0.96 + (p.x - boy.x - 1.5) * 0.47;
+      p.set(boy.x + Math.cos(yaw)*side - Math.sin(yaw)*1.6,
+        this.T.floor(boy.x,boy.z) + 2.44 + (p.y - boy.y - 7.6)*0.43,
+        boy.z - Math.sin(yaw)*side - Math.cos(yaw)*1.6);
+      mesh.rotation.set(item.rotation.x - 0.12, yaw + item.rotation.y, item.rotation.z);
+      spool.localToWorld(cord.position.set(0,0.086,0));
+      line.subVectors(p,cord.position);
+      // The visitor is posed after us. On the first tick the reel is still at the origin.
+      cord.visible = item.visible && o.x < 1e3;
+      cord.scale.y = line.length();
+      cord.quaternion.setFromUnitVectors(UP,line.normalize());
     } else if (id === "chair_fan") {
       p.set(o.s.x, this.T.floor(o.s.x, o.s.z), o.s.z);
       mesh.rotation.y = o.s.rot;

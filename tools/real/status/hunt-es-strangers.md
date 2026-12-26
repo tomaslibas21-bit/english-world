@@ -47,3 +47,9 @@ Chayo's old chair stood 85 cm to the side and had an electric fan fixed to it. S
 In strangers.ts, puestos.ts and belongings.ts, Chayo sits on a 455 mm cushion under her at the game's stop. She turns a pleated hand fan, gets up to walk and leaves the chair where it stood. Her other appearance has a watering can. Chema supports a hanging net by its cork line between his hands. In handiwork.ts the new objects fit the existing poses. I replaced only the individual hand meshes and kept the hand solver and the casts untouched.
 
 In addition to check_strangers.ts, I fed all 60 cast variants through Strangers and the real Folk rigs on both tiers with a flat floor and stub textures. Checked finite bone and held-object matrices, the paper on Rafa's second variant, chair alignment and standing on departure, dog leads present/absent, and removal of meshes and shadow copies between calls. All 120 passed. This isolated check uses stand-in game roots, separate from the browser sweep.
+
+## Mateo's two kites
+
+The game puts the sail 7.6 m above the boy (TownActor.props) and runs the line from its own hand. From the walking camera the thing he says to look at can be out of the picture. In handiwork.ts and belongings.ts I used his red diamond with bows and a fish with a striped back and fins, bamboo spars, a reel, and a bowed string from the reel to the bridle. Shortened the line in the look only. The game still supplies the dips and turns. Reset the bearing when he returns and hide the string until the first hand pose.
+
+The mesh check counts 176 and 116 triangles for the two sails, 92 for the spool and 80 for the strand. Both variants ran through the rig check on each tier.

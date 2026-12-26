@@ -85,8 +85,57 @@ function bracelet(s: Shapes) {
   for (const i of [-1,1]) line(s,[0,-0.11,0],[i*0.012,-0.147,0.006*i],0.0025,blue,4);
 }
 
+function spool(s: Shapes) {
+  line(s,[0,-0.096,0],[0,0.118,0],0.015,amber,10);
+  line(s,[0,0.061,0],[0,0.113,0],0.039,cream,12);
+  for (const y of [0.058,0.111]) line(s,[0,y,0],[0,y+0.006,0],0.048,red,12);
+}
+
+// Tissue over two bamboo spars. The bridle meets the string in front of the sail.
+function sail(s: Shapes, kind?: string) {
+  const tie: N3 = [0,0,0];
+  if (kind === "fish") {
+    const body: N3[] = [[-0.58,0,-0.12],[-0.37,0.17,-0.14],[-0.15,0.244,-0.17],[0.091,0.198,-0.16],[0.35,0.04,-0.12]];
+    const fin: N3 = [0.32,0,-0.12];
+    for (const d of [-1,1]) {
+      s.grid([body.map(([x,,z]):N3=>[x,0,z+0.045]),body.map(([x,y,z]):N3=>[x,d*y,z])],
+        (_,i)=>[blue,cream,blue,amber,blue][i],1,d<0);
+      s.grid([[fin,[0.39,0,-0.13]],[[0.59,d*0.24,-0.19],[0.51,0,-0.14]]],red,1);
+      s.grid([[[-0.23,d*0.21,-0.16],[0.115,d*0.16,-0.16]],[[-0.041,d*0.34,-0.193],[0.135,d*0.265,-0.186]]],amber,1);
+    }
+    for (const [r,z,c] of [[0.061,-0.069,cream],[0.038,-0.065,DARK]] as const) {
+      s.lathe([-0.346,0.051,z],[[r,0],[0,0]],c,0.7,14,[Math.PI/2,0,0]);
+    }
+    for (const p of [body[0],fin]) line(s,tie,p,0.004,cream);
+    line(s,body[0],fin,0.007,amber);
+  } else {
+    const top: N3 = [0,0.425,-0.135], bottom: N3 = [0,-0.585,-0.143], middle: N3 = [0,0.056,-0.094];
+    for (const d of [-1,1]) {
+      const side: N3 = [d*0.433,0.056,-0.196];
+      s.grid([[middle,side],[top,top]],d>0 ? red : hex("#fa4931"),1,d<0);
+      s.grid([[bottom,bottom],[middle,side]],d<0 ? red : hex("#bc1629"),1,d<0);
+      line(s,middle,side,0.006,amber);
+      line(s,tie,side,0.003,cream);
+      line(s,side,bottom,0.008,amber);
+    }
+    line(s,tie,top,0.003,cream);
+    line(s,top,middle,0.006,amber);
+    line(s,middle,bottom,0.006,amber);
+    let at = bottom;
+    for (let i=1;i<=5;i++) {
+      const next: N3 = [0.14*Math.sin(i*1.04),-0.585-i*0.112,-0.145-i*0.076];
+      line(s,at,next,0.005,cream,4); at=next;
+      const [x,y,z] = at;
+      for (const d of [-1,1]) s.grid([[at,at],[[x+d*0.09,y+0.037,z],[x+d*0.082,y-0.032,z-0.025]]],i%2 ? amber : red);
+    }
+  }
+}
+
+function thread(s: Shapes) {
+  s.tube([[0,0,0],[0.055,0.25,0],[0.074,0.5,0],[0.055,0.75,0],[0,1,0]],0.005,cream,1,4,0,10);
+}
 const things: Record<string,(s: Shapes, kind?: string) => void> = {
-  chair_fan:fan, net, water_jug:jug, watering_can:wateringCan, microphone:mic, bracelet, fruit_cup:cup,
+  kite:spool, sail, thread, chair_fan:fan, net, water_jug:jug, watering_can:wateringCan, microphone:mic, bracelet, fruit_cup:cup,
 };
 export const inHand = (id: string) => Object.hasOwn(things,id);
 export function handShape(id: string, kind?: string) {
