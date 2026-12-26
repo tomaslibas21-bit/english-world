@@ -28,6 +28,8 @@ I used the 50 minutes and English edition in the assignment. Base `origin/realis
 
 8. **A narrow post ruled out every shot of Frank.** The sight line at the bus shelter was being checked against a person's radius, 34 cm, for a post with a radius under 5 cm. All 60 views used the fallback, including six at 9.8% of the free height. `src/game/real/cinematic.ts` now uses `View.between` for the post's actual width plus the face margin and checks for posts at the lens too. On the repeated street sweep no eye or mouth sight line failed and no head was below a tenth. At 844×390 Frank's head measured 20.4% on the selected close shot.
 
+9. **A short call left the learner looking toward the previous location.** I ended a call before the first change of gaze, moved the head from (0,1.58,0) to (5,1.58,6) and started a second. `Phone.past` still pointed toward (−0.31,1.33,2.18), 6.54 m away and behind the learner. In `src/game/real/phone.ts` I reset the gaze turn and screen focus for a new call. The same test returned no gaze after hang-up and a new target 2.21 m ahead when the next call began.
+
 ### Coverage so far
 
 - `VITE_EDITION=en node tools/real/check_talk.mjs` builds the room solids and street view without WebGL. I used the chair, stand or approach in the plan, or 1.55 m in front when there was no marker. Hana is outside the visitor center. I included both possible dinner partners separately. Sara is on the Brightline screen and the checkout machine speaks as `sco`. I didn't add bodies for either.
