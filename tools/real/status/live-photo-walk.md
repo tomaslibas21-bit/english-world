@@ -14,7 +14,7 @@ I used `mh/live` at `818e6b94` and the requested 50-minute window. I took “one
 
 ## Checks
 
-- `npx tsc --noEmit -p .` passed without diagnostics. `npx vitest run tests/real- --maxWorkers=2` passed all 46 tests across 13 files. `VITE_WORLD_STYLES=1 npx vite build` passed.
+- `npx tsc --noEmit -p .` passed without diagnostics. `npx vitest run tests/real- --maxWorkers=2` passed all 46 tests across 13 files. `VITE_WORLD_STYLES=1 npx vite build` passed. These results preceded the last curb adjustment. The repeat build passed and TypeScript printed no diagnostics. The repeat suite flagged two tests in `real-town-in-parts.test.ts` at 129 and 61 seconds, both over their 60-second limit. I stopped at handoff without a further run.
 - `tests/real-photo.test.ts` checks all 12 subjects against the game’s photo list, fixed vertices, instance bounds, tree species and two lobster hulls. The lobster boat berths belong to `live-harbor`. The test checks their shapes only.
 - The movement test circles at 2.2 m and walks into the rim from 32 directions. `tools/real/maple/paths.ts --check` reported “the map fits the shapes” for 1,094,344 triangles. The fountain alone measures 10,700 triangles on phone and 18,344 on PC. The two new source files total 17,116 bytes before compression.
 
@@ -26,6 +26,9 @@ I used returning players in Chromium at 428 × 926 with touch and at 1280 × 720
 | --- | --- | --- |
 | Fountain | (25.8, −10.7) | π |
 | Gazebo | (19, −17) | 2.44 |
-| Hydrant | (−6.4, −5.7) | 0 |
+| Hydrant before curb correction | (−6.4, −5.7) | 0 |
+| Hydrant by the newsstand, phone | (44, −9.6) | π |
 
-The phone game saved all three in the album and the desktop game has saved the fountain so far. The runs started before the hydrant correction. Rerunning the checks.
+The phone and desktop games both gave “ready” and saved the fountain and gazebo. Both also accepted the hydrant and stored all three finds. Both sessions loaded before the curb correction. After clearing just the hydrant find in the local phone test profile, I repeated the shutter and quiz on the unchanged hydrant at (44, −14.2). It saved successfully. The revised curb locations have no fresh screenshots. I inspected the full frames and 160 × 120 album crops. The heron, both bowls and streams are clear from Main Street. The bench overlaps part of the near-left basin edge. The gazebo roof, platform and stairs fit. A lamp crosses the left of the roof. The shared game's larger fountain box can still give a partial-frame tip on portrait even with the whole heron in view.
+
+At (−47.55, −16.3) the bench interaction went from “Prisėsti ant suolelio” to “Atsistoti” and back. The game returned to idle at the exact approach point. With the finder paused the phone side view showed the hips on the planks and both shoes on the ground.
