@@ -90,7 +90,7 @@ export function stationHouse(k:Kit,b:Lot) {
   forecourt(k);
   const {w,d,h,door:x}=b;
   function wall(l:number,main=false,back=false) {
-    const cuts:Opening[]=main?[door(x,2.2,2.9,"#542e1b",false,0,"#dfd5c1")]:[];
+    const cuts:Opening[]=main?[door(x,2.2,2.9,"#542e1b",false,0,"#dfd5c1",true)]:[];
     const row=main?[2.1,4.98,8,11.02,13.9]:[2,6,10,14];
     for(const a of row) for(const high of [false,true]) {
       if(main && !high && a===x) continue;

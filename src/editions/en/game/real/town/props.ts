@@ -143,8 +143,22 @@ export function buildProps(K: Kits) {
     bd(0, 0.62, -0.6, 0.8, 0.026, 0.2, 2); for (const s of [-0.38, 0.38]) bd(s, 0.366, -0.6, 0.026, 0.26, 0.18, 3); const r = rng(77); for (let i = 0; i < 6; i++) q.lathe("steel", -0.32 + i * 0.075 + r() * 0.012, 0.646, -0.6 + (r() - 0.5) * 0.07, [[0, 0], [0.03, 0], [0.03, 0.022], [0.031, 0.024], [0.031, 0.034], [0, 0.034]], 12, { tint: [hex("#1c1c1e"), hex("#6b3a1e"), hex("#8a1f1c"), hex("#c9a24a")][i % 4], lm: 0.6, fine: true }); q.box("cloth", 0.24, 0.646, -0.6, 0.2, 0.04, 0.14, { tint: hex("#c98a3a"), lm: 1.5, bevel: 0.014, skip: "" }); for (const [x, a] of [[-0.18, 0.2], [0.05, -0.3]] as const) q.at(x, 0.368, -0.6, a, () => { q.box("wood", 0, 0.03, 0, 0.17, 0.03, 0.055, { tint: hex("#a06a3c"), lm: 1, bevel: 0.01, skip: "", fine: true }); q.box("rubber", 0, 0, 0, 0.155, 0.032, 0.046, { tint: [0.05, 0.04, 0.035], lm: 0.5, skip: "", fine: true }); });
     for (const s of [-0.4, 0.4]) q.tube("steel", [[s, 0.36, -0.5], [s, 2.1, -0.5]], 0.014, 5, { tint: IR, lm: 1 }); cloth(q, [[[-0.62, 1.96, 0.55], [0.62, 1.96, 0.55]], [[-0.62, 2.14, -0.02], [0.62, 2.14, -0.02]], [[-0.62, 2.12, -0.62], [0.62, 2.12, -0.62]]], hex("#d8402f"), { lm: 4 }); cloth(q, [[[-0.62, 1.82, 0.56], [0.62, 1.82, 0.56]], [[-0.62, 1.96, 0.55], [0.62, 1.96, 0.55]]], hex("#f1e6d0"), { lm: 2 }); cloth(q, [[[0.62, 1.98, -0.63], [-0.62, 1.98, -0.63]], [[0.62, 2.12, -0.62], [-0.62, 2.12, -0.62]]], hex("#f1e6d0"), { lm: 2 }); for (const s of [-0.4, 0.4]) q.tube("steel", [[s, 1.5, -0.5], [s * 1.2, 1.97, 0.52]], 0.01, 5, { tint: IR, lm: 0.6, fine: true }); });
   loteria(K.centre);
-  // the topes: a hump of paint-striped concrete across the street
-  for (const [x, z0, z1] of [[46, -12.6, -3.4]]) { const q = K.centre; q.grid("concrete", [[-0.55, 0.021], [-0.3, 0.075], [0, 0.095], [0.3, 0.075], [0.55, 0.021]].map(([d, y]): V3[] => [[x + d, y, z1], [x + d, y, z0]]).reverse(), { lm: 6, noCast: true, tint: [0.8, 0.8, 0.78] }); for (let i = 0; i < 9; i += 2) { const a = z0 + (i * (z1 - z0)) / 9, b = z0 + ((i + 1) * (z1 - z0)) / 9; q.grid("concrete", [[-0.52, 0.03], [-0.3, 0.08], [0, 0.1], [0.3, 0.08], [0.52, 0.03]].map(([d, y]): V3[] => [[x + d, y, b], [x + d, y, a]]).reverse(), { lm: 4, noCast: true, tint: [1.2, 0.8, 0.12] }); } }
+  // Main Street. Feather the asphalt down at both gutters. White wedges point with traffic.
+  {
+    const q = K.centre, profile = [[-.55,.021],[-.3,.075],[0,.095],[.3,.075],[.55,.021]];
+    q.grid("asphalt", profile.map(([d,y]): V3[] => [
+      [46+d,.02,-3.4],[46+d,y,-3.7],[46+d,y,-12.3],[46+d,.02,-12.6]
+    ]).reverse(), { lm: 6, noCast: true, tint: [.86,.84,.82] });
+    for (const offset of [-3.1,-1.45,0,1.45,3.1]) {
+      const z = -8+offset, dir = offset < 0 ? -1 : 1;
+      const paint = [[-.52,.033],[-.3,.08],[0,.1],[.3,.08]].map(([d,y]): V3[] => {
+        const half = .52 - (d+.52)*.61;
+        return [[46+dir*d,y,z+half],[46+dir*d,y,z-half]];
+      });
+      // Keep the old centre stripe's space on the light sheet, clear of paint.
+      q.grid("mark", dir > 0 ? paint.reverse() : paint, { lm: 4.2, gone: offset === 0, noCast: true, tint: [1.02,1,.96], off: [46,z] });
+    }
+  }
   // ---- café tables on the pavement
   for (const [i,x] of [-61.4,-54.6,-44,-38].entries()) cafeTable(K.west,x,-1.35,i+1);
   // the bus stop's shelter, the waiting benches at the station

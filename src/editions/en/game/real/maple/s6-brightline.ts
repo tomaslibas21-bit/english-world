@@ -3,6 +3,7 @@
 import type { Kit, RGB } from "@/game/real/kit";
 import { hex, PANES } from "@/game/real/street";
 import type { Lot } from "@/game/real/town/plan";
+import { marketBike } from "./street";
 import { bike, paper } from "@/game/real/town/things";
 import { numberPlate, rainPipe, serviceMeter } from "../town/fittings";
 import { PAINT as P, door, front, sign, type Opening } from "./house";
@@ -97,7 +98,7 @@ function entrance(k:Kit,b:Lot) {
   k.box("steel",x+3.335,1.206,.037,.184,.302,.074,{lm:4,tint:iron,skip:"n"});
   k.box("lampBrass",x+3.335,1.272,.078,.068,.071,.02,{lm:1,tint:brass,skip:"n"});
   for(const t of [16.7,18.55]) k.tube("steel",[[t-.35,0,.62],[t-.35,.75,.62],[t+.35,.75,.62],[t+.35,0,.62]],.024,7,{tint:steel,lm:2});
-  bike(k,16.7,0,.42,.03,"#1f7f86",{lean:-.12,load:"basket"});
+  marketBike(k,16.7,0,.42,.03,"#1f7f86",-.12);
   bike(k,18.55,0,.42,Math.PI+.02,"#e0a526",{lean:.12});
 }
 

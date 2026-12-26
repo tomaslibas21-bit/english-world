@@ -5,6 +5,7 @@ import { COLORS as C, hex, mul } from "@/game/real/street";
 import { BLOOMS, CLIMBERS, crates, washing } from "@/game/real/town/buildings";
 import { at, cooler, pipe, pot, tank } from "@/game/real/town/parts";
 import { lot, type Lot } from "@/game/real/town/plan";
+import { marketBike } from "../maple/street";
 import { TOWN_POTS } from "@/game/real/town/props";
 import { aerial, bike, carton, chest, cone, crate, disc, flatRoof, garden, gas, heater, hut, jug, lantern, meter, mend, paper, price, rods, run, scooter, spout, stool, trike, turbine } from "@/game/real/town/things";
 
@@ -72,7 +73,8 @@ function kiosk(k: Kit) {
 function square(k: Kit) {
   // bicycles by the laurel, a scooter at the post office and one by the police, the ice man's tricycle behind the stalls
   k.at(16, Y, -16.85, 0, () => { /* (a flat bar on the ground: the front wheels stand over it, between the bows) */ k.box("steel", 0.12, 0, 0.42, 3.3, 0.01, 0.05, { tint: C.green, lm: 2, skip: "b" }); for (let i = 0; i < 6; i++) k.tube("steel", [[-1.4 + i * 0.56, 0.005, 0.42], [-1.4 + i * 0.56, 0.52, 0.42], [-1.28 + i * 0.56, 0.6, 0.42], [-1.16 + i * 0.56, 0.52, 0.42], [-1.16 + i * 0.56, 0.005, 0.42]], 0.012, 5, { tint: C.green, lm: 1 }); });
-  bike(k, 14.74, Y, -16.9, -Math.PI / 2 + 0.05, "#d8447a", { lean: 0.07, load: "basket" }); bike(k, 15.86, Y, -16.85, -Math.PI / 2 - 0.04, "#2f6fb0", { lean: 0.09, load: "crate", bag: "#e0a526" }); bike(k, 17.55, Y, -16.88, -Math.PI / 2, "#26302e", { lean: 0.08 });
+  marketBike(k, 14.74, Y, -16.9, -Math.PI / 2 + 0.05, "#d8447a", 0.07);
+  bike(k, 15.86, Y, -16.85, -Math.PI / 2 - 0.04, "#2f6fb0", { lean: 0.09, load: "crate", bag: "#e0a526" }); bike(k, 17.55, Y, -16.88, -Math.PI / 2, "#26302e", { lean: 0.08 });
   scooter(k, 38.55, Y, -1.0, Math.PI / 2 + 0.5, "#2f9a92"); scooter(k, 63.4, Y, -17.75, Math.PI / 2 + 0.25, "#e6dcc4", "M9A 4T");
   trike(k, 35.0, Y, -46.7, 0.12, "#2f6fb0", (q) => { for (const [a, b, c, d] of [[-0.3, 0.2, 0.3, 0.1], [0.12, 0.2, 0.34, -0.06], [-0.28, -0.2, 0.32, 0.05], [0.16, -0.18, 0.3, 0.2]]) q.box("gloss", a, 0, b, c, 0.26, 0.28, { tint: [0.55, 0.66, 0.7], lm: 2, bevel: 0.03, skip: "b" }); q.grid("cloth", [[-0.5, 0.36], [-0.2, 0.3], [0.1, 0.31], [0.4, 0.27], [0.52, 0.2]].map(([a, h]): V3[] => [-0.42, -0.2, 0, 0.2, 0.42].map((s): V3 => [a, h + (Math.abs(s) > 0.4 ? -0.12 : 0) + Math.sin(a * 7 + s * 9) * 0.012, -s])).reverse(), { tint: hex("#b9a27c"), lm: 3 }); });
   // the stand with papers and magazines, its flap up on two rods
@@ -85,7 +87,9 @@ function square(k: Kit) {
       ["Orchard","Picking time","#525e38","#f6f0d8"],["Pine Woods","Trail maps","#314738","#dcc375"],
       ["Cut & Sew","Autumn","#e9e4da","#a34049"],["Outboard","The boatyard","#26303a","#e39849"],
       ["North Star","Meteor watch","#1b2350","#e9e4f4"],["Pebbles","Tide pools","#74a3ae","#7a2542"]];
-    for (let j = 0; j < 3; j++) { k.box("steel", 0, 0.98 + j * 0.42, -0.42 + 0.02, W - 0.14, 0.03, 0.13, { tint: IR, lm: 1.5, skip: "n" }); for (let i = 0; i < 8; i++) { const [t, s, b, f] = T[(i * 5 + j * 3) % 12]; k.box("cloth", -0.92 + i * 0.263, 1.01 + j * 0.42, -0.395, 0.225, 0.32, 0.012, { tint: hex(b), lm: 1, skip: "nb", fine: true, noCast: true }); paper(k, -0.92 + i * 0.263, 1.17 + j * 0.42, 0.22, 0.31, t, s, b, f, -0.386); } }
+    // Group related titles but break up the repeating diagonal of identical covers.
+    const shelves = [[0,9,7,10,11,5,4,1], [3,8,2,6,9,1,7,0], [6,4,10,5,3,2,11,8]];
+    for (let j = 0; j < shelves.length; j++) { k.box("steel", 0, 0.98 + j * 0.42, -0.42 + 0.02, W - 0.14, 0.03, 0.13, { tint: IR, lm: 1.5, skip: "n" }); for (let i = 0; i < 8; i++) { const [t, s, b, f] = T[shelves[j][i]]; k.box("cloth", -0.92 + i * 0.263, 1.01 + j * 0.42, -0.395, 0.225, 0.32, 0.012, { tint: hex(b), lm: 1, skip: "nb", fine: true, noCast: true }); paper(k, -0.92 + i * 0.263, 1.17 + j * 0.42, 0.22, 0.31, t, s, b, f, -0.386); } }
     for (let i = 0; i < 6; i++) k.at(-0.9 + i * 0.36, 0.75, 0.13, 0, () => { const [, , b] = T[(i * 7) % 12]; const h = 0.05 + (i % 3) * 0.035, m = 4 + (i % 3) * 2; /* (a pile: copies that don't lie quite on each other, pale edges, a cover on top with its picture and its name) */ for (let q = 0; q < m; q++) k.at(Math.sin(q * 2.7 + i) * 0.006, (h * q) / m, Math.sin(q * 1.9 + i * 2) * 0.007, Math.sin(q * 3.1 + i) * 0.03, () => k.box("cloth", 0, 0, 0, 0.255, h / m - 0.0015, 0.33, { tint: q % 3 === 1 ? [0.62, 0.58, 0.48] : [0.80, 0.77, 0.68], lm: 1, skip: "b", fine: true })); k.at(0, h, 0, 0.02 * (i % 3 - 1), () => { k.box("cloth", 0, 0, 0, 0.255, 0.003, 0.33, { tint: i % 2 ? hex("#ece6d8") : hex(b), lm: 1.5, skip: "b", fine: true }); k.box("cloth", 0, 0.003, -0.115, 0.215, 0.001, 0.055, { tint: i % 2 ? [0.05, 0.05, 0.06] : hex("#f6ead2"), lm: 1, skip: "b", fine: true, noCast: true }); k.box("cloth", i % 2 ? -0.05 : 0, 0.003, 0.03, i % 2 ? 0.11 : 0.2, 0.001, 0.15, { tint: i % 2 ? hex("#7f98a8") : mul(hex(b), 0.55), lm: 1, skip: "b", fine: true, noCast: true }); if (i % 2) for (let q = 0; q < 6; q++) k.box("cloth", 0.065, 0.003, -0.03 + q * 0.026, 0.09, 0.001, 0.008, { tint: [0.35, 0.34, 0.32], lm: 0.5, skip: "b", fine: true, noCast: true }); }); }); paper(k, 0, 0.4, 1.7, 0.34, "Harbor Newsstand", undefined, "#1f5a44", "#ffe9b0", 0.378, "serif"); stool(k, 1.45, 0, -0.35, "#c8321f"); });
   // water behind the card tables
   jug(k, 26.75, Y, -30.35); jug(k, 27.05, Y, -30.2, false);

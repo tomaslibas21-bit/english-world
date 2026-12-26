@@ -3,6 +3,7 @@ import type { Kit, RGB, V3 } from "@/game/real/kit";
 import { hex } from "@/game/real/street";
 import { bench, lamp, SIGNS } from "@/game/real/town/parts";
 import { PAINT as P } from "./house";
+import { bike } from "@/game/real/town/things";
 
 const floor=.152, iron=hex(P.ink), green=hex("#263f36"), white=hex(P.white);
 export function postLamp(k:Kit,x:number,z:number,globe=false) {
@@ -14,6 +15,24 @@ export function postLamp(k:Kit,x:number,z:number,globe=false) {
 }
 export function parkBench(k:Kit,x:number,z:number,turn=0,y=floor) {
   bench(k,x,z,turn,y,iron);
+}
+
+// The flat back of the cane basket follows the steering tube. The binding folds over the lip.
+export function marketBike(k:Kit,x:number,y:number,z:number,turn:number,color:string,lean:number) {
+  bike(k,x,y,z,turn,color,{lean});
+  k.at(x,y,z,turn,() => {
+    const ring = (y: number, back: number, front: number, r: number): V3[] => {
+      const corners = [[front,r*.68],[front,-r*.68],[front-.042,-r],[back+.024,-r],
+        [back,-r*.8],[back,r*.8],[back+.024,r],[front-.042,r],[front,r*.68]];
+      return corners.map(([x,z]) => [x,y,z+y*lean]);
+    };
+    const floor = (y: number): V3[] => Array.from({length:9}, () => [.45,y,y*lean]);
+    k.grid("wood", [floor(.763),ring(.763,.357,.542,.114),ring(.914,.318,.55,.141),
+      ring(.918,.314,.556,.146),ring(.938,.312,.556,.146),ring(.938,.322,.545,.135),
+      ring(.778,.363,.532,.105),floor(.778)], {
+      tint: hex("#a87b45"), lm: 2.3, shade: [.42,.59,1,.43,.48,1,.44,.32].flatMap(a => Array(9).fill(a))
+    });
+  });
 }
 
 export function litterBasket(k:Kit,x:number,z:number) {
