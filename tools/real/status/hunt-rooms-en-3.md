@@ -11,7 +11,6 @@ I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the ass
 - The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop.
 - The nine notes in the common donation box are unprinted colored linen. They start 10 mm above the brass and rise in 12 mm steps to 106 mm. The English call changes only the thank-you label.
 - The eight roof lights have wells 55 cm deep but only 24 mm of pale trim. Each glowing top lets the direct sun through. From the entrance and up close a white ellipse crosses the ship painting, and from the west aisle two more hit the wall and frame. On the literal back wall the long slotted opening over the collection gives a regular row of bars. I take the ovals to mean those on the west wall and the freestanding exhibit seen against the back wall.
-
 ## Walk and marks out of ten
 
 I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.config.ts` and `tools/real/room.mjs`. Phone at 844 × 390 with `--phone --guests --hero=woman`, computer at 1280 × 720 with the scenery alone to see what the foreground hides. First number is phone, second where shown is computer. The eye column gives x,z at height 1.65 m → target x,y,z / vertical field of view. Walk and talk give the learner’s x,z, looking down −z or using the named conversation camera. The library has no conversation NPC in `plans.json`, so I used its circulation desk.
@@ -20,33 +19,33 @@ I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.confi
 
 | View | Eye to subject | Before | After | First impression |
 |---|---|---|---|---|
-| entry | 0,8.5 → -1.9,1.93,-3 / 60 | 6.4 | — | Pale roof wells and white marks on the west wall compete with the collection. |
-| ship | -1.65,-0.16 → -2,1.61,-2.5 / 56 | 5.9 | — | A bright slice cuts right through Running Before the Wind behind the sails. |
-| wall | -4.25,-4.42 → -2.2,2.46,-10 / 57 | 8.1 | — | The high slot breaks the light into a line of bars. Small case labels need a closer look. |
-| sky | -1,1.1 → -2,6.3,-2 / 62 | 5.8 | — | Pale edges vanish, leaving flat blue-white discs instead of framed openings. |
-| gift | 1.76,8.42 → 1.95,1.08,7.7 / 47 | 5.2 | — | Pink, blue and yellow strips hang in a loose column over the floor of the box. |
+| entry | 0,8.5 → -1.9,1.93,-3 / 60 | 6.4 / 6.5 | — | Pale roof wells and white marks on the west wall compete with the collection. |
+| ship | -1.65,-0.16 → -2,1.61,-2.5 / 56 | 5.9 / 6.1 | — | A bright slice cuts right through Running Before the Wind behind the sails. |
+| wall | -4.25,-4.42 → -2.2,2.46,-10 / 57 | 8.1 / 8.3 | — | The high slot breaks the light into a line of bars. Small case labels need a closer look. |
+| sky | -1,1.1 → -2,6.3,-2 / 62 | 5.8 / 6.0 | — | Pale edges vanish, leaving flat blue-white discs instead of framed openings. |
+| gift | 1.76,8.42 → 1.95,1.08,7.7 / 47 | 5.2 / 5.1 | — | Pink, blue and yellow strips hang in a loose column over the floor of the box. |
 | walk | -3.45,3.98 walk | 6.2 | — | From behind the learner a diagonal white ellipse bisects the exhibit. |
-| tickets | -7.05,4.84 → -7,1.25,3 / 48 | 7.5 | — | Rates are legible, with a bright splash behind the ticket seller. |
+| tickets | -7.05,4.84 → -7,1.25,3 / 48 | 7.5 / 7.3 | — | Rates read clearly. Without Ben the whole ellipse is visible on the ship wall. |
 | ben | -7,4.6 ben | 7.6 | — | Ben’s face and hands read clearly. A white slash floats above the elevator to the left. |
 | harold | -5.22,1.5 harold | 6.3 | — | The skylight blows out Harold’s hair and brow and the wall behind. |
-| west | -7.47,-2.4 → -11.8,1.56,-2.5 / 57 | 5.6 | — | Two bare white slashes. The frame of Along the Shoals hides the right edge of the rules. |
+| west | -7.47,-2.4 → -11.8,1.56,-2.5 / 57 | 5.6 / 5.3 | — | Two bare white slashes. The frame of Along the Shoals hides the right edge of the rules. |
 | gallery | 2.7,-4.5 → 8.65,2,-5.7 / 63 | 7.9 | — | Crates and a ladder give the cinema corner a use. The curtain is stiff. |
-| exit | 0.23,3.1 → 1.7,1.58,9 / 62 | 8.1 | — | Sun from the front glazing gives long shadows and leaves the way out clear. |
+| exit | 0.23,3.1 → 1.7,1.58,9 / 62 | 8.1 / 8.4 | — | Sun from the front glazing gives long shadows and leaves the way out clear. |
 
 ### visitor-center
 
 | View | Eye to subject | Before | After | First impression |
 |---|---|---|---|---|
-| entry | 0,4.45 → 0,2,-4 / 57 | 6.5 | — | Two drops cross the greeting. The rest of the room leads to Chuck. |
+| entry | 0,4.45 → 0,2,-4 / 57 | 6.5 / 6.6 | — | Two drops cross the greeting. The rest of the room leads to Chuck. |
 | walk | 0,0.95 walk | 6.3 | — | Brass caps and cords cross words as the learner approaches. |
-| welcome | 0,-0.54 → -1,2.74,-6 / 59 | 5.7 | — | The two bowls cut straight through Welcome and Harbor. |
-| left | -2.77,-2.4 → -4.15,1.89,-6 / 60 | 5.1 | — | An arrow sends a visitor into the lighthouse print and hanging buoys. |
-| around | -3.15,-3.44 → -6.65,1.55,-4.53 / 62 | 5.5 | — | Around the corner there is only glass and a fern. |
+| welcome | 0,-0.54 → -1,2.74,-6 / 59 | 5.7 / 5.6 | — | The two bowls cut straight through Welcome and Harbor. |
+| left | -2.77,-2.4 → -4.15,1.89,-6 / 60 | 5.1 / 5.1 | — | An arrow sends a visitor into the lighthouse print and hanging buoys. |
+| around | -3.15,-3.44 → -6.65,1.55,-4.53 / 62 | 5.5 / 5.6 | — | Around the corner there is only glass and a fern. |
 | chuck | 0,-2.2 chuck | 8.2 | — | Chuck’s face and hand are clear. The learner covers the left of the Wi-Fi card. |
-| counter | 0.25,-1.92 → -0.2,1.24,-3.3 / 53 | 6.9 | — | Prices, password and map are handy, but the arrow behind the till is misleading. |
-| model | -0.3,2.4 → -2,0.88,1.5 / 49 | 7.9 | — | Boat and little houses read as a miniature. Toy trees have angular crowns. |
-| shelf | 5.18,1.24 → 7,1.36,1.3 / 60 | 7.6 | — | The browsing customer hides some shelf labels from this angle. |
-| map | 3.03,-2.85 → 4.5,2.36,-6 / 55 | 8.2 | — | The star on the map is easy to find. Smaller roads need a closer view. |
+| counter | 0.25,-1.92 → -0.2,1.24,-3.3 / 53 | 6.9 / 7.1 | — | Prices, password and map are handy, but the arrow behind the till is misleading. |
+| model | -0.3,2.4 → -2,0.88,1.5 / 49 | 7.9 / 8.2 | — | Boat and little houses read as a miniature. Toy trees have angular crowns. |
+| shelf | 5.18,1.24 → 7,1.36,1.3 / 60 | 7.6 / 7.7 | — | A browser hides some prices. Without him the near-touching line of saucers under the mugs stands out. |
+| map | 3.03,-2.85 → 4.5,2.36,-6 / 55 | 8.2 / 8.5 | — | The star on the map is easy to find. Smaller roads need a closer view. |
 | guides | -5.7,2.36 → -7,1.23,2.4 / 59 | 7.6 | — | Repeated covers and a nearby browser obscure some of the lowest row. |
 | exit | 0,-1.28 → 0,1.7,5.75 / 65 | 8.0 | — | The boat and tour boards frame the exit well. Fine lettering over it is small. |
 
