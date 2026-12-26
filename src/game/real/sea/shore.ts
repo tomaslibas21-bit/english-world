@@ -33,14 +33,19 @@ export class Fleet {
   /** All of them (harbour.ts) before the game is there to say where they lie. */
   *made(all: Pick<BayRide, "id" | "townBoat">[]): Generator<void, void> { for (const r of all) { this.of(r); yield; } yield* this.boats.sketches(); }
   of(r: Pick<BayRide, "id" | "townBoat">): Boat { let b = this.by.get(r.id); if (!b) this.by.set(r.id, (b = this.boats.add(r.townBoat ? "lancha" : "motor", r.townBoat?.tint ?? (r.id === "muelle" ? "#e39a1c" : "#c2246c")))); return b; }
+  /** Finish the fleet in berth order before a restored sailor asks for a particular hull.
+   * In Maple Harbor only the first two are made ahead. */
+  prepare(rides: readonly BayRide[]) {
+    if (this.met || rides.length <= 1) return;
+    const all = rides.filter((r) => r.kind === "boat");
+    if (!all.length) return;
+    this.met = true;
+    if ([...this.by.keys()].some((id, i) => id !== all[i]?.id)) { this.by.clear(); this.boats.clear(); }
+    for (const r of all) this.of(r);
+  }
   /** every boat where the game has it, on this sea; `now`: the clock of the town's own sea */
   update(rides: readonly BayRide[], eye: THREE.Vector3, water: SurfWater | null, now = performance.now() / 1000) {
-    // A restored sailor asks for one hull before the first full list. Keep their seat attached.
-    if (!this.met && rides.length > 1) {
-      this.met = true; const ids = rides.filter((r) => r.kind === "boat").map((r) => r.id);
-      // Maple Harbor adds the anchored boats after the two that were made ahead.
-      if ([...this.by.keys()].some((id, i) => id !== ids[i])) { this.by.clear(); this.boats.clear(); }
-    }
+    this.prepare(rides);
     const near4: { d: number; r: BayRide; b: Boat }[] = [], sea = { at: (x: number, z: number) => ({ y: seaY(x, z, now) }) }; for (const r of rides) { if (r.kind !== "boat") continue; const b = this.of(r), p = r.mesh.position, g = b.group;
       // The launch ends at z −77.3. Let the waves take the weight before the game clears beach.
       const float = r.beach ? ss(-72.5, -76.8, p.z) : r.townBoat?.beached && p.z > -72.5 ? 0 : 1;
@@ -97,7 +102,7 @@ export class Shore {
     const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.acc += dt; W.uniforms.uT.value = WIND_TIME.value + dt; const surf = W.at(v.x, v.z).y, deep = surf - floor;
     const ride = B.ride?.kind === "boat" ? B.ride : null, was = this.busy; this.dive = near(this.dive, B.dive > 0.35 ? 1 : 0, dt, 3.5); if (!was) this.since = 0; if (fresh) { this.ready = false; this.was.copy(v); this.lastV = ride?.m.speed ?? 0; this.lastH = ride?.m.heading ?? heading; }
     if (ride && z < -76 && !this.sent) { this.sent = true; void import("./run").then((m) => m.readyRun(this.T.renderer)).catch((e) => console.warn("open sea", e)); /* (the open sea may come next) */ }
-    if (ride) this.sail(dt, ride, B.step, v, heading, cam, h);
+    if (ride) { this.T.fleet.prepare(B.rides); this.sail(dt, ride, B.step, v, heading, cam, h); }
     else if (B.swim > 0.001) this.swim(dt, B, v, floor, surf, heading, speed, turn, cam, h);
     else { if (was) { this.who.leave(); } this.busy = false; this.aboard = 0; this.wet.off(this.water); this.wet.foot(floor); hero.root.position.set(v.x, floor, v.z); if (deep > 0.03) this.wade(dt, deep, surf, speed, v); else this.who.wade(0); }
     this.busy = !!ride || B.swim > 0.001; this.wasSwim = B.swim; W.update(dt, v); this.was.copy(v); return this.busy;

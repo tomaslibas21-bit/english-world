@@ -53,3 +53,16 @@ fleet.update(rides, eye, water);
 assert.equal(fleet.of(saved), seat);
 assert.equal(seat.group.parent, fleet.boats.group);
 assert.deepEqual(rides.map(r => fleet.boats.list.indexOf(fleet.of(r))), [0, 1, 2]);
+
+// When only the two motorboats were ready, restore the last anchored boat first.
+const partial = new Fleet("phone", groundY), pair = [{ id: "pier" }, { id: "beach" }];
+for (const _ of partial.made(pair)) { /* prepare the motorboats */ }
+const pier = partial.of(pair[0]), full = [...pair.map((r) => ({ ...r, mesh: new Group(), kind: "boat", m: { speed: 0, steer: 0 } })), ...rides];
+partial.prepare(full);
+const last = partial.of(saved);
+partial.update([saved], eye, water);
+partial.update(full, eye, water);
+assert.equal(partial.of(pair[0]), pier);
+assert.equal(partial.of(saved), last);
+assert.equal(last.group.parent, partial.boats.group);
+assert.equal(partial.boats.list.at(-1), last);
