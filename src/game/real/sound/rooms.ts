@@ -53,7 +53,9 @@ export class Room {
   private next = new Map<string, number>(); private a: Air; private x: number; private z: number; private tock = 0;
   /** `w`, `d`, `h`: how big it is; `guests`: how many are in it */
   constructor(private desk: Desk, readonly id: string, private w: number, private d: number, h: number, private guests: number) {
-    this.a = AIRS[id] ?? { hum: [["fan", -29]] }; const size = Math.cbrt(w * d * h), hard = this.a.hard ?? 1; this.x = w / 2; this.z = d / 2; const names = new Set([...(this.a.hum ?? []).map((q) => q[0]), ...(this.a.talk ? [this.a.talk[0]] : []), ...(this.a.often ?? []).map((q) => q[0])]); if (id === "pool-hall") names.add("radio"); this.names = [...names]; desk.store.want(...this.names);
+    this.a = AIRS[id] ?? { hum: [["fan", -29]] }; const size = Math.cbrt(w * d * h), hard = this.a.hard ?? 1; this.x = w / 2; this.z = d / 2; const names = new Set([...(this.a.hum ?? []).map((q) => q[0]), ...(this.a.talk ? [this.a.talk[0]] : []), ...(this.a.often ?? []).map((q) => q[0])]); if (id === "pool-hall") names.add("radio"); this.names = [...names];
+    desk.store.first(...(this.a.hum ?? []).map((q) => q[0]));
+    desk.store.want(...this.names);
     desk.room((0.12 + 0.058 * size) * hard, Math.min(0.5, 0.20 + 0.013 * size) * Math.min(1.2, hard), 0.3);
   }
   readonly names: string[];

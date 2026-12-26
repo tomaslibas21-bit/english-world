@@ -8,6 +8,14 @@ export class Store {
   constructor(private thrift: boolean, private make?: (name: string) => Take[]) {}
   /** They will be wanted: the first ones first. */
   want(...names: string[]) { if (this.gone) return; for (const n of names) if (!this.have.has(n)) { this.have.set(n, null); this.line.push(n); } if (!this.busy && this.line.length) void this.next(); }
+  /** A change of place: do these next, even with the outside world still waiting. */
+  first(...names: string[]) {
+    this.want(...names);
+    for (let i = names.length - 1; i >= 0; i--) {
+      const j = this.line.indexOf(names[i]);
+      if (j > 0) this.line.unshift(...this.line.splice(j, 1));
+    }
+  }
   /** They are not needed for a while: their memory goes back. */
   drop(...names: string[]) { for (const n of names) { const q = this.have.get(n); if (q) this.size -= q.bufs.reduce((s, b) => s + b.length * b.numberOfChannels * 4, 0); this.have.delete(n); this.line = this.line.filter((l) => l !== n); } }
   get(name: string): Ready | null { return this.have.get(name) ?? null; }

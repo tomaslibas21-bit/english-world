@@ -13,7 +13,7 @@ export class Feet {
   private was = [true, true]; private last = [0, 0]; private up = 0; private flew = false; private fell = 0; private leaf = 0; /** how many steps have been heard, for the checks */ count = 0;
   constructor(private desk: Desk, readonly shoe: Shoe) {}
   /** what they will walk on soon */
-  want(...g: GroundKind[]) { this.desk.store.want(...g.flatMap((k) => ["walk", "run", "land"].map((w) => `${k}-${this.shoe}-${w}`))); }
+  want(...g: GroundKind[]) { this.desk.store.first(...g.flatMap((k) => ["walk", "run", "land"].map((w) => `${k}-${this.shoe}-${w}`))); }
   /** A pause, a ride or a swim can hide a whole stride (or a landing). */
   rest() { this.was[0] = this.was[1] = true; this.flew = false; this.up = this.fell = 0; }
   update(dt: number, w: Walker, m: Moment) {

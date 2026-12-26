@@ -10,7 +10,7 @@ try {
     // One short stand-in per sound. Keep the actual mixer, audio clock, filters, room echoes and source lifetimes.
     const ctx = new OfflineAudioContext(2, 48000 * (rooms.length * 6 + 45), 48000);
     const buf = ctx.createBuffer(1, 12000, 48000);
-    const store = { want() {}, drop() {}, get: () => ({ bufs: [buf], last: -1 }) };
+    const store = { want() {}, first() {}, drop() {}, get: () => ({ bufs: [buf], last: -1 }) };
     const ears = new Ears(ctx, ctx.destination, store, true, "sneaker"), desk = ears.desk;
     const town = window.walk([30, -30], [{ stay: 1 }], { cars: false })[0];
     const visits = [], at = (t, f) => visits.push(ctx.suspend(t).then(() => { try { f(); } finally { void ctx.resume(); } }));
