@@ -214,4 +214,17 @@ export const STRINGS: Record<string, string> = {
   "Pasirink, ką tai reiškia:": "Pasirinkite reikšmę",
   "Pasakyk tai balsu": "Pasakykite garsiai",
   "Neišgirdau. Bandyk dar kartą.": "Neišgirdau. Pabandykite dar kartą.",
+  // Lotería
+  "Uždenk keturias kortas vienoje linijoje – eilutėje, stulpelyje ar įstrižai.": "Uždenkite 4 kortas vienoje eilutėje, stulpelyje ar įstrižainėje.",
+  "Uždenk visus keturis kampus.": "Uždenkite visus 4 kampus.",
+  "Uždenk visą lentelę.": "Uždenkite visą lentelę.",
+  "Tavo lentelė": "Jūsų lentelė",
+  "Šauk „¡Lotería!“": "Šaukite „¡Lotería!“",
+  "Perskaityk savo kortas": "Perskaitykite savo kortas",
+  "Laimėjai!": "Laimėjote!",
+  "Klausyk – korta tuoj apsivers": "Klausykite – korta tuoj apsivers",
+  "Išgirdai kortą, kurią turi? Bakstelėk ją – uždėsi pupelę.": "Turite šią kortą? Paspauskite ją – uždėsite pupelę.",
+  "Praleidai? Ištrauktas kortas galima uždengti ir vėliau.": "Praleidote kortą? Galite ją uždengti ir vėliau.",
+  "Surinkai! Šauk „¡Lotería!“": "Surinkote! Šaukite „¡Lotería!“",
+  "Don Beto tikrina: perskaityk savo kortas.": "Perskaitykite savo kortas. Don Beto patikrins.",
 };
