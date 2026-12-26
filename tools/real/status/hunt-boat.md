@@ -2,11 +2,11 @@ no new light
 
 # At the tiller in both towns
 
-I took the assignment's 70 minutes and the private hunt/boat branch. The base was origin/realistic-sample at 799e83f93. I checked the owner's picture and the earlier hunt reports. The English pier exit in hunt-walk concerns getting ashore, outside this pose. The free hand rests on the knee. I removed the old fixed hand target from sea/shore.ts, sea/crew.ts and sea/boats.ts. It was still 17 cm above the seat regardless of who sat there or where the knee moved.
+I used the 70-minute limit in the assignment for round two. I worked on hunt/boat from origin/realistic-sample at 799e83f93 and checked the owner's picture and earlier reports. I chose to put the free hand on the knee.
 
 ## The backward hand
 
-I reproduced it with both figures in the studio. I measured the angle between elbow-to-wrist and wrist-to-middle-knuckle and the distance from the intended grasp to Boat.grip, before the swimwear adjustment. At rest in the motorboat he bent 123° and she bent 103°. At full left lock with 10 m/s² lateral load it was 164° and 162°. In the lancha even going straight they missed by 579 and 632 mm. The worst miss at lock was 844 mm. The grip was 1.10 m behind the lancha bench and the shorter arm is 0.48 m from shoulder to wrist.
+I reproduced it with both figures in the studio. I measured the angle between elbow-to-wrist and wrist-to-middle-knuckle and the distance from the intended grasp to Boat.grip, before the swimwear adjustment. At rest in the motorboat his wrist bent 123° and hers 103°. At full left lock with 10 m/s² lateral load it was 164° and 162°. In the lancha even going straight they missed by 579 and 632 mm. The worst miss at lock was 844 mm. The grip was 1.10 m behind the lancha bench and the shorter arm is 0.48 m from shoulder to wrist.
 
 I moved the visible stern bench in sea/boats.ts aft to put the handle 5 cm ahead and the sailor beside it. The game positions, controls, cameras and outboard pivot stay put. I used the shorter reach to set the rendered throw in boats.ts and shore.ts. The old ±0.5 radian rotation swept the long grip across 79 cm. At ±0.17 it travels 28 cm between stops.
 
@@ -26,7 +26,7 @@ The grasp centre alone cannot tell whether the rubber shows through a finger. In
 
 ## The other points of contact
 
-The feet were aimed at estimated heights and the same pose was used in shoes and in swimwear. hero-swim.ts lowers the whole skeleton by 18 mm for him and 13 mm for her after posing. It now tells crew.ts how much to allow for while seated. I put the soles on the measured deck, opened the stance and used the solved knee to put the free hand down. In the first bench test his trunks floated 33 mm above the low seat. Adjusting the pad under the hip joints brought this to 3 mm, with both bare soles on the planks to within 1 mm.
+The feet were aimed at estimated heights and the same pose was used in shoes and in swimwear. hero-swim.ts lowers the whole skeleton by 18 mm for him and 13 mm for her after posing. It now tells crew.ts how much to allow for while seated. I put the soles on the measured deck, opened the stance and used the solved knee to put the free hand down. This replaced the old fixed hand target in sea/shore.ts, sea/crew.ts and sea/boats.ts, previously 17 cm above the seat regardless of who sat there. In the first bench test his trunks floated 33 mm above the low seat. Adjusting the pad under the hip joints brought this to 3 mm, with both bare soles on the planks to within 1 mm.
 
 On the Puerto Colibrí computer his left shoe also shared a tiny patch of the motorboat planks, with four triangle pairs meeting at y = 247 mm near the toe. The height difference was below the precision of the millimetre check. To keep the two surfaces apart I allowed 0.5 mm for the soles in sea/crew.ts. At both stops, straight ahead and on a wave on each hull, the repeated computer scan measured 0.5 mm under each shoe and no intersections.
 
@@ -56,22 +56,26 @@ I checked the existing things on the other end of the seat as well. With the new
 
 From a running studio use `REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/tiller.mjs`, adding `--pc` for the computer. Choose the studio port for either town. It settles the rider at left lock, then drives the actual outboard and rider through 41 settings in a swell. It checks the grip in wrist coordinates, the palm and thumb, bounds, elbows and wrists, shoulder movement, jumps between frames, head tilt and gaze, clearance of the sleeve and distance from the free hand to the knee.
 
-On the Maple Harbor phone this passed for both riders in both boats, in swimwear and in shoes. Across 328 measured poses the largest wrist bends were 8.9° for him and 14.2° for her, the largest arm movement between adjacent settings was 3.7° and the largest head tilt was 2.7°.
+On the Maple Harbor phone the test passed for both riders in both boats, in swimwear and in shoes. Across 328 measured poses the largest wrist bends were 8.9° for him and 14.2° for her, the largest arm movement between adjacent settings was 3.7° and the largest head tilt was 2.7°.
+
+I also ran the steering sweep with a local triangle check. At both stops, straight ahead and on a wave I compared the visible body and garment triangles with the bench, hull and motor, including the actual grip. Across both towns, both tiers, both people, both hulls and swimwear or shoes this covered 128 samples. The last overlap was the Puerto Colibrí shoe contact above. I repeated eight computer samples for him in shoes, including all four with the contact, and found no crossings. In those sweeps the largest tiller wrist angle was 17.5°, the largest head tilt was 2.7° and the largest step between arm rotations was 3.7°. These are sampled measurements. They do not model cloth flutter in the shader.
 
 ## Four views around the driver
 
-I used the studio phone meshes and the motorboat. I advanced Shore.move in the bay and Shore.out at sea, with Fleet, Afloat and the real skeleton, then turned the camera round the result. For each rider I looked from astern, from both sides and from the bow at rest, hard left, hard right and on a wave. The two towns gave 128 views in all, Puerto Colibrí in swimwear and Maple Harbor in autumn clothes. These are isolated views with the boat on the studio floor. I set the loads and the wave for comparison. I repeated the two Maple Harbor turns that caught his sleeve after limiting his lean.
+I used the studio phone meshes and the motorboat. I advanced Shore.move in the bay and Shore.out at sea, with Fleet, Afloat and the real skeleton, then turned the camera round the result. For each rider I looked from astern, from both sides and from the bow at rest, hard left, hard right and on a wave. The two towns gave 128 views in all, Puerto Colibrí in swimwear and Maple Harbor in autumn clothes. These are isolated views with the boat on the studio floor. I set the loads and the wave for comparison. After limiting his lean I repeated his hard left turns in both towns, on the bay and at sea.
 
 I also ran the phone framing at 390 × 844 in the studio. I took the bay camera from Shore.film and the sea chase position, direction and field of view from SeaBoat.drive and SeaView.pose/render. The low bay angle partly hides the grip behind the outboard. The higher view at sea shows the hand on the tiller going straight and moving to port as the boat steers right. I left the cameras alone.
+
+I drove the Puerto Colibrí beach motorboat in the full cinematic game on a 390 × 844 phone viewport. At 12 m/s I checked the game canvas going straight, to starboard and to port. The driver stayed beside the engine. From directly astern the engine can hide part of the grip. The port turn exposed the hand and bent arm most clearly. The three open-water frames counted 337,514–337,566 triangles.
 
 ## What I left alone
 
 The earlier English pier exit report concerns getting ashore. I stayed with the seated pose. The stand-to-seat blend is still the game's transition. I checked the settled pose and steering, without trying to solve contact while someone is halfway aboard.
 
-For a separate in-game check I used the direct boarding shortcut from tools/real/sea-game.mjs. On the Puerto Colibrí beach boat, 1.55 and 2.55 seconds after boarding, I saw the hull broadside at close range. The driver was outside those frames. This shortcut skips Game.boardRide and its normal landing and surfacing steps. I could not confirm the same view by boarding on foot, so I made no change to the camera. The full Maple Harbor game timed out behind the loading screen on this machine. I used the Maple Harbor studio and both paths through Shore for the views there.
+For the in-game check I used the direct boarding shortcut from tools/real/sea-game.mjs. On the Puerto Colibrí beach boat, 1.55 and 2.55 seconds after boarding, I saw the hull broadside at close range. The driver was outside those frames. This shortcut skips Game.boardRide and its normal landing and surfacing steps. I could not confirm the same view by boarding on foot, so I made no change to the camera. The full Maple Harbor game timed out behind the loading screen on this machine. I used the Maple Harbor studio and both paths through Shore for the views there.
 
 ## What I checked and found sound
 
 The bay and open-sea routes share the same boat and joint code. The heading and hull placement in the game already agree with the controls. I left the game's motion, recording and camera code alone. The outboard pivot is where its bracket meets the stern. Both ends of the oar rest on the existing bench tops after the adjustment.
 
-The complete `npx tsc --noEmit -p .` produced no diagnostics. I changed no shaders, texture sizes or triangle counts. For a size check I minified the five changed game files with esbuild, concatenated and gzipped them. Against 799e83f93 the increase was 1,217 bytes minified and 495 bytes gzipped.
+The complete `npx tsc --noEmit -p .` produced no diagnostics. I ran it incrementally again after adjusting the soles and it was clean. I changed no shaders, texture sizes or triangle counts. For a size check I minified the five changed game files with esbuild, concatenated and gzipped them. Against 799e83f93 the increase was 1,217 bytes minified and 495 bytes gzipped.
