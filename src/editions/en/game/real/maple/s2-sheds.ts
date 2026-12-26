@@ -82,7 +82,7 @@ export function toursHut(k:Kit){
     // The flukes on the gable and a board of departure times inside.
     k.poly("trim",[0,2.778,.981],[1,0,0],[0,1,0],
       [[-.052,0],[-.081,.098],[-.218,.18],[-.421,.251],[-.466,.365],[-.28,.323],[-.099,.302],[0,.218],[.099,.302],[.28,.323],[.466,.365],[.421,.251],[.218,.18],[.081,.098],[.052,0]],[],{tint:white,lm:3});
-    board(k,-.34,1.41,1.283,.642,{text:"Departures",sub:"9 am   ·   1 pm   ·   4 pm",bg:P.pine,fg:P.cream,edge:P.white,font:"serif"},-.742);
+    board(k,-.34,1.41,1.283,.642,{text:"Departures",sub:"10 a.m.   ·   2 p.m.",bg:P.pine,fg:P.cream,edge:P.white,font:"serif"},-.742);
     floats(k,.733,2.283,-.811,2);
     for(let i=0;i<5;i++) k.box("cloth",-.899+i*.18,1.095,.843,.143,.019+.009*(i%3),.223,{tint:hex([P.blue,P.cream,P.copper,P.navy,P.white][i]),lm:2});
   });

@@ -433,8 +433,8 @@ export function tourSlate(R:RoomSet,x:number,z:number,turn:number) {
       for(let j=0;j<=60;j++) p.push(128+j*5,y+95-11*Math.sin(j/60*6.28));
       line("#f6ecd7",4,p);
     }
-    word("The Pier  ·  10 AM & 2 PM",275,496,467,42,"#ead1a0");
-    word("High tide   11:20 AM",275,604,471,42,"#eee9d6",SERIF,"italic");
+    word("The Pier  ·  10 a.m. & 2 p.m.",275,496,467,42,"#ead1a0");
+    word("High tide   7:38 p.m.",275,604,471,42,"#eee9d6",SERIF,"italic");
     word("Free maps inside",275,703,416,46,"#eee9d6",SERIF,"italic");
     g.restore();
   };
