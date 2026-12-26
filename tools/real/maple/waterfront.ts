@@ -1,6 +1,9 @@
 // Check the public approaches and the cost of the English waterfront before baking the beach.
 // EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/waterfront.ts
 import { readFileSync } from "node:fs";
+import { InstancedMesh, Matrix4 } from "three";
+import { seaY } from "../../../src/game/real/town/swell";
+import { offing } from "../../../src/editions/en/game/real/town/shore";
 import { Kit } from "../../../src/game/real/kit";
 import { buildBeach } from "../../../src/game/real/town/beach";
 import { lighthouse } from "../../../src/game/real/town/faro";
@@ -42,3 +45,23 @@ function check(name: string, make: (k: Kit)=>void, phoneLimit: number, pcLimit: 
 }
 check("Wharf, walk and beach",buildBeach,135690,179830);
 check("Lighthouse",lighthouse,40522,43126);
+
+// Exercise the actual instanced positions through a minute of swell.
+for (const tier of ["phone","pc"] as const) {
+  const time={value:0}, sea=offing(tier,time), matrix=new Matrix4();
+  const balls=sea.children.find(o=>o instanceof InstancedMesh);
+  if (!(balls instanceof InstancedMesh) || balls.count!==16) throw Error("Missing offshore markers");
+  const tick=sea.children[0].onBeforeRender as ()=>void;
+  let error=0;
+  for(let frame=0;frame<1200;frame++){
+    time.value=frame/20;
+    tick();
+    for(let i=0;i<balls.count;i++){
+      balls.getMatrixAt(i,matrix);
+      const [x,y,z]=matrix.elements.slice(12);
+      error=Math.max(error,Math.abs(y-seaY(x,z,time.value)-.025));
+    }
+  }
+  console.log(tier,"largest buoy error in metres",error);
+  if (!(error<.001)) throw Error("A marker left the swell");
+}
