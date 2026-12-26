@@ -8,7 +8,7 @@ import type { Stage } from "../stage";
 import { ADOQUIN } from "../town/plan";
 import type { Fleet, Hit, Live } from "./fleet";
 import { Spray } from "./spray";
-import { ground } from "./stance";
+import { coastRoad, ground } from "./stance";
 import { Traces, type Kind } from "./trace";
 
 const v = new THREE.Vector3(), w = new THREE.Vector3(), rnd = (k: number) => (Math.random() - 0.5) * 2 * k, LEAF = ["#8a6a34", "#6e5a2c", "#a07a3a", "#7f7434"], PETAL = ["#c8321a", "#d8481f", "#e0642a"], clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -22,7 +22,7 @@ export class Effects {
         void main(){ vec2 q = vP; float wake = max(0., -q.y - 1.6), side = .98 + wake * .22 * uV; float d = length(max(abs(q) - vec2(.78, 2.0), 0.)) - .1; if (q.y < -2.) d = min(d, abs(q.x) - side); float tail = step(q.y, -2.), e = mix(max(0., d), abs(abs(q.x) - side), tail), ring = exp(-pow(e / (.14 + .24 * uK), 1.3)) * smoothstep(-5.2,-1.6,-wake); ring = max(ring, tail * step(abs(q.x), side) * .42 * smoothstep(-4.6,-.6,-wake)); vec2 p = vW.xz + vec2(0., uT * .25); float l = abs(n(p * 2.3 + uT * .3) - .5) + abs(n(p * 5.7 - uT * .4) - .5) * .8 + abs(n(p * 13.) - .5) * .4; float a = ring * uK * (1. - smoothstep(.06, .16 + .3 * ring, l)); float veil = .42 * smoothstep(-1.5,-.1,-max(0.,length(max(abs(q)-vec2(.78,2.0),0.)))); a *= .85; float A = a + veil * (1. - a); if (A < .01) discard; gl_FragColor = vec4(mix(vec3(.10, .25, .205), vec3(1.25, 1.3, 1.28), a / A), A);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
     this.foam = new THREE.Mesh(new THREE.PlaneGeometry(6, 12).rotateX(-Math.PI / 2), m); this.foam.renderOrder = 3; this.foam.visible = false; this.foam.name = "real-foam"; this.group.add(this.spray.group, this.traces.mesh, this.foam);
   }
-  under(x: number, z: number, sea: boolean): Under { if (sea && z < -70.9) return "water"; if (z < -66.35) return "sand"; if (this.stage.lawn.on(x, z)) return "grass"; return ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) ? "brick" : "road"; }
+  under(x: number, z: number, sea: boolean): Under { if (coastRoad(x, z)) return "road"; if (sea && z < -70.9) return "water"; if (z < -66.35) return "sand"; if (this.stage.lawn.on(x, z)) return "grass"; return ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) ? "brick" : "road"; }
   /** the car the learner drives (or null); `surface`: how high the water stands round it, when it is in the water */
   update(dt: number, l: Live | null, surface: number | null) {
     const S = this.spray, T = this.traces; if (dt > 0) { if (l?.shown && l.ride) this.own(dt, l, surface); else { T.lift(); this.foam.visible = false; } for (const h of this.fleet.hits) this.crash(h); this.broken(dt); } S.update(dt); T.update();
