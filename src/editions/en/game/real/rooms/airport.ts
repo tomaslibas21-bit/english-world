@@ -421,7 +421,7 @@ function* fork(R: RoomSet): Generator<void, void> {
   const k = R.k, x = 1.75, z = 7.55, r = 1.08, h = 0.5, seg = 40, sx = 1.65; R.solids.push([x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8]); const wall2 = (rad: number, y0: number, y1: number, inn = false) => [y0, y1].map((y) => { const p = Array.from({ length: seg + 1 }, (_, i): V3 => { const a = (inn ? 1 : -1) * (i / seg) * P * 2; return [x + Math.cos(a) * rad, y, z + Math.sin(a) * rad]; }); return p; });
   yield; k.grid("rubber", wall2(r - 0.06, 0, 0.06), { tint: COAL, lm: 3 }); k.grid("beadboard", wall2(r, 0.03, h - 0.05), { tint: OAK, lm: 11 }); k.lathe("stone", x, h - 0.05, z, [[r, 0], [r + 0.045, 0.006], [r + 0.062, 0.028], [r + 0.058, 0.055], [r + 0.03, 0.074], [r - 0.12, 0.078], [r - 0.155, 0.066], [r - 0.17, 0.0]], seg, { tint: [1.02, 0.92, 0.79], lm: 9 }); k.lathe("stone", x, 0, z, [[r + 0.022, 0], [r + 0.022, 0.026], [r + 0.004, 0.036]], seg, { tint: [.36,.34,.32], lm: 5 }); yield; disc(k, "soil", x, h - 0.03, z, r - 0.15, { lm: 8, seg: 32, tint: [.52,.46,.39] });
   yield; for (const [i,[dx,dz,size]] of [[-.58,-.19,.82],[-.18,-.56,.96],[.27,-.54,.67],[-.58,.22,.59],[-.16,-.09,.46]].entries()) {
-    yield; grass(k,x+dx,h-.03,z+dz,size,i+19);
+    yield; grass(k,x+dx,h-.03,z+dz,size,i+19,"low");
   }
   yield; for (const [i,[dx,dz,size]] of [[-.36,.41,1.08],[.01,.57,1.09],[.04,.21,1.3],[.42,.34,1.23],[.59,-.13,1.14]].entries()) {
     yield; flowers(k,x+dx,h-.03,z+dz,size,i+32);
@@ -435,7 +435,7 @@ function* fork(R: RoomSet): Generator<void, void> {
   yield; for (const s of [-1, 1]) k.tube("steel", [[sx + s * W * 0.4, Y + H, z], [sx + s * W * 0.4, vault(z) - 0.02, z]], 0.009, 6, { tint: BRASS, lm: 1 }); k.box("lacquer", sx, Y - 0.02, z, W + 0.04, H + 0.04, 0.08, { tint: BRASS, lm: 6, bevel: 0.008, skip: "" }); k.rect("pic", [sx - W / 2, Y, z + 0.0412], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, both, 380), tint: [1.15, 1.13, 1.1], lm: 13, noCast: true }); k.at(sx, Y, z, P, () => k.rect("pic", [-W / 2, 0, 0.0412], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, way("Exit", { arrow: "^", icon: ["taxi", "bus"] }), 200), lm: 9, noCast: true }));
   // The grasses flank the slats, with a clear strip down the middle.
   yield; const X = 1, z0 = 0.02, z1 = 5.98, L = z1 - z0, zc = 3; for (const s of [-1, 1]) k.rect("beadboard", s > 0 ? [X + 0.19, 0.06, z1] : [X - 0.19, 0.06, z0], [0, 0, -s * L], [0, 0.4, 0], { tint: OAK, lm: 8 }); for (const s of [-1, 1]) k.rect("beadboard", s > 0 ? [X - 0.19, 0.06, z1] : [X + 0.19, 0.06, z0], [s * 0.38, 0, 0], [0, 0.4, 0], { tint: OAK, lm: 8 }); k.box("rubber", X, 0, zc, 0.3, 0.06, L - 0.08, { tint: COAL, lm: 2, skip: "tb" }); for (const s of [-1, 1]) { k.box("marble", X + s * 0.17, 0.46, zc, 0.07, 0.045, L + 0.06, { tint: STONE, lm: 5, bevel: 0.006, skip: "" }); k.box("marble", X, 0.46, zc + s * (L / 2 - 0.005), 0.4, 0.045, 0.07, { tint: STONE, lm: 4, skip: "" }); } k.rect("soil", [X - 0.15, 0.455, z1 - 0.03], [0.3, 0, 0], [0, 0, -L + 0.06], { lm: 6 });
-  yield; const r2 = rng(12); for (let i = 0; i < 34; i++) k.box("oak", X, 0.44, z0 + 0.12 + (i * (L - 0.24)) / 33, 0.055, 1.14, 0.034, { tint: mul(OAK, 0.88 + r2() * 0.2), lm: 5, skip: "b", rot: true, off: [r2() * 4, r2() * 4] }); k.box("steel", X, 0.9, zc, 0.02, 0.03, L - 0.2, { tint: BRONZE, lm: 2, skip: "" }); k.box("oak", X, 1.57, zc, 0.13, 0.035, L - 0.12, { tint: OAK, lm: 7, bevel: 0.008, skip: "" }); for(let i=0;i<14;i++) { if(i%3===0) yield; grass(k,X+(i%2?.087:-.087),.455,z0+.24+i*.42,.86+(i%4)*.1,i+31,true,.12); }
+  yield; const r2 = rng(12); for (let i = 0; i < 34; i++) k.box("oak", X, 0.44, z0 + 0.12 + (i * (L - 0.24)) / 33, 0.055, 1.14, 0.034, { tint: mul(OAK, 0.88 + r2() * 0.2), lm: 5, skip: "b", rot: true, off: [r2() * 4, r2() * 4] }); k.box("steel", X, 0.9, zc, 0.02, 0.03, L - 0.2, { tint: BRONZE, lm: 2, skip: "" }); k.box("oak", X, 1.57, zc, 0.13, 0.035, L - 0.12, { tint: OAK, lm: 7, bevel: 0.008, skip: "" }); for(let i=0;i<14;i++) { if(i%3===0) yield; grass(k,X+(i%2?.087:-.087),.455,z0+.24+i*.42,.86+(i%4)*.1,i+31,"low",.12); }
 }
 /** Low planting between the benches. */
 function* planter(R: RoomSet, x: number, z: number, seed: number): Generator<void, void> {
@@ -444,7 +444,7 @@ function* planter(R: RoomSet, x: number, z: number, seed: number): Generator<voi
     if(i%2===1) yield;
     const X=x-1.74+.435*i;
     if (i%3===0) flowers(k,X,h-.03,z,1.28,seed*33+i);
-    else grass(k,X,h-.03,z,.65+.34*Math.sin(i*P/8),seed*24+i);
+    else grass(k,X,h-.03,z,.65+.34*Math.sin(i*P/8),seed*24+i,"low");
   }
   yield; for (const s of [-1, 1]) { const Z = z + s * 1.15; for (let i = 0; i < 4; i++) k.box("oak", x, 0.42, Z - 0.2 + i * 0.133, 3.4, 0.035, 0.115, { tint: mul(OAK, 0.92 + ((i * 3) % 4) * 0.05), lm: 9, bevel: 0.007, skip: "", off: [i * 0.7, i * 0.4] }); for (const e of [-1, 0, 1]) { const X = x + e * 1.42; for (const q of [-0.18, 0.18]) k.box("steel", X, 0, Z + q, 0.05, 0.42, 0.014, { tint: BRONZE, lm: 3, skip: "tb" }); k.box("steel", X, 0.4, Z, 0.05, 0.018, 0.46, { tint: BRONZE, lm: 2, skip: "t" }); k.box("steel", X, 0, Z, 0.05, 0.012, 0.42, { tint: BRONZE, lm: 2, skip: "b" }); } }
 }
