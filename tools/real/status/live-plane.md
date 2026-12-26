@@ -7,4 +7,15 @@ Type check clean. The game supplies the pass and the print. I take the order
 to include lifting the cinematic guard in Game.startAds, since on this base
 it prevents BannerPlane and the development preview from starting at all.
 
-Next here are the game connection, cloth, tow, moving shade, engine and views.
+TownView now lends the live aircraft position and board mesh to a lazy
+import. The print follows the atlas UVs on both faces. A 40 by 8 cloth grid,
+towline, three bridle strands, spar and two weights bring the total to 3,194
+triangles plus four lines. A full pass at 20 steps/s on both tiers in Node
+kept the leading edge fixed, the board centre and texture matched, and left
+the atlas alone at disposal. Type check passed.
+
+The phone preview started with __ads.planeNow(). At (-30, -66) the entrance
+of The Pier fills the view and hides most of the pass. I am also checking
+the open shore and looking out from the pier. The game caps each step at
+50 ms, so on this software renderer I sample game time as well as waiting
+four seconds. Still to check are both screen shapes, moving shade and sound.
