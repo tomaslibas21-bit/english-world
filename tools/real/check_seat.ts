@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { mover } from "./gait";
-import { LOW, UP, BALL, CALF, FOOT, HAND, PEL, S1, SIDE, THIGH } from "../../src/game/real/hero-move";
+import { BODY, HEAD, LOW, UP, BALL, CALF, FOOT, HAND, PEL, S1, SIDE, THIGH } from "../../src/game/real/hero-move";
 import type { Hero } from "../../src/game/real/hero";
 import { ROOMS } from "../../src/game/real/rooms";
 import { Block } from "../../src/game/real/rooms/block";
@@ -60,7 +60,7 @@ for (const [id, load] of Object.entries(ROOMS)) {
       m.ground = () => 0;
       for (let i = 0; i < 50; i++) m.update(dt, root, 0, 0);
       const seat = new Seat(place, c, root.position, f, people, reading);
-      let table = 10, leg = 10, rail = 10, glass = 10, speed = 0, spin = 0, pull = 0, error = 0;
+      let table = 10, leg = 10, rail = 10, glass = 10, guest = 10, speed = 0, spin = 0, pull = 0, error = 0;
       const at = (i: number) => m.P[i].clone().applyAxisAngle(Y, root.rotation.y).add(root.position);
       const local = (v: THREE.Vector3) => v.clone().sub(part.position).sub(new THREE.Vector3(c[0], 0, c[1])).applyAxisAngle(Y, -c[2]);
       for (const enter of [true, false]) for (let i = 0; i < Math.ceil(seat.total / dt) + 10; i++) {
@@ -69,6 +69,12 @@ for (const [id, load] of Object.entries(ROOMS)) {
         m.update(dt, root, seat.speed, seat.spin);
         speed = Math.max(speed, seat.speed); spin = Math.max(spin, Math.abs(seat.spin)); pull = Math.max(pull, part.position.length());
         const hips = at(PEL);
+        // Keep the whole reach clear of the same 31 cm circles as the
+        // route, including the turn and the steps after leaving the grid.
+        for (let j = 0; j < BODY; j++) {
+          const p = at(j), radius = j <= HEAD ? 0.2 : 0.1;
+          for (const q of people) guest = Math.min(guest, Math.hypot(p.x - q.x, p.z - q.z) - radius - 0.31);
+        }
         if (key === "kate") {
           // Glass door at the team room (linea.ts, leafAt). Include
           // the post at the end of the leaf and the chair's far arm.
@@ -114,9 +120,9 @@ for (const [id, load] of Object.entries(ROOMS)) {
           }
         }
       }
-      console.log(key, who, seat.side, seat.cut ? "cut" : "walk", seat.total.toFixed(2), "s, m/s, rad/s", speed.toFixed(2), spin.toFixed(2), "mm pull, seat error, table, leg, rail, door", ...[pull, error, table, leg, rail, glass].map(v => v === 10 ? "—" : Math.round(v * 1000)));
+      console.log(key, who, seat.side, seat.cut ? "cut" : "walk", seat.total.toFixed(2), "s, m/s, rad/s", speed.toFixed(2), spin.toFixed(2), "mm pull, seat error, table, leg, rail, door, guest", ...[pull, error, table, leg, rail, glass, guest].map(v => v === 10 ? "—" : Math.round(v * 1000)));
       assert(seat.cut === (key === "kate") && seat.total <= 2.5 && speed < 1.6 && error < 0.03);
-      assert(Math.min(table, leg, rail, glass) >= 0);
+      assert(Math.min(table, leg, rail, glass, guest) >= 0);
       assert(root.position.distanceTo(seat.path[0]) < 1e-5);
       assert(part.position.length() < 1e-6);
       seat.release(hero);

@@ -128,6 +128,10 @@ at 20 Hz plus that frame take 2.50 s. The game can show the text throughout.
   and 96 approaches per talk partner with interrupted returns at 30 Hz.
   Turning toward the rail over the last step reduced the worst spin on
   these starts from 11.49 to 5.42 rad/s. Peak walk 1.58 m/s.
+  During the full 60 Hz runs from the usual approaches the check also
+  measures all 22 joints against the people in the room plan and cast.
+  With 31 cm around each person and 10–20 cm around each joint, the
+  smallest gap was 1.005 m, at Pablo / Paul's seat.
 - `REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/seat_rows.mjs OUT the-pier --skin`
   with the sample server, then `office` and `library`. I used the Spanish
   and English sample rooms, including the guests, book and clothing.
