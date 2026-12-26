@@ -52,4 +52,7 @@ if (!(truck.fade > 0 && truck.fade < 1)) throw Error("vanished in one step");
 for (let i = 0; i < 10; i++) truck.step(0.05, null);
 if (truck.pose) throw Error("stayed after the end");
 console.log(perifoneoRoute().getLength().toFixed(2), "m in", t.toFixed(2), "s");
-for (const [k, d] of nearest) console.log(k, d.toFixed(3));
+for (const [k, d] of nearest) {
+  console.log(k, d.toFixed(3));
+  if (!k.startsWith("lane ") && d < 0.1) throw Error("not enough room by " + k);
+}

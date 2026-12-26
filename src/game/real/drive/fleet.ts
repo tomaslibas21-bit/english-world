@@ -26,8 +26,14 @@ const PAINT: Record<string, string> = { "#f0508f": "#dd4f7e", "#18b7ae": "#1d9a9
 const near = (x: number, z: number) => PARKED.find((p) => Math.hypot(p[1] - x, p[2] - z) < 1.6), HOMES = PARKED_CARS.filter((c) => c !== TAXI);
 /** (some of the game's small cars are round old ones here) */
 const kind = (model: string, i: number) => (model === "hatchback" && i > 3 && i % 2 ? "beetle" : model);
+// The little green car on Oak stands just up on the kerb, clear of the loudspeaker truck.
+// Keep it there when it becomes a ride and let it come down as it pulls away.
+const kerb = (x: number, z: number) => x === -42 && z === 41.46 ? 1.91 : 0;
 /** The town's parked cars as the game has them (its list, places and kinds; this town's paint). */
-export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }, i) => ({ model: kind(model, i), x, z, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, z) ? 0.02 : 0.152 }));
+export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }, i) => {
+  const at = z + kerb(x, z);
+  return { model: kind(model, i), x, z: at, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, at) ? 0.02 : 0.152 };
+});
 
 /** Something the game has just broken on a car: where in the world, which way it went in, how hard. */
 export interface Hit { car: Live; at: THREE.Vector3; dir: THREE.Vector3; k: number; scrape: number; side: string; mine: boolean }
@@ -69,10 +75,12 @@ export class Fleet {
         if (l.shown) { l.shown = false; l.car!.root.visible = false; this.crew(l, false); }
         continue;
       }
-      const r = l.ride, t = l.traffic, P = l.id === "taxi" ? this.led : null, x = ad ? ad.x : P ? P.x : r ? r.m.x : t!.x, z = ad ? ad.z : P ? P.z : r ? r.m.z : t!.mesh.position.z; l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked && /^parked-\d/.test(r.id) ? Number(r.id.slice(7)) : -1;
+      const r = l.ride, t = l.traffic, P = l.id === "taxi" ? this.led : null, x = ad ? ad.x : P ? P.x : r ? r.m.x : t!.x; let z = ad ? ad.z : P ? P.z : r ? r.m.z : t!.mesh.position.z; l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked && /^parked-\d/.test(r.id) ? Number(r.id.slice(7)) : -1;
       let on = l.d < far || (r !== null && r === mine) || P !== null; if (t) on = on && t.hidden <= 0 && t.mesh.visible && x > -262 && x < 300;
       if (parked >= 0) { // (as long as nobody has touched it the town's own parked car stands there)
-        const moved = r === mine || Math.abs(x - r!.home.x) + Math.abs(z - r!.home.z) + Math.abs(wrap(r!.m.heading - r!.home.rot)) > 0.01 || D.has(r!); if (moved !== l.still && (moved || l.d > 26 || !l.car)) { l.still = moved; this.stage.cars.hide(parked, moved); this.changed = true; } if (!l.still) { if (l.car) l.car.root.visible = false; l.shown = false; if (Math.hypot(x - me.x, z - me.z) < 7 && !l.car) this.ready(l); continue; } on = true; }
+        const up = kerb(r!.home.x, r!.home.z);
+        if (up) z += up * (1 - THREE.MathUtils.smoothstep(Math.hypot(x - r!.home.x, z - r!.home.z), 0, 8));
+        const moved = r === mine || Math.abs(x - r!.home.x) + Math.abs(r!.m.z - r!.home.z) + Math.abs(wrap(r!.m.heading - r!.home.rot)) > 0.01 || D.has(r!); if (moved !== l.still && (moved || l.d > 26 || !l.car)) { l.still = moved; this.stage.cars.hide(parked, moved); this.changed = true; } if (!l.still) { if (l.car) l.car.root.visible = false; l.shown = false; if (Math.hypot(x - me.x, z - me.z) < 7 && !l.car) this.ready(l); continue; } on = true; }
       if (r && r.model && parked < 0 && l.id !== "taxi" && !extra.has(r)) on = false;
       if (!on) { if (l.shown) { l.shown = false; l.car!.root.visible = false; if (t || truck) this.crew(l, false); } continue; }
       const c = this.ready(l), fresh = !l.shown; if (fresh) { l.shown = true; c.root.visible = true; l.stance.snap(); l.was.h = ad ? ad.h : r ? r.m.heading : t!.mesh.rotation.y; l.was.v = t?.speed ?? 0; }
