@@ -1,0 +1,61 @@
+no new light
+
+# Maple Harbor · Sproutly to the eastern headland
+
+I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included the sand and stones below the mill and left the lighthouse and swimming beach to eyes-en-6. I used the requested 50 minutes, starting from `origin/realistic-sample` at `edb71bce7`. The English sample reads `REAL_EDITION=en`. No first-round report changed this entrance or the shore here.
+
+## First walk
+
+- **Sproutly approach.** A learner going straight in has to walk through plants. In `maple/s8-verge.ts` I counted the roots inside the 3 m opening projected out across the lawn (127 < x < 137, |z + 55| < 1.5). The phone has 22 and the computer 29, including a hydrangea at (132.79, −55.47) and grass at (133.24, −55.00). They do not stop the player. The existing map fits 1,056,698 triangles. At 5 cm intervals from x 127 to 136.45, at z −56, −55 and −54, the minimum clearance returned by Ways.room was .51 m.
+- **Door furniture.** The two casks are 1.10 and 1.09 times the same model, with different flowers. Both sills carry the same 2.63 m clay box. In the English planting pass both sets of blooms become daisies.
+- **Coast road.** In `town/ground.ts` the sand from x 134 starts at z −71.98, y .03 and drops straight to −.42 at z −75. At z −72.4 that puts it some 15 cm above the bed the water uses for foam. The rocks are six-sided rings with vertical skirts in `far/things.ts`.
+
+## Cameras
+
+Use the following JSON with `tools/real/town_at.mjs`, once with `--phone --size=640x360` and once with `--size=960x540`. Eyes at 1.65 m except the approach and two views from the air. Angles in degrees.
+
+<details>
+<summary>Positions, targets and fields of view</summary>
+
+```json
+{
+  "front":[[128,1.65,-55],[137,2.4,-55],55],
+  "lawn":[[131.3,1.65,-54.4],[134,0.45,-55],60],
+  "door":[[134.9,1.65,-55.1],[137,1.28,-55],58],
+  "left":[[134.6,1.65,-56.2],[136.6,1.05,-59],60],
+  "right":[[134.8,1.65,-54.1],[136.4,1,-51.8],59],
+  "cycles":[[132,1.65,-58.1],[134,0.96,-61.4],58],
+  "picnic":[[130.7,1.65,-48.3],[134,0.8,-50.5],58],
+  "side":[[137,1.65,-62.8],[147,1.9,-62],61],
+  "rear":[[163,1.65,-59],[156,2.7,-55],60],
+  "approach":[[131,1.8,-44],[137,2.1,-54.5],54],
+  "bikesSea":[[135,1.65,-58.6],[134,0.96,-65],57],
+  "shore":[[133,1.65,-64],[145,0.43,-73],52],
+  "wet":[[136.5,1.65,-71.1],[140,0.02,-73.3],52],
+  "rocks":[[145,1.65,-71],[147,0.15,-73.5],60],
+  "east":[[152,1.65,-68.5],[193,1.45,-69],52],
+  "return":[[172,1.65,-71],[151,0.48,-72.6],52],
+  "bend":[[180.5,1.65,-70],[215,1,-68],53],
+  "road":[[155,1.65,-42.9],[190,1,-40],52],
+  "out":[[180,1.65,-39],[207,1,-39],55],
+  "southVerge":[[178,1.65,-34.1],[207,2,-32],53],
+  "lane":[[172,1.65,33.2],[218,2,38],53],
+  "houses":[[179,1.65,43.6],[211,2.5,50],55],
+  "field":[[163,1.65,66],[199,3,77],52],
+  "hill":[[166,1.65,88],[240,9,180],48],
+  "country":[[105,1.65,88],[122,5,170],50],
+  "woods":[[8,1.65,93],[0,6,170],49],
+  "steeple":[[-8,1.65,92],[-33,8,198],50],
+  "far":[[140,30,49],[253,9,105],54],
+  "bay":[[133,1.65,-70],[98,4,-144],53],
+  "islands":[[48,1.65,-75],[62,1,-160],46],
+  "sound":[[-34,1.65,-94],[25,4,-150],50],
+  "headland":[[179,1.65,-71],[280,5,-125],46],
+  "sun":[[131,1.65,-64],[99,16,-78],55],
+  "cloud":[[168,1.65,-49],[189,29,-57],56],
+  "pines":[[174,1.65,88],[157,13,157],54],
+  "above":[[150,55,-38],[190,28,-170],54]
+}
+```
+
+</details>
