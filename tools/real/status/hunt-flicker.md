@@ -23,6 +23,8 @@ no new light
 
 - **Trattorias.** Looking up at the pass, the beam and plaster competed across its underside. Dropped the beam 8 mm. Three pairs removed in each room. The station and trattoria packs match their originals in both games.
 
+- **Maple apartment.** Looking towards the bathroom from (6.18,1.65,−.15), the end grain and plaster occupied the same 14 cm wide strip for the full height of the wall. Brought the beadboard out 6 mm in `palmas.ts`. Four pairs gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
