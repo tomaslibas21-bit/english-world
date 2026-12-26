@@ -10,6 +10,7 @@ import { PALMS } from "@/game/real/plants";
 import { ADOQUIN, LOTS, PARKED, WALL_Z } from "@/game/real/town/plan";
 import { APRONS } from "@/game/real/town/buildings";
 import walls from "@/game/real/town/walls.json";
+import { beds } from "../maple/planting";
 import { BLOCKS, RAMPS, ROAD_Y, SW, WALK_Y, groundY, kerbLines, onRoad, type P2 } from "@/game/real/town/ground";
 
 const KINDS = ["gutter", "cover", "grate", "mouth", "band", "lid", "trench", "puddle", "slab", "paint", "ring", "bumps", "verge", "foot"] as const;
@@ -97,10 +98,17 @@ export function makeStreets(look: Look, lawn?: { on(x: number, z: number, m?: nu
   }
   // ---- the soft shade where houses, garden walls, benches, tubs and poles stand on the ground (arcades and open halls: not across their openings)
   { const arch: P2[] = LOTS.filter((l) => /^(market|gas|pier|terminal)$/.test(l.id)).map((l): P2 => [l.x, l.z]), B = walls.boxes, inside = (x: number, z: number, not: number) => B.some((b, i) => i !== not && x > b[0] && x < b[2] && z > b[1] && z < b[3]);
-    B.forEach((b, i) => { const w = b[2] - b[0], d = b[3] - b[1], big = Math.min(w, d) > 4, open = big && arch.some(([x, z]) => Math.abs((b[0] + b[2]) / 2 - x) < 1 && Math.abs((b[1] + b[3]) / 2 - z) < 1), /* (what one sees through below, chairs, tables, loungers: a weak shade that goes on underneath, or they would stand on a bright square) */ thin = Math.max(w, d) <= 1.05 || Math.min(w, d) >= 0.55 && Math.min(w, d) <= 1.35 && Math.max(w, d) <= 3.6, O = big ? 0.42 : thin ? 0.32 : Math.min(0.3, 0.12 + Math.min(w, d) * 0.3), k = big ? 1 : 0.8, n = thin ? -1 : 0, hotel = big && b[0] === -98; if (open) return; if (thin) { const y = groundY((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) + 0.003; if (y < 1) quad("foot", [[b[0], y, b[3]], [b[2], y, b[3]], [b[2], y, b[1]], [b[0], y, b[1]]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [w, O], { seed: i % 40, k, n }); }
+    B.forEach((b, i) => {
+      if (b[0] === -34.75 && b[1] === -15.65) return; // No fruit cart outside the museum here.
+      const w = b[2] - b[0], d = b[3] - b[1], big = Math.min(w, d) > 4, open = big && arch.some(([x, z]) => Math.abs((b[0] + b[2]) / 2 - x) < 1 && Math.abs((b[1] + b[3]) / 2 - z) < 1), /* (what one sees through below, chairs, tables, loungers: a weak shade that goes on underneath, or they would stand on a bright square) */ thin = Math.max(w, d) <= 1.05 || Math.min(w, d) >= 0.55 && Math.min(w, d) <= 1.35 && Math.max(w, d) <= 3.6, O = big ? 0.42 : thin ? 0.32 : Math.min(0.3, 0.12 + Math.min(w, d) * 0.3), k = big ? 1 : 0.8, n = thin ? -1 : 0, hotel = big && b[0] === -98; if (open) return; if (thin) { const y = groundY((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) + 0.003; if (y < 1) quad("foot", [[b[0], y, b[3]], [b[2], y, b[3]], [b[2], y, b[1]], [b[0], y, b[1]]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [w, O], { seed: i % 40, k, n }); }
       for (const [x0, z0, x1, z1, nx, nz] of [[b[0], b[3], b[2], b[3], 0, 1], [b[2], b[3], b[2], b[1], 1, 0], [b[2], b[1], b[0], b[1], 0, -1], [b[0], b[1], b[0], b[3], -1, 0]]) { const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, m = Math.max(1, Math.round(l / 2.2)); for (let j = 0; j < m; j++) { const t0 = (l * j) / m, t1 = (l * (j + 1)) / m, tm = (t0 + t1) / 2, px = x0 + ux * tm, pz = z0 + uz * tm, y = groundY(px + nx * 0.06, pz + nz * 0.06); if (inside(px + nx * 0.08, pz + nz * 0.08, i) || (hotel && nz > 0) || Math.abs(groundY(px + nx * O, pz + nz * O) - y) > 0.02) continue;
         const at = (t: number, o: number): [number, number, number] => [x0 + ux * t + nx * o, y + 0.003, z0 + uz * t + nz * o], e0 = j ? 0 : -O, e1 = j < m - 1 ? 0 : O; quad("foot", [at(t0 + e0, O), at(t1 + e1, O), at(t1, 0), at(t0, 0)], [0, 1, 0], [[t0 + e0, O], [t1 + e1, O], [t1, 0], [t0, 0]], [l, O], { seed: i % 40, k, n }); } } });
-    for (const [x, z, R] of walls.rounds) { const O = Math.min(0.4, 0.1 + R * 0.5), y = groundY(x, z), s = R + O; if (y > 1) continue; quad("foot", [[x - s, y + 0.0032, z + s], [x + s, y + 0.0032, z + s], [x + s, y + 0.0032, z - s], [x - s, y + 0.0032, z - s]], [0, 1, 0], [[-s, -s], [s, -s], [s, s], [-s, s]], [s, O], { k: 0.85, n: R }); } }
+    // The shared plan has six planters in front of the steps and two large corner pots.
+    // Use the actual feet of the museum barrels. The wood starts at radius .239.
+    const rounds = walls.rounds.filter(([x, z]) => !(x > -41 && x < -11 && (z === -17.4 || z === -18.4)));
+    for (const [x, z, , scale, how] of beds)
+      if (how === "tub" && x > -41 && x < -11 && z < -16 && z > -19) rounds.push([x, z, .239 * scale]);
+    for (const [x, z, R] of rounds) { const O = Math.min(0.4, 0.1 + R * 0.5), y = groundY(x, z), s = R + O; if (y > 1) continue; quad("foot", [[x - s, y + 0.0032, z + s], [x + s, y + 0.0032, z + s], [x + s, y + 0.0032, z - s], [x - s, y + 0.0032, z - s]], [0, 1, 0], [[-s, -s], [s, -s], [s, s], [-s, s]], [s, O], { k: 0.85, n: R }); } }
   // ---- where brick meets asphalt: a band of dressed stone
   for (const [x, z, w, rot] of [[-74, -8, 10, Math.PI / 2], [74, -8, 10, Math.PI / 2], [-70, -3, 8, 0], [0, -3, 9, 0], [70, -3, 8, 0], [-70, -13, 8, 0], [-4.5, -55, 9, Math.PI / 2], [74, -55, 9, Math.PI / 2]] as const) plate("band", x, z, w, 0.36, { rot, y: ROAD_Y + 0.0045, seed: Math.abs(x + z), n: 0.62 });
   // ---- iron covers in the roadways (the old ones' places, and more); a piece of newer asphalt or concrete round each
