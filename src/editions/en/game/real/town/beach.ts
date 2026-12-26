@@ -36,10 +36,18 @@ function boards(k: Kit, x0: number, z0: number, x1: number, z1: number, y: numbe
     k.rect("drift", [cx - lx / 2, y, cz + lz / 2], [lx, 0, 0], [0, 0, -lz], { tint: [t[0] * 0.88, t[1] * 0.81, t[2] * 0.73], lm: o.lm ?? 6, off, rot: along }); if (along) { k.rect("drift", [cx - lx / 2, y - 0.034, cz + lz / 2], [lx, 0, 0], [0, 0.034, 0], { tint: [t[0] * 0.8, t[1] * 0.7, t[2] * 0.58], lm: 2, off, noCast: true }); } else for (const s of [1, -1]) k.rect("drift", s > 0 ? [cx + lx / 2, y - 0.034, cz + lz / 2] : [cx - lx / 2, y - 0.034, cz - lz / 2], [0, 0, s > 0 ? -lz : lz], [0, 0.034, 0], { tint: [t[0] * 0.8, t[1] * 0.7, t[2] * 0.58], lm: 2, off, noCast: true });
     for (const s of o.screws ?? []) for (const d of [-0.035, 0.035]) { const X = along ? c + d : s, Z = along ? s : c + d; k.rect("rubber", [X - 0.006, y + 0.0012, Z + 0.006], [0.012, 0, 0], [0, 0, -0.012], { tint: [0.1, 0.08, 0.07], lm: 0.4, fine: true, pc: true, noCast: true }); } }
 }
-/** A pile in the water: pale above, dark and green where the sea reaches, shells just over it. With `top` it rises above the deck as a post for the rope. */
-function pile(k: Kit, x: number, z: number, y1: number, r = 0.15, seed = 1) { const q = rng(seed * 17 + 3), l = (q() - 0.5) * 0.04; k.tube("drift", [[x + l, -1.9, z], [x + l * 0.6, -0.12, z]], r * 1.03, 10, { tint: hex("#3d4234"), lm: 1.5, rot: true }); k.tube("drift", [[x + l * 0.6, -0.12, z], [x + l * 0.5, 0.02 + q() * 0.03, z]], r * 1.045, 10, { rot: true, tint: hex("#54513c"), lm: 2 }); k.tube("drift", [[x + l * 0.5, 0.02, z], [x, y1, z]], r, 10, { tint: mul(GREY, 0.74 + q() * 0.22), shade: [...Array(11).fill(0.38), ...Array(11).fill(1)], lm: 3, rot: true, off: [q() * 3, q() * 2] }); if (y1 > 0.5) { k.lathe("drift", x, y1, z, [[r, 0], [r * 0.82, 0.03], [0, 0.035]], 10, { tint: GREY, lm: 2 }); } }
+/** One continuous timber, black at the foot and salt-bleached above the tide. */
+function pile(k: Kit, x: number, z: number, y1: number, r = 0.15, seed = 1) {
+  const q = rng(seed * 17 + 3), l = (q() - .5) * .04, tide = .025 + q() * .047;
+  const n = y1 > .5 ? 10 : 8;
+  k.tube("drift", [[x+l,-1.9,z],[x+l*.6,-.12,z],[x+l*.5,tide,z],[x,y1,z]], r, n, {
+    tint: mul(GREY,.74+q()*.22), rot:true, lm:3, off:[q()*3,q()*2],
+    shade: [.07,.12,.43,1].flatMap(v => Array(n+1).fill(v))
+  });
+  if (y1 > .5) k.lathe("drift",x,y1,z,[[r,0],[r*.82,.03],[0,.035]],n,{tint:GREY,lm:2});
+}
 /** Two ropes from post to post, held by iron eyes. */
-function ropes(k: Kit, P: P2[], y: number, r = 0.15) { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; for (const h of [0.44, 0.84]) { const A: V3 = [a[0] + u[0] * (r + 0.03), y + h, a[1] + u[1] * (r + 0.03)], B: V3 = [b[0] - u[0] * (r + 0.03), y + h, b[1] - u[1] * (r + 0.03)]; k.tube("cloth", Array.from({ length: 9 }, (_, j): V3 => { const t = j / 8, s = mix(A, B, t); return [s[0], s[1] - Math.sin(t * Math.PI) * 0.065 * L * 0.5, s[2]]; }), 0.019, 6, { tint: mul(ROPE, 0.86), lm: 1.2, off: [-2, 0] }); for (const [q, s] of [[A, -1], [B, 1]] as [V3, number][]) k.tube("steel", [[q[0] + u[0] * s * 0.045, q[1], q[2] + u[1] * s * 0.045], [q[0], q[1], q[2]]], 0.024, 6, { tint: [0.12, 0.092, 0.068], lm: 0.5, fine: true }); } } }
+function ropes(k: Kit, P: P2[], y: number, r = 0.15) { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; for (const h of [0.44, 0.84]) { const A: V3 = [a[0] + u[0] * (r + 0.03), y + h, a[1] + u[1] * (r + 0.03)], B: V3 = [b[0] - u[0] * (r + 0.03), y + h, b[1] - u[1] * (r + 0.03)]; k.tube("cloth", Array.from({ length: 7 }, (_, j): V3 => { const t = j / 6, s = mix(A, B, t); return [s[0], s[1] - Math.sin(t * Math.PI) * 0.065 * L * 0.5, s[2]]; }), 0.019, 6, { tint: mul(ROPE, 0.86), lm: 1.2, off: [-2, 0] }); for (const [q, s] of [[A, -1], [B, 1]] as [V3, number][]) k.tube("steel", [[q[0] + u[0] * s * 0.045, q[1], q[2] + u[1] * s * 0.045], [q[0], q[1], q[2]]], 0.024, 6, { tint: [0.12, 0.092, 0.068], lm: 0.5, fine: true }); } } }
 /** A dining chair of round wood with a curved back and a seat of cord; looks to +z. */
 function chair(k: Kit, x: number, z: number, rot: number, pad: RGB, wood: RGB = PALE, y = 0) { k.at(x, y, z, rot, () => { for (const s of [-1, 1]) { k.tube("wood", [[s * 0.2, 0, 0.2], [s * 0.19, 0.44, 0.18]], 0.018, 6, { rot: true, tint: wood, lm: 1.5 }); k.tube("wood", [[s * 0.2, 0, -0.22], [s * 0.19, 0.44, -0.18], [s * 0.2, 0.68, -0.21]], 0.018, 6, { rot: true, tint: wood, lm: 1.5 }); k.tube("wood", [[s * 0.195, 0.2, 0.19], [s * 0.195, 0.2, -0.2]], 0.011, 5, { rot: true, tint: wood, lm: 0.6, fine: true, pc: true }); } k.box("wood", 0, 0.41, 0, 0.42, 0.035, 0.4, { tint: wood, lm: 3, bevel: 0.01 }); k.box("cloth", 0, 0.445, 0.005, 0.39, 0.04, 0.37, { tint: pad, lm: 4, bevel: 0.016 }); const B = (h: number, o: number): V3[] => Array.from({ length: 9 }, (_, i): V3 => { const a = -1.75 + (i / 8) * 3.5; return [Math.sin(a) * 0.235, h, -0.03 - Math.cos(a) * (0.2 + o)]; }); k.tube("wood", B(0.69, 0.02), 0.02, 6, { rot: true, tint: wood, lm: 2 }); for (const s of [-0.55, 0, 0.55]) k.tube("wood", [[Math.sin(s) * 0.16, 0.44, -0.17], [Math.sin(s) * 0.225, 0.69, -0.03 - Math.cos(s) * 0.22]], 0.012, 5, { rot: true, tint: wood, lm: 0.6, fine: true, pc: true }); }); }
 /** What stands on a table that waits for guests or has some: plates, glasses, a lime, salsa, a candle in a glass. */
@@ -66,15 +74,37 @@ export function elMuelle(k: Kit) {
   // ---- the ways: boards across the walk, along the terraces, across the big deck
   boards(k, -31.5, -74.2, -28.5, -64, 0.3, false, 1, { screws: [-31.36, -30, -28.64], lm: 8 }); boards(k, -40.6, -71.6, -31.5, -68.6, Y, true, 2, { lm: 6, screws: [-68.75, -71.45] }); boards(k, -28.5, -71.6, -19.4, -68.6, Y, true, 3, { lm: 6, screws: [-68.75, -71.45] });
   boards(k, -40.6, -74.05, -19.4, -73.9, Y, false, 4, { lm: 4 }); k.rect("deck", [-40.6, Y, -74.05], [21.2, 0, 0], [0, 0, -13.05], { lm: 5, tint: [1.0, 0.98, 0.95], noCast: true }); k.rect("deck", [-40.6, Y - 0.06, -87.1], [21.2, 0, 0], [0, 0, 13.2], { lm: 1.5, tint: [0.4, 0.36, 0.32] });
-  for (const [x0, z0, x1, z1] of [[-31.44, -74.1, -28.56, -64.06], [-40.55, -71.55, -31.55, -68.65], [-28.45, -71.55, -19.45, -68.65], [-40.55, -87.05, -19.45, -73.95]]) { const t = Y - 0.036; beam([x0, t, z0], [x1, t, z0]); beam([x0, t, z1], [x1, t, z1]); beam([x0, t, z0], [x0, t, z1]); beam([x1, t, z0], [x1, t, z1]); for (let x = x0 + 1.7; x < x1 - 0.5; x += 1.75) beam([x, t - 0.02, z0], [x, t - 0.02, z1], 0.14, 0.07); }
+  for (const [x0, z0, x1, z1] of [[-31.44, -74.1, -28.56, -64.06], [-40.55, -71.55, -31.55, -68.65], [-28.45, -71.55, -19.45, -68.65]]) { const t = Y - 0.036; beam([x0, t, z0], [x1, t, z0]); beam([x0, t, z1], [x1, t, z1]); beam([x0, t, z0], [x0, t, z1]); beam([x1, t, z0], [x1, t, z1]); for (let x = x0 + 1.7; x < x1 - 0.5; x += 1.75) beam([x, t - 0.02, z0], [x, t - 0.02, z1], 0.14, 0.07); }
+  // Keep the 6 cm board ends visible. Set the heavy girders back in the shadow of the deck.
+  const edge={tint:mul(GREY,.88),lm:3};
+  for (const sign of [-1,1]) {
+    k.rect("drift",[-30-10.6*sign,.26,-80.5+6.6*sign],[21.2*sign,0,0],[0,.06,0],edge);
+    k.rect("drift",[-30+10.6*sign,.26,-80.5+6.6*sign],[0,0,-13.2*sign],[0,.06,0],edge);
+  }
+  for (const z of [-86.74,-84.2,-80.8,-77.4,-74.16]) beam([-40.46,.262,z],[-19.54,.262,z],.15,.17);
+  for (const x of [-40.24,-19.76]) beam([x,.264,-87],[x,.264,-74],.14,.17);
   // (slats down to the sand where one could look under the terraces)
   for (const [x0, x1] of [[-40.6, -31.6], [-28.4, -19.4]]) { const n = Math.round((x1 - x0) / 0.16); for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.5) * (x1 - x0)) / n; if (x > -32.6 && x < -27.4) continue; k.rect("drift", [x - 0.066, -0.14, -68.575], [0.132, 0, 0], [0, 0.42, 0], { tint: mul(GREY, 0.7 + ((i * 7) % 5) * 0.09), lm: 3, rot: true, off: [i * 0.7, i] }); } k.rect("rubber", [x0, -0.14, -68.6], [x1 - x0, 0, 0], [0, 0.42, 0], { tint: [0.03, 0.025, 0.02], lm: 1, noCast: true }); } for (const [x, s] of [[-40.62, -1], [-19.38, 1]]) for (let i = 0; i < 18; i++) k.rect("drift", s > 0 ? [x, -0.24, -68.62 - i * 0.165] : [x, -0.24, -68.75 - i * 0.165], [0, 0, s > 0 ? -0.135 : 0.135], [0, 0.52, 0], { tint: mul(GREY, 0.7 + ((i * 7) % 5) * 0.09), lm: 3, rot: true, off: [i * 0.7, i] });
   // ---- piles: thick ones round the edges, their heads above the boards to carry the ropes
-  let s = 1; const top = Y + 0.98, W: P2[] = [[-40.45, -73.95], [-40.45, -77.2], [-40.45, -80.5], [-40.45, -83.8], [-40.45, -86.95], [-36.8, -86.95], [-33.4, -86.95], [-30, -86.95], [-26.6, -86.95], [-23.2, -86.95], [-19.55, -86.95], [-19.55, -83.8], [-19.55, -80.5], [-19.55, -77.2], [-19.55, -73.95]]; for (const [x, z] of W) pile(k, x, z, top, 0.15, s++); ropes(k, W, Y);
+  let s = 1; const top = Y + 0.98, W: P2[] = [[-40.45, -73.95], [-40.45, -77.2], [-40.45, -80.5], [-40.45, -83.8], [-40.45, -86.95], [-36.8, -86.95], [-33.4, -86.95], [-30, -86.95], [-26.6, -86.95], [-23.2, -86.95], [-19.55, -86.95], [-19.55, -83.8], [-19.55, -80.5], [-19.55, -77.2], [-19.55, -73.95]]; for (const [x, z] of W) pile(k, x, z, top, z > -78 ? .15 : .175, s++); ropes(k, W, Y);
   const N1: P2[] = [[-40.45, -73.95], [-37.4, -73.95], [-34.4, -73.95], [-31.62, -73.95]], N2: P2[] = [[-28.38, -73.95], [-25.6, -73.95], [-22.6, -73.95], [-19.55, -73.95]]; for (const [x, z] of [...N1.slice(1), ...N2.slice(0, 3)]) pile(k, x, z, top, 0.14, s++); ropes(k, N1, Y, 0.14); ropes(k, N2, Y, 0.14);
   const T1: P2[] = [[-40.45, -68.75], [-40.45, -71.45], [-37.4, -71.45], [-34.4, -71.45], [-31.62, -71.45]], T2: P2[] = [[-28.38, -71.45], [-25.6, -71.45], [-22.6, -71.45], [-19.55, -71.45], [-19.55, -68.75]]; for (const [x, z] of [...T1, ...T2]) pile(k, x, z, top, 0.14, s++); ropes(k, T1, Y, 0.14); ropes(k, T2, Y, 0.14); for (const x of [-31.62, -28.38]) ropes(k, [[x, -71.45], [x, -73.95]], 0.3, 0.14);
-  for (const x of [-37.2, -33.6, -30, -26.4, -22.8]) for (const z of [-77.4, -80.8, -84.2]) pile(k, x, z, 0.2, 0.15, s++); for (const x of [-30.9, -29.1]) for (const z of [-65.6, -68, -70.4, -72.8]) pile(k, x, z, 0.2, 0.12, s++);
-  for (const [x, a, b] of [[-40.45, -73.95, -86.95], [-19.55, -73.95, -86.95]]) { const n = 4; for (let i = 0; i < n; i++) { const z0 = a + ((b - a) * i) / n, z1 = a + ((b - a) * (i + 1)) / n; k.tube("wood", [[x, 0.12, z0], [x, -0.9, z1]], 0.05, 6, { rot: true, tint: hex("#5d533f"), lm: 1 }); k.tube("wood", [[x, 0.12, z1], [x, -0.9, z0]], 0.05, 6, { rot: true, tint: hex("#5d533f"), lm: 1 }); } }
+  for (const x of [-37.2, -33.6, -30, -26.4, -22.8]) for (const z of [-77.4, -80.8, -84.2]) pile(k, x, z, .26, .15, s++); for (const x of [-30.9, -29.1]) for (const z of [-65.6, -68, -70.4, -72.8]) pile(k, x, z, .27, .12, s++);
+  // Short knees land under the planks on either side of each pile. The outboard
+  // rubbing timbers run unbroken past the edge, with an iron strap above the deck.
+  for (let i=0; i<W.length; i++) {
+    const [x,z]=W[i];
+    for (const j of [i-1,i+1]) if (W[j]) {
+      const [u,v]=W[j], dx=Math.sign(u-x), dz=Math.sign(v-z);
+      k.tube("drift",[[x,-.15,z],[x+dx*.79,.213,z+dz*.79]],.085,4,{rot:true,tint:mul(GREY,.85),lm:2});
+    }
+    // Leave the shoreward bays flush where people come in from the boat.
+    if (z > -78) continue;
+    const dx=Math.abs(x+30)>10 ? Math.sign(x+30) : 0, dz=z < -86 ? -1 : 0;
+    const h=.82+(i*7%5)*.064, d=.239/Math.hypot(dx,dz), u=x+d*dx, v=z+d*dz;
+    k.box("drift",u,-1.36,v,.18,h+1.36,.18,{rot:true,tint:mul(GREY,.69+(i%3)*.07),lm:3});
+    k.box("steel",u,h-.137,v,.191,.064,.191,{tint:IRON,lm:2,skip:""});
+  }
   // The posts at the head of the wharf carry the sign and the two strings of lights.
   for(const x of [-31.9,-28.1]){
     k.box("trim",x,.15,-64.75,.235,3.239,.235,{tint:WHITE,lm:5});

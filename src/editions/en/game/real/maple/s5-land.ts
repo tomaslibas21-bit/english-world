@@ -60,7 +60,7 @@ function shrub(x:number,z:number,k:string) {
   if(westBed(x,z)) return "";
   // The station beds already have hydrangeas. Keep seed heads out of the flowers behind the scooter and cruiser.
   if(border[k]==="grass" && z> -18.9 && z< -17.5 && (Math.abs(x-65.2)<1 || Math.abs(x-50.8)<1)) return "";
-  if(z< -66) return k==="grape" ? "rhody" : "grass";
+  if(z< -66) return "grass";
   if(z>=43 && z<50 && x<116) return "";
   if(z>60 && z<73 && x<120 && !k.startsWith("bougain")) return "rhody";
   return border[k] ?? "";
@@ -97,7 +97,14 @@ export function* inAutumn(land:Planted,tier:Tier):Generator<void,Planted> {
         if(!CLIMBERS.some(([u,,v])=>Math.hypot(u-x,v-z)<2.3)) continue;
         add(climber[row],q);
       } else if(row.startsWith("boxes")) add("daisy",q);
-      else if(young.test(k)) add(shrub(x,z,row),q);
+      else if(young.test(k)) {
+        // Short, wind-bent grass in the sand below the harbour wall.
+        if(z< -66 && typeof q.s!=="number") {
+          q.s[1]*=.64;
+          q.lean=[.23+.065*Math.sin(x),.09];
+        }
+        add(shrub(x,z,row),q);
+      }
     }
   }
   yield; park(groups);
@@ -135,7 +142,15 @@ export function* inAutumn(land:Planted,tier:Tier):Generator<void,Planted> {
   }
   land.leafy=land.leafy.filter(q=>!westBed(q.x,q.z) && !(q.z>=43 && q.z<50 && q.x<116)
     && !(q.c[0]===.82 && q.c[1]===.05 && q.c[2]===.34));
-  for(const q of land.leafy) q.c=q.h>.7?[.185,.14,.054]:[.24,.16,.069];
+  for(const q of land.leafy) {
+    // Leave no invisible trunk in the beach grass.
+    if(q.z< -66) {
+      q.core=0;
+      q.h*=.64;
+      q.r=Math.min(q.r,q.h*.75);
+    }
+    q.c=q.h>.7?[.185,.14,.054]:[.24,.16,.069];
+  }
   // Let monarchs settle on the new flowers. Keep the old woody centres
   // wherever there were shrubs and leave the soft plants walkable.
   const brush=new Map(land.leafy.map(p=>[p.x+","+p.z,p]));

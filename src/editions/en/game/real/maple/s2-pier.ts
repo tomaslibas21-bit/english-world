@@ -116,7 +116,7 @@ export function pierHouse(k:Kit){
     for(const z of [z1,z2]) k.box("trim",x,0,z,.216,under(x,z),.216,{tint:white,lm:4,skip:"bt"});
     k.box("trim",x,4.783,-6,.2,.29,5.6,{lm:4,tint:white,skip:""});
   }
-  gable(k,18,12,height,rise,{roof:"cedar",mat:"clapboard",paint:"#909d9c",over:.84,porch:1.75});
+  gable(k,18,12,height,rise,{roof:"shakes",mat:"clapboard",paint:"#909d9c",over:.84,porch:1.75});
   // Exposed tails, with the tie beams showing over the dining room.
   for(let i=0;i<=15;i++) {
     const x=i*1.18+.15;
