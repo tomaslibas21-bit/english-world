@@ -238,6 +238,8 @@ no new light
 
 - **Maple map and door.** Moved the coloured rectangles and pin 4 mm together. The service frame now stands 8 mm outside the granite and 9 mm behind the door face. Both groups cleared.
 
+- **Maple shelter.** Widened the arm rests 6 mm on each side so they clear the tubular supports. Four pairs gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
