@@ -39,3 +39,11 @@ rides and minigame poses such as lotería aren't room conversations.
    in one frame. It should be possible to look at the other speaker in place.
 3. **Library.** `games/reading.ts` applies its reading pose immediately in
    `Inside.play`. Neither the entry nor the exit uses the conversation code.
+
+## Repairs and checks
+
+- **One meeting, one chair.** `rooms/inside.ts` keeps the first chair while
+  the conversation continues. Replayed the selection with the room's own
+  chairs for Kate → Paul → Kate. The two jumps were 2 m each and are now
+  both zero. The active speaker still directs the gaze and the talk camera.
+  Type check clean.
