@@ -8,14 +8,13 @@ I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the ass
 
 - In `src/content/situations/s62-visitor-center.ts` at line 1686 Chuck answers “Right down the hall, on the left.” Look left of the information desk and follow the arrow. There is only a headland print, a buoy rail, a fern and windows. In `rooms/visitor.ts` there is no door there. I take this to call for a marked closed door to the left of the counter. `rooms/visitor.ts` now cuts a blind recess between the print and the cupboard for the 94 cm door with a brass-edged sign on the panel. Its trim spans 3.32–4.50 m along the wall between the picture ending at 3.18 and the cupboard starting at 4.68. No new gameplay transition. The same left-facing phone shot shows the label on a green paneled door with a lever, switch and threshold. No arrow points toward the windows.
 - The three pendants in `rooms/visitor.ts` start at 2.50 m. From (0, 1.65, −0.54) the bowls cover letters in both Welcome and Harbor. Projecting the brass and glass triangle bounds onto the greeting from the doorway, walk, approach and counter gave 1,144 / 856 / 820 / 0 overlaps on the computer mesh. This conservative test includes blank space in the sign. Raising all three lamps and their light sources by 85 cm gave **0 / 0 / 0 / 0**. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/check_welcome.ts` to repeat. The three repeat views from the entrance through the aisle show the entire greeting below all three lights. The ten mugs on the shelf are now sold singly, losing the row of nearly touching saucers to cover the cost of the new door.
-- The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop. With the board centered at 8.52 its right edge is now 9.0805, clear by **43.5 cm**.
-- The nine notes in the common donation box are unprinted colored linen. They start 10 mm above the brass and rise in 12 mm steps to 106 mm. `rooms/museum.ts` now keeps the shared box, coins, label and packed faces. Five lightly creased 156 × 66 mm singles borrow light from the brass under them. They share a green print with a large ONE, corner numerals and engraved rosettes. Lowest fold 3 mm above the brass, just above the 2.2 mm coins, highest 40 mm. On a 0.5 mm grid over the box the closest overlapping sheets differ by 1.01 mm in height.
+- The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop. With the board centered at 8.52 its right edge is now 9.0805, clear by **43.5 cm**. All lines end before the frame in the new west view. The old shadow to the right of the board is still visible until the rebake.
+- The nine notes in the common donation box are unprinted colored linen. They start 10 mm above the brass and rise in 12 mm steps to 106 mm. `rooms/museum.ts` now keeps the shared box, coins, label and packed faces. Five lightly creased 156 × 66 mm singles borrow light from the brass under them. They share a green print with a large ONE, corner numerals and engraved rosettes. Lowest fold 3 mm above the brass, just above the 2.2 mm coins, highest 40 mm. On a 0.5 mm grid over the box the closest overlapping sheets differ by 1.01 mm in height. The repeat gift shot through the glass shows a green and cream stack with ONE legible on top.
 - The eight roof lights have wells 55 cm deep but only 24 mm of pale trim. Each glowing top lets the direct sun through. From the entrance and up close a white ellipse crosses the ship painting, and from the west aisle two more hit the wall and frame. On the literal back wall the long slotted opening over the collection gives a regular row of bars. I take the ovals to mean those on the west wall and the freestanding exhibit seen against the back wall.
 
+  In `rooms/museum.ts` I widened the existing molding to 88 mm and gave it a darker bronze finish. All eight wells use one opal pane print with stepped rings and glazing bars. The panes cast live shadows. They keep the diffuse sky contribution in the bake, since the room exporter skips the `real-lit` material. In the phone entrance and upward views the inner ring and bars now sit well above the broad lower lip. The long slot and street windows still cast their own light.
 
-  In `rooms/museum.ts` I widened the existing molding to 88 mm and gave it a darker bronze finish. All eight wells use one opal pane print with stepped rings and glazing bars. The panes cast live shadows. They keep the diffuse sky contribution in the bake, since the room exporter skips the `real-lit` material. No change to the long slot or the street windows.
-
-  Use the museum sun vector (0.6161, 0.5592, 0.5547) from `src/game/real/rooms/sun.json`. From (−1.28, 2.10, −3.73) on the ship painting the ray crosses the opening at y = 6.30, then hits the pane at (3.94, 6.84, 0.97), 59 cm from its center with 95 cm radius. From the west wall (−13, 1.50, −3) it meets the next pane at (−7.12, 6.84, 2.30), 40 cm from center with 85 cm radius. Both passed straight through the old non-shadow-casting discs.
+  Use the museum sun vector (0.6161, 0.5592, 0.5547) from `src/game/real/rooms/sun.json`. From (−1.28, 2.10, −3.73) on the ship painting the ray crosses the opening at y = 6.30, then hits the pane at (3.94, 6.84, 0.97), 59 cm from its center with 95 cm radius. From the west wall (−13, 1.50, −3) it meets the next pane at (−7.12, 6.84, 2.30), 40 cm from center with 85 cm radius. Both passed straight through the old non-shadow-casting discs. In a 48 × 54 crop at (534, 110) on the right painting behind the ship, **514 → 0** pixels exceed 90% gray in the matched phone captures. In the west view, 134 × 80 at (411, 171) went from 1,703 to 0 and 100 × 60 at (700, 37) from 1,054 to 0. Harold’s hair and forehead in his talk view, 80 × 100 at (390, 96), went from 1,658 to 0. I used ImageMagick `-crop WxH+X+Y +repage -colorspace Gray -threshold 90% -format '%[fx:round(mean*w*h)]' info:` on the 844 × 390 JPEGs.
 - In `rooms/hotel.ts` at the lobby entrance the gilded RECEPTION disappears into a line of dots and HARBORVIEW HOTEL loses strokes. This continues in the walk view. The 27 cm panel projects to only 6.3 pixels in the phone doorway shot, with about three pixels left for the capitals. The cutout material rejects samples below 40% opacity.
 - At the same hotel's street-side table, the full set of 21 tiles in `dominoes` is painted plain ivory. At eye level the line of eleven face-up dominoes is a chain of blank sticks.
 ## Walk and marks out of ten
@@ -26,18 +25,18 @@ I used `REAL_EDITION=en VITE_EDITION=en REAL_PORT=5212 npx vite --config tools/r
 
 | View | Eye to subject | Before | After | First impression |
 |---|---|---|---|---|
-| entry | 0,8.5 → -1.9,1.93,-3 / 60 | 6.4 / 6.5 | — | Pale roof wells and white marks on the west wall compete with the collection. |
-| ship | -1.65,-0.16 → -2,1.61,-2.5 / 56 | 5.9 / 6.1 | — | A bright slice cuts right through Running Before the Wind behind the sails. |
-| wall | -4.25,-4.42 → -2.2,2.46,-10 / 57 | 8.1 / 8.3 | — | The high slot breaks the light into a line of bars. Small case labels need a closer look. |
-| sky | -1,1.1 → -2,6.3,-2 / 62 | 5.8 / 6.0 | — | Pale edges vanish, leaving flat blue-white discs instead of framed openings. |
-| gift | 1.76,8.42 → 1.95,1.08,7.7 / 47 | 5.2 / 5.1 | — | Pink, blue and yellow strips hang in a loose column over the floor of the box. |
-| walk | -3.45,3.98 walk | 6.2 | — | From behind the learner a diagonal white ellipse bisects the exhibit. |
-| tickets | -7.05,4.84 → -7,1.25,3 / 48 | 7.5 / 7.3 | — | Rates read clearly. Without Ben the whole ellipse is visible on the ship wall. |
-| ben | -7,4.6 ben | 7.6 | — | Ben’s face and hands read clearly. A white slash floats above the elevator to the left. |
-| harold | -5.22,1.5 harold | 6.3 | — | The skylight blows out Harold’s hair and brow and the wall behind. |
-| west | -7.47,-2.4 → -11.8,1.56,-2.5 / 57 | 5.6 / 5.3 | — | Two bare white slashes. The frame of Along the Shoals hides the right edge of the rules. |
-| gallery | 2.7,-4.5 → 8.65,2,-5.7 / 63 | 7.9 | — | Crates and a ladder give the cinema corner a use. The curtain is stiff. |
-| exit | 0.23,3.1 → 1.7,1.58,9 / 62 | 8.1 / 8.4 | — | Sun from the front glazing gives long shadows and leaves the way out clear. |
+| entry | 0,8.5 → -1.9,1.93,-3 / 60 | 6.4 / 6.5 | 8.4 | Pale roof wells and white marks on the west wall compete with the collection. |
+| ship | -1.65,-0.16 → -2,1.61,-2.5 / 56 | 5.9 / 6.1 | 8.6 | A bright slice cuts right through Running Before the Wind behind the sails. |
+| wall | -4.25,-4.42 → -2.2,2.46,-10 / 57 | 8.1 / 8.3 | 8.2 | The high slot breaks the light into a line of bars. Small case labels need a closer look. |
+| sky | -1,1.1 → -2,6.3,-2 / 62 | 5.8 / 6.0 | 8.5 | Pale edges vanish, leaving flat blue-white discs instead of framed openings. |
+| gift | 1.76,8.42 → 1.95,1.08,7.7 / 47 | 5.2 / 5.1 | 8.2 | Pink, blue and yellow strips hang in a loose column over the floor of the box. |
+| walk | -3.45,3.98 walk | 6.2 | 8.3 | From behind the learner a diagonal white ellipse bisects the exhibit. |
+| tickets | -7.05,4.84 → -7,1.25,3 / 48 | 7.5 / 7.3 | 8.2 | Rates read clearly. Without Ben the whole ellipse is visible on the ship wall. |
+| ben | -7,4.6 ben | 7.6 | 8.1 | Ben’s face and hands read clearly. A white slash floats above the elevator to the left. |
+| harold | -5.22,1.5 harold | 6.3 | 8.4 | The skylight blows out Harold’s hair and brow and the wall behind. |
+| west | -7.47,-2.4 → -11.8,1.56,-2.5 / 57 | 5.6 / 5.3 | 8.1 | Two bare white slashes. The frame of Along the Shoals hides the right edge of the rules. |
+| gallery | 2.7,-4.5 → 8.65,2,-5.7 / 63 | 7.9 | 7.9 | Crates and a ladder give the cinema corner a use. The curtain is stiff. |
+| exit | 0.23,3.1 → 1.7,1.58,9 / 62 | 8.1 / 8.4 | 8.1 | Sun from the front glazing gives long shadows and leaves the way out clear. |
 
 ### visitor-center
 
@@ -48,13 +47,13 @@ I used `REAL_EDITION=en VITE_EDITION=en REAL_PORT=5212 npx vite --config tools/r
 | welcome | 0,-0.54 → -1,2.74,-6 / 59 | 5.7 / 5.6 | 8.6 | The two bowls cut straight through Welcome and Harbor. |
 | left | -2.77,-2.4 → -4.15,1.89,-6 / 60 | 5.1 / 5.1 | 8.4 | An arrow sends a visitor into the lighthouse print and hanging buoys. |
 | around | -3.15,-3.44 → -6.65,1.55,-4.53 / 62 | 5.5 / 5.6 | 7.9 | Around the corner there is only glass and a fern. |
-| chuck | 0,-2.2 chuck | 8.2 | — | Chuck’s face and hand are clear. The learner covers the left of the Wi-Fi card. |
-| counter | 0.25,-1.92 → -0.2,1.24,-3.3 / 53 | 6.9 / 7.1 | — | Prices, password and map are handy, but the arrow behind the till is misleading. |
-| model | -0.3,2.4 → -2,0.88,1.5 / 49 | 7.9 / 8.2 | — | Boat and little houses read as a miniature. Toy trees have angular crowns. |
-| shelf | 5.18,1.24 → 7,1.36,1.3 / 60 | 7.6 / 7.7 | — | A browser hides some prices. Without him the near-touching line of saucers under the mugs stands out. |
-| map | 3.03,-2.85 → 4.5,2.36,-6 / 55 | 8.2 / 8.5 | — | The star on the map is easy to find. Smaller roads need a closer view. |
-| guides | -5.7,2.36 → -7,1.23,2.4 / 59 | 7.6 | — | Repeated covers and a nearby browser obscure some of the lowest row. |
-| exit | 0,-1.28 → 0,1.7,5.75 / 65 | 8.0 | — | The boat and tour boards frame the exit well. Fine lettering over it is small. |
+| chuck | 0,-2.2 chuck | 8.2 | 8.2 | Chuck’s face and hand are clear. The learner covers the left of the Wi-Fi card. |
+| counter | 0.25,-1.92 → -0.2,1.24,-3.3 / 53 | 6.9 / 7.1 | 8.2 | Prices, password and map are handy, but the arrow behind the till is misleading. |
+| model | -0.3,2.4 → -2,0.88,1.5 / 49 | 7.9 / 8.2 | 7.9 | Boat and little houses read as a miniature. Toy trees have angular crowns. |
+| shelf | 5.18,1.24 → 7,1.36,1.3 / 60 | 7.6 / 7.7 | 7.8 | A browser hides some prices. Without him the near-touching line of saucers under the mugs stands out. |
+| map | 3.03,-2.85 → 4.5,2.36,-6 / 55 | 8.2 / 8.5 | 8.2 | The star on the map is easy to find. Smaller roads need a closer view. |
+| guides | -5.7,2.36 → -7,1.23,2.4 / 59 | 7.6 | 7.6 | Repeated covers and a nearby browser obscure some of the lowest row. |
+| exit | 0,-1.28 → 0,1.7,5.75 / 65 | 8.0 | 8.0 | The boat and tour boards frame the exit well. Fine lettering over it is small. |
 
 ### hotel
 
@@ -95,7 +94,7 @@ I used `REAL_EDITION=en VITE_EDITION=en REAL_PORT=5212 npx vite --config tools/r
 
 I counted indexed triangles after building the English rooms, excluding hidden parts and applying `thinner` to phone geometry. The visitor center went from 143,582 to 142,014 on computer and 100,080 to 99,710 on phone, excluding the moving fan. The hashes of the tall objects, solids and occupants together match the original. The light sheet still packs at 0.7514. The door recess and raised light fittings require a fresh bake.
 
-The museum went from 163,129 to 163,097 on computer and 100,725 to 100,693 on phone. Its light density stayed at 1.70. Lights, windows, occupants and collisions have identical hashes. The rules board and skylight rims need new lighting. Picture sheet heights remained 4,052 and 3,860 out of 4,096 for museum and visitor center respectively.
+The museum went from 163,129 to 163,097 on computer and 100,725 to 100,693 on phone. Its light density stayed at 1.70. Lights, windows, occupants and collisions have identical hashes. The rules board and skylight rims need new lighting. Picture sheet heights remained 4,052 and 3,860 out of 4,096 for museum and visitor center respectively. Across the first 46 phone frames, the largest draw was 350,471 triangles in the hotel. All 24 repeat phone shots in the museum and visitor center stayed under 289,000 triangles, including people and the shadow pass.
 
 `bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing. The unfiltered diagnostic log was also empty. After the edits `check_room.ts` still found zero unsupported pieces. The museum rear-face count stayed at 67. The three extra visitor-center flags are on the reverse of the new door handle, lintel and panel. The door fills a blind pocket with a solid back.
 
