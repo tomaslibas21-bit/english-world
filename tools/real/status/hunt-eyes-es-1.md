@@ -2,7 +2,9 @@ New light needed for Puerto Colibrí, town east (airport forecourt, taxi rank an
 
 # Puerto Colibrí · from the terminal to the avenue
 
-Round two, eyes-es-1. Started from `origin/realistic-sample` at edb71bce7. I used the 50 minutes in the order, the outside only, x 100–175 and z −30 to 5. The filling station, booth beyond z 5, airport interior, cars and people have their own owners. I included the stand's fare board centred at z 4.92. No tomas.md in this checkout.
+Round two, eyes-es-1. Started from `origin/realistic-sample` at edb71bce7. I followed the shorter time limit in the order and stopped on the early call. I covered the outside only, x 100–175 and z −30 to 5. The filling station, booth beyond z 5, airport interior, cars and people have their own owners. I included the stand's fare board centred at z 4.92. No tomas.md in this checkout.
+
+The three biggest problems were the unreadable taxi fares, carts running through a planter and through each other, and duplicate hanging signs cutting into the columns. All 24 second-look marks are at least 7.5/10, subject to the lighting and coverage limits below.
 
 ## Before touching the scene
 
@@ -70,8 +72,8 @@ I checked the meshes at the listed eyes with a separate depth pass, then checked
 - R4 · 8/10. The stripes stand out even at a distance and land on the two walks.
 - R5 · 7.5/10. Plain paving in front, with a clear kerb and the street lamp at the corner.
 - R6 · 6/10. The roof and frieze read from the avenue. The high name has only a 2 cm cube behind a 9.4 m sign.
-- R7 · 7.5/10. The front follows the bend well. The same three windows repeat but have real reveals.
-- R8 · 8/10. The return towards the rank gives a clear line around the columns into the street.
+- R7 · 5/10. The tree trunk cuts both lines of the welcome sign from the bend in the full phone view.
+- R8 · 7/10. The walk is clear but branches emerge through the back of the welcome sign.
 
 These are paired marks for the phone and computer geometry, checked with the full game as the views finish drawing. The comparison pass at 640×360 includes the paving, building and fixtures. It omits vegetation and actors. In particular T4 would score too high without the normal phone picture. The support at (126.75, 4.48) hides one edge, and the flower sprays centred at (126.6, 4.62) cover all the names on the sign behind it at x 126.944. No prices or dialogue need changing.
 
@@ -79,7 +81,7 @@ These are paired marks for the phone and computer geometry, checked with the ful
 
 T4 comes first. The fare board hides the information a learner is likely to look up before speaking to the driver. Its lettering is 34.4 cm **behind** the centre of the climber. Both the steelwork and the plant are in the way. A4 is next, then the overhead signs and wall fixtures, the crossing, the ATM and the roof seams. The original geometry fails all eight assertions in `npx tsx tools/real/check_forecourt.ts`.
 
-The complete phone render changes the interpretation of two of the road views. R5 is **8/10** with the mural and tree pits visible. R7 is **5/10** looking into the welcome sign from the bend. A trunk crosses the middle of “¡Bienvenidos a Puerto Colibrí!” and hides the middle of “Caribe Mexicano”. The geometry pass alone misses that obstruction.
+The complete phone render changed two assessments from the initial depth pass. R5 is **8/10** with the mural and tree pits visible. R7 is **5/10** looking into the welcome sign from the bend. A trunk crosses the middle of “¡Bienvenidos a Puerto Colibrí!” and hides the middle of “Caribe Mexicano”. The geometry pass alone misses that obstruction.
 
 ## Repairs and proof
 
@@ -128,11 +130,10 @@ I repeated the same 24 eyes on both sets of meshes. Marks cover what both tiers 
 - R4 · 8/10. The stripes stand out against the road and the trees beyond.
 - R5 · 8/10. The tree pit and mural give the walk a distinct landmark.
 - R6 · 8/10. The full airport name has a narrow painted rim against the plaster.
-
-I checked the same reading distance as the old T4 with T9 at `[[124.55,1.65,4.7],[126.05,1.6,4.72],57]`. All five destinations and prices now read on both devices. A diagonal phone view from (123.45, 1.65, 2.38) confirms this. On computer I could still see a pink spray above TARIFAS and leaf tips across Hotel in T9, so I checked the actual sprigs too.
-
 - R7 · 7.5/10. A foreground palm still covers the extreme right in this oblique view. The middle of the sign is visible below the canopy.
 - R8 · 8/10. From behind, the sign is tucked away in the shrubs with a clear walk beside it.
+
+I checked the same reading distance as the old T4 with T9 at `[[124.55,1.65,4.7],[126.05,1.6,4.72],57]`. All five destinations and prices now read on both devices. A diagonal phone view from (123.45, 1.65, 2.38) confirms this. On computer I could still see a pink spray above TARIFAS and leaf tips across Hotel in T9, so I checked the actual sprigs too.
 
 ### The welcome sign on the bend
 
@@ -144,8 +145,24 @@ I rebuilt `town/ways.json` with the welcome posts in place. The file passed its 
 
 ### The last leaves across the fares
 
-I shortened the sprays on the airport pergola in `plants.ts`, before any other climbers are populated. Same number of plants, same random draw order, same stem and bed. The shortest route past the board stays open.
+I shortened the sprays on the airport pergola in `plants.ts`, before any other climbers are populated. Same number of plants, same random draw order, same stem and bed. The route past the board stays open.
 
 With the sign in its new position, the untrimmed near leaves still put 27 computer and 13 phone triangles through the wooden frame. I checked the frame and each printed rectangle separately against the transformed bougainvillea meshes, allowing 2.5 mm on each side of the ink. **Zero leaf triangles now intersect the near frame or any printed row** on either tier. T4 and T9 in the two depth views also show clear faces. The more distant phone mesh has three leaf triangles in the back of the frame, none reaching the printed face. I left those alone. This is a conservative test on full leaf rectangles without wind. The final trim was checked with geometry after the textured T9 close-up.
 
 The final `npx tsc --noEmit -p .` passed with no diagnostics.
+
+## Final checks and handover
+
+The final `npx tsx tools/real/walkmap.ts --check` reported that the map fits the shapes. All ten checks in `check_forecourt.ts` passed again. `npx tsx tools/real/walk_town.ts 0` passed all 44 named routes with zero jerks. No random routes were requested in this final run.
+
+I also used the same `walkTo` function on ten local paths, walking and running each at 12 and 60 frames per second. They cover the doors to the driver, driver to T9, T9 to T4, back to the terminal, the carts, the bend in both directions around the sign, the avenue and the cash machine. All 40 runs finished. Across 7,819 steps the closest sampled distance from the body centre to a hard shape was 48 cm.
+
+### Outstanding
+
+- The east light sheets need a fresh bake. Check contact shadows at the posts, folded carts and brackets afterwards. The final welcome and vine changes were checked with geometry. The full desktop render covered only the views listed above.
+- Some phone shots exceeded 515,000 triangles immediately after a camera jump. The highest was A1 at 705,035, with T9 at 637,284. The normal `town_at.mjs` takes four warm-up frames. My second pass took one frame per position. A jump over 7 m can trigger a shadow redraw in `stage.ts`, counted in the sample render. The two runs cannot establish the change in settled cost. I left the shared renderer alone. The fixed geometry fell by 572 triangles in the measured area and the five changed game files together grew by 1,325 bytes before compression.
+- The close phone lettering is soft at the ATM and within half a metre of the fares. I kept the shared atlas and resolution. A palm still crosses one edge of the welcome sign from an oblique angle.
+
+### Sound
+
+I found no mismatch between the five fares and the earlier signs report. The taxi conversation approach, bags, seats, glass, tree pits, drains and crossing to the avenue all worked from the tested positions. No seats, people, doors, conversations or road alignments moved.
