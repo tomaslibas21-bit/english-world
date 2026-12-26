@@ -703,7 +703,13 @@ export class Mover {
       const y = J[S3].y + br, z = this.deep(y + 0.02);
       this.lead(0, this.on(S3, -0.085, y + 0.060, z + 0.116), V(-0.96, 0.02, -0.23), V(0.12, -0.30, -1), V(0.85, -0.5, 0.25), w);
       this.lead(1, this.on(S3, 0.055, y - 0.023, z + 0.066), V(0.96, 0.10, -0.16), V(-0.25, 0.1, -1), V(-0.85, -0.55, 0.25), w); take(0, "loose"); take(1, "tuck"); }
-    if (p === "hold") { const c = J[S1], z = this.deep(c.y - 0.02), y = c.y - 0.012 + br; this.lead(1, this.on(PEL, 0.012, y, z + 0.060), V(0.86, -0.28, 0.10), V(0.1, 0.35, -1), V(-0.9, -0.35, -0.4), w); this.lead(0, this.on(PEL, 0.060, y + 0.020, z + 0.088), V(-0.90, -0.24, -0.06), V(0.05, 0.15, -1), V(0.9, -0.35, -0.4), w); take(0, "soft"); take(1, "soft"); }
+    if (p === "hold" || p === "clasp") { // one hand over the other, both following the hips as the weight shifts
+      const high = p === "hold", y = waist + (high ? 0.016 : M ? -0.070 : 0.005), z = this.deep(y) + (high ? 0.078 : 0.064);
+      for (const s of both) {
+        const g = s ? -1 : 1, outer = high ? !s : !!s, x = high ? g * 0.054 + 0.008 : g * 0.061;
+        this.lead(s, this.on(PEL, x, y + (outer ? 0.012 : 0), z + (outer ? (M ? 0.051 : 0.043) : 0)), this.way(PEL, -g * (high ? 0.79 : 0.73), high ? -0.56 : -0.65, outer ? (high ? 0.083 : 0.105) : 0.012), this.way(PEL, 0, 0.03, -1), V(g * 0.95, -0.2, M ? 0.20 : 1.05), w); take(s, "loose");
+      }
+    }
     if (p === "hair") { // up beside the face, back over the ear, down through the hair
       const u = clamp(t / 2.7, 0, 1), s = 1, g = -1, H = J[HEAD], P = [V(g * 0.150, H.y - 0.40, H.z + 0.210), V(g * 0.105, H.y + 0.030, H.z + 0.125), V(g * 0.122, H.y + 0.020, H.z + 0.075), V(g * 0.150, H.y - 0.045, H.z + 0.040), V(g * 0.155, H.y - 0.20, H.z + 0.120), V(g * 0.165, H.y - 0.42, H.z + 0.200)], q = clamp((u - 0.03) / 0.92, 0, 0.9999) * 5, i = Math.floor(q), e = q - i, a = V(), up = ss(0, 1.1, q) * ss(5, 3.6, q), c = (k: number) => P[clamp(k, 0, 5)]; /* (one smooth line through them all, outside the hair) */ for (const [k, m] of [[i - 1, (-e + 2 * e * e - e * e * e) / 2], [i, (2 - 5 * e * e + 3 * e * e * e) / 2], [i + 1, (e + 4 * e * e - 3 * e * e * e) / 2], [i + 2, (e * e * e - e * e) / 2]] as const) a.addScaledVector(c(k), m);
       this.lead(s, this.on(mix(0, 1, up) > 0.5 ? HEAD : S3, a.x + g * 0.052, a.y - 0.085, a.z + 0.002).lerp(this.on(up > 0.5 ? S3 : HEAD, a.x + g * 0.052, a.y - 0.085, a.z + 0.002), 0.5 - Math.abs(up - 0.5)), V(-g * mix(0.30, 0.42, up), mix(0.55, 0.86, up), mix(0.55, -0.26, up)), V(-g * 0.86, mix(-0.25, 0, up), -0.20), V(g * 0.50, -1, 0.20), w); take(s, "soft"); this.tip = -0.10 * w * up; }
@@ -736,7 +742,6 @@ export class Mover {
     }
     if (p === "rest" && (this.desk || this.act?.p === "rest")) { if (this.desk) this.lastDesk.copy(this.desk).sub(this.was).applyAxisAngle(Y, -this.wasH); const a = this.lastDesk.clone(), sh = this.P[UP + SIDE], far = (this.rest[LOW + SIDE].length() + this.rest[HAND + SIDE].length()) * 0.93; a.y += 0.030 + 0.05 * Math.sin(w * Math.PI); a.z -= 0.06; const d = a.clone().sub(sh), l = d.length(); if (l > far) a.copy(sh).addScaledVector(d, far / l); this.lead(1, a, V(0.30, -0.10, 1), V(0.05, -1, -0.06), V(-0.85, -0.55, -0.35), w); take(1, "flat"); }
     if (p === "shade") { const H = J[HEAD]; this.lead(1, this.on(HEAD, -0.130, H.y + (M ? 0.085 : 0.078), H.z + 0.088), V(0.90, 0.16, 0.36), V(0.10, -0.96, 0.10), V(-1, -0.35, 0.35), w); take(1, "flat"); }
-    if (p === "clasp") { const c = J[PEL], y = J[S1].y - 0.070, z = this.deep(c.y) + 0.052; this.lead(0, this.on(PEL, 0.052, y, z + 0.012), V(-0.62, -0.72, 0.26), V(-0.35, 0.1, -0.92), V(0.95, -0.2, -0.45), w); this.lead(1, this.on(PEL, -0.030, y + 0.018, z + 0.045), V(0.70, -0.62, 0.20), V(0.20, 0.12, -0.96), V(-0.95, -0.2, -0.45), w); take(0, "soft"); take(1, "soft"); }
     if (p === "heart") { const y = J[S3].y - 0.005 + br; this.lead(1, this.on(S3, -0.050, y - 0.030, this.deep(y) + 0.050), V(0.80, 0.52, 0.05), V(0.05, 0.05, -1), V(-0.75, -0.75, -0.15), w); take(1, "soft"); }
     if (p === "sit" || p === "stool") for (const s of both) { const g = s ? -1 : 1, hp = this.P[THIGH + s * SIDE], kn = this.P[CALF + s * SIDE], a = hp.clone().lerp(kn, M ? 0.74 : 0.60); a.y += (M ? 0.108 : 0.092); a.x += g * (M ? 0.004 : -0.030); a.z -= 0.055; this.lead(s, a, V(-g * (M ? 0.28 : 0.55), -0.10, 0.92), V(-g * 0.10, -1, 0.05), V(g * 0.9, -0.2, -0.75), w * this.sat); free[s] = Math.min(free[s], 1 - w * this.sat); this.shape[s] = "soft"; }
   }
