@@ -43,3 +43,16 @@ Use `tools/real/town_at.mjs`, computer 960×540 and `--phone` 768×432. A is the
   "R8": [[131.5,1.65,-27.5],[121,1,-16],55]
 }
 ```
+
+## Before · looking from the kerb and the doors
+
+I checked the meshes at the listed eyes with a separate depth pass, then checked the game with the normal textures, lettering and lighting. The depth pass uses the built triangles and solid sign rectangles, so I judge text in the game only.
+
+- A1 · 6/10. Looking out from the doors, both boards run out of the picture at the ends. The road reads clearly through the centre.
+- A2 · 5/10. From the kerb the two signs run into the posts. The shaded entrance is easy to find.
+- A3 · 5/10. At an angle the wall lamps hang in space. Each of six iron plates ends at x 133.858, leaving 14.2 cm of air to the plaster at x 134.
+- A4 · 3/10. Up close, the trolley handles disappear into the planting and the panels hang loose.
+- A5 · 6/10. The cash machine has a big blank blue face and little indication of what the parts do.
+- A6 · 8/10. The bags and bench sit down well on the paving.
+- A7 · 5/10. A post takes the end of the arrivals board when approaching from the side.
+- A8 · 7/10. Repeated arches, but the openings and the line of the walk are clear.
