@@ -1,0 +1,29 @@
+no new light
+
+# Puerto Colibrí · southern streets · eyes-es-7
+
+I took the fifty minutes in the order over the longer round sheet. Start `edb71bce7`, Spanish cinematic exteriors. The rooms have their own rounds. I counted the playground by No. 31 and the domino tables across from the terminal as the southern park. The named PARK in `world/layout.ts` is at z −50 to −14. I included its pond and paths for comparison and kept changes within z 14 to 85. There was no tomas.md in the branch.
+
+## Measured before touching the scene
+
+- Las Palmas has air conditioners built twice. In `town/south.ts`, the balcony loop calls `acUnit`, then calls `drip` on odd floors. That function calls `cooler`, itself another `acUnit`, just 3 cm lower. This happens at (floor, bay from zero) (1,1), (1,4), (3,0) and (3,3). Measuring outward facing rectangles in `buildTown().south` gives 91 × 59 cm of steel lying exactly on steel at (−80.09, 5.675, 45.58) and 77.2 × 50.2 cm at (−96.31, 5.625, 45.61). The grilles occupy the same space too.
+- The station's two hanging boards each have two wooden backs sharing 2.584 m × 3.4 cm on the underside. The roof post is centred on the lettering as seen straight on from the street. Checking how much the player can see.
+- The taquería sign and the chrome counter edge share a 2.384 m × 3 cm strip at (80.8, 1.055, 49.66). Checking how much of that strip is exposed.
+
+`town_at.mjs`, eye y 1.65 m, 55°, townspeople on. The first five views in each row are phone (768 × 432), the rest computer (960 × 540). These are camera positions along the walk, including close inspection where a shoulder would hide the detail. Marks out of ten give extra weight to the way in, the words a learner reads and anything within reach.
+
+## Repeat the views
+
+For each stop, x z → look x y z. Use `[[x,1.65,z],[lookX,lookY,lookZ],55]` in `town_at.mjs`.
+
+```
+Las Palmas  -86 34 → -86 5 46 / -86 44.1 → -86 1.8 46 / -81.9 44 → -81.9 1.4 46 / -94 42.9 → -94 1.45 46 / -89.8 69.5 → -90 1.3 66 / -76.8 42 → -86 3 46 / -86.8 44.9 → -87.5 1.65 46 / -73 54 → -75 2 58
+No. 12  -54 38 → -54 2.7 47.5 / -54 45.5 → -54 1.6 47.5 / -50.5 45.9 → -51.2 1.2 47.5 / -58 46 → -58 1.55 47.5 / -44 44.6 → -44 1.1 50 / -61.8 42.7 → -54 2.3 47.5 / -54.9 46.6 → -55.15 1.9 47.5 / -45.6 55 → -47.5 1.65 54
+No. 24  -30 38 → -30 3 47.5 / -30 45 → -30 1.7 47.5 / -25 45 → -26 1.4 47.5 / -34.4 45.4 → -34.2 1.5 47.5 / -40 50 → -39.5 1 53 / -36.5 43 → -30 1.8 47.5 / -31 46.4 → -31.1 1.9 47.5 / -38.8 53.8 → -38 0.93 55.4
+Gym  -15 38 → -15.5 3 49 / -18.5 46.8 → -18.5 1.5 49 / -14.4 45.7 → -14.5 1 48 / -10.6 46.5 → -11 1.7 49 / -6 53 → -9 3.8 56 / -7 43 → -15 2.5 49 / -13.3 46.5 → -14 1.2 48.5 / -17 70.6 → -16 1.5 68.7
+La Buchaca  -14 37 → -14 2.5 28.5 / -12.5 31 → -12.5 1.6 28.5 / -17 30.7 → -16.5 1.55 28.5 / -10 30.45 → -10 1.6 28.5 / -5.7 24 → -8.5 2.5 23 / -22 32 → -14 2.2 28.5 / -12.9 29.45 → -12.6 1.55 28.2 / -21.45 23 → -19.5 1.35 23
+Station  45 34 → 45 4.6 49 / 45 46.1 → 45 1.8 49 / 40.6 46.7 → 41.6 1.8 49 / 53 44.8 → 52.4 1.3 47.65 / 35.6 43.5 → 35.6 2.2 48 / 55.2 41 → 54 1.9 48 / 36.3 46.1 → 37.7 1.35 47.65 / 48.1 47.15 → 48.1 1.3 48.7 / 41 69 → 41 1.8 65
+Palacio  90 38 → 90 3.7 49 / 90 47 → 90 1.7 51.4 / 92.3 50.2 → 92 1.7 51.4 / 86.6 49.5 → 88 1.5 51.4 / 80.6 47 → 80.5 1.4 50 / 84.3 43.6 → 90 2.1 49 / 90 49.8 → 90 1.55 51.35 / 79.6 48.5 → 80 1.25 50.1
+South greens  11.5 44 → 11.6 1.2 53.5 / 10.5 50 → 10.8 1.15 52.6 / 14.5 56.9 → 12.6 1.1 54 / 46.9 27.5 → 46.5 1.1 25.6 / 51.2 32.4 → 50.9 1.15 30.6 / 6.8 56 → 12 1.5 53.5 / 47.6 26.45 → 46.6 1 25.6 / 12.1 50.1 → 11.55 0.8 48.9
+Pond  80 -46 → 97 1.4 -37 / 89 -26 → 102 1 -35 / 98.6 -35 → 106 0.3 -36 / 110 -31.5 → 107 0.6 -36 / 115.7 -42.4 → 108 0.7 -37 / 95 -39 → 105 1 -38 / 106 -41.45 → 106 0.35 -38 / 112.6 -38.7 → 106 0.9 -36
+```
