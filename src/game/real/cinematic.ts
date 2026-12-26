@@ -158,6 +158,12 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   const { world, stage, rigo, hero, wet, about, film, done } = await (ahead ? all(ahead).catch((e) => { if (cancelled()) throw e; console.warn("begun behind the title page", e); return anew(); }) : anew());
   const bird = about.bird; stage.group.add(rigo.root, hero.root); const drive = new Drive(r, world, stage, hero, rigo, about.garage, { ...T.drive(), truck: T.truck }); if (T.flight() === null) drive.cars();
   const solid = about.ground, follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), off = [0, 0], live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
+  const cars = about.things.cars;
+  about.things.cars = () => {
+    const a = cars(), p = T.truck();
+    return p ? [...a, { model: "pickup", x: p.x, z: p.z, rot: p.h - Math.PI / 2 }] : a;
+  };
+  feet.truck = T.truck;
   feet.ground = solid; Object.assign(feet, about.things);
   follow.round = true; const outing = new Out({ r, tier, stage, world, cam, at }); hero.ground = (x, z) => (feet.pool(x, z) ? v.y : isWest(x, z) ? outing.ground(x, z, stoodAt) : solid.height(x, z, v.y)); let stoodAt = 0; const shots = new TalkCam(), acts = new Acts(); /* the camera of a talk */ const open: Clear = (f, e) => Math.min(solid.free(f, e), drive.clear(f, e), stage.view?.free(f, e) ?? 1) > 0.99 && !stage.view?.posts.some(([x, z, r, y]) => between(f, e, x, z, y)) && !folk?.people.some((p) => Math.hypot(p.x - f.x, p.z - f.z) > 0.45 && Math.hypot(p.x - aim.x, p.z - aim.z) > 0.45 && between(f, e, p.x, p.z, p.s.seat !== undefined ? 1.42 : 1.85));
   let unwatch: (() => void) | null = null, early: Soles | null = null, lens: Soft | null = null, folk: Folk | null = null, strangers: Strangers | null = null, gone = false, last = 0, speed = 0, face = 0, turn = 0, talk = 0, t = 0, n = 0; const pace = new Pace(), swing = new Swing(), course = new Course(), q1 = new THREE.Vector3(), q2 = new THREE.Vector3(), riding0 = () => drive.on, aim = his.clone(); let rode = false, greets = false, bow = 0, left = false, shot: string | null = null, host: { one: Folk["people"][number]; rot: number; move: Spot["move"] } | null = null; let mine: Gait | null = null;

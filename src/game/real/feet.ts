@@ -3,6 +3,7 @@
 // (`Cinematic.feet`) and goes by its own walls, ledges and floors wherever the answer is no: in rooms and on rides, in the
 // deep sea and the hotel's pool, west of the town, and in every other style.
 import * as THREE from "three";
+import { aside } from "./drive/walkers";
 import { Hop } from "../movement";
 import { floorY } from "../water";
 import type { NavGrid } from "../nav";
@@ -50,6 +51,7 @@ class LifeHop extends Hop {
 }
 
 export class Feet {
+  truck?: () => import("./drive/truck").TruckPose | null;
   readonly hop: LifeHop; /** the town's ground, once it is built; whether they are out in the town, whether this look draws where they are */ ground: Ground | null = null; out = false; life = false; /** what else is in the way there: cars that stand, cars that drive, people */ parked: () => Car[] = () => []; cars: () => Car[] = () => []; people: () => { x: number; z: number; r: number }[] = () => []; private p = new THREE.Vector3(); private y = 0; private from = 0; private dir = 0; private speed = 0; /** how fast they really went; which way the figure faces; a wall they run at brakes them */ private real = 0; private facing = 0; readonly brake = new Brake(); get stopped() { return this.brake.now; } private face: { d: number; x: number; z: number } | null = null; private o = { x: 0, z: 0 };
   constructor() { this.hop = new LifeHop(() => this.life, () => leap(isWest(this.p.x, this.p.z) ? LEAPS : this.out && this.ground ? this.ground : NOWHERE, this.p.x, this.p.z, street(this.p.x, this.p.z) + this.hop.y, this.dir, this.speed).up, () => { const g = this.out ? this.ground : null, p = this.p; if (!g || !this.here(p.x, p.z)) return null; const s = street(p.x, p.z); if (Math.abs((g.floor?.(p.x, p.z) ?? 99) - s - this.hop.y) > 0.2) return null; /* (in the sea the game's floor is not this town's) */ const r = this.local(planRise(g, p.x, p.z, s + this.hop.y, this.real > 0.4 ? this.dir : this.facing, this.real)); if (r) this.hop.low = this.hop.y; return r; }); }
   /** Hand off to the seabed before the last 30 cm of the sand map become a wall.
@@ -82,6 +84,8 @@ export class Feet {
     if (d > 1e-5) this.dir = Math.atan2(dx, dz); this.speed = d / Math.max(dt, 1e-3);
     if (!air && this.speed > 0.9) { const k = onStairs(g, q.x, q.z, q.y, this.dir), w = this.speed > 5 ? 2.4 : 1.8, m = 1 + (w / this.speed - 1) * k; if (m < 1) { dx *= m; dz *= m; } }
     this.face = null; if (air || this.speed <= 0.6) this.brake.off(); else { const c = wallAhead(g, q.x, q.z, q.y, this.dir), k = this.brake.step(dt, c, this.speed); if (this.stopped) { dx *= k; dz *= k; this.face = { d: c + 0.4, x: FACE.x, z: FACE.z }; } if (this.speed < 2.4 && Math.abs(q.y - s - this.hop.y) < 0.2 && Math.abs(turnTo(this.facing, this.dir)) < 0.5) { const d = this.local(planDrop(g, q.x, q.z, q.y, this.dir, this.real)); if (d) { this.hop.low = this.hop.y; this.hop.go(d); return this.move(a, p, up, dt); } } }
+    const truck = this.truck?.();
+    if (truck && !air) [dx, dz] = aside(truck, q.x, q.z, dx, dz, dt);
     g.move?.(q, dx, dz, WIDE, air ? 0.12 : STEP, shove(dx, dz, dt, air)); if (!air) keepOff(g, q, this.speed, dt); p.x = q.x; p.z = q.z; this.real = Math.hypot(p.x - a.x, p.z - a.z) / Math.max(dt, 1e-3);
   }
   /** How high the floor is over the street there, for feet at `y`; or null: as the game has it. */
