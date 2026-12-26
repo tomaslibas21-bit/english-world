@@ -82,6 +82,8 @@ no new light
 
 - **Station ceiling.** The wood and plaster overlapped along the length of the hall. Lowered the thin oak strip 6 mm in `station.ts`. Removed 16 pairs.
 
+- **Pharmacy cabinets.** The end of the coloured band was flush with the case. Moved the ends 5 mm out in `pharmacy-things.ts`. The two shop scans lost a further 13 and 13 pairs respectively.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
