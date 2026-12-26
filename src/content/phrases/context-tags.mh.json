@@ -4564,6 +4564,30 @@
     "mh:pair:2773d24fb3e3b9b8a7fc": {
       "needsContext": true,
       "kind": "lit"
+    },
+    "mh:pair:fff9e7e8b02fbceb511d": {
+      "base": "suaugusieji"
+    },
+    "mh:pair:912ada28bad2e23accff": {
+      "base": "kitas"
+    },
+    "mh:pair:0896ca3ebece4a8cc6d1": {
+      "base": "popierius"
+    },
+    "mh:pair:748a1ebda91e1056c51b": {
+      "base": "kuris"
+    },
+    "mh:pair:146a0a61b74c90f8a130": {
+      "base": "kiek"
+    },
+    "mh:pair:cf5d8a22d1b08b4985c1": {
+      "base": "„Harborview“ viešbutis"
+    },
+    "mh:pair:44e8c63ca78bc1764455": {
+      "base": "kiek"
+    },
+    "mh:pair:ccd41f21a7b6a6ef6596": {
+      "base": "pašildytas"
     }
   },
   "byPair": {
@@ -5764,7 +5788,15 @@
     "[\"pick up\",\"pakelčiau\"]": "mh:pair:3c0c1a742bcebc2551ec",
     "[\"you too\",\"man irgi\"]": "mh:pair:6f2b0034df5ad221abcf",
     "[\"you too\",\"tave irgi\"]": "mh:pair:7d68da3ebd87caf66af7",
-    "[\"it's free\",\"rinkinys nemokamas\"]": "mh:pair:2773d24fb3e3b9b8a7fc"
+    "[\"it's free\",\"rinkinys nemokamas\"]": "mh:pair:2773d24fb3e3b9b8a7fc",
+    "[\"adults\",\"suaugusiesiems\"]": "mh:pair:fff9e7e8b02fbceb511d",
+    "[\"next\",\"kitu\"]": "mh:pair:912ada28bad2e23accff",
+    "[\"paper\",\"popieriui\"]": "mh:pair:0896ca3ebece4a8cc6d1",
+    "[\"which one\",\"kurio\"]": "mh:pair:748a1ebda91e1056c51b",
+    "[\"how much\",\"už kiek\"]": "mh:pair:146a0a61b74c90f8a130",
+    "[\"harborview hotel\",\"į harborview viešbutį\"]": "mh:pair:cf5d8a22d1b08b4985c1",
+    "[\"how many\",\"kelioms\"]": "mh:pair:44e8c63ca78bc1764455",
+    "[\"warmed up\",\"pašildyčiau\"]": "mh:pair:ccd41f21a7b6a6ef6596"
   },
   "byText": {
     "[\"Which hand?\",\"Kurią ranką?\"]": "mh:pair:81b897f3debeb86b7513",

@@ -164,6 +164,7 @@ const JOG_AFTER = 1.5, JOG_EASE = 0.9;
 
 /** Where the learner stands in the airport on the very first visit, just off the plane. */
 const ARRIVAL = { x: -14, z: -1, rot: Math.PI };
+const AHEAD = typeof location !== "undefined" && /[?&]ahead=1/.test(location.search);
 const RING_GATEWAY = {
   x: STONE_RING.x + Math.sqrt(STONE_RING.radius ** 2 - (STONE_RING.gateZ - STONE_RING.z) ** 2),
   z: STONE_RING.gateZ,
@@ -4276,8 +4277,17 @@ export class Game implements GameApi {
   private stamped = 0;
   private loop = (time?: number) => {
     const look = this.cinematic; if (look && time && !look.due(time)) return; /* (evenly sixty a second, also on a screen that shows twice as many) */
-    const began = performance.now(); PICTURE.t = look && time ? time : 0; PICTURE.wait = time ? began - time : 0; try { this.runFrame(); } finally { PICTURE.t = 0; PICTURE.page = performance.now() - began; }
+    // On a computer the realistic look makes each picture one ahead: when its turn comes it only has to be shown, and one that took the page or the card a little longer is there all the same.
+    const ahead = !!look && !!time && AHEAD && !this.lookWaits && !this.flight && !this.quests?.captureCamera; look?.ahead(ahead);
+    if (!ahead) { this.picture(look, time); return; }
+    look.show(); if (this.making) return; this.making = true; const asked = performance.now();
+    if (!this.soon) { this.soon = new MessageChannel(); this.soon.port1.onmessage = () => this.make?.(); } this.make = () => { this.making = false; if (!this.disposed) this.picture(this.cinematic, time + look.beat(), performance.now() - asked); }; this.soon.port2.postMessage(0);
   };
+  private making = false; private soon?: MessageChannel; private make?: () => void;
+  /** One picture. `time`: when it is to be on the screen; `wait`: how long it took the page to come to it (ms). */
+  private picture(look: typeof this.cinematic, time?: number, wait = time ? performance.now() - time : 0) {
+    const began = performance.now(); PICTURE.t = look && time ? time : 0; PICTURE.wait = wait; try { this.runFrame(); } finally { PICTURE.t = 0; PICTURE.page = performance.now() - began; }
+  }
 
   private runFrame() {
     if (this.disposed) return;
