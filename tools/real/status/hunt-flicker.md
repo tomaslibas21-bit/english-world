@@ -272,6 +272,8 @@ no new light
 
 - **Fuel station.** Dropped the yellow strip 10 mm to the edge of the bevel.
 
+- **Town edge.** Brought the red markings on the backboards out 6 mm and Spanish windows 6 mm forward. Set alternate corrugated sheets in separate 3 mm height ranges, keeping the original 12 mm total variation.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
