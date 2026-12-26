@@ -413,3 +413,21 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
   [data-look="film"] .passport[data-detail=false] .passport-grid { grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr)); }
   [data-look="film"] .passport > footer { flex-wrap: wrap; }
 }
+
+/* Let the task yield space to a call or hint before it reaches the stick. */
+[data-look="film"] .phone-ring[data-call] { display: flex; flex-direction: column; max-height: calc(100dvh - 2 * var(--card-top)); overflow-y: auto; }
+[data-look="film"] .phone-ring p { overflow-y: auto; min-height: 1.4em; }
+[data-look="film"] .phone-ring-id > div { min-width: 0; overflow-wrap: anywhere; }
+[data-look="film"] .phone-ring-actions { flex-wrap: wrap; }
+[data-look="film"] .phone-ring-actions .btn { flex: 1 1 auto; padding: 0.4em 0.6em; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 900px) {
+  [data-look="film"] .phone-ring[data-call] { max-height: calc(100dvh - max(28%, 112px) - 12px); }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  [data-look="film"] .phone-ring[data-call] { top: 64px; max-height: calc(100dvh - 76px); width: min(450px, 54vw); }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  [data-look="film"] .objective-notes:has(> :is(.phone-ring[data-call], .coach)) .objective-card:not(.collapsed) { flex-shrink: 100; min-height: 60px; }
+  [data-look="film"] .objective-notes > :is(.phone-ring[data-call], .coach) { width: var(--note-width); flex-shrink: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  [data-look="film"] .coach-row { flex-wrap: wrap; }
+}
