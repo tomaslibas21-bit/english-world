@@ -7,6 +7,8 @@ import { rng, type RGB, type V3 } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
 import { hazeOf } from "../light";
 import { groundY } from "./ground";
+import { buoyShape } from "./buoy";
+import { seaY } from "./swell";
 
 /** The last few inches on the beach, drawn on the sea's own sheet. The edge runs up
  *  quickly. Where it has just gone back the sand still mirrors the sky. */
@@ -89,7 +91,7 @@ function offing(tier: Tier, time: { value: number }): THREE.Group {
     const at: V3[] = [], nx = Math.round((BAY.x1 - BAY.x0) / 15), nz = Math.max(1, Math.round((SHORE.limit - 14 - BAY.z0) / 15));
     for (let i = 0; i <= nx; i++) at.push([BAY.x0 + (BAY.x1 - BAY.x0) * i / nx, 0, BAY.z0]);
     for (let i = 1; i <= nz; i++) for (const x of [BAY.x0, BAY.x1]) at.push([x, 0, BAY.z0 + (SHORE.limit - 14 - BAY.z0) * i / nz]);
-    const o = new THREE.InstancedMesh(new THREE.SphereGeometry(0.48, 8, 5).scale(1, 1.45, 1), looseMaterial({ tier }, { color: "#e2572b", roughness: 0.45 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(); G.add(o); move.push((t) => { at.forEach(([x, , z], i) => { M.makeTranslation(x, 0.08 + Math.sin(t * 1.3 + i * 1.7) * 0.07, z); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; });
+    const o = new THREE.InstancedMesh(buoyShape(tier), looseMaterial({ tier }, { vertexColors: true, roughness: 0.4, envMapIntensity: 0.9 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(), E = new THREE.Euler(); G.add(o); o.name = "real-buoys"; /* (they ride the same waves as the boats, and nod) */ move.push((t) => { at.forEach(([x, , z], i) => { M.makeRotationFromEuler(E.set(0.10 * Math.sin(t * 1.17 + i * 1.9), i * 2.4, 0.09 * Math.sin(t * 1.41 + i * 2.6))).setPosition(x, seaY(x, z, t) + 0.04, z); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; });
   }
   // Move before Three tests the camera, even if the first sail is out of sight.
   const update = G.updateMatrixWorld.bind(G); let last = NaN;
@@ -98,8 +100,8 @@ function offing(tier: Tier, time: { value: number }): THREE.Group {
     update(force);
   };
   G.updateMatrixWorld();
-  // The buoys move vertically by at most 14 cm from their initial positions.
+  // (they move by at most 30 cm from where they begin)
   const buoys = G.children[G.children.length - 1] as THREE.InstancedMesh;
-  buoys.computeBoundingSphere(); buoys.boundingSphere!.radius += 0.14;
+  buoys.computeBoundingSphere(); buoys.boundingSphere!.radius += 0.3;
   G.name = "real-offing"; return G;
 }
