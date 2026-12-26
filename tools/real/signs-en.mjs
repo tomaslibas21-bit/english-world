@@ -1,6 +1,7 @@
 // English in-world lettering with source locations, including shared drawing code. Start the sample with REAL_EDITION=en.
 // CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/signs-en.mjs [town|cars|props|arcade|room-id ...] > signs.md
 import fs from "node:fs";
+import { randomUUID } from "node:crypto";
 import { SourceMap } from "node:module";
 import { open } from "./browser.mjs";
 
@@ -14,8 +15,10 @@ if (only.includes("--graph")) {
       for (const [file, m] of Object.entries(c.modules)) if (file.startsWith(process.cwd() + "/src/") && m.renderedLength)
         used.add(file.slice(process.cwd().length + 1));
   } });
+  // Edition cleanup hooks still run on a no-write build. Keep them away from any existing dist.
+  const outDir = "node_modules/.vite/lettering-" + randomUUID();
   await build({ logLevel: "error", plugins: [probe()], worker: { plugins: () => [probe()] },
-    build: { write: false, copyPublicDir: false, minify: false } });
+    build: { outDir, write: false, copyPublicDir: false, minify: false } });
   console.log([...used].sort().join("\n"));
   process.exit(0);
 }
@@ -153,8 +156,18 @@ try {
         paint(392, 586, library.page(n));
       }
       start("boats");
-      const { Boats } = await load("sea/boats"), boats = new Boats("phone");
-      for (const c of ["#e39a1c", "#c2246c"]) boats.add("motor", c);
+      const { Fleet } = await load("sea/shore"), fleet = new Fleet("phone", () => 0);
+      const { RIDES } = await import("/src/game/world/rides.ts");
+      const { makeBoats } = await import("/src/game/world/town.ts");
+      // The game adds the boats at anchor after those at the pier and beach.
+      for (const r of RIDES.boats) fleet.of(r);
+      for (const b of makeBoats()) {
+        const townBoat = b.userData.rideBoat;
+        fleet.of({ id: townBoat.id, townBoat });
+      }
+      const labels = out.filter(r => r.place === "boats").flatMap(r => r.words);
+      if (new Set(labels.filter(t => /^MH-\d{4}$/.test(t))).size !== fleet.boats.list.length ||
+        new Set(labels).size !== fleet.boats.list.length * 2) throw Error("Check boat names and numbers");
       start("desert road");
       (await load("desert/things")).sheet();
       start("video call");
