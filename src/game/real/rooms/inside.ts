@@ -105,7 +105,9 @@ export class Inside {
       if (off()) return false;
       pads = new Pads(spots.length + P.npcs.length + 8); m.scene.add(pads.mesh);
       // (every shader made before the first picture: the room's with its people, and the learner's in this room's light)
-      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam); if (off()) return false; await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam); if (paced()) for (const q of [m.scene, this.hero.root]) await unseen(this.r, this.tier === "pc", q, m.scene, this.cam, true, off); /* (behind the flight: the first picture in here comes without a halt) */
+      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam); if (off()) return false; await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam);
+      // Maple Harbor phones also need the uploads spread over pictures on foot, after the flight.
+      if (paced() || (EDITION.id === "en" && this.tier === "phone")) for (const q of [m.scene, this.hero.root]) await unseen(this.r, this.tier === "pc", q, m.scene, this.cam, true, off);
       if (off()) return false;
       const meter = new Meter(m.field, m.plan.w, m.plan.d);
       this.drop();

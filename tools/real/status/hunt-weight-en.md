@@ -6,6 +6,14 @@ Round two, starting at `edb71bce7` on `origin/realistic-sample`. I used the fift
 
 ## Repairs
 
+### The first picture inside a room still had to upload its contents
+
+Sunny Cup's first indoor frame took 5,016 ms in the game script, the worst first room frame on the initial route. Four texture transfers alone took 187, 130, 114 and 215 ms. The shaders were requested, but the existing one-object-at-a-time upload path only ran when the arrival flight was playing. In `src/game/real/rooms/inside.ts` I also use that path on foot in the English phone game. It runs after both shader warmups in the existing picture queue, with the same cancellation check and viewport restoration.
+
+I compared the first barista picture in two fresh loads of the English activities page at 430 × 932. `REAL_PORT=5212 node tools/real/maple/first_cup.mjs /tmp/cup` reproduces the switch. Identical JPEG bytes and 263 draws including the fixed shadow both times. On the first draw `bufferData` fell 535 → 429, `texSubImage2D` 28 → 14, program log reads 64 → 16, uniform lookups 3,035 → 587. Links were 4 → 5. The slowest texture update fell 893 → 57 ms. TypeScript clean.
+
+There is a cost. Preparation on SwiftShader took 62.6 → 72.5 s, and the first rendered frame 47.2 → 19.3 s (including readback). The initial 85 s test timeout was too short on one run. I extended it and repeated the same camera. Load on the machine differed, so use the call counts for comparison. More objects are uploaded in advance, including ones initially outside the frame. Through that first picture total buffer transfers rose 1,089 → 1,630 and texture updates 44 → 130. The change spreads work while approaching a room. It does not get everything below 50 ms. Log reads are development checks already switched off by `early.ts` in production. Please check door approaches and memory on a real low-end phone.
+
 ### The distant woods cost up to 28 drawings in one material
 
 `src/game/real/far/shapes.ts` split Maple Harbor's phone woods into 141 meshes. A sphere around a square of trees extends well outside it, and each patch got its own turn even behind a whole house. The phone game now sends the same squares through the existing desktop batching and visibility path, keeping the 130 m divisions. This is gated to the English game. Computer and baking paths are unchanged.
