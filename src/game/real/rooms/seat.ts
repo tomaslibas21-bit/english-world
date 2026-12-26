@@ -91,7 +91,8 @@ export class Seat {
     this.approach = Math.min(left, best.length) / walk;
     this.total = this.approach + across + settle;
     this.last.copy(this.path[0]);
-    this.heading = this.start = this.cut ? this.direction(0) : facing;
+    const ahead = this.walkTo(0.2, new THREE.Vector3()).sub(this.last);
+    this.heading = this.start = !this.cut ? facing : ahead.length() > 0.02 ? Math.atan2(ahead.x, ahead.z) : this.toward;
   }
 
   private walkTo(d: number, out: THREE.Vector3) {
@@ -104,10 +105,7 @@ export class Seat {
     return out.copy(p[p.length - 1]);
   }
 
-  private direction(t: number) {
-    const d = Math.max(0, t * walk - 0.08), a = this.walkTo(d, new THREE.Vector3()), b = this.walkTo(d + 0.2, new THREE.Vector3());
-    return a.distanceTo(b) < 0.02 ? this.chair[2] + (this.reading ? Math.PI : -this.side * 1.35) : Math.atan2(b.x - a.x, b.z - a.z);
-  }
+  private get toward() { return this.chair[2] + (this.reading ? Math.PI : -this.side * 1.65); }
 
   /** One clock also drives the sit in hero-move. Turning back halfway is safe. */
   step(h: Hero, dt: number, inwards: boolean) {
@@ -118,18 +116,19 @@ export class Seat {
     const t = this.time - this.approach, s = this.side, a = this.chair[2], p = h.root.position;
     const down = unit((t - across) / lower), slide = ease((t - across - 0.62) / (settle - 0.62));
     const out = this.pull * ease((t - 0.11) / 0.45) - this.slide * slide;
-    const face = this.direction(Math.min(this.time, this.approach));
-    let f = this.start + turn(this.start, face) * ease(this.time / 0.32);
+    // Face the rail over the last step. Following each corner of the
+    // path with the shoulders can whip them round in a single frame.
+    const delta = turn(this.toward, this.start);
+    const duration = Math.max(this.approach + (this.reading ? 0.14 : 0.36), Math.abs(delta) * 0.24);
+    let f = this.toward + delta * (1 - ease(this.time / duration));
     if (t <= 0) this.walkTo(this.time * walk, p);
     else if (this.reading) {
       this.at(0, 1.29 - 0.59 * ease(t / 0.61) - 0.2 * slide, p);
-      f += turn(f, a) * ease((t - 0.16) / 0.78);
+      f -= Math.PI * ease((t - 0.16) / 0.78);
     } else {
       const u = ease((t - 0.26) / 0.69);
       this.at(0, 0.4 - this.pull + this.slide * slide, p).lerp(this.path[this.path.length - 1], 1 - u);
-      const toward = a - s * 1.65;
-      f += turn(f, toward) * ease(t / 0.36);
-      f += turn(f, a) * ease((t - 0.48) / 0.49);
+      f += s * 1.65 * ease((t - 0.48) / 0.49);
     }
     if (this.outward) f = a;
     this.speed = t >= across ? 0 : this.last.distanceTo(p) / Math.max(dt, 0.001);

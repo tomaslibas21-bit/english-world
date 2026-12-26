@@ -75,3 +75,7 @@ I added `--skin` to `seat_rows.mjs`. It checks skinned vertices of visible cloth
 ### The phone panel
 
 The conversation camera can crop a face shot and ease the picture aside for the text. Replaying that framing on the moving learner put feet as far as 280 CSS pixels below the open panel area on a 390 × 844 phone. In `rooms/inside.ts` I cut straight into the available rectangle during the movement and use its full height. With the four screen and panel sizes in `tests/es/talk-face.test.ts`, projecting the crown and two points per foot at 60 Hz now gives zero misses, either learner at either table. `seat_rows.mjs --panel` checks the same points with the real camera on portrait and landscape phones. TypeScript clean.
+
+### Tight turns
+
+Tested 96 starts per conversation partner, including the other side of a table, and stopped a second into each movement. Facing every short segment could spin the shoulders at 11.49 rad/s. In `rooms/seat.ts` the learner turns toward the rail over the last step. Maximum 5.43 rad/s at 60 Hz and 5.42 at 30 Hz, with speed below 1.6 m/s. The interrupted 30 Hz round trips are in `check_seat.ts`, including return to the same point and restoration of the chair. Both towns pass. TypeScript clean.

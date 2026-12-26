@@ -36,6 +36,22 @@ for (const [id, load] of Object.entries(ROOMS)) {
       const side = new Seat(place, c, { x, z }, f, people);
       const other = new Seat(place, c, { x, z }, f, [...people, side.path.at(-1)!]);
       assert.equal(other.side, -side.side, key + " side taken");
+      // Adjacent, behind the table and outside the last step. Stop in
+      // mid-turn, too. No frame may spin to a new heading or jump a leg.
+      let fastest = 0, turn = 0;
+      for (const radius of [0.85, 1.3, 2.45]) for (let k = 0; k < 32; k++) {
+        const a = k * Math.PI / 16, from = { x: c[0] + Math.sin(a) * radius, z: c[1] + Math.cos(a) * radius };
+        const actor = { root: new THREE.Group(), move: {}, who: "man" } as Hero;
+        const seat = new Seat(place, c, from, Math.atan2(n!.x - from.x, n!.z - from.z), people);
+        assert(seat.total <= 2.45);
+        for (const enter of [true, false]) for (let i = 0; i < 30; i++) {
+          seat.step(actor, 1 / 30, enter);
+          fastest = Math.max(fastest, seat.speed); turn = Math.max(turn, Math.abs(seat.spin));
+        }
+        assert(seat.time < 1e-6 && part.position.length() < 1e-6 && actor.root.position.distanceTo(seat.path[0]) < 1e-6);
+      }
+      console.log(key, "96 approaches, max m/s, rad/s", fastest.toFixed(2), turn.toFixed(2));
+      assert(fastest < 1.6 && turn < 6.5);
     }
     for (const who of ["man", "woman"]) {
       const m = await mover(who), root = new THREE.Group(), hero = { root, move: m, who } as Hero;
