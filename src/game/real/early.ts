@@ -23,8 +23,9 @@ import { letters } from "./rooms/letters";
 import { unseen } from "./shaders/stroke";
 import { warm } from "./shaders/warm";
 import { Film, createStage, type Stage } from "./stage";
+import { Squeezer } from "./squeeze";
 import { THRIFT, forgetSheets, thinMorphs } from "./thrift";
-import { Unwanted, atOnce, bits, breath, hold, mark, pace } from "./turns";
+import { Unwanted, atOnce, bits, breath, hold, holding, mark, pace } from "./turns";
 
 /** The environment cube and the film both need renderable half floats. */
 export function supported(r: THREE.WebGLRenderer) {
@@ -33,7 +34,7 @@ export function supported(r: THREE.WebGLRenderer) {
 /** What the look does to three.js and to its canvas before anything else. */
 export function thrifty(r: THREE.WebGLRenderer) { THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); quickBones(); if (!import.meta.env.DEV) r.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ }
 /** Everything that is always there, begun on this canvas in `world`: the town, and on request Don Rigo and the learner (made as soon as the town only waits for its programs, or stands) and who and what else is about (once it stands: about.ts). */
-export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; about(): Promise<About>; /** the computers' film */ film(): Film | null; /** nothing of it is left to do for the first picture */ done: boolean; /** lets the build go, including anything that arrives late */ drop(): void }
+export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; about(): Promise<About>; /** the computers' film */ film(): Film | null; /** nothing of it is left to do for the first picture */ done: boolean; /** computers: whoever makes the finished pictures smaller, begun already */ pack?: Squeezer; /** lets the build go, including anything that arrives late */ drop(): void }
 export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, off?: () => boolean): Early {
   let dropped = false, dark: (e: unknown) => void = () => {};
   const gone = () => dropped || !!off?.();
@@ -73,6 +74,7 @@ export function early(smooth: boolean, who: Who | null) {
     if (!townCollisionAsset) { await new Promise<void>((ok) => { walls = readTownCollision(t, (next) => void breath().then(() => { if (life.gone) return ok(); next(); if (walls!.ledges.ready) ok(); })); if (walls.ledges.ready) ok(); }); await breath(); if (off()) return; }
     const nav = townWalkingNav(t.colliders), ambient = new Ambient(nav, townWalkerPlaces(t.doors), quality, t.seats, t.colliders, true, true); people = { nav, ambient, come: ambient.come(quality, t.seats, true) }; await bits(people.come, off); mark("ahead: the game's own town");
   }).catch((e) => { if (townSlot.take === own) { townSlot.take = null; tell(e); } });
+  if (pc) { const pack = (n.pack = new Squeezer(r, 4096)), drop = n.drop; pack.rush(() => !life.gone && !holding()); n.drop = () => { pack.dispose(); drop(); }; }
   now = n; rendererSlot.take = take; const town = n.stage.then(() => ready(world, "town", n.programs)).catch(tell), him = n.rigo().then((x) => { if (!here()) return; x.shadow(r); /* (each has a shade of their own, or their programs would ask for one that isn't there) */ return ready(x.root, "Rigo"); }).catch(tell); if (who) n.meet(who);
   /* (who and what else is about, once the two have had their turn; each part with its programs and a stroke of each thing) */ n.whole = Promise.all([town, him]).then(async () => { await first(); if (!here()) return; const x = await n.about(); if (here()) await x.boats(); const strokes = async (what: string) => { mark(`ahead: ${what}`); if (here()) await unseen(r, pc, (await n.stage).group, world, cam, false, () => !here()); mark(`ahead: ${what}, strokes`); }; for (const o of x.still) if (here()) await warm(r, pc, o, world, cam); await strokes("ways out"); await x.folk; await strokes("people"); await first(); await x.whole; await strokes("small life"); await first(); if (here()) await x.busy(); await strokes("doings");
     /* (what only a first picture would make: the film's own steps, both pictures of the shade) */ if (here()) n.film()?.render(new THREE.Scene(), cam); await breath(); if (here()) await bits((await n.stage).shades(cam), () => !here()); n.done = here(); mark("ahead: shades"); if (here()) await x.garage(); mark("ahead: cars"); }).catch(tell);
