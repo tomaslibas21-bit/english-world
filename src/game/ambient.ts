@@ -262,6 +262,8 @@ export class Ambient {
   private cars: Car[] = [];
   get traffic(): readonly Car[] { return this.cars; }
   onHonk?: (car: TrafficCar) => void;
+  /** Cinematic traffic uses the curved approach to the town gates. */
+  bendGap?: (car: TrafficCar, x: number, z: number) => number | undefined;
   onBump?: (walker: Walker, look: THREE.Vector3) => void;
   private bumpContact = new Set<Walker>();
   private r = rand(4242);
@@ -727,6 +729,8 @@ export class Ambient {
   }
 
   private blockedAhead(c: Car, x: number, z: number): number {
+    const bend = this.bendGap?.(c, x, z);
+    if (bend !== undefined) return bend;
     const ahead = (x - c.x) * c.dir - c.front;
     const reach = c.model ? c.half.z + 0.9 : 1.9;
     if (ahead <= 0 || ahead > 11 || Math.abs(z - c.mesh.position.z) > reach) return Infinity;

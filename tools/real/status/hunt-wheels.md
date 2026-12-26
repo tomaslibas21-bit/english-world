@@ -11,6 +11,23 @@ cinematic car sizes. The old blockedAhead measures x distance and compares z
 against the car's current z. Here the bus is almost parallel to the z axis.
 It can pass the standing learner before either of those tests detects them.
 
+In Maple Harbor the same thing happens with a sedan at (115, -18.0114).
+The optional measurement in ambient.ts now asks real/drive/traffic.ts on
+the bends. It looks forward along the car, checks both the swept path and
+the nose, and uses the distance to the person for braking. It is installed
+and removed with Drive in real/drive/index.ts. The old measurement still
+serves straight streets and other styles.
+
+In tools/real/traffic_hour.ts I stood on the lane at seven x coordinates
+for each vehicle, starting it 24 m away in x and giving it seven seconds.
+The other cars were hidden for these separate trials. The least distance
+from the learner's centre to the body rose from zero to 1.09 m across 168
+trials with both towns and both traffic counts. Use
+`CROSSINGS=1 VITE_EDITION=es node tools/real/wheels_check.mjs traffic_hour`,
+then en, or omit CROSSINGS for an hour in each setting as well.
+
+## Oncoming traffic
+
 The same bend also brings the bus through oncoming cars. Over an hour at
 20 Hz the deepest overlap of the oriented rectangles in town was 49 cm with
 four cars, 83 cm with eight. Sweeping pairs without regard to the clock finds

@@ -18,6 +18,7 @@ import { INTO, OVER, makeDriver, type Driver } from "../cars/riders";
 import { SEE } from "../see";
 import type { Feet } from "../feet";
 import { canStepOut } from "./landing";
+import { bendGap } from "./traffic";
 import type { Folk } from "../folk";
 import type { Hero } from "../hero";
 import type { Ground } from "../play";
@@ -47,6 +48,7 @@ export class Drive {
   /** a place to look from and to, for a script's pictures */ from: number[] | null = null;
   private last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 50, on: false, me: new THREE.Vector3(), k: 0, from: new THREE.Vector3(), fq: new THREE.Quaternion(), ff: 50 }; private hit: unknown = null; private shake = false; /** a talk in the car is filmed just now */ talks = false; private cut = false;
   constructor(private renderer: THREE.WebGLRenderer, private world: THREE.Scene, readonly stage: Stage, readonly hero: Hero, readonly rigo: Rigo, private garage: () => Promise<FullGarage>, readonly G: DriveSource, feet: Feet) {
+    G.ambient.bendGap = bendGap;
     G.rides.canStepOut = (x, z, seconds) => canStepOut(feet, G.ambient.traffic, x, z, seconds);
     if (import.meta.env.DEV) Object.assign(window, { __drive: this }); // (for tools/real/drive.mjs)
     this.marks = new Marks(G); this.driver = makeDriver(hero); this.lift = new LiftFilm(() => this.talk, () => this.fleet, () => this.effects, hero, rigo, this.driver, () => G.road?.["mode"], stage); stage.moving.add(this.casts);
@@ -141,5 +143,5 @@ export class Drive {
   drawn() { if (this.bare) { this.bare = false; for (const o of this.fine!) o.visible = true; } }
   /** after the stage has had its turn (its brush is the learner's on foot) */
   after(dt: number) { const L = this.car, pace = L && !this.talks ? Math.min(1, Math.max(0, (L.ride!.m.pace - 3) / 3)) : L && this.talk?.talking && this.stage.tier === "phone" ? 1 : 0; /* (in a talk in the car the street is only behind the panes) */ this.stage.hurry += (pace - this.stage.hurry) * (1 - Math.exp(-dt * (pace > this.stage.hurry ? 2 : 0.7))); this.effects?.update(dt, L, L && this.wet(L.ride!) !== null ? this.surface(L.ride!) : null); }
-  dispose() { this.gone = true; this.G.rides.canStepOut = undefined; HOPS.open = HOPS.closed = 0.55; HOPS.wait = 0.4; this.talk?.dispose(); this.marks.dispose(); this.casts.children = []; this.casts.removeFromParent(); this.owners?.dispose(); this.effects?.dispose(); this.fleet?.dispose(); }
+  dispose() { this.gone = true; this.G.ambient.bendGap = undefined; this.G.rides.canStepOut = undefined; HOPS.open = HOPS.closed = 0.55; HOPS.wait = 0.4; this.talk?.dispose(); this.marks.dispose(); this.casts.children = []; this.casts.removeFromParent(); this.owners?.dispose(); this.effects?.dispose(); this.fleet?.dispose(); }
 }
