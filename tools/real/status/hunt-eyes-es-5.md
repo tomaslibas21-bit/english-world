@@ -1,14 +1,27 @@
-no new light
+New light needed · Puerto Colibrí · pharmacy
 
 # Puerto Colibrí · Hotel Mar Azul and the west end of the avenue
 
-I used the 50 minutes in the assignment. The Spanish sample is from edb71bce7, the SHA returned by both the requested fetch and `git ls-remote origin refs/heads/realistic-sample`. The checkout tracks only main by default. I used the fetched commit in the separate worktree. There was no tomas.md.
+I took the 50 minutes in the assignment over the general 90 minutes. The Spanish sample is from edb71bce7, the SHA returned by both the requested fetch and `git ls-remote origin refs/heads/realistic-sample`. The checkout tracks only main by default. I used the fetched commit in the separate worktree. There was no tomas.md.
 
 I counted the lobby, garden, pool, pharmacy and western avenue separately. The street includes both shop fronts. At the edges shared with the promenade and café street I judged the view into this patch. I left the first round's room numbers, 18:10 sunset, sale 214 and pool climb changes in place.
 
+## Repairs and repeat views
+
+### Pharmacy · one change to fixed geometry in `src/game/real/rooms/pharmacy.ts`
+
+- F8 **5.3 → 7.9**. Looking from (3.76, 1.65, 3.32) the curved lip of the pot used to run up through the waiting chair. Moved the fig with its pot 15 cm towards the window and reduced the pot radius 1 cm. The nearest point of the seat is at least 31 cm away in z alone, clear of the 27.6 cm lip. The same view and a second one from (4.9, 1.33, 4.7) now show floor between them.
+- F9 **5.8 → 7.6**. At (1.4, 1.65, 1.47) a row of bottles hung in space. Matched the glass height to the row, made its edge visible with a 16 mm channel between the posts and joined the strip light to the upper frame. The repeat shows the channel supporting the whole row. F7 keeps its sightline over the case.
+- F1 **6.7 → 7.7**. The first thing on the left through the door was a pallet with two 30 cm end packs squeezed into the roughly 38 cm gap between long rows. Repacked the ends one across, trimmed the hidden core and rested four bags on it. Repeat from (−0.36, 1.65, 3.98) shows intact seams at both front corners and across the top. Same offer, four designs, same pallet.
+- F2 **6.9 → 7.8**. Both counter signs now hang with 2.23 m clearance. From (0.6, 1.65, 1) their projected tops fall below the shop name. There is a visible strip of shelving between them and the name board. F4–6 and F10–12 are byte-identical on the second desktop geometry pass. F3 still has the collar issue.
+
+The pharmacy now has 119,330 / 207,102 room triangles, down from 120,906 / 208,802 (phone / PC). Counts include loose detail and phone thinning. Positions, normals and UVs are finite. Solids, tall objects, lamps, windows and people have the same combined fingerprint, 1153564580. The light atlas placement did change.
+
+These are provisional marks from the repeated geometry views, pending new baked light. The PC close-ups in the lobby also confirm the entirely missing rear of the easel and blank tiles.
+
 ## First walk
 
-`room.mjs` with guests and the woman learner, and the `town_at.mjs` camera on the Spanish sample with passers-by. Outdoors I let people and windows settle without rendering the four throwaway pictures. Phone and computer use their respective tiers at 760 × 428 and 960 × 540. The lobby and pharmacy opened with baked light on the phone at 166,312 and 120,906 room triangles respectively. The door uses the follow camera, the conversation uses the game's own shot at the approach point. Other positions are at eye height except in the pool. Scores out of ten take the weaker tier into account.
+`room.mjs` with guests and the woman learner, and the `town_at.mjs` camera on the Spanish sample with passers-by. Outdoors I let people and windows settle without rendering the four throwaway pictures. The sample uses 760 × 428 on phone and 960 × 540 on computer. For the indoor desktop inspection I also rasterised the actual PC pieces in flat colours at 720 × 405 after detail generation, omitting glass, textures and people. This isolates intersections and missing backs. These checks cover angles 2, 4–12, and two extra close-ups per room. The lobby and pharmacy opened with baked light on the phone at 166,312 and 120,906 room triangles respectively. The door uses the follow camera, the conversation uses the game's own shot at the approach point. Other positions are at eye height except in the pool. Scores out of ten take the weaker tier into account.
 
 ### Hotel Mar Azul
 
