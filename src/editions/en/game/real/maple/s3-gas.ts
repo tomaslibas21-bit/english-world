@@ -1,3 +1,4 @@
+import { grades } from "./s3-fuel";
 import type { Kit } from "@/game/real/kit";
 import { hex } from "@/game/real/street";
 import { cabinet, drum, meter, paper } from "@/game/real/town/lived";
@@ -7,7 +8,6 @@ import { PAINT as P, door, front, gable, sash, sign, wallLamp } from "./house";
 import { panes } from "./s3-glass";
 
 export const red="#a82726";
-const grades=[["Regular","3.49"],["Plus","3.89"],["Premium","4.29"],["Diesel","3.99"]];
 
 // Two faces, on the old pair of posts. The fourth row fits below the
 // tree crown when read from the corner.
@@ -26,8 +26,7 @@ export function prices(k:Kit) {
       face(0,5.031,1.787,.621,"Gas & Go",red,P.white);
       grades.forEach(([name,price],j)=>{
         const y=4.482-.443*j;
-        face(-.333,y,1.11,.424,name,"#f5f0e2",P.ink);
-        face(.564,y,.649,.424,price,"#191f23","#ffc860");
+        SIGNS.push({...k.place([0,y,.109]),w:1.787,h:.424,text:name,sub:price,bg:"#f5f0e2",fg:P.ink,edge:"#191f23"});
         k.box("steel",0,y+.213,.105,1.782,.011,.011,{tint:hex("#626763"),lm:2,skip:"nbt"});
       });
     });
@@ -62,7 +61,9 @@ function controls(k:Kit,number:number) {
   const dark=hex(P.black);
   k.box("rubber",0,1.205,.251,.766,.53,.024,{tint:dark,lm:4,skip:"n"});
   k.box("steel",0,1.23,.269,.714,.477,.014,{tint:hex("#495151"),lm:3,skip:"n"});
-  paper(k,0,1.407,.584,.222,{text:"Pay inside",sub:"or insert card",bg:"#c5cdbc",fg:P.ink,edge:"#1e2224"},.281);
+  // Pump 3 matches the $40 prepayment on the store receipt.
+  const price=grades[number>=7?3:0][1], sale=number===3?40:number===7?50:number===1?38.60:0;
+  paper(k,0,1.407,.584,.222,{text:"$"+sale.toFixed(2),sub:"$"+price+"/gal",bg:"#c5cdbc",fg:P.ink,edge:"#1e2224"},.281);
   paper(k,0,1.865,.451,.265,{text:String(number),bg:P.white,fg:P.black,edge:P.white},.285);
   k.box("rubber",.226,1.303,.284,.173,.044,.032,{tint:dark,lm:2,fine:true,skip:"n"});
   const keys=number>=7?["Diesel"]:["87","89","93"];

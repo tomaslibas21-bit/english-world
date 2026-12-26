@@ -15,3 +15,13 @@ I took the 50 minutes in the order over the 90 in round-2. Base edb71bce7, the s
 - Sampled the English Ways map in 5 cm steps using the approach function in tools/real/maple/doors.ts. From z 33 to 28.51 at x 98 the clinic ramp has 1.02 m clear on axis. From −8 to −0.01 at x 84 the rental entrance has 0.99 m, largest step 0.13 m. From 3 to 11.49 at x 112 Gas & Go has 1.02 m. No step on the latter approach. These are map measurements only, excluding parked vehicle collisions. The half-metre gap between the clinic and rental buildings is not a through street. The way around via the sidewalk is open.
 - In the English buildTown().east, pack(2048) gives 19,878 pieces at scale 1.38613358592. SHA-256 over JSON.stringify([pos,nor,st,idx,w,h,x,y,pw,ph]) per piece in sequence begins 496de40f9dbfa195. 386 signs in SIGNS before filtering. The numerical mast test fails first on Premium.
 - Read both ambulance files via cars/pack.ts. The side print wraps a 1.40 × 0.175 m patch between 1.20 and 1.375 m up on either side (cars.py:360). Both use the same normalized atlas position. This is separate from the baked town.
+
+## Repairs
+
+### Gas & Go · wrong prices and blank meters
+
+Before, the phone view from (107.55,1.65,7) looking at (106.2,1.46,7), 50°, showed payment instructions instead of any fuel reading. **5.3/10** — the most useful numbers were missing (200,878 triangles). I prioritized what a learner hears over the different numbers on the art target.
+
+In the English overlay, maple/s3-gas.ts, maple/s3-fuel.ts and town/signs.ts now draw the price and grade together on each mast row. Both faces use the lesson figures. Plus has no quoted price in s71b, so I kept the original $3.89. All eight pump screens now show dollars, gallons, price per gallon and both payment options. These are static props, not a live transaction. I chose sample previous sales on 1, 3 and 7 (3 matches the $40 shop receipt) and zeros on the others. The former two rectangles per grade became one, saving 16 triangles across the mast. No fixed change.
+
+The numerical check failed on premium before. Run EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/forecourt.ts for both faces, numbers and rates. It passes. I also intercepted the drawing calls for all 16 rows and displays. The rounded gallons times the unit prices agree to the cent, including $38.60 for 11.060 gal, $40.00 for 11.461 gal and $50.00 for 12.853 gal.

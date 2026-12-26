@@ -1,4 +1,5 @@
 // The painted boards of the whole town on one sheet: shop names, menus, street names. Drawn when the place loads.
+import { fuelSign } from "../maple/s3-fuel";
 import { bandName } from "../maple/s6-band";
 import { cover } from "../maple/s6-news";
 import { handbill } from "../maple/s6-notices";
@@ -59,6 +60,7 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
   if(s.text===colors) return paintFlag(x,s,w,h);
   if(cover(x,s,w,h)) return;
   if(coastalPrint(x,s,w,h)) return;
+  if(fuelSign(x,s,w,h)) return;
   if(s.sub==="kWh") {
     // A black register, the unit and a small serial sticker.
     x.fillStyle=s.bg; x.fillRect(0,0,w,h);
