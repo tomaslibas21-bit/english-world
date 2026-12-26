@@ -85,3 +85,7 @@ As a compatibility check I ran the same empty-floor calls against the English ca
 ## Offering a drink
 
 The drink pose repeatedly lifted the learner's coffee to the speaker's own lips. Worse, it treated the fruit cup's pick as a straw. In a 24 s run, cup vertices came within 6 mm of the mouth and fruit-cup vertices within 9 mm. In strangers.ts I used the single-handed pose for showing an object, with the corresponding cylindrical grip. In handiwork.ts I shortened the pick and angled it out. Across all six givers on both tiers over 240 steps each, the smallest distances were 166 mm and 39 mm respectively. The acceptance and return checks still pass.
+
+## Looking in the game
+
+In the first phone pictures I saw the chair without the sitter. Her root already had visible set. shaders/warm.ts takes a new mesh off the camera layers while it prepares its material. I added a wait for the layers and a fresh frame to the running capture and queued the phone series again. In the next frames I could see the hats beside Don Teo, the glimmer over the glasses and Chema standing with a net. Doña Carmen's name and bench cut across the view from the suggested plaza point. I added more starting places in tools/real/strangers.mjs. The check calls streetNow on the running game, waits for the meshes, records a picture and checks the moving parts. Run it twice as in the header, once with --phone.
