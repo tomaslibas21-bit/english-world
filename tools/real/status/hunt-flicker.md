@@ -86,6 +86,8 @@ no new light
 
 - **Maple pool hall.** The verticals of the panelling ended exactly on the rail ends. Inset the end stiles 6 mm in `r-pool-hall.ts` to keep the original light rectangles. The room now scans clean.
 
+- **Airport counters.** A dark case came through the ends of the vertical battens. Moved it 6 mm into the stand in `airport.ts` and brought the Spanish shelves 6 mm off the upright faces. No further contact at those seams.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
