@@ -5,13 +5,13 @@ import { loadSituation } from "@/content/situations/catalog";
 import { L } from "@/ui/i18n";
 
 it("uses the Lithuanian learner's phone copy", () => {
-  expect(PHONE_CALLS["s80-support-call"]).toMatchObject({ name: "NetWave", reason: "Neveikia internetas, modemo lemputė mirksi raudonai. Paskambink tiekėjui." });
-  expect(PHONE_CALLS["p26-complaint"]).toMatchObject({ name: "Hogar Puerto", reason: "Nauja sofa atvežta pavėluotai ir sulūžusi. Skambink į parduotuvę – mandagiai, bet tvirtai." });
-  expect(FLOOD_INCOMING_INTRO).toBe("Šeštadienis, pusė devynių ryto, o tavo kojos šlapios: naktį viršuje trūko vamzdis, ir virtuvėje teka upė. Skambina Andrea – devintą turėjote susitikti pusryčių. Papasakok jai, kas nutiko (tú), paskui paskambink Don Gilbertui, pastato administratoriui (usted).");
-  expect(MEETING_DONE).toBe("Susitikai su Andrea. Gero koncerto!");
-  expect(OFFICE_TASK).toBe("Skubėk į biurą – susirinkimas jau prasidėjo");
+  expect(PHONE_CALLS["s80-support-call"]).toMatchObject({ name: "NetWave", reason: "Neveikia internetas. Modemo lemputė mirksi raudonai. Paskambinkite tiekėjui." });
+  expect(PHONE_CALLS["p26-complaint"]).toMatchObject({ name: "Hogar Puerto", reason: "Naują sofą atvežė pavėluotai. Ji sulūžusi. Paskambinkite į parduotuvę. Kalbėkite mandagiai, bet tvirtai." });
+  expect(FLOOD_INCOMING_INTRO).toBe("Šeštadienis, 8:30. Naktį viršuje trūko vamzdis. Jūsų virtuvėje pilna vandens. Skambina Andrea. Su ja 9:00 turėjote susitikti pusryčių. Papasakokite jai, kas nutiko (tú). Tada paskambinkite namo administratoriui Don Gilbertui (usted).");
+  expect(MEETING_DONE).toBe("Susitikote su Andrea. Gero koncerto!");
+  expect(OFFICE_TASK).toBe("Skubėkite į biurą – susirinkimas jau prasidėjo");
   expect(invitationTitle(concertInvitation({ place: "kiosco", day: "friday", meetTime: { h: 8, m: 0 } })!))
-    .toBe("Susitik su Andrea prie kiosko aikštėje · penktadienį 20:00");
+    .toBe("Susitikite su Andrea prie pavėsinės aikštėje · penktadienį 20:00");
   expect(L("Perskambinti")).toBe("Perskambinti");
 });
 
