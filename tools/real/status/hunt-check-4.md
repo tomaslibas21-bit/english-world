@@ -16,6 +16,10 @@ Checked the joins at 86227a8c and b36f432e against origin/realistic-sample (edb7
 
 ## Sound
 
+- The fixed triangle count held or fell in all 14 rooms on both tiers compared with b36f432e^ (largest fall in trattoria, 9,783 phone and 17,139 computer). The 21 Spanish map files for the seven changed rooms, counting the plain, -s and -f WebPs and excluding the window pictures, totalled 1,803,650 bytes before and 1,802,242 at the join. The -s files alone grew by 118 bytes. The equivalent English files total 2,257,068 bytes. They did not exist separately at that first commit.
+- walk_town.ts in both games passed all 44 stairs and platforms apiece and all 747 runs against obstacles. Out of 300 random destinations each, two needed a jump in Puerto Colibrí. The general ledge exercise still reports camera approaches below 20 cm (35 and 36), including away from these changes, and 24 and 15 ledges it could not climb. I took the route checks as the proof for this pass and left general climbing and camera work to walk and doors.
+- The eight real-*.test.ts suites pass with 33 tests under each VITE_EDITION setting. The tests use the projects defined by Vite.
+
 - Both fresh (--fresh) and shipped maps now pass check_pavements.mjs. No object or path conflicts in 1,026 objects in Puerto Colibrí and 1,242 in Maple Harbor. Each has 64 route checks across phone and computer, with and without parked cars. The salon passage clears both ways in both towns. The two pots, scooter and bench reported on the old map no longer fail.
 
 - VITE_EDITION=es and en with npx tsx --import ./tools/edition-hook.mjs on reach.ts, flood.ts and run_rooms.ts. All 26 layouts passed reach in each run, no one-way cells and no through-wall, outside or shove counts over 905,983 indoor frames combined. The flood and sprint tools use the recorded library plan. These checks cover routing, not limbs or individual chair clearances.
