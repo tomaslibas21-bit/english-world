@@ -10,6 +10,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 - **Hotel lounge and lift sofas** · In `src/game/real/rooms/hotel.ts` I retired the two books and posy sharing the drinks tray, and the cup inside the hat, using `putAway`. Their old light coordinates remain allocated. Downward rays from 54 cm through all three drink centres hit gloss and oak with no linen. The ray at (7.62, 2.78) hits only the hat's tule weave, with no cup.
 - **Hotel easel** · The thin board in `hotel.ts` now has an oak back and three cut edges sharing its front's light. The short ray from (2.75, 1, 7) that passed through the centre now hits oak. `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_hotel.ts` checks this and all four table rays.
 - **Museum audio guides** · In `museum.ts` I printed a unit number and charge bars onto each of the seven existing screen rectangles on the rack. The room's picture sheet still ends at row 3,887 of 4,096. No new faces.
+- **Hotel register and entrance** · The five blank key cards now borrow the hotel's sunset artwork, and the freestanding green book has its own catalogue jacket and a closed page edge. `hotel.ts` reuses `jacket` from `libros.ts`. The table check still passes, the digest is unchanged and the two triangle totals are now 165,508 and 265,199.
 
 ## First look
 

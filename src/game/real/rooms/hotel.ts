@@ -2,7 +2,8 @@
 // the desk, arches to the pool on the west side, and behind reception the sea itself in hand-glazed tiles, from foam to deep blue. Colours:
 // lime white, honey wood, that blue. Fernanda is at the desk; keys 207, 305, 412 and 518 hang behind her, the lifts are on the right, as she says.
 import { curves } from "./curves";
-import { lay, putAway } from "./mostrador";
+import { label, lay, putAway, topOf } from "./mostrador";
+import { jacket } from "./libros";
 import type { Spot } from "../folk";
 import { leaves } from "./boughs";
 import { vitrolero } from "./food";
@@ -57,7 +58,15 @@ function towels(k: Kit, x: number, z: number) { k.lathe("tule", x, 0, z, [[0, 0]
 function* lived(R: RoomSet): Generator<void, void> {
   const k = R.k;
   // a round table in front, a great jar with leaves on it, a bowl, the guests' own book
-  yield; { const x = -2.85, z = 5.0; drumTable(k, x, z, 0.52, 0.74, { mat: "marble", tint: STONE }); vase(k, x - 0.05, 0.74, z, 0.5, SEA, 1, "gloss"); monstera(k, x - 0.05, 1.14, z, 1.0, 11); k.lathe("oak", x + 0.24, 0.74, z + 0.24, [[0.04, 0], [0.11, 0.025], [0.14, 0.06], [0.13, 0.062], [0.08, 0.025], [0, 0.015]], 22, { tint: mul(OAK, 0.8), lm: 6 }); for (let i = 0; i < 5; i++) soft(k, "clay", x + 0.24 + Math.cos(i * 1.4) * 0.05, 0.765 + (i > 3 ? 0.035 : 0), z + 0.24 + Math.sin(i * 1.4) * 0.05, 0.055, 0.05, 0.055, { tint: [hex("#6f9a35"), hex("#86ad3f")][i % 2], lm: 2, e: 0.9, seg: 10, rows: 6 }); book(k, labels("book")[4], x + 0.12, 0.74, z - 0.3, 0.035, 0.24, 0.18); R.solids.push([x - 0.5, z - 0.5, x + 0.5, z + 0.5]); }
+  yield; { const x = -2.85, z = 5.0; drumTable(k, x, z, 0.52, 0.74, { mat: "marble", tint: STONE }); vase(k, x - 0.05, 0.74, z, 0.5, SEA, 1, "gloss"); monstera(k, x - 0.05, 1.14, z, 1.0, 11); k.lathe("oak", x + 0.24, 0.74, z + 0.24, [[0.04, 0], [0.11, 0.025], [0.14, 0.06], [0.13, 0.062], [0.08, 0.025], [0, 0.015]], 22, { tint: mul(OAK, 0.8), lm: 6 }); for (let i = 0; i < 5; i++) soft(k, "clay", x + 0.24 + Math.cos(i * 1.4) * 0.05, 0.765 + (i > 3 ? 0.035 : 0), z + 0.24 + Math.sin(i * 1.4) * 0.05, 0.055, 0.05, 0.055, { tint: [hex("#6f9a35"), hex("#86ad3f")][i % 2], lm: 2, e: 0.9, seg: 10, rows: 6 });
+    const id = labels("book")[4], start = k.pieces.length;
+    book(k, id, x + 0.12, 0.74, z - 0.3, 0.035, 0.24, 0.18);
+    const cover = k.pieces.slice(start).find(p => p.mat === "lacquer" && p.nor[0] > 0.99)!;
+    lay(k, cover, () => {
+      k.rect("pic", [x + 0.138, 0.74, z - 0.21], [0, 0, -0.18], [0, 0.24, 0], { pic: R.pic(0.18, 0.24, jacket(id), 1200), noCast: true });
+      k.rect("paper", [x + 0.1355, 0.74, z - 0.384], [-0.031, 0, 0], [0, 0.2364, 0], { tint: [0.85, 0.8, 0.68] });
+    });
+    R.solids.push([x - 0.5, z - 0.5, x + 0.5, z + 0.5]); }
   // today's plans, by hand, on an easel by the way to the lifts
   yield; k.at(2.75, 0, 6.35, P + 0.35, () => { for (const s of [-1, 1]) k.tube("oak", [[s * 0.33, 0, 0.12], [s * 0.2, 1.62, -0.1]], 0.016, 8, { tint: OAK, lm: 3 }); k.tube("oak", [[0, 0, -0.52], [0, 1.5, -0.1]], 0.014, 8, { tint: OAK, lm: 2 }); k.box("oak", 0, 0.52, 0.075, 0.72, 0.03, 0.06, { tint: OAK, lm: 5, bevel: 0.006, skip: "" }); const U: V3 = [0, 0.93, -0.13]; k.grid("oak", [[[-0.34, 0.55, 0.066], [0.34, 0.55, 0.066]], [[-0.34, 0.55 + U[1], 0.066 + U[2]], [0.34, 0.55 + U[1], 0.066 + U[2]]]], { tint: mul(OAK, 0.8), lm: 5 });
     // A guest coming in sees the back and the cut edges of this board.
@@ -70,7 +79,18 @@ function* lived(R: RoomSet): Generator<void, void> {
     });
     k.grid("pic", [[[-0.31, 0.58, 0.066], [0.31, 0.58, 0.066]], [[-0.31, 0.55 + 0.9, 0.066 - 0.122], [0.31, 0.55 + 0.9, 0.066 - 0.122]]], { pic: R.pic(0.62, 0.88, (g, w, h) => { g.fillStyle = "#23302f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(230,235,230,.03)"; g.beginPath(); g.ellipse(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, w * 0.3, h * 0.05, i, 0, 7); g.fill(); } g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#f2c97a"; fit(g, "Hoy", w / 2, h * 0.12, w * 0.6, h * 0.15, SCRIPT); g.textAlign = "left"; [["8:00", "yoga en la playa", "#f3efe2"], ["10:30", "cenote y bicicletas", "#f3efe2"], ["15:00", "cocina con Lupita", "#f3efe2"], ["18:10", "puesta de sol", "#f0a58a"], ["20:00", "cena y música", "#f3efe2"]].forEach(([a, b, c], i) => { const y = h * (0.29 + i * 0.125); g.fillStyle = "#8fc4bb"; fit(g, a, w * 0.07, y, w * 0.24, h * 0.062, HAND); g.fillStyle = c; fit(g, b, w * 0.31, y, w * 0.63, h * 0.066, HAND); }); g.strokeStyle = "rgba(243,239,226,.7)"; g.lineWidth = h * 0.005; g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(w * (0.12 + i * 0.0255), h * (0.93 + Math.sin(i * 0.8) * 0.009)); g.stroke(); }, 380), lm: 10, noCast: true }); k.box("paper", 0.2, 0.55, 0.095, 0.06, 0.02, 0.02, { tint: WHITE, lm: 1 }); }); R.solids.push([2.35, 6.0, 3.15, 6.85]);
   // at the desk: the card reader, key cards in their sleeves, a pad of maps with a round drawn on it, a dish of sweets
-  yield; cardReader(k, 1.22, 1.08, -4.3, 0.15); for (let i = 0; i < 5; i++) k.at(-0.12 + i * 0.022, 1.08 + i * 0.0014, -4.36, -0.5 + i * 0.16, () => k.box("paper", 0, 0, 0, 0.055, 0.0013, 0.088, { tint: i % 2 ? SEA : WHITE, lm: 2, skip: "b", noCast: true })); k.at(-1.35, 1.08, -4.34, -0.08, () => { k.box("paper", 0, 0, 0, 0.3, 0.012, 0.21, { tint: WHITE, lm: 3, skip: "b" }); k.rect("pic", [-0.15, 0.0125, 0.105], [0.3, 0, 0], [0, 0, -0.21], { pic: R.pic(0.3, 0.21, (g, w, h) => { g.fillStyle = "#f4ecd6"; g.fillRect(0, 0, w, h); g.fillStyle = "#a9d3d0"; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h * 0.2); g.quadraticCurveTo(w * 0.5, h * 0.36, 0, h * 0.22); g.fill(); g.strokeStyle = "#cfc09a"; g.lineWidth = h * 0.03; for (const y of [0.4, 0.62, 0.84]) { g.beginPath(); g.moveTo(0, h * y); g.lineTo(w, h * (y + 0.02)); g.stroke(); } for (const x of [0.22, 0.46, 0.7]) { g.beginPath(); g.moveTo(w * x, h * 0.32); g.lineTo(w * x, h); g.stroke(); } g.fillStyle = "#d8694a"; for (const [x, y] of [[0.3, 0.5], [0.58, 0.48], [0.82, 0.7], [0.12, 0.74]]) { g.beginPath(); g.arc(w * x, h * y, h * 0.025, 0, 7); g.fill(); } g.strokeStyle = "#1d3f8a"; g.lineWidth = h * 0.014; g.beginPath(); g.ellipse(w * 0.58, h * 0.49, w * 0.09, h * 0.1, 0.3, 0, 6.6); g.stroke(); g.beginPath(); g.moveTo(w * 0.66, h * 0.42); g.lineTo(w * 0.84, h * 0.3); g.stroke(); }, 520), lm: 7, noCast: true }); k.tube("lacquer", [[0.08, 0.018, 0.06], [0.2, 0.018, 0.02]], 0.0045, 6, { tint: SEA, lm: 1 }); });
+  yield; cardReader(k, 1.22, 1.08, -4.3, 0.15);
+  const key = R.pic(0.055, 0.088, (g, w, h) => {
+    evening(g, w, h);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#153f53";
+    fit(g, "Mar Azul", w / 2, h * 0.15, w * 0.9, h * 0.17, SCRIPT, "700");
+    g.fillStyle = "#fff6df"; fit(g, "HOTEL", w / 2, h * 0.83, w * 0.64, h * 0.1, "sans-serif", "800");
+  }, 1800);
+  for (let i = 0; i < 5; i++) k.at(-0.12 + i * 0.022, 1.08 + i * 0.0014, -4.36, -0.5 + i * 0.16, () => {
+    k.box("paper", 0, 0, 0, 0.055, 0.0013, 0.088, { tint: i % 2 ? SEA : WHITE, lm: 2, skip: "b", noCast: true });
+    lay(k, topOf(k, 0, 0.0013, 0), () => label(k, key, 0, 0.00165, 0, 0.055, 0.088));
+  });
+  k.at(-1.35, 1.08, -4.34, -0.08, () => { k.box("paper", 0, 0, 0, 0.3, 0.012, 0.21, { tint: WHITE, lm: 3, skip: "b" }); k.rect("pic", [-0.15, 0.0125, 0.105], [0.3, 0, 0], [0, 0, -0.21], { pic: R.pic(0.3, 0.21, (g, w, h) => { g.fillStyle = "#f4ecd6"; g.fillRect(0, 0, w, h); g.fillStyle = "#a9d3d0"; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h * 0.2); g.quadraticCurveTo(w * 0.5, h * 0.36, 0, h * 0.22); g.fill(); g.strokeStyle = "#cfc09a"; g.lineWidth = h * 0.03; for (const y of [0.4, 0.62, 0.84]) { g.beginPath(); g.moveTo(0, h * y); g.lineTo(w, h * (y + 0.02)); g.stroke(); } for (const x of [0.22, 0.46, 0.7]) { g.beginPath(); g.moveTo(w * x, h * 0.32); g.lineTo(w * x, h); g.stroke(); } g.fillStyle = "#d8694a"; for (const [x, y] of [[0.3, 0.5], [0.58, 0.48], [0.82, 0.7], [0.12, 0.74]]) { g.beginPath(); g.arc(w * x, h * y, h * 0.025, 0, 7); g.fill(); } g.strokeStyle = "#1d3f8a"; g.lineWidth = h * 0.014; g.beginPath(); g.ellipse(w * 0.58, h * 0.49, w * 0.09, h * 0.1, 0.3, 0, 6.6); g.stroke(); g.beginPath(); g.moveTo(w * 0.66, h * 0.42); g.lineTo(w * 0.84, h * 0.3); g.stroke(); }, 520), lm: 7, noCast: true }); k.tube("lacquer", [[0.08, 0.018, 0.06], [0.2, 0.018, 0.02]], 0.0045, 6, { tint: SEA, lm: 1 }); });
   // the way in from the pool: towels, hooks with a bag and a hat, sandals left as they fell, sand on the mat
   yield; towels(k, -10.45, -2.75); R.solids.push([-10.8, -3.1, -10.1, -2.4]);
   yield; for (const [x, z, a, c] of [[-9.95, 0.72, 1.2, CLAY], [-9.82, 0.9, 1.7, CLAY], [-10.35, 0.62, 0.3, DEEP], [-10.2, 0.66, 0.1, DEEP]] as [number, number, number, RGB][]) k.at(x, 0, z, a, () => { soft(k, "rubber", 0, 0, 0, 0.095, 0.018, 0.25, { tint: mul(c, 0.8), lm: 3, e: 0.55, ev: 0.4, seg: 16, rows: 4 }); k.tube("rubber", [[-0.04, 0.015, 0.0], [-0.02, 0.05, 0.03], [0, 0.02, 0.085], [0.02, 0.05, 0.03], [0.04, 0.015, 0.0]], 0.006, 5, { tint: WHITE, lm: 1 }); });

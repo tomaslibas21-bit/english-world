@@ -11,7 +11,7 @@ const OAK = hex("#a3643a"), IVORY = hex("#efe2cc"), GOLD = hex("#d0a15e");
 const CATALOG = labels("cover").concat(labels("book"));
 
 /** Two or three inks on uncoated stock. Keep the titles and credits of the shelf editions. */
-function jacket(id: number): Draw {
+export function jacket(id: number): Draw {
   const { bg, fg, name, sub, ac } = LABELS[id], n = CATALOG.indexOf(id);
   return (g, w, h) => {
     const r = rng(id + 177);
