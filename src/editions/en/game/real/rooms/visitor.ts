@@ -13,7 +13,7 @@ import { books } from "@/game/real/rooms/goods";
 import { fern, within } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque } from "@/game/real/rooms/letters";
 import { clock, leaflets, notice, papers, raised, sheetSign } from "@/game/real/rooms/office";
-import { ceiling, entrance, fan, wall } from "@/game/real/rooms/parts";
+import { ceiling, door, entrance, fan, wall } from "@/game/real/rooms/parts";
 import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "@/game/real/rooms/set";
 import { rod, soft } from "@/game/real/rooms/shapes";
 import { type Kit, rng } from "@/game/real/kit";
@@ -47,7 +47,11 @@ export const visitor: RoomSpec = {
     // ---- the shell
     yield; const W = { front: [{ x: 0.7, y: 0.75, w: 3.9, h: 2.5 }, { x: 9.4, y: 0.75, w: 3.9, h: 2.5 }], left: [{ x: 5.7, y: 0.75, w: 2.3, h: 2.5 }, { x: 9.0, y: 0.75, w: 2.1, h: 2.5 }], right: [{ x: 1.9, y: 0.75, w: 2.7, h: 2.5 }] }, WB = hex("#e0d9c7"), GB=hex("#5e7466");
     yield; const L = { mat: "listones", tint: WB, skirt: { h: 0.13, tint: SEA, mat: "painted" }, dado: { h: 1.25, tint: GB, mat: "beadboard", rail: SEA } }, DRIFT=hex("#997458");
-    yield; wall(R, "back", [], L); yield; wall(R, "left", W.left, L); yield; wall(R, "right", W.right, L); yield; wall(R, "front", [inn, ...W.front], L);
+    // The closed restroom door at the end of the aisle left of the information desk.
+    const wc = 3.91, width = .94, height = 2.05;
+    yield; wall(R, "back", [{ x: wc - width / 2, y: 0, w: width, h: height, blind: .12 }], L);
+    yield; door(R, "back", wc, width, height, SEA, C.chalk, { mat: "painted" });
+    yield; wall(R, "left", W.left, L); yield; wall(R, "right", W.right, L); yield; wall(R, "front", [inn, ...W.front], L);
     yield; for(const s of ["front","left","right"] as const) for(const q of W[s]) sash(R,s,q,{pairs:q.w>3?3:2,lights:6,sill:.14});
     yield; { const Q = 0.92, A = w / 2, B = d / 2; k.grid("floorboards", [[[-A, 0, B], [A, 0, B]], [[-A, 0, -B], [A, 0, -B]]], { uvs: [0, 0, 0, w * Q, d * Q, 0, d * Q, w * Q], lm: 24, noCast: true, tint: [.407, .276, .168] }); } sandMat(k, 0, 4.35, 1.8, 0.8); 
     yield; k.lathe("braid", 3.05, 0, 0.75, [[1.3,0],[1.3,.008],[0,.008]], 48, {tint:C.pine,lm:14});
@@ -71,7 +75,7 @@ export const visitor: RoomSpec = {
       framed(k,2.26,2.26,1.84,1.16,R.pic(1.84,1.16,headland(),532),C.walnut,{f:.06,mount:.026});
       k.box("oak", 6.98, 0.98, 0.17, 4.6, 0.04, 0.32, { tint: OAK, lm: 14, bevel: 0.006, skip: "n" }); k.box("oak", 6.98, 0.1, 0.17, 4.5, 0.88, 0.3, { tint: mul(OAK, 0.88), lm: 7, skip: "bnt" }); for (let i = 0; i < 6; i++) k.box("oak", 4.73 + 0.75 * (i + 0.5), 0.14, 0.33, 0.73, 0.8, 0.02, { tint: OAK, lm: 7, bevel: 0.004, skip: "n", rot: true, off: [i * 0.7, i * 0.3] }); k.box("oak", 6.98, 0, 0.15, 4.4, 0.1, 0.24, { tint: mul(OAK, 0.5), lm: 3, skip: "bnt" }); books(k, 4.85, 5.7, 1.02, 0.16, 14, { h: 0.25 }); cup(k,6.05,1.02,.16,C.navy); basket(k, 6.45, 1.02, 0.17, 0.11, 0.14); for (let i = 0; i < 5; i++) k.box("paper", 6.4 + i * 0.025, 1.06, 0.14 + (i % 2) * 0.04, 0.02, 0.22, 0.1, { tint: [WHITE, SEA, SUN, CORAL, WHITE][i], lm: 2 }); pot(k, 7.95, 0.17, 0.085, 0.14, SEA, { y: 1.02, saucer: false, mat: "gloss" }); within(k, [-w / 2, -d / 2, w / 2, d / 2], () => fern(k, 7.95, 1.14, 0.17, 0.3, 6));
       clock(R,1.27,3.39,.30,{rim:C.walnut,mat:"oak"}); buoyRail(k,2.25,1.47);
-      sheetSign(R,4,1.66,1.15,.187,"← Restroom",SE,"#f8eaca",{px:426,font:SERIF}); glassOf(R,9.33,2.6);
+      sheetSign(R,wc,1.59,.56,.154,"Restroom",SE,"#f8eaca",{z:.028,px:720,font:SERIF,rim:C.brass}); glassOf(R,9.33,2.6);
       for (let i = 0; i < 3; i++) k.box("linen", 8.55, 1.02 + i * 0.03, 0.17, 0.3 - i * 0.02, 0.028, 0.22, { tint: [SEA, SAND, CORAL][i], lm: 4, bevel: 0.003 }); cup(k,8.98,1.02,.16,C.cream);
     });
     yield; yield* counter(k, R); yield; yield* model(k, R); yield; traps(k, R, 6.35, 4.05); R.solids.push([5.9, 3.7, 6.8, 4.4]); yield; fishing(k, R);
@@ -93,7 +97,8 @@ export const visitor: RoomSpec = {
       raised(R, 7, 3.38, 2.2, 0.2, "Enjoy your walk!", INK, { deep: 0.016, px: 340 }); });
     // ---- lamps, fans, plants
     yield; milkPendant(R,-2,2.6,1.5,1.54,20);
-    yield; for(const x of [-1.6,0,1.6]) milkPendant(R,x,2.5,-3.3,1.09,11);
+    // Keep even the bottom of the glass above the lettering seen from the entrance.
+    yield; for(const x of [-1.6,0,1.6]) milkPendant(R,x,3.35,-3.3,1.09,11);
     yield; milkPendant(R,3.05,2.72,.75,1.38,18);
     yield; milkPendant(R,4.7,2.7,3.4,1.13,14);
     yield; R.lamp([4.5,3.6,-3.6],18,[1,.88,.72]);
@@ -263,7 +268,8 @@ function souvenirs(k: Kit, R: Parameters<RoomSpec["build"]>[0]) { R.wall("right"
       k.box("oak",x,1.468,.258,.302,.227,.042,{tint:C.walnut,lm:7,bevel:.006});
       k.rect("pic",[x-.135,1.486,.2797],[.27,0,0],[0,.19,0],{pic:R.pic(.27,.19,pic,840,"art"+(i+3*s)),lm:8});
     }
-    for(let i=0;i<5;i++) cup(k,X+s*(.14+i*.193),1.048,.28,B[(i+2+s)%6],{turn:.3*i,s:1.3});
+    // The enamel mugs are sold on their own. Keep the handles clear of the divider.
+    for(let i=0;i<5;i++) cup(k,X+s*(.14+i*.193),1.048,.28,B[(i+2+s)%6],{turn:.3*i,s:1.3,saucer:false});
     for(let i=0;i<3;i++) for(let j=0;j<[4,3,5][i];j++) k.box(i===2?"tartan":"weave",X+s*(.2+i*.34),.588+j*.045,.24+(j%3)*.008,.292,.045,.32,{tint:B[(i+2*j+2+s)%6],lm:5,bevel:.012});
     for(let i=0;i<2;i++) {
       const x=X+s*(.28+i*.5);
