@@ -5,4 +5,12 @@ import type { Tier } from "../materials";
 import { memory, townShapes } from "./shapes";
 
 const self2 = self as unknown as { postMessage(m: unknown, t: Transferable[]): void; onmessage: ((e: MessageEvent<{ what: "town" | "around"; tier: Tier }>) => void) | null };
-self2.onmessage = ({ data: { what, tier } }) => { const t = what === "town" ? townShapes(tier, true) : { green: greenShapes(tier), far: countryShapes(tier, true) }; self2.postMessage(t, memory(t)); };
+const progress = () => self2.postMessage("progress", []);
+self2.onmessage = ({ data: { what, tier } }) => {
+  if (what === "town") {
+    const t = townShapes(tier, true, progress); self2.postMessage(t, memory(t));
+  } else {
+    const green = greenShapes(tier); progress();
+    const t = { green, far: countryShapes(tier, true) }; self2.postMessage(t, memory(t));
+  }
+};
