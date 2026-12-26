@@ -21,6 +21,27 @@ function banner(x: CanvasRenderingContext2D, s: Sign, w: number, h: number) {
   x.restore(); x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = s.fg; const words = s.text.split("|"); words.forEach((t, i) => { let q = w * 0.2; do { x.font = `700 ${q}px ${F.serif}`; q *= 0.95; } while (x.measureText(t).width > w * 0.84 && q > 5); x.fillText(t, w / 2, h * (0.7 + i * 0.085)); }); if (s.sub) { let q = w * 0.085; do { x.font = `700 ${q}px ${F.sans}`; q *= 0.95; } while (x.measureText(s.sub).width > w * 0.84 && q > 4); x.fillText(s.sub, w / 2, h * 0.93); } x.fillRect(w * 0.3, h * 0.885, w * 0.4, Math.max(1, h * 0.003));
 }
 function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () => number) {
+  if (s.art === "meter") {
+    x.fillStyle = "#191d1f"; x.fillRect(0, 0, w, h);
+    x.textAlign = "right"; x.textBaseline = "middle"; x.font = `bold ${h * .24}px monospace`;
+    for (const [i, value] of [s.text, s.sub!].entries()) {
+      const y = h * (.12 + i * .43);
+      x.fillStyle = s.bg; x.fillRect(.04 * w, y, .69 * w, .33 * h);
+      x.fillStyle = s.fg; x.fillText(value, .695 * w, y + .18 * h, .62 * w);
+    }
+    for (let i = 0; i < 8; i++) {
+      x.fillStyle = i === 6 ? "#d9452e" : i === 7 ? "#38a372" : "#999f9d";
+      x.fillRect(w * (.78 + .1 * (i % 2)), h * (.13 + .195 * Math.floor(i / 2)), .08 * w, .15 * h);
+    }
+    return;
+  }
+  if (s.art === "fuel") {
+    // One face for the grade and price together, leaving six faces for the meters.
+    draw(x, { ...s, art: "none", sub: undefined }, w * .74 / 1.46, h, r);
+    x.translate(w * .76 / 1.46, 0);
+    draw(x, { ...s, art: "none", text: s.sub!, sub: undefined, bg: "#0c1012", fg: "#ffc845" }, w * .70 / 1.46, h, r);
+    return;
+  }
   if (s.art === "clock") {
     x.translate(w / 2, h / 2); x.scale(w / 2, h / 2); x.fillStyle = s.edge; x.fillRect(-1, -1, 2, 2);
     x.fillStyle = s.bg; x.beginPath(); x.arc(0, 0, .925, 0, 2 * Math.PI); x.fill();
