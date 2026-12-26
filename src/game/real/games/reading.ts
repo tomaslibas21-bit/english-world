@@ -39,11 +39,26 @@ function makeBook(T: Things) {
   const P = [T.pic(W, H, page(1)), T.pic(W, H, page(2)), T.pic(W, H, page(3)), T.pic(W, H, page(4))], N = 9, sheet = (s: number, z: number): P3[][] => [-0.5, 0.5].map((v) => Array.from({ length: N }, (_, i): P3 => { const u = s < 0 ? 1 - i / (N - 1) : i / (N - 1); return [s * u * W, v * H, arch(u) + z]; }));
   const book = T.make("book", (k) => { for (const s of [-1, 1]) { k.grid("pic", sheet(s, 0), { pic: P[s < 0 ? 0 : 1], lm: 8 }); for (const v of [-0.5, 0.5]) k.grid("plaster", [0, 1].map((b) => Array.from({ length: N }, (_, i): P3 => { const u = i / (N - 1); return [s * u * W, v * H, b ? arch(u) : 0]; })), { tint: [0.84, 0.79, 0.66], lm: 2, flip: s * v < 0 }); k.grid("plaster", [[-0.5, 0.5].map((v): P3 => [s * W, v * H, 0]), [-0.5, 0.5].map((v): P3 => [s * W, v * H, arch(1)])], { tint: [0.84, 0.79, 0.66], lm: 2, flip: s < 0 }); k.box("linen", s * (W + 0.004) / 2, -H / 2 - 0.004, -0.0016, W + 0.004, H + 0.008, 0.0032, { tint: hex("#1f4e5f"), lm: 7, bevel: 0.001, skip: "" }); } k.box("linen", 0, -H / 2 - 0.004, -0.0025, 0.016, H + 0.008, 0.005, { tint: hex("#1a4150"), lm: 4, skip: "" }); k.grid("linen", [[-0.003, 0.003].map((x): P3 => [x, -H / 2 + 0.02, 0.006]), [-0.003, 0.003].map((x): P3 => [x + 0.004, -H / 2 - 0.03, 0.004]), [-0.003, 0.003].map((x): P3 => [x + 0.001, -H / 2 - 0.05, -0.002])], { tint: hex("#cf6b52"), lm: 2 }); }, 0);
   // (the page that is turned: a grid of its own, bent as it goes over)
-  const g = new THREE.PlaneGeometry(W * 0.985, H * 0.985, 14, 1), leaf = new THREE.Group(), src = book.children.find((o) => (o as THREE.Mesh).isMesh && ((o as THREE.Mesh).material as THREE.Material).name?.includes("pic")) as THREE.Mesh | undefined; const uv = g.getAttribute("uv"), b = g.clone(), put = (G: THREE.BufferGeometry, q: number[]) => { const o = G.getAttribute("uv"); for (let i = 0; i < o.count; i++) o.setXY(i, q[0] + (q[2] - q[0]) * uv.getX(i), q[1] + (q[3] - q[1]) * uv.getY(i)); };
-  put(b, P[2]); put(g, P[1]); const mat = src?.material as THREE.Material, L = new Float32Array(g.getAttribute("position").count * 2).fill(0.62), dress = (G: THREE.BufferGeometry) => { G.setAttribute("uv1", new THREE.BufferAttribute(L.slice(), 2)); G.setAttribute("color", new THREE.BufferAttribute(new Float32Array(G.getAttribute("position").count * 3).fill(1), 3)); }; dress(g); dress(b); { const i = b.getIndex()!; for (let j = 0; j < i.count; j += 3) { const a = i.getX(j); i.setX(j, i.getX(j + 1)); i.setX(j + 1, a); } const o = b.getAttribute("uv"), z = P[2]; for (let j = 0; j < o.count; j++) o.setX(j, z[0] + z[2] - o.getX(j)); }
+  const g = new THREE.PlaneGeometry(W * 0.985, H * 0.985, 14, 1), leaf = new THREE.Group(), src = book.children.find((o) => (o as THREE.Mesh).isMesh && ((o as THREE.Mesh).material as THREE.Material).name?.includes("pic")) as THREE.Mesh; const uv = g.getAttribute("uv"), b = g.clone(), put = (G: THREE.BufferGeometry, q: number[]) => { const o = G.getAttribute("uv"); for (let i = 0; i < o.count; i++) o.setXY(i, q[0] + (q[2] - q[0]) * uv.getX(i), q[1] + (q[3] - q[1]) * uv.getY(i)); };
+  put(b, P[2]); put(g, P[1]); const mat = src.material as THREE.Material, L = new Float32Array(g.getAttribute("position").count * 2).fill(0.62), dress = (G: THREE.BufferGeometry) => { G.setAttribute("uv1", new THREE.BufferAttribute(L.slice(), 2)); G.setAttribute("color", new THREE.BufferAttribute(new Float32Array(G.getAttribute("position").count * 3).fill(1), 3)); }; dress(g); dress(b); { const i = b.getIndex()!; for (let j = 0; j < i.count; j += 3) { const a = i.getX(j); i.setX(j, i.getX(j + 1)); i.setX(j + 1, a); } const o = b.getAttribute("uv"), z = P[2]; for (let j = 0; j < o.count; j++) o.setX(j, z[0] + z[2] - o.getX(j)); }
   const front = new THREE.Mesh(g, mat), back = new THREE.Mesh(b, mat); leaf.add(front, back); leaf.visible = false; leaf.name = "leaf"; book.add(leaf);
+  // The lifted sheet carries 61 and 62. Under it lie 60 and 63.
+  // All four pictures sit side by side on the same row of the book's sheet.
+  const pages = src.geometry.getAttribute("uv"), first = pages.clone(), middle = (P[0][2] + P[1][0]) / 2;
+  let spread = 0;
+  function show(t: number) {
+    const next = t === 0 ? 0 : t === 1 ? 2 : 1;
+    if (spread === next) return;
+    spread = next;
+    for (let i = 0; i < pages.count; i++) {
+      const u = first.getX(i), side = u < middle ? 0 : 1;
+      const lifted = side === 0 ? t === 1 : t > 0;
+      pages.setX(i, lifted ? u + P[side + 2][0] - P[side][0] : u);
+    }
+    pages.needsUpdate = true;
+  }
   /** `t`: 0 on the right (+x), 1 on the left. Returns where its free edge is. */
-  const turnPage = (t: number) => { leaf.visible = t > 0 && t < 1; const a = Math.PI * t, bend = 1.25 * Math.sin(a) * (t < 0.5 ? 1 : 0.7), edge = V3(); for (const [G, off] of [[g, 0.0006], [b, -0.0006]] as const) { const p = G.getAttribute("position"), n = G.getAttribute("normal"), row = 15; for (let i = 0; i < row; i++) { const u = i / 14; let x = 0, z = 0; for (let j = 0; j < i; j++) { const d = a - bend * (j / 14 - 0.35); x += (Math.cos(d) * W * 0.985) / 14; z += (Math.sin(d) * W * 0.985) / 14; } const d = a - bend * (u - 0.35), nx = -Math.sin(d), nz = Math.cos(d); z += 0.004 + arch(u) * (1 - Math.sin(a) * 0.9); for (let j = 0; j < 2; j++) { p.setXYZ(j * row + i, x + nx * off, (0.5 - j) * H * 0.985, z + nz * off); n.setXYZ(j * row + i, nx * Math.sign(off), 0, nz * Math.sign(off)); } if (i === 14) edge.set(x, -H * 0.2, z); } p.needsUpdate = n.needsUpdate = true; } return edge; };
+  const turnPage = (t: number) => { show(t); leaf.visible = t > 0 && t < 1; const a = Math.PI * t, bend = 1.25 * Math.sin(a) * (t < 0.5 ? 1 : 0.7), edge = V3(); for (const [G, off] of [[g, 0.0006], [b, -0.0006]] as const) { const p = G.getAttribute("position"), n = G.getAttribute("normal"), row = 15; for (let i = 0; i < row; i++) { const u = i / 14; let x = 0, z = 0; for (let j = 0; j < i; j++) { const d = a - bend * (j / 14 - 0.35); x += (Math.cos(d) * W * 0.985) / 14; z += (Math.sin(d) * W * 0.985) / 14; } const d = a - bend * (u - 0.35), nx = -Math.sin(d), nz = Math.cos(d); z += 0.004 + arch(u) * (1 - Math.sin(a) * 0.9); for (let j = 0; j < 2; j++) { p.setXYZ(j * row + i, x + nx * off, (0.5 - j) * H * 0.985, z + nz * off); n.setXYZ(j * row + i, nx * Math.sign(off), 0, nz * Math.sign(off)); } if (i === 14) edge.set(x, -H * 0.2, z); } p.needsUpdate = n.needsUpdate = true; } return edge; };
   return { book, turnPage };
 }
 /** Headphones over the head: `r` half the head's width at the ears, `h` from the ears to the crown. */
@@ -53,7 +68,7 @@ function makePhones(T: Things, r: number, h: number) {
 
 export function readingScene(S: Stage): Scene<ReadingView> {
   const { r, tier, room, hero } = S, pc = tier === "pc", root = new THREE.Group(), T = new Things(r, room, [0.56, 0.48, 0.38], ["leather", "brass", "linen", "plaster", "lacquer"], 1024), me = new Me(hero), man = hero.who === "man", { book, turnPage } = makeBook(T), phones = makePhones(T, man ? 0.080 : 0.084, man ? 0.112 : 0.106); root.name = "real-reading"; root.add(book); room.scene.add(root); root.visible = false;
-  const L = new HandAt(me, 0), R = new HandAt(me, 1), skin = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh, head = skin.skeleton.bones.find((b) => /head/.test(b.name)) ?? skin.skeleton.bones[HEAD]; let on = false, t = 0, next = 7, chair = -1, up = 0, look = 0, turned = -1, seat = LIBRARY_CHAIRS[0]; const q0 = Q4(), at = V3();
+  const L = new HandAt(me, 0), R = new HandAt(me, 1), skin = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh, head = skin.skeleton.bones.find((b) => /head/.test(b.name)) ?? skin.skeleton.bones[HEAD]; let on = false, t = 0, next = 7, chair = -1, up = 0, look = 0, turned = -1, back = false, seat = LIBRARY_CHAIRS[0]; const q0 = Q4(), at = V3();
   /** each hand holds its side of the book: the edge between thumb and fingers */
   const hold = (s: 0 | 1): Handle => ({ p: V3(s ? W - 0.002 : -W + 0.002, -H * 0.24, 0.004), up: V3(s ? -0.18 : 0.18, 1, 0).normalize(), palm: V3(s ? -0.94 : 0.94, 0.05, 0.34).normalize(), r: 0.0085, deep: 0.86, slant: 0.2 });
   const onBook = (s: 0 | 1) => (): Pose => (s ? R : L).poseOn(book, hold(s), 0, V3(s ? -0.62 : 0.62, -0.72, -0.35).transformDirection(hero.root.matrixWorld)); const edge = V3();
@@ -65,16 +80,26 @@ export function readingScene(S: Stage): Scene<ReadingView> {
   };
   return {
     ready: warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined).then(() => undefined), mine: true,
-    enter() { on = true; root.visible = true; me.body = sit; me.on(); head.add(phones); phones.position.set(0, man ? 0.066 : 0.064, man ? 0.012 : 0.010); hero.things = false; hero.chat = false; t = 0; next = 7; look = up = 0; turned = -1; L.forget(); R.forget(); L.idle = onBook(0); R.idle = onBook(1); },
+    enter() { on = true; root.visible = true; me.body = sit; me.on(); head.add(phones); phones.position.set(0, man ? 0.066 : 0.064, man ? 0.012 : 0.010); hero.things = false; hero.chat = false; t = 0; next = 7; look = up = 0; turned = -1; back = false; turnPage(0); L.forget(); R.forget(); L.idle = onBook(0); R.idle = onBook(1); },
     leave() { if (!on) return; on = false; root.visible = false; phones.removeFromParent(); me.body = null; me.off(); L.forget(); R.forget(); L.idle = R.idle = null; hero.things = true; hero.look = null; hero.ground = () => 0; turnPage(0); },
     feet: () => [[seat.x, seat.z, seat.rot, true]],
     update(f): Lens {
       const dt = f.dt; t += dt; seat = LIBRARY_CHAIRS[f.now.chair] ?? LIBRARY_CHAIRS[0]; if (chair !== f.now.chair) chair = f.now.chair; hero.root.position.set(seat.x, 0, seat.z); hero.root.rotation.y = seat.rot; hero.root.updateMatrixWorld(true); hero.ground = () => 0.012; hero.look = null;
       // ---- the book before them, moving a little with the breath
       const M = hero.root.matrixWorld; at.set(0.0, 0.79 + 0.003 * Math.sin(t * 1.35) + 0.004 * drift(t, 1), 0.375); frame(qa, va.set(-1, 0.012 * drift(t, 3), 0), vb.set(0, 0.62, -0.78)); book.position.copy(at).applyMatrix4(M); book.quaternion.copy(hero.root.quaternion).multiply(qa); book.updateMatrixWorld(true);
-      // ---- every now and then the right hand turns a page, or they look up from it
+      // ---- every now and then they turn the page or turn back, or they look up from it
       if (turned < 0 && t > next) { if (Math.sin(t * 7.3) > -0.35) turned = 0; else { up = 1; next = t + 2.6; } if (up && turned >= 0) up = 0; } if (up && t > next) { up = 0; next = t + 6; } look = near(look, up, dt, 3);
-      if (turned >= 0) { const was = turned; turned += dt / 1.5; const u = ss(0.18, 0.86, turned); edge.copy(turnPage(u)); if (was < 0.02) R.do({ d: 0.3, to: onEdge }, { d: 0.75, to: onEdge }, { d: 0.5, to: onBook(1), lift: 0.03 }); if (turned >= 1) { turned = -1; turnPage(0); next = t + 9 + 5 * Math.abs(Math.sin(t)); } }
+      if (turned >= 0) {
+        const start = turned === 0, side = back ? 0 : 1;
+        turned += dt / 1.5;
+        const u = ss(0.18, 0.86, turned);
+        edge.copy(turnPage(back ? 1 - u : u));
+        if (start) {
+          const to = () => onEdge(side);
+          (back ? L : R).do({ d: 0.3, to }, { d: 0.75, to }, { d: 0.5, to: onBook(side), lift: 0.03 });
+        }
+        if (turned >= 1) { turned = -1; back = !back; next = t + 9 + 5 * Math.abs(Math.sin(t)); }
+      }
       L.update(dt); R.update(dt); hero.update(dt, 0, 0, f.cam, f.size.y);
       // ---- the camera: near, a little from the side, with the lamp in the picture
       const c = f.cam, tall = f.size.x < f.size.y; if (!c.userData.fixed) { const a = seat.rot + (chair ? -0.62 : 0.72) + 0.03 * Math.sin(t * 0.11), d = tall ? 2.95 : 2.75, y = 1.32 + 0.02 * Math.sin(t * 0.17); c.position.set(seat.x + Math.sin(a) * d, y, seat.z + Math.cos(a) * d); c.lookAt(seat.x + 0.1 * Math.sin(seat.rot), tall ? 0.70 : 0.76, seat.z + 0.1 * Math.cos(seat.rot)); c.fov = tall ? 52 : 42; c.zoom = 1; c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
@@ -82,5 +107,5 @@ export function readingScene(S: Stage): Scene<ReadingView> {
     },
     dispose() { this.leave(); room.scene.remove(root); phones.removeFromParent(); T.dispose(); },
   };
-  function onEdge(): Pose { const p = hold(1); return R.poseOn(book, { ...p, p: V3(edge.x, edge.y, edge.z), palm: V3(-0.75, 0.05, -0.5 + edge.z * 6).normalize() }, 0.15, V3(-0.62, -0.6, -0.3).transformDirection(hero.root.matrixWorld)); }
+  function onEdge(side: 0 | 1): Pose { const p = hold(side); return (side ? R : L).poseOn(book, { ...p, p: V3(edge.x, edge.y, edge.z), palm: V3(side ? -0.75 : 0.75, 0.05, -0.5 + edge.z * 6).normalize() }, 0.15, V3(side ? -0.62 : 0.62, -0.6, -0.3).transformDirection(hero.root.matrixWorld)); }
 }
