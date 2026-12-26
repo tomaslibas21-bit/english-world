@@ -38,6 +38,6 @@ async function taken<W extends keyof Made>(what: W, tier: Tier): Promise<Made[W]
   clearTimeout(timer); j.progress = undefined;
   if (!t) j.w?.terminate(); return t as Made[W] | null;
 }
-export const townFor = async (tier: Tier): Promise<Town> => (await taken("town", tier)) ?? (await import("./shapes")).townShapes(tier, true);
+export const townFor = async (tier: Tier): Promise<Town> => (await taken("town", tier)) ?? (await import("./shapes")).townOnPage(tier);
 /** (none: whoever puts them up makes what is needed) */
 export const aroundFor = async (tier: Tier): Promise<Around | undefined> => (await taken("around", tier)) ?? undefined;

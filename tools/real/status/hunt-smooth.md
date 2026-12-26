@@ -44,6 +44,16 @@ In town/worker.ts and town/shapes.ts the worker now reports milestones after pla
 
 `node --import tsx tools/real/slow-town.mjs` uses a controlled clock. The old race would end at second 60. With a message at 45, a job finishing at 90 now hands back its own objects. One last heard at 30 is stopped at 90, still active a millisecond before. Type check clean after this change.
 
+### When the worker really cannot finish
+
+The repeat profiles changed the diagnosis. Puerto Colibrí no longer showed townShapes on the page, but Maple Harbor did. Its start interval 7 lasted 60.4 s, including 53.3 s of building and 5.9 s of GC. I found making → atOnce → build → townShapes → townFor on the page. A late worker can still miss the first progress message. The previous fallback performed every district in a single turn.
+
+I made a final change to the fallback in town/ahead.ts and town/shapes.ts. The first English fallback check exposed a second builder in src/editions/en/game/real/town/shapes.ts. It replaces the shared file, ignored the new progress callback and lacked townOnPage. This could only be fixed in the edition file. It now uses the same progress and yield points, retaining its own trim and phone rules. The worker and tools still finish in one go. If the page has to take over it now gives turns.ts the existing Kit.making generator, pauses between districts and checks its time every sixteen meshes on handover. The initial plan, individual packs and single pieces of geometry can still exceed the budget.
+
+`VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/smooth-fallback.mjs` forced the no-worker path on the computer tier. The synchronous version kept a 1 ms timer out for 15,525 ms. The page version allowed 141 timer callbacks and the longest gap was 3,873 ms. All 329 mesh names, 3,033 transferred buffers, sight data and district statistics matched. This is a stress test in Node. Pauses still exceed the target.
+
+The two full Chrome repeats below, the build sizes, the 38 tests, gait and springs all precede this last fallback change. The shared fallback passed a fresh type check. The English overlay changed after that check. The targeted comparison exercises the overlay. There was no time for another full browser profile.
+
 ## Several jobs spent the same time allowance
 
 The airport, people and shader preparation can overlap. In turns.ts each bits() generator began a fresh slice and stopped only once over budget. Timers for the same refresh could start another full slice if the previous one had used enough time. The canvas queue also set the start of its allowance to the time it finished.
@@ -84,7 +94,7 @@ Both editions could fly, land, leave the hall, run, board, drive, leave the car,
 
 For es then en, VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --minify false --outDir BUILD. Both built successfully. Keep function names for Chrome's profiler. Run CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json. The script starts its own loopback server and records Profiler samples and Tracing marks on the page thread. The page is 1,728 × 920 at device scale 1, the game stage 96 × 54, quality full. This isolates the requested small stage. The owner uses scale 2. Ten seconds to fill in the title page, a fresh visit, no flight skip.
 
-I took the routes as samples at successive waypoints with real movement between resets, so a car crossing the road cannot block the rest of the measurement. The car follows the road next to the pedestrian promenade. The three doors are the café, market and bank, using the game's own transitions. Missing audio excluded as in the brief.
+I took the routes as samples at successive waypoints with real movement between resets, so a car crossing the road cannot block the rest of the measurement. The car follows the road next to the pedestrian promenade. The three doors are the café, market and bank, using the game's own transitions. If a short forward walk did not start a transition, the tool requested entry through enterZone. It waited for the interior camera and walked again before returning to town. Missing audio excluded as in the brief.
 
 ## The first pilot
 
@@ -104,7 +114,7 @@ On the first Spanish run with raster suppressed, Chrome's long trace lost the st
 
 Some samples arrive out of timestamp order. smooth-times.mjs sorts them first to avoid counting the same interval twice. This corrects the first published English table (for instance the startup median changed from 76.5 to 76.3 ms).
 
-For the first Spanish run I could also recover the marker calls from the surviving CPU profile. V8 includes extra samples for performance.mark in the picture callback. Group consecutive ones without intervening JS. On the intact English trace this found 2,565 calls for 2,565 picture marks, median nearest difference 13 µs, p95 79 µs, worst 43.1 ms. On the Spanish run it resolved 3,592 separate calls versus an estimated 3,593 from sample count less hitCount. One pair may be joined. The Spanish baseline is approximate, including part boundaries. I used the logged times, last rehearsal mark, landing, board, placeOnFoot and the number of steps. All time from click to end is included. To reproduce that recovery, then apply the same reader to RESTORED.json, the indices for this recording were
+For the first Spanish run I could also recover the marker calls from the surviving CPU profile. V8 includes extra samples for performance.mark in the picture callback. Group consecutive ones without intervening JS. On the intact English trace this found 2,565 calls for 2,565 picture marks, median nearest difference 13 µs, p95 79 µs, worst 43.1 ms. On the Spanish run it resolved 3,592 separate calls versus an estimated 3,593 from sample count less hitCount. One pair may be joined. On the complete Spanish repeat the cross-check found 4,181 calls against 4,184 traced picture marks (p95 error 110 µs). On an extra short Spanish startup retry the clocks disagreed substantially, only 98 groups for 619 marks. I discarded that partial run. The Spanish baseline is approximate, including part boundaries. I used the logged times, last rehearsal mark, landing, board, placeOnFoot and the number of steps. All time from click to end is included. To reproduce that recovery, then apply the same reader to RESTORED.json, the indices for this recording were
 
 ```
 node tools/real/smooth-marks.mjs ORIGINAL.json RESTORED.json flight=1799 hall=2403 run-avenue=2418 run-promenade=2611 run-plaza=2707 board=2900 car-avenue=2949 car-promenade=3142 car-plaza=3238 leave=3431 sunny-cup=3462 market=3510 bank=3549
