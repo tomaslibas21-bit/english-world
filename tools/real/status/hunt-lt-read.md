@@ -9,6 +9,8 @@ I am checking the real Vite game with es / lt / cinematic in Chromium at 360×74
 
 ## Repairs
 
+- **Gym content parity.** The first implementation changed the compact gym module and broke its contract with the s35 lesson. I moved the 5 display forms to src/editions/es-lt/ui/strings.ts. Only the touch action in src/ui/Hud.tsx and the instructions and feedback in src/ui/Gym.tsx now pass these through L(). The same short action fits on the phone and the full invitation remains elsewhere. Verified all 5 strings with the edition loader. The 2 compact files are byte-identical to the merged sources and the parity test is intact.
+
 - **Exact wording in shared tests.** The first full run with my edits still expected “Tu”, “Sveikas sugrįžęs” and the familiar word-game choices. tests/es/radio-scenes-ui.test.ts, tests/learner-name.test.ts and tests/es/phrase-game-play.test.ts now assert the new Lithuanian strings for Puerto only. I checked the greeting in Chromium and the literal gate, map and radio wording through tools/edition-hook.mjs. The English and Maple expectations stay as before.
 
 - **A microphone sounded compulsory on the surf board.** The opening promised only voice, but Surf.tsx also lets the learner choose. I tried the beginner lesson, then reopened the new directions including both options. The choice panel fit on both screens (body text contrast 7.62 to 1). src/editions/es-lt/ui/strings.ts now uses polite movement and answer cues, pool and billiards prompts. I took the gym instructions and encouragement from Maple Harbor in src/editions/es-lt/content/gym.ts. Verified the gym via the edition loader and all 221 entries for matching placeholders.

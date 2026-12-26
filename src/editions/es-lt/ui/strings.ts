@@ -239,4 +239,10 @@ export const STRINGS: Record<string, string> = {
   "Vilk pirštu – taikyk. Tada patrauk jėgos juostą ir paleisk.": "Nusitaikykite pirštu. Patraukite jėgos juostą ir paleiskite.",
   "Spausk ar vilk ant stalo – taikyk. Laikyk tarpą arba patrauk jėgos juostą ir paleisk.": "Nusitaikykite pele. Laikykite tarpo klavišą arba patraukite jėgos juostą ir paleiskite.",
   "Įmušti tavo rutuliai": "Jūsų įmušti rutuliai",
+  // Compact gym strings match the lesson table. Only the controls use these forms.
+  "Treniruotis su trenere": "Treniruotė",
+  "Klausyk ir bakstelėk tinkamą paveikslėlį.": "Klausykite ir bakstelėkite tinkamą paveikslėlį.",
+  "Klausyk. Judesį pasirink rodyklių arba skaičių klavišais (1–4).": "Klausykite. Judesį pasirinkite spausdami rodyklę arba skaičių nuo 1 iki 4.",
+  "Pasakyk garsiai – gausi +1": "Pasakykite garsiai – gausite +1",
+  "Beveik! Gali pabandyti dar kartą.": "Beveik! Galite pabandyti dar kartą.",
 };

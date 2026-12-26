@@ -795,7 +795,8 @@ function touchActionText({ kind, label, lt, libraryDoor }: NonNullable<HudState[
     case "read": return L("Skaityti");
     case "bench": return EDITION.id === "es" && label === L("Prisėsti ant suolelio") ? L("Prisėsti") : label;
     case "karaoke": return EDITION.id === "es" ? L("Dainuoti") : label;
-    case "taxi": case "barista": case "pool": case "billiards": case "gym": return label;
+    case "taxi": case "barista": case "pool": case "billiards": return label;
+    case "gym": return L(label);
     case "talk": return L("Kalbėti");
     case "exit": return L("Išeiti");
     case "drive": return L("Vairuoti");
