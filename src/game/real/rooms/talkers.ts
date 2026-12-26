@@ -58,7 +58,7 @@ export class Talkers {
       const line = o.voice.read(dt, a?.ch), says = !!line; if (line !== o.line) { o.line = line; n.say(line, o.voice.clock); } n.life.turn = mine ? this.turns.read(dt, says) : null;
       ball.center.copy(n.root.position).setY(0.9); const was = n.root.visible; n.root.visible = view.intersectsSphere(ball); o.t += dt; if (!n.root.visible) continue;
       // (from afar they see to their work, or look about; whoever comes near is looked at)
-      n.listen = mine && !says; n.side = mine ? side : 0; n.work = near ? null : o.work; if (near) n.look = me; else { const t = o.t, k = o.work && Math.sin(t * 0.31) > -0.5 ? 1 : 0, yaw = n.root.rotation.y + (k ? 0.12 * Math.sin(t * 0.4) : 0.6 * Math.sin(t * 0.23) + 0.3 * Math.sin(t * 0.11)); n.look = o.gaze.set(n.root.position.x + Math.sin(yaw) * (k ? 0.6 : 4), k ? 0.95 : 1.45, n.root.position.z + Math.cos(yaw) * (k ? 0.6 : 4)); }
+      n.listen = mine && !says; n.side = mine ? side : 0; n.work = near ? null : o.work; if (near) n.look = mine ? o.gaze.set(me.x, me.y + 0.07, me.z) /* (a little higher than the learner's eyes: the camera stands above them, and eyes that look down look sleepy) */ : me; else { const t = o.t, k = o.work && Math.sin(t * 0.31) > -0.5 ? 1 : 0, yaw = n.root.rotation.y + (k ? 0.12 * Math.sin(t * 0.4) : 0.6 * Math.sin(t * 0.23) + 0.3 * Math.sin(t * 0.11)); n.look = o.gaze.set(n.root.position.x + Math.sin(yaw) * (k ? 0.6 : 4), k ? 0.95 : 1.45, n.root.position.z + Math.cos(yaw) * (k ? 0.6 : 4)); }
       n.update(dt, cam, height); if ((mine && (this.tier === "pc" || !was || this.n % 4 === 0)) || (this.n + i * 7) % 24 === 0) n.shadow(this.r);
     }
   }

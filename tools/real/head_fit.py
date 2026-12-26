@@ -17,13 +17,16 @@ def spline(x, y):
 class Photo:
     """The three pictures in millimetres."""
     def __init__(s, who, dir_):
-        s.who, H = who, HEADS[who]; s.H = H; s.im = {k: cv2.imread(f"{dir_}/{who}/{k}.png") for k in ("front", "turn", "side")}; L = {k: np.load(f"{dir_}/{who}/{k}.npy") for k in ("front", "turn", "side")}; s.mm = H["mm"]
+        s.who, H = who, HEADS[who]; s.H = H; s.im = {k: cv2.imread(f"{dir_}/{who}/{k}.png") for k in ("front", "turn", "side")}; L = {k: np.load(f"{dir_}/{who}/{k}.npy") for k in ("front", "turn")}; s.mm = H["mm"]
         # the front: level, the pupils' middle at 0
         p = L["front"][:, :2].copy(); er, el = H.get("iris", (p[468], p[473])); er, el = np.array(er, float), np.array(el, float); d = el - er; a = np.arctan2(d[1], d[0]); s.roll = a; R = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]]); s.c = (er + el) / 2; s.R = R; s.P = ((p - s.c) @ R.T) * s.mm * [1, -1]; s.eyes = [((q - s.c) @ R.T * s.mm * [1, -1]) for q in (el, er)]; s.px = p; s.L = L
         s.mask = {k: s.figure(k) for k in s.im}
     def figure(s, k):
         """What is not the grey wall behind."""
-        im = cv2.cvtColor(s.im[k], cv2.COLOR_BGR2LAB).astype(np.float32); h, w = im.shape[:2]; bg = np.median(np.concatenate([im[:h // 3, :40].reshape(-1, 3), im[:h // 3, -40:].reshape(-1, 3)]), 0); d = np.linalg.norm((im - bg) * [.6, 1.6, 1.6], axis=2); m = (cv2.GaussianBlur(d, (0, 0), 1.0) > 11).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats(m); return lab == 1 + int(np.argmax(st[1:, 4]))
+        im = cv2.cvtColor(s.im[k], cv2.COLOR_BGR2LAB).astype(np.float32); h, w = im.shape[:2]; bg = np.median(np.concatenate([im[:h // 3, :40].reshape(-1, 3), im[:h // 3, -40:].reshape(-1, 3)]), 0); d = np.linalg.norm((im - bg) * [.6, 1.6, 1.6], axis=2); m = (cv2.GaussianBlur(d, (0, 0), 1.0) > 11).astype(np.uint8)
+        # (white hair is as light as the wall, but the wall is smooth and hair is not)
+        if s.H.get("skull"): l_ = im[..., 0]; t_ = np.sqrt(np.maximum(cv2.GaussianBlur(l_ * l_, (0, 0), 4) - cv2.GaussianBlur(l_, (0, 0), 4) ** 2, 0)); t0 = np.percentile(np.concatenate([t_[:h // 3, 12:40].ravel(), t_[:h // 3, -40:-12].ravel()]), 95); t_ = cv2.erode(cv2.morphologyEx((t_ > max(4.5, t0 * 2.2)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))); t_[:3] = 0; m = cv2.morphologyEx(cv2.copyMakeBorder(m | t_, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=0), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))[20:-20, 20:-20]; m = 1 - m; n, lab, st, _ = cv2.connectedComponentsWithStats(m); m = (~((lab > 0) & (st[:, 4] > .02 * h * w)[lab])).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats(m); return lab == 1 + int(np.argmax(st[1:, 4]))
     def front(s, q):
         """mm (x, y, z) -> dots of the front picture"""
         q = np.asarray(q, float); k = FAR / (FAR - q[..., 2]); x = np.stack([q[..., 0] * k, -q[..., 1] * k], -1) / s.mm; return x @ s.R + s.c
@@ -153,9 +156,15 @@ def fit(who, dir_, look=None):
     f = np.linalg.norm(V[:, :2], axis=1); part = np.clip(head / .30, 0, 1); part = part * part * (3 - 2 * part); fade = np.clip((V[:, 1] + 188) / 46, 0, 1); part = np.maximum(part, fade * fade * (3 - 2 * fade) * (np.abs(V[:, 0]) < 78) * (V[:, 1] < -90)); on = np.where(part > .002)[0]; on = on[on < N]
     still = np.array([i for i in range(0, N, 9) if head[i] > .5 and (V[i, 2] < -98 or V[i, 1] > 100)] + [i for i in range(0, N, 7) if V[i, 1] < -186 and V[i, 1] > -230 and abs(V[i, 0]) < 120]); U = V.copy(); m = P.mask["front"]
     neck = []
-    for h in (-128, -138, -148):
+    for h in np.arange(min(-106., X[152, 1] - 9), -149, -7.):
         y = int(round(P.front([0, h, -40])[1])); r = np.where(m[y])[0]
         if len(r): neck.append((h, (r.max() - P.c[0]) * P.mm, (P.c[0] - r.min()) * P.mm))
+    least = min((l + r for _, l, r in neck), default=0); neck = [q for q in neck if q[1] + q[2] < least * 1.12]; print("  neck", [tuple(np.round(q, 0).astype(int).tolist()) for q in neck])  # (a short neck: further down the outline is the shoulders' already)
+    if H.get("shirt"):  # (a heavy neck goes down straight from the cheeks: its outline counts from under the ears to where the shirt begins, `shirt`: a row of the front picture)
+        neck = []
+        for h in np.arange((P.c[1] - H["ear"]["lobe"][0]) * P.mm - 16, (P.c[1] - H["shirt"]) * P.mm + 3, -6.):
+            r = np.where(m[int(round(P.front([0, h, -40])[1]))])[0]; neck.append((h, (r.max() - P.c[0]) * P.mm, (P.c[0] - r.min()) * P.mm))
+        print("  heavy neck", [tuple(np.round(q, 0).astype(int).tolist()) for q in neck])
     # (where the far cheek ends in the three-quarter picture)
     mt = P.mask["turn"]; far = np.array([np.argmax(r_) if r_.any() else -1 for r_ in mt])
     for turn in range(4):
@@ -175,7 +184,16 @@ def fit(who, dir_, look=None):
                 os.environ.get("SAY") and print("    far side", int(h), "off", round(float(e), 1), U[i].round(0).tolist())
         A.append(U[still]); W.append(V[still] - U[still]); A, W = np.concatenate(A), np.concatenate(W); _, ix = np.unique(np.round(A, 2), axis=0, return_index=True); D = plate(A[ix], W[ix], U[on], [6, 3, 1.5, 1][turn]); U[on] += D * part[on, None]
         if os.environ.get('SAY'): e = np.linalg.norm(at(U) - X, axis=1); w_ = np.argsort(-e)[:8]; print('   ', turn, e.mean().round(2), [(int(i), e[i].round(1), X[i].round(0).tolist(), at(U)[i].round(0).tolist()) for i in w_])
+    # (made-up pictures don't quite agree with each other: where the far cheek's edge pulled single points out, cheeks and jaw are evened, as they moved, not as they are shaped)
+    if H.get("even", 1):
+        w = np.clip((np.abs(V[:N, 0]) - 27) / 7, 0, 1) * np.clip((-26 - V[:N, 1]) / 10, 0, 1) * np.clip((V[:N, 1] + 122) / 14, 0, 1) * np.clip((V[:N, 2] + 66) / 14, 0, 1); c = np.where((w > 0) & (head[:N] > .4))[0]; nb = [list(HF.NB[v]) for v in c]; d = (U - V)[:N]
+        for _ in range(10): m_ = np.array([d[j].mean(0) for j in nb]); d[c] += (m_ - d[c]) * .6 * w[c, None]
+        # (and the chin's underside: the middle line comes out of the profile alone, so it lay as a furrow between its two sides)
+        cy_ = X[152, 1]; w = np.clip((30 - np.abs(V[:N, 0] - X[152, 0])) / 10, 0, 1) * np.clip((cy_ + 15 - U[:N, 1]) / 9, 0, 1) * np.clip((U[:N, 1] - cy_ + 24) / 9, 0, 1) * np.clip((V[:N, 2] + 60) / 14, 0, 1); c = np.where((w > 0) & (head[:N] > .3))[0]; nb = [list(HF.NB[v]) for v in c]
+        for _ in range(9): m_ = np.array([d[j].mean(0) for j in nb]); d[c] += (m_ - d[c]) * .6 * w[c, None]
+        U[:N] = V[:N] + d
     print("  after the places: off by", np.linalg.norm(at(U) - X, axis=1).mean().round(2), "most", np.linalg.norm(at(U) - X, axis=1).max().round(1))
+    if H.get("skull"): U = skull(P, U, V, head, on, H["skull"])
     # ---- ears, eyes, lips
     E = H["ear"]; cy = H["cornea"][1]; HF.SHAPE[who] = dict(ear=dict(top=(cy - E["top"]) * P.mms, low=(cy - E["low"]) * P.mms, back=(H["cornea"][0] - E["back"]) * P.mms, front=(H["cornea"][0] - E["front"]) * P.mms, out=(E["out"][1] - E["out"][0]) / 2 * P.mm * 1.03, lobe=((P.c[1] - E["lobe"][0]) * P.mm, (E["lobe"][2] - E["lobe"][1]) / 2 * P.mm * 1.03))); U[:N] = HF.ears(U[:N].copy(), who, np.zeros(3))
     seam = [i for i in (474, HF.FP_I[14][HF.FP_B[14].argmax()])]; go = (U - V)[seam].mean(0) * [0, 1, 1]
@@ -188,15 +206,59 @@ def fit(who, dir_, look=None):
     # (the lips' middle once more as far ahead as the profile says)
     R_ = HF.mouth_lines(); mid = [v for r_ in R_[2:9] for v in r_ if abs(V[v, 0]) < .8]; mid += [i for q in path for i in q if -100 < U[i, 1] < -46]; mid = np.array(sorted(set(mid), key=lambda i: -U[i, 1])); inner = [v for r_ in R_[8:9] for v in r_ if abs(V[v, 0]) < .8]; dz = np.interp(-U[mid, 1], -u, zz) - U[mid, 2]; dz[np.isin(mid, inner)] = np.interp(-U[inner, 1].mean(), -u, zz) - .6 - U[inner, 2].mean(); dz = np.clip(dz, -3, 3); q = np.where((np.abs(U[:N, 0]) < 40) & (U[:N, 1] < -44) & (U[:N, 1] > -102) & (U[:N, 2] > -4))[0]; d_ = np.array([np.interp(-U[q, 1], -U[mid, 1], dz)])[0]; edge = np.clip((U[q, 1] + 102) / 10, 0, 1) * np.clip((-44 - U[q, 1]) / 8, 0, 1); U[q, 2] += d_ * edge * np.exp(-((U[q, 0] - P.mx(U[q, 1])) / 15) ** 2)
     M = U - V; M[np.abs(M).max(1) < .01] = 0; print("  moved", (np.abs(M).max(1) > .01).sum(), "points, most", np.linalg.norm(M[:N], axis=1).max().round(1)); return dict(M=M, shut=shut, o=o, F=F, P=P, U=U, X=X, lines=(a, b, l), V=V, at=at)
+def skull(P, U, V, head, on, close):
+    """Where no hair covers it the skull itself shows whose head it is: from the brows up over the crown and down behind the ears it follows its outline in all three pictures (`close`: how thick the cropped hair is there, mm)."""
+    import hero_face as HF
+    ear = np.linalg.norm(target("ears/l-ear-wing-incr")[:N], axis=1); ear = ear > ear.max() * .02; ear = ear | ear[HF.MIR]; k = np.where((head[:N] > .5) & ~ear & (V[:N, 1] > -62) & (V[:N, 2] < 3))[0]; E = P.H["ear"]; high = (P.H["cornea"][1] - E["top"]) * P.mms; U = U.copy()
+    turn = lambda X: P.cam(P.turn, X)[0]; ca, sa = np.cos(P.turn[0]), np.sin(P.turn[0])
+    views = [("front", lambda X: P.front(X), np.array([0, 30., -85.]), P.mm, np.array([1., 0, 0]), np.radians(np.arange(-84, 85, 6))), ("side", lambda X: P.side(X[:, 1], X[:, 2]), np.array([0, 30., -95.]), P.mms, np.array([0, 0, -1.]), np.radians(np.arange(-46, 125, 6))), ("turn", turn, np.array([0, 30., -90.]), P.turn[3], np.array([ca, 0, -sa]), np.radians(np.arange(-60, 80, 6)))]
+    def edge(m, o, a):  # (how far out the figure reaches that way, dots)
+        h, w = m.shape; t = np.arange(20, 900); xy = o + np.array([np.sin(a), -np.cos(a)]) * t[:, None]; ok = (xy[:, 0] > 3) & (xy[:, 1] > 3) & (xy[:, 0] < w - 4) & (xy[:, 1] < h - 4); xy = xy[ok].astype(int); on_ = m[xy[:, 1], xy[:, 0]]
+        return (None, None) if on_.all() or not on_.any() else (t[ok][np.where(on_)[0].max()], xy[np.where(on_)[0].max(), 1])
+    # (made-up pictures don't agree about how high the crown is: the mean of front and side counts, and every picture is stretched to it towards the top)
+    tops = {n_: edge(P.mask[n_], to(c[None])[0], 0.)[0] * mm for n_, to, c, mm, _, _ in views}; mean = (tops["front"] + tops["side"]) / 2; print("  the crown over the brows' height:", {k_: round(v_, 1) for k_, v_ in tops.items()})
+    for step in range(6):
+        A, W, off = [], [], {}
+        for name, to, c, mm, across, angles in views:
+            m = P.mask[name]; h, w = m.shape; o = to(c[None])[0]; p = to(U[k]) - o; an, r = np.arctan2(p[:, 0], -p[:, 1]), np.hypot(p[:, 0], p[:, 1]); e_ = []
+            for a in angles:
+                q = np.where(np.abs(an - a) < .09)[0]
+                if not len(q): continue
+                want, row = edge(m, o, a)
+                if want is None: continue
+                want = want * (1 + (mean / tops[name] - 1) * np.cos(a) ** 2); high_ = (o[1] - row) * mm + c[1]
+                if name != "side" and high_ < high + 9: continue  # (an ear's outline)
+                i = q[np.argsort(-r[q])[:2]]; now = r[i].mean(); g = (want - now) * mm - (close if name != "side" or a > .5 else .4); g = float(np.clip(g, -22, 22)); e_.append(g); v = across * np.sin(a) + np.array([0, np.cos(a), 0.]); A.append(U[k[i]]); W.append(np.repeat((v * g)[None], len(i), 0))
+            off[name] = round(float(np.abs(e_).mean()), 1) if e_ else None
+        print("  skull off by", off); A, W = np.concatenate(A), np.concatenate(W)
+        # (what is fitted already stays: the face's places, the neck, the ears' roots)
+        f = np.where((np.arange(N) % 5 == 0) & (head[:N] > .1) & ((V[:N, 1] < 26) & (V[:N, 2] > -60) | (V[:N, 1] < -70)))[0]; A = np.concatenate([A, U[f]]); W = np.concatenate([W, np.zeros((len(f), 3))]); _, ix = np.unique(np.round(A, 1), axis=0, return_index=True); D = plate(A[ix], W[ix], U[on], [60, 45, 30, 24, 20, 16][step]); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); y, z = V[on, 1], V[on, 2]; g = np.maximum(ss(22, 48, y), ss(-55, -88, z) * ss(-78, -52, y)); U[on] += D * g[:, None] * .85
+        # (no dents and corners: the way they moved is evened among neighbours)
+        d = (U - V)[:N]; t_ = np.maximum(ss(30, 52, V[:N, 1]), ss(-60, -92, V[:N, 2]) * ss(-70, -46, V[:N, 1])) * (head[:N] > .4) * ~ear; q = np.where(t_ > .01)[0]; nb = [list(HF.NB[v]) for v in q]
+        for _ in range(8): m_ = np.array([d[j].mean(0) for j in nb]); d[q] += (m_ - d[q]) * .6 * t_[q, None]
+        U[:N] = V[:N] + d
+    return U
 def head_middle(U):
     """How far behind the eyes the middle of the head is: round it the skin's sheet is laid (head_skin.py)."""
     q = U[:N][(U[:N, 1] > 20)]; return float((q[:, 2].min() + np.percentile(q[:, 2], 97)) / 2 - 12)
 def fuller(who, r):
     """A face seen from near by a game's camera looks narrower below than in a photograph from three metres: `jaw`, how much wider the cheeks' lower part and the chin are made for it."""
     from heads import HEADS
-    a, b = HEADS[who].get("jaw", (0, 0)); U = r["U"]; ss = lambda p, q, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - p) / (q - p), 0, 1)); x = U[:, 0] - r["P"].mx(U[:, 1]); ax = np.abs(x); y = U[:, 1]; low = ss(-22, -62, y) * ss(-150, -112, y) * ss(-100, -70, U[:, 2]); d = x * a * low * ss(22, 44, ax) + x * b * ss(-80, -92, y) * ss(-150, -112, y) * ss(-60, -30, U[:, 2]) * ss(2, 12, ax) * ss(44, 26, ax); r["M"][:, 0] += np.where(np.abs(d) > .02, d, 0)
-def save(who, r):
-    import ear; r["ear"], hole = ear.fitted(r, who); fuller(who, r)
-    F = r["F"]; lids = np.array([[*F[s]["inner"], *F[s]["outer"], *F[s]["top"], *F[s]["low"]] for s in (1, -1)], np.float32); i = np.where((np.abs(r["M"]).max(1) > .01) | (np.abs(r["shut"]).max(1) > .01))[0]; e = np.linalg.norm(target("ears/l-ear-scale-incr")[:N], axis=1); e = e > e.max() * .25; low = HF.SHAPE[who]["ear"]["low"]; q = r["U"][:N][e & (r["U"][:N, 0] > 40) & (r["U"][:N, 1] < low + 7) & (r["U"][:N, 1] > low - 2)]; lobe = hole; np.savez_compressed(f"{HERE}/heads/{who}.npz", gone=r["gone"].astype(np.uint16), ear=np.round(r["ear"] * 100).astype(np.int16), zc=head_middle(r["U"]), lids=lids, lobe=lobe, i=i.astype(np.uint16), m=np.round(r["M"][i] * 100).astype(np.int16), s=np.round(r["shut"][i] * 100).astype(np.int16), o=r["o"].astype(np.float32), lips=np.concatenate(r["lines"]).astype(np.float32), n=np.array([len(q) for q in r["lines"]]))
+    a, b = HEADS[who].get("jaw", (0, 0)); U = r["U"]; ss = lambda p, q, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - p) / (q - p), 0, 1)); x = U[:, 0] - r["P"].mx(U[:, 1]); ax = np.abs(x); y = U[:, 1]; low = ss(-22, -62, y) * ss(-150, -112, y) * ss(-100, -70, U[:, 2]); d = x * a * low * ss(22, 44, ax) + x * b * ss(-80, -92, y) * ss(-150, -112, y) * ss(-60, -30, U[:, 2]) * ss(2, 12, ax) * ss(44, 26, ax); W_ = HEADS[who].get("wide") or ((0,) * 6 if "wide_l" in HEADS[who] else None); L_ = HEADS[who].get("wide_l", W_)  # (`wide_l`: their left side, if it is another one)
+    if W_:  # (how much wider a side, mm, at the cheekbones, the nose, the mouth, under the lip and at the chin; then how much lower the chin: measured against the photograph of the talk)
+        h_ = [float(r["at"](U)[i, 1]) for i in (6, 2, 13)]; ys = [(h_[0] + h_[1]) / 2, h_[1], h_[2], h_[2] - 15, h_[2] - 28]; mm_ = np.where(x > 0, *[np.interp(-y, [-ys[0] - 34, *[-v for v in ys], -ys[4] + 30], [0, *w_[:5], 0]) for w_ in (L_, W_)]); in_ = 13 + 11 * ss(ys[4] - 4, ys[2], y); d = d + np.sign(x) * mm_ * ss(in_ * .45, in_ * 1.9, ax) * ss(-112, -74, U[:, 2]); lo_ = -W_[5] * ss(ys[3] + 4, ys[4], y) * ss(-150, -112, y) * ss(-70, -30, U[:, 2]); r["M"][:, 1] += lo_
+    d = np.where(np.abs(d) > .02, d, 0); r["M"][:, 0] += d; r["U"][:, 0] += d; r["U"][:, 1] += lo_ if W_ else 0
+def standing(who, r, q, dir_):
+    """A moustache or a beard stands off the skin (`thick` in heads.py: how far, mm): where hair_roots.py laid it on the head's sheet the head itself is that much further out."""
+    from heads import HEADS
+    t, f = HEADS[who].get("thick"), f"{dir_}/{who}/beard.npy"
+    if not t or not os.path.exists(f): return
+    from head_skin import place
+    a = np.load(f); a = cv2.GaussianBlur(np.clip(cv2.distanceTransform(cv2.morphologyEx((a > .4).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3))), cv2.DIST_L2, 5) / 512 * 2 * 1.95 * 95 / 1.35 / 4.2, 0, 1), (0, 0), 1.2); U = q["U"]; n = np.zeros((N, 3)); F = np.array([g for g, k in zip(BASE_F, BASE_G) if k == "body" and len(g) == 4]); F = F[(F < N).all(1)]; v = np.cross(U[F[:, 2]] - U[F[:, 0]], U[F[:, 3]] - U[F[:, 1]])  # (0 at the edge, 1 from 4 mm inside on: a wall of skin at the edge was a light rim)
+    for j in range(4): np.add.at(n, F[:, j], v)
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; uv = place(r["U"][:N], head_middle(r["U"])); al = cv2.remap(a, (uv[:, 0] * 512 - .5).astype(np.float32)[None], ((1 - uv[:, 1]) * 512 - .5).astype(np.float32)[None], cv2.INTER_LINEAR)[0]; ss = lambda p, q_, x: (lambda t_: t_ * t_ * (3 - 2 * t_))(np.clip((x - p) / (q_ - p), 0, 1)); d = n * (t * ss(.0, 1., al) * ss(.05, .35, n[:, 2]) * (U[:N, 1] < -20) * (U[:N, 2] > -75))[:, None]; q["U"][:N] += d; q["M"][:N] += d; print("  hair on the face stands off", round(float(np.linalg.norm(d, axis=1).max()), 1), "mm at", int((np.abs(d).max(1) > .3).sum()), "points")
+def save(who, r, dir_=None):
+    import ear; q = dict(r, U=r["U"].copy(), M=r["M"].copy()); r["ear"], _ = ear.fitted(r, who, True); fuller(who, q); standing(who, r, q, dir_ or os.environ.get("PHOTOS", "/home/claude/work/photo")); q["ear"], hole = ear.fitted(q, who)  # (`r` stays as the portraits have it: they are laid on that. What the game gets is `q`: fuller, and the ears last, on the head as it is in the end)
+    F = r["F"]; lids = np.array([[*F[s]["inner"], *F[s]["outer"], *F[s]["top"], *F[s]["low"]] for s in (1, -1)], np.float32); i = np.where((np.abs(q["M"]).max(1) > .01) | (np.abs(r["shut"]).max(1) > .01))[0]; e = np.linalg.norm(target("ears/l-ear-scale-incr")[:N], axis=1); e = e > e.max() * .25; low = HF.SHAPE[who]["ear"]["low"]; lobe = hole; np.savez_compressed(f"{HERE}/heads/{who}.npz", gone=q["gone"].astype(np.uint16), ear=np.round(q["ear"] * 100).astype(np.int16), zc=head_middle(r["U"]), lids=lids, lobe=lobe, i=i.astype(np.uint16), m=np.round(q["M"][i] * 100).astype(np.int16), s=np.round(r["shut"][i] * 100).astype(np.int16), o=r["o"].astype(np.float32), lips=np.concatenate(r["lines"]).astype(np.float32), n=np.array([len(l_) for l_ in r["lines"]]))
 if __name__ == "__main__":
-    who = sys.argv[1]; dir_ = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("PHOTOS", "/home/claude/work/photo"); r = fit(who, dir_); save(who, r)
+    who = sys.argv[1]; dir_ = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("PHOTOS", "/home/claude/work/photo"); r = fit(who, dir_); save(who, r, dir_)

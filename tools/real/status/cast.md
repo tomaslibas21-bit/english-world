@@ -2,20 +2,18 @@
 
 The people one talks to indoors: taken 24 Dec 9:43, on it all day.
 
-**Now (24 Dec, afternoon): one person at a time, each beside their portrait in the game's own talking camera, until a stranger would say it is the
-same person. No new people.** Order: Mariana, Lucía, Luis, then everybody else the learner talks to.
-- Mariana (`mia`): done. Face by measures in mm, a wide warm smile with a full row of teeth, hoops through her earlobes, soft long curls that lie on
-  her shoulders, a blouse and an apron that were cut, sewn and draped over her, one hand round a mug, the other at rest on the counter.
-- Everybody has the new faces, eyes, teeth, lamp, stance and hands already. **Their hair and clothes are still the old ones** until their turn comes.
+**Now (26 Dec): one person after the other gets a photo-like head, hair and clothes, out of pictures of an invented adult made with ChatGPT** (the owner, 24 Dec: the drawn portraits only say who
+somebody is). How: `heads/README.md`; the numbers read from the pictures: `heads.py`. Nobody is done until ChatGPT gives our picture from the talk 8 of 10 for "could be a real person"
+(the photograph itself gets 8.7).
 
-How somebody is made anew (each step has its short list in `cast_people.py`):
-1. `cast.py`: body and face; `face=` holds what was measured on the portrait (mm).
-2. `cast_pose.mjs`: how they stand in their own room, taken from the page.
-3. `cast_wear.py`: clothes draped over them in that very stance (`WEAR`).
-4. `cast_hair.py`: long loose hair, hung lock by lock over these clothes (`HAIR`).
-5. `room.mjs … "talk": true`: them in the talking camera, beside the portrait.
+Made that way: Mariana (`mia`), Officer Ramírez (`diaz`), Fernanda (`olivia`), Lucía (`marco_host`), Luis (`marco`), Don Héctor (`okafor`), Valeria (`chloe`), Ricardo (`aaron`), Gloria (`gloria`), Paty (`jessie`),
+Don Ernesto (`patel`), Doctora Herrera (`carter`), Oficial Reyes (`reyes`), Itzel (`priya`).
+Everybody else still has the older face, hair and clothes; they come next, in the order of the rooms (Don Chuy, Iván and Ana within the hour, then Don Arturo and Don Raúl; pictures of Emilio, Torres, Daniela and Medina at the airport are made).
 
-News item of 24 Dec 12:40 (making them in small pieces, fewer points on phones): taken, comes with the new clothes and hair, which need far less work in the page.
+What such a person consists of (`public/real/cast/ID…`):
+- `ID.bin`, `-face`, `-zone`, `-ear`: the head and its skin; `-hair.bin`, `-locks(-s)`: the hair as reliefs from four sides and one for the talk's camera; `-light`: the light of a photograph of the same
+  moment; `-worn(-s)` and a line in `worn.json`: the clothes as a photograph has them, with a collar that stands on a strip of its own (`cast/collar.ts`); `-sewn`: photographed embroidery.
+- They move as before (`cast/life.ts`); mouths rest closed, nobody smiles for no reason.
 
 Done
 - **One method for everybody** (`src/game/real/cast.ts`, `cast/`): `makeNpc(renderer, tier, id, field)`. All share one net of points
@@ -58,6 +56,19 @@ Open
 - Small things: a jacket's lapel is soft rather than cut; the white coat's skirt has a seam at the hip; Fátima's headscarf could be fuller.
 - Those one talks to outdoors or on the phone (linda claire kyle brenda harris sara mr_grant dot sophie): need a headset, a cap, a flower.
 - Then the townspeople's looks and movements, and the trio with the new people.
+
+## 26 Dec, 7:40: the night's round
+
+**Marks from ChatGPT, our picture of the talk beside the target ("could be a real person" / "the same person"), each from a new chat**: Mariana 7.1 to 7.7 / 8.3 to 8.5, Ramírez 7.3 / 8.6, Fernanda 6.4 / 8.0 (before the last cleaning of her skin), Lucía 7.3 / 8.5, Luis 6.4 / 8.3.
+The owner asks for 8; nobody is there yet. The same picture can swing by half a point; the photograph itself got 8.7 and 9.0. What it names again and again: hair in too even bundles, eyes a little like glass, skin a little too smooth or orange, stiff collars.
+
+- **Made anew for everybody**: necks and chests are the photograph's own (no hard edges of shade, no more orange than the face), collars stand on a strip of their own with a dark band inside, photographed cloth goes over softly into its own colour on the shoulders (a dark strap goes on, nothing round it turns grey),
+  no skin comes through a raised shoulder, freckles of the photograph are taken out of the light (they lay on ours a second time, like dirt), eyes with a soft window in them, fewer and fairer lower lashes, hair lies 14 mm nearer where the photograph shows hair (no cheek or collar through it).
+- **Luis has a normal collar now**: the one he had lay on his shoulders like a sailor's.
+- Rules for the shaders: `smoothstep` only with rising edges, cuts (`discard`) last, or some graphics cards draw black. Done in `cast.ts` and `cast/`; `folk*.ts`, `person.ts`, `rigo*.ts` still have falling ones.
+- New programs: castyoke19, :worn16, :under6(b), photoskin7, :photo3-, castunderglow6, castunder6, castrelief2, photoeye5, castwhite3 (`public/real/shaders*.bin` don't know them yet). Light sheets are 512 x 1792 where neck and chest are in them.
+- `rooms/station.ts`: the middle pane is `pane-clean`; the brass ring of its speaking hole still stands before Don Raúl's face in the talk.
+- Open: Luis and Paty with guests are over 1.5 million triangles; phones not looked at with all new people; guests who stand in things (NEWS, 26 Dec, 0:10); Don Ernesto's arms too orange; Fernanda's pearl and the doctor's hardly show.
 
 ## 24 Dec, 23:40: skin from the main characters
 

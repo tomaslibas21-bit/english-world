@@ -15,14 +15,23 @@ def cam(q):
     """turned by, nodding, leaning, dots a mm, where the eyes' middle is -> two rows that take a place (mm from between the eyes) to the picture."""
     R = rot(*q[:3]); s, x, y = q[3:]; return np.array([[*(R[0] * s), x], [*(-R[1] * s), y]])
 to = lambda M, X: X @ M[:, :3].T + M[:, 3]
+# (a camera is not endlessly far away: the talk's stands 2.7 m off, the sheet's pictures are taken from 3 m; what lies behind the face is a little smaller for it)
+AXIS = np.array([0, -8., -90.]); away = lambda name: 2700. if name == "talk" else 3000.
+def plane(q, X, D):
+    """Places (mm from between the eyes) -> where a camera `D` mm away sees them: mm across and up on the plane through the eyes, and how far towards it they lie."""
+    R = rot(*q[:3]); p = X @ R.T; e = (R @ AXIS)[:2]; return np.concatenate([e + (p[..., :2] - e) / (1 - p[..., 2:] / D), p[..., 2:]], -1)
+def seen_at(q, X, D): u = plane(q, X, D); return np.stack([q[4] + q[3] * u[..., 0], q[5] - q[3] * u[..., 1]], -1)
+def there(q, u, D):
+    """The other way round: (across, up, towards it) -> the place."""
+    R = rot(*q[:3]); e = (R @ AXIS)[:2]; return np.concatenate([e + (u[..., :2] - e) * (1 - u[..., 2:] / D), u[..., 2:]], -1) @ R
 def cameras(who, dir_, r):
     im = cv2.imread(f"{dir_}/{who}/look.png"); W = im.shape[1] // 4; V = [im[:, i * W:(i + 1) * W].copy() for i in range(4)]; U = r["U"]; L = face_shape.at(U); keep = np.setdiff1d(np.arange(len(L)), OVAL); out = []
     for i, a in ((0, 0.), (1, -.75)):
-        m = np.load(f"{dir_}/{who}/look{i}.npy")[:, :2][:len(L)]; f = lambda q: (to(cam(q), L[keep]) - m[keep]).ravel(); q = least_squares(f, [a, 0, 0, 1.9, *m[[33, 263]].mean(0)], loss="soft_l1", f_scale=2., x_scale=[.1, .1, .1, .1, 10, 10]).x; print(f"  view {i}: turned {np.degrees(q[0]):.1f} nods {np.degrees(q[1]):.1f} leans {np.degrees(q[2]):.1f}, {q[3]:.3f} dots a mm, off by {np.median(np.linalg.norm(f(q).reshape(-1, 2), axis=1)):.1f} dots"); out.append(q)
+        m = np.load(f"{dir_}/{who}/look{i}.npy")[:, :2][:len(L)]; f = lambda q: (seen_at(q, L[keep], away("look")) - m[keep]).ravel(); q = least_squares(f, [a, 0, 0, 1.9, *m[[33, 263]].mean(0)], loss="soft_l1", f_scale=2., x_scale=[.1, .1, .1, .1, 10, 10]).x; print(f"  view {i}: turned {np.degrees(q[0]):.1f} nods {np.degrees(q[1]):.1f} leans {np.degrees(q[2]):.1f}, {q[3]:.3f} dots a mm, off by {np.median(np.linalg.norm(f(q).reshape(-1, 2), axis=1)):.1f} dots"); out.append(q)
     fg = [np.abs(v.astype(int) - np.median(v[4:30, [*range(4, 60), *range(W - 60, W - 4)]].reshape(-1, 3), 0)).max(2) > 14 for v in V]; s = (out[0][3] + out[1][3]) / 2
     # (the side: its outline from the brow to the chin; the back: as high as the front, its middle that of its crown)
-    y = np.arange(-108, 32, 2.); mid = np.abs(U[:, 0]) < 11; z = np.array([U[mid & (np.abs(U[:, 1] - v) < 3)][:, 2].max() for v in y]); C = np.stack([0 * y, y, z], 1); row = lambda v: np.array([np.argmax(fg[2][int(np.clip(j, 0, len(fg[2]) - 1))]) for j in v], float)
-    f = lambda q: (lambda p: p[:, 0] - np.interp(p[:, 1], np.arange(len(fg[2])), edge))(to(cam([-np.pi / 2, 0, q[0], s, q[1], q[2]]), C)); edge = row(np.arange(len(fg[2]))); best = min((least_squares(f, [n, edge[int(out[0][5]) + 60] + 25 * s, out[0][5] + d], loss="soft_l1", f_scale=2., x_scale=[.1, 10, 10]) for n in (0., .1, -.1) for d in (-10, 0, 10)), key=lambda q: q.cost + (q.x[2] - out[0][5]) ** 2 * .05); print(f"  view 2: nods {np.degrees(best.x[0]):.1f}, off by {np.median(np.abs(best.fun)):.1f} dots"); out.append(np.array([-np.pi / 2, 0, best.x[0], s, best.x[1], best.x[2]]))
+    y = np.arange(-108, 32, 2.); mid = np.abs(U[:, 0]) < 11; z = np.array([next((U[m][:, 2].max() for m in (mid & (np.abs(U[:, 1] - v) < h) for h in (3, 5, 8, 12)) if m.any()), np.nan) for v in y]); y, z = y[~np.isnan(z)], z[~np.isnan(z)]; C = np.stack([0 * y, y, z], 1); row = lambda v: np.array([np.argmax(fg[2][int(np.clip(j, 0, len(fg[2]) - 1))]) for j in v], float)
+    f = lambda q: (lambda p: p[:, 0] - np.interp(p[:, 1], np.arange(len(fg[2])), edge))(seen_at([-np.pi / 2, 0, q[0], s, q[1], q[2]], C, away("look"))); edge = row(np.arange(len(fg[2]))); best = min((least_squares(f, [n, edge[int(out[0][5]) + 60] + 25 * s, out[0][5] + d], loss="soft_l1", f_scale=2., x_scale=[.1, 10, 10]) for n in (0., .1, -.1) for d in (-10, 0, 10)), key=lambda q: q.cost + (q.x[2] - out[0][5]) ** 2 * .05); print(f"  view 2: nods {np.degrees(best.x[0]):.1f}, off by {np.median(np.abs(best.fun)):.1f} dots"); out.append(np.array([-np.pi / 2, 0, best.x[0], s, best.x[1], best.x[2]]))
     top = [int(np.argmax(m.sum(1) > 40)) for m in fg]; rows = range(top[3] + int(20 * s), top[3] + int(60 * s)); cx = np.median([np.where(fg[3][j])[0][[0, -1]].mean() for j in rows]); out.append(np.array([np.pi, 0, 0, s, cx, out[0][5] + top[3] - top[0]])); return V, fg, out, s
 def hair_of(v, fg, q, i, U, L):
     """Which dots are hair: sure ones over the skull, sure others in the face and behind the person, the rest by their colour."""

@@ -18,5 +18,54 @@ invented woman as on the left, exactly the same pose, turn of the head, size and
 **4. Only the hair**, for each of these views: "I need her hair cut out as if with a perfect mask. Please make the same picture again with the image generator, with only the hair in it: exactly the same hair at
 exactly the same place and in the same size … Everything that is not hair … becomes pure flat white (#FFFFFF), without shadows or outlines …"
 
-**5. The mark.** "Left (two views): a photo-like target of an invented woman. Right: a frame out of our real-time 3D browser game … Be a strict judge of the right picture only. 1) From 0 to 10: could the woman
+Grey hair, white hair and beards on flat blue instead of white. Long hair has to end inside the picture: "the hair is a little shorter and ends at chest height, about 9 % of the picture's height above the lower edge …
+with natural, thin, slightly uneven ends …; no strand touches the lower or the side edges of the picture. Everything else stays exactly the same."
+
+**5. The clothes.** Two pictures: the person alone before a grey wall as the game draws them (`moment.mjs` with ALONE=1) and the photograph of the talk. "Please edit the FIRST picture with the image generator. Everything stays
+exactly where it is … only two things change. 1. Her clothes become real ones, those of the photograph: … real folds …; shoulders, sleeves, sides and belt keep exactly the outline they have in the first picture; the light is that
+of the photograph. 2. Everything that is not clothing … becomes pure flat green (#00FF00) … Where hair, arm, hand and name tag lie over the clothes, the clothes simply go on; in the open collar one sees its inside at the back of
+the neck. Square format, not cropped, not moved, not scaled, so that it can be laid exactly over the first picture."
+
+**From pictures to files**, one person after the other (each step writes into `public/real/cast/`):
+1. `head_fit.py`, `head_skin.py ID`: the head's shape, its skin's sheet, the ears. `ahead` in `heads.py` is what it prints about the side's picture.
+2. `cast.py`: packs shapes and ears.
+3. `hair_relief.py ID`: the hair as reliefs from four sides and one for the talk; `hair_roots.py` lays hairline, parting and beard on the skin.
+4. `moment.mjs` and `head_light.py`, two rounds: the photograph's light.
+5. `cloth_photo.py ID`: the photographed clothes, as seen from in front on the resting body. They move with it; what no photograph shows takes their colour.
+6. `num.py ID SHOT`, `whites.py`: ours beside the photograph in numbers (width of the face in mm, colours, grain, irises, whites). What it says about widths goes into `wide` and `ears` (`heads.py`).
+
+7. The picture of the clothes has another exposure than the photograph of the talk. `gain` in `CLOTH[ID]` puts light and colour right (measured where both show cloth).
+
+8. `head_light.py` also takes neck and chest out of the photograph, as light that comes from them (over the three parts of `ID-light.webp`; how much 1 is: the tenth number in `worn.json`). They need `ID-worn.webp`, so clothes first.
+   Painted ones stayed smooth and orange beside a photographed face, and every shadow of the hair on them was a patch.
+9. Moustaches: `hair_roots.py`, `beard`, lays the photograph's own hairs with the skin between them on the lip (its light evened out by the skin round it). Run the skin step before the hair, or an older moustache is still on the sheet.
+   `thick` lifts it by so many mm, rising from its edge to 4 mm inside.
+
+**Things that went wrong once** (what each number in `heads.py` is for stands at its top)
+- Order: skin, clothes, hair, then light. Light is laid on in two rounds, each from a new picture. If no new picture comes (the browser ran out of memory), stop: laid on twice from the same one it makes white cheeks and grey brows.
+- Cropped, white or no hair: `skull` lets the head itself follow its outline in all three portraits (N = how thick the cropped hair is, mm). White hair before a white wall is found by its texture. `under=0`: no dark
+  layer under hair that lies on the skin.
+- A heavy or an old neck: `shirt` = the row of the front portrait where the shirt begins; then the neck follows its outline too.
+- Hair that hangs loose round the ears: `loose=1` (it goes on behind the ears; which ears one sees is kept for each view). A braid that the photograph cuts off: `tail=("look0", 24)`, its last 24 mm come from the sheet.
+- The fine hairs at temples and hairline: their colour comes from well inside the hair. At the edge a photograph has skin between them.
+- A collar that stands (`stand` in `CLOTH` and in `people.ts`) gets a strip of its own round the neck. `edge`: its outline, read off with a grid, right side and left side, from the shoulder down to the point and back to the neck;
+  `behind`: its inside behind the neck. `plain=1`: a jacket over a blouse.
+- Beside and behind the neck a band stands inside the collar (`collar.ts`, `aS` 2): without it one looked past the neck through the collar. On the shoulders the strip goes down into the shirt: lying on it, its end was a flap.
+- What the photograph doesn't see (over the shoulders, under the strip) is .93 in the sheet's fourth number: there every garment goes on in its own colour. Straps, aprons and waistcoats have shapes of their own (`layers` in `byWorn`); for them
+  `mirror=9`, or a strap of the other side is laid over the blouse. A shoulder strap that is only in the photograph goes on with its colours.
+- A plait that the photograph cuts off: ask for its end alone (the lower piece on white with room below it, "so that the plait goes on below"), save it as `end.png`, `tail=("end", x, y, width, mm)`: where that piece lay in `talk-hair.png`.
+- White hair: a picture with only the hair makes hairs of its own that don't meet the photograph's. Before a dark wall the photograph itself has them (hair has little colour, skin much).
+- Skin: broad spots agree with the photographs, the finest contrast was twice theirs and looked like sand (`skinband.py`; it should say about 1).
+- Hair: `crisp` and `strands` make it clearer than the photograph; with much of them it looks crunchy.
+- Two cloths, a blouse under a jacket or an apron over a blouse, have a light of their own each in the picture of the clothes: `gain` is that of the upper arms, `gain2` of the other one (one for both made the blouse white and pink).
+- A collar that lies wide open on the shoulders (Luis): no strip (`stand` left out in both files), `wide` in `people.ts` carries it further out, `behind` cuts away what is seen of it behind the neck. A blouse without a collar
+  round a bare neck (Lucía): `bare=.0002`, nothing is drawn where our garment isn't.
+- A comment written into the middle of a long Python line swallows the rest of it, and backticks in a comment inside a shader's text end the shader. Check a file before the page server or the next step reads it.
+- Neck and chest out of the photograph: a light collar is warm too and left crumbs on the skin (only one large piece of the colour of skin counts, a hand's breadth of its edge is left away); skin in the shade of the chin is
+  warmer than the rest and belongs to it; where sun makes it white it goes on as it is just before.
+- Loose hair: the far ear lies behind the corner of the eye. Hair is closed only round ears one sees (`hide`: how much of an ear has to be free to count as seen), or a dark wedge runs into the eye.
+- From where the photograph was taken there is hair wherever it shows hair: the relief is drawn 14 mm nearer there (`relief.ts`), or cheeks and collars come through it.
+- Eyes: lower lashes few, thin and fair (a dark line there is make-up), upper ones uneven and shorter, the light in the eye a soft window, the wet corner dull.
+
+**6. The mark.** "Left (two views): a photo-like target of an invented woman. Right: a frame out of our real-time 3D browser game … Be a strict judge of the right picture only. 1) From 0 to 10: could the woman
 on the right be a real person? 2) From 0 to 10: is she the same person as on the left? 3) The six things that most give away that she is computer-made …" Marks swing by about 0.3.

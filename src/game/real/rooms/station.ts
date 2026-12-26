@@ -208,7 +208,7 @@ function* taquilla(R: RoomSet): Generator<void, void> {
     // The enamel at the bottom and the small clear gap at the speak hole give the glass away.
     for (const y of [1.357, 1.377]) k.rect("lacquer", [X - hw, y, zs + 0.001], [hw * 2, 0, 0], [0, 0.007, 0], { tint: [0.62, 0.8, 0.75], lm: 2, noCast: true });
     for (const s of [-1, 1]) k.box("brushed", X + s * (hw - 0.006), 1.3, zs, 0.013, y1 - 1.3, 0.018, { tint: BRASS, lm: 4, skip: "tb" });
-    k.poly("pane", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-hw, y0 + 0.2], [hw, y0 + 0.2], [hw, y1], [-hw, y1]], [Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { noCast: true, lm: 0.4 }); k.box("brass", X, y0 + 0.19, zs, hw * 2, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" });
+    k.poly(X === -6 ? "pane-clean" : "pane", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-hw, y0 + 0.2], [hw, y0 + 0.2], [hw, y1], [-hw, y1]], [Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { noCast: true, lm: 0.4 }); k.box("brass", X, y0 + 0.19, zs, hw * 2, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" });
     k.grid("brass", [[-0.004, -0.009], [0.014, -0.009], [0.019, 0.004], [0.018, 0.01], [0.015, 0.012], [-0.005, 0.012], [-0.007, 0.008], [-0.007, -0.007], [-0.004, -0.009]].map(([dr, depth]) =>
       Array.from({ length: n + 1 }, (_, i): V3 => {
         const a = i / n * P * 2;
