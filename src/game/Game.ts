@@ -4423,7 +4423,9 @@ export class Game implements GameApi {
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     if (this.ads) {
       const townView = !talking && !st.conv.active && !this.modes.engaged && !this.flight && !this.transitioning && !document.hidden;
-      this.ads.update({ dt, position, zone: this.zone.id, camera: this.rig.cam,
+      // A zone enables its fixed boards and Read prompts. Until live-boards mounts those,
+      // only the airborne print is visible here. Its flight uses planeAllowed below.
+      this.ads.update({ dt, position, zone: this.cinematic ? "" : this.zone.id, camera: this.eyeCam,
         observable: townView && !st.hud.panel, inSight: this.adSight,
         planeAllowed: townView && this.zone.id === "town" && this.rideTimer === undefined && (!riding || this.rides.phase === "on") });
     }

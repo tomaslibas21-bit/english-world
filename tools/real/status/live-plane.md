@@ -42,3 +42,13 @@ passed. Full-size desktop inspection exposed a kit category being used as
 alpha in the film buffer. Normalized this on the aircraft and delayed the
 fade until shader warmup. The pass check now also verifies that the buffers
 stay still off camera, with silhouette and sound tracked separately.
+
+Integration with live-boards: enable the existing TownAds source once.
+In this plane-only branch the look supplies an empty fixed-board zone to
+TownAds.update, so the learner gets no prompts for invisible posters.
+Restore zone: this.zone.id there when merging the ground boards. Keep the
+display camera for observation. The flight still follows planeAllowed.
+Checked a natural start at 180 game seconds, click on the real headline,
+end of pass, preview, interruption and fixed-board visibility with TownAds,
+the game data, a canvas stub and in-memory progress. Vite built a separate
+12.91 kB plane chunk (5.82 kB gzip).
