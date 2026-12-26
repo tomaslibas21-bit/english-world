@@ -14,8 +14,10 @@ refining the views. The sand view keeps Harbor Surf's sign and boards
 together. The water view shows the whole jetty up to the lighthouse.
 I read (90, 47) as the subject and shot Town Hall from the street to its
 northwest, clear of the tree and parked car. The path leads into the main
-mouth at (−135, −63). I retook Harborview without a terrace, The Pier
-with the current water outside and Harbor Market with its whole sign.
+mouth at (−135, −63). I retook Harborview without a terrace
+and Harbor Market with its whole sign. From inside The Pier, the island
+is off to one side. I chose a view across the water with the restaurant,
+wharf and lighthouse in the same frame.
 The capture tool keeps street views when a room shares the ID. It uses
 the live asset directory and refuses to replace a card with a file of
 14,000 bytes or more.
@@ -32,7 +34,9 @@ the composed map at six pixels per metre. All 8,654 samples at least
 half a metre inside the west bend along the axes matched the road surface
 from `onRoad`. Switching the look off restored the original canvas exactly.
 In the running game the arrow sits on Harbor Road and the full map's dot
-projects back to (−101.50, −45.00), the saved player position.
+projects back to the saved (−101.50, −45.00) on a 1280 × 800 screen
+and to (−101.51, −45.01) on a 430 × 932 screen. I inspected both HUD
+layouts at full size, freezing the 3D loop to check the UI after loading.
 
 Chromium decoded all 34 images at 240 × 160. I checked all 59 situations
 in both card styles and at the end of a conversation, 177 checks in all.
@@ -45,9 +49,12 @@ destinations while waiting now replaces the previous picture. The
 cinematic renderer decides when to wait. I added no delay to outdoor
 visits or the separate cave renderer.
 
-## Remaining checks
+## Verification
 
-TypeScript passed. The first test run had one timeout in real-town-in-parts
-while two browsers rendered. I have queued a repeat after the production
-build. I am comparing the remaining views of the pier, cave and changed
-room windows. The beach lighting is present.
+`npx tsc --noEmit -p .` passed and `VITE_WORLD_STYLES=1 npx vite build`
+succeeded. I am repeating `npx vitest run tests/real-` on separate cores
+after real-town-in-parts timed out under simultaneous rendering.
+
+The beach light is present. If the scene changes after integration, rerun
+`REAL_PORT=5211 node tools/real/places.mjs harbor-surf,lighthouse,gruta,town-hall,hotel,the-pier,market`
+on the sample server from the brief.
