@@ -24,9 +24,13 @@ baked geometry are unchanged.
   the sandwich at least 29 pixels wide, which could fill the old 16-pixel
   sample. The larger phone sample gives the hall the colours of the shot.
   The full picture still renders directly in the game's target rectangle.
-- Played from the seats with the woman on the phone. Tapped Play Along
-  and all three projected targets at 8.125 s, 32.625 s and 44.125 s. Checked
-  the curtain, the whole picture and the return to (4.23, 0, −3).
+- Played the entire film from the seats in both shapes. The widescreen shot
+  shows Pili and Gael on the outer cushions and the middle seat clear. The live
+  button placed the learner at (3.25, 0, −3). On the phone I tapped all three
+  sandwich targets. On the wide view I used mouse clicks for Take and Share
+  and arrow keys and Space for Catch. I checked the targets at 8.125 s,
+  32.625 s and 44.125 s. All three responded and both runs restored the
+  learner to (4.23, 0, −3) in the museum.
 
 ## Workout
 
