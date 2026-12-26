@@ -72,3 +72,10 @@ es-coconut es-coconut
 strangers es-strangers
 es-missing es-missing
 lt-read lt-read
+# --- his own list, 26 December, 11:29
+flicker flicker
+boat boat
+waiting waiting
+pop pop
+seat seat
+smooth smooth
