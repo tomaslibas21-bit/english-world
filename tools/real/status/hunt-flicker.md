@@ -19,6 +19,8 @@ no new light
 
 - **Yard walls.** The strip along the wall ran through the faces of the piers. Inset the coping by 6 mm each side. The three street changes removed 1,805 pairs in English with zero new ones. Light rectangles unchanged in all ten districts.
 
+- **Station kiosk.** Casings on both sides shared the back plane and top of the green board. Seated them 8 mm farther back and down into the counter. Removed six pairs in each station.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
