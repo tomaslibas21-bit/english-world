@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { useStore } from "../../../state/store";
 import { audio } from "../../audio";
-import { seaY } from "../drive";
+import { seaY } from "../town/swell";
 import { groundY } from "../town/ground";
 import { ADOQUIN, EW, NS } from "../town/plan";
 import type { GroundKind } from "./bank";
