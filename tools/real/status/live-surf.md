@@ -22,5 +22,27 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
   For game checks I use a temporary adaptation with `english-world-progress-v1`,
   the start coordinates above, the live level picker and keys or pad actions.
 
-Work in progress. Both viewport runs started. Repairs, playback checks and
-the project checks are pending.
+## Repairs and checks
+
+- The wave now follows the live strokes without the extra 3.3 m. The
+  stand-up window drives the last lift and the live pop clock drives the
+  feet, with the stance ready by 0.55 s. Maren’s demonstration uses her
+  actual wave lane, width and sweep.
+- A left input decreases the lane coordinate, so world X increases. From
+  the old shore-side camera this projected to the right. The catch and
+  ride now share a seaward shoulder. The frame leaves space for the cue,
+  answer buttons and directional pad.
+- The teaching display is only out for the beach conversation. Selecting
+  a board removes it there and masks its matching rental at the hut.
+  Leaving the lesson or disposing its scene restores the rental and ring.
+  The original crest post, paddleboards and kayak stay in place.
+- Compared the original and new hut built after `buildGround` using
+  `Kit.pack()`. All 1,910 fixed pieces in that check had identical
+  positions, normals, UVs, indices, chart sizes and packed coordinates.
+  Both tiers produced the two sets of individually tagged boards,
+  including fins and stripes, and the 96-triangle ring. Checked the
+  ring’s upward normals and both radii (0.62 and 0.84) at the live start.
+
+The initial simultaneous game runs exceeded the capture tool’s 600 s
+wait for the renderer. Retrying with a longer allowance. Playback and
+project checks in progress.

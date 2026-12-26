@@ -259,8 +259,35 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
     const L = surf.logic!, S = surf.view.spot, x = me.x, z = me.z, B = surf.beach, far = tall ? 1.35 : 1, C = surf.cam, wy = water.at(x, z).y; let rate = C.rate, lens = tall ? 62 : 50; const recovering = pose === "swim" && L.fallT >= 0 && L.fallT < 0.64, finalPaddles = L.phase === "catch" && (L.todo?.do !== "paddle" || (L.todo.left ?? 0) <= 2), landed = L.phase === "again" && pose === "walk", riding = L.phase === "ride" || (L.phase === "again" && land > 0 && land < 1);
     if (onBeach) { const mx = tall ? S.x - 0.5 : S.x - 0.1; toP.set(mx + 0.2, 1.45, B.z - 4.9 * far); toL.set(mx, tall ? 0.98 : 1.12, B.z + 1.5); lens = tall ? 56 : 44; }
     else if (demo) { const h = cb.position, g = sstep(1.7, 3.4, surf.view.demoT); toP.set(h.x + mix(4.4, 3.7, g) * far, mix(0.75, 0.5, g) + 0.3 * Math.max(0, h.y), h.z + mix(2.6, 1.7, g) * far); toL.set(h.x - (tall ? 0.05 : 0.5), h.y + 0.75, h.z - 0.2); rate = tall ? 8 : 5.5; lens = tall ? 57 : 42; const k = 1 - sstep(5.6, 6.4, surf.view.demoT); if (k < 1) { toP.lerp(a.set(x - 1.2, 2.1, z + 4.9 * far), 1 - k); toL.lerp(b.set(x + 1.2, 0.6, z - 9), 1 - k); } }
-    else if (riding || recovering) { const w = tall ? 1.38 : 1, go = sstep(0.2, 2.2, L.rideT), away = mix(4.7, 3.96, go) + 0.25 * Math.sin(time * 0.31); toP.set(x + away * 0.93 * w, wy * 0.24 + mix(0.57, tall ? .4 : .29, go) + 0.62 * sstep(0, 0.4, ebb), z + away * mix(0.59, 0.48, go) * w); toL.set(x - (tall ? 0.1 : 0.62), wy + (tall ? 0.72 : 0.86), z - 0.05); if (L.opening) toL.x += clamp((L.x - L.opening.center) * 0.25, -0.4, 0.4); toP.lerp(a.set(x + 4.52 * w, 1.27, z - 2.56 * far), flat); toL.lerp(b.set(x - .53, .69, z + .59), flat); rate = recovering ? 7 : tall ? 9 : 6.5; lens = (tall ? 56 : 40) + 3 * Math.min(1, L.boostT * 3) + (tall ? 3 : 6) * sstep(0, 0.22, land) * sstep(1, 0.8, land); /* (as they get off one sees all of them, and the board) */ if (recovering) { /* (held on the splash from further off; then the next shot, from the sea) */ const c2 = hero.root.position; toP.set(x + 5.0 * w, 1.15, z + 2.4 * w); toL.set(mix(x, c2.x, 0.7) - 0.2, mix(wy, c2.y, 0.6) + 0.2, mix(z, c2.z, 0.7)); rate = 5; } }
-    else if (L.phase === "catch") { if (finalPaddles) { toP.set(x + 3.9 * far, 0.62, z + 2.6 * far); toL.set(x - 0.5, 0.62, z - 1.0); rate = 2.4; } else { toP.set(x + 3.7 * far, 0.70, z + 2.9 * far); toL.set(x - 0.4, 0.55, z - 1.7); rate = 2.4; } lens = tall ? 58 : 40; }
+    else if (riding || recovering) {
+      // From the seaward shoulder, as in Surf.frame. The learner's left is
+      // +world X. From the beach the very same opening reads as a right turn.
+      const w = tall ? 1.24 : 1, go = sstep(.2, 1.8, L.rideT);
+      const distance = mix(5.45, 4.85, go) * w;
+      const surface = bm && !recovering ? bm.position.y : wy;
+      toP.set(x + distance, 2.05 + .62 * surface, z - distance * .54);
+      toL.set(x - .25, surface + .74, z + .18);
+      if (L.opening) toL.x += clamp((L.x - L.opening.center) * .25, -.4, .4);
+      toP.lerp(a.set(x + 4.52 * w, 1.55, z - 2.56 * far), flat);
+      toL.lerp(b.set(x - .53, .69, z + .59), flat);
+      rate = tall ? 9 : 7;
+      lens = (tall ? 56 : 40) + 3 * Math.min(1, L.boostT * 3) + 4 * sstep(0, .22, land) * sstep(1, .8, land);
+      if (recovering) {
+        const c = hero.root.position;
+        toP.set(x + 5 * w, 2.6, z - 2.7 * w);
+        toL.set(mix(x, c.x, .7) - .2, mix(wy, c.y, .6) + .2, mix(z, c.z, .7));
+        rate = 5;
+      }
+    }
+    else if (L.phase === "catch") {
+      // Keep the wave in view through the last strokes. Lift the eye over
+      // the crest as it reaches the tail and stay on this side for the pop.
+      const distance = (finalPaddles ? 5 : 5.4) * far;
+      toP.set(x + distance, 2.05 + .55 * wy, z - distance * .42);
+      toL.set(x, wy + .45, z - (finalPaddles ? .22 : .8));
+      rate = 4;
+      lens = tall ? 58 : 42;
+    }
     else if (landed) { toP.set(x + 1.7, 0.95, z - 3.9 * far); toL.set(x + 0.05, 0.72, z + 1.5); lens = tall ? 58 : 42; }
     else if (L.phase === "fall" || L.phase === "ask" || L.phase === "again" || L.phase === "over") { toP.set(x + 1.6, 1.15, z - 4.3 * far); toL.set(x + 0.1, 0.62, z + 1.5); rate = 2.4; }
     else { let top = 0; for (const w of water.swells) { const g = w.z - toP.z; if (g > -6 && g < 5) top = Math.max(top, w.h * Math.min(1, Math.min(g + 6, 5 - g) / 2.5)); } const dk = L.duckT > 0 || L.todo?.do === "duck" ? 1 : 0; toP.set(x - 1.1 + 0.5 * dk, 1.12 + top * 1.4, z + (4.9 + 0.7 * dk) * far); toL.set(x + 0.9 - 0.7 * dk, 0.55 - 0.25 * dk, z - 8 + 4.5 * dk); lens = tall ? 58 : 43; }
@@ -276,12 +303,14 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       b.lerp(a, (tall ? .81 : .48) * (1 - flat));
     }
     cam.lookAt(b);
-    // The picture prompt at the catch and at the finish comes a third of the way down.
-    const tilt = landed || L.phase === "catch" ? .065 : mix(-.047, .065, flat);
-    const frame = action ? (tall ? tilt : -.137) : 0;
+    // The live stage already applies a portrait view offset. Leave room
+    // above for the cue and below for the pad. Desktop answers sit on the
+    // right, while the illustrated steering card is on the left.
+    const tilt = tall ? (demo ? 0 : riding ? .096 : .135) : action ? .075 : 0;
+    const frame = tall ? tilt : action && !L.choice && !landed ? .195 : -.13;
     framing = cut ? frame : near(framing, frame, dt, 6);
     if (tall) cam.rotateX(framing);
-    else cam.rotateY(framing);
+    else { cam.rotateY(framing); cam.rotateX(tilt); }
     cam.fov = fov; cam.aspect = aspect; cam.near = 0.08; cam.far = 1200; self.focus = 0;
   }
   return self;
