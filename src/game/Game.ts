@@ -4089,9 +4089,11 @@ export class Game implements GameApi {
     if (import.meta.env.PROD && import.meta.env.VITE_WORLD_STYLES !== "1") return;
     this.lookWaits = true;
     const controller = new AbortController(), { signal } = controller, originalHop = this.hop;
-    document.addEventListener("focusin", (e) => {
+    // The player can still type after a small graphics card falls back to the usual look.
+    const focus = (e: FocusEvent) => {
       if (this.typingInField(e) || (e.target as HTMLElement)?.tagName === "SELECT") this.keys.clear();
-    }, { signal });
+    };
+    document.addEventListener("focusin", focus);
     const canvas = this.renderer.domElement, blocked = new WeakSet<object>();
     let warning: HTMLElement | undefined, lostTimer = 0, coverTimer = 0, current: import("./real/veil").Veil | undefined;
     const restored = () => { clearTimeout(lostTimer); warning?.remove(); warning = undefined; };
@@ -4119,6 +4121,7 @@ export class Game implements GameApi {
     let patience = () => clearTimeout(limit); // (what ends the watch)
     this.stopLook = () => {
       patience(); restored(); abandon(); finish();
+      document.removeEventListener("focusin", focus);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
     };
