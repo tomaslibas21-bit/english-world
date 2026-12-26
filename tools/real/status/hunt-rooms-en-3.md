@@ -1,4 +1,4 @@
-New light needed — Maple Harbor visitor-center interior
+New light needed — Maple Harbor visitor-center and museum interiors
 
 # Maple Harbor indoor review · rooms-en-3
 
@@ -8,10 +8,14 @@ I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the ass
 
 - In `src/content/situations/s62-visitor-center.ts` at line 1686 Chuck answers “Right down the hall, on the left.” Look left of the information desk and follow the arrow. There is only a headland print, a buoy rail, a fern and windows. In `rooms/visitor.ts` there is no door there. I take this to call for a marked closed door to the left of the counter. `rooms/visitor.ts` now cuts a blind recess between the print and the cupboard for the 94 cm door with a brass-edged sign on the panel. Its trim spans 3.32–4.50 m along the wall between the picture ending at 3.18 and the cupboard starting at 4.68. No new gameplay transition.
 - The three pendants in `rooms/visitor.ts` start at 2.50 m. From (0, 1.65, −0.54) the bowls cover letters in both Welcome and Harbor. Projecting the brass and glass triangle bounds onto the greeting from the doorway, walk, approach and counter gave 1,144 / 856 / 820 / 0 overlaps on the computer mesh. This conservative test includes blank space in the sign. Raising all three lamps and their light sources by 85 cm gave **0 / 0 / 0 / 0**. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/check_welcome.ts` to repeat. The ten mugs on the shelf are now sold singly, losing the row of nearly touching saucers to cover the cost of the new door.
-- The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop.
+- The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop. With the board centered at 8.52 its right edge is now 9.0805, clear by **43.5 cm**.
 - The nine notes in the common donation box are unprinted colored linen. They start 10 mm above the brass and rise in 12 mm steps to 106 mm. `rooms/museum.ts` now keeps the shared box, coins, label and packed faces. Five lightly creased 156 × 66 mm singles borrow light from the brass under them. They share a green print with a large ONE, corner numerals and engraved rosettes. Lowest fold 3 mm above the brass, just above the 2.2 mm coins, highest 40 mm. On a 0.5 mm grid over the box the closest overlapping sheets differ by 1.01 mm in height.
 - The eight roof lights have wells 55 cm deep but only 24 mm of pale trim. Each glowing top lets the direct sun through. From the entrance and up close a white ellipse crosses the ship painting, and from the west aisle two more hit the wall and frame. On the literal back wall the long slotted opening over the collection gives a regular row of bars. I take the ovals to mean those on the west wall and the freestanding exhibit seen against the back wall.
 
+
+  In `rooms/museum.ts` I widened the existing molding to 88 mm and gave it a darker bronze finish. All eight wells use one opal pane print with stepped rings and glazing bars. The panes cast live shadows. They keep the diffuse sky contribution in the bake, since the room exporter skips the `real-lit` material. No change to the long slot or the street windows.
+
+  Use the museum sun vector (0.6161, 0.5592, 0.5547) from `src/game/real/rooms/sun.json`. From (−1.28, 2.10, −3.73) on the ship painting the ray crosses the opening at y = 6.30, then hits the pane at (3.94, 6.84, 0.97), 59 cm from its center with 95 cm radius. From the west wall (−13, 1.50, −3) it meets the next pane at (−7.12, 6.84, 2.30), 40 cm from center with 85 cm radius. Both passed straight through the old non-shadow-casting discs.
 ## Walk and marks out of ten
 
 I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.config.ts` and `tools/real/room.mjs`. Phone at 844 × 390 with `--phone --guests --hero=woman`, computer at 1280 × 720 with the scenery alone to see what the foreground hides. First number is phone, second where shown is computer. The eye column gives x,z at height 1.65 m → target x,y,z / vertical field of view. Walk and talk give the learner’s x,z, looking down −z or using the named conversation camera. The library has no conversation NPC in `plans.json`, so I used its circulation desk.
@@ -56,5 +60,7 @@ I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.confi
 
 
 I counted indexed triangles after building the English rooms, excluding hidden parts and applying `thinner` to phone geometry. The visitor center went from 143,582 to 142,014 on computer and 100,080 to 99,710 on phone, excluding the moving fan. The hashes of the tall objects, solids and occupants together match the original. The light sheet still packs at 0.7514. The door recess and raised light fittings require a fresh bake.
+
+The museum went from 163,129 to 163,097 on computer and 100,725 to 100,693 on phone. Its light density stayed at 1.70. Lights, windows, occupants and collisions have identical hashes. The rules board and skylight rims need new lighting. Picture sheet heights remained 4,052 and 3,860 out of 4,096 for museum and visitor center respectively.
 
 `bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing. The unfiltered diagnostic log was also empty. After the edits `check_room.ts` still found zero unsupported pieces. Three additional rear-face hits in visitor-center are inside the closed door assembly at the handle, lintel and upper panel.

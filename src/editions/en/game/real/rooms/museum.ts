@@ -61,11 +61,41 @@ export const museum: RoomSpec = {
   },
 };
 
+/** Opal panes diffuse the sunlight over the collection. One print for all eight wells. */
+const skylight: Draw = (g, w, h) => {
+  g.translate(w / 2, h / 2); g.scale(w / 2, h / 2);
+  const glass = g.createRadialGradient(-.23, -.28, .04, 0, 0, 1);
+  glass.addColorStop(0, "#fffcf0"); glass.addColorStop(.7, "#dce9ef");
+  glass.addColorStop(.89, "#bccfdc"); glass.addColorStop(1, "#708696");
+  g.fillStyle = glass; g.fillRect(-1, -1, 2, 2);
+  // Bronze glazing bars, a central boss and a stepped retaining ring.
+  g.strokeStyle = "#445157"; g.lineWidth = .028;
+  for (let i = 0; i < 4; i++) {
+    g.beginPath(); g.moveTo(0, .15); g.lineTo(0, .965); g.stroke();
+    g.rotate(P / 2);
+  }
+  for (const [r, width, color] of [[.155, .026, "#46535a"], [.948, .026, "#52626a"], [.972, .015, "#b7b09d"], [1, .045, "#283437"]] as const) {
+    g.strokeStyle = color; g.lineWidth = width;
+    g.beginPath(); g.arc(0, 0, r, 0, 2 * P); g.stroke();
+  }
+};
+
 /** A flat ceiling with round openings to the sky, and a slot along the far wall. */
 function* sky(R: RoomSet): Generator<void, void> {
   const { k, w, d } = R, hw = w / 2, hd = d / 2, N = 40, ring = (x: number, z: number, r: number, n = N): [number, number][] => Array.from({ length: n }, (_, i) => { const a = (i / n) * P * 2; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; }), S = 0.55;
   yield; k.poly("pressedTin", [0, H, 0], [1, 0, 0], [0, 0, 1], [[-hw, SLOT], [hw, SLOT], [hw, hd], [-hw, hd]], MOONS.map(([x, z, r]) => ring(x, z, r)), { tint: LIME, lm: 6 }); k.poly("hood", [0, H + S, 0], [1, 0, 0], [0, 0, 1], [[-hw - 0.5, SLOT], [hw + 0.5, SLOT], [hw + 0.5, hd + 0.5], [-hw - 0.5, hd + 0.5]], MOONS.map(([x, z, r]) => ring(x, z, r, 20)), { tint: [0.3, 0.3, 0.3], lm: 0.05 });
-  yield; for (const [x, z, r] of MOONS) { k.grid("plaster", [0, S].map((y) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * r, H + y, z + Math.sin(a) * r]; })), { tint: LIME, lm: 9 }); k.poly("glow", [0, H + S - 0.01, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r), [], { tint: [0.17, 0.33, 0.55], lm: 0.3, noCast: true }); k.grid("lacquer", [[r + 0.0, -0.001], [r - 0.012, -0.012], [r - 0.024, 0.0]].map(([q, y]) => Array.from({ length: N + 1 }, (_, i): V3 => { const a = (i / N) * P * 2; return [x + Math.cos(a) * q, H + y, z + Math.sin(a) * q]; })), { tint: hex("#d9cfbc"), lm: 2 }); }
+  const pane = R.pic(1, 1, skylight, 272);
+  for (const [x, z, r] of MOONS) {
+    yield;
+    const profile = (rows: number[][]) => rows.map(([q, y]) => Array.from({ length: N + 1 }, (_, i): V3 => {
+      const a = i / N * P * 2;
+      return [x + Math.cos(a) * q, H + y, z + Math.sin(a) * q];
+    }));
+    k.grid("plaster", profile([[r, 0], [r, S]]), { tint: hex("#c4bcb0"), lm: 9 });
+    // The luminous pane stops the live direct beam. The well still receives diffuse skylight.
+    k.poly("pic-lit", [0, H + S - .01, 0], [1, 0, 0], [0, 0, 1], ring(x, z, r), [], { pic: pane, tint: [.25, .34, .43], lm: .3 });
+    k.grid("lacquer", profile([[r, -.001], [r - .038, -.035], [r - .088, 0]]), { tint: hex("#70604a"), lm: 2 });
+  }
   yield; for (const s of [-1, 1]) k.rect("plaster", s > 0 ? [hw, H, -hd] : [-hw, H, SLOT], [0, 0, s * (SLOT + hd)], [0, S, 0], { tint: LIME, lm: 6 });
   // the slot: its side, the sky, fins across it
   yield; k.rect("plaster", [hw, H, SLOT], [-w, 0, 0], [0, S, 0], { tint: LIME, lm: 8 }); k.rect("plaster", [-hw, H, -hd], [w, 0, 0], [0, S, 0], { tint: LIME, lm: 8 }); k.rect("glow", [-hw, H + S - 0.01, -hd], [w, 0, 0], [0, 0, SLOT + hd], { tint: [0.52, 0.74, 0.92], lm: 0.3, noCast: true }); for (let i = 1; i < 20; i++) k.box("plaster", -hw + i * 1.3, H + 0.12, (SLOT - hd) / 2, 0.05, S - 0.14, SLOT + hd, { tint: LIME, lm: 4, skip: "ns" });
@@ -385,7 +415,7 @@ function desk(R:RoomSet) {
     k.rect("pic",[-.278,.012,.043],[.556,0,0],[0,.234,0],{pic:R.pic(.556,.234,plaque("Tickets","#382b24","#ead5a9",{font:SERIF,size:.63,border:"#c99a58"}),520),lm:9,noCast:true});
   });
   label(R,-5.931,.188,F-.01,1.307,.691,"Visitor Information",["Open 10 AM – 5 PM   ·   Closed Mondays","Free guided tour at 2 PM   ·   Allow 2 hours","Groups of 10 or more must book ahead.","Cash, card or phone   ·   Tickets valid today"]);
-  R.wall("left",()=>label(R,9.105,1.064,0,1.121,1.196,"In the Galleries",["Photos welcome","No flash, please","Please do not touch the art.","","Large bags and coats","Free coat check by the door"]));
+  R.wall("left",()=>label(R,8.52,1.064,0,1.121,1.196,"In the Galleries",["Photos welcome","No flash, please","Please do not touch the art.","","Large bags and coats","Free coat check by the door"]));
 }
 /** Along the left wall: two large pictures, the restrooms, the bag check; the lift at the back. */
 function west(R: RoomSet) {
