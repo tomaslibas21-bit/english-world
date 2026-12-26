@@ -42,7 +42,7 @@ it("reaches the civic door from Union Station with an uninterrupted sidewalk and
   const town = buildTown();
   expect(fetch).not.toHaveBeenCalled();
   expect(BUILDINGS.filter((b) => b.loc === "library")).toMatchObject([{ id: "house3", x: 22, z: 54, w: 12, d: 10, face: "n", roof: "gable" }]);
-  expect(LOCATIONS.library).toMatchObject({ name: "Maple Harbor Public Library", lt: "Meipl Harboro viešoji biblioteka", district: "residential", kind: "interior" });
+  expect(LOCATIONS.library).toMatchObject({ name: "Maple Harbor Public Library", lt: "Maple Harboro viešoji biblioteka", district: "residential", kind: "interior" });
   expect(iconForEmoji(LOCATIONS.library.icon)).toBe("bookOpen");
   const doors = town.doors.filter((d) => d.loc === "library");
   expect(doors).toHaveLength(1);

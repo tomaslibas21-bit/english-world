@@ -265,7 +265,7 @@ try {
           const card = page.locator(".minimap.library-arrival .mm-card");
           await card.waitFor({ state: "visible", timeout: 30_000 });
           assert.equal(await card.locator("b").innerText(), "Maple Harbor Public Library");
-          assert.equal(await card.locator(".mm-arrival-sub[lang=lt]").innerText(), "Meipl Harboro viešoji biblioteka");
+          assert.equal(await card.locator(".mm-arrival-sub[lang=lt]").innerText(), "Maple Harboro viešoji biblioteka");
           const [title, sub] = await card.evaluate((el) => [
             parseFloat(getComputedStyle(el.querySelector("b")).fontSize),
             parseFloat(getComputedStyle(el.querySelector(".mm-arrival-sub")).fontSize),

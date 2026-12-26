@@ -70,10 +70,10 @@ it("releases a stalled room and disposes a late result", async () => {
   } finally { vi.useRealTimers(); }
 });
 
-it("ten circuits of the 25 doors leave no room in use", async () => {
+it("ten circuits of all the doors leave no room in use", async () => {
   const { x, make } = setup();
   const ids = Object.keys(ROOMS);
-  expect(ids.length).toBe(25);
+  expect(ids.length).toBe(26);
   for (let i = 0; i < 10; i++) for (const id of ids) {
     expect(await x.prepare(id)).toBe(true);
     expect(x.room?.id).toBe(id);
