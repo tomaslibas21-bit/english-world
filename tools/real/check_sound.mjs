@@ -8,7 +8,7 @@ try {
     const { PLANS } = await import("/src/game/real/rooms/room.ts");
     const rooms = Object.keys(PLANS), failures = [];
     // One short stand-in per sound. Keep the actual mixer, audio clock, filters, room echoes and source lifetimes.
-    const ctx = new OfflineAudioContext(2, 48000 * (rooms.length * 6 + 8), 48000);
+    const ctx = new OfflineAudioContext(2, 48000 * (rooms.length * 6 + 45), 48000);
     const buf = ctx.createBuffer(1, 12000, 48000);
     const store = { want() {}, drop() {}, get: () => ({ bufs: [buf], last: -1 }) };
     const ears = new Ears(ctx, ctx.destination, store, true, "sneaker"), desk = ears.desk;
@@ -34,6 +34,18 @@ try {
     at(++t, () => { if (desk.busy) failures.push("town in cave: " + [...desk.loops.keys()]); });
     at(++t, () => ears.hear(null));
     at(++t, () => { if (desk.busy) failures.push("busy after hush"); });
+    const noon = { ...town, x: 46, z: -41, clock: [12, 0] };
+    const get = store.get;
+    let bells = 0;
+    store.get = name => { if (name === "bell") bells++; return get(name); };
+    at(++t, () => ears.hear(noon));
+    at(++t, () => ears.hear(null));
+    t += 30;
+    at(t, () => {
+      ears.hear(noon);
+      if (bells) failures.push("late strokes after talk: " + bells);
+    });
+    at(++t, () => ears.hear(null));
     await Promise.all([ctx.startRendering(), ...visits]);
     return { rooms: rooms.length, most, failures };
   });

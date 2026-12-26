@@ -60,7 +60,8 @@ export class Town {
     { const n = Math.floor((N.sea * 0.95) / (Math.PI * 2)); if (n !== this.wave) { const first = this.wave < 0; this.wave = n; if (!first && sea < 75) { const x = e.x + (R() - 0.5) * 26; D.shot("wave", -9 + (R() < 0.25 ? 2.5 : 0) - R() * 3, { ...S, at: { x, z: SHORE - 3 }, near: 9, far: 85, in: R() * 1.2, rate: 0.9 + R() * 0.2, rank: 0.7 }); if (sea < 24 && R() < 0.6) D.shot("wave", -14 - R() * 4, { ...S, at: { x: x + (R() < 0.5 ? -1 : 1) * (18 + R() * 16), z: SHORE - 4 }, near: 9, far: 85, in: 2.4 + R() * 1.8, rate: 1.05 + R() * 0.2, rank: 0.4 }); } } }
     if (N.indoors) return;
     // ---- birds: in the trees round about, and one answers the other
-    this.reply = this.reply.filter((q) => { if (t < q.t) return true; D.shot(q.name, q.loud, { ...S, at: q.at, near: 7, far: 80 }); return false; });
+    // A talk, a room or a stalled frame may span an entire hour strike. Never play missed strokes together.
+    this.reply = this.reply.filter((q) => { if (t < q.t) return true; if (t - q.t > 0.5) return false; D.shot(q.name, q.loud, { ...S, at: q.at, near: 7, far: 80 }); return false; });
     const bird = (name: string, loud: number, from: readonly XZ[], reach: number, answers: number) => { const at = this.perch(from, reach); if (!at) return; D.shot(name, loud - R() * 4, { ...S, at, near: 7, far: 80, rate: 0.95 + R() * 0.1 }); if (R() < answers) { const b = this.perch(from, reach * 1.4); if (b) this.reply.push({ t: t + 1 + R() * 2.2, name, at: b, loud: loud - 3 - R() * 4 }); } };
     if (W.grackle.due(t)) bird("grackle", -12, trees, 46, 0.55); if (W.kiskadee.due(t)) bird("kiskadee", -15, trees, 60, 0.3); if (W.warbler.due(t, 1 - 0.7 * beach)) bird("warbler", -17, trees, 34, 0.35);
     if (W.dove.due(t, 1 - 0.8 * beach)) { const l = pick(LOTS.filter((q) => far(q, e) < 55).concat(LOTS[5])); D.shot("dove", -14, { ...S, at: { x: l.x, z: l.z + 7 }, near: 9, far: 75 }); }
