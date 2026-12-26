@@ -71,11 +71,27 @@ function dome(R: RoomSet, x: number, y: number, z: number, s: number) { const k 
 /** A pot in a net of cords, hung from the iron. */
 function hanger(R: RoomSet, x: number, z: number, i: number) { const k = R.k, y = 2.75 + (i % 3) * 0.16, top = EAVE; pot(k, x, z, 0.14, 0.2, [CLAY, hex("#e3d2b4"), MOSS][i % 3], { y, saucer: false }); trailing(k, x, y + 0.18, z, 0.85 + (i % 2) * 0.35, i + 3, { out: i * 1.3, vines: 11 }); k.with({ pc: true }, () => trailing(k, x, y + 0.19, z, 0.6, i + 23, { out: i * 1.3 + 2.1, vines: 9 })); for (let j = 0; j < 4; j++) { const a = j * 1.571 + i; k.tube("tule", [[x, y - 0.02, z], [x + Math.cos(a) * 0.115, y + 0.05, z + Math.sin(a) * 0.115], [x + Math.cos(a) * 0.15, y + 0.19, z + Math.sin(a) * 0.15], [x, top - 0.1, z]], 0.0045, 4, { tint: [0.95, 0.88, 0.72], lm: 1 }); } k.tube("tule", [[x, top - 0.11, z], [x, top + 0.02, z]], 0.007, 5, { tint: [0.95, 0.88, 0.72], lm: 0.5 }); }
 
+// The leaves behind the vines are in shade. Grow them in fans, with a
+// few patches of narrow, pale shoots showing between the darker fronds.
+const undergrowth: Draw = (g, w, h) => {
+  const r = rng(149), greens = ["#28503a", "#3f713b", "#397049", "#55753c", "#63944a"];
+  g.fillStyle = "#183524"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 215; i++) {
+    const x = w * r(), y = h * r(), a = Math.PI * 2 * r(), l = w * (0.04 + r() * 0.075), narrow = r() < 0.35;
+    for (let j = 0; j < 7; j++) {
+      const t = a + j * 2.4, length = l * (0.5 + r() * 0.6), width = narrow ? 0.18 : 0.42;
+      leafShape(g, x, y + w * 0.008, length, t, width, "#132e20");
+      leafShape(g, x, y, length, t, width, greens[(i + j % 3) % greens.length], "rgba(181,205,119,0.28)");
+    }
+  }
+};
+
 /** The wall of living plants between the screen and the notes, the name in light on it. (back wall, x -4.3 to -1.4) */
 function* livingWall(R: RoomSet): Generator<void, void> {
-  const k = R.k, q = rng(77); R.wall("back", () => { const a = 6.75, b = 9.75, y0 = 0.35, y1 = 4.1; for (const [x, y, w, h] of [[a - 0.04, y0 - 0.06, 0.05, y1 - y0 + 0.1], [b + 0.04, y0 - 0.06, 0.05, y1 - y0 + 0.1]]) k.box("steel", x, y, 0.07, w, h, 0.14, { tint: BLACK, lm: 4, skip: "n" }); for (const y of [y0 - 0.08, y1 + 0.02]) k.box("steel", (a + b) / 2, y, 0.07, b - a + 0.13, 0.05, 0.14, { tint: BLACK, lm: 4, skip: "n" }); k.rect("leafy", [a, y0, 0.03], [b - a, 0, 0], [0, y1 - y0, 0], { tint: hex("#24451c"), lm: 7 });
-    const T = [hex("#3f7a35"), hex("#5a9142"), hex("#2f5f33"), hex("#86ab52"), hex("#4a7f58"), hex("#a9bf6a")]; for (let i = 0; i < 1160; i++) { const x = a + 0.06 + q() * (b - a - 0.12), y = y0 + 0.05 + q() * (y1 - y0 - 0.08), n = Math.sin(x * 2.3 + 1) + Math.sin(y * 2.9 + x), kd = n > 0.6 ? 1 : n < -0.7 ? 2 : 0, L = (kd === 1 ? 0.24 : kd === 2 ? 0.13 : 0.17) * (0.7 + q() * 0.6), wd = L * (kd === 1 ? 0.1 : 0.24), g = -Math.PI / 2 + (q() - 0.5) * 2.6, out = 0.05 + q() * 0.09, C = Math.cos(g), S = Math.sin(g), z0 = 0.035, P = (t: number, s: number): V3 => [x + C * L * t - S * s, y + S * L * t + C * s, z0 + out * Math.sin(t * 2.2) + 0.012]; k.grid("leafy", [[P(0, 0), P(0, 0)], [P(0.4, -wd), P(0.4, wd)], [P(0.75, -wd * 0.7), P(0.75, wd * 0.7)], [P(1, 0), P(1, 0)]], { flip: true, lift: [1.35, 1.45, 1.25], tint: mul(T[(kd * 2 + Math.floor(q() * 2)) % 6], 0.75 + q() * q() * 2.9), lm: 4, pc: i % 2 === 1 }); }
+  const k = R.k, q = rng(77); R.wall("back", () => { const a = 6.75, b = 9.75, y0 = 0.35, y1 = 4.1; for (const [x, y, w, h] of [[a - 0.04, y0 - 0.06, 0.05, y1 - y0 + 0.1], [b + 0.04, y0 - 0.06, 0.05, y1 - y0 + 0.1]]) k.box("steel", x, y, 0.07, w, h, 0.14, { tint: BLACK, lm: 4, skip: "n" }); for (const y of [y0 - 0.08, y1 + 0.02]) k.box("steel", (a + b) / 2, y, 0.07, b - a + 0.13, 0.05, 0.14, { tint: BLACK, lm: 4, skip: "n" }); k.rect("pic", [a, y0, 0.03], [b - a, 0, 0], [0, y1 - y0, 0], { pic: R.pic(b - a, y1 - y0, undergrowth, 200), lm: 7 });
+    const T = [hex("#3f7a35"), hex("#5a9142"), hex("#2f5f33"), hex("#86ab52"), hex("#4a7f58"), hex("#a9bf6a")]; for (let i = 0; i < 1160; i++) { const x = a + 0.06 + q() * (b - a - 0.12), y = y0 + 0.05 + q() * (y1 - y0 - 0.08), n = Math.sin(x * 2.3 + 1) + Math.sin(y * 2.9 + x), kd = n > 0.6 ? 1 : n < -0.7 ? 2 : 0, L = (kd === 1 ? 0.24 : kd === 2 ? 0.13 : 0.17) * (0.7 + q() * 0.6), wd = L * (kd === 1 ? 0.1 : 0.24), g = -Math.PI / 2 + (q() - 0.5) * 2.6, out = 0.05 + q() * 0.09, C = Math.cos(g), S = Math.sin(g), z0 = 0.035, P = (t: number, s: number): V3 => [x + C * L * t - S * s, y + S * L * t + C * s, z0 + out * Math.sin(t * 2.2) + 0.012]; k.grid("leafy", [[P(0, 0), P(0, 0)], [P(0.4, -wd), P(0.4, wd)], [P(0.75, -wd * 0.7), P(0.75, wd * 0.7)], [P(1, 0), P(1, 0)]], { flip: true, lift: [1.35, 1.45, 1.25], tint: mul(T[(kd * 2 + Math.floor(q() * 2)) % 6], 0.65 + q() * q() * 2.2), shade: [0.46, 0.46, 0.74, 1, 0.84, 1.16, 1, 1], lm: 4, pc: i % 2 === 1 }); }
     // Heart-shaped leaves on trailers. They reach past the frame at the bottom.
+    // The tips curl away. Keep both sides visible and pick out the fold at the middle vertex.
     for (const [i, [x, y, length]] of [[7, 2.29, 1.88], [7.56, 1.43, 1.11], [8, 2.42, 1.42],
       [8.52, 1.5, 1.22], [8.91, 2.36, 1.78], [9.47, 2.16, 1.97], [7.71, 4, 0.78], [9.1, 4.08, 0.91]].entries()) {
       const at = (t: number): V3 => [x + 0.11 * Math.sin(i + 8 * t), y - length * t, 0.158 + 0.052 * t];
@@ -86,7 +102,8 @@ function* livingWall(R: RoomSet): Generator<void, void> {
         const point = (t: number, w: number): V3 => [X + l * (t * 0.59 * s + w), Y - l * (t * 0.83 - w * s * 0.7),
           Z + l * (0.48 * Math.sin(t * 2.65) - 0.32 * Math.abs(w))];
         k.grid("leafy", [[0, 0.025], [0.2, 0.27], [0.54, 0.235], [1, 0.004]].map(([t, w]) => [-w, 0, w].map(v => point(t, v))),
-          { tint: mul(T[(i + j % 2) % 6], 1.24 + q()), lm: 6, flip: true, shade: [0.72, 1.18, 0.92] });
+          { tint: mul(T[j === n - 1 ? 5 : (i + Math.floor(j / 4)) % 5], 1.22 + q() * 0.82), lm: 6, flip: true,
+            shade: [0.38, 0.64, 0.45, 0.66, 1.17, 0.82, 0.88, 1.32, 1.05, 0.94, 1, 0.95] });
       }
     }
     for (const x of [a + 0.59, b - 0.59]) {
@@ -195,6 +212,7 @@ function* midweek(R: RoomSet): Generator<void, void> {
   // rucksacks where people sit down, a jacket over a stool, a scooter against the trough
   yield; for (const [x, z, a, t] of [[2.62, 3.32, 0.7, hex("#1f4c80")], [6.75, 2.95, -0.5, hex("#c9a24a")], [-2.05, 6.55, 1.9, hex("#7a3f35")]] as [number, number, number, RGB][]) { k.at(x, 0, z, a, () => { soft(k, "linen", 0, 0, 0, 0.31, 0.43, 0.19, { tint: t, lm: 7, e: 0.34, ev: 0.36, seg: 24, rows: 10 }); soft(k, "linen", 0, 0.04, 0.1, 0.24, 0.2, 0.07, { tint: mul(t, 0.78), lm: 3, e: 0.3, ev: 0.35, seg: 16, rows: 6 }); k.box("lacquer", 0, 0.3, 0.0965, 0.24, 0.012, 0.004, { tint: [0.05, 0.05, 0.055], lm: 1, skip: "n", noCast: true }); for (const s of [-1, 1]) k.tube("linen", [[s * 0.07, 0.41, -0.05], [s * 0.09, 0.3, -0.13], [s * 0.1, 0.04, -0.1]], 0.013, 6, { tint: [0.06, 0.06, 0.065], lm: 1 }); k.tube("linen", [[-0.03, 0.42, 0], [0, 0.47, 0.0], [0.03, 0.42, 0]], 0.007, 6, { tint: [0.06, 0.06, 0.065], lm: 1 }); }); R.solids.push([x - 0.18, z - 0.18, x + 0.18, z + 0.18]); }
   yield; k.at(1.72, 0, 7.55, -0.35, () => { k.box("brushed", 0, 0.075, 0, 0.62, 0.02, 0.11, { tint: [0.3, 0.32, 0.33], lm: 4, bevel: 0.004, skip: "" }); for (const x of [-0.36, 0.37]) turned(k, "rubber", [x, 0.075, -0.014], [x, 0.075, 0.014], [[0.001, 0], [0.075, 0.05], [0.075, 0.95], [0.001, 1]], 20, { tint: [0.06, 0.06, 0.065], lm: 2 }); k.tube("brushed", [[0.36, 0.08, 0], [0.31, 0.3, 0.02], [0.23, 0.92, 0.1]], 0.016, 8, { tint: [0.3, 0.32, 0.33], lm: 2 }); k.tube("rubber", [[0.23, 0.92, -0.08], [0.23, 0.93, 0.1], [0.23, 0.92, 0.28]], 0.015, 8, { tint: [0.05, 0.05, 0.055], lm: 1 }); });
+  R.solids.push([1.32, 7.38, 2.12, 7.72]);
   // notes: on the board's frame, on the white board, on the post, one on the floor
   yield; const N = [hex("#efe0a0"), hex("#f0b9a6"), hex("#bcdccb"), hex("#efe0a0"), hex("#f3efe4")], note = (x: number, y: number, z: number, i: number) => { const s = 0.038, a = (q() - 0.5) * 0.5, C = Math.cos(a) * s, S = Math.sin(a) * s; k.grid("linen", [1, 0.5, 0].map((v): V3[] => { const o = z + (1 - v) ** 2 * 0.013; return [[x - C - S * (v - 0.5) * 2, y - S + (v - 0.5) * 2 * C, o], [x + C - S * (v - 0.5) * 2, y + S + (v - 0.5) * 2 * C, o]]; }).reverse(), { tint: N[i % 5], lm: 3, noCast: true }); }; for (let i = 0; i < 22; i++) note(-0.4 + q() * 5.2, 0.55 + q() * 1.75, -5.4 + 0.0435 + i * 0.0002, i);
   yield; k.at(1.15, 0.004, -0.6, 0.8, () => k.rect("linen", [-0.038, 0, 0.038], [0.076, 0, 0], [0, 0, -0.076], { tint: N[1], lm: 2, noCast: true }));
@@ -239,6 +257,7 @@ function* testBench(R: RoomSet): Generator<void, void> {
     for (let i = 0; i < 5; i++) { k.box("lacquer", -1.3 + i * 0.4, 0.25, 0.02, 0.36, 0.2, 0.5, { tint: [hex("#8f9a99"), hex("#8f9a99"), MOSS, hex("#8f9a99"), OCHRE][i], lm: 4, bevel: 0.01 }); k.box("paper", -1.3 + i * 0.4, 0.32, 0.272, 0.14, 0.06, 0.002, { tint: WHITE, lm: 1, skip: "bn", noCast: true }); }
   }); powerStrip(k, X + 0.95, Z - 0.2, 0, [[0.5, 0.1]], { y: 0.25 }); R.solids.push([X - W / 2 - 0.02, Z - D / 2, X + W / 2 + 0.02, Z + D / 2]);
   yield; for (const x of [X - 0.7, X + 0.7]) { k.box("lacquer", x, 2.5, Z, 1.25, 0.05, 0.09, { tint: BLACK, lm: 4, bevel: 0.006, skip: "" }); k.box("glow", x, 2.496, Z, 1.18, 0.006, 0.06, { tint: [5, 4.7, 4.2], lm: 0.4, skip: "t", noCast: true }); for (const s of [-1, 1]) k.tube("steel", [[x + s * 0.5, 2.55, Z], [x + s * 0.5, RIDGE - (Math.abs(Z) / 8) * (RIDGE - EAVE) - 0.02, Z]], 0.003, 4, { tint: BLACK, lm: 0.4 }); R.lamp([x, 2.45, Z], 12, [1, 0.94, 0.84], 0.25); }
+  R.solids.push([3.41, -0.64, 3.79, -0.26]);
   yield; k.at(3.6, 0, -0.45, 2.7, () => { round(k, "oak", 0, 0.6, 0, 0.17, 0.035, { tint: OAK, lm: 5, seg: 22 }); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; k.tube("steel", [[Math.cos(a) * 0.12, 0.6, Math.sin(a) * 0.12], [Math.cos(a) * 0.19, 0, Math.sin(a) * 0.19]], 0.011, 7, { tint: BLACK, lm: 1 }); } });
 }
 /** What is ready to go: a pallet with the cartons of the week, tape and a scanner on top. */
