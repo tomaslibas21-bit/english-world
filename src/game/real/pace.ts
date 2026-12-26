@@ -1,8 +1,7 @@
 // How much this computer draws (computers only; phones have their own drawing). Two things are chosen, by itself: how finely things are made (full, middle, light: one line in the settings, ui/steps.ts) and with how
 // many points the scene is drawn. The points come first, because nobody sees them: the last pictures together make the one on the screen as fine as the page (shaders/steady.ts), however many each of them has.
-// The aim is one picture after the other at the same distance, sixty a second. A picture that comes late is what one feels as jerking; and where they come late again and again, a laptop takes it for a page that
-// is content with fewer, and turns its graphics chip down to a third (macOS does, after half a minute), which makes all of them late. So it gives way at once, by as much as is missing, and tries more again only
-// after a quiet while, and more and more seldom if it was too much.
+// The aim is one picture after the other at the same distance, sixty a second. A picture that comes late is what one feels as jerking. So it gives way at once, by as much as is missing, and tries more again only
+// after a quiet while, and more and more seldom if it was too much. And on a Mac the graphics chip needs a short break now and then, or it is turned down to a third (`Beat.rest`).
 import * as THREE from "three";
 
 export type Name = "full" | "middle" | "light";
@@ -34,14 +33,21 @@ export function guess(card: string, memory: number, cores: number): [Name, numbe
 interface Kept { choice?: Name; name?: Name; px?: number; card?: string; /** when that was reached (ms) */ when?: number }
 const read = (): Kept => { try { return JSON.parse(localStorage.getItem(KEEP) ?? "{}") as Kept; } catch { return {}; } }, write = (k: Kept) => { try { localStorage.setItem(KEEP, JSON.stringify(k)); } catch { /* (no store: it begins anew each time) */ } };
 
+/** How long the graphics chip may work without a break (ms): where a break wouldn't be noticed, and at most. */
+const SOON = 14000, LONGEST = 20500;
 /** When the next picture is due. A screen that shows a hundred and twenty a second gets one for every second of them: sixty, evenly, are smoother than a hundred now and seventy then. */
 export class Beat {
   private last = -1e9; private prev = 0; private gaps: number[] = []; /** ms between two of the screen's pictures */ gap = 1000 / 60; /** the machine can't do it: half as many, but evenly */ half = false;
   /** ms from one of ours to the next */
   get ms() { return this.gap * this.every; }
   get every() { return Math.max(1, Math.round(16.2 / this.gap)) * (this.half ? 2 : 1); }
+  /** A Mac's graphics chip that has had something to draw without a break for 23 seconds is held at a third of its clock from then on, however much there is to draw: sixty pictures a second become thirty-seven, for as long
+   *  as one goes on. (Measured on an M2 Pro on 26 December, standing still and running, many times over: 23 seconds each time.) A break of an eighth of a second and it counts anew; one of a tenth isn't enough, and
+   *  once it is held down it takes half a second. So it gets one in time: when nobody moves, if there is such a moment, at the latest after `LONGEST`. `rest`: how long it is (ms from one picture to the next; 0: this machine needs none). */
+  rest = 0; /** the view stands still, or nobody says anything just now (whoever draws says so with every picture) */ still = false; private rested = 0;
   /** `t`: the time the browser gives with each of the screen's pictures */
   due(t: number) {
+    if (this.rest) { const d = t - this.last; if (d > this.rest - 4) this.rested = t; /* (whatever the reason was) */ else if (t - this.rested > (this.still ? SOON : LONGEST) && d >= 0) return false; }
     const d = t - this.prev; this.prev = t; if (d > 2 && d < 40) { this.gaps.push(d); if (this.gaps.length > 40) this.gaps.shift(); if (this.gaps.length > 9) this.gap = Math.min(1000 / 60, Math.max(4, [...this.gaps].sort((a, b) => a - b)[this.gaps.length >> 2])); /* (never more than a sixtieth: where the page is busy all the time, it hears of every second one only) */ }
     if (t - this.last < (this.every - 0.4) * this.gap && t >= this.last) return false; this.last = t; return true;
   }
@@ -54,7 +60,7 @@ export class Pace {
   /** what the learner has chosen, or null: by itself */ choice: Name | null; name: Name; /** which of POINTS */ px: number;
   private was = 0; private n = 0; private late = 0; /** late through the page's own work */ private mine = 0; private long = false; private span = 0; private page = 0; private quiet = 0; private good = 0; private card: string; /** what suits this machine, by what it says of itself */ private fit: ReturnType<typeof guess>; /** how long it waits before it tries more again (s), and what it last tried and when */ private wait = 14; private tried = 0; private fixed = false; private poor = 0; /** how many of the last looks were bad */ private bad = 0; /** when it last tried the full beat again after half of it */ private bold = 0;
   constructor(private r: THREE.WebGLRenderer, private beat = BEAT) {
-    const gl = r.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); this.card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const asked = new URLSearchParams(location.search).get("picture"), k = read(), same = k.card === this.card && Date.now() - (k.when ?? 0) < 12 * 3600000;
+    const gl = r.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); this.card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); if (/apple/i.test(this.card) && /mac/i.test(navigator.userAgent)) beat.rest = 140; const asked = new URLSearchParams(location.search).get("picture"), k = read(), same = k.card === this.card && Date.now() - (k.when ?? 0) < 12 * 3600000;
     this.fixed = !!asked && asked in KINDS; this.choice = this.fixed ? (asked as Name) : k.choice && k.choice in KINDS ? k.choice : null; const nav = navigator as Navigator & { deviceMemory?: number };
     this.fit = guess(this.card, nav.deviceMemory ?? 0, nav.hardwareConcurrency ?? 0); /* (what it came to last time holds for half a day, but it begins two steps lower at most: it may have been busy with something else) */
     this.name = this.choice ?? (same && k.name && k.name in KINDS ? ORDER[Math.max(ORDER.indexOf(k.name), ORDER.indexOf(this.fit[0]) - 1)] : this.fit[0]); this.px = same && k.px !== undefined && POINTS[k.px] ? Math.min(k.px, this.fit[1] + 2) : this.fit[1]; this.make();
