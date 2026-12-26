@@ -12,6 +12,7 @@ I used the 50 minutes in the assignment, the four Spanish interiors only and the
 - Airport, terrazzo. The old soft wheel streaks faced a single direction. Post streaks always went towards +z. I kept the contact marks, and grouped the soft images from `airport.ts` into one moving buffer via an optional `floorImages` call in `rooms/set.ts` and `rooms/room.ts`. No shader or extra render pass. A point h below the floor projects h/(eye height + h) of the way from foot to eye in plan, capped where the polish blurs it out. This is a soft approximation. After `slim` and upload I checked alignment from front, behind, oblique, near floor and entry positions. 60 quads × 5 × 2 tiers gave 600 finite images on the camera side of their feet, none misdirected.
 - Airport, round planter at the fork. The bed used the same glossy `granito` as the inlaid floor bird. In `airport.ts` I switched to the soil already used by the palms, varied the small rosettes' shape and colour and brought the matte limestone up to 35–85 mm radius. Counted 32 stones on phone, 64 on computer, as before. The whole airport now has 182,560 / 430,999 triangles after detail, down 32 / 640. Packing scale holds at 1.632 and the picture sheet still ends at row 3695.
 - Clinic, examining couch. In `clinic.ts` and `clinic-things.ts` the two gathered front panels now use a target flat width to determine fold depth. Width after the seeded variation is 3.518 + 3.482 = 7.000 m at the top. They could overlap by 74 cm. No change to the side return, rail, hook count, hem height, gap between the stacks, collision rectangles or doctor's position. The curtains stay open during play.
+- Clinic, reception and office. Bright squares broke the marble pattern around the plant and monitor. `clinic.ts` used little opaque copies of the worktop with independent lighting on both desks. I replaced them with the existing soft contact marks. Moved the pot behind the leaflet box, gave the ten single faces paper backs and kept their feet within the box sides. The clinic check now finds no unsupported pieces, and the back of a leaflet is no longer among the most frequent backwards hits.
 
 ## First checks
 
@@ -43,3 +44,46 @@ Each row combines the computer and phone at the same stop. I used room.mjs with 
 | Talking at baggage | 8 | Face reads well, a lot of light on the hands and tray. |
 | Carousel | 8 | Cases and metal edges are distinct. |
 | Gates | 8 | Security arch cuts across distant gate at an angle, tray instructions clear. |
+
+## Other rooms · first marks
+
+| Clinic | /10 | What stands out |
+| --- | ---: | --- |
+| Walking in | 7.5 | Clear path between reception and chairs. The bed faces a very wide gap. |
+| Door at eye height | 7.5 | Corners furnished. Rail spans more than the folded cloth allows. |
+| Exam bay | 6.5 | The stacked panels cannot cover the full width. |
+| Bed | 8 | Thin paper, slanted bolster and instrument trolley all read. |
+| Lung poster | 8.5 | Correct punctuation, even on phone. |
+| Doctor | 7 | Broad grey collar under her chin in both views, especially on computer. |
+| Office side | 7.5 | Visible weave but a rigid-looking stack of pleats. |
+| Basin | 8 | Bare cupboard fronts above a well-stocked counter. |
+| Waiting sofa | 8.5 | Herb mural, daylight and parked pushchair distinguish this corner. |
+| Check-in | 6.5 | Square patches on marble. Snake plant masks the health leaflets. |
+| Consultorio 2 | 8 | Scale, sky-lit path, chart and cold storage, readable sign. |
+| Island | 8 | Leaves vary in silhouette. Lowest plants recede on phone. |
+
+| Car rental | /10 | What stands out |
+| --- | ---: | --- |
+| Walking in | 8 | Easy to find the agent. Lamps nearly graze the large sign in portrait. |
+| Door at eye height | 8.5 | Distinct work, waiting and display areas. |
+| Talking to Andrés | 8 | Unobstructed face, shadow under fingers. |
+| Contract | 8.5 | Signed form, key 4 and GPS units read separately. |
+| Keys | 8 | Empty pegs and numbers align, mixed key tags. |
+| Rates | 8.5 | Clear daily prices, insurance, departures and returns. |
+| Waiting | 8 | Different views of the equipales and local map, tyre stack very dark. |
+| Display car | 7 | Leaflets beside the car stand on edge leaning into empty air. |
+| Right window | — | The free camera at (3.7, 1.65, −1.45) is inside a guest. Rejected this position as a player view. |
+| Exit | 8 | Child seats visible by the door. Hard edge to the dark floor scuffs. |
+
+| Gas station | /10 | What stands out |
+| --- | ---: | --- |
+| Walking in | 7.5 | Learner starts close to the short shelf. Left side leads to the cashier. |
+| Door at eye height | 8.5 | Ice chest, mural, fuel board and till are easy to distinguish. |
+| Talking to Paco | 8 | Face and hands clear. Top shelf behind him sparsely stocked. |
+| Till | 8.5 | Register total matches the sale and the reader faces the buyer. |
+| Ice | 8 | Glass and bag print visible through the frost. |
+| Coffee | 8 | Customer fills most of the alcove, sign still clear. |
+| Snacks | 8 | Shelves varied. Conduit across red sign beyond them. |
+| Drinks | 8 | Glazed doors, lit shelves and crates. Dark end trim looks solid from aisle. |
+| Hats and ATM | 6.5 | White conduit crosses the extinguisher symbol and word. |
+| Exit | 8 | Clear sight of the road, shaded mat and returnable water jugs. |
