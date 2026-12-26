@@ -20,6 +20,8 @@ I used the fetched `origin/realistic-sample` at `edb71bce7`, the 50 minutes in t
 
 - **Terminal timetable check.** The new heading “· Departures” disabled the old test for “Departures”. Chromium now recorded 93 fragments, including “1 / 0 / : / 4 / 0” and single letters for Playa del Carmen. In `tools/real/signs-es.mjs` identify the board by SALIDAS and check each time, destination and platform against s67a:41–60 plus the 17:15 service. Replayed the drawing at 1260 × 588 with the ES theme through both parsers. The new one gives 28 runs, all five services match.
 
+- **The room contact checker on a slow machine.** `check_folk.ts` sometimes stopped on “reading 'count'” (clinic phone, gym computer). A room can open after three seconds while a guest still has no position buffer. A second request for the same model returns immediately. In `tools/real/check_folk.ts` wait for the pending loads before inspecting the meshes. No game code changed. Both failed checks then completed. Using `--who=mark` at the clinic and `--who=2,3` at the gym with `--moments=12`, both tiers, I found zero penetration of the play table and ropes. On computer the gym check measured 0 mm for both seated guests and the clinic reader met his paper by 3 mm.
+
 ## Findings left open
 
 - **Contact on phones.** In 12 moments each at the clinic and gym, the underside of Mark’s shoe reaches 4.9 mm into the floor, Luis’s 4.8 mm. Neither hits the furniture or the rope, and the ankle close-up shows socks down to the shoes. These are measurements of moving people. Their models and motion belong to the people pass. I left them alone.
