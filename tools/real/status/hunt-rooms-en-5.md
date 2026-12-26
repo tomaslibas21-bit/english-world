@@ -24,6 +24,18 @@ The English check_ways.ts run returned ok on all four rooms. The repeat office s
 
 The police-door.jpg target shows honey-coloured boards under the navy counter. I used the existing English floorboards finish and wood tint in rooms/police.ts. The grain, joints and wear continue under the mat and chairs. The route wear stays in place. The floor keeps light density 24. Before and after hashes agree on the packed light coordinates, geometry, lamps and blockers. The filtered type check was clean. No new police light.
 
+### Union Station · ticket windows
+
+At −5.1,−4.64 looking at −6,1.2,−6.7, the two middle panes of glass were almost invisible. The speaking rings hung in the air. On phones each 24-sided hole had a 12-sided brass rim. In rooms/station.ts all four panes now pick up the hall at an angle and carry narrow etched lines just above the hand slot. These borrow light from the rail. The inner lip has its own darker colour, keeping all 24 sides on both tiers. The existing curves pass discards zero-area triangles on closed shapes. Including the etching, the finished station falls to 86,064 phone and 148,455 computer triangles. The fixed positions and indices, light rectangles, lamps and blockers all match the baseline before that pass. No new station light.
+
+## Second look
+
+For Brightline and Sproutly I used room.mjs --raw, as the old light belongs to the old shapes. Marks here are for the revised surfaces and shapes. Check the shadows on the rolls, foliage and glass again with fresh English light under public/real-en/rooms.
+
+- **Office 7.9/10.** On phone and computer the flower edges break into separate scalloped clusters, the shelf clears the rolls and the bands across the partitions stop at the free path. All three labels stay clear.
+- **Sproutly 8.0/10.** Leaf tips stand out at the edge, with veins behind them. The sign still reads from the door on both tiers. The backing is softer than the blades when the eye is close to the wall.
+- **Police 8.1/10.** In the lit phone views, board ends, small nail holes and knots read in shade and in the patches of sun. The sun shapes stay put.
+
 ## First checks
 
 - Brightline. The long planter at (−2.55, −4.1) uses four batches of four round heads. In maple/r-office.ts, border draws 51 little flowers per head but leaves only five on the phone. Their grids run from centre to edge without the outward flip used by the tabletop hydrangeas in in-garden.ts. The office partitions in rooms/linea.ts use pane-clean (7% opacity). The office support pass found no detached pieces within its 3 cm tolerance.
