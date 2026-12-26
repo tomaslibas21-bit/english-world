@@ -11,7 +11,7 @@ export const IN = { x0: -190, x1: 182, z0: -72.6, z1: 98 }, OUT = { x0: -760, x1
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, hill = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, h: number) => h * Math.exp(-(((x - cx) / rx) ** 2) - ((z - cz) / rz) ** 2);
 const line = (p: P2[], x: number) => { let i = 1; while (i < p.length - 1 && p[i][0] < x) i++; const [a, b] = [p[i - 1], p[i]], t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))), k = t * t * (3 - 2 * t); return a[1] + (b[1] - a[1]) * (t * 0.5 + k * 0.5); };
 /** Where the water begins: the bay closes in on both sides. */
-const COAST: P2[] = [[-760, -268], [-660, -262], [-560, -214], [-440, -132], [-350, -84], [-270, -70], [-190, -72.4], [170, -72.6], [182, -74.2], [236, -74.4], [262, -79], [300, -98], [360, -124], [440, -160], [540, -212], [640, -262], [720, -300], [800, -318]];
+const COAST: P2[] = [[-760, -268], [-660, -262], [-560, -214], [-440, -132], [-350, -84], [-270, -70], [-190, -72.4], [170, -72.6], [182, -74.2], [236, -74.6], [262, -83], [282, -101], [304, -119], [330, -129], [360, -140], [440, -172], [540, -218], [640, -270], [720, -306], [800, -324]];
 export const shoreAt = (x: number) => line(COAST, x);
 /** The lagoon behind the western beach. */
 export const LAGOON = { x: -402, z: -10, rx: 88, rz: 44 };

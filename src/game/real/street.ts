@@ -177,7 +177,7 @@ export function buildAirport(k: Kit) {
   // bollards, the stand's sign on its pole, street lamps
   for (const z of [-15.4, -14.4, -1.2, 1.6]) k.lathe("steel", 131.0 + (z > -5 && z < 1 ? 0 : 0), 0.15, z, [[0.085, 0], [0.085, 0.8], [0.075, 0.86], [0.045, 0.9], [0, 0.91]], 14, { tint: hex("#4c5a5e"), lm: 8 });
   for (const z of [0.18, 1.72]) k.tube("steel", [[125.95, 0.15, z], [125.95, 3.02, z]], 0.028, 10, { tint: hex("#8c979a"), lm: 6 }); k.box("steel", 125.95, 2.36, 0.95, 0.04, 0.56, 1.5, { tint: C.green, lm: 8, bevel: 0.006, skip: "" });
-  for (const [x, z] of [[118.2, 0.2], [103.5, 0.05], [134.6, -33.3], [107.6, -19.9], [90, 0], [90, -15.7]]) {
+  for (const [x, z] of [[118.2, 0.2], [103.5, 0.05], [134.6, -33.3], [107.6, -19.9], [93.1, -0.25] /* (beside the car rental's awning) */, [90, -15.7]]) {
     ironPost(k, x, z, 0.15);
     k.lathe("gloss", x, 3.62, z, [[0.09, 0], [0.17, 0.08], [0.21, 0.22], [0.17, 0.37], [0.08, 0.45], [0, 0.46]], 16, { tint: [0.95, 0.9, 0.8], lm: 4 });
   }

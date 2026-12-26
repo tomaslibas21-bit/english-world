@@ -19,6 +19,6 @@ const p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3(),
 export function arrivalAt(t: number, cam: THREE.PerspectiveCamera, ground: THREE.Vector3) {
   const s = Math.min(ARRIVAL_SECONDS, Math.max(0, t)), w = 0.35, sway = 1 - Math.min(1, s / 14) * 0.7; place(s, cam.position); cam.up.copy(Y); r.set(at(s, 4), at(s, 5), at(s, 6)); cam.lookAt(r); cam.fov = at(s, 7);
   const a = Math.max(0, s - w), b = Math.min(ARRIVAL_SECONDS, s + w); place(a, p); place(b, q); q.add(p).addScaledVector(cam.position, -2).divideScalar(w * w); side.set(1, 0, 0).applyQuaternion(cam.quaternion); // (which way it is pressed out of the bend)
-  cam.rotateZ(Math.max(-0.045, Math.min(0.045, -q.dot(side) * 0.011)) * (1 - Math.min(1, Math.max(0, s - 15.8) / 2.5))); cam.rotateX(Math.sin(s * 1.3) * 0.0016 * sway + Math.sin(s * 2.9 + 1) * 0.0008 * sway); cam.rotateY(Math.sin(s * 1.05 + 2) * 0.002 * sway);
+  cam.rotateZ(0.045 * Math.tanh((-q.dot(side) * 0.011) / 0.045) * (1 - Math.min(1, Math.max(0, s - 15.8) / 2.5))); cam.rotateX(Math.sin(s * 1.3) * 0.0016 * sway + Math.sin(s * 2.9 + 1) * 0.0008 * sway); cam.rotateY(Math.sin(s * 1.05 + 2) * 0.002 * sway);
   r.sub(cam.position); const far = Math.min(24, 8 + cam.position.y * 1.1), l = Math.hypot(r.x, r.z) || 1; ground.set(cam.position.x + (r.x / l) * far, 0, cam.position.z + (r.z / l) * far);
 }

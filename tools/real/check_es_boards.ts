@@ -6,7 +6,7 @@ import { townCanvasDocument } from "../town-canvas-stub";
 import { AD_SPOTS } from "../../src/game/ads/spots";
 import { AdBoard, BoardAtlas } from "../../src/game/ads/board";
 import { BOARD, makeNoticeboard } from "../../src/game/noticeboard/prop";
-import { Boards } from "../../src/game/real/town/boards";
+import { Boards, standing } from "../../src/game/real/town/boards";
 import { PARKED_CARS } from "../../src/game/world/layout";
 import { trunks } from "../../src/game/real/green/trunks";
 import { POSTS } from "../../src/game/real/west/where";
@@ -19,7 +19,8 @@ const surfaces = Object.fromEntries(SURFACES_USED.map(name => [name, { map: new 
 const notice = makeNoticeboard(), texture = notice.mesh.material.map!;
 const small = new BoardAtlas(340, 256, 1), large = new BoardAtlas(1024, 960, 1);
 const ads = spots.map(s => new AdBoard(s, small, 0));
-const initial = POSTS.slice();
+const initial = POSTS.slice(), posts = standing(spots);
+assert(posts.length > 20, "what the boards stand on stops whoever walks there");
 let reading = "";
 for (const tier of ["phone", "pc"] as const) {
   const look: Look = { tier, surfaces, lightMap: null, lightScale: 3, field: { map: new THREE.Texture(), at: new THREE.Vector4(-114, -88, 1 / 252, 1 / 176) },
@@ -29,7 +30,6 @@ for (const tier of ["phone", "pc"] as const) {
     const field = zone === "town" ? null : { map: new THREE.DataTexture(new Uint8Array(4 * 4 * 24), 4, 24), at: new THREE.Vector4(-13, -11, 1 / 26, 1 / 22) };
     const boards = new Boards(parent, look, source, zone, field);
     assert.deepEqual(POSTS, initial, "West builds stone bollards from this list");
-    assert.equal(boards.posts.length > 0, zone === "town");
     let triangles = 0;
     parent.traverse(o => { if (o instanceof THREE.Mesh) triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
     console.log(tier, zone, triangles, "triangles");
@@ -50,7 +50,7 @@ for (const tier of ["phone", "pc"] as const) {
         assert(tree > 0.4, id + " frame against a trunk");
         assert(car > 3, id + " frame near a parked car");
         const [x, z] = id === "noticeboard" ? [BOARD.readX, BOARD.readZ] : spots.find(s => s.id === id)!.approach![1];
-        assert(boards.posts.every(p => Math.hypot(x - p.x, z - p.z) > p.r + 0.35), id + " approach blocked");
+        assert(posts.every(p => Math.hypot(x - p.x, z - p.z) > p.r + 0.35), id + " approach blocked");
       }
       assert(mesh.material.lightMap?.channel === 1 && mesh.geometry.hasAttribute("uv1"));
       const light = mesh.geometry.getAttribute("uv1");

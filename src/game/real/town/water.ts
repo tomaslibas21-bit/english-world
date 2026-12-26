@@ -8,6 +8,7 @@ import { makeBasin } from "./basin";
 import { POND, RIPPLES } from "./lists";
 import { POINTS, ripples } from "./ripples";
 import { SHORE_AT } from "./rocks";
+import { FLOATS } from "./buoy";
 import { WASH } from "./shore";
 import { bend, LEVEL, PHASE, SAND, SWELL, WAKE } from "./swell";
 import { makeWet, STANDING, townBoats } from "./standing";
@@ -117,6 +118,14 @@ function seaLight(tier: Tier) {
   uniform vec4 uBody, uEdge[3], uHit[4], uHull, uHullB;
   uniform vec2 uWin; uniform float uBelow;
   uniform float uTime;
+  ${pc ? `uniform vec4 uFloat[3], uFloatC[3];
+  // How near the ray from \`a\` along \`d\` comes to a float's body (0: through its middle, 1: along its edge; 9: it lies behind), and where it meets it, seen from its middle.
+  float floatAt(vec3 a, vec3 d, vec4 f, out vec3 m){
+    vec3 e = vec3(1., 1.6, 1.) * f.w, o = (a - f.xyz - vec3(0., .2 * f.w, 0.)) / e, r = d / e;
+    float A = dot(r, r), B = dot(o, r), q = dot(o, o) - B * B / A;
+    m = o - r * (B + sqrt(max(0., A * (1. - q)))) / A;
+    return B < 0. ? q : 9.;
+  }` : ""}
   ${GUST_GLSL} ${SAND} ${PHASE} ${STANDING(tier)} ${WAVES(pc)} ${LIGHT} ${WASH}
 
   void main(){
@@ -174,6 +183,17 @@ function seaLight(tier: Tier) {
         sl += ray / max(.045, r) * (.19 * k * sin(4. * d) * exp(-d * d * .48));
       }
     }
+    // A float bobs: rings go out from it, the water stands up round it and lies dark under its belly.
+    float under1 = 0., collar = 0.;
+    ${pc ? `if (dist < 80.) for (int i = 0; i < 3; i++) {
+      vec4 f = uFloat[i];
+      vec2 ray = p - f.xz;
+      float r = length(ray), q = r / max(.01, f.w) - 1.;
+      if (f.w <= 0. || q > 6.) continue;
+      sl += ray / max(r, .05) * (.20 * sin(q * 7.4 - t * 3.7 + f.x) * exp(-max(0., q) * .95) * (1. - smoothstep(.02, .13, span)));
+      under1 = max(under1, 1. - smoothstep(-.05, .75, q));
+      collar = max(collar, 1. - smoothstep(.05, .30, abs(q - .05)));
+    }` : ""}
     vec3 N = normalize(vec3(-sl.x, 1., -sl.y));
     float nv = saturate(dot(N, V)), nl = saturate(dot(N, ST_SUN)), light = 1.;
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -182,6 +202,7 @@ function seaLight(tier: Tier) {
       at.xy += sl * min(.014, deep * .05);
       light = getShadow(directionalShadowMap[0], sun.shadowMapSize, sun.shadowIntensity, sun.shadowBias, sun.shadowRadius, at);
     #endif
+    ${pc ? `if (dist < 80.) for (int i = 0; i < 3; i++) if (uFloat[i].w > 0.) { vec3 m; light *= .18 + .82 * smoothstep(.62, 1.25, floatAt(vec3(p.x + sl.x * .25, vW.y, p.y + sl.y * .25), ST_SUN, uFloat[i], m)); }` : ""}
 
     // Where the wind has been, rough strips lie beside smooth ones.
     vec2 wind = vec2(.8336, .5524), alongWind = vec2(dot(p, wind), dot(p, vec2(-wind.y, wind.x)));
@@ -205,7 +226,7 @@ function seaLight(tier: Tier) {
     vec3 through = exp(-vec3(3.2, 1.40, 1.17) * path);
     vec3 inner = mix(body, bed, through);
     inner += vec3(.0, .106, .119) * exp(-.58 * path) * smoothstep(.02, .72, path);
-    inner *= (.65 + .35 * light) * (1. - stand.y) * (.38 + 1.03 * nl);
+    inner *= (.65 + .35 * light) * (1. - stand.y) * (1. - .55 * under1) * (.38 + 1.03 * nl);
 
     // A wave looking down sees the next wave. A face looking up sees the sky or the pier.
     vec3 R = reflect(-V, N);
@@ -220,6 +241,14 @@ function seaLight(tier: Tier) {
         vec4 m = mirrored(vW, normalize(r), .0012 * dist); mirror += vec4(m.rgb * m.a, m.a) * ${pc ? ".25" : ".5"}; }
       mirror.rgb /= max(mirror.a, .001); }
     air = mix(air, mirror.rgb, mirror.a * (1. - .55 * smoothstep(25., 80., dist)));
+    // (its picture in the water, broken by every wave: paint above, weed below)
+    ${pc ? `if (dist < 80.) for (int i = 0; i < 3; i++) {
+      vec4 f = uFloat[i]; vec3 m;
+      if (f.w <= 0.) continue;
+      float a = 1. - smoothstep(.80, 1.12, floatAt(vec3(p.x, vW.y, p.y), normalize(R), f, m));
+      vec3 paint = mix(vec3(.05, .062, .022), uFloatC[i].rgb, smoothstep(-.12, .06, m.y));
+      air = mix(air, paint * (.55 + 1.9 * max(0., dot(normalize(m * vec3(1., .62, 1.)), ST_SUN))), a);
+    }` : ""}
     float F = .0204 + .9796 * pow(1. - nv, 5.);
     float chop = smoothstep(6., 31., dist) * clamp(.29 + .39 * gust - .41 * band, .22, .77);
     F *= (1. - .91 * under) * .94 / (1. + 36. * lost) * (1. - .73 * smoothstep(.25, 2.8, span)) * (1. - chop);
@@ -257,6 +286,7 @@ function seaLight(tier: Tier) {
     foam = max(foam, wet.y);
     foam = max(foam, smoothstep(.06, .48, wake) * smoothstep(.21, .68, lace + .42 * (bits.b - .5) + .29 * wake));
     foam = max(foam, stand.x * (.32 + .68 * smoothstep(.18, .56, lace)));
+    foam = max(foam, .75 * collar * smoothstep(.36, .74, lace + .5 * (bits.b - .5)));
 
     vec2 ru = (p - vec2(${SHORE_AT[0].toFixed(1)}, ${SHORE_AT[1].toFixed(1)})) / ${SHORE_AT[2].toFixed(1)};
     if (min(ru.x, ru.y) > 0. && max(ru.x, ru.y) < 1.) {
@@ -336,7 +366,7 @@ export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Textur
   const sea = new THREE.MeshStandardMaterial({ envMap: sky, transparent: true, depthWrite: true, side: THREE.DoubleSide });
   sea.forceSinglePass = true; sea.name = "real-sea";
   sea.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, boats.uniforms, touch, { uRip: { value: wave }, uRock: { value: rip }, uTime: time });
+    Object.assign(sh.uniforms, boats.uniforms, touch, { uRip: { value: wave }, uRock: { value: rip }, uTime: time }, pc ? { uFloat: { value: FLOATS.at }, uFloatC: { value: FLOATS.paint } } : {});
     sh.vertexShader = WATER_VERTEX;
     sh.fragmentShader = seaLight(tier);
   };

@@ -7,7 +7,7 @@ import { rng, type RGB, type V3 } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
 import { hazeOf } from "../light";
 import { groundY } from "./ground";
-import { buoyShape } from "./buoy";
+import { FLOATS, buoyShape } from "./buoy";
 import { seaY } from "./swell";
 
 /** The last few inches on the beach, drawn on the sea's own sheet. The edge runs up
@@ -103,5 +103,14 @@ function offing(tier: Tier, time: { value: number }): THREE.Group {
   // (they move by at most 30 cm from where they begin)
   const buoys = G.children[G.children.length - 1] as THREE.InstancedMesh;
   buoys.computeBoundingSphere(); buoys.boundingSphere!.radius += 0.3;
+  // (the water round the three nearest: rings, a dark belly, their picture. The sea is drawn after them)
+  if (tier === "pc") {
+    const eye = new THREE.Vector3(), near: [number, number][] = [], paint = new THREE.Vector4(0.76, 0.095, 0.024, 1);
+    buoys.onBeforeRender = (_, __, cam) => {
+      eye.setFromMatrixPosition(cam.matrixWorld); near.length = 0; const m = buoys.instanceMatrix.array;
+      for (let i = 0; i < buoys.count; i++) near.push([Math.hypot(m[i * 16 + 12] - eye.x, m[i * 16 + 14] - eye.z), i]);
+      near.sort((a, b) => a[0] - b[0]); for (const [k, at] of FLOATS.at.entries()) { const [d, i] = near[k]; at.set(m[i * 16 + 12], m[i * 16 + 13], m[i * 16 + 14], d < 80 ? 0.478 : 0); FLOATS.paint[k].copy(paint); }
+    };
+  }
   G.name = "real-offing"; return G;
 }

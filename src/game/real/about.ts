@@ -2,6 +2,7 @@
 // cars, the small life. All of it comes from the town as it stands, nobody asks the game: so as a rule it is made behind the title page (early.ts), else when the look starts (cinematic.ts). What only
 // the game knows, it tells later: `game`.
 import * as THREE from "three";
+import { AD_SPOTS } from "../ads/spots";
 import { makeColibri, makeSeabirds } from "./air";
 import { riders, type Crowd } from "./cars/crowd";
 import { loadGarage, type FullGarage } from "./cars/garage";
@@ -18,6 +19,7 @@ import { harbour } from "./sea/harbour";
 import { Fleet } from "./sea/shore";
 import type { Stage } from "./stage";
 import { SIZES, type Car } from "./taxi";
+import { standing } from "./town/boards";
 import { groundY } from "./town/ground";
 import { everyone } from "./town/people";
 import { townGround, townMap } from "./town/solid";
@@ -44,7 +46,7 @@ export interface About {
 /** `gone`: is it still wanted? */
 export async function makeAbout(r: THREE.WebGLRenderer, tier: Tier, world: THREE.Scene, stage: Stage, gone?: () => boolean): Promise<About> {
   let over = false; const off = () => over || !!gone?.(), pc = tier === "pc", at = `${import.meta.env.BASE_URL}real/`, s = pc ? "" : "-s", cam = new THREE.PerspectiveCamera(), go = <T,>(w: Generator<void, T>) => bits(w, off), rest = async () => { await breath(); if (off()) throw new Unwanted(); }, { group } = stage;
-  const posts = POSTS.map(([x, z]) => ({ x, z, r: 0.17 }));
+  const posts = [...POSTS.map(([x, z]) => ({ x, z, r: 0.17 })), ...standing(AD_SPOTS)];
   SIZES.mirador ??= { A: MIRADOR.b + 0.02, B: MIRADOR.a, roof: 1.8 }; const things: Things = {
     parked: () => [{ x: MIRADOR.x, z: MIRADOR.z, rot: 0, model: "mirador" } as Car, ...stage.cars.list.filter((_, i) => i < stage.parked && !stage.cars.away(i))],
     cars: () => (stage.traffic.light.length ? [...stage.traffic.at, ...stage.traffic.light] : stage.traffic.at),

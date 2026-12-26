@@ -25,3 +25,5 @@ export function buoyShape(tier: Tier, body: RGB = [0.76, 0.095, 0.024]): THREE.B
   const n = g.getAttribute("normal"), v = new THREE.Vector3(), e = new THREE.Vector3(); for (let j = 0; j < L.length; j++) { const p = j * (N + 1), q = p + N; v.fromBufferAttribute(n, p).add(e.fromBufferAttribute(n, q)).normalize(); n.setXYZ(p, v.x, v.y, v.z); n.setXYZ(q, v.x, v.y, v.z); }
   return g;
 }
+/** The floats nearest to the eye, for the water round them (computers): where each is and how wide at the water's line (0: none), and its paint. Whoever moves them says so (town/shore.ts). */
+export const FLOATS = { at: [0, 1, 2].map(() => new THREE.Vector4()), paint: [0, 1, 2].map(() => new THREE.Vector4()) };

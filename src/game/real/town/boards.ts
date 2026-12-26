@@ -197,6 +197,28 @@ const offsets: Record<string, [right: number, up: number, out: number]> = puerto
   "cinema-entrance": [0, -0.245, 0.30],
 };
 
+/** Where a print hangs in this town. */
+const place = ({ id, facing, position: [a, b, c] }: AdSpot): [x: number, y: number, z: number] => {
+  const [u, v, d] = offsets[id] ?? [0, 0, 0];
+  return [a + u * Math.cos(facing) + d * Math.sin(facing), b + v, c - u * Math.sin(facing) + d * Math.cos(facing)];
+};
+/** The same round obstacles as the town's other loose posts (about.ts). */
+const row = (x: number, z: number, yaw: number, width: number) => {
+  const count = Math.ceil(width / 0.32);
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const u = width * (i / count - 0.5);
+    return { x: x + u * Math.cos(yaw), z: z - u * Math.sin(yaw), r: 0.17 };
+  });
+};
+/** What stops whoever walks there. The strollers' ways are bent round it long before the boards themselves are put up. */
+export const standing = (spots: readonly AdSpot[]) => [
+  ...row(NOTICE.x, NOTICE.z, NOTICE.rot, NOTICE.width),
+  ...spots.filter(s => (s.zone ?? "town") === "town" && s.stand && s.size[0]).flatMap(s => {
+    const [x, , z] = place(s);
+    return row(x, z, s.facing, s.size[0]);
+  }),
+];
+
 class Print {
   private original?: AdBoard["mesh"];
   private fallback: THREE.Texture;
@@ -238,7 +260,6 @@ class Print {
 
 export class Boards {
   private group = new THREE.Group();
-  readonly posts: { x: number; z: number; r: number }[] = [];
   private prints: Print[] = [];
   private pages = new Map<string, ReturnType<typeof sheet>>();
   private light?: THREE.Texture;
@@ -275,13 +296,10 @@ export class Boards {
       page.name = "real-noticeboard";
       this.pages.set("noticeboard", page);
       this.group.add(page);
-      this.block(x, z, NOTICE.rot, w);
     }
     for (const spot of source.spots) {
       if ((spot.zone ?? "town") !== zone || !spot.size[0]) continue;
-      const { facing, position: [a, b, c], size: [w, h] } = spot;
-      const [u, v, d] = offsets[spot.id] ?? [0, 0, 0];
-      const X = a + u * Math.cos(facing) + d * Math.sin(facing), Y = b + v, Z = c - u * Math.sin(facing) + d * Math.cos(facing);
+      const { facing, size: [w, h] } = spot, [X, Y, Z] = place(spot);
       const k = new Kit();
       k.at(X, Y, Z, facing, () => {
         if (spot.stand) stand(k, w, h, groundY(X, Z) - Y, spot.kind === "billboard" && spot.size[0] > 5);
@@ -301,7 +319,6 @@ export class Boards {
       this.prints.push(print);
       frame.add(print.mesh);
       this.group.add(frame);
-      if (spot.stand) this.block(X, Z, facing, w);
     }
     // Give loose props the light that falls on people standing at their feet.
     if (loose.field) {
@@ -321,15 +338,6 @@ export class Boards {
       });
     }
     parent.add(this.group);
-  }
-
-  // The same round obstacles as the town's other loose posts (about.ts).
-  private block(x: number, z: number, yaw: number, width: number) {
-    const count = Math.ceil(width / 0.32);
-    for (let i = 0; i <= count; i++) {
-      const u = width * (i / count - 0.5);
-      this.posts.push({ x: x + u * Math.cos(yaw), z: z - u * Math.sin(yaw), r: 0.17 });
-    }
   }
 
   update() { for (const p of this.prints) p.update(this.source); }
