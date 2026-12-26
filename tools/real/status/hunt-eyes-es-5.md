@@ -29,6 +29,10 @@ These are provisional marks from the repeated geometry views, pending new baked 
 
 - H10. A guest looking down at the café table saw 21 blank white blocks. Printed a double-six game onto the existing faces, with a brass pin in the centre and each player's hand facing their seat. Checked by counting the circles in the print callbacks through the UVs of the actual pieces. Both tiers have 21 distinct pairs, 11 on the table and ten standing. The sequence is 63 33 35 51 11 14 42 26 60 04 45. All ten joins match, both doubles are crosswise and none of the ten standing faces points away from its chair. Kept the spacing beside doubles to leave the bake intact.
 
+### Hotel · check-in in `src/game/real/rooms/hotel.ts`
+
+- H4. Five almost blank rectangles at arm's length now have alternating dark and cream hotel sleeves with a setting sun and the sea in the lobby's colours. Both prints share the existing picture sheet. Verified five top faces have the artwork on both tiers and all 23 additional prints (including the dominoes) fit. Same light placement and triangle totals as for the signs. The incremental project type check exits 0.
+
 ## First walk
 
 `room.mjs` with guests and the woman learner, and the `town_at.mjs` camera on the Spanish sample with passers-by. Outdoors I let people and windows settle without rendering the four throwaway pictures. The sample uses 760 × 428 on phone and 960 × 540 on computer. For the indoor desktop inspection I also rasterised the actual PC pieces in flat colours at 720 × 405 after detail generation, omitting glass, textures and people. This isolates intersections and missing backs. These checks cover angles 2, 4–12, and two extra close-ups per room. The lobby and pharmacy opened with baked light on the phone at 166,312 and 120,906 room triangles respectively. The door uses the follow camera, the conversation uses the game's own shot at the approach point. Other positions are at eye height except in the pool. Scores out of ten take the weaker tier into account.
