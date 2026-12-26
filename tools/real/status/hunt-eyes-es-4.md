@@ -52,3 +52,7 @@ I kept the same two 4 × 5 grids and the eleven colours. Both shoulders now meet
 ### 4. Museo de la Costa Maya
 
 At (−26.8, 1.65, −16.2) the right steel post of “Colores de la noche” disappears into the bottom step. At the opposite side the bronze entrance plaque floated 18 cm off the wall between the pilaster and the window. In `town/west.ts` I moved the exhibition board a metre to the left, leaving the full width of the stairs free, and mounted the plaque and its text together on the stucco. I checked the built vertices. The posts now span x −30.58 to −29.42, clear of the stair beginning at −29.20. The plaque spans z −19.00 to −18.98 and its back touches the wall at −19.00.
+
+### 5. Estética Tijeras, Hilos and Café La Ceiba
+
+At (−10, 1.65, −7.7) and (−20.6, 1.65, −1) plants covered the walk-in sticker and the alterations line. At (−58, 1.65, −7.7) the menu board almost touched the café lettering. I raised the three existing notices within their own panes in `town/decals.ts`. Measured from the bottom of the glass, “Pase sin cita” is now at 0.90–1.10 m, “Ropa · Telas · Arreglos” at 1.10–1.34 and “Café de olla” at 0.78–1.22. Each is below the horizontal frame and above the clutter. The wording, panes, planters and sign sheet are unchanged.
