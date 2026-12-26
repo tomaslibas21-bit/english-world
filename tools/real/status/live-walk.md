@@ -10,3 +10,23 @@ Based on mh/live at 818e6b94. I used the requested 50-minute budget and /workspa
 - `node --import tsx --import ./tools/edition-hook.mjs tools/real/fit_room.ts --list` ran for all 25 rooms. The two largest apparent invisible areas were Union Station (14.50 m²) and the museum (12.88 m²). The scan covers heights 0.20–1.60 m. A low stage, stairs that cannot be climbed or an area behind a rail can account for empty cells. I count separate misplaced or missing obstacles in walkable space as places to repair.
 - I interpret the 5 cm limit as the height change and unintended displacement per 1/60 s frame, excluding ordinary forward motion (walking at 4.4 m/s already covers 7.3 cm) and the deliberate fade between room and street coordinates.
 - On the map the lighthouse says “Prie namelio laukia švyturio prižiūrėtojas.” (The lighthouse keeper waits by the cottage.) **Nuvesk mane** calls Game.guideToLighthouse. On the mainland objectiveTarget asks Rides.boatApproach for a reachable boarding point, with a “Plaukti” prompt by the boat. While boating or swimming the guide points to the island jetty and leaves steering to the learner. On the island the goal is the keeper’s approach. No land route across the bay is expected.
+
+## Room repairs
+
+I grouped adjacent flagged 5 cm samples and compared them to the builders and to existing RoomSet.solids. These are the largest actionable groups I found, with two companions in the same pass. Numbers are the whole room’s invisible / pass-through areas in m² from fit_room, before → after.
+
+| Room | What changed | Before | After |
+|---|---|---|---|
+| Office | Filled the missing swivel chair positions on both sides of the desk rows | 0.22 / 2.95 | 0.22 / 0.45 |
+| Bank | Covered the back cupboard and swivel chairs, retired the old sign and pot footprints | 0.80 / 2.67 | 0.30 / 0.77 |
+| Hotel | Replaced the old diagonal sofa barrier with separate green wingchairs and a hearth, covered the back counter | 1.30 / 4.08 | 0.20 / 1.76 |
+| Museum | Removed two empty plinth circles behind the bronze rail | 12.88 / 0.41 | 10.81 / 0.41 |
+| Airport | Moved the round planter from (0.6, 7.4) to (1.75, 7.55), freeing the aisle by the entrance | 2.37 / 3.02 | 0.66 / 2.66 |
+| Post office | Matched the back parcel cubbies and sorting cabinet, removed the stray circle | 0.38 / 1.44 | 0.13 / 0.20 |
+| Market | Blocked the left wall coffee counter with oven and kettle | 0.00 / 1.47 | 0.00 / 0.17 |
+| Sproutly | Narrowed the notice board footprint to the frame | 2.92 / 2.98 | 2.11 / 2.98 |
+| Threads | Moved the sweater display circle to (-3.55, -4.2) | 2.52 / 1.13 | 2.13 / 0.81 |
+| Dan’s house | Moved two fern pots to the actual right-hand positions | 0.98 / 0.45 | 0.62 / 0.13 |
+| Station | Covered the marble counter behind the ticket windows | 14.50 / 1.96 | 14.50 / 1.30 |
+
+Re-ran reach and fit_room on all 11 changed rooms. Every conversation approach and exit still passes. The sums of the displayed areas fell from 38.87 / 22.56 to 31.68 / 11.64. I kept barriers for the station bus, enclosed museum stairs, curtained fitting rooms and karaoke stage. The raster can see empty space inside these. Remaining small discrepancies include foliage, props and room-builder solids outside the order. I changed only individual boxes and circles, preserving the original room layout and interaction data.
