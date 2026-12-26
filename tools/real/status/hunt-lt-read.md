@@ -65,6 +65,13 @@ I checked the Vite game with es / lt / cinematic in Chromium at 360×740 touch a
 
 ## Checks
 
+- Final npx tsc --noEmit -p . exited 0 with no diagnostics.
+- The full npx vitest run --project es-lt used 3 workers and extended default test and hook timeouts to 180000ms. This run overlapped the fixes. At 1401s, Vitest reported 84 passing files, 14 failing files, 1339 passing tests, 25 failing and 17 skipped. I stopped its last worker in tests/es-lt/learner.test.ts to leave time for checks of the fixes. Vitest reported that interruption separately. 59 cases were unaccounted for. This was not a complete green run.
+- The focused rerun on the final code passed all 114 selected tests in 9 files. It included the 6 earlier failures in the welcome, radio, gym, phone prompt, word-gate choices and touch labels. It also checked the karaoke picker, notebook and base learner UI. I filtered out the long simulations and content-only assertions in the learner and phone files. Vitest counted 72 skipped or filtered tests.
+- I ran tests on a separate extraction of 0f0a58974, the merge before the fixes. It repeated all 3 coconut assertions (“Stebėk Don Polą”), the cinema lesson assertion (“Kokios lentos”), the s83 call gloss and both street-gloss failures. The old phone title test already expected “kiosko” where the game used “pavėsinės”. The phone UI test now passes. I did not change these games’ lesson text or relax any gloss check.
+- tests/context-tags.test.ts reported 50 outstanding decisions. This check also failed before the UI changes. 2 gate selection cases exceeded their own 90s limits with 12 and 30 completed situations. I did not change any timeout in source or any gate selection logic.
+- For the appendix I compared the actual failing lists from the full run and a separate run of the same coverage checks on the merge. All 25 entries (8 lesson lookups and 17 street values) match exactly, in order.
+
 - The required EDITION=es LEARNER=lt npx tsx tools/es-learner/check.ts returned ERR_MODULE_NOT_FOUND on both the merge and this branch. I compared the two logs. They were identical. The file is absent from the source tree. I used the edition loader for direct checks and the repository’s learner suite for coverage.
 - npx tsx tools/real/lt_read.ts verified 323 Lithuanian entries for matching substitutions, 7 distinct graphics strings and the style choice. node --check passed on both changed support scripts. git diff --check passed. Relative to the merged sources the 9 changed runtime files grew by 32687 bytes, or 9152 bytes when compared together with gzip. I compared source files, without making a production build. No added assets, triangles or shaders.
 
