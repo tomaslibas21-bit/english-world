@@ -2,40 +2,42 @@ no new light
 
 # Maple Harbor · rooms-en-2
 
-Round two on `origin/realistic-sample` at `edb71bce7`. I used the 50 minutes in the assignment. The sample server needs `REAL_EDITION=en` and the command-line room checks need `EDITION=en` with `tools/edition-hook.mjs`. I treated the four English interiors and their own props as the scope. I kept the original edition, people, lessons and paths out of it.
+I took the assigned 50 minutes as the limit for round two and checked the four English interiors at `edb71bce7` on `origin/realistic-sample`. The English room builders live under `src/editions/en/game/real/`. File names below are relative to that directory. The scope includes the room props. I left the shared game, lessons, people, doors, counters, seats and routes alone.
 
 ## Repairs
 
-- **Gaps at checkout and black packets.** I removed the phone-only omissions in `src/editions/en/game/real/maple/r-market-shelves.ts`, lightened the dry backing and lifted the print in proportion to the setback. In `rooms/market.ts` I used the existing phone curve cleanup to pay for the extra stock. `tools/real/maple/market_shelves.ts` failed with 307 missing printed faces, now passes with zero of 1,718 missing and 257,755 phone triangles, 4,827 fewer. The packed positions and light coordinates match the original.
+**Market · the dairy case.** From the aisle and from arm’s length the milk was grey and the handles disappeared. The six existing glass doors had 7% opacity against dark uprights. In `maple/r-market-shelves.ts` I used the 17% pane, silver edges, pale pulls and cooler highlights on the jugs. I drew a perforated liner on the existing back to catch the light beneath each shelf. Same lamps, cartons, jugs and doors.
 
-- **Dairy and eggs.** Both tiers lose the doors against the shelves. The clear panes were only 7% opaque and the dark metal uprights merged with the case. In `maple/r-market-shelves.ts` I used the 17% pane, cool silver edges, pale handles, a perforated liner on the existing back and a cooler lift on the jugs and cartons. Same six doors, lights and handles. The packing check gives the same geometry and light coordinates, 257,755 phone triangles and zero missing faces out of 1,719 including the new liner. Same resolution. Follow-up views are rendering.
+**Trattoria · the wine rack.** Five rows of labels looked detached behind the host. At (−6.92, 3.17) it was hard to follow the shoulders up to the corks. The median centre sample in the computer light map was 33/255 on the glass and 65/255 on the printed labels (RGB weighted 3:6:1, before the room shader). I used a pale pine backing and oak returns in `rooms/trattoria.ts` and lifted the colour of the 60 bottles inside that recess. The display in the kitchen keeps its original finish.
 
-- **Trattoria wine rack.** Five rows read as tiny red and white papers on black behind the host. The side view on computer confirmed that even the brass caps nearly vanished. In `rooms/trattoria.ts` I used a pale pine backing and oak returns and lifted the colour of the bottles inside the recess alone. The room still has 17,410 fixed pieces. Position, light packing, lamps and obstacles have the same digest. The kitchen still uses the original bottle finish.
+**Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost.
 
-## First checks
+**Trattoria · name over the pass.** From (−0.45, 4.75) the pendant stem crossed the end of Trattoria. In `maple/r-trattoria.ts` I kept both lines to the left and painted an olive sprig at the right. From the follow camera, rays to the board first met the stem at 80.5% of its width. The name used to reach 95.25% and now stops at 75.15%. It still clears the lights from the doorway.
 
-- **Market.** In `maple/r-market-shelves.ts`, a row of five or more loses every fourth package on phones. Wine and beer lose two in seven. That leaves holes exactly where the bake expects stock. The dairy case already has six doors, handles, milk jugs, egg cartons, labels and lamps.
-- **Market door.** The threshold view (0, 1.65, 7.77) shows the whole Self-Checkout sign, the ATM name and part of the 24-hour notice. The follow view from (0, 5.25) also leaves all the words clear. The ATM was already lettered on both sides in `e10823fcf` and relit in `0c02796fd`. Its cabinet tops out at 1.69 m. The self-checkout board starts at 2.53 m. I kept this first fix.
-- **Trattoria.** The wall recess on the left has 60 bottles, five rows of twelve. Its back, sides and shelves were dark wood. The doorway shows the full name, but approaching on the left puts the brass rod across the last letters.
+## Open observations
 
-## Method
+At the extreme right of the computer market doorway picture a single orange appears against the wall. The café window picture includes an open newspaper without a visible reader at the left. The scenes assign fruit to Ines and a paper to Teo. These may be guest props at the edge of view. I left them for the people pass.
 
-I used `tools/real/room.mjs` with guests and the woman learner. Six views per room on the phone tier at 800 × 450 and four on computer at 1120 × 630 include the follow and talking cameras and close views from 1.65 m. I recorded the packed positions and light coordinates, lamps, glass and obstacles for comparison. No pictures in Git.
+## Sound on inspection
 
-| Room | Phone triangles in room | Computer triangles in room | Fixed pieces |
+**Market door.** At (0, 1.65, 7.77) the full Self-Checkout sign, the ATM name and part of the 24-hour notice are visible. The follow view from (0, 5.25) and computer view at (0, 1.65, 6.42) also leave the sign clear. The cabinet tops out at 1.69 m and the sign starts at 2.53 m. The ATM was already lettered on both sides in `e10823fcf` and relit in `0c02796fd`. I kept that fix.
+
+The café prices, pastry labels, payment display and table settings read well from the counter. The Trattoria’s order slips and pans meet their supports. Its kitchen, dining tables and approach to the host are clear.
+
+## Checks
+
+I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/real/room.mjs --guests --hero=woman`. Six phone views at 800 × 450 and four computer views at 1120 × 630 per room include the follow and talking cameras and close views from 1.65 m. I used the game’s Follow camera and rays to the signs at half-percent intervals to check obstructions across five heights.
+
+| Room | Phone triangles before → after | Computer triangles | Fixed pieces |
 | --- | ---: | ---: | ---: |
-| market | 262,582 | 394,726 | 34,513 |
-| trattoria | 172,074 | 348,290 | 17,410 |
-| sunny-cup | 203,423 | 403,635 | 20,233 |
-| the-pier | 142,382 | 263,416 | 21,936 |
+| market | 262,582 → 257,755 | 394,726 | 34,513 |
+| trattoria | 172,074 → 172,074 | 348,290 | 17,410 |
+| sunny-cup | 203,423 → 203,423 | 403,635 | 20,233 |
+| the-pier | 142,382 → 142,382 | 263,416 | 21,936 |
 
-These counts include loose pieces, before people and shadow passes.
-
-## Evidence
-
-- On the phone at (-2.6, 3.35), the holes break each run of packets. At the conversation with Marcus the chips in the middle are almost as dark as the backing. In the case behind, 24 of 84 milk labels disappear with their jugs. Counting the whole aisle display gives 307 omitted printed faces out of 1,718, including the backs of some cartons.
-- At (-6.92, 3.17) the pale papers read across five rows, but it is hard to follow the shoulders up to the corks. The median centre sample in the computer light map is 33/255 on the glass and 65/255 on the printed labels (RGB weighted 3:6:1, before the room shader).
-- `check_room.ts` found no unsupported pieces in any of the four rooms. It also reported 23, 42, 45 and 21 back faces respectively. These are possible sights from random points, including inside furniture. I used the actual player views to judge them.
+- These counts include loose pieces before people and shadow passes. I compared the fixed positions, indices, light coordinates and packed rectangles together with the lamps, windows, fans, obstacles and people. The before and after digests match for all four rooms.
+- `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/market_shelves.ts` failed before and now reports zero omitted printed faces out of 1,719 including the liner. It also checks the phone triangle cost after the room detail pass.
+- `check_room.ts` found no unsupported pieces. It reported 23, 42, 45 and 21 possible back faces respectively, including from inside furniture. I used player views to judge them.
 
 ## Marks out of ten
 
@@ -67,6 +69,7 @@ These counts include loose pieces, before people and shadow passes.
 | PC wine (-8.09, 2.49) | 5.8 | — | Sailboats are crisp up close. The dark foils and glass disappear into the grain. |
 | PC pass (-1.12, 0.42) | 8.6 | — | Full painted name between the lights here. Order slips and oven fire read clearly. |
 | PC kitchen (-2.09, -5.24) | 8.3 | — | Tickets meet the lintel. The open oven and hanging pans have convincing contact. |
+| PC marco_host (-4.38, 3.16) | 7.7 | — | The host and book stay in focus. The blurred labels look detached behind her. |
 
 ### sunny-cup
 

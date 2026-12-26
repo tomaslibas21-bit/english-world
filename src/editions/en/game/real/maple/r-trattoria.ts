@@ -20,9 +20,24 @@ export const paint: Draw = (g,w,h) => {
   }
   g.fillStyle = "#681c11"; g.textAlign="center"; g.textBaseline="middle";
   g.font=h*.532+"px "+SCRIPT;
-  g.fillText("Lucia’s Trattoria",w*.5,h*.407,w*.905);
+  // Keep the words left of the pendant in the entrance view. An olive sprig fills the end.
+  g.fillText("Lucia’s Trattoria",w*.391,h*.407,w*.721);
   g.fillStyle="#392415"; g.font="italic "+h*.288+"px "+SERIF;
-  g.fillText("Buon appetito!",w*.5,h*.778);
+  g.fillText("Buon appetito!",w*.391,h*.778);
+  g.save();
+  g.translate(w*.79,h*.8);g.scale(h,h);g.rotate(-.8);
+  g.strokeStyle="#59442c";g.lineWidth=.016;
+  g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(.4,-.08,.82,0);g.stroke();
+  for(let i=0;i<6;i++) {
+    const s=i%2?1:-1;
+    g.fillStyle=i%3?"#44523b":"#647047";g.beginPath();
+    g.ellipse(.24+i*.093,s*.106-.034,.174,.039,s*.66,0,Math.PI*2);g.fill();
+  }
+  g.fillStyle="#493238";
+  for(const [x,y] of [[.18,.044],[.27,.079],[.44,-.13]]) {
+    g.beginPath();g.ellipse(x,y,.072,.052,.57,0,Math.PI*2);g.fill();
+  }
+  g.restore();
   for(let i=0;i<w*3;i++) {
     const x=rand()*w,y=rand()*h;
     g.fillStyle=rand()<.42?"rgba(96,41,20,.16)":"rgba(255,244,219,.32)";
