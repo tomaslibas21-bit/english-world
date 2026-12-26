@@ -1,84 +1,86 @@
 no new light
 
-## Museum and gym on mh/live
+# Museum cinema and Harbor Fitness
 
-Base `818e6b94`. I used the 50-minute order and the actual English game's
-47-second program in place of the older durations in the notes. I count two
-workouts as two ten-call rounds per viewport, including the round after Again.
+I used `mh/live` at `818e6b94` as the base and the 50-minute order. I read
+“twice” as two ten-call rounds per screen shape, including Again. The live
+program, calls, scoring, feedback windows, controls, dialogue, voices and
+baked geometry are unchanged.
 
-- The museum's chairs are 0.56 m apart. Gael was seated at z = −3, the learner's
-  place. Moved only his guest mark to −2.44 opposite Pili at −3.56. The rail,
-  cushions and lighting are unchanged.
-- In progress — check the curtain and projector, all three film interactions,
-  Jordan's demonstrations and return to walking in both shapes.
+## Museum
 
-## Hall
+- Left the centre seat at (3.25, −3) clear. Gael had the learner's mark.
+  He now sits on the other red cushion at z = −2.44, opposite Pili at −3.56.
+  The old seat measurement was keyed to the centre. Set Gael's cushion
+  height and low armrest pose on his new mark. The museum guest check
+  (`check_folk.ts museum --who=pili,gael --moments=24`) found at most
+  0.5 mm of error.
+- The old hall ran on an 81-second schedule. Its curtains and lights now
+  follow the actual 47-second show and title. The closing curtain comes
+  after the last handoff. The reduced-motion storyboard starts open.
+  Mask the live title and fade between the folds and preserve the depth
+  of the audience in front. Start seating them while still in the museum.
+- Sample left, middle and right on the film clock. The mobile film keeps
+  the sandwich at least 29 pixels wide, which could fill the old 16-pixel
+  sample. The larger phone sample gives the hall the colours of the shot.
+  The full picture still renders directly in the game's target rectangle.
+- Played from the seats with the woman on the phone. Tapped Play Along
+  and all three projected targets at 8.125 s, 32.625 s and 44.125 s. Checked
+  the curtain, the whole picture and the return to (4.23, 0, −3).
 
-The 81-second curtain and card timings outlived their film. The hall now follows
-`BEATS.title` and `FILM_SECONDS`, with the last curtain after the share, house
-lights back before exit and an open curtain throughout the still storyboard.
-The old overlay selectors had no effect on the live title or fade. Those now
-show only between the folds. Preserve the audience depth under the hem (visible
-in the old opening shot). Sample the film on its clock and on stills, with a
-larger phone sample so the film's 29-pixel minimum sandwich cannot fill it.
-Gael uses the cushion height and low armrests explicitly because the old
-seat measurement is keyed to the now-empty chair.
+## Workout
 
-## Gym loading and handover
+- A fast answer sequence could overwrite exercises waiting behind the
+  long takes. Running and push-ups vanished in a minimum-delay simulation.
+  Fit entrance, movement and recovery between answers. Both learner rigs
+  now show all ten in order. With 120 Hz pose sampling, the palms bottomed
+  out 4 mm over the mat and the supporting feet reached the surface.
+- Enter the full ready stance under the fade. Previously the hips could
+  move to the mark before the feet. Rechecked the first frame with the
+  old walk offset by 60 cm. Both rigs put the feet on the mat immediately.
+  Clear the previous stance on exit and dispose of private shadow materials.
+- The walking camera inherited the workout zoom (0.709 on the phone).
+  Fold that zoom into the field of view, leaving unit zoom for the walk.
+  Three's projection matrices with view offsets agreed within 5e−16 at
+  428 × 926, 1024 × 600 and 1280 × 720. Ease back on the same side of the
+  mat. For opposite directions use the game's fade alone so the camera
+  does not pass through the learner.
+- Used Jordan's mat button, Start, the exercise choices, Again and Done.
+  Both sizes scored 10/10 first time in round one, then 10 completed and
+  nine first time in round two. A second squat played on request. When
+  I picked toes for running, the learner bent down and Jordan ran, then
+  the retry worked. Both returned to walking at (−6.4, 0, 2.4).
 
-- Enabled the room's existing soft camera and player return, cleared held stances
-  and gestures on leaving, and released the two private shadow materials per
-  athlete on disposal. A first picture that arrives on a picked beat now plays it.
-- `Inside.fetch` starts a 30 s wall clock on the **offer**, including the dynamic
-  import, creation and `ready`. The current gym plan has one talker. `Talkers.make`
-  waits for the first talker, and `Inside.play` also gates entry on the cast in
-  `own`. Removed another 40 × 150 ms poll for Jordan from this scene (timers can
-  be far apart under software rendering). The shared watchdog is unchanged.
-- `check_folk.ts museum --who=pili,gael --moments=24` measured at most 0.5 mm
-  (no issues over 3 mm). First type check clean. A separate quick-answer
-  simulation with the two learner rigs exposed dropped exercises in the old queue.
+## The 30-second warning
 
-## Motion
+I reproduced `game gym Error: game took too long` on a cold museum-to-gym
+switch with software rendering. Jordan was present. The room and training
+button were visible before I started. It is the shared `Inside.fetch`
+watchdog. The clock starts on the offer and covers module loading, scene
+construction and readiness. It can expire while the main thread is busy.
+Dropping the room cancels the offer and ignores late completion. A quick
+switch on its own does not imply failure.
 
-- Played the real ten choices with the real learner rigs, taking the earliest
-  allowed answer. The previous 1.45–2.25 s takes plus entrance and recovery
-  dropped running and push-ups. Both rigs now perform all ten in order. Only
-  the animation clock changes. The live round, feedback and input stay intact.
-- Plant the hands before the weight comes down and keep them flat through
-  push-off. At 120 Hz the measured palm points bottom out 4 mm over the mat
-  for both learner rigs, with the supporting feet at mat level.
-- Played the full film from the seats with the woman at 428 × 926. Tapped
-  Play Along and all three projected targets, photographed every five seconds,
-  plus the curtains, calls and exit. Returned to (4.23, 0, −3) in the museum.
+The shared renderer keeps the room view while the scene is pending. On
+timeout it marks the scene unavailable. Tracing `Inside.play` through
+`Game.drawTown` shows that the ordinary game renderer then draws the
+workout with its live controls. I saw the room and button after the warning
+and exercised the room-leave reset before playing the successful retry.
+The fallback workout itself was checked in code. The scene no longer polls
+40 × 150 ms for Jordan. The room waits for its first talker and checks
+the cast at entry. A slow import can still expire outside these files.
 
-## Opening shots and first workout
+## Verification and limits
 
-- First pass showed people appearing a seat at a time after the lights went
-  down. Begin loading the audience on the museum's hall offer and initialise
-  their poses together on their first frame.
-- The gym warning reproduced here with a cold scene on the museum to gym
-  switch under Chromium software rendering. Jordan was already in the room.
-  The scene offer expired **before pressing Train**. The room, learner,
-  prompt and action button remained on screen. Leaving the room clears the
-  failed flag. Exercised that path and the second load succeeded.
-- First phone workout from the mat, 10/10 first time, all eight exercises
-  visible, followed by Again and a repeated squat. Type check passed and
-  the 12 real test files passed (44 tests). Build and final checks in progress.
+I used local Chromium with the live game and advanced its clocks between
+captures every five game seconds and at the calls and poses. The phone
+was 428 × 926 with the woman. The 1024 × 600 run used the game's man rig
+and computer layout on the lighter rendering tier. Full-detail desktop
+startup did not finish in time. I separately checked the opening curtain
+and seated audience in the 1280 × 720 desktop hall sample. The final stance
+and camera corrections were checked numerically after the walkthroughs.
+The single gym warning above was the reproduced issue. No scene exception
+appeared during play. Local recordings are absent.
 
-## Return and stance
-
-- Phone second workout completed 10/10 with nine right first time, one
-  deliberate wrong answer (toes instead of run) and a queued repeat. Jordan
-  ran while the learner bent down. The exit restored (−6.4, 0, 2.4).
-- The room reused the gym's 0.709 zoom even after the 0.7 s transition.
-  Expressed the same projection as FOV with unit zoom. Verified with Three
-  projection matrices and view offsets at 428 × 926, 1024 × 600 and 1280 × 720
-  (maximum component error below 5e−16). Use the existing fade alone when
-  coming from behind the mat, avoiding a camera path through the learner.
-- The first widescreen ready picture showed the new mark taking the hips
-  before the walking pose released the feet. Use the complete ready stance
-  from the first frame after the fade.
-- The 1280 × 720 hall sample showed the audience already seated, lit, with
-  the curtains closed. Production build passed. Full-detail desktop startup
-  was too slow on this CPU. I am using the lighter tier at computer dimensions
-  with the game's own man rig, as in the visual tools' light option.
+`npx tsc --noEmit -p .` was clean, `npx vitest run tests/real-` passed
+all 44 tests in 12 files, and `VITE_WORLD_STYLES=1 npx vite build` passed.
