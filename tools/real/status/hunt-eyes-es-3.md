@@ -2,31 +2,29 @@ no new light
 
 # Puerto Colibrí on foot · eyes-es-3
 
-I used the 50 minutes in the order and the limits of the street patch (x −5…70, z −36…12). The room orders cover the interiors. I counted the bandstand, stalls and benches separately. No tomas.md in this checkout. Baseline `origin/realistic-sample` = `edb71bce7`. I checked the earlier changes to opening hours, notices, prices and bandstand access in hunt-signs-es and hunt-walk. The black patch in streets-6 was an older lighting observation, separate from the scooter overlap.
+I used the 50-minute limit in the order. The shared note gives a longer shift. I took the bounds (x −5…70, z −36…12) to cover the streets and counted the plaza's bandstand, stalls and benches separately. Room assignments cover the interiors. There was no `tomas.md` in this checkout. Baseline `origin/realistic-sample` was `edb71bce7`. I checked the earlier changes to hours, notices, prices and bandstand access in hunt-signs-es and hunt-walk.
 
 ## Repairs
 
 **Red scooter between Banco del Puerto and Correos.** B1, B2 and B8 on phone show the wheel disappearing into the rim and leaves coming through the steering column and footboard. The scooter at (22.05, −0.60) points east, slightly towards the wall. In the pieces from `town/centre.ts` it reaches x 22.930, the postal bicycle starts at 25.200. The bed in `plants.ts` starts at 22.350. The red hibiscus grows at (22.94, −0.10) with a 0.79 m brush radius. The front mudguard ends only about 0.31 m from its stem.
 
-I shifted that single bed from (23.30, −0.10) to (23.97, −0.18) in `src/game/real/plants.ts`. Both seeds select the same red hibiscus, lantana and aloe. The vehicles, actors and adjacent beds stay in place. `npx tsx tools/real/check_post_bed.ts` failed before and now passes with 45 mm clear at the scooter and 129 mm at the bike, including the plants' radii. The rim ends at z 0.485 against a wall at 0.50. No extra geometry. `bash tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no output.
+I shifted the Correos bed from (23.30, −0.10) to (23.97, −0.18) in `src/game/real/plants.ts`. Both seeds select the same red hibiscus, lantana and aloe. The vehicles and actors stay in place. `npx tsx tools/real/check_post_bed.ts` failed before and now passes with 45 mm clear at the scooter and 129 mm at the bike, including the plants' radii. The rim ends at z 0.485 against a wall at 0.50. No extra geometry. `bash tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no output.
 
 The full B1 computer view also shows the fault. I compared the actual transformed near leaf cards without wind, plus a box outline for the rim and bed, to the parked vehicle triangles. On phone 14 planting triangles touched the scooter and on computer 55 did. After the move those counts are both zero. The bicycle stays clear on both tiers. The matched B2 geometry view shows the whole front wheel, light and both mirrors.
 
-## Further findings under test
+The full B1 and B2 phone pictures now show the headlight, mudguard, wheel and floorboard clear of the leaves. B8, looking out towards the bandstand, shows the entire footboard and both wheels. A dark blotch on the salmon wall of Correos just behind the right-hand mirror is now easier to see. It already shows through the foliage in both original B1 pictures. Check the wall again with new centre light.
+
+**Flowers in the bank steps.** At B6, B7 and B11 the old west bed at (6.30, −0.10) extends from x 5.305 to 7.295 and z −0.765 to 0.565. The rim top is below both treads. The landing covers much of the soil and foliage comes out of the steps and through the plinth. The path along the front must stay free.
+
+In `src/game/real/plants.ts` I made this the one raised street bed. I kept the six-value bed format shared with the other edition. An optional `rise` on this bed lifts the kerb and soil in `green/grass.ts`, defaulting to zero everywhere else. I kept the pink hibiscus, ixora and fern and trimmed their spread to fit behind the column. The new bed is at (6.60, 0.02), 0.24 m up. With its lip it spans x 5.735…7.465, z −0.315…0.355. The flat top runs from x 5.70 to the ramp edge at 7.85 and z −0.386 to the wall at 0.50. `check_post_bed.ts` now tests that fit. The near foliage and rim test against the column goes from 44 touching triangles on phone and 81 on computer to zero on both. B6 and B11 now show the whole planter rim. Instance counts by species agree with the baseline on both tiers. This static test does not simulate gusts of wind.
+
+## Fixed shapes under test
 
 **Bread at the east edge of the plaza.** From beside the stall (S5, S9) two baskets and their price tags disappear into a church buttress. The church starts at x 47 with trim out to 46.82. The last roll reaches x 47.874. I took the bread stand whose anchor is exactly on z −36 as a whole, including the back edge of its own cloth. I left the church alone.
 
 **Bin against the bank column.** From the east lane (B2, B10) the bin cuts straight through both the plinth and the round column. The bin in `town/props.ts` sits on the pavement under the steps with its foot at y 0.142, extending to z −0.81. The plinth begins at z −0.43 and the landing top is y 0.39.
 
-**Flowers in the bank steps.** At B6, B7 and B11 the old west bed at (6.30, −0.10) extends from x 5.305 to 7.295 and z −0.765 to 0.565. The rim top is below both treads. Half the soil disappears under the landing, foliage comes out of the steps and through the plinth. The path along the front must stay free.
-
-**Ramp at the bank.** At B6 and B9 the ironwork has air under both ends. The outside rail ends at x 7.82, just off the slope. The bottom of the steel is at y 0.249 and 0.395. The sidewalk is at about 0.15 and the lower step there is 0.27. The two rails duplicate the upper part of each post. The first safety strips are nearly buried, since the slope starts 4 mm above the base height used for the stripes.
-
-## Follow-up measurements
-
-- B11. The west bank landing has a flat strip behind the plinth between z −0.386 and 0.50. It is 24 cm above the pavement. Testing the original bed and the actual near foliage cards at rest against the plinth and column gives 44 touching triangles on phone and 81 on computer. With a narrower planter on that strip, the same test gives zero on both. The type check caught a six-element tuple used in both editions. I am keeping it compatible and checking again.
-- B9, B10, S9. On the candidate geometry the minimum y values of the rail ends and bin foot are 0.150, 0.268 and 0.382. The last roll ends at x 46.439. I checked the meshes from all 64 positions, holding lighting constant. Both tiers have 33 unchanged views and 31 where the changed items are visible, including the distant stall at C7. A trial regeneration of the walking map passed pack and read-back. I compared the decoded maps and found changes only in 11 cells around the rail, 45 around the bin and 241 at the bread stand. Minimum clearance and floor continuity agree on nine street and entrance routes.
-- B5. On phone at 640×360 “Inserte su tarjeta” appears as a gold line. The words are two separate labels on the ATM in `town/centre.ts`. I am testing the existing small-board layout with the same Spanish.
+**Ramp at the bank.** At B6 and B9 the ironwork has air under both ends. The outside rail ends at x 7.82, just off the slope. The bottom of the steel is at y 0.249 and 0.395. The sidewalk is at about 0.15 and the lower step there is 0.27. Each rail has its own pair of uprights in the same space. The first safety strips are nearly buried, since the slope starts 4 mm above the base height used for the stripes.
 
 ## Measurements on the unchanged streets
 
@@ -35,10 +33,12 @@ The full B1 computer view also shows the fault. I compared the actual transforme
 
 ## Marks on arrival
 
-The baseline pass covered the fixed geometry of all 56 positions on both tiers. I drew the actual `buildTown().centre` meshes with the tier's light sheet brightness and a simple depth test for a quick look at joints and intersections (480×270 phone, 800×450 computer, with follow-up near clipping). It excludes actors, leaves, lettering, surface textures and effects. I am checking the full game appearance separately with the sample in software Chromium. Its first phone frame took over ten minutes. The full phone walk uses `town_at` at 640×360. On computer I use the same cameras with `S.shot` at 960×540 and film on, advancing the folk without four discarded draws and omitting ambient life. Scores are in camera order, one row per place. I rate what can be seen, with no deduction for what the mesh check omits.
+I compared the 56 main positions and eight close checks on both tiers. For joints and intersections I drew `buildTown().centre` with the tier's light sheet brightness and a depth test, initially 480×270 phone and 800×450 computer. These quick views omit actors, leaf textures, lettering, surface textures and effects. The return pass used 640×360 and 800×450.
+
+Software Chromium took over ten minutes for the first full phone frame. I inspected the full sample on phone for B1–8 and P1–8 (`town_at`, 640×360) and on computer for B1 (`S.shot`, 960×540 with film). I repeated B1, B2 and B8 in the full phone sample with film and ambient life off. The highest frame counts I saw were 483,603 phone and 1,035,723 computer. These counts cover just the sample. I did not finish a second full computer frame or the over-the-shoulder run with the learner in view. The complete comparison uses the mesh views, including the close and shoulder camera positions. Each row gives the marks in camera order.
 
 - B · 4, 4, 7, 8, 7, 6, 6, 5. The wheel disappears from both sides. Strong arcade, hard-to-read ATM prompt, unsupported rail and a bush growing out of the steps.
-- S · 8, 8, 7, 7.5, 4, 8, 7.5, 8. Separate paper edges, good cloth folds. At the bread stand the last two baskets run into a church buttress. S9 confirms it up close.
+- S · 8, 8, 7, 7.5, 4, 8, 7.5, 8. Separate price cards, good cloth folds. At the bread stand the last two baskets run into a church buttress. S9 confirms it up close.
 - P · 8, 8.5, 8, 8, 8, 8, 8, 8. Lamps, letter box, changing shutters and mail bags give the post its character. Tight space between bin and box.
 - O · 8, 8, 7.5, 8, 8, 7.5, 7.5, 8. Glass bays repeat but screens change between floors. Good bike racks and service detail in the lanes.
 - C · 8, 8, 7.5, 8, 8, 8, 7.5, 7.5. Notices fit between the grilles, cones leave the entrance free. The side walls are plainer.
