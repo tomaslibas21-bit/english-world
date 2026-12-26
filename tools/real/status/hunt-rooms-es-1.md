@@ -7,6 +7,7 @@ I used the 50 minutes in the assignment, the four Spanish interiors only and the
 ## Repairs
 
 - Airport, door. In `src/game/real/rooms/airport.ts` I hung ADUANA farther into the hall at z = −2.8, still centred on the two lanes. Its face now spans heights 3.66–4.50 m. I increased the type area for the title and the pixels per metre, and raised the welcome strip 18 cm to clear it. `npx tsx tools/real/check_customs.ts` projects the actual sign at the two recorded camera poses. Its minimum margins went from −51.4 to +19.8 px on the phone and −4.8 to +68.4 on computer. Repeating the 5,022 rays across the resized panel gave **zero** hits in front of it.
+- Airport, under the vault. In `airport.ts` I removed the second reversal on the backs, breasts and throat patches and faced the wing and tail skins outward. Kept the same outlines and suspension points. The existing wing vertices now shade from a brighter shoulder to a darker tip, with jewel colours, pale breasts and contrasting throats. A dot product at the crown of the middle cross-section against the vector from the two edges' midpoint now finds 0 inward backs among 46 birds.
 
 ## First checks
 

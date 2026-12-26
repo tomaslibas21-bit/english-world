@@ -1,6 +1,6 @@
 // The airport of Puerto Colibrí (airport): the first room every learner sees. One long vault of bent wood and woven palm over a floor
 // of polished terrazzo, a band of sky along its ridge, glass towards the apron with today's plane, and under the vault a flock of
-// dark wooden hummingbirds, black against the sky as in the photograph, the birds the town is named after. Arrivals on the left, departures on the right. The plan (counters, belt,
+// painted wooden hummingbirds, the birds the town is named after. Arrivals on the left, departures on the right. The plan (counters, belt,
 // seats, people) is the game's own (plans.json); signs are Spanish over English, as in every airport of the country.
 import { curves } from "./curves";
 import type { Spot } from "../folk";
@@ -430,17 +430,28 @@ function* welcome(R: RoomSet): Generator<void, void> {
 function bird(k: Kit, x: number, y: number, z: number, a: number, up: number, s: number, C: { back: RGB; belly: RGB; throat: RGB; wing: RGB }, beat: number, far: boolean) {
   k.at(x, y, z, a, () => { const c = Math.cos(up), sn = Math.sin(up), F = ([p, q, r]: V3): V3 => [p * s, (q * c + r * sn) * s, (r * c - q * sn) * s], n = 10, prof: [number, number, number][] = [[-0.17, 0.004, 0], [-0.12, 0.02, 0.0], [-0.06, 0.036, 0.004], [0.0, 0.042, 0.008], [0.05, 0.036, 0.018], [0.085, 0.025, 0.034], [0.11, 0.029, 0.045], [0.135, 0.022, 0.046], [0.15, 0.006, 0.043]], ring = (from: number, to: number, m: number) => prof.map(([r, R, q]): V3[] => Array.from({ length: m + 1 }, (_, i) => { const t = from + ((to - from) * i) / m; return F([Math.sin(t) * R, q + Math.cos(t) * R, r]); }));
     // (back and belly in two colours)
-    k.grid("gloss", ring(-1.75, 1.75, n).map((r) => r.reverse()), { tint: C.back, lm: 8, flip: true }); k.grid("gloss", ring(1.75, P * 2 - 1.75, 7).map((r) => r.reverse()), { tint: C.belly, lm: 6, flip: true }); k.grid("gloss", [3, 4, 5, 6, 7].map((j) => { const [r, R, q] = prof[j]; return [2.3, 2.8, 3.14, 3.5, 4.0].map((t) => F([Math.sin(t) * (R + 0.002), q + Math.cos(t) * (R + 0.002), r + 0.004])); }).map((r) => r.reverse()), { tint: C.throat, lm: 3, flip: true });
-    k.tube("brass", [F([0, 0.044, 0.145]), F([0, 0.04, 0.205]), F([0, 0.034, 0.262])], (t) => (0.0042 - 0.0028 * t) * s, 5, { tint: BRASS, lm: 1 }); const two = (rows: V3[][], tint: RGB, lm = 5) => { k.grid("gloss", rows.map((r) => r.map(F)), { tint, lm }); k.grid("gloss", rows.map((r) => r.map(([p, q, t]): V3 => F([p, q - 0.004, t])).reverse()), { tint: mul(tint, 1.35), lm }); };
+    k.grid("gloss", ring(-1.75, 1.75, n).map((r) => r.reverse()), { tint: C.back, lm: 8 });
+    k.grid("gloss", ring(1.75, P * 2 - 1.75, 7).map((r) => r.reverse()), { tint: C.belly, lm: 6 });
+    k.grid("gloss", [3, 4, 5, 6, 7].map((j) => { const [r, R, q] = prof[j]; return [2.3, 2.8, 3.14, 3.5, 4.0].map((t) => F([Math.sin(t) * (R + 0.002), q + Math.cos(t) * (R + 0.002), r + 0.004])); }).map((r) => r.reverse()), { tint: C.throat, lm: 3 });
+    k.tube("brass", [F([0, 0.044, 0.145]), F([0, 0.04, 0.205]), F([0, 0.034, 0.262])], (t) => (0.0042 - 0.0028 * t) * s, 5, { tint: BRASS, lm: 1 });
+    // The top runs from tail edge to leading edge. Face the two skins away from each other.
+    const two = (rows: V3[][], tint: RGB, lm = 5, shade?: number[]) => {
+      k.grid("gloss", rows.map(r => r.map(F)), { tint, lm, shade, flip: true });
+      k.grid("gloss", rows.map(r => r.map(([p, q, t]): V3 => F([p, q - 0.004, t]))), { tint: mul(tint, 1.35), lm, shade });
+    };
     for (const e of [-1, 0, 1]) two([[[-0.012 + e * 0.012, 0.004, -0.14], [0.012 + e * 0.012, 0.004, -0.14]], [[-0.016 + e * 0.05, -0.008, -0.25], [0.012 + e * 0.05, -0.008, -0.262]]].reverse().map((r) => r as V3[]), e ? C.back : C.belly, 3);
-    for (const e of [-1, 1]) { const W = [0, 0.33, 0.68, 1].map((t): [V3, V3] => { const X = e * (0.03 + t * 0.2), Y = 0.03 + Math.sin(beat) * t * 0.2 + t * t * 0.02, lead = 0.055 + t * 0.03, tail = lead - 0.1 * (1 - t * 0.78) - 0.012; return [[X * Math.cos(beat * 0.5), Y, tail - t * 0.05], [X * Math.cos(beat * 0.5), Y + 0.004, lead - t * 0.03]]; }), A = W.map((q) => q[0]), B = W.map((q) => q[1]); two(e > 0 ? [B, A].map((r) => r.slice()) .reverse().map((r) => r) : [B.slice().reverse(), A.slice().reverse()].reverse(), C.wing, 6); }
+    for (const e of [-1, 1]) { const W = [0, 0.33, 0.68, 1].map((t): [V3, V3] => { const X = e * (0.03 + t * 0.2), Y = 0.03 + Math.sin(beat) * t * 0.2 + t * t * 0.02, lead = 0.055 + t * 0.03, tail = lead - 0.1 * (1 - t * 0.78) - 0.012; return [[X * Math.cos(beat * 0.5), Y, tail - t * 0.05], [X * Math.cos(beat * 0.5), Y + 0.004, lead - t * 0.03]]; }), A = W.map((q) => q[0]), B = W.map((q) => q[1]); two(e > 0 ? [A, B] : [A.reverse(), B.reverse()], C.wing, 6,
+        e > 0 ? [0.74, 1.14, 0.82, 0.38] : [0.38, 0.82, 1.14, 0.74]); }
     for (const e of [-1, 1]) if (!far) { const p = F([e * 0.021, 0.056, 0.128]); soft(k, "gloss", p[0], p[1] - 0.004 * s, p[2], 0.009 * s, 0.009 * s, 0.009 * s, { tint: [0.02, 0.02, 0.02], lm: 1, e: 1, seg: 6, rows: 4 }); } }); k.tube("steel", [[x, y + 0.03 * s, z], [x, vault(z) - 0.02, z]], 0.0022, 4, { tint: [0.5, 0.5, 0.48], lm: 0.3 });
   clampWire(k, x, z);
 }
 /** The flock: it comes in over the door, turns once under the vault and goes out towards the planes. */
 function* flock(R: RoomSet): Generator<void, void> {
-  const k = R.k, r = rng(77), T: RGB[] = [[0.018, 0.026, 0.026], [0.014, 0.022, 0.026], [0.026, 0.024, 0.02], [0.016, 0.026, 0.02], [0.02, 0.02, 0.024], [0.03, 0.024, 0.018], [0.014, 0.018, 0.02]], TH: RGB[] = [[0.10, 0.012, 0.02], [0.03, 0.05, 0.05], [0.02, 0.05, 0.04], [0.06, 0.04, 0.012]], line = curve([[-4.2, 4.5, 9.4], [0.4, 3.95, 6.6], [4.6, 4.7, 4.6], [2.8, 6.1, 1.6], [-2.4, 6.3, 1.0], [-5.6, 6.2, 3.6], [-3.6, 6.2, 6.6], [1.2, 6.3, 6.4], [6.4, 6.2, 2.6], [11.5, 5.9, -1.6], [16.5, 5.3, -6.2]], 12), N = 46;
-  yield; for (let i = 0; i < N; i++) { if (i % 4 === 3) yield; const q = ((i + 0.5) / N) * (line.length - 2), j = Math.floor(q), f = q - j, A = line[j], B = line[j + 1], a = Math.atan2(B[0] - A[0], B[2] - A[2]), L = Math.hypot(B[0] - A[0], B[2] - A[2]), sp = 0.75 + 0.4 * Math.sin((i / N) * P), x = A[0] + (B[0] - A[0]) * f + (r() - 0.5) * 1.5 * sp, z = A[2] + (B[2] - A[2]) * f + (r() - 0.5) * 1.5 * sp, y = Math.min(vault(z) - 0.7, A[1] + (B[1] - A[1]) * f + (r() - 0.5) * 0.9), t = T[Math.floor(r() * 7)]; k.with({ pc: i % 6 === 5 }, () => bird(k, x, y, z, a + (r() - 0.5) * 0.5, Math.atan2(B[1] - A[1], L) + (r() - 0.35) * 0.5, 1.25 + r() * 0.5, { back: t, belly: [0.034, 0.032, 0.03], throat: TH[Math.floor(r() * 4)], wing: mul(t, 1.25 + r() * 0.4) }, 0.2 + r() * 1.1 - (i % 4 === 0 ? 0.9 : 0), i > 30)); }
+  const k = R.k, r = rng(77);
+  const T = ["#198c82", "#2375a3", "#ba7435", "#3d9361", "#584d98", "#bb5439", "#126776"].map(hex);
+  const TH = ["#ec3d4b", "#32d7de", "#7ee384", "#ffba32"].map(hex);
+  const line = curve([[-4.2, 4.5, 9.4], [0.4, 3.95, 6.6], [4.6, 4.7, 4.6], [2.8, 6.1, 1.6], [-2.4, 6.3, 1.0], [-5.6, 6.2, 3.6], [-3.6, 6.2, 6.6], [1.2, 6.3, 6.4], [6.4, 6.2, 2.6], [11.5, 5.9, -1.6], [16.5, 5.3, -6.2]], 12), N = 46;
+  yield; for (let i = 0; i < N; i++) { if (i % 4 === 3) yield; const q = ((i + 0.5) / N) * (line.length - 2), j = Math.floor(q), f = q - j, A = line[j], B = line[j + 1], a = Math.atan2(B[0] - A[0], B[2] - A[2]), L = Math.hypot(B[0] - A[0], B[2] - A[2]), sp = 0.75 + 0.4 * Math.sin((i / N) * P), x = A[0] + (B[0] - A[0]) * f + (r() - 0.5) * 1.5 * sp, z = A[2] + (B[2] - A[2]) * f + (r() - 0.5) * 1.5 * sp, y = Math.min(vault(z) - 0.7, A[1] + (B[1] - A[1]) * f + (r() - 0.5) * 0.9), t = T[Math.floor(r() * 7)]; k.with({ pc: i % 6 === 5 }, () => bird(k, x, y, z, a + (r() - 0.5) * 0.5, Math.atan2(B[1] - A[1], L) + (r() - 0.35) * 0.5, 1.25 + r() * 0.5, { back: t, belly: hex("#f1e0ac"), throat: TH[Math.floor(r() * 4)], wing: mul(t, 1.25 + r() * 0.4) }, 0.2 + r() * 1.1 - (i % 4 === 0 ? 0.9 : 0), i > 30)); }
 }
 
 // ---------------------------------------------------------------------------------------------- outside
