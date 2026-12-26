@@ -95,8 +95,9 @@ function* roof(R: RoomSet): Generator<void, void> {
   // (each side of the roof: its lower edge, its upper edge)
   yield; const S: [V3, V3, V3, V3][] = [[C.br, C.bl, B, A], [C.fl, C.fr, A, B], [C.bl, C.fl, A, A], [C.fr, C.br, B, B]]; for (const [i, [p, q, r, s]] of S.entries()) { const n = 9, straw = rng(73 + i); k.grid("palma", Array.from({ length: n + 1 }, (_, j) => { const t = j / n, a = mix(p, r, t), b = mix(q, s, t); return Array.from({ length: 13 }, (_, m) => mix(a, b, m / 12)); }), { tint: mul(reed, 0.95 + (i % 2) * 0.05), lm: 8, rot: true, flip: true,
       uvs: Array.from({ length: 130 }, (_, v) => {
-        const u = v % 13, t = Math.floor(v / 13);
-        return [t * 0.96 + straw() * 0.25, u * 1.46 + i * 0.57 + straw() * 0.29];
+        // The fibres run downhill. Measure across the slope in metres so they do not bunch up at the ridge.
+        const u = (v % 13) / 12, t = Math.floor(v / 13) / n, a = mix(p, r, t), b = mix(q, s, t);
+        return [(u - 0.5) * Math.hypot(b[0] - a[0], b[2] - a[2]) + straw() * 0.16, (1 - t) * 7.6 + i * 0.57 + straw() * 0.13];
       }).flat(), shade: Array.from({ length: 130 }, () => 0.44 + straw() * 0.91) });
     // The ends of palm bundles hang out from under the battens.
     for (let j = 1; j < 7; j++) {
@@ -106,7 +107,7 @@ function* roof(R: RoomSet): Generator<void, void> {
         tip[1] -= 0.024 + straw() ** 2 * 0.146;
         return [root, tip];
       });
-      k.grid("palma", [edge.map(e => e[1]), edge.map(e => e[0])], { tint: mul(reed, 0.42 + straw() * 0.57), lm: 4, flip: true, rot: true, off: [j * 0.42, 0] });
+      k.grid("palma", [edge.map(e => e[1]), edge.map(e => e[0])], { tint: mul(reed, 0.42 + straw() * 0.57), lm: 4, flip: true, off: [j * 0.42, 0] });
     }
     const down = (v: V3, o: number): V3 => [v[0], v[1] - o, v[2]], N = i < 2 ? 15 : 11; for (let m = 0; m <= N; m++) { const u = m / N, a = mix(p, q, u), top = i < 2 ? mix(r, s, u) : r; if (m === 0 || m === N) continue; let e = top; if (i < 2) { const X = a[0], inX = Math.max(-RX, Math.min(RX, X)); e = Math.abs(X) > RX ? mix(p[0] * X > 0 ? p : q, X > 0 ? B : A, (hw - Math.abs(X)) / (hw - RX)) : [inX, RIDGE, 0]; } else { const zz = a[2], t = 1 - Math.abs(zz) / hd; e = mix(zz * p[2] > 0 ? p : q, r, t); } k.tube("oak", [down(a, 0.06), down(mix(a, e, 0.5), 0.075), down(e, 0.06)], 0.05, 8, { tint: mul(hex("#69513a"), 0.85 + (m % 3) * 0.1), lm: 5, rot: true, off: [m, i] }); }
     for (let j = 1; j < 7; j++) { const t = j / 7, a = mix(p, r, t), b = mix(q, s, t); k.tube("oak", [down(a, 0.012), down(b, 0.012)], 0.019, 6, { tint: hex("#5c381f"), lm: 3, rot: true, pc: j % 2 === 0 }); } }
@@ -147,13 +148,15 @@ function* bar(R: RoomSet): Generator<void, void> {
   yield; k.box("oak", 0, T - 0.06, z, W + 0.06, 0.06, D + 0.06, { tint: hex("#7e5b40"), lm: 18, bevel: 0.012, skip: "" });
   // Thin lime joints between the hand-glazed squares. Tip each face a little.
   yield; const vary = rng(436);
-  k.rect("plaster", [-2.4, 0.1, F - 0.039], [4.8, 0, 0], [0, 0.86, 0], { tint: hex("#c6baa2"), lm: 7 });
+  k.rect("plaster", [-2.4, 0.1, F - 0.039], [4.8, 0, 0], [0, 0.86, 0], { tint: hex("#c6baa2"), lift: [2.4, 2.4, 2.4], lm: 7 });
   for (let j = 0; j < 6; j++) for (let i = 0; i < 33; i++) {
     const x = -2.4 + (i + 0.015) * 4.8 / 33, y = 0.102 + j * 0.86 / 6;
-    const lean = (vary() - 0.5) * 0.003, pitch = (vary() - 0.5) * 0.003, widths = [0, 0.027, 0.973, 1];
-    k.grid("gloss", widths.map(v => widths.map((u): V3 => [x + u * (4.8 / 33 - 0.004), y + v * (0.86 / 6 - 0.004),
+    const lean = (vary() - 0.5) * 0.0018, pitch = (vary() - 0.5) * 0.0018, widths = [0, 0.027, 0.973, 1];
+    // Use one patch of the kitchen glaze per square, leaving its own joints off the bevels.
+    const uvs = widths.flatMap(v => widths.flatMap(u => [(i + 0.09 + u * 0.82) * 0.05, (j + 0.035 + v * 0.93) * 0.15]));
+    k.grid("zellige", widths.map(v => widths.map((u): V3 => [x + u * (4.8 / 33 - 0.004), y + v * (0.86 / 6 - 0.004),
       F - 0.034 + lean * u + pitch * v - (u * v === 0 || u === 1 || v === 1 ? 0.0024 : 0)])),
-      { tint: mul(hex(i % 7 === j ? "#217970" : "#126865"), 0.76 + vary() * 0.55), lm: 9, noCast: true });
+      { uvs, tint: mul(hex(i % 7 === j ? "#30847b" : "#187874"), 0.86 + vary() * 0.32), lm: 9, noCast: true });
   }
   // the tray of ice, tilted to the door
   yield; const x0 = -2.25, x1 = 0.95, c = (x0 + x1) / 2, w = x1 - x0; for (const [X, Z, a, b] of [[c, F - 0.03, w, 0.04], [c, z - 0.06, w, 0.04], [x0 + 0.02, z + 0.19, 0.04, 0.5], [x1 - 0.02, z + 0.19, 0.04, 0.5]]) k.box("inox", X, T, Z, a, 0.09, b, { tint: [0.72, 0.735, 0.74], lm: 7, bevel: 0.006 }); ice(k, c, T + 0.11, z + 0.18, w - 0.08, 0.44, 0.05, 4); const Y = (Z: number) => T + 0.125 - ((Z - z + 0.04) / 0.44) * 0.05; const RED = hex("#a53c30"), SIL = hex("#66757c"), BLU = hex("#44606c"), GOLD = hex("#8a7038");
