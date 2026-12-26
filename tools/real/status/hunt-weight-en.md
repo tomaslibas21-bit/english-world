@@ -6,6 +6,12 @@ Round two, starting at `edb71bce7` on `origin/realistic-sample`. I used the fift
 
 ## Repairs
 
+### The distant woods cost up to 28 drawings in one material
+
+`src/game/real/far/shapes.ts` split Maple Harbor's phone woods into 141 meshes. A sphere around a square of trees extends well outside it, and each patch got its own turn even behind a whole house. The phone game now sends the same squares through the existing desktop batching and visibility path, keeping the 130 m divisions. This is gated to the English game. Computer and baking paths are unchanged.
+
+`EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/woods.mjs` compares the two actual `countryShapes` outputs. Same triangles in the same order with every position, normal and crown value equal. Across the 24 upright phone views, 40,471 triangles in 411 draws became 19,161 in 19 submissions, or 97 individual GL calls on the fallback without multi-draw. No view gained triangles. TypeScript clean.
+
 ### The Atlantic followed the learner inland
 
 The English town sheet drew all 13,232 phone triangles even at the bank facing inland. The wet bands on 31 pier piles (558 more triangles) also had culling switched off. In `src/editions/en/game/real/town/water.ts` I skip the draw if the eye and all four far corners are inland of −68 m. The nearest row is at −69 m and the shader can shift it only farther out. After drawing I restore the range for the swimming mesh. In `town/standing.ts` the fixed strips use Three's normal instance bounds again. The moving gulls and boats have different rules and still move.
@@ -43,3 +49,22 @@ The ten busiest of 24 `heavy_places.mjs` street cameras at the starting commit, 
 Across all 24 the far woods average 17.1 draws in the same material, street markings 13.2 in two layers. Distant walkers (6,464 triangles) and cars (5,310) already have one draw each. Their instances cover the whole outskirts even when the learner sees only a few.
 
 `tools/real/heavy.sh npx tsc --noEmit -p .` passed with no diagnostics after both repairs.
+
+## In the game
+
+430 × 932 touch viewport, English Vite game, cinematic phone tier with learner and traffic. I moved the learner to the 24 street positions plus the pier and three wharf views, turned to the given heading and counted the fifth picture there. The east and west wharf views start at (−16, −67.5) and (15, −67.5) looking along the water. These numbers include the ocean fix and precede the woods change. I counted increments of Three's render counters around each direct draw, separating perspective and shadow cameras. The JS and driver boundaries differ when the browser lacks multi-draw. I suppressed rasterization for this long run as in `weigh.mjs`.
+
+| View | Colour triangles | Draws | Shade triangles | Shade draws |
+| --- | ---: | ---: | ---: | ---: |
+| Avenue east | 164,028 | 299 | 16,781 | 6 |
+| Wharf east | 273,670 | 269 | 27,371 | 13 |
+| Wharf west | 257,307 | 214 | 20,320 | 10 |
+| Square | 199,263 | 197 | 30,692 | 15 |
+| Bandstand | 195,153 | 197 | 31,260 | 16 |
+| Wharf inland | 203,724 | 191 | 24,553 | 10 |
+| South | 113,966 | 185 | 17,657 | 7 |
+| Avenue centre | 124,006 | 183 | 17,003 | 7 |
+| Market | 133,420 | 183 | 17,083 | 7 |
+| Taxi | 157,828 | 167 | 17,772 | 7 |
+
+On arrival at the east wharf, colour was 265,993 / 258 and shadows 87,773 / 81. Of 307 colour requests and 117 shadow requests only 258 and 81 reached Three's draw counters. Empty ranges are common. The bank's first 88 shade draws became 9 once settled. A full moving sun update must be counted separately from a stationary picture.
