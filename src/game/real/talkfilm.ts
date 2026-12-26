@@ -1,6 +1,6 @@
 // Talks as film: a test (26 Dec 2026), off unless chosen. `?talk=film` in the address switches it on and is remembered,
-// `?talk=figure` switches it off again. Itzel, Don Rigo and Camila have two short clips each, both made from one and the same picture
-// of them in this look's own talk: in one they listen, in the other they speak (tools/real/talk_clips.py cuts them out and packs
+// `?talk=figure` switches it off again. Itzel has two short clips (Don Rigo and Camila come next), both made from one and the same picture
+// of her in this look's own talk, drawn like a character of a big game's cutscene: in one they listen, in the other they speak (tools/real/talk_clips.py cuts them out and packs
 // them: colours above, how solid each dot is below). In a talk the clip stands where the figure's head and body are, as large as they
 // are, in the finished picture; whatever stands before them hides it. From the learner's side of the talk only: where one looks over
 // their shoulder at the learner, and everywhere outside a talk, one sees the figure.
@@ -24,8 +24,6 @@ export const FILMED: boolean = (() => { if (typeof location === "undefined") ret
 /** Who has clips. `m`: how much one dot of the clip is (m); `cut`: above this height (m) the figure is hidden while the clip is seen, below it the figure stays; `up`: how much higher the clip's eyes are than the figure's (m); `fade`: over how much of its height the clip's lower end goes over into the figure; `legs`: whose legs are seen below it: how far the figure is turned from the camera (as in the picture the clips began with), how much narrower it stands and how far to the side of the clip's eyes (m). */
 const WHO: Record<string, { file: string; m: number; cut: number; up?: number; fade?: number; legs?: { turn: number; wide: number; aside: number }; /** made to be seen out of the learner's own eyes (talkcam.ts, `face`) */ face?: true }> = {
   priya: { file: "itzel", m: 0.000718, cut: 0.93, up: -0.046, face: true },
-  vinnie: { file: "rigo", m: 0.00109, cut: 0.68, up: -0.012, fade: 0.09, legs: { turn: 0.26, wide: 0.85, aside: 0.015 } },
-  emma: { file: "camila", m: 0.000707, cut: 0.6 },
 };
 /** Who stands as in their film outside the talk, too, arms hanging: the talk begins, and nothing of them changes. */
 export const stands = (id: string): boolean => FILMED && !!WHO[id]?.face;
