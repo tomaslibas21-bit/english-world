@@ -5,7 +5,7 @@ import type { Piece, V3 } from "../../src/game/real/kit";
 
 const minArea = 1e-4; // 1 cm²
 const step = 1 / (.08 * (2 ** 24 - 1)); // metres at unit depth
-type Face = Pick<Piece, "mat" | "o" | "pos" | "idx"> & {bias?: number; write?: boolean};
+type Face = Pick<Piece, "mat" | "o" | "pos" | "idx"> & {bias?: number; write?: boolean; range?: number; time?: number; source?: number};
 type Eye = (x: number, z: number) => number | undefined;
 type Triangle = [Vector3, Vector3, Vector3];
 
@@ -61,7 +61,7 @@ export function scan(pieces: Face[], floor: Eye, range: number) {
     for (let k = 0; k < 3; k++) t[k].fromArray(p.pos, p.idx[j + k] * 3);
   }
   let count = 0;
-  const keys = pieces.map(key), block = pieces.map(p => writes(p) && !/^(leafy|glass|glow)/.test(p.mat));
+  const keys = pieces.map(key), block = pieces.map(p => writes(p) && !p.o.sway && !/^(leafy|glass|glow)/.test(p.mat));
   pieces.forEach((p, id) => {
     if (p.o.gone) return;
     for (let j = 0; j < p.idx.length; j += 3) {
@@ -130,7 +130,8 @@ export function scan(pieces: Face[], floor: Eye, range: number) {
   // From a walkable position, both faces must be in front of the eye and the nearer one
   // unobstructed. At a grazing angle a normal gap g costs g/cos(angle) along the ray.
   function visible(target: Vector3, gap: number, a: number, b: number) {
-    const max = pieces[piece[a]].o.fine || pieces[piece[b]].o.fine ? Math.min(range,60) : range;
+    const pa = pieces[piece[a]], pb = pieces[piece[b]];
+    const max = Math.min(range, pa.range ?? Infinity, pb.range ?? Infinity, pa.o.fine || pb.o.fine ? 60 : Infinity);
     const min = Math.sqrt(gap / step), azimuth = Math.atan2(n.z, n.x);
     if (min > max) return;
     for (const radius of rings) {
@@ -160,11 +161,12 @@ export function scan(pieces: Face[], floor: Eye, range: number) {
     read(a,A); read(b,B);
     const offset = e.subVectors(B[0],A[0]).dot(n), gap = Math.abs(offset);
     if (gap > eps) return;
-    // Two blended sheets which both leave depth untouched cannot fight each other.
-    // The biased sheet must already be on the near side to be protected by its offset.
     const u = pieces[piece[a]], v = pieces[piece[b]];
+    if (u.o.sway && v.o.sway && (u.time !== undefined || v.time !== undefined)) return;
+    // Blended sheets which leave depth untouched cannot fight each other. Within one
+    // geometric step, a relative offset of at least two units still leaves a step clear.
     if (!writes(u) && !writes(v)) return;
-    if ((offset >= -1e-6 && bias(v) < bias(u)) || (offset <= 1e-6 && bias(u) < bias(v))) return;
+    if (Math.abs(bias(u)-bias(v)) >= 2) return;
     const cut = overlap(A,B,n);
     if (!cut) return;
     const target = cut.centre.addScaledVector(n,Math.max(0,offset));
@@ -172,7 +174,7 @@ export function scan(pieces: Face[], floor: Eye, range: number) {
     if (!sight) return;
     const {d,cosine,eye} = sight;
     result.push({score: cut.area*cosine/(d*d), area: cut.area, gap, eye, at: target.toArray(), normal:n.toArray(),
-      ids: [piece[a],piece[b]], faces:[index[a]/3,index[b]/3], mats:[pieces[piece[a]].mat,pieces[piece[b]].mat]});
+      ids: [u.source ?? piece[a],v.source ?? piece[b]], time: u.time ?? v.time, faces:[index[a]/3,index[b]/3], mats:[pieces[piece[a]].mat,pieces[piece[b]].mat]});
   }
   function pairs(a: Node, b: Node) {
     if (a !== b) for (let k = 0; k < 3; k++) if (a.lo[k] > b.hi[k]+eps || b.lo[k] > a.hi[k]+eps) return;
@@ -257,13 +259,67 @@ async function far() {
   return out;
 }
 
+import { gust } from "../../src/game/real/wind";
+import { MeshBasicMaterial } from "three";
+import { touches } from "../../src/game/real/touch";
+
+// touch.ts uses a plane at y + 8 mm. Its instance matrices also encode the softness
+// of the patch. Only their two horizontal axes enter the vertex positions.
+function shadows(pieces: Piece[], ground: (x: number,z: number)=>number, town = false): Face[] {
+  return touches(pieces, ground).filter(t=>!town || t[0]>-112).map(([x,y,z,t,l,w,s]) => {
+    const c = Math.cos(t), n = Math.sin(t);
+    const pos = [[-1,-1],[-1,1],[1,-1],[1,1]].flatMap(([a,b])=>
+      [x+a*(l+s)*c-b*(w+s)*n, y+.008, z+a*(l+s)*n+b*(w+s)*c]);
+    return {mat:"real-touch", pos, idx:[0,1,2,2,1,3], o:{}, bias:-3, write:false, range:town?34:undefined};
+  });
+}
+
+// Read the actual subdivision, directions and quantised weights from Kit.build.
+// Evaluate sway.ts at a few points of wind.ts's travelling gust, including the hem lift.
+// A sample only competes against fixed geometry, never another pose of the same cloth.
+function wind(pieces: Face[]) {
+  const mat = new MeshBasicMaterial(), poses: Face[] = [];
+  for (const [source, p] of pieces.entries()) {
+    if (!p.o.sway || !(p as Piece).wide || p.o.gone) continue;
+    const k = new Kit();
+    k.pieces.push(p as Piece);
+    const geo = (k.build(()=>mat).children[0] as Mesh).geometry;
+    const pos = geo.getAttribute("position"), D = geo.getAttribute("aSway");
+    const K = geo.getAttribute("aSwing"), C = geo.getAttribute("aCut");
+    const idx = Array.from(geo.index!.array);
+    for (const time of [0, .7, 2.3, 5, 9.1]) {
+      const xyz: number[] = [];
+      for (let i=0; i<pos.count; i++) {
+        const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i), h=D.getW(i), up=D.getY(i)>.5;
+        const a=up ? .8*x+.6*z : -D.getZ(i)*x+D.getX(i)*z, w=up ? .4 : D.getX(i)*.83+D.getZ(i)*.55;
+        const s=K.getZ(i)*6.283, t=time, f=.85+.4*(K.getZ(i)*7.3%1), g=gust(x,z,t), sin=Math.sin;
+        const swing=sin(t*2.3*f+s-(x*.75+z*.5)*.35)*.55+sin(t*1.37*f+s*1.7)*.3;
+        const flap=g*g*h*h*(sin(h*6.3-t*10.3*f+a*5.1+s)*.2+sin(h*9.1-t*14.7+a*8.3+s*3)*.11);
+        const fold=sin(h*5.2-t*4.1+a*4.3+s)*.24+sin(h*3.1-t*2.9-a*7.9+s*2)*.17;
+        let q=K.getX(i)*(h*Math.sqrt(h)*(w*g*(.35+1.05*g)+swing*(.12+.75*g))+h*fold*(.2+1.2*g)+flap);
+        let lift=0;
+        if (C.getZ(i)>=.05) {
+          q+=(sin(a*15+s*3)*.5+sin(a*27+s*5+h)*.22)*.021*(.25+h);
+          lift-=.044*C.getW(i)*sin(C.getX(i)*Math.PI)*(1-.6*C.getY(i));
+        }
+        if (K.getY(i)>0) lift+=q*q/(2*Math.max(.12,K.getY(i)*3.984*h));
+        xyz.push(x+D.getX(i)*q,y+D.getY(i)*q+lift,z+D.getZ(i)*q);
+      }
+      poses.push({mat:p.mat, o:p.o, idx, pos:xyz, time, source});
+    }
+    geo.dispose();
+  }
+  mat.dispose();
+  return poses;
+}
+
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
 interface Pair {
-  score: number; area: number; gap: number; eye: V3; at: V3; normal: V3;
+  time?: number; score: number; area: number; gap: number; eye: V3; at: V3; normal: V3;
   ids: number[]; faces: number[]; mats: string[];
 }
 
@@ -275,6 +331,7 @@ async function run(edition: string, args: string[]) {
   const chosen = (id: string) => !names.length || names.includes(id);
   const hits: (Pair & {place:string; edition:string})[] = [];
   function check(place: string, pieces: Face[], floor: Eye, range: number) {
+    for (const pose of wind(pieces)) pieces.push(pose);
     const pairs = scan(pieces,floor,range);
     console.error(edition, place, pieces.reduce((n,p)=>n+p.idx.length/3,0),"triangles",pairs.length,"pairs");
     for (const pair of pairs) hits.push({edition,place,...pair});
@@ -295,8 +352,11 @@ async function run(edition: string, args: string[]) {
       const { makeDecals } = await import("../../src/game/real/town/decals");
       const { makePatina } = await import("../../src/game/real/town/patina");
       for (const q of Object.values(k)) pieces.push(...q.pieces);
+      const { groundY } = await import("../../src/game/real/town/ground");
+      const stands = shadows(pieces as Piece[], groundY, true);
       for (const q of Object.values(k)) pieces.push(...loose(q));
       for (const q of sheets(()=>[makeSigns("pc",AIRPORT_SIGNS),makeDecals("pc"),makePatina("pc")])) pieces.push(q);
+      pieces.push(...stands);
     }
     const westStart = pieces.length;
     if (chosen("west")) for (const q of await west()) pieces.push(q);
@@ -319,8 +379,9 @@ async function run(edition: string, args: string[]) {
     fill(spec,r);
     const boxes = [...plan.boxes,...r.solids] as number[][];
     const { grimeOf } = await import("../../src/game/real/rooms/grime");
+    const stands = shadows(r.k.pieces,()=>0);
     if (r.detail) for (const _ of r.detail(false)) { /* computer detail */ }
-    check(id, [...r.k.pieces,...loose(r.k),...sheets(()=>[grimeOf(r.k)])], (x,z) => {
+    check(id, [...r.k.pieces,...loose(r.k),...sheets(()=>[grimeOf(r.k)]),...stands], (x,z) => {
       if (Math.abs(x)<plan.w/2-.2 && Math.abs(z)<plan.d/2-.2 &&
         !boxes.some(([a,b,c,d])=> x>a-.2 && x<c+.2 && z>b-.2 && z<d+.2)) return 0;
     },Math.hypot(plan.w,plan.d,spec.h));
@@ -328,7 +389,7 @@ async function run(edition: string, args: string[]) {
   for (const h of hits.sort((a,b)=>b.score-a.score)) {
     const fmt = (v: V3) => v.map(x=>+x.toFixed(4)).join(",");
     console.log(args.includes("--json") ? JSON.stringify(h) :
-      `${edition} ${h.place} ${(h.area*1e4).toFixed(2)} cm² ${(h.gap*1e3).toFixed(4)} mm ${h.mats.join("/")} ${h.ids.join("/")} at ${fmt(h.at)} from ${fmt(h.eye)}`);
+      `${edition} ${h.place} ${(h.area*1e4).toFixed(2)} cm² ${(h.gap*1e3).toFixed(4)} mm ${h.mats.join("/")} ${h.ids.join("/")} at ${fmt(h.at)} from ${fmt(h.eye)}${h.time === undefined ? "" : ` at ${h.time} s`}`);
   }
 }
 
