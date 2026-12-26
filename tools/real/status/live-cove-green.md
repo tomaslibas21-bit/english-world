@@ -18,11 +18,13 @@ Built on the requested mh/live checkout at 818e6b94. All the new work loads with
 
 I summed the draw ranges of all meshes from `makeCove`, excluding alternate levels of detail. The new buffer attributes were finite and matched the vertex counts. The nearest edges of the new plants, slate flakes and furniture were 1.308 m from the trail centre lines on desktop, 1.332 m on phone, and 2.471 m from the cave centres on both. No new freestanding obstacles inside the ring.
 
-Reviewed the five named views at desktop and phone proportions, including the gate lettering and tread heights. The first pass showed dark outlines in distant grass. The new leaf sheet keeps partial coverage separate from colour and clumps now have smaller surrounding shoots. I moved the spray to the seaward edge after a side view showed most of it disappearing inside the cliff.
+Reviewed all five requested views at full size on desktop and phone during development. I checked the gate lettering, tread heights and the view back down to the bench. On the final phone pass at 960 × 540 the five main views ranged from 159,093 to 240,391 triangles, excluding shadow passes. The busiest was the view from the top of the stair. The 1280 × 720 desktop film view at the ring drew 298,272 triangles before shadows. The lettering is readable at both sizes.
+
+The first pass showed dark outlines in distant grass. The new leaf sheet keeps partial coverage separate from colour and clumps now have smaller surrounding shoots. I moved the spray to the seaward edge after a side view showed most of it disappearing inside the cliff. The follow-up views show it clearing the highest edge of that shelf, and the asters growing next to the roadside boulder without poking through its face.
 
 For each gull on each tier I stepped the clock at 60 Hz with the learner far away, near, then far again. I checked the flight path against the rock triangles. The gull from the lowest perch crossed the rocks on the first pass, so it now climbs more sharply and turns back inside the high shelf. All six replays cleared the rock surface, stayed offshore during the approach and ended back on the starting ledge.
 
-TypeScript passed with `npx tsc --noEmit -p .`. The real suite (`npx vitest run tests/real-`) passed all 44 tests in 12 files with the renderers idle. With two simultaneous software renders the first run timed out on the 60-second town-collision test. The tests preceded the last geometry batching and flight refinements.
+TypeScript passed with `npx tsc --noEmit -p .`. The real suite (`npx vitest run tests/real-`) passed all 44 tests in 12 files twice, including a 38.41 s run after the last code change. The first run with two simultaneous software renders had timed out on the 60-second town-collision test.
 
 `VITE_WORLD_STYLES=1 npx vite build` succeeded. After the takeoff adjustment I rebuilt the cinematic bundle with Vite’s JS API, skipping the unchanged public directory. The whole lazy cove chunk is 41.54 kB, 18.50 kB gzip, including the original cove. The cove adds no external assets or runtime dependencies.
 
@@ -30,4 +32,4 @@ TypeScript passed with `npx tsc --noEmit -p .`. The real suite (`npx vitest run 
 
 I could not meet the 40 ms maximum on every generator step on this machine. In Chromium I timed `next()` through the game’s `bits` scheduler with stand-in surface textures, then repeated with both additions bypassed. The original rock construction and the final `View` index already crossed 40 ms. The latter alone took 157 ms on desktop and 78 ms on phone in one baseline run. I kept the two call sites small and left that code alone.
 
-The new planting writes to shared buffers in small batches. The bench, procedural sheets, spray, birds and ledge searches yield separately. The new steps can also exceed 40 ms on a cold start or under load.The remaining check is profiling on the target hardware.
+The new planting writes to shared buffers in small batches. The bench, procedural sheets, spray, birds and ledge searches yield separately. A final warm Chromium pass during software rendering measured peak planting and wildlife steps of 11.5 ms and 29.1 ms on desktop, 56.7 ms and 58.5 ms at phone detail. Cold desktop peaks reached 110.9 ms and 59.8 ms. Results varied with machine load. The remaining check is profiling on the target hardware.
