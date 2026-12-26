@@ -32,6 +32,7 @@ import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
 import { depthMode, depthRendererOptions } from "./depth";
 import { smoothsItself } from "./worldStyles";
+import { PICTURE } from "./picture";
 import { rendererSlot } from "./rendererSlot";
 import { townSlot, type MadeTown } from "./townSlot";
 import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
@@ -4298,7 +4299,11 @@ export class Game implements GameApi {
       && this.moveVel.lengthSq() < 0.01;
   }
 
-  private loop = this.runFrame.bind(this);
+  private stamped = 0;
+  private loop = (time?: number) => {
+    const look = this.cinematic; if (look && time && !look.due(time)) return; /* (evenly sixty a second, also on a screen that shows twice as many) */
+    const began = performance.now(); PICTURE.t = look && time ? time : 0; try { this.runFrame(); } finally { PICTURE.t = 0; PICTURE.page = performance.now() - began; }
+  };
 
   private runFrame() {
     if (this.disposed) return;
@@ -4308,7 +4313,7 @@ export class Game implements GameApi {
     if (!w || !h) return;
     this.adaptResolution(performance.now());
     // A clock that steps backward must not run the camera springs or frame timers in reverse.
-    const elapsed = Math.max(0, this.clock.getDelta());
+    const ticked = this.clock.getDelta(), stamp = PICTURE.t, elapsed = Math.max(0, stamp && this.stamped ? (stamp - this.stamped) / 1000 : ticked); this.stamped = stamp;
     // Both sides of the water handoff present the same simulation instant.
     const dt = this.sea?.handingOff ? 0 : Math.min(0.05, elapsed);
     this.t += dt;

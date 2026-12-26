@@ -1,53 +1,89 @@
-// Three steps of quality that nobody has to choose (computers only; phones have their own drawing): full, middle, light. What the machine says about itself decides where one begins, then the
-// pace of the pictures: under 40 a second for five seconds one step down, over 58 for a minute (12 seconds, as long as it is below what suits the machine) one step up, and a step that was too much once is not tried again, so it never goes back and forth.
-// Never in the middle of a talk. What goes first is what one misses least: finer shade, people and plants far away; the last thing is how many points the picture is drawn with. Settings show it in one line (ui/steps.ts).
-import type * as THREE from "three";
+// How much this computer draws (computers only; phones have their own drawing). Two things are chosen, by itself: how finely things are made (full, middle, light: one line in the settings, ui/steps.ts) and with how
+// many points the scene is drawn. The points come first, because nobody sees them: the last pictures together make the one on the screen as fine as the page (shaders/steady.ts), however many each of them has.
+// The aim is one picture after the other at the same distance, sixty a second. A picture that comes late is what one feels as jerking; and where they come late again and again, a laptop takes it for a page that
+// is content with fewer, and turns its graphics chip down to a third (macOS does, after half a minute), which makes all of them late. So it gives way at once, by as much as is missing, and tries more again only
+// after a quiet while, and more and more seldom if it was too much.
+import * as THREE from "three";
 
 export type Name = "full" | "middle" | "light";
+const P2 = new THREE.Vector2();
 interface Step { name: Name; /** how far away people, plants and small things are still drawn finely */ reach: number; /** the sun's fine shade, points wide */ sun: number; /** the shade of what moves */ moving: number; /** looks round a point for what is out of focus */ looks: number; /** looks round a point for the shade between things */ close: number; /** a person's own shade: this part of their single hairs */ hairs: number; /** picture points for a point of the page, at most */ ratio: number; /** the scene is drawn with this part of them each way and brought to full size at the end, its edges kept sharp (shaders/wide.ts) */ scale: number }
 const FULL: Step = { name: "full", reach: 1, sun: 4096, moving: 2048, looks: 44, close: 12, hairs: 1, ratio: 1.75, scale: 1 };
-/** From the lightest to the fullest. (The two lowest: the same light step, drawn with fewer points.) */
-export const STEPS: Step[] = [
-  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.25, scale: 0.5 },
-  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.5, scale: 0.6 },
-  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.75, scale: 0.7 },
-  { name: "middle", reach: 0.8, sun: 3072, moving: 1536, looks: 30, close: 9, hairs: 0.7, ratio: 1.75, scale: 0.84 }, FULL];
-const TOP = STEPS.length - 1, AT: Record<Name, number> = { full: TOP, middle: TOP - 1, light: TOP - 2 }, KEEP = "puerto-colibri-picture";
+const KINDS: Record<Name, Step> = { full: FULL,
+  middle: { name: "middle", reach: 0.8, sun: 3072, moving: 1536, looks: 30, close: 9, hairs: 0.7, ratio: 1.6, scale: 1 },
+  light: { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.4, scale: 1 } };
+const ORDER: Name[] = ["light", "middle", "full"];
+/** With how many points the scene may be drawn, in millions, from the most to the fewest. */
+export const POINTS = [5.2, 4.2, 3.4, 2.8, 2.3, 1.9, 1.55, 1.25, 1.0, 0.8, 0.62];
+const KEEP = "puerto-colibri-picture";
 /** How large the scene is drawn just now (points): what the page shows, or less. */
 export const drawnSize = (r: THREE.WebGLRenderer, to: THREE.Vector2) => { r.getDrawingBufferSize(to); if (PACE.scale < 1) to.set(Math.max(2, Math.round(to.x * PACE.scale)), Math.max(2, Math.round(to.y * PACE.scale))); return to; };
-/** What holds now: whoever draws asks here. (Phones and the sample pages: always full, their own numbers are small enough.) */
+/** What holds now: whoever draws asks here. (Phones and the sample pages: always full, their own numbers are small enough.) `n` counts the changes in how finely things are made. */
 export const PACE: Step & { /** counts the changes */ n: number } = { ...FULL, n: 0 };
 
-/** Where a machine begins, by what it says of itself. */
-export function guess(card: string, memory: number, cores: number): number {
-  const c = card.toLowerCase(); let k = TOP - 1;
-  if (/swiftshader|llvmpipe|basic render|software/.test(c)) return TOP - 2;
-  if (/apple (m\d|gpu)|\brtx\b|\bgtx 1[0-9]|\bgtx 9[5-8]|radeon (rx|pro)|\barc\b|geforce mx[2-5]|quadro|radeon.*\b[679]\d\d[ms]\b/.test(c)) k = TOP;
-  else if (/\b(u?hd) graphics( [2-6]\d\d\d?)?\b|gma|radeon.*\b(r[2-7]|hd)\b|geforce (8|9|gt|[2-7]\d\dm)|mali|adreno|powervr/.test(c)) k = TOP - 2;
-  if ((memory && memory <= 4) || (cores && cores <= 4)) k--; return Math.max(TOP - 2, k);
+/** Where a machine begins, by what it says of itself: how finely, and with how many points (which of POINTS); then the most it may come to. A laptop that could just about do more isn't pushed there: with nothing in reserve the next full street makes it late. */
+export function guess(card: string, memory: number, cores: number): [Name, number, Name, number] {
+  const c = card.toLowerCase(); let r: [Name, number, Name, number] = ["middle", 6, "full", 3];
+  if (/swiftshader|llvmpipe|basic render|software/.test(c)) return ["light", 10, "light", 10];
+  if (/\brtx\b|\bgtx 1[0-9]|radeon (rx|pro)|apple m\d+ (max|ultra)|\barc\b/.test(c)) r = ["full", 2, "full", 0];
+  else if (/apple m\d+ pro|\bgtx 9[5-8]|quadro/.test(c)) r = ["full", 4, "full", 4];
+  else if (/apple (m\d|gpu)|geforce mx[2-5]|radeon.*\b[679]\d\d[ms]\b/.test(c)) r = ["middle", 7, "full", 5];
+  else if (/\b(u?hd) graphics( [2-6]\d\d\d?)?\b|gma|radeon.*\b(r[2-7]|hd)\b|geforce (8|9|gt|[2-7]\d\dm)|mali|adreno|powervr/.test(c)) r = ["light", 8, "middle", 7];
+  if ((memory && memory <= 4) || (cores && cores <= 4)) { const less = (n: Name): Name => (n === "full" ? "middle" : "light"); r = [less(r[0]), Math.min(POINTS.length - 1, r[1] + 1), less(r[2]), r[3] + 1]; } return r;
 }
-interface Kept { choice?: Name; step?: number; card?: string; /** when that step was reached (ms) */ when?: number }
+interface Kept { choice?: Name; name?: Name; px?: number; card?: string; /** when that was reached (ms) */ when?: number }
 const read = (): Kept => { try { return JSON.parse(localStorage.getItem(KEEP) ?? "{}") as Kept; } catch { return {}; } }, write = (k: Kept) => { try { localStorage.setItem(KEEP, JSON.stringify(k)); } catch { /* (no store: it begins anew each time) */ } };
 
-export class Pace {
-  /** what the learner has chosen, or null: by itself */ choice: Name | null; at: number; private top = TOP; private was = 0; private slow = 0; private easy = 0; private n = 0; private span = 0; private quiet = 0; private card: string; private went = 0; /** the step that suits this machine, by what it says of itself */ private fit = TOP;
-  constructor(private r: THREE.WebGLRenderer) {
-    const gl = r.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); this.card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const asked = new URLSearchParams(location.search).get("picture"), k = read(), same = k.card === this.card;
-    this.choice = asked && asked in AT ? (asked as Name) : k.choice && k.choice in AT ? k.choice : null; const nav = navigator as Navigator & { deviceMemory?: number };
-    const g = (this.fit = guess(this.card, nav.deviceMemory ?? 0, nav.hardwareConcurrency ?? 0)), late = Date.now() - (k.when ?? 0) > 7200000; /* (a good computer that was busy with something else last time isn't a weak one: it begins one step lower at most, two if that was just now) */
-    this.at = this.choice ? AT[this.choice] : same && k.step !== undefined && STEPS[k.step] ? Math.max(k.step, g - (late ? 1 : 2)) : g; this.set(this.at);
+/** When the next picture is due. A screen that shows a hundred and twenty a second gets one for every second of them: sixty, evenly, are smoother than a hundred now and seventy then. */
+export class Beat {
+  private last = -1e9; private prev = 0; private gaps: number[] = []; /** ms between two of the screen's pictures */ gap = 1000 / 60; /** the machine can't do it: half as many, but evenly */ half = false;
+  /** ms from one of ours to the next */
+  get ms() { return this.gap * this.every; }
+  get every() { return Math.max(1, Math.round(16.2 / this.gap)) * (this.half ? 2 : 1); }
+  /** `t`: the time the browser gives with each of the screen's pictures */
+  due(t: number) {
+    const d = t - this.prev; this.prev = t; if (d > 2 && d < 40) { this.gaps.push(d); if (this.gaps.length > 40) this.gaps.shift(); if (this.gaps.length > 9) this.gap = Math.min(1000 / 60, Math.max(4, [...this.gaps].sort((a, b) => a - b)[this.gaps.length >> 2])); /* (never more than a sixtieth: where the page is busy all the time, it hears of every second one only) */ }
+    if (t - this.last < (this.every - 0.4) * this.gap && t >= this.last) return false; this.last = t; return true;
   }
-  private set(k: number) { this.at = k; const n = PACE.n + 1; Object.assign(PACE, STEPS[k]); PACE.n = n; if ((window.devicePixelRatio || 1) >= 1.5) PACE.scale = Math.min(PACE.scale, k === TOP ? 0.87 : k === TOP - 1 ? 0.78 : 1); /* (on a screen with fine points nobody sees that they weren't all drawn, and the card has a quarter less to do) */ this.n = this.span = this.slow = this.easy = 0; this.quiet = performance.now() + 4000; }
-  private keep() { write({ card: this.card, step: this.at, when: Date.now(), ...(this.choice ? { choice: this.choice } : {}) }); }
-  /** The learner's own choice (null: by itself again). */
-  choose(c: Name | null) { this.choice = c; this.went = 0; this.top = TOP; this.set(c ? AT[c] : this.at < AT.light ? AT.light : this.at); this.keep(); }
-  /** After every picture. `calm`: nobody talks, the first flight is over. `busy`: pictures are being made smaller between two of the game's (squeeze.ts), which goes on for minutes: then only what is clearly too slow counts, and nothing goes up. */
-  frame(now: number, calm: boolean, busy = false) {
-    const d = now - this.was; this.was = now; if (!calm || d > 1000 || d <= 0 || document.hidden) { this.n = this.span = this.slow = this.easy = 0; if (d > 1000 || !calm || document.hidden) { this.quiet = Math.max(this.quiet, now + 2000); } return; } if (now < this.quiet || this.choice) return;
-    this.n++; this.span += d; if (this.span < 1000) return; const fps = (this.n * 1000) / this.span; this.n = this.span = 0;
-    this.slow = fps < (busy ? 36 : 40) ? this.slow + 1 : 0; this.easy = fps > 58 && !busy ? this.easy + 1 : 0;
-    if (this.slow >= 5 && this.at > 0) { if (this.went && now - this.went < 180000) this.top = this.at - 1; /* (it was too much) */ this.set(this.at - 1); this.went = 0; this.keep(); }
-    else if (this.easy >= (this.at < this.fit ? 12 : 60) && this.at < this.top) { this.set(this.at + 1); this.went = now; this.keep(); }
+}
+
+/** The game's own. */
+export const BEAT = new Beat();
+
+export class Pace {
+  /** what the learner has chosen, or null: by itself */ choice: Name | null; name: Name; /** which of POINTS */ px: number;
+  private was = 0; private n = 0; private late = 0; private span = 0; private page = 0; private quiet = 0; private good = 0; private card: string; /** what suits this machine, by what it says of itself */ private fit: ReturnType<typeof guess>; /** how long it waits before it tries more again (s), and what it last tried and when */ private wait = 14; private tried = 0; private fixed = false; private poor = 0; /** when it last tried the full beat again after half of it */ private bold = 0;
+  constructor(private r: THREE.WebGLRenderer, private beat = BEAT) {
+    const gl = r.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); this.card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const asked = new URLSearchParams(location.search).get("picture"), k = read(), same = k.card === this.card && Date.now() - (k.when ?? 0) < 12 * 3600000;
+    this.fixed = !!asked && asked in KINDS; this.choice = this.fixed ? (asked as Name) : k.choice && k.choice in KINDS ? k.choice : null; const nav = navigator as Navigator & { deviceMemory?: number };
+    this.fit = guess(this.card, nav.deviceMemory ?? 0, nav.hardwareConcurrency ?? 0); /* (what it came to last time holds for half a day, but it begins two steps lower at most: it may have been busy with something else) */
+    this.name = this.choice ?? (same && k.name && k.name in KINDS ? ORDER[Math.max(ORDER.indexOf(k.name), ORDER.indexOf(this.fit[0]) - 1)] : this.fit[0]); this.px = same && k.px !== undefined && POINTS[k.px] ? Math.min(k.px, this.fit[1] + 2) : this.fit[1]; this.make();
+  }
+  /** Takes over how finely things are made (that makes the shades' pictures anew). */
+  private make() { const n = PACE.n + 1, k = KINDS[this.name]; if (PACE.name !== k.name || PACE.n === 0) { Object.assign(PACE, k); PACE.n = n; } this.points(); }
+  /** Takes over with how many points it is drawn: for the page as large as it is now. */
+  points() { const s = this.r.getDrawingBufferSize(P2), all = (s.x * s.y) / 1e6; PACE.scale = this.fixed && this.name === "full" ? 0.87 : Math.min(1, Math.max(0.4, Math.sqrt(POINTS[this.px] / Math.max(0.1, all)))); if (PACE.scale > 0.96) PACE.scale = 1; }
+  private keep() { write({ card: this.card, name: this.name, px: this.px, when: Date.now(), ...(this.choice && !this.fixed ? { choice: this.choice } : {}) }); }
+  private fresh(now: number, ms: number) { this.n = this.late = this.span = this.page = 0; this.quiet = Math.max(this.quiet, now + ms); }
+  /** The learner's own choice (null: by itself again): how finely; with how many points stays the machine's business. */
+  choose(c: Name | null) { this.choice = c; this.fixed = false; this.name = c ?? this.name; this.wait = 14; this.tried = this.good = 0; this.make(); this.fresh(performance.now(), 2500); this.keep(); }
+  private down(k: number, now: number) {
+    if (this.tried && now - this.tried < 25000) this.wait = Math.min(600, this.wait * 2.5); /* (it was too much) */ this.tried = 0; this.good = 0; if (this.bold && now - this.bold < 20000) { this.bold = 0; this.beat.half = true; return; } this.bold = 0;
+    // (the page's own thread takes the time, not the card: fewer points would not help, less that moves about does)
+    const slow = this.page / Math.max(1, this.n) > this.beat.ms * 0.8, i = ORDER.indexOf(this.name); if (slow && !this.choice && i > 0) this.name = ORDER[i - 1]; else if (this.px < POINTS.length - 1) this.px = Math.min(POINTS.length - 1, this.px + k); else if (!this.choice && i > 0) this.name = ORDER[i - 1]; else if (++this.poor > 3) this.beat.half = true; this.make(); this.keep();
+  }
+  private up(now: number) {
+    this.good = 0; const i = ORDER.indexOf(this.name);
+    if (this.beat.half) { if (this.px > this.fit[1] && PACE.scale < 1) this.px--; else if (!this.choice && i < ORDER.indexOf(this.fit[0])) this.name = ORDER[i + 1]; else { this.beat.half = false; this.bold = now; this.wait = 300; } this.tried = now; this.make(); this.keep(); return; }
+    if (this.px > this.fit[1] && PACE.scale < 1) this.px--; else if (!this.choice && i < ORDER.indexOf(this.fit[2])) this.name = ORDER[i + 1]; else if (this.px > this.fit[3] && PACE.scale < 1) this.px--; else return; this.tried = now; this.make(); this.keep();
+  }
+  /** After every picture. `t`: the time the browser gave with it; `calm`: nobody talks, the first flight is over; `busy`: pictures are being made smaller between two of the game's (squeeze.ts), which goes on for minutes; `page`: how long the page's own thread worked at it (ms). */
+  frame(t: number, calm: boolean, busy = false, page = 0) {
+    this.points(); const d = t - this.was; this.was = t; if (d > 600 || d <= 0 || document.hidden) { this.good = 0; this.fresh(t, 1200); return; } if (t < this.quiet || this.fixed) return;
+    this.n++; this.span += d; this.page += page; if (d > this.beat.ms * 1.3) this.late++; if (this.span < 900 || this.n < 14) return; const share = this.late / this.n, mean = this.span / this.n / this.beat.ms;
+    // (one long picture is a hitch, not a load: only where several come late is there too much to draw)
+    if (share > 0.14 && this.late > 3) { const k = mean > 1.9 ? 4 : mean > 1.45 ? 3 : mean > 1.2 ? 2 : 1; this.down(k, t); this.fresh(t, 700); return; }
+    this.good = share < 0.03 && !busy ? this.good + this.span / 1000 : Math.max(0, this.good - 2); this.fresh(t, 0); if (this.good > this.wait && calm) { this.up(t); this.fresh(t, 700); }
   }
   /** Picture points for a point of the page. */
   get ratio() { return Math.min(window.devicePixelRatio || 1, PACE.ratio); }
