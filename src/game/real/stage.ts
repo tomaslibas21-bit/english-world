@@ -48,6 +48,7 @@ import { glancing, lookRound } from "./glance";
 import { wide } from "./shaders/wide";
 import { PACE } from "./pace";
 import { roundAbout } from "./six";
+import { lightSheet } from "./town/lightsheet";
 import { halfSamples, loadPicture, THRIFT, rooted, bare, depths, pictureOnce, sheetOnce, slim, thinShadow } from "./thrift";
 import { WIND_TIME } from "./wind";
 const size2 = new THREE.Vector2();
@@ -91,9 +92,9 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   // the rejection now. The await below still passes the error to the game's fallback.
   void shapes.catch(() => {});
   const pc = tier === "pc", time = WIND_TIME; time.value = 0;
-  const signsReady = letters(assets.clouds.replace(/[^/]*$/, "")); void signsReady.catch(() => {}); /* (the lettering of the painted signs) */ const none = Promise.resolve(null), [clouds, field, sides, ...lights] = await Promise.all([load(assets.clouds), assets.field ? load(assets.field).catch(() => null) : none, assets.field ? load(assets.field.replace("field", "field-side")).catch(() => null) : none, ...ZONES.map((z) => (assets.light ? load(assets.light(z)).catch(() => null) : none))]); await signsReady; if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
+  const signsReady = letters(assets.clouds.replace(/[^/]*$/, "")); void signsReady.catch(() => {}); /* (the lettering of the painted signs) */ const none = Promise.resolve(null), [clouds, field, sides, ...halves] = await Promise.all([load(assets.clouds), assets.field ? load(assets.field).catch(() => null) : none, assets.field ? load(assets.field.replace("field", "field-side")).catch(() => null) : none, ...ZONES.map((z) => (assets.light ? load(assets.light(z)).catch(() => null) : none)), ...ZONES.map((z) => (assets.light ? load(assets.light(z).replace(/(-s)?\.webp$/, "-c$1.webp")).catch(() => null) : none))]), lights = ZONES.map((_, i) => { const l = halves[i]; return l ? lightSheet(renderer, l, halves[ZONES.length + i]) : null; }); await signsReady; if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   for (const t of [clouds, field, ...lights]) if (t) loose(2, t);
-  clouds!.wrapS = THREE.RepeatWrapping; clouds!.anisotropy = 4; for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; pictureOnce(l); }
+  clouds!.wrapS = THREE.RepeatWrapping; clouds!.anisotropy = 4; 
   await rest(); const cv = document.createElement("canvas"); drawPaint(cv, pc ? 53 : 34); const paint = new THREE.CanvasTexture(cv); paint.anisotropy = 8; paint.premultiplyAlpha = true; sheetOnce(paint);
   await rest(); const painted: Promise<unknown>[] = [], look: Look = { tier, field: field ? { map: field, at: FIELD_AT } : undefined, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, SURFACES_USED, painted), lightMap: null, lightScale: LIGHT_SCALE * 1.25, time, paint, paintAt: new THREE.Vector4(PAINT_AREA.x, PAINT_AREA.z, 1 / PAINT_AREA.w, 1 / PAINT_AREA.d) }, bark = barks(renderer, tier, painted); await rest(); /* (their pictures come one by one while the town is put up) */
   const wear = await go(makeWear(tier)), T = await shapes; await rest(); write(T.lists); const view = View.of(T.sight), group = new THREE.Group(); group.name = "real-stage"; const stands = new Touches(Array.from({ length: T.stands.length / 8 }, (_, i) => Array.from(T.stands.subarray(i * 8, i * 8 + 8)) as Touch), tier, 24, 1); group.add(stands.group); await rest(); const town = await go(townParts(T, look, Object.fromEntries(ZONES.map((z, i) => [z, lights[i]])), clouds)); group.add(town); slim(town); await rest();

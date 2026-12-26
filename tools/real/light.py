@@ -18,11 +18,8 @@ except Exception as e:
     print("no denoiser:", e); x = np.log1p(L * 4).astype(np.float32); L = np.expm1(cv2.bilateralFilter(x, 5, 0.12, 1.6)) / 4
 sys.path.insert(0, __file__.rsplit('/', 1)[0] if '/' in __file__ else '.'); from shade import shade
 L = shade(L) # (open shade as eyes see it: a cool grey, not navy blue)
-q = next((int(x) for x in sys.argv[4:] if x.isdigit()), 80); part = next((x[5:] for x in sys.argv if x.startswith("--uv=")), None) or f"{sys.argv[2]}/{sys.argv[3].rsplit('/', 1)[-1].removeprefix('light-').removesuffix('.webp')}.uv.f32"
-a = np.sqrt(np.clip(L / SCALE, 0, 1)) * 255; import os
-if os.path.exists(part) and "/light-" in "/" + sys.argv[3]: # (a part of the town: thin pieces without their neighbours' colour, and the whole range of the picture used: 99.9 % of the town's light is below a quarter of SCALE. The game knows: town/town.ts TOWN_LIGHT)
-    from calm_light import calm, pieces
-    a = calm(a, *pieces(np.fromfile(part, np.float32).reshape(-1, 3, 2), S))[0] * 2.0736; small = 62
-else: small = 78; print("no", part, ": saved as it is")
-im = Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8))
-im.save(sys.argv[3], quality=q, method=6); im.resize((S // 2, S // 2), Image.BOX).save(sys.argv[3].replace(".webp", "-s.webp"), quality=small, method=6)
+q = next((int(x) for x in sys.argv[4:] if x.isdigit()), 0); name = sys.argv[3].rsplit('/', 1)[-1]; part = f"{sys.argv[2]}/{name.removeprefix('light-').removesuffix('.webp')}.uv.f32"; a = np.sqrt(np.clip(L / SCALE, 0, 1)) * 255
+if name.startswith("light-"): # (a part of the town: two pictures, see there)
+    from light_sheet import save; save(a, np.fromfile(part, np.float32).reshape(-1, 3, 2), sys.argv[3])
+else:
+    im = Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)); im.save(sys.argv[3], quality=q or 86, method=6); im.resize((S // 2, S // 2), Image.BOX).save(sys.argv[3].replace(".webp", "-s.webp"), quality=78, method=6)
