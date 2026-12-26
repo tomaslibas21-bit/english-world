@@ -94,3 +94,25 @@ The airport had the largest separate shadow work (124,280 triangles in 11 drawin
 ### The room counter also counted skipped meshes
 
 `tools/real/heavy_rooms.mjs` counted a callback even when `squares.ts` had placed the start one index beyond the buffer. Three's `WebGLRenderer.renderBufferDirect` returns immediately for that negative intersection. I used the same guard as `heavy_places.mjs` and printed the separate number of shadow drawings. Feeding the real counter a 30-index wall and a clipped range starting at 31 gave 10 triangles and **two** drawings before. It now gives 10 and **one**, verified for both perspective and shadow cameras. This changes measurement only and may account for part of the difference from earlier street counts.
+
+## What stays in memory
+
+I used a Spanish build of the base revision, with world styles enabled. The software renderer reported no parallel shader compilation. Two normal-shader attempts at cinematic startup failed to clear the loading condition in 300 and 900 seconds here. Those are test timeouts. They can't tell us what a real GPU or phone will do. In particular I could not separate first shader compilation from first texture upload in those waits.
+
+I added `tools/real/weight.mjs` with `weight_games.mjs` and `weight_walk.mjs` to repeat the run. Serve the built game on 5321 and run `GAME_PORT=5321 node tools/real/weight.mjs --talks=200 --games=1 --walk=1`. The counters are Three's renderer memory and programs, Chromium after explicit GC, DOM listeners, and started Web Audio buffer/oscillator/constant sources less their ended events. Indexed rasterization is suppressed. `--dry` also suppresses array draws. `--quick` replaces shader sources in the test browser only, which makes the texture counts incomplete. `--control` isolates the same game's ordinary world. These modes pause the render loop during the repeated dialogue test in quick and control runs.
+
+### Puerto Colibrí control, phone, --control --dry --talks=200 --games=1
+
+I opened Vinnie's taxi talk, waited for the live conversation and store to agree, closed it and waited for both to clear, 200 times. I took the following measurements in town. Memory columns are MiB. Sources are still playing at the snapshot.
+
+| Point | Geometries | Textures | Programs | JS heap | Backing stores | Listeners | Sources |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Start | 172 | 58 | 50 | 51.0 | 94.1 | 250 | 42 |
+| Talk 50 | 186 | 62 | 64 | 54.2 | 95.2 | 391 | 0 |
+| Talk 100 | 186 | 62 | 64 | 54.6 | 95.3 | 391 | 0 |
+| Talk 150 | 186 | 62 | 64 | 54.8 | 95.3 | 391 | 0 |
+| Talk 200 | 186 | 62 | 64 | 55.1 | 95.5 | 391 | 0 |
+
+All 46 sources started by the first sample had ended by talk 50. DOM nodes stayed at 435 from talk 50 on. The 0.9 MiB heap drift since talk 50 needs a retaining-path comparison before calling it a leak. The first jump includes travelling to Vinnie and first UI use. Missing recordings limit the sound test.
+
+`Game.getZone` keeps each visited base room's group, colliders and navigation grid in `Game.zones`. Expect first-visit growth even with the cinematic look off. In the cinematic layer, `rooms/inside.ts` holds one current or recently left room. The next preparation drops it, or a street hint tidies it once the learner is more than 24 m away. That releases the room's geometry, material and watch references. The pool hall can also prepare both arcade and billiards. `cinematic.ts` returns from the indoor picture before the street draw. On the street, the two-second cleanup considers surf, cave, pool and lotería separately after 20 seconds outside their radii.
