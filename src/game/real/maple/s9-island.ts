@@ -319,7 +319,7 @@ function lavender(k: Kit, r: () => number) {
   }
 }
 
-export function verge(k: Kit, turf: Piece) {
+export function verge(k: Kit, turf: Piece, gravel: (x: number, z: number) => boolean) {
   const r = rng(1871);
   // The axes of the turf run east and north. Sample slightly inland so
   // plants over the lip pick up the same light as the grass at their feet.
@@ -342,7 +342,7 @@ export function verge(k: Kit, turf: Piece) {
   for (let i = 0; i < turf.pos.length; i += 3) {
     const x = turf.pos[i], z = turf.pos[i + 2];
     // The gravel overlaps this edge at the shore end of the jetty.
-    if ((x < 95.45 && z > -85.6) || (x < 101 && z > -83.5 && z < -82.01) || r() < .34) continue;
+    if ((x < 95.45 && z > -85.6) || (gravel(x, z) || gravel(x, z - .32)) || r() < .34) continue;
     const q = new Kit();
     for (let j = 0; j < 14; j++) {
       const a = r() * tau, h = .073 + .143 * r(), lean = .068 + .104 * r();
