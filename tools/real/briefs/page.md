@@ -5,8 +5,9 @@
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
 see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
 it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
-Its version now: `1798259209-4cc8`, 26 December, 06:26, from 704223668, 499 files: slower computers draw fewer points and get a sharp picture all the same; printed goods keep their labels in every room; turning the view no longer marks
-the words over the picture. (Before it: `1798248447-5736`, 26 December, 03:27, from 01d4f2d87.)
+Its version now: `1798264577-11cb`, 26 December, 07:56, from 954ec13e6, 480 files: fourteen of the people one talks to have photographed heads, hair and clothes, with softer necks and collars; pictures are packed before the drawing begins,
+so nobody waits for them; less work in a busy street; fewer white grains behind blurred hair. The townspeople travel four to a pack now (`x/people/folk-pc-N`, `folk-phone-N`): there would have been 530 files. (Before it: `1798259209-4cc8`,
+26 December, 06:26, from 704223668.)
 
 ## Bringing it up to date
 
