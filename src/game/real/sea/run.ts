@@ -71,11 +71,24 @@ class Out {
 // ---- one open sea for all runs, made while one is still on the way out of the bay; it goes with the shore it borrows from
 let live: { shore: Shore; at: Promise<Out>; out: Out | null; failed: boolean } | null = null;
 /** Makes it ready (shore.ts calls this when a boat heads out). */
-export function readyRun(r: THREE.WebGLRenderer) { const shore = HERE.shore; clearTimeout(timer); if (!shore) return null; if (live?.shore === shore) return live; live?.out?.dispose(); const h: NonNullable<typeof live> = { shore, at: Out.make(r, shore), out: null, failed: false }; live = h; h.at.then((o) => { if (live === h) h.out = o; else o.dispose(); }, (e) => { h.failed = true; console.warn("cinematic sea", e); }); return h; }
+export function readyRun(r: THREE.WebGLRenderer) { const shore = HERE.shore; clearTimeout(timer); if (!shore) return null; if (live?.shore === shore && !live.failed) return live; live?.out?.dispose(); const h: NonNullable<typeof live> = { shore, at: Out.make(r, shore), out: null, failed: false }; live = h; h.at.then((o) => { if (live === h) h.out = o; else o.dispose(); }, (e) => { h.failed = true; console.warn("cinematic sea", e); }); return h; }
 export function endRun(shore: Shore) { if (live?.shore !== shore) return; live.out?.dispose(); live = null; }
 /** (kept a little while in case another run follows, then its pictures go) */
 let timer: ReturnType<typeof setTimeout> | 0 = 0; const rest = () => { clearTimeout(timer); timer = setTimeout(() => { if (live) { live.shore.again(); live.out?.dispose(); live = null; } }, 40000); };
 export function seaFilm(view: SeaView): SeaFilm {
-  let gone = false; const drew = { on: false };
-  return { get ready() { return !!live?.out; }, draw(r, time, gate, passing) { if (gone || r.getContext().isContextLost()) return false; const o = (live?.shore === HERE.shore ? live : readyRun(r))?.out; if (!o) return false; drew.on = true; return o.draw(view, time, gate, passing); }, dispose() { if (gone) return; gone = true; if (drew.on) { live?.out?.leave(view); rest(); } } };
+  let gone = false, run: typeof live = null;
+  return {
+    get ready() { return !!live?.out; },
+    draw(r, time, gate, passing) {
+      if (gone || r.getContext().isContextLost()) return false;
+      // Even a warm start must cancel the last voyage's timer. Retry a failed load once per visit.
+      if (!run || run !== live || run.shore !== HERE.shore) run = readyRun(r);
+      return run?.out?.draw(view, time, gate, passing) ?? false;
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      if (run && run === live) { run.out?.leave(view); rest(); }
+    },
+  };
 }
