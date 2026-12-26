@@ -17,7 +17,7 @@ const OAK = hex("#926341"), TRIM = hex("#603e29"), GREEN = hex("#386052");
 const TOP = .96, Z = -1.3, PI = Math.PI;
 
 export const townHall: RoomSpec = {
-  id: "town-hall", face: "n", h: 3.95, views: { front: 20, back: 26, left: 18, right: 18 },
+  id: "town-hall", face: "n", h: 4.1, views: { front: 20, back: 26, left: 18, right: 18 },
   day: 9, exposure: 4.12, deep: -.08, outside: 1.35, polish: .76,
   *build(R) {
     const { k } = R;
@@ -54,7 +54,7 @@ export const townHall: RoomSpec = {
       }
       R.wall(side, (k, length) => {
         line(k, length, 1.08, holes, [[0, 0], [.05, .01], [.064, .028], [.062, .046], [0, .046]], "oak", OAK);
-        line(k, length, 3.77, [], [[0, -.12], [.024, -.11], [.031, -.063], [.095, -.026], [.1, 0]], "oak", TRIM);
+        line(k, length, R.h - .18, [], [[0, -.12], [.024, -.11], [.031, -.063], [.095, -.026], [.1, 0]], "oak", TRIM);
       });
     }
     yield; floor(R, "floorboards", { tint: hex("#856445") });
@@ -202,16 +202,19 @@ function standard(R: RoomSet, side: number) {
     k.tube("brass", [[0, 2.89, 0], [0, 2.89, .091]], .01, 8, brass);
     turned(k, "brass", [-.166, 2.89, .091], [.166, 2.89, .091],
       [[0, 0], [.02, .041], [.012, .08], [.012, .92], [.02, .959], [0, 1]], 12, brass);
+    // Measure across the unfolded cloth. Keep the shading registered to the
+    // same pleats on both tiers, even at the narrow top.
+    const flat = { at: Array.from({ length: 37 }, (_, i) => i / 36), w: 1.22 };
     const folds: number[] = [];
-    const rows = Array.from({ length: 25 }, (_, i) => Array.from({ length: 49 }, (_, j): V3 => {
-      const u = j / 48, v = 1 - i / 24, fold = Math.sin(20 * u + side * (.4 + v * 1.2) + .46 * Math.sin(v * 7));
+    const rows = Array.from({ length: 17 }, (_, i) => flat.at.map((u): V3 => {
+      const v = 1 - i / 16, fold = Math.sin(20 * u + side * (.4 + v * 1.2) + .46 * Math.sin(v * 7));
       folds.push(fold);
       const offset = (u - .5) * (.265 + .466 * Math.sin(v * 1.53)) + side * .03 * Math.sin(4 * v);
       return [offset, 2.891 - v * (2.31 + .11 * (u - .5) + .034 * fold), .091 + (.009 + .081 * v) * fold + .092 * v];
     }));
     const pic = R.pic(.76, 1.7, colors(side > 0), 492);
-    k.grid("pic", rows, { pic, lm: 14, shade: folds.map(f => 1 - .10 * (1 - f) ** 2) });
-    k.grid("pic", rows, { pic, lm: 8, shade: folds.map(f => 1 - .10 * (1 + f) ** 2), flip: true, noCast: true });
+    k.grid("pic", rows, { pic, flat, lm: 14, shade: folds.map(f => 1 - .1 * (1 - f) ** 2) });
+    k.grid("pic", rows, { pic, flat, lm: 8, shade: folds.map(f => 1 - .1 * (1 + f) ** 2), flip: true, noCast: true });
   });
   R.solids.push([x - .325, z - .19, x + .325, z + .265]);
 }

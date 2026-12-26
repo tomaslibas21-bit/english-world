@@ -236,12 +236,12 @@ export function passport(R: RoomSet) {
   openBook(R, [passportPage(false), passportPage(true)], .222, 1290);
 
   // Hold the card above the right page, clear of the reader's shoulder.
-  const card = .265;
+  const card = .34, bottom = .35;
   shade(k, card, 0, -.433, .63, .087);
   k.box("brass", card, 0, -.433, .644, .028, .092, { tint: C.brass, lm: 8, bevel: .006 });
-  k.box("brass", card, .026, -.433, .03, .222, .024, { tint: C.brass, lm: 6, bevel: .004 });
-  k.box("brass", card, .24, -.433, .728, .208, .018, { tint: C.brass, lm: 11, bevel: .005, skip: "" });
-  k.rect("pic", [card - .353, .25, -.422], [.706, 0, 0], [0, .188, 0], { lm: 15, pic: R.pic(.706, .188, (g, w, h) => {
+  k.box("brass", card, .026, -.433, .03, bottom - .018, .024, { tint: C.brass, lm: 6, bevel: .004 });
+  k.box("brass", card, bottom, -.433, .728, .208, .018, { tint: C.brass, lm: 11, bevel: .005, skip: "" });
+  k.rect("pic", [card - .353, bottom + .01, -.422], [.706, 0, 0], [0, .188, 0], { lm: 15, pic: R.pic(.706, .188, (g, w, h) => {
     g.fillStyle = "#fff4d6"; g.fillRect(0, 0, w, h);
     g.strokeStyle = "#9e7538"; g.lineWidth = .018 * h; g.strokeRect(.06 * h, .06 * h, w - .12 * h, .88 * h);
     g.fillStyle = GREEN; g.textAlign = "center"; g.textBaseline = "middle";
