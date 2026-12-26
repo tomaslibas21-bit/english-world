@@ -227,6 +227,7 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .objective-card:lang(lt) .objective-summary { padding-inline: 10px; }
   [data-look="film"] .mm-card small { font-size: 11px; letter-spacing: 0.04em; }
   [data-look="film"] .mm-card b { font-size: 13px; }
+  [data-look="film"] .billiards:lang(lt) .bl-power { min-width: 46px; padding-inline: 0; }
 }
 /* A phone held sideways: the picture keeps the left, the words stand on a veil that grows out of it. */
 @media (max-height: 520px) and (orientation: landscape) {
