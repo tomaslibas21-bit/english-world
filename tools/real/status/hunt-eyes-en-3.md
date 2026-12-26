@@ -127,3 +127,26 @@ I added office and police to the existing English doors.ts test, plus two 5 cm s
 - Police foundation · town/buildings.ts. Four Mexican red-paint flake decals at z .063 hung 2 cm ahead of the .043 granite face defined in maple/house.ts. Removed just those four. Checked the generated YEARS list for flake vertices at that plane. None remain. No change to leaf shadows or walls.
 - Farm Fresh · town/produce.ts. The exposed husks were flat colours from root to tip. Added a darker throat and a brighter turning edge on the existing vertices. The box at (47, −35.6) now has 72 shaded blades. No additional vertices, changed seed sequence or new texture.
 - Office rack · maple/street.ts, maple/s6-brightline.ts, town/centre.ts. Both active bikes in this district that had the round tub use one fitted basket now, each with its own steering angle and lean. On the teal bike it spans world z .554–.854, leaving 14.6 cm to the wall plane at z 1. Its floor at .913 clears the rack's top at .924 by horizontal offset (rail centred at z .38). Both bikes retain their stands, wheels and positions.
+
+## Remaining first views
+
+- b2 · 5.9 · Two black leaves inside a walnut frame. The panels look like missing textures.
+- b1 · 6.7 · The clock and sign distinguish the bank from the street but the deep black doors detract.
+- b3 · 7.7 · Sturdy ramp rails and joined bases. Hard reflections blur the view into the room.
+- b4 · 7.6 · A little bare between the lamp and the side window, good stone joints.
+- b5 · 7.7 · Clear path between buildings. The warm window lacks detail from this angle.
+- b6 · 7.5 · Petals look angular up close, good change from shade to sunlight.
+- b7 · 8.0 · Clear white columns and visible grain in the panels even from across the street.
+- b8 · 8.1 · The wood shows on all 12 panels. ATM privacy screens read as flat plates.
+- t5 · 7.5 · The post office scooter clears the bed. The hubs look flat in shade.
+- t6 · 7.6 · The bush fills the narrow gap between the buildings. Blooms are soft.
+- t7 · 8.2 · Distinct entrance, lamps and transom. Bin partly masks the rear wheel.
+- t8 · 8.0 · Fine reflection and clear brass on blue. Blooms are a little angular.
+- o8 · 7.8 · Crisp office name and reflection. The street tree hides the end of the rack.
+- m8 · 8.1 · Lines from the canopy feet match the brickwork. One pole masks the seller from here.
+
+## Dark doors on the phone
+
+The bank, police station and post office entrances all discarded the fronts of their raised panels on phones, revealing boards shadowed by the missing faces. Compare b2 to b8, p4 and the bottom of t2 to t8. In maple/house.ts, maple/bank.ts and maple/s6-police.ts only these three entrances now keep the front and two upright bevels in exchange for four narrow backing edges. All mesh positions stay identical. I built the openings both ways and compared positions, front normals and triangle counts. The bank and station each show 12 lit faces with 322 phone triangles instead of 346. The post office shows four with 274 instead of 282. Desktop counts stay 982, 982 and 502.
+
+I sampled the green channel at the centre of each face's packed rectangle on public/real-en/light-centre-s.webp. The mean brightness code out of 255 goes from 56 on the exposed backing to 130 on the bank panels, 59 to 124 at police and 62 to 118 at the post office. This measures the inputs to the shader. The earlier scene was already loaded for the repeat cameras.
