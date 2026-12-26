@@ -1,18 +1,20 @@
 // Three steps of quality that nobody has to choose (computers only; phones have their own drawing): full, middle, light. What the machine says about itself decides where one begins, then the
 // pace of the pictures: under 40 a second for five seconds one step down, over 58 for a minute (12 seconds, as long as it is below what suits the machine) one step up, and a step that was too much once is not tried again, so it never goes back and forth.
-// Never in the middle of a talk. What goes first is what one misses least: finer shade, people and plants far away; the last thing is a slightly smaller picture. Settings show it in one line (ui/steps.ts).
+// Never in the middle of a talk. What goes first is what one misses least: finer shade, people and plants far away; the last thing is how many points the picture is drawn with. Settings show it in one line (ui/steps.ts).
 import type * as THREE from "three";
 
 export type Name = "full" | "middle" | "light";
-interface Step { name: Name; /** how far away people, plants and small things are still drawn finely */ reach: number; /** the sun's fine shade, points wide */ sun: number; /** the shade of what moves */ moving: number; /** looks round a point for what is out of focus */ looks: number; /** looks round a point for the shade between things */ close: number; /** a person's own shade: this part of their single hairs */ hairs: number; /** picture points for a point of the page, at most */ ratio: number }
-const FULL: Step = { name: "full", reach: 1, sun: 4096, moving: 2048, looks: 44, close: 12, hairs: 1, ratio: 1.75 };
-/** From the lightest to the fullest. (The two lowest: the same light step with a slightly smaller picture.) */
+interface Step { name: Name; /** how far away people, plants and small things are still drawn finely */ reach: number; /** the sun's fine shade, points wide */ sun: number; /** the shade of what moves */ moving: number; /** looks round a point for what is out of focus */ looks: number; /** looks round a point for the shade between things */ close: number; /** a person's own shade: this part of their single hairs */ hairs: number; /** picture points for a point of the page, at most */ ratio: number; /** the scene is drawn with this part of them each way and brought to full size at the end, its edges kept sharp (shaders/wide.ts) */ scale: number }
+const FULL: Step = { name: "full", reach: 1, sun: 4096, moving: 2048, looks: 44, close: 12, hairs: 1, ratio: 1.75, scale: 1 };
+/** From the lightest to the fullest. (The two lowest: the same light step, drawn with fewer points.) */
 export const STEPS: Step[] = [
-  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 0.85 },
-  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 0.92 },
-  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.25 },
-  { name: "middle", reach: 0.8, sun: 3072, moving: 1536, looks: 30, close: 9, hairs: 0.7, ratio: 1.5 }, FULL];
+  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.25, scale: 0.5 },
+  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.5, scale: 0.6 },
+  { name: "light", reach: 0.6, sun: 2048, moving: 1024, looks: 20, close: 7, hairs: 0.4, ratio: 1.75, scale: 0.7 },
+  { name: "middle", reach: 0.8, sun: 3072, moving: 1536, looks: 30, close: 9, hairs: 0.7, ratio: 1.75, scale: 0.84 }, FULL];
 const TOP = STEPS.length - 1, AT: Record<Name, number> = { full: TOP, middle: TOP - 1, light: TOP - 2 }, KEEP = "puerto-colibri-picture";
+/** How large the scene is drawn just now (points): what the page shows, or less. */
+export const drawnSize = (r: THREE.WebGLRenderer, to: THREE.Vector2) => { r.getDrawingBufferSize(to); if (PACE.scale < 1) to.set(Math.max(2, Math.round(to.x * PACE.scale)), Math.max(2, Math.round(to.y * PACE.scale))); return to; };
 /** What holds now: whoever draws asks here. (Phones and the sample pages: always full, their own numbers are small enough.) */
 export const PACE: Step & { /** counts the changes */ n: number } = { ...FULL, n: 0 };
 
@@ -39,14 +41,14 @@ export class Pace {
   private keep() { write({ card: this.card, step: this.at, when: Date.now(), ...(this.choice ? { choice: this.choice } : {}) }); }
   /** The learner's own choice (null: by itself again). */
   choose(c: Name | null) { this.choice = c; this.top = TOP; this.set(c ? AT[c] : this.at < AT.light ? AT.light : this.at); this.keep(); }
-  /** After every picture. `calm`: nothing is being made ready, nobody talks. */
-  frame(now: number, calm: boolean) {
+  /** After every picture. `calm`: nobody talks, the first flight is over. `busy`: pictures are being made smaller between two of the game's (squeeze.ts), which goes on for minutes: then only what is clearly too slow counts, and nothing goes up. */
+  frame(now: number, calm: boolean, busy = false) {
     const d = now - this.was; this.was = now; if (!calm || d > 1000 || d <= 0 || document.hidden) { if (d > 1000 || !calm) { this.n = this.span = this.slow = 0; this.quiet = Math.max(this.quiet, now + 2000); } return; } if (now < this.quiet || this.choice) return;
     this.n++; this.span += d; if (this.span < 1000) return; const fps = (this.n * 1000) / this.span; this.n = this.span = 0;
-    this.slow = fps < 40 ? this.slow + 1 : 0; this.easy = fps > 58 ? this.easy + 1 : 0;
+    this.slow = fps < (busy ? 36 : 40) ? this.slow + 1 : 0; this.easy = fps > 58 && !busy ? this.easy + 1 : 0;
     if (this.slow >= 5 && this.at > 0) { if (this.went && now - this.went < 180000) this.top = this.at - 1; /* (it was too much) */ this.set(this.at - 1); this.went = 0; this.keep(); }
     else if (this.easy >= (this.at < this.fit ? 12 : 60) && this.at < this.top) { this.set(this.at + 1); this.went = now; this.keep(); }
   }
   /** Picture points for a point of the page. */
-  get ratio() { const d = window.devicePixelRatio || 1; return PACE.ratio < 1 ? PACE.ratio : Math.min(d, Math.max(1, PACE.ratio)); }
+  get ratio() { return Math.min(window.devicePixelRatio || 1, PACE.ratio); }
 }

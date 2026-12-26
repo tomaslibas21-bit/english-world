@@ -18,9 +18,12 @@ let ways: Way[] | null = null; const all = () => (ways ??= [way(0, 4.7, -93), wa
 export const land = (x: number, z: number) => (x < WEST.x1 && x > WEST.x0 && z < WEST.z1 ? Math.max(groundY(x, z), base(x, z) + 0.012) : groundY(x, z));
 const most = (x: number, z: number) => { let y = land(x, z); for (const [a, b] of R8) y = Math.max(y, land(x + a * 1.2, z + b * 1.2)); return y; };
 const height = (x: number, z: number) => { let y = most(x, z); for (const [a, b] of R8) y += most(x + a * 1.1, z + b * 1.1); y = y / 9 + 0.014; const k = Math.min(1, Math.max(0, (EDGE + 1 - x) / 7)); const e = x < -168 ? Math.min(1, (-168 - x) / 8) : 0; return y + (0.035 + Math.max(0, most(x, z) + 0.02 - 0.035) * (1 - e) - y) * k * k * (3 - 2 * k); };
+// (asked for by every wheel of every car out there, many times a picture: worked out once for each 20 cm, and between them as the crow flies)
+const known = new Map<number, number>(), CELL = 0.2, knot = (i: number, j: number) => { const k = i * 65536 + j; let y = known.get(k); if (y === undefined) known.set(k, (y = height(i * CELL, j * CELL))); return y; };
+const smooth = (x: number, z: number) => { const a = x / CELL, b = z / CELL, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j; return (knot(i, j) * (1 - u) + knot(i + 1, j) * u) * (1 - v) + (knot(i, j + 1) * (1 - u) + knot(i + 1, j + 1) * u) * v; };
 /** how high one of these streets is at a place, or null: none there */
 export function exitY(x: number, z: number): number | null {
-  if (x > -91 || x < END || z < -66 || z > 36) return null; for (const w of all()) { let d = 1e9; for (let i = 0; i < w.x.length; i++) { const q = (x - w.x[i]) ** 2 + (z - w.z[i]) ** 2; if (q < d) d = q; } if (d < (w.half - 0.1) ** 2) return height(x, z); } return null;
+  if (x > -91 || x < END || z < -66 || z > 36) return null; for (const w of all()) { let d = 1e9; for (let i = 0; i < w.x.length; i++) { const q = (x - w.x[i]) ** 2 + (z - w.z[i]) ** 2; if (q < d) d = q; } if (d < (w.half - 0.1) ** 2) return smooth(x, z); } return null;
 }
 /** whether a place lies on one of them or within `by` metres: no tree may stand there */
 export const outWest = (x: number, z: number, by: number) => x < -91 && x > END - 20 && all().some((w) => { const i = Math.min(w.x.length - 1, Math.max(0, Math.round((w.x[0] - x) / 0.8))); return [-6, -3, 0, 3, 6].some((k) => { const j = Math.min(w.x.length - 1, Math.max(0, i + k)); return Math.hypot(x - w.x[j], z - w.z[j]) < w.half + by; }); });
