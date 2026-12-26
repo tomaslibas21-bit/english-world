@@ -91,7 +91,7 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
           reflectedLight.directDiffuse += directLight.color * (1. - same) * (.72 + .78 * abs(sd) + 1.65 * edge) * (1. - .34 * palm_) * deep * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * rl.w * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud; }
         #endif`)
       // (inside a crown it is dim and green)
-      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= vec3(1.04, 1., .6); /* (among leaves the light is yellow-green, not the sky's blue) */ radiance *= ao * (1. - .65 * palm_); ${PALE_SHINE}`);
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= vec3(1.04, 1., .6); /* (among leaves the light is yellow-green, not the sky's blue) */ ${L.town ? "iblIrradiance *= 1. + .32 * palm_; radiance *= ao;" : "radiance *= ao * (1. - .65 * palm_);"} ${PALE_SHINE}`);
   }, `leaf2${o.key ?? ""}${!!o.flat}`, plantShade(L));
 }
 
