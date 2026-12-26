@@ -1,8 +1,12 @@
-no new light
+New light needed — threads
 
 # Puerto Colibrí · rooms-es-4 · round two
 
 I used the 50 minutes in the assignment, starting at 08:48 UTC, and the Spanish cinematic rooms at `edb71bce7` fetched from `origin realistic-sample`. The checkout tracks only main by default, so the base here is the requested FETCH_HEAD. I took the older design briefs as background and the hunt papers as the handover instructions. No tomas.md in this checkout.
+
+## Repaired
+
+- **Threads** · The door trim showed through five shelves and the dressing room had a dark patch visible from the entrance aisle. In `rooms/threads.ts` I kept the shelf's left end, shortened the five bays and header together, inset the back between the end posts and ended the beam against the full-height partition. Its cap ends at 8.785 m on the wall, before the door casing at 8.82. The overlapping oak and lacquer faces and both shared plaster faces are gone in the built geometry. Packed piece count stays 12,721. `tall_things.ts threads` updated just the seven camera boxes in `rooms/tall.json`. Type check clean.
 
 ## First walk
 
