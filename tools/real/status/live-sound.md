@@ -12,7 +12,7 @@ I measured speech suppression through the game bus. The voice recordings are abs
 
 ## Feet
 
-Both the learner and passersby use the same surface map. The worn centerlines use the widths in `west/cove.ts` and `maple/s2-island.ts`. I treated the inside of the ring from the gate onward as slate, the rest of the cove and island off the paths as short grass, and the hut and jetty as boards over joists. The asphalt follows the actual narrowed curb on the hotel's side of the bend.
+Both the learner and passersby use the same surface map. The worn centerlines use the widths in `west/cove.ts` and `maple/s2-island.ts`. The shingle strip continues through the gate in the picture. I took “round the ring” to mean the ring interior from the gate onward, so slate takes priority there. Off the paths on the rest of the cove and island I used short grass, and in the hut and on the jetty I used boards over joists. The asphalt follows the actual narrowed curb on the hotel's side of the bend.
 
 In Chromium I checked 91 positions for the learner and for a moving passerby, including all 18 treads and every vertex of the hotel's bend. The first run exposed passersby making paving sounds on sloping sand. All checks passed after the fix. All 648 desktop footstep takes across boots, sneakers and sandals were finite, non-silent and started and ended at zero. The first offline walk from the hotel side of Harbor Road to the landing played all 124 boot steps. TypeScript was clean.
 
@@ -26,13 +26,15 @@ The arch, grass, rocks, two cave mouths, surf hut, boards, breakers, tower, mast
 
 The first walk exposed a −17.6 dBFS peak from an older paving step. The worker now passes along the peak it already measures. On the waterfront and hotel bend, the mixer reduces a whole take if it would exceed −25 dBFS before panning, keeping the attack intact. The same applies to passing feet.
 
+Using the real distance and obstruction calculation, the swell at (−140, −72) was 16.6 dB down at the gap (−111, −59), 6.7 dB down at the landing, 1.6 dB down at (−132, −63) and at full strength on the rocks (−139, −67). The lamp reached full strength by the door and fell silent at the mast. I also ran the surf radio scheduler for an hour. It advanced 18 seconds per window with a minimum interval of 34.1 seconds in that run. Switching on the game radio silenced the hut radio.
+
 ## At the mixer
 
-I ran the real phone worker and game world bus on the sample page. During a simulated voice the world gain fell from 1 to 0.00022 and returned to 0.994 after release. The microphone brought it to zero. Each cave mouth had its own draft and the outside loops stopped on entry. The lamp was audible at the door and gone by the mast. Moving inland released all three local banks. The network log showed the existing worker and its five script dependencies, with no audio requests. The game uses the same scripts and resources as before.
+I ran the real phone worker and game world bus on the sample page. During a simulated voice the world gain fell from 1 to 0.00022 and returned to 0.994 after release. The microphone brought it to zero. Each cave mouth had its own draft and the outside loops stopped on entry. The lamp was audible at the door and gone by the mast. Moving inland released all three local banks. The network log showed the existing worker and its five script dependencies, with no audio requests. In the game I also saw the usual attempts to load missing speech from `audio-v2`. None of the updates uses media URLs or a new worker.
 
 ## Walk and mix checks
 
-In the phone-shaped game I walked from the hotel lawn, onto the sidewalk, around Harbor Road, across the promenade, through the gap and into the ring, then climbed the stair to (−125.99, −55.69). The 1,396 frames at 24 Hz included 95 learner footfalls. There were 13 on turf, 4 on paving, 31 on asphalt, 4 on brick, 25 on shingle and 18 on slate. Both 48 kHz stereo WAVs played all 95. I logged other people's steps separately. Peak channel use on this replay was 26/40 desktop and 23/24 phone. No network request occurred during either offline replay.
+In the phone-shaped game I walked from the hotel lawn, onto the sidewalk, around Harbor Road, across the promenade, through the gap and into the ring, then climbed the stair to (−125.99, −55.69). The 1,396 frames at 24 Hz included 95 learner footfalls. There were 13 on turf, 4 on paving, 31 on asphalt, 4 on brick, 25 on shingle and 18 on slate. Both 48 kHz stereo WAVs played all 95. There were also 27 passerby events. The phone mix played 27 and desktop played 26. The desktop mix discarded one at 10.88 m, where the normal 11 m distance fade took it below the desk's threshold. Peak channel use on this replay was 26/40 desktop and 23/24 phone. No network request occurred during either offline replay.
 
 | Place | Desktop dBFS / LUFS | Phone dBFS / LUFS |
 |---|---:|---:|
@@ -48,6 +50,8 @@ In the phone-shaped game I walked from the hotel lawn, onto the sidewalk, around
 I took the level limit to apply to each source. Each new sound measured below the promenade sea and waves in both peak and integrated loudness. Whole scenes add many sounds together. They use independent runs with different waves and passing traffic. The loudest 400 ms on the walk reached −35.8 LUFS on desktop and −35.2 on phone, below the sea alone at −32.6 and −34.7.
 
 I checked 21 renders, including 72 seconds standing at each location, with separate jetty, mast, grass, rocks and inland checks on desktop. Both ends were zero after the normal scene fade. There were no silent 100 ms blocks between fades and no isolated sample jumps above 0.005 and five times the largest adjacent change in the surrounding millisecond on either side. Each new continuous sound's wrap was below its own 99.9th percentile sample change. The highest absolute normalized correlation of the stationary coastal mixes at delays from one to sixty seconds was 0.358 (mono at 800 Hz, excluding the two reference mixes). This checks for a returning waveform. Recognition of individual calls is subjective.
+
+While the desktop game was preparing the town in the background it logged `Cannot read properties of undefined (reading 'map')` in the material lookup (`materials-shared.ts`, called from `townParts`). This was outside the sound files. The game still rendered the hotel and the arch and recorded the entire walk.
 
 ## Measurements by sound
 
