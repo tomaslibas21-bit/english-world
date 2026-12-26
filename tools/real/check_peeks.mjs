@@ -17,20 +17,22 @@ let draws = 0;
 const renderer = { shadowMap: { enabled: true }, getRenderTarget() { return null; }, setRenderTarget() {}, render() { draws++; } };
 const town = () => new Peeks(renderer, "/", "phone");
 const eye = ({ b }) => new THREE.Vector3(b.x, 1.65, b.z);
-const tick = () => new Promise(resolve => setImmediate(resolve));
+async function waitFor(done) {
+  for (let i = 0; i < 1000 && !done(); i++) await new Promise(resolve => setTimeout(resolve, 2));
+}
 const old = town();
 old.update(1, eye(HOUSES[0]));
-await tick();
+await waitFor(() => finish);
 assert.ok(finish);
 old.dispose();
 THREE.ImageLoader.prototype.loadAsync = async () => image;
 const next = town();
 next.update(1, eye(HOUSES[1]));
-await tick();
+await waitFor(() => !next.loading);
 assert.equal(draws, 1);
 const map = PEEK.map.value;
 finish();
-await tick();
+await waitFor(() => !old.loading);
 assert.equal(old.loading, false);
 assert.equal(draws, 1, "late picture drew after dispose");
 assert.equal(PEEK.map.value, map);
@@ -38,3 +40,24 @@ assert.equal(PEEK.b.value[0].w, 0);
 assert.equal(PEEK.b.value[1].w, 1);
 next.dispose();
 console.log("Late window left the new town alone");
+
+// A lost request must not stop every other window for the rest of the walk.
+// Advance the line's quiet time without waiting a real minute.
+const pending = town(), respond = globalThis.fetch;
+const interval = globalThis.setInterval;
+let pulse;
+globalThis.setInterval = fn => { pulse = fn; };
+globalThis.fetch = (_, init) => new Promise((_, reject) => {
+  init?.signal?.addEventListener("abort", () => reject(new Error("lost picture")));
+});
+pending.update(1, eye(HOUSES[0]));
+globalThis.setInterval = interval;
+for (let i = 0; i < 25; i++) pulse?.();
+await waitFor(() => !pending.loading);
+assert.equal(pending.loading, false, "lost picture blocked all other windows");
+globalThis.fetch = respond;
+pending.update(1, eye(HOUSES[1]));
+await waitFor(() => !pending.loading);
+assert.equal(PEEK.b.value[1].w, 1);
+pending.dispose();
+console.log("Another room loaded after a lost request");

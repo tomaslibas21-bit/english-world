@@ -3,6 +3,7 @@
 // floors and in houses without a room, the glass shows a dim room of its own.
 import * as THREE from "three";
 import type { Tier } from "../materials";
+import { fetchFile } from "../line";
 import { PEEKS } from "../rooms";
 import plans from "../rooms/plans.json";
 import { HOUSES, PEEK } from "./glass";
@@ -10,7 +11,7 @@ import { HOUSES, PEEK } from "./glass";
 const P = plans as unknown as Record<string, { w: number; d: number }>;
 /** A picture's file: the colours, 8 wide to 3 high; for computers two more right behind them (tools/real/peek_pack.py): how far away things are, and the bare walls. (Each says at its head how long it is.) */
 async function pictures(url: string, n: number): Promise<THREE.Texture[]> {
-  const b = await (await fetch(url)).arrayBuffer(), v = new DataView(b), parts: ArrayBuffer[] = []; for (let i = 0; i + 12 < b.byteLength && parts.length < n; ) { const l = v.getUint32(i + 4, true) + 8; parts.push(b.slice(i, i + l)); i += l + (l % 2); } if (parts.length < n) throw new Error("an old picture");
+  const b = await (await fetchFile(url)).arrayBuffer(), v = new DataView(b), parts: ArrayBuffer[] = []; for (let i = 0; i + 12 < b.byteLength && parts.length < n; ) { const l = v.getUint32(i + 4, true) + 8; parts.push(b.slice(i, i + l)); i += l + (l % 2); } if (parts.length < n) throw new Error("an old picture");
   return Promise.all(parts.map(async (p, i) => { const u = URL.createObjectURL(new Blob([p], { type: "image/webp" })); try { const im = await new THREE.ImageLoader().loadAsync(u); await im.decode?.().catch(() => 0); if (Math.abs(im.naturalWidth / im.naturalHeight - (i === 1 ? 16 : 8) / 3) > 0.02) throw new Error("an old picture"); const t = new THREE.Texture(im); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; } finally { URL.revokeObjectURL(u); } }));
 }
 /** Rooms that are dim by day, and the open market hall: how much lighter they are seen from the street (of the root; the eye is used to them). */
