@@ -1,6 +1,7 @@
 // Match the Profiler clock to picture marks from Tracing (both monotonic microseconds). Ordinary costs and every long picture.
-// node tools/real/smooth-list.mjs OUT.json [--detail] [--top] [--of=flight] [--build=BUILD]
+// node tools/real/smooth-list.mjs OUT.json [--detail] [--top] [--of=flight] [--build=BUILD] [--routes]
 import fs from "node:fs";
+import { samples } from "./smooth-times.mjs";
 const { profile: p, main } = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const only = process.argv.find(s => s.startsWith("--of="))?.slice(5);
 const marks = main.filter(m => m[0].startsWith("smooth:")), nodes = new Map(), parent = new Map();
@@ -42,14 +43,15 @@ function name(id) {
 const add = (o,k,v) => { o[k] = (o[k] ?? 0) + v; };
 const top = o => Object.entries(o).sort((a,b) => b[1] - a[1]);
 const frames = new Map(), paths = Object.create(null);
+const order = samples(p);
 let time = p.startTime, i = 0;
 for (let j = 0; j + 1 < marks.length; j++) {
   const [,part,no] = marks[j][0].split(":"), a = marks[j][2], b = marks[j+1][2], groups = {}, leaves = Object.create(null);
   let ms = 0;
-  while (time < b && i < p.samples.length) {
-    const end = time + p.timeDeltas[i], d = (Math.min(b,end) - Math.max(a,time)) / 1000;
+  while (time < b && i < order.length) {
+    const end = order[i].t, d = (Math.min(b,end) - Math.max(a,time)) / 1000;
     if (d > 0) {
-      const { group, leaf, path } = name(p.samples[i]);
+      const { group, leaf, path } = name(order[i].id);
       if (group !== "idle") {
         ms += d; add(groups,group,d); add(leaves,leaf,d);
         if (!only || part === only) add(paths,path,d);
@@ -61,6 +63,14 @@ for (let j = 0; j + 1 < marks.length; j++) {
   if (only && part !== only) continue;
   if (!frames.has(part)) frames.set(part, []);
   frames.get(part).push({ no, ms, groups, leaves });
+}
+if (process.argv.includes("--routes")) {
+  const groups = [...frames.entries()];
+  frames.clear();
+  for (const [label,match] of [["after start",/^(?!start)/], ["flight",/^flight/], ["on foot",/^run-/], ["in car",/^car-/], ["rooms",/^(sunny-cup|bank|market)$/]]) {
+    const pool = groups.filter(([part]) => match.test(part)).flatMap(([,all]) => all);
+    if (pool.length) frames.set(label,pool);
+  }
 }
 const columns = "bones matrix cull uniform GC upload shader parse paint build draw game browser other".split(" ");
 console.log("| Part | n | p50 | p95 | max | >12 | >28.8 | " + columns.join(" | ") + " |");
