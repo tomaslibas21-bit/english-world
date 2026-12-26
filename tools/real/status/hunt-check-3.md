@@ -8,8 +8,16 @@ I used the fetched `origin/realistic-sample` at `edb71bce7`, the 50 minutes in t
 
 - **Airport customs.** Learners told to follow the red lane in s65b see a different name from the one they are taught. The signs pass joined the words in `rooms/airport.ts` at the merge (`ffeb9b28e`). The room pass had kept them apart. The lesson at 984, 1027, 1034 and especially 1309 explicitly teaches the two-word name. Restored **Auto declaración**. Counting the four expected English and Spanish names in the lane drawing gives 1/1/0/1 before and 1/1/1/1 after. Added the same check on actual canvas text to `tools/real/signs-es.mjs`. Maple Harbor has its own airport file. No change to either lesson, the lowered board, the arrows or the Houston arrival.
 
+- **Terminal timetable check.** The new heading “· Departures” disabled the old test for “Departures”. Chromium now recorded 93 fragments, including “1 / 0 / : / 4 / 0” and single letters for Playa del Carmen. In `tools/real/signs-es.mjs` identify the board by SALIDAS and check each time, destination and platform against s67a:41–60 plus the 17:15 service. Replayed the drawing at 1260 × 588 with the ES theme through both parsers. The new one gives 28 runs, all five services match.
+
 ## Join checks
 
 Compared `git log --stat` and the nonblank additions from `bf348ac59..955145d84` (rooms) and `b36f432e5..91346e5ab` (signs and test) against the joined files. Of 432 and 363 added lines, respectively, 7 and 5 changed again, all in clinic, market and station. No increased occurrence counts for those lines. The customs conflict was a difference in the two reports' intent, invisible to that count. The later `034579911` moves the centre pane’s speaking hole 58 cm left of Raúl, including its rim and rivets.
 
 The clinic's magazine still skips both the per-plant captions and the mural title. On the full poster both remain. At the market the pineapple tag changed units, while the crate gained its new fruit arrangement. The higher row of price cards now takes the odd indices. At the ticket window the new notes kept their wording but moved away from Raúl. The new bilingual heading and 17:15 line both survived on the board.
+
+## Repeated checks
+
+- The 26 rooms all passed `check_ways.ts`, including the approach from the door at Diego’s house.
+- At the lit station with guests, phone tier, 608 × 342, the door draws 274,271 triangles. At (−6, 1.68, −4.85) there is no brass or wood over Raúl’s face. From (3.8, 1.7, −2.5) the beam clears both labels. A nearby guest covers the first digits of the lower times from this one point. The entrance view has all five times. From (9, 1.7, 3.55) both stop notices show the same layout, the near one reads every 15 min to 22:00, $12 cash. The hands at (−0.8, 1.76, −5.95) read 15:42.
+- The joined inventory gives 843 grouped rows. Compared by place and drawing without line numbers, the original 2,051 entries differ only in four replacements (two pool-hall prints, station heading and clinic imperative) and six additions (clinic intake and height chart, four municipal records). The first fallback-font run picked up the airport repair. Its only difference was the restored space. TypeScript exited 0 after that repair.
