@@ -88,6 +88,7 @@ export class Gifts {
   /** Where it is, for a camera that looks at it. */
   at(out: THREE.Vector3) { return this.now ? this.now.root.localToWorld(out.set(0.05, 0.03, 0)) : null; }
   get on() { return !!this.now; }
+  get ready() { return this.now?.root.children.some(o => o.layers.mask !== 0); }
   /** Before the learner moves: what they hold, and how. `free`: their hands are their own (not at a wheel, not swimming). */
   before(g: Gift | null, free: boolean) {
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000), h = this.hero; this.last = now; if (!g || !free) { if (this.now) { this.clear(); h.things = true; h.move.carry = null; } return; }

@@ -123,3 +123,17 @@ One more phone run exposed clipped descenders and half a row of translation in
 the folded preview. The row measurement temporarily hides the footer, which was
 also the selector for the layout change. `ui/look.css` now keys it on the panel's
 expanded state instead. Retested the same toss and count with complete translations.
+
+## Handoff
+
+The existing keepsake matches the order. The conversation camera could lose most
+of its two seconds by blending to the reverse angle. The first six frames on a
+phone showed a cart rail, a boat, then sunbeds. Even a second in, half the large
+coconut was outside the right edge. Immediately cutting to the hand exposed the
+same first-frame material delay as the seller's props.
+
+In `cinematic.ts` I end the blend for the coconut close-up once `gifts.ts` reports
+a drawable piece. The existing grip, order and two seconds are unchanged. Tested
+the cut in the game with a small coconut without a straw and a large one with it.
+Both showed the whole fruit in hand with 1.8 s of the close-up still to go.
+The integrated type check is clean.
