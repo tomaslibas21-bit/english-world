@@ -53,9 +53,10 @@ function hotel(k: Kit) {
     for(const x of [-.45,.45]) for(const s of [-1,1]) {
       const z = s*.22;
       k.tube("rubber",[[x,.073,z-.02],[x,.073,z+.02]],.076,8,{tint:dark,lm:1});
-      for(const side of [-1,1]) k.poly("steel",[x,.073,z+side*.02],[side,0,0],[0,1,0],
-        Array.from({length:8},(_,i)=>[.076*Math.cos(i*Math.PI/4),.076*Math.sin(i*Math.PI/4)]),[],{tint:GREY,lm:1});
+      for(const side of [-1,1]) k.poly("rubber",[x,.073,z+side*.02],[side,0,0],[0,1,0],
+        Array.from({length:8},(_,i)=>[.076*Math.cos(i*Math.PI/4),.076*Math.sin(i*Math.PI/4)]),[],{tint:dark,lm:1});
       k.box("chrome",x,.056,z+s*.026,.035,.104,.012,{tint:brass,lm:1,skip:"t"});
+      k.rect("steel",[x-s*.01,.063,z+s*.033],[s*.02,0,0],[0,.02,0],{tint:GREY,lm:1});
     }
     for(const z of [-.27,.27]) k.tube("chrome",[[-.5,.21,z],[-.5,1.45,z],[-.42,1.68,z],[-.2,1.8,z],
       [.2,1.8,z],[.42,1.68,z],[.5,1.45,z],[.5,.21,z]],.018,5,{tint:brass,lm:1});

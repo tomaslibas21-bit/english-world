@@ -18,7 +18,7 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 ## Repairs
 
-- **Trolley** in `town/west.ts`. Same spot, load colours, deck height and footprint. The trunk has two buckled straps and a grip. The fluted teal shell has a telescoping handle and a tag. The soft-sided ochre bag pulls in at the top and has leather loops. The four capped wheels now reach y .147 on the brick, with outboard forks ending at y .31, flush under the brass edging. Counting the built west mesh inside the same 1.36 m square gives 502 → 606 triangles, offset by the pair of urns below.
+- **Trolley** in `town/west.ts`. Same spot, load colours, deck height and footprint. The trunk has two buckled straps and a grip. The fluted teal shell has a telescoping handle and a tag. The soft-sided ochre bag pulls in at the top and has leather loops. The four capped wheels now reach y .147 on the brick, with outboard forks ending at y .31, flush under the brass edging. Counting the built west mesh inside the same 1.36 m square gives 502 → 614 triangles, offset by the pair of urns below.
 
 - **Entrance planting** in `maple/garden.ts`, `planting.ts` and `s5-sites.ts`. Preserve the seven centres and reduce the largest radius. Lavender asters and golden mums in flared green urns frame the entrance. One hydrangea and rust mums bookend the walkway in oak. The side wall gets three different plantings. Built mesh counts per urn 168 vs 224 for the cask. This saves 112 fixed triangles, 1,480 more for the five changed plants at close range on phone, 2,640 on desktop and 200 at distance on either tier.
 
@@ -36,7 +36,10 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 After changes to fixed outdoor geometry I used the same sample renderer and cameras with `light=0`, keeping the old sheets off the new shapes. Treat these as shape, clearance and readability checks. The final light and colour need a pass after the bake. The rooms use the supplied lighting.
 
-- The phone trolley view now shows three different closures and grips. From the lamp post and across Main the two low urns leave the gold lights and lobby sign unobstructed. In the oblique view at (-93, 1.65, -16.35) the plants beyond the cart change from pale asters to yellow to rust. Also checked at hand height and from .49 m for wheel contact.
+- The phone trolley view now shows three different closures and grips. From the lamp post and across Main the two low urns leave the gold lights and lobby sign unobstructed. The first low close-up showed bright steel faces like solid discs. In a follow-up I matched them to the rubber and kept a 2 cm steel axle end at each fork. In the oblique view at (-93, 1.65, -16.35) the plants beyond the cart change from pale asters to yellow to rust. Also checked at hand height and from .49 m for wheel contact.
+
+- In the same phone view at the fence, no more lawn between the stripes. Front on from (-110.27, 1.65, -31.58) both hooks curl under the inner edge. Both ends of the fence are visible from the path.
+- At the same pharmacy corner and from above at (-81.1, 1.65, -1.23) the phone shows brick either side of the pumpkin and the stem intact. At (-88, 1.65, -2.5) the mortar reads against the window to the left of the door. Vitamins and the green First Aid board are legible from the pavement.
 
 ## Checks
 
