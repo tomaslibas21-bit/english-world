@@ -52,3 +52,10 @@ Round two, from `799e83f93`. I followed the 70-minute handover where it differs 
 - The wave, cup, offer and handovers showed no further abrupt changes in the sampled transitions. I checked arm motion in isolation. Alignment with the recipient depends on the scene.
 - Over a minute at 60 Hz his weight changed sides seven times and hers eight. Their upper chest bones moved vertically by 3.4 and 8.1 mm respectively, with both balls of the feet moving under 1 mm. Breathing and the shifts of weight were already present.
 - The two `waiting.ts` commands above exercise the rig without clothes, the timing and the interruptions. Both passed. `npx tsc --noEmit -p . | grep -v audio` printed nothing. No new geometry, textures or shader work.
+- I checked the final rear view again in Maple Harbor on the computer setting. Both palms face out with the hands together below the sweater cuffs. At 460 × 380 the studio reported 374,009 triangles for him and 504,627 for her, 19 calls each. The two game source files grew by 3,007 bytes in total before bundling. With the English studio on 5212, repeat with
+
+  ```sh
+  REAL_PORT=5212 TIER=pc node tools/real/studio.mjs /tmp/waiting-back \
+    '{"name":"womanback","put":"woman","pose":"back","t":1.6,"from":180,"at":0.93,"up":1.07,"dist":1.14,"w":460,"h":380}' \
+    '{"name":"manback","put":"man","pose":"back","t":1.6,"from":180,"at":1.01,"up":1.07,"dist":1.14,"w":460,"h":380}'
+  ```
