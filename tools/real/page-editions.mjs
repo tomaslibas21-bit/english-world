@@ -5,7 +5,7 @@ export const EDITION = (process.env.EDITION || process.env.VITE_EDITION) === "en
 
 // Both ask for these behind the title page; what only one town has stands with it below.
 const code = "Game cinematic veil shore characters carModelLoader GLTFLoader talks-s65 life animals airs wheels road-mode sea-mode wheel-kit".split(" "), fonts = "script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`);
-const lights = (s = "") => "west south centre east beach".split(" ").map((n) => `real/light-${n}${s}.webp`);
+const lights = (s = "") => "west south centre east beach".split(" ").flatMap((n) => [`real/light-${n}${s}.webp`, `real/light-${n}-c${s}.webp`]);
 const before = {
   both: ["real/places/airport.webp", "real/rooms/street.webp", "assets/cast-worker.js", "real/rigo.bin", "real/folk.bin", "real/field.webp", "real/field-side.webp", ...fonts],
   pc: ["real/shaders.bin" /* (the graphics card's programs, made behind the title page: shaders/prewarm.ts) */, "real/veil/sea.webp", "real/cars/bus.bin", "real/clouds.webp", ...lights(), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp", "real/life.bin"],

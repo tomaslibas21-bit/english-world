@@ -22,6 +22,8 @@ export const AMB_V = `uniform sampler2D uField; uniform vec4 uFieldAt; uniform f
 export const AMB_F = "varying vec4 vUp; varying vec4 vDn;";
 /** (`n`: the point's normal in the town) */
 export const ambient = (n: string, ao: string) => `{ vec3 wn = ${n}; iblIrradiance = mix(iblIrradiance, mix(vDn.rgb, vUp.rgb, clamp(wn.y * .5 + .5, 0., 1.)), vUp.a); radiance *= mix(1., clamp(dot(vUp.rgb, vec3(.36)), .06, 1.), vUp.a) * ${ao}; iblIrradiance *= ${ao}; irradiance *= ${ao}; }`;
+/** (the sky's shine on leaves in the shade is a pale grey between so many of them; in the sky's own blue it made whole crowns teal, and red leaves purple) */
+export const PALE_SHINE = "{ float sh = dot(radiance, vec3(.3, .55, .15)); radiance = mix(vec3(1.02, 1., .84) * sh, radiance, .3) * .7; }";
 export const uniformsOf = (L: Light) => ({ uTime: L.time, uField: { value: L.field }, uFieldAt: { value: L.at }, uFieldOn: { value: L.field ? 1 : 0 }, uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k, uSeeA: SEE.a, uSeeB: SEE.b, uBrush: BRUSH.at, uBrushOn: BRUSH.on });
 /** Leaves make way for whoever goes through them: aside and down, the higher on their stalk (`h`, m above the root) the more, as far as an arm reaches. */
 const BRUSHED = `uniform vec4 uBrush[6]; uniform float uBrushOn; vec3 brushed(vec3 w, float h){ if (uBrushOn < .5 || distance(w.xz, uBrush[0].xz) > 3.6) return vec3(0.); vec3 o = vec3(0.); float b = smoothstep(.0, .55, h); for (int i = 0; i < 6; i++) { vec4 q = uBrush[i]; vec2 d = w.xz - q.xz; float l = length(d), up = 1. - smoothstep(1.3, 2.1, w.y - q.y); float f = q.w * up * b * (1. - smoothstep(.22, .95, l)); d /= max(l, .05); o += vec3(d.x, -.62, d.y) * f * .5; } float m = length(o); return m > .64 ? o * .64 / m : o; }`;
@@ -61,7 +63,7 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
           reflectedLight.directDiffuse += directLight.color * (1. - same) * (.72 + .78 * abs(sd) + 1.65 * edge) * (1. - .34 * palm_) * deep * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * rl.w * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud; }
         #endif`)
       // (inside a crown it is dim and green)
-      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= vec3(1.04, 1., .6); /* (among leaves the light is yellow-green, not the sky's blue) */ radiance *= ao * (1. - .65 * palm_);`);
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= vec3(1.04, 1., .6); /* (among leaves the light is yellow-green, not the sky's blue) */ radiance *= ao * (1. - .65 * palm_); ${PALE_SHINE}`);
   }, `leaf2${o.key ?? ""}${!!o.flat}`);
 }
 
