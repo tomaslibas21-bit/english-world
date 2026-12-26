@@ -435,7 +435,7 @@ function* stand(R: RoomSet): Generator<void, void> {
 /** Where the ways part: a ring of glazed tiles with agaves, the sign on two posts, a screen of slats behind it. */
 function* fork(R: RoomSet): Generator<void, void> {
   const k = R.k, x = 1.75, z = 7.55, r = 1.08, h = 0.5, seg = 40, sx = 2.01, sz = 5.57; /* (to the right of the way in: from the door one reads "Aduana" beside it) */ R.solids.push([x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8]); const wall2 = (rad: number, y0: number, y1: number, inn = false) => [y0, y1].map((y) => { const p = Array.from({ length: seg + 1 }, (_, i): V3 => { const a = (inn ? 1 : -1) * (i / seg) * P * 2; return [x + Math.cos(a) * rad, y, z + Math.sin(a) * rad]; }); return p; });
-  yield; k.grid("rubber", wall2(r - 0.06, 0, 0.06), { tint: COAL, lm: 3 }); k.grid("zellige", wall2(r, 0.03, h - 0.05), { tint: hex("#3a8a86"), lm: 11 }); k.lathe("stone", x, h - 0.05, z, [[r, 0], [r + 0.045, 0.006], [r + 0.062, 0.028], [r + 0.058, 0.055], [r + 0.03, 0.074], [r - 0.12, 0.078], [r - 0.155, 0.066], [r - 0.17, 0.0]], seg, { tint: [1.02, 0.92, 0.79], lm: 9 }); k.lathe("stone", x, 0, z, [[r + 0.022, 0], [r + 0.022, 0.026], [r + 0.004, 0.036]], seg, { tint: [0.92, 0.83, 0.71], lm: 5 }); disc(k, "granito", x, h - 0.03, z, r - 0.15, { lm: 8, seg: 32, tint: [0.85, 0.68, 0.46] });
+  yield; k.grid("rubber", wall2(r - 0.06, 0, 0.06), { tint: COAL, lm: 3 }); k.grid("zellige", wall2(r, 0.03, h - 0.05), { tint: hex("#3a8a86"), lm: 11 }); k.lathe("stone", x, h - 0.05, z, [[r, 0], [r + 0.045, 0.006], [r + 0.062, 0.028], [r + 0.058, 0.055], [r + 0.03, 0.074], [r - 0.12, 0.078], [r - 0.155, 0.066], [r - 0.17, 0.0]], seg, { tint: [1.02, 0.92, 0.79], lm: 9 }); k.lathe("stone", x, 0, z, [[r + 0.022, 0], [r + 0.022, 0.026], [r + 0.004, 0.036]], seg, { tint: [0.92, 0.83, 0.71], lm: 5 }); disc(k, "soil", x, h - 0.03, z, r - 0.15, { lm: 8, seg: 32, tint: [2.05, 2.03, 1.91] });
   yield; roundShade(k, x + 0.32, h - 0.03, z + 0.05, 0.38, 0.72);
   roundShade(k, x - 0.47, h - 0.03, z - 0.19, 0.23, 0.72);
   aloe(k, x + 0.32, h - 0.05, z + 0.05, 1.01, 3, hex("#679279"));
@@ -443,18 +443,18 @@ function* fork(R: RoomSet): Generator<void, void> {
   // Pale chips of limestone, with little rosettes taking root between them.
   yield; const pick = rng(609);
   for (let i = 0; i < 64; i++) {
-    const a = i * 2.4, d = Math.sqrt((i + pick()) / 64) * 0.86, l = 0.017 + pick() ** 2 * 0.051;
-    k.with({ pc: i % 2 !== 0 }, () => k.lathe("stone", x + d * Math.cos(a), h - 0.032, z + d * Math.sin(a), [[l, 0], [l * 0.72, l * 0.42], [0, l * 0.58]], 5, { tint: mul(STONE, 0.52 + pick() * 0.66), lm: 1.5 }));
+    const a = i * 2.4, d = Math.sqrt((i + pick()) / 64) * 0.82, l = 0.035 + pick() ** 2 * 0.052;
+    k.with({ pc: i % 2 !== 0 }, () => k.lathe("stone", x + d * Math.cos(a), h - 0.032, z + d * Math.sin(a), [[l, 0], [l * 0.72, l * 0.42], [0, l * 0.58]], 5, { tint: mul(STONE, 1.28 + pick() * 1.1), lm: 1.5 }));
   }
-  for (const [dx, dz, size] of [[-0.44, 0.39, 0.28], [-0.12, -0.55, 0.23], [0.35, 0.58, 0.19], [-0.56, 0.57, 0.13]]) {
+  for (const [dx, dz, size] of [[-0.44, 0.39, 0.28], [-0.12, -0.55, 0.23], [0.35, 0.58, 0.245], [-0.56, 0.57, 0.155]]) {
     roundShade(k, x + dx, h - 0.03, z + dz, size * 0.65);
     for (let i = 0; i < 16; i++) {
-      const t = i / 16, l = size * (1 - 0.62 * t), y = size * (0.25 + 0.61 * t), w = l * 0.24;
+      const t = i / 16, l = size * (1 - 0.62 * t), y = size * (0.25 + 0.61 * t), w = l * (dz < 0 ? 0.18 : 0.27);
       k.at(x + dx, h - 0.031, z + dz, i * 2.4 + dx * 23, () => k.grid("leafy2", [
         [[-0.012, 0, 0], [0, 0, 0], [0.012, 0, 0]],
         [[-w, y * 0.6, l * 0.6], [0, y * 0.48, l * 0.64], [w, y * 0.6, l * 0.6]],
         [[-0.002, y, l], [0, y, l * 1.02], [0.002, y, l]]
-      ], { tint: mul(hex(dx < 0 ? "#8faca0" : "#b4bd59"), 0.63 + 0.7 * pick()), lm: 3, flip: true }));
+      ], { tint: mul(hex(dx > 0 ? "#c4cd5c" : dx < -0.5 ? "#e78f67" : "#9bcac3"), 1.03 + 0.7 * pick()), shade: [1, 0.72, 1], lm: 3, flip: true }));
     }
   }
   yield; yield* k.during({ pc: true }, (function* () { yield* fernBit(k, x - 0.24, h - 0.03, z + 0.56, 0.36, 3); yield; yield* fernBit(k, x - 0.74, h - 0.03, z + 0.2, 0.3, 6); yield; yield* fernBit(k, x + 0.2, h - 0.03, z - 0.62, 0.32, 9); })());
