@@ -1,4 +1,4 @@
-New light needed — west (Puerto Colibrí, Información Turística).
+New light needed — west (Puerto Colibrí, Información Turística, Mercado Municipal).
 
 # Puerto Colibrí · Av. Juárez and the market · eyes-es-4
 
@@ -32,3 +32,11 @@ The initial marks use the approach, door and close views. I am checking the rema
 In `src/game/real/town/west.ts` I put the five hoops and the four bikes side by side on the existing lawn at the office's east end, next to the bench. I kept the offer board by the bikes and set both map posts on the 55 cm strip of pavement beyond the porch. The door, seats, people and routes are unchanged. A trial on the porch put pedestrians within 5 cm of a bike and 2.2 cm of a pillar on the rebuilt map. I discarded that placement.
 
 The eight tyre bottoms measure 0.14015 m over grass at 0.140 m, between z −17.54 and −16.38. The original bottom points were 13 cm above the road. `npx tsx tools/real/check_avenue.ts` now counts zero pieces at pavement height over the road, down from 13. `check_pavements.mjs` still reports zero conflicts on the existing routes. The west street furnishings in `buildWest` still have 19,701 pieces and 128,451 triangles. I will refresh the shared Spanish walking map once all the standing objects are in place.
+
+On the fresh map, `node tools/real/check_pavements.mjs --fresh` returned zero objects and zero paths in conflict for the lawn placement. The checks include the four bicycles, five hoops and the offer board. At (−46.2, 1.65, −13.6) and (−42.55, 1.65, −16.1), all four bikes stand on the grass in front of the side garden. The learner can see the offer and the whole row from beside the porch.
+
+### 2. Mercado Municipal
+
+**What is for sale.** A learner could see a sign for papayas in red tomatoes. `town/buildings.ts` now shares the actual two front rows with `town/west.ts`, where the four cards follow the type and centre of each bin. The sticks enter the top slat by 2 cm. I checked the emitted Spanish signs at z −46.481 against the first three entries of each row in `town/produce.ts` and the units in `s32-mercado.ts`. Naranja (−45.233), Jitomate (−57.433) and Aguacate (−58.767) are by the kilo. Mango (−45.900) keeps the first round's “la pieza”. The other produce is still on the deeper stands.
+
+The two displays overlapped the end flowerbeds by 55 cm. Centring them under the side arches gives 65 cm of clearance at each end. I parked the bread tricycle by the pier beside the sacks, where it leaves the front fruit and cards in view. No counter, doorway, person or route moved.

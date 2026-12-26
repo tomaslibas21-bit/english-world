@@ -2,7 +2,7 @@
 // cantina, what stands before and behind them. (The houses themselves: buildings.ts; things with a build of their own: things.ts.)
 import { Kit, rng, type RGB, type V3 } from "../kit";
 import { COLORS as C, hex, mul } from "../street";
-import { BLOOMS, CLIMBERS, planter, washing } from "./buildings";
+import { BLOOMS, CLIMBERS, MARKET_ROWS, planter, washing } from "./buildings";
 import { airs, at, bench, cooler, inShade, pipe, tank } from "./parts";
 import { ground, spot } from "./patina";
 import { lot, type Lot } from "./plan";
@@ -139,7 +139,8 @@ const BASKETS = (p: V3, rot: number) => { for (const s of [0, Math.PI]) BLOOMS.p
 function market(k: Kit) {
   const O = hex("#dba24a"), T = hex("#2a9d8f");
   wall(k, "market", "front", () => { const r = rng(91); // goods before the pillars, a porter's barrow, the bread man's tricycle, prices in the fruit
-    for (const [x, z, t, s] of [[1.6, 0.98, "Mango", "la pieza"], [2.8, 0.98, "Piña", "la pieza"], [16.2, 0.98, "Papaya", "el kilo"], [17.4, 0.98, "Limón", "el kilo"]] as [number, number, string, string][]) price(k, x, 0.56, z, t, s);
+    const cards: Record<string, [string, string]> = { orange: ["Naranja", "el kilo"], mango: ["Mango", "la pieza"], tomato: ["Jitomate", "el kilo"], avocado: ["Aguacate", "el kilo"] };
+    for (const [x, low] of MARKET_ROWS) for (let i = 0; i < 3; i++) { const card = cards[low[i]]; if (card) price(k, x + (i - 1) * 2 / 3, 0.49, 0.98, ...card); }
     k.at(6.55, 0, 0.55, 0, () => { for (let i = 0; i < 3; i++) openSack(k, (i - 1) * 0.43, i === 1 ? 0.12 : 0, 40 + i, hex(["#d2bf92", "#bfa877", "#cdb98c"][i]), hex(["#7a2a1a", "#3a2418", "#c8a25a"][i]));  });
     k.at(12.4, 0, 0.62, -0.3, () => { k.tube("steel", [[-0.2, 0.12, 0], [-0.24, 1.25, -0.22]], 0.018, 6, { tint: hex("#a3281f"), lm: 1 }); k.tube("steel", [[0.2, 0.12, 0], [0.24, 1.25, -0.22]], 0.018, 6, { tint: hex("#a3281f"), lm: 1 }); for (const h of [0.4, 0.7, 1.0]) k.tube("steel", [[-0.215, h, -0.05 - h * 0.13], [0.215, h, -0.05 - h * 0.13]], 0.012, 5, { tint: hex("#a3281f"), lm: 0.6 }); k.box("steel", 0, 0.03, 0.14, 0.44, 0.012, 0.3, { tint: STEEL, lm: 1, skip: "" }); for (const s of [-0.27, 0.27]) k.tube("rubber", [[s - 0.025, 0.13, -0.04], [s + 0.025, 0.13, -0.04]], 0.13, 14, { tint: [0.03, 0.03, 0.03], lm: 1 }); for (let i = 0; i < 3; i++) { k.box("wood", 0, 0.045 + i * 0.27, 0.15, 0.42, 0.24, 0.3, { tint: hex("#b98a54"), lm: 3, skip: "t" }); if (i === 2) for (let q = 0; q < 9; q++) k.lathe("gloss", -0.13 + (q % 3) * 0.13, 0.78, 0.05 + Math.floor(q / 3) * 0.1, [[0, 0], [0.05, 0.03], [0.055, 0.055], [0.03, 0.095], [0, 0.1]], 7, { tint: hex(r() < 0.5 ? "#c8321f" : "#d8502f"), lm: 0.6, fine: true }); } });
     line(k, 0.5, 18.5, 5.3, 11); for (const x of [6.45, 12.55]) wallLamp(k, x, 2.7, T); });
@@ -160,7 +161,7 @@ function cantina(k: Kit) {
 function kerb(k: Kit) {
   scooter(k, -34.45, Y, -0.46, 0.08, "#2f9a92", "T6M 1K"); scooter(k, -48.16, Y, -0.62, Math.PI - 0.1, "#d8573c", "R2C 9P"); scooter(k, -65.4, Y, 9.6, Math.PI / 2 + 0.06, "#e6dcc4", "V4A 7H");
   // the bread man's tricycle by the market, his basket under a cloth; the water man's by the salon
-  trike(k, -46.1, Y, -47.32, 0.06, "#e0a526", (q) => { q.lathe("wood", 0, 0, 0, [[0.36, 0], [0.42, 0.24], [0.45, 0.26], [0.42, 0.26], [0, 0.2]], 18, { tint: hex("#b98a54"), lm: 4 }); q.lathe("cloth", 0, 0.24, 0, [[0.44, 0], [0.4, 0.09], [0.24, 0.17], [0, 0.19]], 18, { tint: hex("#f3e9d6"), lm: 4 }); });
+  trike(k, -48.2, Y, -47.32, 0.06, "#e0a526", (q) => { q.lathe("wood", 0, 0, 0, [[0.36, 0], [0.42, 0.24], [0.45, 0.26], [0.42, 0.26], [0, 0.2]], 18, { tint: hex("#b98a54"), lm: 4 }); q.lathe("cloth", 0, 0.24, 0, [[0.44, 0], [0.4, 0.09], [0.24, 0.17], [0, 0.19]], 18, { tint: hex("#f3e9d6"), lm: 4 }); });
   trike(k, -15.64, Y, 2.45, -Math.PI / 2, "#2f6fb0", (q) => { for (const [a, b] of [[-0.36, 0.22], [-0.02, 0.22], [0.32, 0.22], [-0.36, -0.2], [-0.02, -0.2], [0.32, -0.2]]) jug(q, a, 0, b, a < 0.3); });
   chest(k, -36.1, Y, -14.4, 0.2, "#c3223c"); for (const [x, z] of [[-37.2, -14.6], [-31.4, -14.5]]) stool(k, x, Y, z, "#2f7f8a");
 }
