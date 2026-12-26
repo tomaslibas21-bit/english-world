@@ -40,6 +40,14 @@ I replayed `Rides.boatExit` with the actual town, collisions and ride list throu
 
 The window check in `late_scene.mjs` advances the idle watch through 30 ticks without bytes, then delivers a real 80 × 30 WebP to a second, disposed loader. Before, still busy, no abort, new target. After, idle, aborted, no target. The test simulates the network and timer. It uses no GPU for the failed upload.
 
+## Feet high at a missing corner in the gravel
+
+At x 126 and z 54.212 / 54.237 in Puerto Colibrí, `walk_heights.ts` reproduced the two points over 3 cm from support even looking 3 cm to either side. The first point was 8.7 cm high. The wall guard in `src/game/real/town/ways.ts` filled the missing 5 cm corner with a height from higher up the slope.
+
+I kept the guard. Only at a missing corner in open ground, with three successive samples continuing the slope, it now takes the midpoint between two actual heights 10 cm each way. Both cells must be clear. A trial that filled arbitrary gaps made other edges worse, so I discarded it. I compared the candidate against triangle intersections at all 16,117 ES and 16,522 EN open seam samples. It changed three in each town, removed four centre errors over 3 cm and added none at that threshold.
+
+The Spanish support is now 24 cm at both points. Repeated the full lines in `walk_heights.ts`. ES 6,670 points, 72 → 70 over 3 cm vertically, 2 → 0 away from an edge. EN 6,626 points, 38 → 38 vertically, zero away from edges. Both `walk_edges.ts` runs still pass. This does not smooth the edges of actual treads or change the light. Type check passed.
+
 ## Checks so far
 
 - The walking changes in feet.ts, play.ts, ledges.ts, town/ways.ts, town/solid.ts and climb.ts survived the join. The differences from hunt/walk in those files are the hunt-code timing changes and sliced ledge construction.
