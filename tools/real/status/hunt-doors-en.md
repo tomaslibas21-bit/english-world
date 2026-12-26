@@ -12,6 +12,12 @@ I sampled every 10 cm with `Colliders.resolve` at the walking radius of 38 cm. I
 
 `rooms/paths.ts` retries a failed destination on a finer grid with round corners and circles. It keeps the result for further queries. The single change in `Game.startCinematic` selects that grid via `real/cinematic.ts` only when Maple Harbor supplies its replacement plan. This is where the game builds the grid. The ordinary look and successful walks keep their old paths. After, both sweeps had **zero** missed exit connections. The first failing routes now return paths, and `door_people.ts` checks six of them together with the 42 speaker destinations. This measures connectivity and route generation, without timing an animated walk from every cell.
 
+## A room stayed in the old look after the connection returned
+
+`Inside.prepare` remembered a failed door and both indoor draw paths returned immediately, even when back online. In Chromium I substituted a builder that fails once and stepped the clock. After reconnecting, and separately after 21 seconds online, it still had one attempt and no room. In `rooms/inside.ts` and `cinematic.ts`, the current door can now retry in the background. The playable original view stays up through the retry. A detected offline spell permits a retry as soon as the connection returns. Otherwise the delay is 10 seconds, then one minute between further failures. Leaving cancels it.
+
+Both simulations now make two attempts, retain fallback while pending and then use the room. Leaving during retry left no room or failure flag. An immediate revisit needed no third build. A persistent failure made only two attempts in the first 25 seconds. The six English `real-rooms` tests passed, including out-of-order doors, a late result after timeout, failed people and ten circuits of all rooms. These are controlled loads, not a radio test on a physical phone.
+
 ## Two empty places where the game offered a talk
 
 The pool hall had Memo instead of Tina and the gas station had tienda instead of Dot in the cinematic plans. `Game.spawnNpcs` uses the English speakers. `Inside.draw` and `Talkers.update` hide anyone without a corresponding actor. Neither actual speaker had a body in the room. In Maple Harbor's `rooms/room.ts` I corrected both keys, dropped the unused airport customs actor and put Marco and Nora in their actual places before computing desks and camera obstacles. The shared floor plan stays untouched.

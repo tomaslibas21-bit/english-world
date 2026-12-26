@@ -67,8 +67,8 @@ export class Inside {
   /** The room one has left goes once its door is well behind (its pictures and shapes are half of what a phone can hold). */
   private tidy(x: number, z: number) { if (!this.room || this.inn || this.opening) return; const d = DOORS.find((q) => q.id === this.room!.id); if (d ? Math.hypot(d.x - x, d.z - z) > 24 : true) this.drop(); }
   /** Has the room ready to be drawn (behind the door's fade); `all`: with everybody in it, however long that takes. */
-  prepare(id: string, all = false): Promise<boolean> {
-    if (!this.has(id) || this.gone || this.failed.has(id)) return Promise.resolve(false);
+  prepare(id: string, all = false, retry = false): Promise<boolean> {
+    if (!this.has(id) || this.gone || (!retry && this.failed.has(id))) return Promise.resolve(false);
     if (this.opening?.id === id) return this.opening.done;
     this.opening?.cancel();
     if (this.room?.id === id) return Promise.resolve(true);
@@ -81,7 +81,11 @@ export class Inside {
       if (!off() && !(e instanceof Unwanted)) console.warn("room", id, e); return false;
     }).then((ok) => {
       end();
-      if (this.opening?.done === done) { this.opening = null; if (!ok) this.failed.add(id); }
+      if (this.opening?.done === done) {
+        this.opening = null;
+        if (ok) this.failed.delete(id);
+        else { this.failed.add(id); this.retryAt = performance.now() + (retry ? 60000 : 10000); }
+      }
       return ok;
     });
     this.opening = { id, done, cancel: () => { this.opening = null; stop(); } }; return done;
@@ -89,6 +93,14 @@ export class Inside {
   private opening: { id: string; done: Promise<boolean>; cancel(): void } | null = null;
   private unwatch?: () => void;
   readonly failed = new Set<string>();
+  private retryAt = 0;
+  /** Keep drawing the game's own room during a retry. Only the door still on screen asks again. */
+  fallback(id: string) {
+    if (!this.failed.has(id)) return false;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) this.retryAt = 0;
+    else if (!this.opening && performance.now() >= this.retryAt) void this.prepare(id, false, true);
+    return true;
+  }
   private async open(id: string, all: boolean, off: () => boolean, stopped: Promise<false>): Promise<boolean> {
     expectTalkers(this.tier, id); for (const d of this.expected) if (d !== id) expectTalkers(this.tier, d, false); this.expected.clear(); /* (whoever was expected behind other doors: not now) */ if (id === "museum") await import("../games/cinema").catch(() => 0); /* (its little cinema's hall is there as soon as the room is: marks.ts) */ if (off()) return false;
     const m = await this.make(id, off); let folk: Folk | null = null, cast: Talkers | null = null, pads: Pads | null = null;
