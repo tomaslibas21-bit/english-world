@@ -1,4 +1,4 @@
-no new light
+New light needed for Puerto Colibrí, town east (airport forecourt and taxi rank).
 
 # Puerto Colibrí · from the terminal to the avenue
 
@@ -80,3 +80,9 @@ These are paired marks for the phone and computer geometry, checked with the ful
 T4 comes first. The fare board hides the information a learner is likely to look up before speaking to the driver. Its lettering is 34.4 cm **behind** the centre of the climber. Both the steelwork and the plant are in the way. A4 is next, then the overhead signs and wall fixtures, the crossing, the ATM and the roof seams. The original geometry fails all eight assertions in `npx tsx tools/real/check_forecourt.ts`.
 
 The complete phone render changes the interpretation of two of the road views. R5 is **8/10** with the mural and tree pits visible. R7 is **5/10** looking into the welcome sign from the bend. A trunk crosses the middle of “¡Bienvenidos a Puerto Colibrí!” and hides the middle of “Caribe Mexicano”. The geometry pass alone misses that obstruction.
+
+## Repairs and proof
+
+Paths are relative to `src/game/real/`. The shape checks use the assembled east kit before lighting.
+
+- **T4 · Fares.** In `town/east.ts` I brought the stand to (126.05, 4.72) on the same paving, just behind the line of the SITIO posts at x 125.95. I narrowed the foot spacing to clear the pot. Lettering now sits 60.6 cm ahead of the climber centre. The clearance check counts the heading and all five fares. Text and prices are unchanged.
