@@ -46,6 +46,10 @@ The airport, people and shader preparation can overlap. In turns.ts each bits() 
 
 A yield can only interrupt work between pieces, and several tasks can still fit between browser paints. This test proves the scheduler fix, not a 3 ms ceiling on real calls.
 
+## Checking the measurements
+
+On the first Spanish run with raster suppressed, Chrome's long trace lost the start mark. The first exporter selected the thread by that mark and kept no intervals. The separate CPU profile survived (544,798 samples). In smooth.mjs use only user timing for Tracing, find the page by the end mark, and also keep the marks on the page itself, aligning them with the last trace mark if necessary. The first English baseline already used the narrower trace. Both towns built with all the changes. `npx vitest run tests/real- --maxWorkers=1` passed all 38 tests in nine files.
+
 ## Baseline evidence
 
 Run with `--cpu --steps=32` for Puerto Colibrí and `--cpu --steps=12` for Maple Harbor, per waypoint. Match the build in the reader with `--build=BUILD` to distinguish Skeleton.update from other methods called update. Each row inside a section gives picture number, non-idle ms, two largest groups in ms and up to two sampled function names. A mark at a change of part ends the preceding interval. In particular hall includes exiting into town and each room includes its approach, entry, short walk and exit.

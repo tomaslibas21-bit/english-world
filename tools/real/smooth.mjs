@@ -1,5 +1,5 @@
 // The page thread from Go to the hall, across town on foot and by car, through three doors. Use a VITE_WORLD_STYLES=1 build with --minify false.
-// CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json [--cpu: as frame.mjs, omit geometry raster on software GL] [--flight] [--steps=32]
+// CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json [--cpu: as frame.mjs, omit geometry raster on software GL] [--flight] [--steps=32] [--until=ISO-time]
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -64,6 +64,35 @@ try {
     const g = window.__ew?.game;
     console.log("at " + [window.part, performance.getEntriesByType("mark").filter(m => m.name.startsWith("look:")).at(-1)?.name, g?.flight?.t, g?.zone.id, g?.rig.mode].join(" "));
   }, 10000));
+  const until = process.argv.find(s => s.startsWith("--until="))?.slice(8);
+  if (!until) await journey();
+  else {
+    let timer;
+    const stop = new Promise(ok => { timer = setTimeout(() => { log("stopping early"); ok(); }, Date.parse(until) - Date.now()); });
+    try { await Promise.race([journey(), stop]); } finally { clearTimeout(timer); }
+  }
+} finally {
+  const local = await page.evaluate(() => {
+    window.part = ""; performance.mark("smooth:end:0");
+    return performance.getEntriesByType("mark").filter(m => m.name.startsWith("smooth:")).map(m => [m.name, m.startTime]);
+  }).catch(() => []);
+  const { profile } = await c.send("Profiler.stop");
+  const done = new Promise(ok => c.once("Tracing.tracingComplete", ok));
+  await c.send("Tracing.end"); await done;
+  const tid = trace.find(e => e[0] === "smooth:end:0")?.[1], main = trace.filter(e => e[1] === tid).sort((a,b) => a[2] - b[2]);
+  // A long recording can wrap Chrome's trace buffer. Recover missing marks on the same clock, aligned at the last one.
+  if (main.length && main.length < local.length && main.at(-1)[0] === local.at(-1)[0]) {
+    const zero = main.at(-1)[2] - 1000 * local.at(-1)[1];
+    const seen = new Set(main.map(m => m[0]));
+    for (const [name, t] of local) if (!seen.has(name)) main.push([name, tid, Math.round(zero + 1000 * t)]);
+    main.sort((a,b) => a[2] - b[2]);
+  }
+  fs.writeFileSync(out, JSON.stringify({ profile, main, cpu }));
+  log(out, main.length, "events", main[0]);
+  await close(); server.close();
+}
+
+async function journey() {
   log("Go"); await page.locator("button.ts-go").click();
   const wait = (f, arg) => page.waitForFunction(f, arg, { timeout: 900000, polling: 150 });
   await wait(() => window.part === "flight" || window.part === "hall");
@@ -127,13 +156,4 @@ try {
       await town();
     }
   }
-} finally {
-  await page.evaluate(() => { window.part = ""; performance.mark("smooth:end:0"); }).catch(() => {});
-  const { profile } = await c.send("Profiler.stop");
-  const done = new Promise(ok => c.once("Tracing.tracingComplete", ok));
-  await c.send("Tracing.end"); await done;
-  const tid = trace.find(e => e[0] === "smooth:end:0")?.[1], main = trace.filter(e => e[1] === tid).sort((a,b) => a[2] - b[2]);
-  fs.writeFileSync(out, JSON.stringify({ profile, main, cpu }));
-  log(out, main.length, "events", main[0]);
-  await close(); server.close();
 }
