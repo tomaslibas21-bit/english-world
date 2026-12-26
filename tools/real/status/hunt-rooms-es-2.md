@@ -2,10 +2,24 @@ no new light
 
 # Puerto Colibrí · rooms-es-2
 
-I used the 50 minutes in the assignment, the four Spanish interiors only and the fetched `origin/realistic-sample` at `edb71bce7`. I took the film notes as starting points to verify in the current game. No `tomas.md` in this revision. I used the hunt handover instructions in place of the older general sharing instructions.
+## First viewing and measurements
 
-## First checks
+| Room | Before / 10 | What gives it away |
+| --- | ---: | --- |
+| market | 7.0 | At the first step, “MERCADO MUNICIPAL” loses its last letter against the green post, the sign for the spices hangs over bananas and the tile flowers split at the junctions. |
 
-- **Mercado Municipal.** In `rooms/market.ts`, the centre of Chiles y Especias is at (−4.08, 2.27) in plan, above Licha's bananas at (−4.05, 2.12). The actual spices are at (−9, 0.4). That is 5.26 m from the sign. Check which counter a learner sees below the words. The floor test in `check_ways.ts` passed and `check_room.ts` found zero unsupported pieces at 3 cm.
-- **Earlier repairs.** Read `hunt-es-r6.md` and the room entries in `hunt-signs-es.md`. The branch already has the changed signs, nine pineapples, separate hands of bananas and clay border from `241421d33`, the higher lamps, roof fringes, ice glass and 198 tile faces from `0cdbbce58`, and the subsequent light maps. Keep those changes where they work. The view of the sea uses `rooms/park.ts` on three sides, including the phone.
-- **Method.** Spanish sample server on 5211, `room.mjs --guests --hero=woman`, walking camera at spawn, talking camera with the named speaker, other eyes at 1.65 m. Phone 720 × 405, computer 1120 × 630. The score for a room takes both tiers into account.
+- **Market.** Checked 11 views. Phone at spawn, juice approach (1.8, 5.6), Licha's beam (−3.1, 5.3), the pineapple crate (1.15, 2.2), the T in the floor (2.52, 4.65) and talking to Licha. Computer at the door (0, 6.65), hanging bananas, price cards, juice counter and back along the stall from the centre aisle. In the first walking picture the green column lands on the L. The new `npx tsx tools/real/room_signs.ts` finds 3 of 93 rays to the name hitting steel from behind the right shoulder and 3 hitting oak from the centre at spawn. All four smaller hanging boards, including El Muelle, have 0 hits from each of four entrance positions. This checks fixed obstructions, not clipping at the edge of a camera frame.
+- **Directions.** In `rooms/market.ts`, Chiles y Especias is centred at (−4.08, 2.27) above bananas at (−4.05, 2.12). The actual spices at (−9, 0.4) are 5.26 m away. The whole name reads when facing it, but a learner would go to the wrong stall. The first letters are also out of frame at the door.
+- **Floor.** The clay edging in `241421d33` works. Inside the border, the T crop shows two broken rows of stars. Each of four rectangles restarts the same 20 cm pattern at its own corner. At x = 2.2, z = 2.7 the cross aisle is 8.7 m across and 1.05 m up its texture while the stem is at (0, 0).
+- **Trattoria.** The 3 cm support check found 21 disconnected pieces. Five small plaster patches fall in the open doorway at z = 7 and another in the pot niche at x = −9. The rest are leaves beyond the back wall. Check the patches against the openings in `rooms/trattoria.ts`.
+
+## What already works
+
+- The market's green post no longer cuts Jugos y Licuados from the door or juice approach. Both the beam and garlic clear Chiles y Especias. Seven leaning pineapples and two on their sides, dry tips and varied colour on the bananas. The price and unit on the banana tag and the separate onion and lime cards read at the stall. The heads of garlic still look like beads close up.
+- `check_ways.ts` passed for all four rooms. `check_room.ts` found no disconnected fixed pieces in market, the-pier or sunny-cup. Back-face reports include the pineapple crowns, which already draw both sides in `rooms/produce.ts`.
+
+## Reading and method
+
+I used the 50 minutes in the assignment, the four Spanish interiors only and the fetched `origin/realistic-sample` at `edb71bce7`. I took the film notes as starting points to verify after the first round in `hunt-es-r6.md` and `hunt-signs-es.md` and the subsequent light maps. No `tomas.md` in this revision. I used the hunt handover instructions in place of the older general sharing instructions.
+
+Spanish sample server on 5211, `room.mjs --guests --hero=woman`, walking camera at spawn, talking camera with the named speaker, other eyes at 1.65 m. Phone 720 × 405, computer 1120 × 630. The score for a room takes both tiers into account.
