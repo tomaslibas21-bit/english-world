@@ -21,7 +21,7 @@ for(const [x,z] of [...PALMS,...TREES]) if (x<46 && z<34 && z>=-66 || x===-66 &&
 export const treeAt = (x:number,z:number)=>trees.find(t=>t[0]===x && t[1]===z);
 
 export type Flower = "hydrangea"|"mum"|"rust"|"aster"|"fern"|"vine";
-export type BedSite = [x:number,z:number,flower:Flower,scale:number,container?:"tub"|"vase"|"bed",yaw?:number];
+export type BedSite = [x:number,z:number,flower:Flower,scale:number,container?:"tub"|"millTub"|"vase"|"bed",yaw?:number];
 export const beds: BedSite[] = [
   [-51.33,-.055,"hydrangea",.9,"tub"],[-52.17,-.036,"mum",.85,"tub"],[-52.76,.01,"rust",.74,"tub"],
   [-63.89,-.06,"hydrangea",.91,"tub"],[-62.97,-.11,"aster",.84,"tub"],

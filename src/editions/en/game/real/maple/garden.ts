@@ -11,16 +11,16 @@ const tau=Math.PI*2;
 const floor=.152;
 
 /** A used oak cask sawn in two, with blackened hoops and the ends of its staves showing. */
-export function barrel(k: Kit,x: number,z: number,s=1,y=floor) {
+export function barrel(k: Kit,x: number,z: number,s=1,y=floor,mill=false) {
   k.at(x,y,z,0,()=>{
-    const r=rng(Math.round(31*x+91*z)), n=16, wood=hex("#896445");
+    const r=rng(Math.round(31*x+91*z)), n=16, wood=hex(mill?"#547e81":"#896445");
     const point=(i:number,d:number,h:number):V3=>[Math.cos(tau*i/n)*d,h,-Math.sin(tau*i/n)*d];
     for(let i=0;i<n;i++) {
       const h=.425+r()*.012;
       const rows=[[.239,0],[.284,.29],[.289,h],[.259,h],[.259,.39]].map(([d,h])=>[point(i,d,h),point(i+1,d,h)]);
-      k.grid("wood",rows,{rot:true,tint:mul(wood,.48+.49*r()),lm:3});
+      k.grid(mill?"trim":"wood",rows,{rot:true,tint:mul(wood,.48+.49*r()),lm:3});
     }
-    for (const [d,h] of [[.25,.049],[.29,.333]]) k.lathe("steel",0,h,0,[[d,0],[d+.006,.04]],n,{tint:hex("#342c25"),lm:2});
+    for (const [d,h] of [[.25,.049],[.29,.333]]) k.lathe("steel",0,h,0,[[d,0],[d+.006,.04]],n,{tint:hex(mill?"#abb2ae":"#342c25"),lm:2});
     k.lathe("soil",0,.394,0,[[.267,0],[0,.012]],n,{lm:2,tint:[.21,.17,.15]});
   },s);
 }
@@ -33,7 +33,7 @@ export function pumpkin(k: Kit,x: number,z: number,s=1,y=floor) {
   },s);
 }
 export function plantTubs(K: Kits) {
-  for (const [x,z,,s,how] of beds) if (how==="tub") barrel(K[zoneOf(x,z)],x,z,s);
+  for (const [x,z,,s,how] of beds) if (how==="tub" || how==="millTub") barrel(K[zoneOf(x,z)],x,z,s,floor,how==="millTub");
 }
 function bush(f:Flower, fine:boolean, far:boolean) {
   if(f==="fern") return {leaf:clump("fern",123,fine)};
@@ -68,9 +68,11 @@ function bush(f:Flower, fine:boolean, far:boolean) {
 export function flowers(pc:boolean,add:(name:string,sort:Sort)=>void) {
   const groups = new Map<Flower,Place[]>();
   for (const [x,z,f,s,how,yaw] of beds) {
-    const y = how==="tub" ? floor+.389*s : how==="vase" ? floor+.871 : floor-.008;
+    // Upright asters in the mill's painted tub. Keep their roots at the same soil line.
+    const mill = how==="millTub";
+    const y = how==="tub" || mill ? floor+.389*s : how==="vase" ? floor+.871 : floor-.008;
     const places=groups.get(f)??[]; groups.set(f,places);
-    places.push({p:[x,y,z],yaw:yaw??(f==="vine"?0:x*33),s});
+    places.push({p:[x,y,z],yaw:yaw??(f==="vine"?0:x*33),s:mill?[s*.84,s*1.32,s*.84]:s});
   }
   for(const [f,places] of groups) {
     const close=()=>bush(f,pc,false), far=()=>bush(f,false,true);
