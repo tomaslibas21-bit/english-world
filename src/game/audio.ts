@@ -244,7 +244,20 @@ export class AudioSystem {
     this.hush("voice", state === "loading" || state === "playing");
     for (const listener of this.listeners) listener();
   }
-  volume = 0.9;
+  private masterVolume = 0.9;
+  get volume() { return this.masterVolume; }
+  set volume(v: number) {
+    this.masterVolume = v;
+    if (!this.lookActive) return;
+    this.levelBuses(0.05);
+    this.levelBed(0.05);
+    this.notifyRideMusic();
+    if (this.clip && !this.clip.done) {
+      if (this.clip.el) this.clip.el.volume = v;
+      this.clip.level?.(v);
+      if (this.request?.visual) this.request.visualVolume = v;
+    }
+  }
   /** The "Sounds" setting: how loud everything that is not a voice is, beside the voices (0–1; 0.8 is the level the
    *  sounds were tuned at, 0 none at all). */
   private soundsLevel = 0.8;
@@ -291,7 +304,7 @@ export class AudioSystem {
   private downloads = new Map<string, Promise<void>>();
   private fallbackVoices: SpeechSynthesisVoice[] = [];
   /** The clip playing now, and its loudness once worked out (see loudness()), for the speaker's mouth. */
-  private clip: { el?: HTMLAudioElement; key: string; done: boolean; position?: () => number; envelopeKey?: string } | null = null;
+  private clip: { el?: HTMLAudioElement; level?: (v: number) => void; hide?: () => void; key: string; done: boolean; position?: () => number; envelopeKey?: string } | null = null;
   /** Each clip's loudness: null while being worked out, empty when that failed. */
   private envelopes = new Map<string, Float32Array | null>();
   /** Each clip's sound, as often: how round it is (0: a bright, wide "ee" or an "s"; 1: a dark, round "oo"), for the
@@ -1135,7 +1148,9 @@ export class AudioSystem {
     const current = () => !disposed && !request.done;
     const position = () => Math.min(buffer?.duration ?? offset, offset + (playing && ctx ? Math.max(0, ctx.currentTime - startedAt) : 0));
     const envelopeKey = `${key}${opts.slow ? "#slow" : ""}`;
-    const clip = { key, done: false, position, envelopeKey };
+    const clip = { key, done: false, position, envelopeKey, level: (v: number) => {
+      if (gain) gain.gain.value = v * (usesBufferRecordings() ? IOS_VOICE_BOOST : 1);
+    } };
     this.clip = clip;
     const diagnostic = (event: string, error?: unknown) => audioDiagnostic(event, {
       clipId: key, pipeline: "buffer", currentTime: position(), duration: buffer?.duration,
@@ -1292,7 +1307,13 @@ export class AudioSystem {
       a.volume = this.volume;
       a.preservesPitch = true;
       a.playbackRate = opts.slow ? 0.82 : 1;
-      const clip = { el: a, key, done: false };
+      const clip = { el: a, key, done: false, hide: () => {
+        if (!current()) return;
+        ++playAttempt;
+        a.pause();
+        if (request.optional) request.finish(false);
+        else waiting("blocked");
+      } };
       this.clip = clip;
       request.visualStartedAt = undefined;
       request.visualVolume = undefined;
@@ -1330,6 +1351,7 @@ export class AudioSystem {
       };
       const start = () => {
         if (!current()) return;
+        if (this.hushed.has("lookHidden")) { clip.hide(); return; }
         const run = ++playAttempt;
         clearTimeout(timer);
         this.setState("loading");
@@ -1359,7 +1381,7 @@ export class AudioSystem {
       a.onended = () => {
         // A queued event from an earlier source can reach this reused element.
         // Only its current playback state can confirm that this line has ended.
-        if (!current() || !a.ended) return;
+        if (!current() || !a.ended || this.hushed.has("lookHidden")) return;
         if (!file) cleanup();
         request.finish(true, true);
       };
@@ -1367,6 +1389,7 @@ export class AudioSystem {
       a.onpause = () => { if (current() && started && a.paused && !a.ended) waiting("blocked"); };
       a.onplaying = () => {
         if (!current()) return;
+        if (this.hushed.has("lookHidden")) { clip.hide(); return; }
         // This event arrives after output starts. A category reset here can reconfigure
         // native audio mid-sentence; recovery is confined to start(), before play().
         releaseRoute ??= holdPlaybackRoute();
@@ -1758,12 +1781,25 @@ export class AudioSystem {
   private hushed = new Set<string>();
   /** Under the radio's music the places' loops play lower, and the town's own bit of music not at all. */
   private underMusic = 1;
+  // Only while the cinematic mixer is installed. Its sources can outlive the last picture
+  // (a hidden tab), and effects and game beds share the same output as its button sounds.
+  private lookActive = false;
+  lookSound(on: boolean) {
+    this.lookActive = on;
+    if (!on) this.hush("lookHidden", false);
+    this.levelBuses(0.05);
+  }
+  private soundLevel() {
+    if (this.privateCaptures || (this.lookActive && (!this.volume || this.hushed.has("lookHidden") || this.hushed.has("microphone")))) return 0;
+    return this.soundsLevel / 0.8;
+  }
+  private effectLevel() { return this.soundLevel() * (this.lookActive && this.hushed.has("voice") ? 0.25 : 1); }
   private buses(ctx: AudioContext) {
     if (this.busCtx !== ctx || !this.worldBus || !this.fxBus) {
       this.busCtx = ctx;
       this.surfBus = null;
-      this.worldBus = ctx.createGain(); this.worldBus.gain.value = this.hushed.size || this.privateCaptures ? 0 : this.soundsLevel / 0.8; this.worldBus.connect(ctx.destination);
-      this.fxBus = ctx.createGain(); this.fxBus.gain.value = this.privateCaptures ? 0 : this.soundsLevel / 0.8; this.fxBus.connect(ctx.destination);
+      this.worldBus = ctx.createGain(); this.worldBus.gain.value = this.hushed.size ? 0 : this.soundLevel(); this.worldBus.connect(ctx.destination);
+      this.fxBus = ctx.createGain(); this.fxBus.gain.value = this.effectLevel(); this.fxBus.connect(ctx.destination);
       // a new context: the recordings stay, what played them in the old one does not
       for (const l of this.loops.values()) { l.src = undefined; l.gain = undefined; l.quietSince = undefined; }
     }
@@ -1808,17 +1844,19 @@ export class AudioSystem {
     const set = (bus: GainNode | null, v: number) => {
       if (!bus) return;
       bus.gain.cancelScheduledValues(ctx.currentTime);
-      bus.gain.setTargetAtTime(v, ctx.currentTime, Math.max(0.005, seconds / 3));
+      if (this.lookActive && !this.soundLevel()) bus.gain.setValueAtTime(0, ctx.currentTime);
+      else bus.gain.setTargetAtTime(v, ctx.currentTime, Math.max(0.005, seconds / 3));
     };
-    set(this.worldBus, this.hushed.size || this.privateCaptures ? 0 : this.soundsLevel / 0.8);
-    set(this.fxBus, this.privateCaptures ? 0 : this.soundsLevel / 0.8);
+    set(this.worldBus, this.hushed.size ? 0 : this.soundLevel());
+    set(this.fxBus, this.effectLevel());
   }
   /** The world falls silent for `reason` ("voice", "microphone", "away": a conversation, a panel, a hidden page) and
    *  comes back when no reason is left: softly, or at once (`now`, for the microphone). */
   hush(reason: string, on: boolean, now = false) {
-    const was = this.hushed.size > 0;
+    const was = this.hushed.size > 0, changed = this.hushed.has(reason) !== on;
     if (on) this.hushed.add(reason); else this.hushed.delete(reason);
-    if (was !== this.hushed.size > 0) this.levelBuses(on ? (now ? 0.03 : 0.25) : 0.5);
+    if (on && reason === "lookHidden") this.clip?.hide?.();
+    if (was !== this.hushed.size > 0 || (this.lookActive && changed)) this.levelBuses(on ? (now ? 0.03 : 0.25) : 0.5);
     // a mini-game's bed only steps back for a voice or the microphone (bed, below)
     if (this.busCtx && this.busCtx.state !== "closed") this.surfBus?.gain.setTargetAtTime(this.surfGain(), this.busCtx.currentTime, 0.05);
     const duck = this.hushed.has("voice") || this.hushed.has("microphone");
@@ -2978,7 +3016,7 @@ export class AudioSystem {
   /** For a look with sounds of its own (real/sound/): where the world's sounds and the effects go, how loud the game is now, whether the radio plays; null while it is silent. */
   lookPlace(): { ctx: AudioContext; world: AudioNode; fx: AudioNode; level: number; radio: boolean } | null {
     const ctx = this.ctx;
-    return !ctx || ctx.state !== "running" || !this.volume || !this.soundsLevel ? null : { ctx, world: this.out(ctx), fx: this.fx(ctx), level: this.volume, radio: this.underMusic < 1 };
+    return !ctx || ctx.state !== "running" || !this.volume || !this.soundLevel() ? null : { ctx, world: this.out(ctx), fx: this.fx(ctx), level: this.volume, radio: this.underMusic < 1 };
   }
   surfCarve() {
     this.surfCarveStop?.();
@@ -3215,7 +3253,7 @@ export class AudioSystem {
     source.buffer = buffer;
     source.playbackRate.value = rate;
     gain.gain.value = this.volume * SAMPLES[name].gain;
-    const clip = { key: name, done: false, position: () => Math.min(buffer.duration, (ctx.currentTime - start) * rate) };
+    const clip = { key: name, done: false, level: (v: number) => { gain.gain.value = v * SAMPLES[name].gain; }, position: () => Math.min(buffer.duration, (ctx.currentTime - start) * rate) };
     if (visual) this.envelope(name, buffer);
     this.clip = clip;
     return new Promise((resolve) => {
