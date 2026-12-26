@@ -26,7 +26,7 @@ export function guess(card: string, memory: number, cores: number): [Name, numbe
   const c = card.toLowerCase(); let r: [Name, number, Name, number] = ["middle", 6, "full", 3];
   if (/swiftshader|llvmpipe|basic render|software/.test(c)) return ["light", 10, "light", 10];
   if (/\brtx\b|\bgtx 1[0-9]|radeon (rx|pro)|apple m\d+ (max|ultra)|\barc\b/.test(c)) r = ["full", 2, "full", 0];
-  else if (/apple m\d+ pro|\bgtx 9[5-8]|quadro/.test(c)) r = ["full", 4, "full", 4];
+  else if (/apple m\d+ pro|\bgtx 9[5-8]|quadro/.test(c)) r = ["middle", 6, "full", 4]; /* (at full fineness from the first step one picture in five came late on such a laptop, and the way back up took minutes) */
   else if (/apple (m\d|gpu)|geforce mx[2-5]|radeon.*\b[679]\d\d[ms]\b/.test(c)) r = ["middle", 7, "full", 5];
   else if (/\b(u?hd) graphics( [2-6]\d\d\d?)?\b|gma|radeon.*\b(r[2-7]|hd)\b|geforce (8|9|gt|[2-7]\d\dm)|mali|adreno|powervr/.test(c)) r = ["light", 8, "middle", 7];
   if ((memory && memory <= 4) || (cores && cores <= 4)) { const less = (n: Name): Name => (n === "full" ? "middle" : "light"); r = [less(r[0]), Math.min(POINTS.length - 1, r[1] + 1), less(r[2]), r[3] + 1]; } return r;
@@ -85,7 +85,7 @@ export class Pace {
     // (whose fault is a late picture? Where the page came to it late, or had worked too long at the one before, it is the page's own thread: something was being made. Fewer points would not help there, and it passes.
     //  And one long picture is a hitch, not a load: only where several come late is there too much to draw. While a place is still being made that takes a longer look: the card is busy with new things then, too)
     if (this.span < (making ? 2600 : 900) || this.n < 14) return; const share = this.late / this.n, mean = this.span / this.n / this.beat.ms, heavy = this.mine / this.n > 0.2 && this.page / this.n > this.beat.ms * 0.8;
-    if ((share > (making ? 0.3 : 0.14) && this.late > 3) || (heavy && !making)) {
+    if ((share > (making ? 0.3 : 0.07) && this.late > 3) || (heavy && !making)) {
       // (a hitch, something that is looked at for the first time, makes a dozen late and is over: only what is bad twice in a row is too much. While it isn't clear yet it isn't good either)
       if (++this.bad < 2) { this.good = 0; this.fresh(t, 0); return; }
       const k = mean > 1.9 ? 4 : mean > 1.45 ? 3 : mean > 1.2 ? 2 : 1; this.bad = 0; this.down(k, t); this.fresh(t, 700); return; } this.bad = 0;
