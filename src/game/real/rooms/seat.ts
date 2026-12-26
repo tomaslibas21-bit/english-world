@@ -151,12 +151,13 @@ export class Seat {
   view(cam: THREE.PerspectiveCamera, h: Hero, aspect: number, clear: Clear) {
     const target = h.root.position.clone().addScaledVector(this.forward, -0.4 * (h.move.chair?.down ?? 0));
     target.y = 1.0 - 0.21 * (h.move.chair?.down ?? 0);
-    const eye = this.eye, side = this.side || 1;
-    if (eye.y === 0 || !clear(target, eye)) {
+    const eye = this.eye, side = this.side || (this.chair[2] < -1.5 ? -1 : 1);
+    const chest = target.clone().setY(Math.max(1.05, h.head.y - 0.25));
+    if (eye.y === 0 || !clear(chest, eye)) {
       for (const sign of [side, -side]) {
         for (const [x, z] of [[2.55, -0.86], [2.4, -0.36], [2.1, 0.26], [1.8, -0.6]]) {
           this.at(sign * x, this.reading ? 1.6 : z, eye).y = 1.82;
-          if (clear(target, eye) && clear(h.head, eye)) break;
+          if (clear(chest, eye) && clear(h.head, eye)) break;
           eye.y = 0;
         }
         if (eye.y) break;
