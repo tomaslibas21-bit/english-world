@@ -191,7 +191,7 @@ function corkboard(R: Parameters<RoomSpec["build"]>[0], x: number, y: number) {
     [-1.09,-.30,a,b,bulletin("Call sheet",["Town Hall|201","Records|206","Dispatch|220","Garage|225"])],
     [0,.072,1.19,.755,coastChart("Maple Harbor")],
     [-.377,-.407,.33,.15,leaflet("Pier 4",["Night watch"],{hand:true})],
-    [.09,-.39,.42,.152,leaflet("Farmers’ market",["Saturdays · Town Square"],{band:"#59664b"})],
+    [.09,-.39,.42,.152,leaflet("Farmers’ Market",["Saturdays · Town Square"],{band:"#59664b"})],
     [.827,.214,.34,.50,leaflet("Lost a wallet?",["Call your bank","Check your cards","File a report"],{band:NV,pic:billfold})],
     [1.209,.271,.32,.43,bulletin("September",["School opens|Sept 3","Pier walk|Sept 8","Fall fair|Sept 14","Town Hall|Sept 23","Staff day|Sept 26"],"#4e6d70")],
     [1.517,.321,.206,.32,bulletin("Permits",["Apply at","Town Hall","Mon – Fri","9 a.m. – 4 p.m."])],

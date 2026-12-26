@@ -246,7 +246,7 @@ function* daily(R: RoomSet): Generator<void, void> {
   yield; R.solids.push([.28,-6,1.62,-5.38]);
   yield; k.box("rubber", 1.75, 0, 5.51, 0.832, 0.01, 0.36, { tint: [0.1, 0.1, 0.1], lm: 5 }); for (const [i, [x, t]] of ([[1.48, hex("#8a5230")], [1.75, hex("#e6dfd0")], [2.02, BLUE]] as [number, RGB][]).entries()) for (const s of [-1, 1]) k.at(x + s * 0.061, 0.01, 5.514 + s * 0.009 * i, P + s * 0.032 * (i + 1), () => { soft(k, i === 1 ? "weave" : "leather", 0, 0.012, 0.0, 0.088, i === 0 ? 0.045 : 0.075, 0.26, { tint: t, lm: 4, e: 0.75, ev: 0.6, seg: 16, rows: 6 }); k.box("rubber", 0, 0, 0, 0.09, 0.014, 0.265, { tint: i === 1 ? [0.85, 0.85, 0.82] : [0.06, 0.05, 0.045], lm: 2, bevel: 0.003 }); if (i) k.rect("rubber", [-0.026, 0.0855, -0.05], [0.052, 0, 0], [0, 0, -0.07], { tint: [0.04, 0.04, 0.04], lm: 1, noCast: true }); });
   yield; R.wall("front",()=>broom(k,4.98,{pan:true}));
-  yield; const notes=["Coffee\nMilk","Call Mom\n8 p.m.","Mittens\nVet Fri","Farmers’\nmarket","BBQ\nSat 4 p.m."];
+  yield; const notes=["Coffee\nMilk","Call Mom\n8 p.m.","Mittens\nVet Fri","Farmers’\nMarket","BBQ\nSat 4 p.m."];
   yield; notes.forEach((note,i)=>{
     const x=7.65+(i%3-1)*.177,y=1.42-.255*Math.floor(i/3)+.051*Math.sin(i*2);
     const pic=R.pic(.134,.14,(g,w,h)=>{

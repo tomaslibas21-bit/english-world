@@ -93,7 +93,7 @@ export const townGuide: Draw = (g,w,h) => {
   label(916,726,"Harborview Hotel",175); label(1096,766,"Harbor Pharmacy",187);label(1242,726,"Snip & Style",131); label(1420,726,"Harbor Bank",160);
   label(485,504,"Town Square",142);label(655,510,"Threads",92);
   dot(ink,468,555,20);dot("#96c6cb",468,555,17);dot(paper,468,555,7);
-  label(478,463,"Farmers Market · Sat",195,19);
+  label(478,463,"Farmers’ Market · Sat",195,19);
   label(252,365,"Harbor Park",146); label(504,282,"The Pier",92);
   label(796,564,"Bus 5",85); label(1186,565,"Post Office",141);label(1444,565,"Sunny Cup Café",167);
   label(1431,254,"Union Station",159);label(1182,351,"Gym · Bus Stop",157,20);
@@ -601,7 +601,7 @@ export const localHours:Draw=(g,w,h)=>{
   const {word,box,line}=painter(g);
   box("#f9f0d9",0,0,520,688); box("#3d5646",0,0,520,116);
   word("Local Hours",260,58,443,62,"#fff4d8");
-  for(const [i,[p,t]] of [["Art Museum","Tue – Sun   ·   10 a.m. – 5 p.m."],["Farmers Market","Saturday   ·   8 a.m. – 1 p.m."],["Sunny Cup Café","7 a.m. – 6 p.m."],["Harbor Bank","Mon – Fri   ·   9 a.m. – 5 p.m."]].entries()) {
+  for(const [i,[p,t]] of [["Art Museum","Tue – Sun   ·   10 a.m. – 5 p.m."],["Farmers’ Market","Saturday   ·   8 a.m. – 1 p.m."],["Sunny Cup Café","7 a.m. – 6 p.m."],["Harbor Bank","Mon – Fri   ·   9 a.m. – 5 p.m."]].entries()) {
     const y=167+i*122;
     word(p,260,y,472,39);word(t,260,y+44,470,27,"#593622",SANS,"500");
     line("#b79c72",1.3,[55,y+74,465,y+74]);
