@@ -68,3 +68,20 @@ From (-30, -71), advancing 3.2 m/s west and stopping at x = -100, first load too
 Growth over three returns was 490,304 bytes from warm. Comparing to the cold page includes one-time code and renderer initialization and gives 4,958,058 bytes, above 3 MB. Backing stores stayed flat at 8,119,879 bytes after warm-up.
 
 On return 1, with CDP sixfold CPU throttling, assembly took 28.74 s, fade complete at 30.74 s. The 60 ms target failed. The two longest gaps on approach were 1,931 and 1,825 ms, dominated by Kit.making and sketched building distant index lists. Maximum measured work in five frames per stop was 258.6 ms at the hotel, 16.4 at the gate, 92 at the ring, 69.1 on the stair, 43.5 by the mouths and 72.7 at the beach. The machine also had gaps of 318 ms in an unthrottled idle control.
+
+## Sideways and upright
+
+The additional 932 × 430 run followed the portrait run in the same browser. Before used the blind() raster skip from weigh.mjs. After drew the actual frames. Counts include the moving street. Small differences even where the Cove has no visible geometry are expected.
+
+| Camera | Before | After |
+| --- | ---: | ---: |
+| Hotel corner | 140649 / 158 / 144 | 136205 / 139 / 144 |
+| Ring | 129052 / 116 / 144 | 119590 / 91 / 144 |
+| Stair | 324916 / 480 / 147 | 309722 / 468 / 147 |
+| Mouths | 98747 / 79 / 147 | 97173 / 68 / 147 |
+| Surf school | 225703 / 377 / 151 | 226859 / 379 / 151 |
+| Jetty | 133408 / 180 / 151 | 134094 / 182 / 151 |
+| Keeper | 98543 / 101 / 151 | 99209 / 103 / 151 |
+| Harbor Road | 144847 / 168 / 151 | 135191 / 150 / 151 |
+
+I inspected the full-size 932 × 430 hotel, 1280 × 720 stair and 430 × 932 mouths pictures at phone quality. From the hotel both dark entrances, sign and path are visible. On the stair one sees over the ring back into town. At the supplied point between the mouths the narrow upright frame catches a path, grass, rocks and the sea. For an actual look inside each entrance I added separate cove-main and cove-cleft cameras to town_shots.mjs alongside the fixed eight.
