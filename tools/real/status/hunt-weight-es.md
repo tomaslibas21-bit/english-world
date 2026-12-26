@@ -152,3 +152,9 @@ Inspector self time at 2 ms sampling and estimated allocation bytes per frame at
 | planDrop | .52 | .008 | 980 | Step and landing probes |
 
 Keep the camera obstruction and feet tests every frame. A stale hit for two pictures can put a wall between the learner and the camera. `stage.ts` still advances life, offshore motion and traffic, and checks detail, stands, litter, plants and cars when looking the other way. Candidates for a three-frame rotation are distant static stand and litter visibility, with a conservative margin and an immediate refresh on a turn, sprint or teleport. I left that unproved change out. Door hints already run only once in twenty frames. The phone skips moving shade refresh when redrawing the sun.
+
+### Temporary functions while finding the pavement
+
+`src/game/real/town/ways.ts` used to create local functions capturing the map and height every time the walker or camera asked about an even patch of ground or the distance to a wall. I moved just those two lookups out of the queries. The seam guards and the first round's step epsilon are unchanged.
+
+`VITE_EDITION=es node --import tsx --import ./tools/edition-hook.mjs tools/real/check_ways.mjs /tmp/ways.png` on both revisions. The two clearance pictures matched byte for byte. All 120,000 points matched for height, clearance and both push components (SHA-256 `8ce33b7871276e21e39a4c25f522b46c97b9a7da1e4b36825760b64863a32ac9`). Sampled allocations attributed to floor and room fell from 42.2 MB to 1.34 MB under tsx. This runner adds a function naming helper. I also ran those methods compiled to ES2022 without name preservation, alternating versions in one V8 process with GC tracing. The first sweeps had 30, 25 and 28 young collections before and 10, 8 and 20 after. Once warm, both usually had eight. Expect the benefit mainly while warming up. I found no consistent speed gain after optimization.
