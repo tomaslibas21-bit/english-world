@@ -44,7 +44,7 @@ try {
           I.scenes.set("reading", { id: "reading", s, on: false });
         }
         window.end = () => { window.measure = null; I.leave(); I.scenes.get("reading")?.s?.dispose(); I.soft?.dispose(); };
-        let peak = 0;
+        let peak = 0, moving = 0, outside = 0;
         window.frame = (i, draw) => {
           const on = i > 0 && i <= 84;
           r.render = draw ? render : () => {};
@@ -65,14 +65,16 @@ try {
           if (i === 162 && (I.chair || h.move.chair)) throw Error("not free");
           if (draw) {
             peak = Math.max(peak, r.info.render.triangles);
-            return { url: r.domElement.toDataURL("image/jpeg", 0.93), peak, at: h.root.position.toArray(), eye: I.cam.position.toArray() };
+            if (I.chair && I.chair.time < I.chair.total) moving = Math.max(moving, r.info.render.triangles);
+            if (!I.chair) outside = Math.max(outside, r.info.render.triangles);
+            return { moving, outside, url: r.domElement.toDataURL("image/jpeg", 0.93), peak, at: h.root.position.toArray(), eye: I.cam.position.toArray() };
           }
         };
         for (let i = -12; i <= 0; i++) frame(i, false);
         return [R.id, S.lit, R.group.children.filter(o => o.name.includes("#seat-")).length];
       }, { key, tier, tall, panel: flags.includes("--panel") }));
       if (flags.includes("--skin") && !tall) await page.evaluate(contacts);
-      let peak = 0;
+      let peak = 0, moving = 0, outside = 0;
       for (let i = 0; i <= 162; i += 6) {
         const data = await page.evaluate(i => {
           if (i) for (let j = i - 5; j < i; j++) frame(j, false);
@@ -80,9 +82,9 @@ try {
         }, i);
         save(`${dir}/${String(i / 6).padStart(2, "0")}.jpg`, data.url);
         if (flags.includes("--trace")) console.log(i, ...data.at.concat(data.eye).map(v => +v.toFixed(2)));
-        peak = data.peak;
+        peak = data.peak; moving = data.moving; outside = data.outside;
       }
-      console.log("peak", peak);
+      console.log("peak", peak, "moving", moving, "walking", outside);
       const hits = await page.evaluate(() => window.measure?.());
       if (hits) {
         console.log("contacts (mm)", JSON.stringify(hits));
@@ -117,6 +119,10 @@ function contacts() {
     for (const { o, a, lower } of parts) for (const i of lower) {
       o.applyBoneTransform(i, p.fromBufferAttribute(a, i)).applyMatrix4(o.matrixWorld);
       const y = p.y;
+      if (room.id === "office" && y < 2) {
+        const x = p.x - 8.02, z = p.z + 3.36, along = -x * Math.sin(0.1) - z * Math.cos(0.1);
+        hit("door", Math.hypot(x * Math.cos(0.1) - z * Math.sin(0.1), Math.max(0, -along, along - 0.95)) - 0.026);
+      }
       if (y > 0.88) continue;
       const X = p.x - x0 - (motion?.x ?? 0), Z = p.z - z0 - (motion?.z ?? 0);
       const r = Math.abs(X * co - Z * si), z = X * si + Z * co;

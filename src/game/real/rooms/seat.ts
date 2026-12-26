@@ -9,7 +9,7 @@ import type { Hero } from "../hero";
 
 export type Chair = [number, number, number, number];
 type Point = { x: number; z: number };
-type Place = Pick<RoomStage, "plan" | "block" | "group"> & { set: { solids: number[][] } };
+type Place = Pick<RoomStage, "plan" | "block" | "group"> & { set: { solids: number[][]; tall: number[][] } };
 const walk = 1.38, lower = 0.85, settle = 1.07, across = 0.97;
 const unit = (q: number) => Math.min(1, Math.max(0, q));
 const ease = (q: number) => { const t = unit(q); return t * t * (3 - 2 * t); };
@@ -33,6 +33,8 @@ export class Seat {
   private approach: number;
   private pull: number;
   private slide: number;
+  private aside = 0;
+  private cross: number;
   private parts: THREE.Object3D[];
   private forward: THREE.Vector3;
   private right: THREE.Vector3;
@@ -59,12 +61,22 @@ export class Seat {
     // front of the cushion and the forward lean on the way down.
     let gap = 0.18;
     while (gap < 1 && room.block.top(x + this.forward.x * gap, z + this.forward.z * gap) === null) gap += 0.025;
-    this.pull = reading ? 0 : Math.max(0.65, 0.99 - gap);
+    // The rail must pass the hand before the turn, even at a table
+    // with more knee room. A shorter pull catches the fingers on exit.
+    this.pull = reading ? 0 : Math.max(0.76, 0.99 - gap);
     // Leave room for forearms resting on thighs at the edge of a deep top.
     this.slide = reading ? 0 : this.pull - Math.max(0, 0.33 - gap);
 
     const col = new Colliders();
-    for (const b of [...P.boxes, ...room.set.solids]) {
+    // Glass leaves have their posts in tall, even when the game's
+    // floor plan omits them. Draw the chair away from a nearby post.
+    const posts = room.set.tall.filter(b => b[4] > 0.6 && !(b[5] > 0.5));
+    if (!reading) for (const side of [-1, 1]) {
+      const rail = this.at(side * 0.28, -0.4);
+      if (posts.some(([l, f, r, k]) => Math.hypot(Math.max(0, l - rail.x, rail.x - r), Math.max(0, f - rail.z, rail.z - k)) < 0.1))
+        this.aside = -side * 0.18;
+    }
+    for (const b of [...P.boxes, ...room.set.solids, ...posts]) {
       const [l, f, r, k] = b as number[];
       col.addBox((l + r) / 2, (f + k) / 2, r - l, k - f);
     }
@@ -73,21 +85,27 @@ export class Seat {
     if (!reading) col.addCircle(x, z, 0.28);
     for (const p of people) if (p.x < 1e3) col.addCircle(p.x, p.z, 0.31);
     const nav = new NavGrid(x - 3.5, z - 3.5, x + 3.5, z + 3.5, 0.05, col, 0.31);
-    const routes = (reading ? [0] : [-1, 1]).map(side => {
+    const routes = (reading ? [0] : this.aside ? [Math.sign(this.aside)] : [-1, 1]).map(side => {
       let goal = reading ? this.at(0, 1.29) : this.at(side * 0.67, -0.19);
       // A pot behind the office chair can leave only the forward half of the side open.
       if (!reading && !nav.free(nav.idx(goal.x, goal.z))) goal = this.at(side * 0.71, -0.07);
       const clear = nav.free(nav.idx(goal.x, goal.z));
       const way = clear && nav.free(nav.idx(from.x, from.z)) ? nav.path(from.x, from.z, goal.x, goal.z) : null;
       const path = way?.map(([u, v]) => new THREE.Vector3(u, 0, v)) ?? [goal];
+      if (!way && clear && !reading) {
+        const back = goal.clone().addScaledVector(this.forward, -0.48);
+        if (nav.free(nav.idx(back.x, back.z)) && nav.lineFree(back.x, back.z, goal.x, goal.z)) path.unshift(back);
+      }
       const length = path.reduce((s, p, i) => s + (i ? p.distanceTo(path[i - 1]) : 0), 0);
-      return { side, path, length, cost: way ? length : (clear ? 20 : 100) + Math.hypot(goal.x - from.x, goal.z - from.z) };
+      return { side, path, length, cut: !way, cost: way ? length : (clear ? 20 : 100) + Math.hypot(goal.x - from.x, goal.z - from.z) };
     });
     const best = routes.sort((a, b) => a.cost - b.cost)[0];
     this.path = best.path;
     this.side = best.side;
+    const stride = this.at(this.pull * this.aside, 0.4 - this.pull).distanceTo(this.path[this.path.length - 1]);
+    this.cross = Math.max(0.69, stride * 0.95);
     const left = (2.43 - settle - across) * walk;
-    this.cut = best.path.length === 1 || trim(this.path, left);
+    this.cut = best.cut || trim(this.path, left);
     this.approach = Math.min(left, best.length) / walk;
     this.total = this.approach + across + settle;
     this.last.copy(this.path[0]);
@@ -116,6 +134,7 @@ export class Seat {
     const t = this.time - this.approach, s = this.side, a = this.chair[2], p = h.root.position;
     const down = unit((t - across) / lower), slide = ease((t - across - 0.62) / (settle - 0.62));
     const out = this.pull * ease((t - 0.11) / 0.45) - this.slide * slide;
+    const offset = out * this.aside;
     // Face the rail over the last step. Following each corner of the
     // path with the shoulders can whip them round in a single frame.
     const delta = turn(this.toward, this.start);
@@ -126,8 +145,8 @@ export class Seat {
       this.at(0, 1.29 - 0.59 * ease(t / 0.61) - 0.2 * slide, p);
       f -= Math.PI * ease((t - 0.16) / 0.78);
     } else {
-      const u = ease((t - 0.26) / 0.69);
-      this.at(0, 0.4 - this.pull + this.slide * slide, p).lerp(this.path[this.path.length - 1], 1 - u);
+      const u = ease(1 + (t - 0.95) / this.cross);
+      this.at(offset, 0.4 - this.pull + this.slide * slide, p).lerp(this.path[this.path.length - 1], 1 - u);
       f += s * 1.65 * ease((t - 0.48) / 0.49);
     }
     if (this.outward) f = a;
@@ -135,7 +154,7 @@ export class Seat {
     this.spin = turn(this.heading, f) / Math.max(dt, 0.001);
     this.heading = h.root.rotation.y = f;
     this.last.copy(p);
-    for (const o of this.parts) { o.position.copy(this.forward).multiplyScalar(-out); o.updateMatrix(); }
+    for (const o of this.parts) { o.position.copy(this.forward).multiplyScalar(-out).addScaledVector(this.right, offset); o.updateMatrix(); }
     h.air = null;
     h.pose = down > 0 ? "sit" : null;
     // The cane seat's height is the board, with a 45 mm pad above it.
@@ -153,10 +172,10 @@ export class Seat {
       const x = s * (first ? 0.59 : 0.75) * (1 - u) + g * 0.112 * u;
       const around = first ? 0.11 * Math.sin(Math.PI * u) : 0;
       const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.slide * slide + around;
-      return this.at(x, z).setY(0.074 * Math.sin(Math.PI * u));
+      return this.at(x + offset * u, z).setY(0.074 * Math.sin(Math.PI * u));
     });
     h.move.chair = { down, feet, plant: this.reading ? ease((t - 0.14) / 0.2) : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease(t / 0.17) * (1 - ease((t - 0.46) / 0.23)),
-      rail: this.at(s * 0.272, 0.075 - out).setY(this.chair[3] + 0.255) };
+      rail: this.at(s * 0.272 + offset, 0.075 - out).setY(this.chair[3] + 0.255) };
   }
 
   private eye = new THREE.Vector3();
@@ -169,8 +188,8 @@ export class Seat {
     const chest = target.clone().setY(Math.max(1.05, h.head.y - 0.25));
     if (eye.y === 0 || !clear(chest, eye)) {
       for (const sign of [side, -side]) {
-        for (const [x, z] of [[2.55, -0.86], [2.4, -0.36], [2.1, 0.26], [1.8, -0.6]]) {
-          this.at(sign * x, this.reading ? 1.6 : z, eye).y = 1.82;
+        for (const [x, z] of this.aside ? [[0.98, 1.43], [0.94, 1.24]] : [[2.55, -0.86], [2.4, -0.36], [2.1, 0.26], [1.8, -0.6]]) {
+          this.at(sign * x, this.reading ? 1.6 : z, eye).y = this.aside ? 1.58 : 1.82;
           if (clear(chest, eye) && clear(h.head, eye)) break;
           eye.y = 0;
         }
@@ -180,7 +199,7 @@ export class Seat {
     }
     cam.position.copy(eye);
     cam.lookAt(target);
-    cam.fov = 360 / Math.PI * Math.atan(Math.max(1.16, 0.64 / aspect) / eye.distanceTo(target));
+    cam.fov = 360 / Math.PI * Math.atan(Math.max(1.16, 0.64 / aspect) * (this.aside ? 1.14 : 1) / eye.distanceTo(target));
   }
 
   release(h: Hero) {

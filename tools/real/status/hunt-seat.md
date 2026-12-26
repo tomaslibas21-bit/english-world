@@ -50,7 +50,7 @@ rides and minigame poses such as lotería aren't room conversations.
 
 ## Through the table on the way down and up
 
-Before, the standing root went straight to (0, −2.93) at the pier, 17 cm into the round top. The hips were down at .85 s while the root was still moving at 1.1 s. The office start was among the legs. In rooms/inside.ts and rooms/seat.ts the actual plan, obstacles and other people now decide which side to approach. For a long route melt.ts cuts to the last steps. The learner reaches for the rail, opens a gap, turns, sits and slides in. Reverse the same path to leave. Both editions of rooms/pier.ts and rooms/linea.ts name just the existing chair pieces so they move together. No new geometry.
+Before, the standing root went straight to (0, −2.93) at the pier, 17 cm into the round top. The hips were down at .85 s while the root was still moving at 1.1 s. At the office the approach started in the aisle between the chairs, with no turn. In rooms/inside.ts and rooms/seat.ts the actual plan, obstacles and other people now decide which side to approach. For a long route melt.ts cuts to the last steps. The learner reaches for the rail, opens a gap, turns, sits and slides in. Reverse the same path to leave. Both editions of rooms/pier.ts and rooms/linea.ts name just the existing chair pieces so they move together. No new geometry.
 
 In hero-move.ts the existing sit and hand controls now also carry the feet with the chair. A planted foot in the first attempt let the shin cut 77 mm through a moving leg. tools/real/check_seat.ts now gives at least 17 mm clearance for that joint model and 17 mm to the table. Checked forward and back at 60 Hz with both learners in es and en, including a person on the usual side. Table times 2.10–2.36 s, peak walk 1.50 m/s. TypeScript clean. Render review and connecting the separate reading scene are next.
 
@@ -83,3 +83,9 @@ Tested 96 starts per conversation partner, including the other side of a table, 
 ### The floating book
 
 In the two portrait reading rows at the second armchair in Maple Harbor, the fingers were still approaching a book already in the air. `HandAt` takes .30 s to apply the grip and .42 s to move to its rest. `games/reading.ts` now completes the initial grip on the cut into reading. Later page turns keep their timing. Replayed `HandAt` at 20, 30 and 60 Hz. At the first frame the grip went from 17%, 11% and 6% to 100% in all three runs. No type errors.
+
+### The glass door at the meeting table
+
+The first office film showed the arm of Sofía / Kate's chair meeting the edge of the glass door, then a camera change halfway through the turn. The game plan omits this open leaf. I checked the chair's far arm against the axis of `leafAt` in `linea.ts` with 26 mm for the door and 20 mm for the rail. Pulling 65 cm straight back gave 46 mm overlap.
+
+`rooms/seat.ts` now reads the room's tall obstacles including the door posts. The long way round takes a soft cut to the free side, then the pull angles away from the door. It has a view from that side too. The full turn now clears the door by at least 45 mm in `check_seat.ts`, for both learners and both editions, with 27 mm or more between the leg and the chair. From the last step to settled takes 2.43 s. Projected both learners into the four phone and desktop panel sizes again. No misses. The shorter office pull also caught fingers at both chairs when letting go. I matched the length to the pier pull and added door and triangle counts to `seat_rows.mjs` to check the film.
