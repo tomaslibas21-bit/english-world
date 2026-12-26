@@ -12,11 +12,17 @@ In `maple/s3-terminal.ts` I shortened all five pendants and hung them on the hig
 
 Repeat with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/airport.ts`. This check includes the posts and beam. From x 119 through 131 at z −8 and −3.85, heights 1.65 and 2.2, it casts a 9 × 3 grid per word at each step. Arrivals went from 157 blocked to 0 out of 1,404, Departures from 244 to 0 out of 1,404. Type check clean.
 
+The phone repeat shows both words from A1, A3 and a step under the canopy. At A2 the narrow 35° shot still points at the old location, leaving the end of the word at the edge. At the same spot and aim with a walking field of 55° both words fit without overlap. The sliding door seam now falls between Baggage and Claim from A5.
+
+**Luggage trolleys.** In A8 and A9 a deck emerged from the hydrangea. The six rigid decks were 86 cm long and spaced just 27 cm apart at exactly the same height. A player walking past could see edges cutting across the trays. I counted 128 trolley vertices inside the tub's maximum radius below its rim, up to 19.7 cm in. The front wheel also stopped 3 cm below the tray.
+
+In `town/east.ts` I parked two carts separately in the gap between the same tubs. Each has forks supporting the wheels, bars connecting the grip to the deck and a small hand luggage rack. The decks now have 29.8 cm between them. The closest low vertices are 21 cm outside both tub envelopes, with the wheels down at pavement height (0.152 m). The carts went from 1,848 to 1,212 triangles together. Type check clean.
+
 ## Walk in progress
 
 The English walking map matched 1,056,698 triangles at the start. The four destinations on the Harbor Cab board match the English s66 fares in cents (2450, 1850, 2175, 2050).
 
-Airport, both tiers. The same camera names are used with `tools/real/town_at.mjs`.
+I used the same cameras with `tools/real/town_at.mjs` on phone and computer.
 
 | View | Eye → aim, field of view | Before | After | What stands out |
 |---|---|---:|---:|---|
