@@ -1,26 +1,26 @@
 # The second round's orders: PART NAME words (tools: _light/round2.sh on the owner's Mac)
 eyes eyes-es-1 Puerto Colibrí only. Your places: the airport's front, the taxi rank and the road into town (x 100 to 175, z -30 to 5).
 eyes eyes-es-2 Puerto Colibrí only. Your places: gas station, clinic, car hire and the streets between them (x 70 to 130, z 5 to 45).
-eyes eyes-es-3 Puerto Colibrí only. Your places: the plaza with its bandstand, stalls and benches, the police station, the post office, the office, the bank (x -5 to 70, z -36 to 12).
+eyes eyes-es-3 Puerto Colibrí only. Your places: the plaza with its bandstand, stalls and benches, the police station, the post office, the office, the bank (x -5 to 70, z -36 to 12). Seen in a picture: beside the bank a red scooter stands with its front in the hibiscus bush.
 eyes eyes-es-4 Puerto Colibrí only. Your places: the main avenue's shops from Café La Ceiba to the salon, museum, tourist office, market (x -70 to -5, z -50 to 12).
 eyes eyes-es-5 Puerto Colibrí only. Your places: the hotel, its garden and pool, the pharmacy, the west end of the avenue (x -125 to -60, z -65 to 12).
 eyes eyes-es-6 Puerto Colibrí only. Your places: the promenade, the pier with El Muelle, the beach from end to end, the coconut stand, the boats (z below -58).
 eyes eyes-es-7 Puerto Colibrí only. Your places: the southern streets: Las Palmas, Sophie's and Dan's houses, the gym, the pool hall, the station, the Palacio Municipal, the park (z 14 to 85).
 eyes eyes-es-8 Puerto Colibrí only. Your places: Sproutly and the eastern hills, the road out of town, the ruins, the cenote's meadow, what one sees in the distance from everywhere, the sky.
 eyes eyes-en-1 Maple Harbor only. Your places: the airport's front, the taxi rank and the road into town (x 100 to 175, z -30 to 5).
-eyes eyes-en-2 Maple Harbor only. Your places: Gas & Go, clinic, car rental and the streets between them (x 70 to 130, z 5 to 45).
+eyes eyes-en-2 Maple Harbor only. Your places: Gas & Go, clinic, car rental and the streets between them (x 70 to 130, z 5 to 45). Seen in pictures: the pumps show no price and no amount, only 'Pay inside'.
 eyes eyes-en-3 Maple Harbor only. Your places: the town square with its bandstand and market, police, post office, office, bank (x -5 to 70, z -36 to 12).
 eyes eyes-en-4 Maple Harbor only. Your places: Main Street's shops from Sunny Cup to the salon, museum, visitor center, Harbor Market (x -70 to -5, z -50 to 12).
 eyes eyes-en-5 Maple Harbor only. Your places: the Harborview Hotel, its garden and pool, the pharmacy, the west end of Main Street (x -125 to -60, z -65 to 12).
 eyes eyes-en-6 Maple Harbor only. Your places: the harbour walk, The Pier, the beach from end to end, the lemonade stand, boats, buoys, the lighthouse (z below -58).
 eyes eyes-en-7 Maple Harbor only. Your places: the southern streets: the apartments, Sophie's and Dan's houses, the gym, The Corner Pocket, the station, the park (z 14 to 85).
 eyes eyes-en-8 Maple Harbor only. Your places: Sproutly and the eastern hills, the road out of town, the country round it, woods and islands in the distance, the sky.
-eyes rooms-es-1 Puerto Colibrí only. Your places: the rooms airport, car-rental, gas-station, clinic.
-eyes rooms-es-2 Puerto Colibrí only. Your places: the rooms sunny-cup, trattoria, the-pier, market.
+eyes rooms-es-1 Puerto Colibrí only. Your places: the rooms airport, car-rental, gas-station, clinic. An art director who watched a film named these, look at them first: airport: the ADUANA sign is cut off by the arrivals board seen from the door, trolley wheels and posts have no mirror on a floor that mirrors the windows, the birds under the roof are flat black, the same agave stands ten times in bare brown soil; clinic: one big empty hall, bare corners, curtains too narrow to enclose a bed, the poster 'Respira hondo!' lacks its opening mark.
+eyes rooms-es-2 Puerto Colibrí only. Your places: the rooms sunny-cup, trattoria, the-pier, market. An art director who watched a film named these, look at them first: market: a green column runs through the sign 'Jugos y Licuados', beams and hanging fruit across 'Chiles y Especias', four same pineapples like skittles, bananas like wax, the tile strip meets the concrete without a trim; El Muelle: the sea behind the windows is a flat strip, the straw roof one repeated picture, green lamps hang across its lettering, teal tiles without glaze or joints.
 eyes rooms-es-3 Puerto Colibrí only. Your places: the rooms hotel, visitor-center, museum, library.
 eyes rooms-es-4 Puerto Colibrí only. Your places: the rooms threads, salon, bank, post-office, pharmacy.
-eyes rooms-es-5 Puerto Colibrí only. Your places: the rooms office, sproutly, police, town-hall, station.
-eyes rooms-es-6 Puerto Colibrí only. Your places: the rooms apartments, dans-house, gym, pool-hall and the karaoke bar in it.
+eyes rooms-es-5 Puerto Colibrí only. Your places: the rooms office, sproutly, police, town-hall, station. An art director who watched a film named these, look at them first: station: on the SALIDAS board 'Departures' stands over the status column, bench legs without shade on the floor; town hall: the clerk's desk reaches to one's chest and she sinks behind it to the shoulders, flags like cones, the same block of files on every shelf; Sproutly: lamps white inside but no light under them, the brick wall repeats, the green wall behind the sign looks like a carpet.
+eyes rooms-es-6 Puerto Colibrí only. Your places: the rooms apartments, dans-house, gym, pool-hall and the karaoke bar in it. An art director who watched a film named these, look at them first: pool hall: the three green lamps hang over the bar and none over the pool table, which glows evenly, the same BILLAR and DANZÓN posters on two walls; gym: the lowest rope of the ring goes through the backs of two who sit on its edge; Dan's house: an ankle in the striped market bag.
 eyes rooms-en-1 Maple Harbor only. Your places: the rooms airport, car-rental, gas-station, clinic.
 eyes rooms-en-2 Maple Harbor only. Your places: the rooms sunny-cup, trattoria, the-pier, market.
 eyes rooms-en-3 Maple Harbor only. Your places: the rooms hotel, visitor-center, museum, library.
