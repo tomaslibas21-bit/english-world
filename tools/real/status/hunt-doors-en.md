@@ -4,6 +4,14 @@ no new light
 
 I used the 50 minutes and the English edition in the assignment. Base `origin/realistic-sample` at `edb71bce7`. I counted all 26 plans, including the library and town hall. I treated “everybody” as every listed speaker, including alternatives for the same chair. The test tools use `VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/…`. The room server needs `REAL_EDITION=en` as well. There was no tomas.md in the hunt folder.
 
+## Two empty places where the game offered a talk
+
+The pool hall had Memo instead of Tina and the gas station had tienda instead of Dot in the cinematic plans. `Game.spawnNpcs` uses the English speakers. `Inside.draw` and `Talkers.update` hide anyone without a corresponding actor. Neither actual speaker had a body in the room. In Maple Harbor's `rooms/room.ts` I corrected both keys, dropped the unused airport customs actor and put Marco and Nora in their actual places before computing desks and camera obstacles. The shared floor plan stays untouched.
+
+`tools/real/maple/door_people.ts` compared both lists. Before, two missing, three extra, two in the wrong place. After, all 42 speaker entries matched across the 26 rooms. The library used its recorded plan because its optional shelf was disabled. The original `reach.ts` count below includes the extra airport actor.
+
+Tina and Dot use the existing female stand-in. Neither has a dedicated portrait file on this branch. `rooms/talkers.ts` and `rooms/inside.ts` now wait only for portraits actually in progress, so adding Tina to the plan cannot make the billiards scene wait 15 seconds for a nonexistent file. Her cue-playing model during a match still belongs to the cast and billiards work. I did not edit either.
+
 ## Checks
 
 - `reach.ts` found a way from the spawn to every listed approach (43 in 26 plans) and to every exit. This is the game's route finder with the plan and the look's extra boxes.

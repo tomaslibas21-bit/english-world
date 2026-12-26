@@ -52,7 +52,16 @@ const sunIn = (face: Face) => TOWN_SUN.clone().applyAxisAngle(new THREE.Vector3(
 /** The sun in a room: the town's, or (sun.json, found by tools/real/suns.py) from where it lays patches of light on the part of the floor one sees from the door: nobody compares the two, and every photograph of a room lives on them. */
 export const sunOf = (spec: { id: string; face: Face }) => { const s = (SUNS as unknown as Record<string, [number, number, number] | undefined>)[spec.id]; return s ? new THREE.Vector3(...s) : sunIn(spec.face); };
 export interface Plan { w: number; d: number; spawn: { x: number; z: number; rot: number }; exit: { x: number; z: number }; boxes: (number | string)[][]; rounds: number[][]; npcs: { npc: string; x: number; z: number; rot: number; ax?: number; az?: number; sit?: boolean; seat?: number; name?: string }[]; people: { x: number; z: number; rot: number; sit?: number; carry?: string; phone?: boolean; busy?: string; run?: number; chat?: number }[] }
-export const PLANS = plans as unknown as Record<string, Plan>;
+// These five casts differ from the shared floor plans. The keys must match Game.spawnNpcs even before the first draw.
+export const PLANS = { ...plans } as unknown as Record<string, Plan>;
+function speakers(id: string, change: (p: Plan["npcs"][number]) => Plan["npcs"][number] | null) {
+  const p = PLANS[id]; PLANS[id] = { ...p, npcs: p.npcs.flatMap(n => change(n) ?? []) };
+}
+speakers("pool-hall", n => n.npc === "memo" ? { ...n, npc: "tina", name: "Tina" } : n);
+speakers("gas-station", n => n.npc === "tienda" ? { ...n, npc: "dot", name: "Dot" } : n);
+speakers("airport", n => n.npc === "aduana" ? null : n);
+speakers("trattoria", n => n.npc === "marco" ? { ...n, x: 2, z: -1, rot: Math.PI / 2, name: "Marco" } : n);
+speakers("dans-house", n => n.npc === "nora" ? { ...n, x: 4.2, z: -4.3, rot: 0.3, name: "Nora" } : n);
 /** Where the pictures of a room are: its light, the light for people, and what one sees from its windows. */
 export interface RoomAssets { light: string | null; field: string | null; view: (s: Side) => string }
 export interface RoomStage {
