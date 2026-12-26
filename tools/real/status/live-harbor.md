@@ -21,3 +21,13 @@ The promenade view shows Harbor Kayaks at the buoy rack site. The dining terrace
 The sample now places just the two working boats, ivory with red trim at (-43.6, -80.5, π) and green with ivory trim at (76, -92, 2). In the game the lobster hull replaces the generic launch on the ride's own moving frame. The mooring ball floats independently and the pennant follows the bow until the boat leaves. The buoys use the finer water when it is on.
 
 Measured the rendered mesh coordinates on both tiers. Forward extent 3.919 m, aft 3.825 m and amidships half beam 1.309 m against the live 3.9/3.9/1.3. Verified the pennant endpoints against the cleat and the ball every 0.2 s for 60 s and checked that moving one boat away leaves just one pennant. Type check clean. Game and picture checks underway.
+
+## The sand
+
+Compared six views with `town_at.mjs` before building. The look already has drying nets, a rental shed with kayaks and a dory, chairs under umbrellas, and a few pots far out on the pier. I kept all the baked shapes. The new gear uses its own Kit with open ground lighting and no light map. The only stage change adds it beside the water and shore.
+
+- Both trap stacks sit on the sand at their live x, z -68.15, in a single rank against the terrace slats. A second rank at the live z would run into the diners. There are coils of line alongside and a stack of fish crates east of the pier walk.
+- The rack stands on the stone cap at (-42.6, -66.12) in front of Harbor Kayaks, clear of the vests. The blue skiff rests on two blocks at (-47.68, -69.42), clear of the counter.
+- Paired painted chairs and stump tables near x -70, 18, 52 and 88, branches near -90, 4 and 62. Small shifts leave space for the baked grass, umbrellas and net. No new gear on the pier path, the three car landings or the surf school approach.
+
+Checked the bounds of 2,267 new patches against 25,397 patches from `buildBeach`. No overlaps. Flooding occupied cells from the sand and the stone cap at 1.5 cm resolution found no detached pieces. Full gear before culling is 14,004 triangles on phones, 14,032 on computers. The supplied west camera looks into the tour booth, so I also used (-49, 2, -74) toward (-43.6, 1, -80.5) to see the boat.

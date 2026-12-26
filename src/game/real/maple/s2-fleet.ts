@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Shapes, type Boat } from "@/game/real/sea/boats";
 import { HERE } from "../sea/shore";
-import type { V3 } from "@/game/real/kit";
+import type { RGB, V3 } from "@/game/real/kit";
 import { hex } from "@/game/real/street";
 import { looseMaterial, type Tier } from "@/game/real/materials";
 import { seaY } from "@/game/real/town/swell";
