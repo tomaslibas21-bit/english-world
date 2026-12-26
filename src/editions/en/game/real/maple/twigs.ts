@@ -18,8 +18,9 @@ const branch = (species:"sugar"|"oak"|"birch",fine=1,full=1): Draw => t=>{
   const r=t.r, small=species==="birch", nodes: V3[]=[], gap=(small?.096:.112)/fine/Math.sqrt(full), want=Math.round((small?42:32)*fine*fine*full);
   // Scattered, never in rows. One close fan of leaves had the outline of a single huge one.
   for(let k=0;k<2400&&nodes.length<want;k++) {
-    const x=(r()-.5)*.86, y=.09+.83*r(), rim=Math.hypot(x/.43,(y-.52)/.45);
-    if(rim>1-.2*r()||Math.sin(x*13+1.1)*Math.sin(y*11+.6)>.46*full*full||nodes.some(q=>Math.hypot(q[0]-x,q[1]-y)<gap)) continue;
+    const x=(r()-.5)*.92, y=.07+.88*r(), rim=Math.hypot(x/.46,(y-.51)/.46), way=Math.atan2(x,y-.51);
+    // Thinner towards an uneven rim, or a crown of these looks sewn from discs.
+    if(rim+.13*Math.sin(way*2+.7)+.1*Math.sin(way*5+2.1)>1.02-.5*r()*r()||r()<rim*rim*.42||Math.sin(x*13+1.1)*Math.sin(y*11+.6)>.46*full*full||nodes.some(q=>Math.hypot(q[0]-x,q[1]-y)<gap)) continue;
     nodes.push([x,y,(r()-.5)*.17]);
   }
   t.stem([[0,0,-.04],[.024,.28,-.03],[-.02,.57,-.03],[.018,.82,-.03]],.011,.003,bark);
