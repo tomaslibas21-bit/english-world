@@ -6,8 +6,8 @@ I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the ass
 
 ## Findings and repairs
 
-- In `src/content/situations/s62-visitor-center.ts` at line 1686 Chuck answers “Right down the hall, on the left.” Look left of the information desk and follow the arrow. There is only a headland print, a buoy rail, a fern and windows. In `rooms/visitor.ts` there is no door there. I take this to call for a marked closed door to the left of the counter. `rooms/visitor.ts` now cuts a blind recess between the print and the cupboard for the 94 cm door with a brass-edged sign on the panel. Its trim spans 3.32–4.50 m along the wall between the picture ending at 3.18 and the cupboard starting at 4.68. No new gameplay transition.
-- The three pendants in `rooms/visitor.ts` start at 2.50 m. From (0, 1.65, −0.54) the bowls cover letters in both Welcome and Harbor. Projecting the brass and glass triangle bounds onto the greeting from the doorway, walk, approach and counter gave 1,144 / 856 / 820 / 0 overlaps on the computer mesh. This conservative test includes blank space in the sign. Raising all three lamps and their light sources by 85 cm gave **0 / 0 / 0 / 0**. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/check_welcome.ts` to repeat. The ten mugs on the shelf are now sold singly, losing the row of nearly touching saucers to cover the cost of the new door.
+- In `src/content/situations/s62-visitor-center.ts` at line 1686 Chuck answers “Right down the hall, on the left.” Look left of the information desk and follow the arrow. There is only a headland print, a buoy rail, a fern and windows. In `rooms/visitor.ts` there is no door there. I take this to call for a marked closed door to the left of the counter. `rooms/visitor.ts` now cuts a blind recess between the print and the cupboard for the 94 cm door with a brass-edged sign on the panel. Its trim spans 3.32–4.50 m along the wall between the picture ending at 3.18 and the cupboard starting at 4.68. No new gameplay transition. The same left-facing phone shot shows the label on a green paneled door with a lever, switch and threshold. No arrow points toward the windows.
+- The three pendants in `rooms/visitor.ts` start at 2.50 m. From (0, 1.65, −0.54) the bowls cover letters in both Welcome and Harbor. Projecting the brass and glass triangle bounds onto the greeting from the doorway, walk, approach and counter gave 1,144 / 856 / 820 / 0 overlaps on the computer mesh. This conservative test includes blank space in the sign. Raising all three lamps and their light sources by 85 cm gave **0 / 0 / 0 / 0**. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/check_welcome.ts` to repeat. The three repeat views from the entrance through the aisle show the entire greeting below all three lights. The ten mugs on the shelf are now sold singly, losing the row of nearly touching saucers to cover the cost of the new door.
 - The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop. With the board centered at 8.52 its right edge is now 9.0805, clear by **43.5 cm**.
 - The nine notes in the common donation box are unprinted colored linen. They start 10 mm above the brass and rise in 12 mm steps to 106 mm. `rooms/museum.ts` now keeps the shared box, coins, label and packed faces. Five lightly creased 156 × 66 mm singles borrow light from the brass under them. They share a green print with a large ONE, corner numerals and engraved rosettes. Lowest fold 3 mm above the brass, just above the 2.2 mm coins, highest 40 mm. On a 0.5 mm grid over the box the closest overlapping sheets differ by 1.01 mm in height.
 - The eight roof lights have wells 55 cm deep but only 24 mm of pale trim. Each glowing top lets the direct sun through. From the entrance and up close a white ellipse crosses the ship painting, and from the west aisle two more hit the wall and frame. On the literal back wall the long slotted opening over the collection gives a regular row of bars. I take the ovals to mean those on the west wall and the freestanding exhibit seen against the back wall.
@@ -16,9 +16,11 @@ I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the ass
   In `rooms/museum.ts` I widened the existing molding to 88 mm and gave it a darker bronze finish. All eight wells use one opal pane print with stepped rings and glazing bars. The panes cast live shadows. They keep the diffuse sky contribution in the bake, since the room exporter skips the `real-lit` material. No change to the long slot or the street windows.
 
   Use the museum sun vector (0.6161, 0.5592, 0.5547) from `src/game/real/rooms/sun.json`. From (−1.28, 2.10, −3.73) on the ship painting the ray crosses the opening at y = 6.30, then hits the pane at (3.94, 6.84, 0.97), 59 cm from its center with 95 cm radius. From the west wall (−13, 1.50, −3) it meets the next pane at (−7.12, 6.84, 2.30), 40 cm from center with 85 cm radius. Both passed straight through the old non-shadow-casting discs.
+- In `rooms/hotel.ts` at the lobby entrance the gilded RECEPTION disappears into a line of dots and HARBORVIEW HOTEL loses strokes. This continues in the walk view. The 27 cm panel projects to only 6.3 pixels in the phone doorway shot, with about three pixels left for the capitals. The cutout material rejects samples below 40% opacity.
+- At the same hotel's street-side table, the full set of 21 tiles in `dominoes` is painted plain ivory. At eye level the line of eleven face-up dominoes is a chain of blank sticks.
 ## Walk and marks out of ten
 
-I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.config.ts` and `tools/real/room.mjs`. Phone at 844 × 390 with `--phone --guests --hero=woman`, computer at 1280 × 720 with the scenery alone to see what the foreground hides. First number is phone, second where shown is computer. The eye column gives x,z at height 1.65 m → target x,y,z / vertical field of view. Walk and talk give the learner’s x,z, looking down −z or using the named conversation camera. The library has no conversation NPC in `plans.json`, so I used its circulation desk.
+I used `REAL_EDITION=en VITE_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.config.ts` and `tools/real/room.mjs`. Phone at 844 × 390 with `--phone --guests --hero=woman`, computer at 1280 × 720 with the scenery alone to see what the foreground hides. First number is phone, second where shown is computer. The eye column gives x,z at height 1.65 m → target x,y,z / vertical field of view. Walk and talk give the learner’s x,z, looking down −z or using the named conversation camera. Before the new lighting, visitor-center follow-ups use `--raw` for sight lines and fit. The museum keeps its previous indirect light for the comparison with the live shadows. After marks are provisional for those rooms. A dash means no repeat. The library has no conversation NPC in `plans.json`, so I used its circulation desk.
 
 ### museum
 
@@ -41,11 +43,11 @@ I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.confi
 
 | View | Eye to subject | Before | After | First impression |
 |---|---|---|---|---|
-| entry | 0,4.45 → 0,2,-4 / 57 | 6.5 / 6.6 | — | Two drops cross the greeting. The rest of the room leads to Chuck. |
-| walk | 0,0.95 walk | 6.3 | — | Brass caps and cords cross words as the learner approaches. |
-| welcome | 0,-0.54 → -1,2.74,-6 / 59 | 5.7 / 5.6 | — | The two bowls cut straight through Welcome and Harbor. |
-| left | -2.77,-2.4 → -4.15,1.89,-6 / 60 | 5.1 / 5.1 | — | An arrow sends a visitor into the lighthouse print and hanging buoys. |
-| around | -3.15,-3.44 → -6.65,1.55,-4.53 / 62 | 5.5 / 5.6 | — | Around the corner there is only glass and a fern. |
+| entry | 0,4.45 → 0,2,-4 / 57 | 6.5 / 6.6 | 8.0 | Two drops cross the greeting. The rest of the room leads to Chuck. |
+| walk | 0,0.95 walk | 6.3 | 8.2 | Brass caps and cords cross words as the learner approaches. |
+| welcome | 0,-0.54 → -1,2.74,-6 / 59 | 5.7 / 5.6 | 8.6 | The two bowls cut straight through Welcome and Harbor. |
+| left | -2.77,-2.4 → -4.15,1.89,-6 / 60 | 5.1 / 5.1 | 8.4 | An arrow sends a visitor into the lighthouse print and hanging buoys. |
+| around | -3.15,-3.44 → -6.65,1.55,-4.53 / 62 | 5.5 / 5.6 | 7.9 | Around the corner there is only glass and a fern. |
 | chuck | 0,-2.2 chuck | 8.2 | — | Chuck’s face and hand are clear. The learner covers the left of the Wi-Fi card. |
 | counter | 0.25,-1.92 → -0.2,1.24,-3.3 / 53 | 6.9 / 7.1 | — | Prices, password and map are handy, but the arrow behind the till is misleading. |
 | model | -0.3,2.4 → -2,0.88,1.5 / 49 | 7.9 / 8.2 | — | Boat and little houses read as a miniature. Toy trees have angular crowns. |
@@ -53,6 +55,38 @@ I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.confi
 | map | 3.03,-2.85 → 4.5,2.36,-6 / 55 | 8.2 / 8.5 | — | The star on the map is easy to find. Smaller roads need a closer view. |
 | guides | -5.7,2.36 → -7,1.23,2.4 / 59 | 7.6 | — | Repeated covers and a nearby browser obscure some of the lowest row. |
 | exit | 0,-1.28 → 0,1.7,5.75 / 65 | 8.0 | — | The boat and tour boards frame the exit well. Fine lettering over it is small. |
+
+### hotel
+
+| View | Eye to subject | Before | After | First impression |
+|---|---|---|---|---|
+| entry | 0,6.45 → 0,1.79,-5.7 / 60 | 6.0 | — | Gold name loses strokes and RECEPTION breaks into dots above the counter. |
+| walk | -0.4,-1.23 walk | 6.8 | — | From behind the learner, holes are still visible in the name and the second line. |
+| reception | 0.1,-2.62 → 0.1,1.76,-6 / 60 | 7.3 | — | At a few paces, thin verticals in the second line of lettering still disappear. |
+| checkin | -0.35,-3.39 → -0.35,1.13,-4.58 / 49 | 8.4 | — | Room 412, the passport, key envelope and Wi-Fi sign read naturally together. |
+| olivia | 0,-3.4 olivia | 7.3 | — | Hands are clear of the counter. Hair ends in a straight horizontal cut across Olivia’s right shoulder. |
+| luggage | 2,-0.99 → 2.8,0.93,-3.34 / 56 | 8.0 | — | Space to wheel bags around the queue. The handles of the little cases are rather plain. |
+| elevators | 7.7,-1.4 → 11,1.49,-1.5 / 62 | 7.8 | — | Both lift doors and call buttons read. The floor digits are very small. |
+| dominoes | 4,4.35 → 4.1,0.95,5.6 / 61 | 6.2 | — | Both players have hands of white tiles. Every played domino is blank too. |
+| lounge | -2.8,1.14 → -7,1.11,2 / 55 | 8.0 | — | Seats, cups and the people using them line up. Some leaf shadows look very bright. |
+| window | -7.87,5.39 → -10,1.15,4.6 / 53 | 7.6 | — | The worktable faces the water. Glare wipes out the laptop screen from this side. |
+| exit | -0.6,3 → 0,1.4,7.77 / 64 | 8.2 | — | The day board clears the exit and a strip of street is visible. The leaflet rack repeats the covers. |
+
+### library
+
+| View | Eye to subject | Before | After | First impression |
+|---|---|---|---|---|
+| entry | 0,3.54 → -0.56,1.43,-3.4 / 60 | 8.2 | — | Sun across the returns, warm timber and legible section boards. A lamp overlaps the chart from far away. |
+| walk | 0,0.8 walk | 8.1 | — | The learner can see the book table ahead and the armchair on the right. Small cover type recedes. |
+| display | -2.52,-2.5 → -2.58,1.05,-4.1 / 49 | 8.3 | — | Books sit squarely on easels and stacks. Repeated sail motifs look like one series. |
+| cover | -0.17,-3.06 → -0.27,1.15,-4.14 / 48 | 8.1 | — | Soundings and The Rigger read at arm’s length. Sun grazes the upper cover. |
+| shelves | -3.4,-0.78 → -6,1.63,0.37 / 62 | 8.0 | — | Leaning spines, a trailing pot and real gaps break up the shelves. At this angle the case hides part of the whale print. |
+| study | -0.64,1.26 → -2.7,0.87,1.2 / 52 | 8.2 | — | Paper, phone, fingers and lamp bases stay distinct. The nearest empty chair crops the view. |
+| chart | 2.8,-3.18 → 4,1.7,-4.77 / 64 | 8.0 | — | The ship and leaves are crisp under the matte chart. Globe continents are angular. |
+| reading | 0.6,0.18 → 3.17,0.92,-0.88 / 61 | 8.2 | — | Both armchairs sit convincingly on the rug. Drawer pulls are tiny but catch light. |
+| cup | 3.63,-3.09 → 3.92,0.56,-2.19 / 51 | 7.7 | — | Cup, handle and books rest on the little table. The lamp base looks faceted. |
+| desk | 3.55,2.52 → 3.75,1,4.05 / 56 | 8.3 | — | Returns sign, stamp, slips and laptop are readable as a working desk. Slips need a closer look. |
+| exit | 0,-0.82 → 0,1.55,4.89 / 65 | 8.4 | — | Returns cart is clear of the doorway and the whole library name reads above it. |
 
 ## Checks
 
@@ -63,4 +97,15 @@ I counted indexed triangles after building the English rooms, excluding hidden p
 
 The museum went from 163,129 to 163,097 on computer and 100,725 to 100,693 on phone. Its light density stayed at 1.70. Lights, windows, occupants and collisions have identical hashes. The rules board and skylight rims need new lighting. Picture sheet heights remained 4,052 and 3,860 out of 4,096 for museum and visitor center respectively.
 
-`bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing. The unfiltered diagnostic log was also empty. After the edits `check_room.ts` still found zero unsupported pieces. Three additional rear-face hits in visitor-center are inside the closed door assembly at the handle, lintel and upper panel.
+`bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing. The unfiltered diagnostic log was also empty. After the edits `check_room.ts` still found zero unsupported pieces. The museum rear-face count stayed at 67. The three extra visitor-center flags are on the reverse of the new door handle, lintel and panel. The door fills a blind pocket with a solid back.
+
+## Other findings
+
+- In the hotel talk camera, Olivia’s hair ends across the blazer in an unnaturally straight cut. See the right shoulder on the viewer’s left around pixel (380, 252) in the 844 × 390 shot. Character sheets belong to the cast team. Neither the conversation nor the people changed.
+- The window-side laptop catches glare. There is no instruction or clue on it that a learner needs to read. The miniature trees, the library globe and a lamp base are angular at close range. I kept their silhouettes within the existing phone budget.
+
+## Sound on inspection
+
+- Hotel key envelope 412, breakfast 6:30–10 in the Harbor Room, lowercase Wi-Fi password, 11 a.m. checkout and the late checkout options agree with `src/content/situations/s68-hotel.ts`, lines 431–464. The luggage, lift buttons and the front-door schedule leave clear paths.
+- The library’s checkout sign, seated readers, reading chairs, new books and lamp bases look grounded. The west shelves obscure the whale print only from the oblique angle. Shelf end at z 2.62, frame edge near 2.72. No overlap. I kept the original library.
+- Museum ticket prices are legible, with a clear path between the cases and doors. The visitor center’s miniature harbor, wall map and transit prices are easy to find.
