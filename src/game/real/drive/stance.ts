@@ -4,19 +4,30 @@
 // four: over a tope the front comes up first and softly, then the back; it leans out of a bend and rocks once when the car
 // has stopped. Numbers without a browser: tools/real/springs.ts.
 import * as THREE from "three";
-import { groundY, onRoad } from "../town/ground";
-import { rise } from "../far/plan";
+import { groundY, onRoad, ROAD_Y } from "../town/ground";
+import { rise, streetLift } from "../far/plan";
 import { exitY, land } from "./exits";
 import { ADOQUIN } from "../town/plan";
 
 /** The topes: a hump of concrete across the street (the same as in town/props.ts; the third: exits.ts). x, z from, z to. */
 export const HUMPS: [number, number, number][] = [[12, -12.6, -3.4], [46, -12.6, -3.4], [28, -59.1, -50.9]];
 const PROFILE = [[0.55, 0], [0.3, 0.054], [0, 0.074], [-1, 0.074]];
+/** Harbor Road crosses the beach and continues straight to the eastern crest. */
+export const coastRoad = (x: number, z: number) => x > 123 && z < -66.3 &&
+  (x <= 182 ? onRoad(x, z) : x <= 214 && Math.abs(z + 67.5) <= 4.5);
+
 /** The ground under a wheel: the town's, with the topes on it and the beach going down under the sea. */
 export function ground(x: number, z: number): number {
-  let y = x > 182.5 || x < -186 || z > 98 ? rise(x, z) : x < -91 ? exitY(x, z) ?? (x < -146 && z > 24 ? Math.max(rise(x, z), land(x, z)) : land(x, z)) : groundY(x, z);
+  // Both open intervals in the town's road test exclude the join at the hotel.
+  if (x === -94 && Math.abs(z + 55) < 4.5) return ROAD_Y;
+  // groundY gives the height of the sand *under* this road.
+  if (coastRoad(x, z)) return x <= 182 ? ROAD_Y : rise(x, z);
+  // Oak leaves the baked ground earlier than Main and Harbor.
+  if (x < -185.6 || x > 182 || z > 98 || (x < -143.6 && z > 24 && z < 50))
+    return rise(x, z) + streetLift(x, z);
+  let y = x < -91 ? exitY(x, z) ?? land(x, z) : groundY(x, z);
   // (the pier's boards and the steps down to the sand are no way for a car: it drives on what lies under them)
-  if (z < -66.6 && !(x > 123 && (x > 182.5 || onRoad(x, z)))) { y = z > -68.5 ? 0.03 + (z + 66.3) * 0.014 : z > -70.6 ? (z + 68.5) * 0.024 : z > -72.4 ? -0.05 + (z + 70.6) * 0.072 : z > -75 ? -0.18 + (z + 72.4) * 0.0923 : -0.42 + (z + 75) * 0.106; }
+  if (z < -66.6 && x <= 182) { y = z > -68.5 ? 0.03 + (z + 66.3) * 0.014 : z > -70.6 ? (z + 68.5) * 0.024 : z > -72.4 ? -0.05 + (z + 70.6) * 0.072 : z > -75 ? -0.18 + (z + 72.4) * 0.0923 : -0.42 + (z + 75) * 0.106; }
   else for (const [a, z0, z1] of HUMPS) { const d = Math.abs(x - a); if (d < 0.55 && z > z0 && z < z1) { for (let i = 1; i < 4; i++) if (d >= PROFILE[i][0]) { const [d0, y0] = PROFILE[i - 1], [d1, y1] = PROFILE[i]; y += y0 + ((y1 - y0) * (d0 - d)) / (d0 - d1); break; } } }
   return y;
 }

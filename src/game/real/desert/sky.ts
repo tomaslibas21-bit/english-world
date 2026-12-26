@@ -44,6 +44,7 @@ export class Sky {
   readonly sun = new THREE.Vector3(); readonly sunColor = new THREE.Color(); eye = 1; day = -1;
   readonly dome: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>; env: THREE.Texture | null = null; private envRt: THREE.WebGLRenderTarget | null = null; private pmrem: THREE.PMREMGenerator; private around = new THREE.Scene(); private around2: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>; private envDay = -1;
   private map = new THREE.WebGLRenderTarget(192, 128, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); private air: THREE.ShaderMaterial; private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private sc = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private clouds: THREE.WebGLRenderTarget; private high = new THREE.Vector3();
+  private startUp = DAY[0].up;
   private az: number; private clear: number;
   /** `o`: another place than the desert (the open sea): where the sun goes down, and how much of the dust there is */
   constructor(private r: THREE.WebGLRenderer, private tier: Tier, strips: THREE.Texture, o: { azimuth?: number; dust?: number } = {}) {
@@ -76,9 +77,19 @@ export class Sky {
   private pass(m: THREE.Material, to: THREE.WebGLRenderTarget) { const r = this.r, was = r.getRenderTarget(), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; this.quad.material = m as THREE.MeshBasicMaterial; r.setRenderTarget(to); r.render(this.sc, this.cam); r.setRenderTarget(was); r.toneMapping = tone; }
   /** What else the surroundings show to things that mirror them (the ranges). */
   mirror(o: THREE.Object3D) { this.around.add(o); }
+  /** Carry the afternoon sun through the turn into road coordinates.
+   * Also rotate the cloud map and invalidate the cached reflection. */
+  depart(sun: THREE.Vector3) {
+    this.az = Math.atan2(sun.x, -sun.z);
+    this.startUp = THREE.MathUtils.radToDeg(Math.asin(sun.y));
+    for (const sky of [this.dome, this.around2]) sky.material.uniforms.uTurn.value = (0.22 - this.az) / (2 * Math.PI);
+    this.day = this.envDay = -1;
+  }
   /** The light as it is at `day`; `far`: also the surroundings' picture when the sun has moved enough. */
   set(day: number, dt = 0) {
-    const D = at(day); D.dust *= this.clear; const u = this.dome.material.uniforms; u.uDrift.value += dt * 0.00035; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 1.6); if (Math.abs(day - this.day) < 0.0015) return; this.day = day; const up = degToRad(D.up), az = this.az;
+    const D = at(day);
+    D.up += (this.startUp - DAY[0].up) * (1 - THREE.MathUtils.smoothstep(day, 0, DAY[1].t));
+    D.dust *= this.clear; const u = this.dome.material.uniforms; u.uDrift.value += dt * 0.00035; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 1.6); if (Math.abs(day - this.day) < 0.0015) return; this.day = day; const up = degToRad(D.up), az = this.az;
     this.sun.set(Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up)); AIR_U.uSunD.value.copy(this.sun); const T = sunLeft(up, SEA, D.dust), H = sunLeft(up, 6, D.dust * 0.6); this.sunColor.setRGB(T[0] * SUN_E, T[1] * SUN_E, T[2] * SUN_E); AIR_U.uSunC.value.set(...T).multiplyScalar(SUN_E); this.high.set(...H).multiplyScalar(SUN_E); this.eye = D.eye;
     AIR_U.uHaze.value.x = 1.5e-4 * D.dust; this.air.uniforms.uS.value.set(Math.cos(up), Math.sin(up)); this.air.uniforms.uDust.value = D.dust; this.pass(this.air, this.map); AIR_U.uSkyMap.value = this.map.texture; const dusk = THREE.MathUtils.smoothstep(day, 0.3, 0.95); u.uDusk.value = this.around2.material.uniforms.uDusk.value = dusk;
     // (the ground's own light, for whatever mirrors it from above: earth in the sun and under the sky)

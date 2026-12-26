@@ -6,6 +6,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROAD_EDGES } from "../../../content/road";
+import { THROUGH_LANES, trafficPose, type ThroughLane } from "../../world/trafficRoad";
+import { ROADS } from "../far/plan";
 import type { RoadMode } from "../../road/mode";
 import { useRoad } from "../../road/store";
 import type { Driver } from "../cars/riders";
@@ -16,13 +18,13 @@ import type { Rigo } from "../rigo";
 import type { Stage } from "../stage";
 import type { Effects } from "./effects";
 import { cells } from "../thrift";
-import { STOPS } from "./exits";
+import { clearExits, STOPS } from "./exits";
 import type { Fleet, Led } from "./fleet";
 import { ground } from "./stance";
 import type { TaxiTalk } from "./talk";
 
 /** Where a pavement goes along, so no gravel; where the signs stand if not beside the end of the turnout (ahead of the stop, right of the middle). */
-const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2], "harbor-west": [-4.2, 6.9] }, /** how deep the gravel goes, if not 4.1 m */ DEEP: Record<string, number> = { "harbor-west": 1.4 };
+const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2], "harbor-west": [9, 5.9] }, /** how deep the gravel goes, if not 4.1 m */ DEEP: Record<string, number> = { "harbor-west": 1.4 };
 /** The taxi's way in and out: from so far back, in so many seconds; how fast it pulls away. */
 const FROM = 8.2, TIME = 1.9, PULL = 3, CRUISE = 11, OUT = TIME + 0.75;
 /** Where the learner and he stand, from the taxi's middle: ahead, to the right. */
@@ -36,7 +38,8 @@ export const gravelOf = (stage: Stage) => { const m = materials({ ...stage.look,
 
 export class LiftFilm {
   /** what the camera is sharp on (m), 0: everything */ focus = 0; aperture = 0; /** both sit in the taxi, the learner at the wheel */ aboard = false; /** where the learner stands, which way they look */ readonly at = new THREE.Vector3(); face = 0; /** Don Rigo's eyes, while he stands there */ readonly eyes = new THREE.Vector3();
-  private id = ""; private t = 0; private left = 0; private phase = ""; private said = 0; private shot: Shot | null = null; private shotT = 0; private n = { x: 0, z: 1 }; private o = new THREE.Vector3(); private seat = 0; private led: Led = { x: 0, z: 0, h: 0, v: 0, a: 0, blink: 0, doors: [0, 0] }; private dust = 0; private card = 1; private side = { x0: 0, x1: 1 }; private look = 0; private stood = false;
+  private lane?: ThroughLane;
+  private t = 0; private left = 0; private phase = ""; private said = 0; private shot: Shot | null = null; private shotT = 0; private n = { x: 0, z: 1 }; private o = new THREE.Vector3(); private seat = 0; private led: Led = { x: 0, z: 0, h: 0, v: 0, a: 0, blink: 0, doors: [0, 0] }; private dust = 0; private card = 1; private side = { x0: 0, x1: 1 }; private look = 0; private stood = false;
   constructor(private talk: () => TaxiTalk | null, private fleet: () => Fleet | null, private effects: () => Effects | null, private hero: Hero, private rigo: Rigo, private driver: Driver, private mode: () => RoadMode | undefined, private stage: Stage) {}
   /** the game's lift, while there is one and it is not yet the desert that is drawn */
   private get lift() { const m = this.mode(); return m && !m["run"] ? m["lift"] : undefined; }
@@ -53,7 +56,19 @@ export class LiftFilm {
   /** first of all in a picture: where everybody is */
   begin(dt: number) {
     const L = this.lift, F = this.fleet(), m = this.mode();
-    if (!L) { if (this.phase) { this.phase = ""; this.shot = null; this.aboard = false; this.focus = 0; this.driver.leave(); if (m?.["run"]) this.end(); else if (!this.left) this.off(); } if (this.left > 0 && this.drive(dt) > 130) this.end(); if (F) F.led = this.left > 0 ? this.led : null; return; }
+    if (!L) {
+      if (this.phase) {
+        // Town frames can stop for the whole run. On return the mode
+        // has already cleared its run and put a drivable cab in town.
+        const tookLift = this.aboard && m?.["returnedTaxi"];
+        this.phase = ""; this.shot = null; this.aboard = false; this.focus = 0; this.driver.leave();
+        if (m?.["run"] || tookLift) this.end();
+        else if (!this.left) this.off();
+      }
+      if (this.left > 0 && this.drive(dt) > 130) this.end();
+      if (F) F.led = this.left > 0 ? this.led : null;
+      return;
+    }
     const now = m!["phase"] as string; if (!this.phase) this.start(L.edge.exit.id); this.t += dt;
     if (now !== this.phase) { this.phase = now; if (now === "depart") this.off(); if (now === "briefing" || now === "loading" || now === "unavailable") { if (!this.aboard) { this.aboard = true; this.seat = 0; } } }
     // ---- the taxi
@@ -64,11 +79,36 @@ export class LiftFilm {
     this.spot(ME[0], ME[1], this.at); this.spot(HIM[0], HIM[1], B); this.face = this.t < OUT || this.left > 0 ? Math.atan2(q.x - this.at.x, q.z - this.at.z) : Math.atan2(B.x - this.at.x, B.z - this.at.z);
   }
   private start(id: string) {
-    const e = ROAD_EDGES.find((x) => x.id === id)!, [a, r] = STOPS[id] ?? [3, 4.6]; this.n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }; if (this.left > 0) this.end(); this.o.set(e.x + this.n.x * a - this.n.z * r, 0, e.z + this.n.z * a + this.n.x * r); this.id = id; this.t = this.said = this.seat = 0; this.shot = null; this.aboard = false; this.phase = "-"; this.led.doors[0] = this.led.doors[1] = 0; this.talk()?.hide(); this.spot(ME[0], ME[1], this.at); this.face = Math.atan2(-this.n.x, -this.n.z) + 0.6; this.stood = false;
+    const e = ROAD_EDGES.find((x) => x.id === id)!, [a, r] = STOPS[id] ?? [3, 4.6]; this.n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }; if (this.left > 0) this.end(); this.o.set(e.x + this.n.x * a - this.n.z * r, 0, e.z + this.n.z * a + this.n.x * r); this.lane = THROUGH_LANES.find(l => l.street === e.street && l.dir === this.n.x); this.t = this.said = this.seat = 0; this.shot = null; this.aboard = false; this.phase = "-"; this.led.doors[0] = this.led.doors[1] = 0; this.talk()?.hide(); this.spot(ME[0], ME[1], this.at); this.face = Math.atan2(-this.n.x, -this.n.z) + 0.6; this.stood = false;
   }
   /** he drives off */
   private off() { this.left = 1e-3; this.aboard = false; this.shot = null; this.led.v = 0; }
-  private drive(dt: number): number { const q = this.led; this.left += dt; const t = this.left, u = Math.max(0, t - 0.25), k = CRUISE / PULL, s = u < k ? (PULL * u * u) / 2 : CRUISE * (u - k / 2); q.v = Math.min(CRUISE, PULL * u); q.a = u > 0 && u < k ? PULL : 0; q.blink = t < 1.6 ? 1 : 0; q.doors[0] = q.doors[1] = 0; this.spot(s, -1.9 * ss(0.5, 14, s), A); q.x = A.x; q.z = A.z; q.h = Math.atan2(this.n.x, this.n.z) + 0.17 * Math.sin(Math.PI * ss(0.5, 14, s)); this.puff(dt, Math.min(5, q.v + 2) * ss(6, 1, s)); return s; }
+  /** Pull out of the turnout into the same lane as outbound traffic.
+   * Beyond the crest a straight course would take the taxi off the road. */
+  private outbound(s: number, at: THREE.Vector3) {
+    const k = ss(0.5, 14, s);
+    at.set(this.o.x + this.n.x * s, 0, this.o.z + this.n.z * s);
+    if (this.lane) at.z += (trafficPose(this.lane, at.x).z - at.z) * k;
+    else {
+      // Center Street has no through traffic. Stay right of its yellow line.
+      const p = ROADS.find(r => r.id === "sur")!.p, i = p.findIndex(([_, z]) => z >= at.z);
+      let x = 0;
+      if (i > 0) {
+        const [x0, z0] = p[i - 1], [x1, z1] = p[i];
+        x = x0 + (x1 - x0) * (at.z - z0) / (z1 - z0);
+      }
+      at.x += (x - 2 - at.x) * k;
+    }
+  }
+  private drive(dt: number): number {
+    const q = this.led; this.left += dt;
+    const t = this.left, u = Math.max(0, t - 0.25), k = CRUISE / PULL, s = u < k ? (PULL * u * u) / 2 : CRUISE * (u - k / 2);
+    q.v = Math.min(CRUISE, PULL * u); q.a = u > 0 && u < k ? PULL : 0; q.blink = t < 1.6 ? 1 : 0;
+    q.doors[0] = q.doors[1] = 0;
+    this.outbound(s, A); this.outbound(s + 0.15, B);
+    q.x = A.x; q.z = A.z; q.h = Math.atan2(B.x - A.x, B.z - A.z);
+    this.puff(dt, Math.min(5, q.v + 2) * ss(6, 1, s)); return s;
+  }
   private end() { this.left = 0; const T = this.talk(); if (T) { T.guest?.leave(); T.show(); } }
   private puff(dt: number, v: number) { const S = this.effects()?.spray, q = this.led; if (!S || v < 1 || dt <= 0 || (this.dust -= dt * v) > 0) return; this.dust = 0.55; for (const w of [-0.75, 0.75]) S.cloud("dust", q.x - this.n.x * 1.3 - this.n.z * w, ground(q.x, q.z) + 0.1, q.z - this.n.z * 1.3 + this.n.x * w, this.n.x * v * 0.12 + (Math.random() - 0.5) * 0.5, 0.35, this.n.z * v * 0.12 + (Math.random() - 0.5) * 0.5, 0.55 + 0.05 * v, 0.2 + 0.05 * v); }
   /** once the taxi has its place: he at the wheel, beside it, or in it next to the learner */
@@ -95,6 +135,7 @@ export class LiftFilm {
 
 /** The turnouts, one at each way out: gravel beside the road (none where a pavement goes along), and the sign that says where it goes. (One after the other; about.ts puts them up.) */
 export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
+  const sight: THREE.Box2[] = [];
   const g = new THREE.Group(), pos: number[] = [], uv: number[] = [], col: number[] = [], ix: number[] = [], beds: [number, number, number, number, number][] = [], boards: THREE.BufferGeometry[] = [], v = new THREE.Vector3(); g.name = "real-turnouts";
   for (const e of ROAD_EDGES) {
     const [a, r] = STOPS[e.id] ?? [3, 4.6], n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }, at = (u: number, w: number) => v.set(e.x + n.x * (a + u) - n.z * w, 0, e.z + n.z * (a + u) + n.x * w), half = e.width / 2;
@@ -102,13 +143,52 @@ export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
       const NU = 34, NW = 9, from = pos.length / 3; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NW; j++) { const u = -8.5 + (i / NU) * 17, D = DEEP[e.id] ?? 4.1, w = half - 0.75 + (j / NW) * D; at(u, w); pos.push(v.x, ground(v.x, v.z) + 0.012, v.z); uv.push(v.x, -v.z); const k = Math.min(ss(8.5, 4.5, Math.abs(u)), ss(half - 0.7, half + 0.1, w), ss(half + D - 0.75, half + D - 2.4, w)); col.push(1.5, 1.36, 1.12, k); }
       for (let i = 0; i < NU; i++) for (let j = 0; j < NW; j++) { const q = from + i * (NW + 1) + j; ix.push(q, q + NW + 1, q + 1, q + 1, q + NW + 1, q + NW + 2); } at(0, half + 1.1); beds.push([v.x, v.z, Math.abs(n.x) * 6.4 + Math.abs(n.z) * 1.9, Math.abs(n.z) * 6.4 + Math.abs(n.x) * 1.9, 0]);
     }
-    // the sign: a green board on two posts, as they stand at the edge of any town here
-    const [su, sw] = SIGNS[e.id] ?? [9, half + 2.4]; at(su, sw); const y = ground(v.x, v.z), turn = new THREE.Matrix4().makeRotationY(e.outward + Math.PI).setPosition(v.x, y, v.z), part = (w: number, h: number, d: number, x: number, yy: number, z: number, face: boolean) => { const b = new THREE.BoxGeometry(w, h, d), U = b.getAttribute("uv"); for (let i = 0; i < U.count; i++) if (face && i >= 16 && i < 20) U.setXY(i, U.getX(i), 0.125 + U.getY(i) * 0.875); else U.setXY(i, 0.1 + U.getX(i) * 0.8, 0.03 + U.getY(i) * 0.06); b.translate(x, yy, z).applyMatrix4(turn); boards.push(b); };
-    part(2.9, 0.98, 0.035, 0, 2.55, 0, true); for (const x of [-0.95, 0.95]) part(0.075, 3.05, 0.05, x, 1.5, -0.05, false); for (const h of [2.25, 2.85]) part(2.3, 0.05, 0.03, 0, h, -0.03, false); yield;
+    // Two faces of the same guide sign, with the posts between them.
+    const [su, sw] = SIGNS[e.id] ?? [9, half + 2.4];
+    at(su, sw);
+    // Keep the board clear of trunks and low branches in either direction.
+    sight.push(new THREE.Box2().setFromCenterAndSize(new THREE.Vector2(v.x, v.z),
+      Math.abs(n.x) > 0.5 ? new THREE.Vector2(13, 5) : new THREE.Vector2(5, 13)));
+    const turn = new THREE.Matrix4().makeRotationY(e.outward + Math.PI).setPosition(v.x, ground(v.x, v.z), v.z);
+    const part = (b: THREE.BoxGeometry, board: boolean) => {
+      const uv = b.getAttribute("uv");
+      // BoxGeometry's last two faces are +Z (leaving) and -Z (returning).
+      for (let i = 0; i < uv.count; i++) {
+        if (board && i >= 16) uv.setY(i, (i < 20 ? 0.5625 : 0.0625) + uv.getY(i) * 0.4375);
+        else uv.setXY(i, 0.5, 0.03);
+      }
+      boards.push(b.applyMatrix4(turn));
+    };
+    part(new THREE.BoxGeometry(3.2, 1.05, 0.1).translate(0, 2.58, 0), true);
+    // The broken slate at the cove comes to within 1 m of the sign.
+    const span = e.id === "harbor-west" ? 0.7 : 1;
+    for (const x of [-span, span]) part(new THREE.BoxGeometry(0.075, 2.45, 0.05).translate(x, 0.85, 0), false);
+    yield;
   }
+  clearExits(stage, sight); yield;
   const N = new THREE.BufferGeometry(); N.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); N.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); N.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); N.setIndex(ix); N.computeVertexNormals(); { const q = N.getAttribute("normal"), I = N.index!; for (let i = 0; i < I.count; i += 3) if (q.getY(I.getX(i)) < 0) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); } N.computeVertexNormals(); }
   const bed = new THREE.Mesh(N, gravelOf(stage)); bed.receiveShadow = true; bed.name = "real-turnout"; stage.lawn.dig(beds);
-  const c = document.createElement("canvas"), pc = stage.tier === "pc", W = pc ? 1024 : 512, H = (W * 3) / 8, x = c.getContext("2d")!; c.width = W; c.height = H; const h = H * 0.875; x.fillStyle = "#8b8f90"; x.fillRect(0, 0, W, H); x.fillStyle = "#0d5a3c"; x.fillRect(0, 0, W, h); x.strokeStyle = "#e9efe8"; x.lineWidth = h * 0.035; x.beginPath(); x.roundRect(h * 0.06, h * 0.06, W - h * 0.12, h * 0.88, h * 0.1); x.stroke(); x.fillStyle = "#eef3ec"; x.textBaseline = "middle"; const words = ROAD_EDGES[0].label.split(" "), first = words.slice(0, -2).join(" "), rest = words.slice(-2).join(" "), line = (t: string, y: number, q: number) => { let s = q; do { x.font = `800 ${s}px Nunito, Arial, sans-serif`; s *= 0.96; } while (x.measureText(t).width > W * 0.66); x.fillText(t, W * 0.09, y); }; line(first || rest, h * 0.34, h * 0.34); if (first) line(rest, h * 0.7, h * 0.34);
-  { const X = W * 0.87, Y = h * 0.5, s = h * 0.2; x.beginPath(); x.moveTo(X, Y - s * 1.5); x.lineTo(X + s, Y - s * 0.35); x.lineTo(X + s * 0.38, Y - s * 0.35); x.lineTo(X + s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y - s * 0.35); x.lineTo(X - s, Y - s * 0.35); x.fill(); } for (let i = 0; i < 900; i++) { x.fillStyle = i % 3 ? "rgba(70,55,35,.05)" : "rgba(255,250,235,.05)"; const q = Math.sin(i * 12.9) * 43758.5, p = q - Math.floor(q), z = Math.sin(i * 78.2) * 43758.5; x.fillRect(p * W, (z - Math.floor(z)) * H, 1 + p * 3, 3 + p * H * 0.22); }
+  const c = document.createElement("canvas"), W = stage.tier === "pc" ? 1024 : 512, H = W * 3 / 8;
+  c.width = W; c.height = 2 * H;
+  const x = c.getContext("2d")!, h = H * 0.875;
+  x.fillStyle = "#8b8f90"; x.fillRect(0, 0, W, 2 * H);
+  for (const title of [ROAD_EDGES[0].label, "Maple Harbor"]) {
+    x.fillStyle = "#0d5a3c"; x.fillRect(0, 0, W, h);
+    x.strokeStyle = "#e9efe8"; x.lineWidth = h * 0.035;
+    x.beginPath(); x.roundRect(h * 0.06, h * 0.06, W - h * 0.12, h * 0.88, h * 0.1); x.stroke();
+    x.fillStyle = "#eef3ec"; x.textBaseline = "middle"; x.textAlign = "center";
+    x.font = `800 ${h * 0.43}px Nunito, Arial, sans-serif`;
+    x.fillText(title, W * 0.43, h * 0.52, W * 0.73);
+    const X = W * 0.87, Y = h * 0.5, s = h * 0.2;
+    x.beginPath(); x.moveTo(X, Y - s * 1.5); x.lineTo(X + s, Y - s * 0.35); x.lineTo(X + s * 0.38, Y - s * 0.35);
+    x.lineTo(X + s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y + s * 1.4);
+    x.lineTo(X - s * 0.38, Y - s * 0.35); x.lineTo(X - s, Y - s * 0.35); x.fill();
+    for (let i = 0; i < 900; i++) {
+      x.fillStyle = i % 3 ? "rgba(70,55,35,.05)" : "rgba(255,250,235,.05)";
+      const q = Math.sin(i * 12.9) * 43758.5, p = q - Math.floor(q), z = Math.sin(i * 78.2) * 43758.5;
+      x.fillRect(p * W, (z - Math.floor(z)) * H, 1 + p * 3, 3 + p * H * 0.22);
+    }
+    x.translate(0, H);
+  }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const signs = new THREE.Mesh(mergeGeometries(boards)!, looseMaterial(stage.look, { map, roughness: 0.45, metalness: 0.1, envMapIntensity: 0.8 }, undefined, "exit-sign")); signs.castShadow = signs.receiveShadow = true; signs.name = "real-exit-signs"; g.add(...cells(bed, 40), signs); return g;
 }
