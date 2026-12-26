@@ -166,6 +166,8 @@ no new light
 
 - **East counter.** Lowered the timber slab 6 mm. Cleared three contacts underneath.
 
+- **Beach wall.** Carried the timber base 6 mm beyond each end. Six hits gone, three still at long range.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
