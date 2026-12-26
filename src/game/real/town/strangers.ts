@@ -3,6 +3,7 @@
 // follow the game's movements in this town's light (belongings.ts). And the game is told where one really looks from and what stands in this town, so that nobody waits behind a trunk or in a car.
 // (The same file in both towns' projects: Puerto Colibrí and Maple Harbor.)
 import * as THREE from "three";
+import { floorY } from "../../water";
 import type { Stranger, StreetSight } from "../../street/world";
 import type { StreetCast, StreetProp } from "../../street/types";
 import { Belongings } from "./belongings";
@@ -47,7 +48,21 @@ export class Strangers implements StreetSight {
   constructor(private folk: Folk, private T: Street) { this.goods = new Belongings(T); }
   // ---- what the game asks before it lets somebody come (street/world.ts; its points lie on its own, lower ground)
   eye() { return this.T.eye(); }
-  clear(from: THREE.Vector3, to: THREE.Vector3) { return this.sees(this.here(from, A), this.here(to, B)); }
+  clear(from: THREE.Vector3, to: THREE.Vector3) {
+    if (!this.sees(this.here(from, A), this.here(to, B))) return false;
+    const eye = this.T.eye();
+    if (this.T.tier === "phone" && eye && from === eye.position) {
+      // TownStreet.prepare tests a dog or stand at knee height (40 or 45 cm).
+      // A bike extends 89 cm either way. Leave that much at the edge for the
+      // wheels, the canopy or the dog moving about its sniffing spot.
+      const h = to.y - floorY(to.x, to.z);
+      if (h > 0.3 && h < 0.55) {
+        const v = C.copy(B).applyMatrix4(eye.matrixWorldInverse), depth = -v.z, m = eye.projectionMatrix;
+        return depth > 0 && Math.abs(v.applyMatrix4(m).x) + 0.92 * m.elements[0] / depth <= 1;
+      }
+    }
+    return true;
+  }
   private here(p: THREE.Vector3, out: THREE.Vector3) { out.copy(p); if (p !== this.T.eye()?.position) out.y += this.T.floor(p.x, p.z); return out; }
   private sees(a: THREE.Vector3, b: THREE.Vector3) { const V = this.T.view(); return (!V || (!V.between(a, b) && V.way([a.x, a.y, a.z], [b.x, b.y, b.z]) >= 1)) && this.T.cars(a, b) > 0.99; }
   room(p: THREE.Vector3, r: number) { const G = this.T.ground, y = G.floor?.(p.x, p.z); return y === undefined || (y !== null && (G.room?.(p.x, p.z, y, 0.22) ?? 1) >= Math.min(r, 0.45)); }

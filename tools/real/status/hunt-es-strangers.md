@@ -97,3 +97,9 @@ Black frames with just the HUD in two desktop test shots came from my temporary 
 At [17, -21.5, 2.9] on a phone, the bench and Carmen's name hid the dog and most of the shopper with the spilled fruit. The ray from the camera to the visitor missed the sitter's centre by 43 cm. The 34 cm test in rooms/block.ts let it pass. The slats individually are too thin to count as broad scenery in view.ts.
 
 In town/strangers.ts, whole still rejects the same blocked places. It gives a low score to a line within 77 cm of a sitter so the game can choose a clearer view. It still accepts that place if it's the only one. Repeated TownStreet.prepare from the same camera for the singer, Lupita and the shopper. All three moved from 73% across the screen to 13%, with 155 cm between the ray and the seated resident. No loss of available placements for these three at the three plaza stops.
+
+## A dog and half a bicycle at the edge
+
+The normal 5.5% screen margin fits the centre of a stand. A wheel and most of the loose dog went off the right edge on the phone. The dog's actual centre had moved to 101% across. In strangers.ts clear allows 92 cm to either side of the points that TownStreet.prepare tests at knee height on phones. This covers half the 1.78 m bicycle and gives the dog room to turn. Floor-level finds keep their much smaller margin.
+
+Compared four passes at three plaza positions and seven encounters each. At [24, -22, 1.5] the dog target moved from 91% across the screen to 66%. At [18, -25, 0] the bike and carts came in from 90% to 62%. I tried 1.12 m as well. That would have stopped the lost dog call at the second point. The 92 cm check kept all 24 of the originally successful placements in the 28 calls. Repeated the Spanish casts on both tiers and viewed both complete counters with their wheels and canopies on the phone.
