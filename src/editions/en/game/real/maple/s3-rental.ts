@@ -23,7 +23,7 @@ export function rental(k:Kit,b:Lot) {
   SIGNS.push({...k.place([5.907,3.595,.136]),w:7.057,h:.694,text:b.name!,font:"serif",bg:P.pine,fg:P.white,edge:P.pine});
   for(const u of [3.126,6.986,12.6]) wallLamp(k,u,4.073);
   sign(k,12.6,3.313,2.55,.482,"Returns",P.white,P.pine);
-  paper(k,9.343,1.545,.43,.58,{text:"Open",sub:"8 am – 8 pm",bg:P.white,fg:P.pine});
+  paper(k,9.343,1.545,.43,.58,{text:"Open",sub:"8 a.m. – 8 p.m.",bg:P.white,fg:P.pine});
   for(const t of [.235,15.765]) pipe(k,t,h-.31,white);
   for(const s of [-1,1]) k.at(s>0?w:0,0,s>0?0:-d,s*Math.PI/2,()=>{
     front(k,d,h,[...[2,6,10].map(u=>sash(u,1.18,1.53,1.46)),...[2,6,10].map(upper)],wall);

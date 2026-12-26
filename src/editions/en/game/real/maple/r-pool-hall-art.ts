@@ -254,7 +254,7 @@ export const road:Draw=(g,w,h)=>{
 
 // A race to five. A slash across four chalk strokes marks a win.
 export const scores:Draw=(g,w,h)=>{
-  slate("Thursday pool",[],{bg:"#19221e",accent:"#f0d7a1"})(g,w,h);
+  slate("Pool League",[],{bg:"#19221e",accent:"#f0d7a1"})(g,w,h);
   const chalk=rng(43),yellow="#f5d894",cream="#f9f0d8";
   g.textBaseline="middle";
   const rule=(x:number,y:number,u:number,v:number,p:number,c:string)=>{

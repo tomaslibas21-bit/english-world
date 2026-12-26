@@ -159,7 +159,7 @@ function draw(x: CanvasRenderingContext2D, s: Sign, w: number, h: number, r: () 
     const size = Math.min(room * 98 / best, h * 0.115);
     x.font = `700 ${size}px ${F.sans}`;
     x.fillText(s.sub.slice(0, at), cx, h * 0.61); x.fillText(s.sub.slice(at + 1), cx, h * 0.61 + size * 1.38);
-  } else if (s.sub) { line(s.text, h * 0.38, h * 0.46); line(s.sub, h * 0.76, h * 0.2); } else line(s.text, h * 0.53, h * (s.font === "serif" ? 0.855 : s.font === "script" ? 0.701 : 0.62));
+  } else if (s.sub) { line(s.text, h * 0.38, h * 0.46); line(s.sub, h * 0.76, h * 0.2); } else line(s.text, h * 0.53, h * (s.font === "serif" ? 0.855 : s.font === "script" ? (s.text === "Maple Harbor" ? 0.59 : 0.701) : 0.62));
   // sun and rain have been at it
   for (let i = 0; i < w * h / 260; i++) { x.fillStyle = r() < 0.5 ? `rgba(255,250,235,${r() * 0.05})` : `rgba(80,60,35,${r() * 0.07})`; x.fillRect(r() * w, r() * h, 1 + r() * 3, 2 + r() * h * 0.3); }
 }

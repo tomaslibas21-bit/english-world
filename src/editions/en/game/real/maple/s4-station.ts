@@ -162,7 +162,7 @@ export function station(k:Kit,b:Lot) {
   k.box("cloth",10.5,0,2.05,.55,.3,.34,{tint:hex("#6b5a3a"),lm:4,bevel:.063});
   boxes(k,25.4,.85,12,3);
   for(const t of [3.9,30.1]) sign(k,t,1.403,.842,.703,"Union|Station","#39312b",P.gilt,.054);
-  for(const t of [10.6,23.4]) sign(k,t,1.38,.997,.703,t<17?"Boston|10  ·  25":"Downtown|10  ·  40",P.navy,P.white,.064);
+  for(const t of [10.6,23.4]) sign(k,t,1.38,.997,.703,t<17?"Boston|11:05 a.m.":"Seaside|10:15 a.m.",P.navy,P.white,.064);
   k.at(13.875,0,.54,0,()=>{
     k.box("poste",0,0,0,.893,1.914,.69,{lm:5,tint:pine,bevel:.026});
     k.box("trim",0,.811,.345,.755,.766,.046,{lm:4,tint:hex(P.ink),skip:"n"});

@@ -39,7 +39,7 @@ export function townHall(k:Kit,b:Lot) {
   k.at(0,0,-2.38,0,()=>{
     front(k,w,3.49,[door(2.3,1.2,2.2,P.green),door(x,1.9,2.6,P.walnut),door(9.7,1.2,2.2,P.green)],
       {mat:"granite",base:0,eaves:false});
-    sign(k,4,1.18,1.514,.943,"Town Meeting|Tuesday  7 PM",P.pine,P.cream);
+    sign(k,4,1.18,1.514,.943,"Town Meeting|Tuesday  7 p.m.",P.pine,P.cream);
     sign(k,8,1.44,.95,.519,"1927",P.ink,P.gilt);
   });
   k.rect("paving",[0,-.002,0],[w,0,0],[0,0,-2.38],{lm:7});

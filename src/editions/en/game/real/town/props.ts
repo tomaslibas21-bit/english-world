@@ -103,7 +103,7 @@ function loteria(k: Kit) {
   const cols = ["#bc8f43", "#a94e38", "#58735b", "#445b72", "#b57361", "#a8ae86", "#e5d6bb", "#674450"], tabla = (x: number, z: number, rot: number) => k.at(x, Y + 0.752, z, rot, () => { k.box("wood", 0, 0, 0, 0.29, 0.006, 0.38, { tint: hex("#812e30"), lm: 5, noCast: true }); for (let i = 0; i < 16; i++) { const u = -0.1 + (i % 4) * 0.0667, v = -0.138 + Math.floor(i / 4) * 0.092; k.rect("cloth", [u - 0.03, 0.0075, v + 0.042], [0.06, 0, 0], [0, 0, -0.084], { tint: hex("#fff3d2"), lm: 1, fine: true, noCast: true }); k.rect("cloth", [u - 0.024, 0.0085, v + 0.026], [0.048, 0, 0], [0, 0, -0.058], { tint: hex(cols[Math.floor(r() * 8)]), lm: 1, fine: true, noCast: true }); if (r() < 0.32) k.lathe("gloss", u + (r() - 0.5) * 0.02, 0.008, v + (r() - 0.5) * 0.03, [[0, 0], [0.011, 0.003], [0.009, 0.009], [0, 0.011]], 6, { tint: hex("#5a2f22"), lm: 0.5, fine: true, noCast: true }); } });
   for (const [x, z, a] of [[21.55, -26.74, 0.05], [22.75, -26.72, -0.08], [25.1, -26.73, 0.1], [26.0, -26.74, 0], [21.2, -27.27, Math.PI + 0.1], [25.2, -27.27, Math.PI - 0.05]]) tabla(x, z, a); for (const [x, z] of [[21.95, -27.02], [24.62, -27.0], [25.72, -27.04]]) { k.lathe("clay", x, Y + 0.75, z, [[0.05, 0], [0.085, 0.045], [0.078, 0.045], [0, 0.02]], 12, { tint: hex("#b5563a"), lm: 2, noCast: true }); k.lathe("clay", x, Y + 0.765, z, [[0.07, 0], [0.05, 0.022], [0, 0.03]], 10, { tint: hex("#4a261c"), lm: 1, noCast: true }); }
   k.at(24.25, Y + 0.752, -29.8, 0, () => { k.box("cloth", -0.4, 0, 0, 0.07, 0.03, 0.105, { tint: hex("#c8231f"), lm: 1, noCast: true }); k.box("wood", 0.42, 0, -0.05, 0.3, 0.16, 0.2, { tint: hex("#7a2f22"), lm: 3 }); k.box("steel", 0.42, 0.03, 0.052, 0.22, 0.1, 0.004, { tint: [0.03, 0.03, 0.03], lm: 1, noCast: true }); }); k.at(22.75, Y, -27.7, 0, () => { k.tube("wood", [[-2.72, 2.79, 2.6], [2.72, 2.79, 2.6]], 0.027, 6, { tint: hex("#a98a5e"), lm: 2 }); for (const s of [-0.95, 0.95]) k.tube("cloth", [[s, 2.76, 2.58], [s, 2.835, 2.64], [s, 2.84, 2.72], [s, 2.5, 2.735]], 0.008, 4, { tint: hex("#d8c39a"), lm: 1, fine: true }); k.box("wood", 0, 2.105, 2.731, 2.83, .4, .047, {tint:hex("#644831"),lm:4,skip:""});
-    SIGNS.push({...k.place([0,2.305,2.759]),w:2.79,h:.365,text:"Farmers Market · Saturday",bg:"#2d493c",fg:"#f3e7c9",edge:"#caa26a",font:"serif"});
+    SIGNS.push({...k.place([0,2.305,2.759]),w:2.79,h:.365,text:"Farmers’ Market · Saturday",bg:"#2d493c",fg:"#f3e7c9",edge:"#caa26a",font:"serif"});
   });
 }
 
@@ -123,12 +123,12 @@ export function buildProps(K: Kits) {
   for (const [x, z] of [[-76.6, -2.3], [-7.2, -2.3], [44, -14.2], [61.6, -14.14], [-78, 43], [62.6, 43.2]]) hydrant(k(x, z), x, z, z > 0 ? Math.PI : 0);
   for (const [x, z] of [[-45, -15], [8, -15], [-30, -1], [26, -1], [-14, 43], [19.5, -13.7], [-36, -2.4], [-17, -2.4], [20, -2.4], [56, -2.4], [-4.8, -30]]) litterBasket(k(x,z),x,z);
   for(const [x,z] of [[-75,32],[5,32],[65,32],[-5,-14],[75,-14]]) stopSign(k(x,z),x,z);
-  for(const [x,b] of [[-64,"Wharf St"],[6.2,"Oak St"],[64,"Bridge St"]] as const){
+  for(const [x,b] of [[-64,"West St"],[6.2,"Center St"],[64,"East St"]] as const){
     streetNames(k(x,-14.5),x,-14.5,"Main St",b);
-    streetNames(k(x,-48.6),x,-48.6,"Shore Rd",b);
+    streetNames(k(x,-48.6),x,-48.6,"Harbor Rd",b);
   }
-  for(const [x,z,b] of [[-64,44.2,"Wharf St"],[-6.2,31.9,"Oak St"],[76,31.9,"Bridge St"],
-    [-64,70.4,"Wharf St"],[6.2,70.4,"Oak St"],[64,70.4,"Bridge St"]] as const) streetNames(k(x,z),x,z,z>50?"Pine St":"Oak Ave",b);
+  for(const [x,z,b] of [[-64,44.2,"West St"],[-6.2,31.9,"Center St"],[76,31.9,"East St"],
+    [-64,70.4,"West St"],[6.2,70.4,"Center St"],[64,70.4,"East St"]] as const) streetNames(k(x,z),x,z,z>50?"Station Rd":"Oak Ave",b);
   // clay pots by the doors, iron bollards at the square's corners
   for (const [x, z, d] of [[30, -0.35, 1.9]]) for (const s of [-1, 1]) { pot(k(x, z), x + s * d, z, 0.95, 0.152, hex(s > 0 ? "#b0805f" : "#a8765a")); TOWN_POTS.push([x + s * d, z, 0.95]); } for (const [x, z] of [[8.2, -13.5], [9.6, -13.5], [11, -13.5], [12.4, -13.5], [46.2, -13.5], [47.4, -13.5], [48.6, -13.5], [49.8, -13.5]]) K.centre.lathe("steel", x, Y, z, [[0.09, 0], [0.09, 0.06], [0.055, 0.12], [0.05, 0.62], [0.075, 0.66], [0.05, 0.7], [0.07, 0.78], [0, 0.85]], 10, { tint: IR, lm: 4 });
   // Saturday on the square.
@@ -163,7 +163,7 @@ export function buildProps(K: Kits) {
   for (const [i,x] of [-61.4,-54.6,-44,-38].entries()) cafeTable(K.west,x,-1.35,i+1);
   // the bus stop's shelter, the waiting benches at the station
   for (const x of [33.2, 37.8, 52.2, 56.9]) parkBench(K.south, x, 47.65, Math.PI);
-  coach(K.south, 31, 41.3, "#20324a", "#b7996b", "Downtown"); coach(K.south, 57.5, 41.3, "#243248", "#983e32", "Boston");
+  coach(K.south, 31, 41.3, "#20324a", "#b7996b", "12  Downtown"); coach(K.south, 57.5, 41.3, "#243248", "#983e32", "7  Downtown");
   // manholes and drains (drawn by streets.ts now; these keep their places in the light map)
   for (const [x, z] of [[92, -9.5], [58, -6], [23, -10], [-22, -6.2], [-52, -9.8], [-84, -7], [-30, -53], [18, -56.8], [58, -53.4], [96, -57], [1.6, 12], [-1.4, 58], [71.4, 8], [-68.6, -30], [24, 36.4], [-46, 39.6], [70.8, 56]]) { const q = k(x, z); q.lathe("steel", x, 0.021, z, [[0.36, 0], [0.36, 0.006], [0.33, 0.01], [0, 0.01]], 20, { tint: [0.11, 0.105, 0.1], lm: 5, noCast: true, gone: true }); } for (const [x, z] of [[84, -3.35], [36, -3.35], [-30, -3.35], [-82, -3.35], [16, -12.65], [-50, -12.65], [40, -50.85], [-24, -50.85], [90, 33.85], [20, 42.15]]) { const q = k(x, z); q.box("steel", x, 0.005, z, 0.9, 0.022, 0.42, { tint: [0.08, 0.08, 0.08], lm: 5, gone: true }); for (let i = 0; i < 9; i++) q.box("steel", x - 0.36 + i * 0.09, 0.027, z, 0.03, 0.006, 0.34, { tint: [0.2, 0.2, 0.2], lm: 1, fine: true, noCast: true, gone: true }); }
   parkAndInn(K);

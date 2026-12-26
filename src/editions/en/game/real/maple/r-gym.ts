@@ -37,7 +37,7 @@ function board(title: string, lines: string[], light = false): Draw {
 
 export const rules = board("Locker room",["Downstairs on the right","Showers & sauna","Restrooms","Bring your own lock","Locks at the desk • $5","Towels are free"],true);
 export const week = board("Classes",["Monday|Spin","Tuesday|Yoga","Wednesday|Spin","Thursday|Yoga","Friday|Boxing","Saturday|Yoga","Sunday|Spin","Free for members"]);
-export const rates = board("Membership",["Open daily   5 AM – 11 PM","Monthly membership|$35","Day pass|$10","No sign-up fee • Cancel anytime","First session with a trainer free","Free parking & Wi-Fi"]);
+export const rates = board("Membership",["Open daily   5 a.m. – 11 p.m.","Monthly membership|$35","Day pass|$10","No sign-up fee • Cancel anytime","First session with a trainer free","Free parking & Wi-Fi"]);
 const pay = plaque("Payment\nCash • Card • Phone",navy,ivory,{font:SERIF,border:null,size:.49,sub:.191,worn:0});
 
 export const application:Draw = (g,w,h)=>{

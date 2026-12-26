@@ -32,7 +32,7 @@ export const lettering:Draw=(g,w,h)=>{
   g.clearRect(0,0,w,h);
   g.textAlign="center";g.textBaseline="middle";
   g.fillStyle=g.strokeStyle="#814041";
-  fit(g,"Snip & Style",w*.5,h*.48,w*.732,h*.758,SCRIPT);
+  fit(g,"Snip & Style",w*.5,h*.5,w*.732,h*.68,SCRIPT);
   for(const a of [-1,1]){
     g.save();g.translate(w*.5,h*.586);g.scale(a*w,h);
     g.beginPath();g.moveTo(.357,0);
@@ -256,7 +256,7 @@ export function booking(R:RoomSet,x:number,y:number,z:number){
       fit(g,"Snip & Style",w*.5,h*.193,w*.78,h*.248,SCRIPT);
       g.fillStyle=ink;
       fit(g,"Next appointment",w*.5,h*.472,w*.905,h*.149,SANS,"800");
-      fit(g,"Jessie   •   3:00 pm",w*.5,h*.666,w*.89,h*.144,SANS,"800");
+      fit(g,"Jessie   •   3:00 p.m.",w*.5,h*.666,w*.89,h*.144,SANS,"800");
       fit(g,"In six weeks",w*.5,h*.865,w*.91,h*.14,SERIF,"italic");
     },1660)});
   });

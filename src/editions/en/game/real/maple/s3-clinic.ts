@@ -17,7 +17,7 @@ export function clinic(k:Kit,b:Lot) {
   for(const t of [3.978,7.022]) wallLamp(k,t,2.64,true);
   pipe(k,.264,h-.32,WHITE);
   k.box("trim",3.926,1.347,.022,.549,.58,.046,{tint:hex(P.green),lm:3,skip:"n"});
-  for(const [i,text] of ["Hours","Mon – Sat","8 am – 8 pm"].entries()){
+  for(const [i,text] of ["Mon–Fri","8 a.m.–5 p.m.","Sat 9 a.m.–noon"].entries()){
     const bg=i?P.white:P.green;
     paper(k,3.926,1.728-i*.176,.503,.171,{text,bg,fg:i?P.ink:P.white,edge:bg},.051);
   }

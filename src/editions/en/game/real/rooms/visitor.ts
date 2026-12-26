@@ -75,7 +75,7 @@ export const visitor: RoomSpec = {
       framed(k,2.26,2.26,1.84,1.16,R.pic(1.84,1.16,headland(),532),C.walnut,{f:.06,mount:.026});
       k.box("oak", 6.98, 0.98, 0.17, 4.6, 0.04, 0.32, { tint: OAK, lm: 14, bevel: 0.006, skip: "n" }); k.box("oak", 6.98, 0.1, 0.17, 4.5, 0.88, 0.3, { tint: mul(OAK, 0.88), lm: 7, skip: "bnt" }); for (let i = 0; i < 6; i++) k.box("oak", 4.73 + 0.75 * (i + 0.5), 0.14, 0.33, 0.73, 0.8, 0.02, { tint: OAK, lm: 7, bevel: 0.004, skip: "n", rot: true, off: [i * 0.7, i * 0.3] }); k.box("oak", 6.98, 0, 0.15, 4.4, 0.1, 0.24, { tint: mul(OAK, 0.5), lm: 3, skip: "bnt" }); books(k, 4.85, 5.7, 1.02, 0.16, 14, { h: 0.25 }); cup(k,6.05,1.02,.16,C.navy); basket(k, 6.45, 1.02, 0.17, 0.11, 0.14); for (let i = 0; i < 5; i++) k.box("paper", 6.4 + i * 0.025, 1.06, 0.14 + (i % 2) * 0.04, 0.02, 0.22, 0.1, { tint: [WHITE, SEA, SUN, CORAL, WHITE][i], lm: 2 }); pot(k, 7.95, 0.17, 0.085, 0.14, SEA, { y: 1.02, saucer: false, mat: "gloss" }); within(k, [-w / 2, -d / 2, w / 2, d / 2], () => fern(k, 7.95, 1.14, 0.17, 0.3, 6));
       clock(R,1.27,3.39,.30,{rim:C.walnut,mat:"oak"}); buoyRail(k,2.25,1.47);
-      sheetSign(R,wc,1.59,.56,.154,"Restroom",SE,"#f8eaca",{z:.028,px:720,font:SERIF,rim:C.brass}); glassOf(R,9.33,2.6);
+      sheetSign(R,wc,1.59,.56,.154,"Lobster Buoys",SE,"#f8eaca",{z:.028,px:720,font:SERIF,rim:C.brass}); glassOf(R,9.33,2.6);
       for (let i = 0; i < 3; i++) k.box("linen", 8.55, 1.02 + i * 0.03, 0.17, 0.3 - i * 0.02, 0.028, 0.22, { tint: [SEA, SAND, CORAL][i], lm: 4, bevel: 0.003 }); cup(k,8.98,1.02,.16,C.cream);
     });
     yield; yield* counter(k, R); yield; yield* model(k, R); yield; traps(k, R, 6.35, 4.05); R.solids.push([5.9, 3.7, 6.8, 4.4]); yield; fishing(k, R);
@@ -91,7 +91,7 @@ export const visitor: RoomSpec = {
     yield; R.wall("front", () => { exitSign(R, 7, 2.94, { w: 0.44 });
       // The notices are clipped to the open doors, just above the handles.
       k.at(5.79,0,.06,.10,()=>{ k.box("oak",-.54,1.33,.0185,.74,.98,.006,{tint:C.walnut,lm:8,skip:"s"});
-        k.at(-.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,notice("Visitor Center", ["Mon – Sat|9 AM – 5 PM", "Sunday|Closed", "Free maps", "Bus passes"],{band:SE,foot:"Free Wi-Fi   •   harborfun",size:.42}),650),C.walnut,{f:.032})); });
+        k.at(-.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,notice("Visitor Center", ["Mon – Sat|9 a.m. – 5 p.m.", "Sunday|Closed", "Free maps", "Bus passes"],{band:SE,foot:"Free Wi-Fi   •   harborfun",size:.42}),650),C.walnut,{f:.032})); });
       k.at(8.21,0,.06,-.10,()=>{ k.box("oak",.54,1.33,.0185,.74,.98,.006,{tint:C.walnut,lm:8,skip:"s"});
         k.at(.54,0,.021,0,()=>framed(k,0,1.82,.74,.98,R.pic(.74,.98,localHours,650),C.walnut,{f:.032})); });
       raised(R, 7, 3.38, 2.2, 0.2, "Enjoy your walk!", INK, { deep: 0.016, px: 340 }); });

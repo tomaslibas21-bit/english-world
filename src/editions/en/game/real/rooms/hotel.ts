@@ -61,7 +61,6 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
     for(let n=-1;n<=1;n++) line(-.17+n*.039,-.24,-.17+n*.039,-.064);
     line(-.209,-.064,-.131,-.064); line(-.17,-.064,-.17,.23);
     line(.178,-.24,.178,.23); g.fillRect(.127,-.23,.048,.29);
-    fit(g,"2 blocks away",0,.43,.89,.118,SERIF,"700");
   } else if (i===3) {
     for (const s of [-1,1]) {
       g.beginPath(); g.moveTo(0,.084); g.quadraticCurveTo(.12*s,-.154,.35*s,-.095); g.stroke();
@@ -78,6 +77,7 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
     g.fillStyle=c; g.beginPath(); g.arc(-.198,-.029,.018,0,Math.PI*2); g.fill();
   }
   g.restore(); g.fillStyle="#fff4da"; g.fillRect(0,.718*h,w,.282*h);
+  if(i===2) fit(g,"2 blocks away",w/2,h*.658,.89*w,.118*w,SERIF,"700");
   g.fillStyle=c; fit(g,"MAPLE HARBOR",w/2,h*.811,.87*w,h*.063,SERIF,"700");
 };
 
@@ -129,7 +129,7 @@ function* lived(R: RoomSet): Generator<void, void> {
   // The day's program by the door.
   yield; k.at(2.75, 0, 6.35, P + 0.35, () => { for (const s of [-1, 1]) k.tube("oak", [[s * 0.33, 0, 0.12], [s * 0.2, 1.62, -0.1]], 0.016, 8, { tint: OAK, lm: 3 }); k.tube("oak", [[0, 0, -0.52], [0, 1.5, -0.1]], 0.014, 8, { tint: OAK, lm: 2 }); k.box("oak", 0, 0.52, 0.075, 0.72, 0.03, 0.06, { tint: OAK, lm: 5, bevel: 0.006, skip: "" }); 
     board(k,"oak",[[0,.551,.073],[0,1.481,-.053]],[1,0,0],.68,.019,{tint:OAK,lm:8});
-    k.grid("pic",[[[-.31,.58,.0805],[.31,.58,.0805]],[[-.31,1.45,-.0374],[.31,1.45,-.0374]]],{pic:R.pic(.62,.88, (g, w, h) => { g.fillStyle = "#23302f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(230,235,230,.03)"; g.beginPath(); g.ellipse(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, w * 0.3, h * 0.05, i, 0, 7); g.fill(); } g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#f2c97a"; fit(g, "Today", w / 2, h * 0.12, w * 0.6, h * 0.15, SERIF); g.textAlign = "left"; [["6:30", "Breakfast", "#f3efe2"], ["10:30", "Harbor walk", "#f3efe2"], ["1 pm", "Lighthouse tour", "#f3efe2"], ["4 pm", "Tea by the fire", "#f0a58a"], ["6 pm", "Sunset sail", "#f3efe2"]].forEach(([a, b, c], i) => { const y = h * (0.29 + i * 0.125); g.fillStyle = "#8fc4bb"; fit(g, a, w * 0.07, y, w * 0.24, h * 0.062, HAND); g.fillStyle = c; fit(g, b, w * 0.31, y, w * 0.63, h * 0.066, HAND); }); g.strokeStyle = "rgba(243,239,226,.7)"; g.lineWidth = h * 0.005; g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(w * (0.12 + i * 0.0255), h * (0.93 + Math.sin(i * 0.8) * 0.009)); g.stroke(); }, 590), lm: 10, noCast: true }); k.box("paper", 0.2, 0.55, 0.094, 0.06, 0.011, 0.011, { tint: WHITE, lm: 1 }); }); R.solids.push([2.35, 6.0, 3.15, 6.85]);
+    k.grid("pic",[[[-.31,.58,.0805],[.31,.58,.0805]],[[-.31,1.45,-.0374],[.31,1.45,-.0374]]],{pic:R.pic(.62,.88, (g, w, h) => { g.fillStyle = "#23302f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(230,235,230,.03)"; g.beginPath(); g.ellipse(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, w * 0.3, h * 0.05, i, 0, 7); g.fill(); } g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#f2c97a"; fit(g, "Today", w / 2, h * 0.12, w * 0.6, h * 0.15, SERIF); g.textAlign = "left"; [["6:30 a.m.", "Breakfast", "#f3efe2"], ["10:30 a.m.", "Harbor walk", "#f3efe2"], ["1 p.m.", "Lighthouse tour", "#f3efe2"], ["4 p.m.", "Tea by the fire", "#f0a58a"], ["6 p.m.", "Sunset sail", "#f3efe2"]].forEach(([a, b, c], i) => { const y = h * (0.29 + i * 0.125); g.fillStyle = "#8fc4bb"; fit(g, a, w * 0.07, y, w * 0.24, h * 0.062, HAND); g.fillStyle = c; fit(g, b, w * 0.31, y, w * 0.63, h * 0.066, HAND); }); g.strokeStyle = "rgba(243,239,226,.7)"; g.lineWidth = h * 0.005; g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(w * (0.12 + i * 0.0255), h * (0.93 + Math.sin(i * 0.8) * 0.009)); g.stroke(); }, 590), lm: 10, noCast: true }); k.box("paper", 0.2, 0.55, 0.094, 0.06, 0.011, 0.011, { tint: WHITE, lm: 1 }); }); R.solids.push([2.35, 6.0, 3.15, 6.85]);
   yield; asters(k,-10.45,0,-2.75,2.1,14);
   yield; R.solids.push([-10.8,-3.1,-10.1,-2.4]);
   // the maid's cart between two rooms: fresh towels, a bag for the used ones, bottles

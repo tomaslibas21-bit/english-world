@@ -49,8 +49,8 @@ export const both: Draw = (g,w,h) => {
 };
 
 export const flights = (leaving: boolean): Draw => (g,w,h) => {
-  const rows = leaving ? [["08:10","Boston","223","8"],["09:25","New York","118","10"],["12:15","Portland","264","6"],["13:50","Chicago","142","12"]]
-    : [["07:20","Halifax","117"],["07:45","New York","482"],["09:05","Dublin","370"],["13:30","Boston","141"]];
+  const rows = leaving ? [["8:10 a.m.","Boston","223","8"],["9:25 a.m.","New York","118","10"],["12:15 p.m.","Portland","264","6"],["1:50 p.m.","Chicago","142","12"]]
+    : [["7:20 a.m.","Halifax","117"],["7:45 a.m.","New York","482"],["9:05 a.m.","Dublin","370"],["1:30 p.m.","Boston","141"]];
   enamel(g,w,h,.018);
   icon(g,leaving?"plane":"land",w*(leaving?.897:.112),h*.153,h*(leaving?.16:.199),gold,ink);
   g.fillStyle = ivory;
@@ -195,8 +195,8 @@ export const passPrint:Draw=(g,w,h)=>{
   fit(g,"Harbor Air",w*.038,h*.126,w*.355,h*.193,SERIF,"bold");
   fit(g,"BOARDING PASS",w*.415,h*.127,w*.308,h*.112,SANS,"700");
   g.fillStyle=ink;
-  fit(g,"223    Boston    8:10 AM",w*.036,h*.406,w*.682,h*.191,SANS,"800");
-  fit(g,"Boarding 7:30 AM     Group 3",w*.037,h*.652,w*.681,h*.119,SANS,"700");
+  fit(g,"223    Boston    8:10 a.m.",w*.036,h*.406,w*.682,h*.191,SANS,"800");
+  fit(g,"Boarding 7:30 a.m.     Group 3",w*.037,h*.652,w*.681,h*.119,SANS,"700");
   for(let i=0;i<53;i++)g.fillRect(w*(.037+i*.009),h*.773,w*(.002+i%3*.0026),h*.166);
   fit(g,"BOS",w*.547,h*.854,w*.186,h*.148,SANS,"900");
   for(let i=0;i<12;i++)g.fillRect(.766*w,i*h/12,w*.003,h*.049);

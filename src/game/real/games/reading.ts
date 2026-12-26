@@ -1,8 +1,8 @@
 // The reading seat of the library: the learner leans back in one of the two armchairs, headphones on, an open book in both hands,
 // turns a page now and then and looks up for a moment. The game (library/readingSeat.ts) says which chair; its reader and its
 // sound stay its own.
-import * as THREE from "three";
 import { EDITION } from "../../../edition";
+import * as THREE from "three";
 import { LIBRARY_CHAIRS } from "../../world/libraryRoom";
 import { BALL, CLA, FOOT, HEAD, NECK, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, drift, frame, near, ss, turn, type Puppet, type V } from "../cars/puppet";
 import { SERIF } from "../rooms/letters";
@@ -19,10 +19,10 @@ export interface ReadingView { chair: number }
 const W = 0.142, H = 0.212, THICK = 0.011, va = V3(), vb = V3(), qa = Q4(), qb = Q4();
 /** A page of text as one sees it from an arm's length; what it says is nobody's book. */
 const PAGES = EDITION.id === "en" ? [
-  "The morning the ship came in, nobody expected any news. Still, everyone went down to the dock, coffee in hand. The water was like glass. We could hear the oars from far away.",
-  "Grandma looked out at the water. As a little girl, she told me, she used to sit in that very spot and watch the ships go by. A voyage begins long before the first wave, she said.",
+  "No one expected news the morning the boat came in. Yet we all went down to the pier, coffee in hand. The water was still as glass. We could hear the oars from a long way off.",
+  "Grandma looked out at the water. As a girl, she told me, she used to sit on this very spot and watch the boats go by. “A voyage starts long before the first wave,” she said.",
   "That afternoon I took Grandma’s map out of the drawer. A blue line ran from our town across the sea to an island with no name.",
-  "I traced the line with my finger. On the far side of the island, where the paper had worn thin along the fold, I found a red dot. Beside it was a date.",
+  "I traced the line with my finger. On the far side of the island, where the paper had worn thin along a fold, I found a red dot. Beside it was a date.",
 ] : [
   "La mañana en que llegó el barco, nadie esperaba noticias. Sin embargo, todos bajaron al muelle con el café todavía en la mano. El mar estaba quieto como un espejo y se oían los remos desde lejos.",
   "La abuela miró el agua. Me contó que, de niña, se sentaba en ese mismo sitio a ver pasar los barcos. Entonces dijo que un viaje empieza mucho antes de la primera ola.",

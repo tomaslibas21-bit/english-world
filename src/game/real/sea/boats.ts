@@ -2,8 +2,8 @@
 // fishermen's lanchas, afloat and on the sand. Every boat lies like the game's own (rides/shapes.ts, world/mexican.ts):
 // the bow to +z, so its place, its way and the seat at the tiller are the game's. Hull, planks, outboard, ropes and names
 // are made here; the names and the engine's maker are invented.
-import * as THREE from "three";
 import { EDITION } from "../../../edition";
+import * as THREE from "three";
 import { drawList, lists } from "../cast/coarse";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { looseMaterial, type Tier } from "../materials";
@@ -102,7 +102,7 @@ function letters(name: string, no: string, ink: string): THREE.CanvasTexture { c
 
 export interface Boat { group: THREE.Group; model: Model; line: number; half: number; wide: number; /** the outboard, which turns with the tiller */ motor: THREE.Group; prop: THREE.Mesh; near: THREE.Object3D[]; tris: number; /** where the hand holds the tiller now, and which way it lies (the boat's room) */ grip(out: THREE.Vector3, along: THREE.Vector3): void }
 const NAMES: [string, string][] = EDITION.id === "en"
-  ? [["Tern", "MH-0417"], ["Bay Bell", "MH-1130"], ["Sea Mist", "MH-0082"], ["Gull Rock", "MH-0951"], ["Blue Heron", "MH-0733"], ["Driftwood", "MH-1206"], ["High Tide", "MH-0268"]]
+  ? [["Blue Heron", "MH-0417"], ["First Light", "MH-1130"], ["Sandpiper", "MH-0082"], ["Gull Rock", "MH-0951"], ["Fair Wind", "MH-0733"], ["Sea Glass", "MH-1206"], ["Red Maple", "MH-0268"]]
   : [["Lupita", "QR-0417"], ["La Güera", "QR-1130"], ["Doña Chelo", "QR-0082"], ["El Pelícano", "QR-0951"], ["Brisa", "QR-0733"], ["Mi Rosalba", "QR-1206"], ["Marea Alta", "QR-0268"], ["Tres Hermanos", "QR-0549"]];
 export class Boats {
   readonly group = new THREE.Group(); readonly list: Boat[] = []; readonly mat: THREE.Material; private maskM = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, transparent: true, forceSinglePass: true }); private kits = new Map<string, ReturnType<typeof hull>>(); private made: { dispose(): void }[] = []; private pc: boolean;
