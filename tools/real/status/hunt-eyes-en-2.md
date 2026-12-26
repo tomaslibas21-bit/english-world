@@ -47,3 +47,19 @@ The numerical check failed on premium before. Run EDITION=en node --import tsx -
 - `EDITION=en bash tools/real/heavy.sh node tools/real/check_pavements.mjs` passed. 1,242 objects, 64 route variants across both tiers with and without parked cars, zero flagged overlaps or route conflicts.
 - I used the 1.65 m street camera with the project's sample renderer, before with folk on the phone and without background actors for the PC and follow-up checks. These are sample views, not an interactive playthrough. There is no outdoor counter conversation here. I did not edit the separately assigned interiors.
 - The CPU renderer took over 12 minutes to deliver the first phone frame. The first PC run hit the 400 s startup timeout. I retried with more time. The baseline sessions had the original scene loaded before editing, but I worked from the first close views, sign data and measured meshes as the remaining frames rendered. I could not complete the full 8–12 view sweep of each place or establish flicker-free movement over the whole rectangle. The follow-up phone scene started before the two side-sign height adjustments and the final board sizing. Those final dimensions are verified numerically.
+
+## Street pictures checked at full size
+
+PC originals at 1024 × 576, same cameras as the first phone positions (800 × 450). The phone rerun used the same eye, aim and field of view, one shot on arrival instead of town_at's four preliminary frames. Triangles below are the tool's whole render tally. Do not compare the two runs as a geometry delta.
+
+| View | Mark out of 10 | What I saw | Triangles |
+| --- | ---: | --- | ---: |
+| Clinic side, PC before | 6.2 | Sharp reflections and wheel detail, but a very small word floating in a large white side. | 1,127,664 |
+| Returns, PC before | 5 | The extra detail resolves the tools but the right half still has no sign of what happens here. | 618,534 |
+| Pump 1, phone after | 8 | Same close view. The crop reads $38.60, 11.060 gal and $3.49/gal with the two payment options still readable. | 612,704 |
+| Clinic side, phone after | 8.4 | Matching crop clearly reads 12 on the door beside the Star of Life, town and AMBULANCE on the rear panel. The door seam separates them. | 668,042 |
+| Returns, phone after | 7.8 | The key drop arrow and caution panel occupy the sides. The return board and tool silhouettes read even in shadow. Still sparse on the floor, intentionally clear for the opening. This frame used the earlier board size described above. | 383,056 |
+| Pump 1, PC before | 5.5 | Clear payment instructions but no price, amount or volume. | 885,019 |
+| Pumps 6 and 8, phone after | 7.8 | Idle meters now show $3.49/gal and $3.89/gal. The nozzle hose stays clear of the figures. | 504,027 |
+
+**Open measurement** — the phone shots at pump 1 and the clinic after large camera jumps exceeded 515,000. The sample's renderer.info counter includes the sun shadow draw on an un-warmed frame. In stage.ts sunAt marks it dirty again on a jump over 7 m with dt=0, as between these cameras. The warmed baseline above used town_at.mjs. The changed signs draw ten fewer triangles in total and the reprint uses the same car triangles. I did not change shared shadow rendering or reduce detail to hide this. Recheck with the normal warmup on a faster machine.
