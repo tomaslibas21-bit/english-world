@@ -175,6 +175,11 @@ if (process.argv.length === 2) {
   for (const room of Object.keys(plans)) {
     if (!rows.some(r => r.place === room)) throw Error("No lettering for " + room);
   }
+  // The two-word lane name is taught explicitly in s65b.
+  const lanes = rows.find(r => r.place === "airport" && r.words?.includes("ADUANA · CUSTOMS"));
+  for (const name of ["Nada que declarar", "Nothing to declare", "Auto declaración", "Self-declaration"]) {
+    if (!lanes?.words.includes(name)) throw Error("Check customs lane: " + name);
+  }
   for (const room of ["207", "305", "412", "518"]) {
     if (!rows.some(r => r.place === "hotel" && r.words?.includes(room))) throw Error("Missing Hotel Mar Azul key label: " + room);
   }
