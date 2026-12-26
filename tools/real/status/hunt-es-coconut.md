@@ -62,3 +62,14 @@ The finer hand mesh revealed two things a joint check missed. The usual glass gr
 leaves the thumb 18–22 mm off the round husk. Lowering the straw from a straight grip
 then moving straight back takes the little finger about 19 mm into the large fruit.
 I checked the same movements on the small order and the path over the fallen lid.
+
+In `town/polo.ts` I brought his thumb in separately for each size, seated the straw
+inside the holder, moved the landing place of the lid along the board and lifted
+the returning hand over the open fruit and lid. Sampling the weighted hand vertices
+every 25 ms against the profile of the husk gives 13 mm clearance for the returning
+little finger on large, 22 mm on small, and a thumb within 4 mm of the husk in the offer.
+Nearest finger to the holder is 7 mm clear. A few mm of contact remain where fingers
+grip the straw and the soft underside of the fruit. The joint sweep still passes.
+
+All 17 existing tests passed with `npx vitest run --project es tests/es/cocos.test.ts
+--testTimeout=120000 --hookTimeout=120000`. No test files or timeouts in the game changed.

@@ -30,6 +30,8 @@ export class Polo {
     // Fit the fingers just once, using the same measurements as when he holds a glass.
     this.handle = l.bar(1, V3(), SIDEWAYS, V3(0, -1, 0.35), 0.016, 0.94, 0.49);
     this.hold = l.bar(0, V3(0, -0.006, 0), Y, V3(-1, 0, -0.28), 0.082 * k, 0.94, 0.06);
+    // A round husk falls away above the palm. Bring the thumb in to meet the shoulder.
+    this.hold.D[0][0] = large ? 4 : 9;
     this.pipe = l.bar(0, V3(0, 0.115, 0), Y, V3(-1, 0, -0.25), 0.005);
     this.rest = l.air(0, V3(0.300, 1.208, 0.215), V3(-0.19, 0.14, 1), V3(-1, -0.42, 0));
   }
@@ -72,7 +74,7 @@ export class Polo {
     this.turn.copy(turn(0, 0, angle * (1 - away)));
     if (this.open) {
       const f = after ? 1 : clamp(this.since / 0.40, 0, 1);
-      this.lid.set(X + 0.193 * f, mix(cut, BOARD + 0.035 * k, f) + 0.72 * f * (1 - f), Z + 0.03 * f);
+      this.lid.set(X + 0.232 * f, mix(cut, BOARD + 0.035 * k, f) + 0.72 * f * (1 - f), Z + 0.04 * f);
       this.roll.copy(turn(0, 0, -Math.PI * f));
     } else {
       this.lid.set(0, CUT * k, 0).applyQuaternion(this.spin).add(this.fruit); this.roll.copy(this.spin);
@@ -84,13 +86,18 @@ export class Polo {
     // The straw starts upright in the holder beside the block. First lift it out, then lower it into the opening.
     const u = phase === "straw_show" ? t / Math.min(d, 1.8) : phase === "named" ? 1 : 0;
     const over = ss(0.31, 0.55, u), lift = ss(0.14, 0.31, u) * ss(0.77, 0.55, u);
-    this.straw.set(0.397, BOARD - 0.034, 0.339).lerp(this.fruit.clone().addScaledVector(Y, 0.013), over);
+    this.straw.set(0.397, BOARD + 0.012, 0.339).lerp(this.fruit.clone().addScaledVector(Y, 0.013), over);
     this.straw.y += 0.157 * lift; this.tilt.copy(turn(0, 0, -0.12 * over));
     const grip = this.fruit.clone();
     grip.y -= 0.36 * air + 0.005 * cup;
     let left = place(this.hold, grip, turn(0, 0, -1.05 * cup));
     left = between(this.rest, left, take);
-    if (straw && phase === "straw_show") left = between(this.rest, place(this.pipe, this.straw, this.tilt), ss(0, 0.14, u) * ss(1, 0.78, u));
+    if (straw && phase === "straw_show") {
+      const pick = ss(0, 0.14, u), leave = ss(0.78, 1, u);
+      left = between(this.rest, place(this.pipe, this.straw, this.tilt), pick * (1 - leave));
+      if (leave > 0 && leave < 1) left.w.y += 0.060 * Math.sin(Math.PI * leave);
+    }
+    if (phase === "named" && take > 0 && take < 1) left.w.y += 0.030 * Math.sin(Math.PI * take);
     // Keep his feet planted and his eyes on the work until he offers it.
     p.hip.copy(p.J[0]); for (const q of p.L) q.identity();
     for (const b of [S1, S2, S3]) p.L[b].copy(turn(lean / 3, 0, 0));
