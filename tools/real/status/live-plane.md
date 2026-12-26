@@ -1,61 +1,76 @@
 no new light
 
-Based on mh/live at 818e6b94. The airframe is its own loose Kit. Its high wing,
-glazed cabin, bracing, fixed gear, blue fin and blurred propeller cost 2,306
-triangles together, checked by building it in Node and counting indices.
-Type check clean. The game supplies the pass and the print. I take the order
-to include lifting the cinematic guard in Game.startAds, since on this base
-it prevents BannerPlane and the development preview from starting at all.
+## What stands
 
-TownView now lends the live aircraft position and board mesh to a lazy
-import. The print follows the atlas UVs on both faces. A 40 by 8 cloth grid,
-towline, three bridle strands, spar and two weights bring the total to 3,194
-triangles plus four lines. A full pass at 20 steps/s on both tiers in Node
-kept the leading edge fixed, the board centre and texture matched, and left
-the atlas alone at disposal. Type check passed.
+Based on mh/live at 818e6b94. TownAds and BannerPlane still choose the
+headline and run the flight. TownView passes its position, board mesh and
+print size to the look. The look imports the aircraft, cloth, shadow and
+motor together on the first visible pass. At the end it releases its own
+meshes, textures and sound. The game retains its atlas.
 
-The phone preview started with __ads.planeNow(). At (-30, -66) the entrance
-of The Pier fills the view and hides most of the pass. I am also checking
-the open shore and looking out from the pier. The game caps each step at
-50 ms, so on this software renderer I sample game time as well as waiting
-four seconds. Still to check are both screen shapes, moving shade and sound.
+The high wing has a cream and harbour-blue skin, glazing, struts, fixed
+gear and a soft propeller disc. The line splits into three strands tied to
+a weighted spar. Waves run aft over a 40 × 8 grid, with more swing at the hem.
+Both faces read left to right from the game's actual print. The motor
+uses Web Audio, moves from ear to ear with a slight pitch change, and
+follows distance and the world's volume and mute controls.
 
-The motor uses a Web Audio periodic wave, slow throttle variation and a
-small Doppler shift. It follows the world bus, ambience switch and volume.
-An offline Chromium render at full volume, 36 m in from the flight path,
-measured −42 dBFS per side on centre and −52/−65 dBFS 100 m to the west,
-swapped to the east, silent at 150 m and after stop. Type check passed.
+## Assumptions and integration
 
-Shadow assumption: the game keeps both tow and aircraft at z = −101. The
-town's sun would put their shadow still farther out to sea. To meet the
-shoreline requirement I offset just the shadow by 38 m towards the beach
-and retain the town's light direction and the game's changes of altitude.
-A simple outline enters the moving shadow map for sand and people and
-the learner's smaller map only when near. The bay has its own surface
-following the same swell, fading in the shallows. Highest added cost in
-the two-tier pass check was 6,794 visible triangles plus 17 for each
-shadow map and four line segments. Type check passed.
+- I took the Game.ts handoff to include lifting the cinematic startAds
+  guard. It disabled the entire game source, including the development
+  preview. The shared TownAds data loads as in the regular game. Only the
+  look's extra module waits for a flight.
+- When combining with live-boards, keep one startAds call and restore
+  `zone: this.zone.id` in the TownAds update in Game.ts. The temporary
+  empty zone in 7af4c984 prevents prompts for unmounted ground posters
+  on this branch. Observation uses the displayed camera. The non-cinematic
+  path still uses its own zone and rig.
+- The flight at z = −101 would cast its shadow out to sea. I offset the
+  shadow 38 m towards the beach, keeping the sun's slope and the climb
+  over The Pier. The same silhouette feeds the moving and learner shadow
+  maps and a swell-following surface that fades in the shallows.
 
-Read “Top down!” from the promenade and Harbor Road on desktop, and
-“Got the keys?” from open beach and promenade on phone. All 44 real tests
-passed. Full-size desktop inspection exposed a kit category being used as
-alpha in the film buffer. Normalized this on the aircraft and delayed the
-fade until shader warmup. The pass check now also verifies that the buffers
-stay still off camera, with silhouette and sound tracked separately.
+## Checks
 
-Integration with live-boards: enable the existing TownAds source once.
-In this plane-only branch the look supplies an empty fixed-board zone to
-TownAds.update, so the learner gets no prompts for invisible posters.
-Restore zone: this.zone.id there when merging the ground boards. Keep the
-display camera for observation. The flight still follows planeAllowed.
-Checked a natural start at 180 game seconds, click on the real headline,
-end of pass, preview, interruption and fixed-board visibility with TownAds,
-the game data, a canvas stub and in-memory progress. Vite built a separate
-12.91 kB plane chunk (5.82 kB gzip).
+- TypeScript clean, all 44 real tests passed, cinematic Vite build passed.
+  The plane chunk is 13.01 kB, 5.86 kB gzip. All 123 ads tests passed
+  unchanged on a separate CPU with one worker after three timed out
+  alongside the software renderers.
+- Checked the whole 36 s pass at 20 steps/s on both tiers with a simulated
+  stage. The airframe has 2,306 triangles. The tow and water bring that to
+  6,794, plus 17 per shadow map and four line segments. Off-camera cloth
+  buffers stayed still. Disposal left no attached meshes.
+- Checked the three-minute start, click, natural end, preview, interruption
+  and ground-board visibility with TownAds and in-memory progress. In
+  Chromium the motor measured −42 dBFS per side at 36 m, −52/−65 at
+  100 m to one side and silence at 150 m and after stop. A mock graph
+  checked mute, disposal, restart and the 1.5 s cutoff if another scene
+  takes over between town frames.
 
-The motor also goes quiet if no town picture arrives for 1.5 s, as can
-happen on the road or the open sea. A mock audio graph verified mute,
-expiry, restart and disposal. The longest headline, “Slow down, please!”,
-was clear at (50, −68) on a portrait phone. The rolling shadow landed
-on the wet sand. Extra ad tests hit three time limits with two browsers
-drawing at once. I am checking these separately.
+## Looking in the game
+
+Used play_at.mjs and window.__ads.planeNow() with six seconds to start
+and four-second picture steps. On this CPU the game caps a frame at
+50 ms, so I also sampled positions along the game's clock in the test
+page. I checked the full-size 1280 × 720 desktop and 428 × 926 phone
+pictures, as well as both faces in a close view.
+
+- On the phone I read “Got the keys?” on the sand and promenade at
+  x = 30 and “Slow down, please!” at (50, −68). Two views from
+  (50, −65) show the wing shadow crossing the wet sand and clearing it.
+  At (50, −69) it passes over the learner's head and shirt and the
+  chair beside them. No look plane or drone modules were requested
+  before the call. The tow detached at the end.
+- On desktop I read “Top down!” on the promenade and Harbor Road at x = 0.
+- Sampled street draws stayed below 195,000 triangles on phone and
+  685,000 on desktop.
+
+## Sightlines
+
+The Pier sign and restaurant fill the specified view at (−30, −66). From
+the east terrace at (−20.25, −70.25), looking out at 2.50 rad, I could
+see the aircraft, line and spar, with a parasol in front of the first
+words. Trees and dialogue panels can also cover the print. Test on an
+open stretch of shore for a clear reading. I kept the original flight
+path, depth order, buildings and interface.
