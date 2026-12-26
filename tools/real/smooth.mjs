@@ -1,11 +1,12 @@
 // The page thread from Go to the hall, across town on foot and by car, through three doors. Use a VITE_WORLD_STYLES=1 build with --minify false.
-// CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json [--cpu: as frame.mjs, omit geometry raster on software GL] [--flight]
+// CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json [--cpu: as frame.mjs, omit geometry raster on software GL] [--flight] [--steps=32]
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { open } from "./browser.mjs";
 import { blind } from "./weigh.mjs";
 
+const steps = +(process.argv.find(s => s.startsWith("--steps="))?.slice(8) ?? 32);
 const dir = path.resolve(process.argv[2]), out = process.argv[3], cpu = process.argv.includes("--cpu");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".woff2": "font/woff2" };
 const server = http.createServer((q, a) => {
@@ -17,11 +18,20 @@ await new Promise(ok => server.listen(0, "127.0.0.1", ok));
 const { page, close } = await open("about:blank", { width: 1728, height: 920, ready: null });
 const c = await page.context().newCDPSession(page), trace = [];
 c.on("Tracing.dataCollected", ({ value }) => {
-  for (const e of value) if (e.name === "RunTask" || e.name.startsWith("smooth:")) trace.push([e.name, e.tid, e.ts, e.dur, e.tdur]);
+  for (const e of value) if (e.name.startsWith("smooth:")) trace.push([e.name, e.tid, e.ts]);
 });
 const log = (...args) => console.log(new Date().toISOString().slice(11, 19), ...args);
 try {
-  if (cpu) await page.addInitScript(blind);
+  if (cpu) {
+    await page.addInitScript(blind);
+    await page.addInitScript(() => {
+      const P = WebGL2RenderingContext.prototype;
+      for (const n of ["drawArrays", "drawArraysInstanced"]) {
+        const f = P[n]; P[n] = function (...a) { if (a[2] <= 6 && !window.__mute) return f.apply(this, a); };
+      }
+      window.__mute = true;
+    });
+  }
   await page.addInitScript(() => {
     // First rAF of each refresh, including all work until the next one.
     window.part = ""; let last = "", n = 0;
@@ -47,10 +57,15 @@ try {
   await page.waitForTimeout(10000);
   await c.send("Profiler.enable");
   await c.send("Profiler.setSamplingInterval", { interval: 500 });
-  await c.send("Tracing.start", { categories: "toplevel,blink.user_timing", options: "record-continuously" });
+  await c.send("Tracing.start", { categories: "blink.user_timing", options: "record-continuously" });
   await c.send("Profiler.start");
+  page.on("console", m => { if (m.text().startsWith("at ")) log(m.text()); });
+  await page.evaluate(() => setInterval(() => {
+    const g = window.__ew?.game;
+    console.log("at " + [window.part, performance.getEntriesByType("mark").filter(m => m.name.startsWith("look:")).at(-1)?.name, g?.flight?.t, g?.zone.id, g?.rig.mode].join(" "));
+  }, 10000));
   log("Go"); await page.locator("button.ts-go").click();
-  const wait = (f, arg) => page.waitForFunction(f, arg, { timeout: 240000, polling: 150 });
+  const wait = (f, arg) => page.waitForFunction(f, arg, { timeout: 900000, polling: 150 });
   await wait(() => window.part === "flight" || window.part === "hall");
   log("flight", await page.evaluate(() => { const r = window.__ew.game.renderer; return [r.domElement.width, r.domElement.height]; }));
   await wait(() => window.part === "hall");
@@ -78,7 +93,7 @@ try {
       }
       for (const [part, points] of roads) {
         log(drive ? "car" : "run", part);
-        const spans = await page.evaluate(async ({ drive, part, points }) => {
+        const spans = await page.evaluate(async ({ drive, part, points, steps }) => {
           const g = window.__ew.game, p = g.player.root.position, m = g.rides.riding?.m, spans = [];
           window.part = (drive ? "car-" : "run-") + part;
           const frame = () => new Promise(ok => requestAnimationFrame(ok));
@@ -88,11 +103,11 @@ try {
             if (drive) Object.assign(m, { x, z, heading, speed: 9, slip: 0, steer: 0 });
             else g.placeOnFoot(x,z,heading);
             g.rig.yaw = heading; g.rig.snap(); g.keys.add("w"); if (!drive) g.keys.add("shift");
-            for (let k = 0; k < 32; k++) await frame();
+            for (let k = 0; k < steps; k++) await frame();
             spans.push(+Math.hypot((m ?? p).x-x, (m ?? p).z-z).toFixed(1)); g.keys.clear();
           }
           return spans;
-        }, { drive, part, points });
+        }, { drive, part, points, steps });
         log("metres", spans);
       }
       if (drive) {
@@ -117,7 +132,7 @@ try {
   const { profile } = await c.send("Profiler.stop");
   const done = new Promise(ok => c.once("Tracing.tracingComplete", ok));
   await c.send("Tracing.end"); await done;
-  const tid = trace.find(e => e[0] === "smooth:start:0")?.[1], main = trace.filter(e => e[1] === tid).sort((a,b) => a[2] - b[2]);
+  const tid = trace.find(e => e[0] === "smooth:end:0")?.[1], main = trace.filter(e => e[1] === tid).sort((a,b) => a[2] - b[2]);
   fs.writeFileSync(out, JSON.stringify({ profile, main, cpu }));
   log(out, main.length, "events", main[0]);
   await close(); server.close();

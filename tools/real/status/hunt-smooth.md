@@ -6,7 +6,7 @@ Baseline 799e83f9330c928e30c7d5876b25e112067d8492, verified against origin's rea
 
 ## How to repeat
 
-For es then en, VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --minify false --outDir BUILD. Both built successfully. Keep function names for Chrome's profiler. Run CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json. The script starts its own loopback server and records Profiler samples and Tracing tasks on the thread with the picture marks. The page is desktop size, the game stage 96 × 54, quality full. Ten seconds to fill in the title page, a fresh visit, no flight skip.
+For es then en, VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --minify false --outDir BUILD. Both built successfully. Keep function names for Chrome's profiler. Run CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json. The script starts its own loopback server and records Profiler samples and Tracing marks on the page thread. The page is desktop size, the game stage 96 × 54, quality full. Ten seconds to fill in the title page, a fresh visit, no flight skip.
 
 I took the routes as samples at successive waypoints with real movement between resets, so a car crossing the road cannot block the rest of the measurement. The car follows the road next to the pedestrian promenade. The three doors are the café, market and bank, using the game's own transitions. Missing audio excluded as in the brief.
 
@@ -23,3 +23,11 @@ The position advances correctly, but folk.ts:254 passes dt × every to pose for 
 ## The first pilot
 
 The fully drawn Spanish build on this shared host did not reach flight in the pilot timeout. The trace covered 763 refresh marks from Go over 295.9 s, all before lift. Over the whole profiler session (321.8 s, includes waiting for the click), 38.8 s sampled in getProgramParameter via WebGLUniforms on first use, 23.6 in two bufferData stacks, 13.9 in GC and 9.8 in measureText via paintSigns. The town worker fell back to doing townShapes on the main thread (townFor → townShapes → build → atOnce). This is an overloaded machine, with large waits in the software graphics process. I am separating this diagnostic from the runs without rasterization. The trace supplied marks but no RunTask durations on this Chromium.
+
+## Reading the numbers
+
+For CPU runs add `--cpu` to smooth.mjs. As in frame.mjs, suppress rasterizing the geometry, here including the array and full-screen draws, and turn off multi-draw. Still run Three, culling, shaders, buffers, uniforms and texture transfers. This does not measure a GPU, visual output or first-use costs inside actual draws. It is also sensitive to software GL synchronization, VM scheduling and instrumentation. The stage reported 96 × 54 in Puerto Colibrí. The flight played through to the hall without a skip.
+
+`node tools/real/smooth-list.mjs OUT.json --detail` prints both lists. Match CPU samples with rAF marks in Chrome's monotonic clock. Count from the first callback of each refresh to the next, including intervening work, excluding samples in (idle). Start 0 is the click. These are elapsed milliseconds in non-idle samples, including waits inside native calls. The browser column includes (program), where Chrome gave no JS stack. I use the median for an ordinary picture and the mean of the middle half, sorted on total, for its breakdown. One category per sample, so the columns need no subtraction. The two leading categories on a long picture have their own milliseconds, followed by the top named functions. These are sampled attributions, not proof of what held up an opaque browser call. Use --top --of=flight for the hottest call paths.
+
+For scale I used 2.4 as a rough ratio, from the CPU work recorded in status/start.md (115/50 and 21/9 rounded, also the stated 2.4). This assumes the Mac there is representative of the owner's M2. Divide by 2.4, i.e. 28.8 ms here for a 12 ms target. The two counts show both raw and scaled thresholds. This host has five virtual Xeon Platinum 8573C cores, four cores of quota and substantial stolen time (top showed about 50%). I have no direct M2 timing, and did not inflate the factor to erase stalls.
