@@ -1,4 +1,4 @@
-// The workout on the mat of Gimnasio Colibrí: Mónica calls an exercise and shows it, the learner does the one they chose, both
+// The workout at Harbor Fitness: Jordan calls an exercise and shows it, the learner does the one they chose, both
 // with the form a trainer would ask for (exercises.ts). The game (gym/mode.ts) says who does what and when; its rounds, times and
 // buttons stay its own. An exercise takes here as long as a body needs for it and may end while the next call is already heard.
 import * as THREE from "three";
@@ -45,7 +45,13 @@ export class Athlete {
   private start(m: GyMoveId, late = 0, joined = false) { const same = joined && this.move === m; this.move = m; this.next = null; this.joined = joined; this.again = this.leaving = this.keeps = this.placed = false; /* (whoever is stepping out of a stance first has both feet on the mat) */ this.t = this.go >= 0 ? Math.min(-late, -1e-4) : -late; if (this.t >= 0) this.commence(same); }
   /** Now it begins: the feet step from where they are, or stay if they stand right (then no step is heard). */
   private commence(same = false) { this.placed = this.kept === this.move && this.go < 0; this.hits = this.move === "squats" && (same || this.placed) ? 1 : 0; this.kept = null; this.go = -1; this.from = this.turned; this.body.begin(); }
-  stop() { this.move = this.next = this.kept = null; this.go = -1; this.t = 0; this.fig.reach[0] = this.fig.reach[1] = null; }
+  stop() {
+    this.move = this.next = this.kept = this.stay = null;
+    this.go = -1; this.t = this.turned = this.sets = 0; this.since = 99;
+    this.hips.fill(0); this.body.bow = this.body.slack = this.body.nod = 0;
+    this.fig.reach[0] = this.fig.reach[1] = null;
+  }
+  dispose() { for (const m of this.soft) m.dispose(); }
   /** Lets time pass; returns which way they look. */
   step(dt: number, heading: number): number {
     this.body.breathe(dt, !!this.move && this.t > 0);
@@ -101,17 +107,19 @@ const light = (K: Lamp) => { K.fill.value = 0.60; K.dir.value.copy(WINDOW); K.co
 export function gymScene(S: Stage): Scene<GymScene> {
   const { r, room, hero, cast } = S, root = new THREE.Group(), id = GYM_ENTRY.npc, own = new Set<string>([id]); root.name = "real-gym"; room.scene.add(root); const down = fall(S.tier, [-6.4, MAT + 0.002, 3.1], [5.6, 4.4], 0.075), dark = lamp(); root.add(down.mesh); let mine: [number, number] | null = null, hers: [number, number] | null = null, face: number[] | null = null;
   /* (the learner is a moment behind, jumps a little lower, and doesn't get quite so far down) */ const me = new Athlete(new Me(hero), false, { fly: 0.85, arms: 0, deep: 0.96, slow: 1.04, shorts: hero.who === "woman" }); me.brow = hero.who === "man" ? [0.108, 0.101, 6.5] : [0.099, 0.092, 10]; let her: Athlete | null = null, place: import("../cast/life").Place | null = null, on = false, here = false, beat = 0; root.add(...me.under); for (const o of me.under) o.visible = false; const eyes = V3(), his = V3();
-  /** Mónica (she may still be on her way when the workout begins). */
+  /** Jordan (she may still be on her way when the workout begins). */
   const come = () => { const n = cast.get(id); if (!n || place) return; place = n.place; n.place = { pose: "stand" }; n.work = null; n.light = light; hers = n.own.size; n.own.box(...BOX); face = [n.life.warm, n.life.beam, n.life.wake, n.life.laugh]; if (!her) { her = new Athlete(new Actor3(n, walkOf(hero), r), true); root.add(...her.under); } };
   return {
-    ready: (async () => { for (let i = 0; i < 40 && root.parent && !cast.get(id); i++) await new Promise((ok) => setTimeout(ok, 150)); })(), own, mine: true,
+    // Inside.play already waits for the cast listed in own before it calls enter.
+    // Repeated timers here also ran while leaving the gym and ate into the scene load timeout.
+    ready: Promise.resolve(), own, mine: true, soft: true,
     enter() {
       on = true; here = false; beat = -1; light(hero.lamp); mine = hero.own.size; hero.own.box(...BOX); root.visible = true; come(); (me.fig as Me).on(); hero.things = false; hero.chat = false; hero.move.busy = true;
     },
     leave() { if (!on) return; on = false; towards(hero.lamp, dark, 1); if (mine) hero.own.box(...mine); if (her) { const n = (her.fig as Actor3).npc; n.light = null; if (hers) n.own.box(...hers); if (face) [n.life.warm, n.life.beam, n.life.wake, n.life.laugh] = face; } down.of(null, null); root.visible = false; me.stop(); her?.stop(); for (const q of [me, her]) if (q) q.fig.root.userData.shaded = false; (me.fig as Me).off(); if (her && place) (her.fig as Actor3).npc.place = place; place = null; hero.things = true; hero.look = null; hero.chat = false; hero.move.busy = false; hero.ground = () => 0; },
     update(f): Lens {
       come(); const v = f.now, dt = f.dt, h = her?.fig as Actor3 | undefined, ch = f.actors.find((a) => a.id === id)?.ch;
-      if (beat < 0) beat = v.beat; if (h && !here) { here = true; h.put(v.at.trainer.x, v.at.trainer.z, v.at.trainer.heading); }
+      if (h && !here) { here = true; h.put(v.at.trainer.x, v.at.trainer.z, v.at.trainer.heading); }
       if (v.beat !== beat) { beat = v.beat; if (v.player) { me.do(v.player, 0.13 + Math.random() * 0.04); her?.do(v.trainer); } }
       // they look at each other while she calls and praises, ahead of them while they move
       const { player: a, trainer: b } = v.at, R = hero.root, turnMe = turnBy(R.rotation.y, me.step(dt, a.heading)); R.position.set(a.x, MAT, a.z); R.rotation.y += turnMe; hero.ground = () => MAT; const rot = her ? her.step(dt, b.heading) : 0, calm = v.phase === "ready" || v.phase === "intro" || v.phase === "closing" || v.phase === "score";
@@ -123,6 +131,6 @@ export function gymScene(S: Stage): Scene<GymScene> {
     },
     /* (their shade lies on the floor of this moment) */
     shades() { if (on) down.of(hero.own, her && (her.fig as Actor3).root.visible ? (her.fig as Actor3).npc.own : null); },
-    dispose() { this.leave(); down.dispose(); room.scene.remove(root); }, ...(import.meta.env.DEV ? { pair: () => [me, her] } : {}),
+    dispose() { this.leave(); me.dispose(); her?.dispose(); down.dispose(); room.scene.remove(root); }, ...(import.meta.env.DEV ? { pair: () => [me, her] } : {}),
   };
 }

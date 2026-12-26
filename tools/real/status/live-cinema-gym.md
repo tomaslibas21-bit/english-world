@@ -23,3 +23,17 @@ in the old opening shot). Sample the film on its clock and on stills, with a
 larger phone sample so the film's 29-pixel minimum sandwich cannot fill it.
 Gael uses the cushion height and low armrests explicitly because the old
 seat measurement is keyed to the now-empty chair.
+
+## Gym loading and handover
+
+- Enabled the room's existing soft camera and player return, cleared held stances
+  and gestures on leaving, and released the two private shadow materials per
+  athlete on disposal. A first picture that arrives on a picked beat now plays it.
+- `Inside.fetch` starts a 30 s wall clock on the **offer**, including the dynamic
+  import, creation and `ready`. The current gym plan has one talker. `Talkers.make`
+  waits for the first talker, and `Inside.play` also gates entry on the cast in
+  `own`. Removed another 40 × 150 ms poll for Jordan from this scene (timers can
+  be far apart under software rendering). The shared watchdog is unchanged.
+- `check_folk.ts museum --who=pili,gael --moments=24` measured at most 0.5 mm
+  (no issues over 3 mm). First type check clean. A separate quick-answer
+  simulation with the two learner rigs exposed dropped exercises in the old queue.
