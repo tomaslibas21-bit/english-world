@@ -79,12 +79,11 @@ export function sproutly(k: Kit, b: Lot) {
   potted(k,12.86,.68,.75);
   for (const x of [1.32, 1.56, 1.8, 2.04, 2.28, 2.52, 2.76, 3, 3.24, 3.48, 3.72]) k.box("brick",x,3.08,.071,.22,.11,.14,{tint:[.68,.64,.59],lm:1.6});
   spot(k,"streak",.67,2.18,.87,3.78,{seed:54}); spot(k,"patch",9.03,.86,.98,1.36,{seed:93});
-  for(let i=0;i<8;i++) ground(k,"path",.92 + i*1.72,3.38+.23*Math.sin(i*2.7),2.27,.68+.23*Math.cos(i),{k:.74,tint:[.69,.55,.42],seed:i+405});
-
-  // The small leaves and loose soil cross the line between paving and lawn.
-  for (let i=0; i<17; i++) {
-    const x = 132.9 - .48*i, z = x>128.9 ? -60.19-(x-128.9)*.26 : -57.93-(x-125.2)*.61;
-    ground(k,"path",z+62,137-x,1.24+.24*Math.cos(i),1.62,{y:.005,k:.76,tint:[.68,.56,.47],seed:351+i});
+  // Loose soil on the paving by the bikes and along the inside of the bend.
+  // Stop short of the kerb: the asphalt is 13 cm below these patches.
+  for(let i=0;i<8;i++) ground(k,"spots",.92+i*1.72,3.38+.23*Math.sin(i*2.7),1.37+.52*Math.sin(i),.68+.23*Math.cos(i),{y:.005,k:.56,tint:[.69,.55,.42],seed:i+405});
+  for (const [x,z] of [[2.3,4.4],[3.16,5.25],[4.88,7.23],[5.52,7.76],[7.35,9.82],[8.1,10.48],[9.63,12.88]]) {
+    ground(k,"spots",x,z,1.08+.24*Math.cos(x),1.26,{y:.005,k:.62,tint:[.68,.56,.47],seed:351+x});
   }
   // a rack with bicycles, a long table outside, pipes and machines along the sides
   k.at(1.2, 0, 3.0, 0.1, () => { k.tube("steel", [[-1.2, 0, 0], [-1.2, 0.72, 0], [1.2, 0.72, 0], [1.2, 0, 0]], 0.024, 7, { tint: ZINC, lm: 3 }); }); bike(k, 1.0, 3.38, 0.13, hex("#2f7a4a"), { lean: 0.05 }); bike(k, 1.4, 2.58, 3.24, hex("#e8902a"), { lean: 0.04, basket: true }); for (const x of [0.35, 13.65]) { k.tube("steel", [[x, 0.05, 0.12], [x, 0.14, 0.06], [x, 4.75, 0.06]], 0.045, 7, { tint: hex("#7d868a"), lm: 2 }); }

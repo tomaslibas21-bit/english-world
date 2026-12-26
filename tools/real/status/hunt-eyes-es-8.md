@@ -16,3 +16,36 @@ I set up the Spanish sample on 5211 with Chromium and the two browser slots. Mat
 - **Ruins easel 6**. A side view of the fixed pieces at (−128.8,1.65,−67.15) shows the tray floating in front of the legs. At tray height their centres are at local z = 0.219, radius 0.018. The shelf starts at 0.275. The rear leg also ends between the two uprights without a crosspiece.
 
 I checked the backs by projecting the fixed triangles from the kits, marking first hits on their reverse in red. This isolates gaps even when the scenery behind them has the same colour. Those diagnostic views omit moving and loose detail, including the actual painted canvas.
+
+## Repairs and checks
+
+1. **Bend and shop approach** · `town/east.ts`. I replaced the overlapping, hard-ended trail with a few soft-edged marks inside the kerb, following the bend. The eight in front also used the town's default 0.157 m on top of the shop's 0.15 m, so they floated 15.5 cm above the walk. They now use 0.005 m locally, 3 mm above the paving. 25 quads → 15. `npx tsx tools/real/check_brotecito.ts` finds zero misplaced soil patches. In particular S8, turning from the bike rack to look at the lighthouse, used to have a thick brown comb in the lower left.
+
+## Walk log
+
+Each code is one camera from the list below. Scores out of ten. P is the initial phone picture, D the computer picture. Repeats use the same positions and fields of view.
+
+### Brotecito
+
+- S1 P5.5 · Looking along the bend, dirty teeth across asphalt.
+- S2 P6 · Dark overlapping strips at the front of the shop.
+- S3 P7.5 · Green framing reads cleanly, soft glass beyond the leaf band.
+- S4 P7.2 · Bike silhouettes clear against the water, soil cuts into the left edge.
+- S5 P6 · A brace stops mid-pane above the picnic bench.
+- S6 P7.5 · Splitting leaves in the pot, slight shimmer at their tips.
+- S7 P6.5 · Closer still the unsupported timber is unmistakable.
+- S8 P5 · Worst reverse view of the same dirt, lighthouse otherwise excellent.
+- S9 P7.5 · Chillers meet their slab, hard end to the pavers before the airport.
+- S10 P7.5 · Back wall plain, convincing brick relief and ocean opening.
+
+### Eastern hills and roads
+
+- R1 P8 · Curving centre line leads to the gable, no break at the bend.
+- R2 P7.5 · Wall of identical windows, relief from shadow and cracked asphalt.
+- R3 P8 · Power lines sag between poles, runway fence and plane read at a distance.
+- R4 P7.7 · Fine white edge markings get noisy, hills meet road cleanly.
+- R5 P7.5 · Pale blank hotel sides at the far bend, good surf line.
+- R6 P7.7 · Boulders ease the water edge, distant bare concrete still conspicuous.
+- R7 P8 · Control tower, taxi and road patch set the scale.
+- R8 P8.5 · Clear line to the church up the hill, believable wall lettering and laundry.
+- R9 P8 · Parked car gives depth, visible turn through the flowering trees.
