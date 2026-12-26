@@ -32,7 +32,7 @@ try {
         me.position.set(x, 0, z); me.rotation.y = point ? point.rot + Math.PI : Math.atan2(n.x - x, n.z - z);
         const size = tall ? new T.Vector2(216, 384) : new T.Vector2(384, 216);
         const rig = { yaw: me.rotation.y, pitch: 0.1, mode: "talk" };
-        r.setSize(size.x, size.y, false);
+        r.setSize(size.x, size.y, false); S.cam.aspect = size.x / size.y; S.cam.updateProjectionMatrix();
         const render = r.render;
         if (reading) {
           const s = await (await import("/src/game/real/games/reading.ts")).readingScene({ r, tier, room: R, hero: h, cast: S.talkers, folk: S.folk, at: "/real/", time: I.time });
