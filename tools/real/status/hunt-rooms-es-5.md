@@ -14,3 +14,11 @@ I used the 50 minutes in my order, starting at 08:48 UTC. Base edb71bce7 is the 
 
 - Before any edits, `npx tsx tools/real/check_ways.ts station town-hall sproutly office police` returned ok for all five. No blocked route found.
 - Render setup uses the Spanish sample page, with baked light, guests and the woman learner. Phone frames are 720 × 405, computer frames 1120 × 630. Fixed eye height is 1.65 m. I used the game's follow and conversation cameras as well. Town hall has no conversation NPC in plans.json, so I used its passport interaction and a side view of Inés.
+
+## First scores out of ten
+
+- **Office · 6.5.** Phone shows footprints in shadow where the central chairs should be. I can put the learner's centre at (2.54, −3.5) with 60 cm to spare to the nearest solid. At the coffee bar the top shelf has pairs of tiny cups that appear to hang over it.
+- **Town hall · 6.5.** Flags read as almost black from the public side. The three coloured panels and the municipal cloth each have two identical double-sided linen surfaces with different light. Inés sits at a writing desk behind a separate public counter. Her torso is visible from the side. The previous changes to the archive boxes and file positions hold.
+- **Station · 7.** Missing case above. The bench feet themselves are shaded in the close computer view. The sorting bins have no footprint at all, with 1.476 m from their centre to the nearest obstacle.
+- **Brotecito (sproutly) · 7.** Even on computer the sign has angular, evenly bright leaves with flat dark gaps between them. The work table has little contrast under the domes. Irregular raised bricks, patches, old lettering and a filled doorway already break up the bond. The stool at (3.6, −0.45) is 49 cm from any solid.
+- **Police · 7.** At the entrance the raised POLICÍA MUNICIPAL letters break into dots on phone. The lost property cabinet and the boxes by the seated officer admit the learner at (3.4, −4.62) and (−5.55, −3.95). Their clearances of 38 and 45 cm exceed the 33 cm player radius.
