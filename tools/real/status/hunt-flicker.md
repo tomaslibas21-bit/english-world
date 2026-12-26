@@ -58,6 +58,8 @@ no new light
 
 - **Market stalls.** The flecked ends of the slats coincided exactly with the side boards of the fruit crates. The fronts also skimmed the stands by 1 mm. In `town/buildings.ts` inset the slat ends by 5 mm and moved the boards below them back 8 mm. Removed 965 pairs in Spanish and 19 in English.
 
+- **Bollards.** At a distance the rings around the posts were only 1.45 mm from the steel. Set their radius to 80 mm, 5 mm clear in `town/lived.ts`, just under the packing threshold. 251 Spanish and 226 English hits gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
