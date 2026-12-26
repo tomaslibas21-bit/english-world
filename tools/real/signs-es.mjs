@@ -58,7 +58,7 @@ try {
               out.push({ place, at: stack(), clip: [text, tile.w, tile.h] });
           } else if (at) {
             // Read the split-flap board in runs. Outlined type has two passes.
-            if (place === "station" && words[1] === "Departures" && text.length === 1 && prev.y === y && x - prev.x < 1.6 * args[0])
+            if (place === "station" && words[0] === "SALIDAS" && text.length === 1 && prev.y === y && x - prev.x < 1.6 * args[0])
               words[words.length - 1] += text;
             else if (!(prev.fn === "strokeText" && prev.text === text && prev.x === x && prev.y === y)) words.push(text);
             prev = { x, y, text, fn };
@@ -174,6 +174,16 @@ for (const [key, words] of grouped) console.log(key + [...words].join(" • ") +
 if (process.argv.length === 2) {
   for (const room of Object.keys(plans)) {
     if (!rows.some(r => r.place === room)) throw Error("No lettering for " + room);
+  }
+  // The four morning departures in s67a and their shared afternoon time.
+  const board = rows.find(r => r.place === "station" && r.words?.[0] === "SALIDAS")?.words.join(" ");
+  for (const trip of ["10:15 TULUM 2", "10:40 PLAYA DEL CARMEN 3", "11:05 CANCÚN 1", "11:30 MÉRIDA 4", "17:15 Todos los destinos · mismos andenes"]) {
+    if (!board?.includes(trip)) throw Error("Check bus departure: " + trip);
+  }
+  // The two-word lane name is taught explicitly in s65b.
+  const lanes = rows.find(r => r.place === "airport" && r.words?.includes("ADUANA · CUSTOMS"));
+  for (const name of ["Nada que declarar", "Nothing to declare", "Auto declaración", "Self-declaration"]) {
+    if (!lanes?.words.includes(name)) throw Error("Check customs lane: " + name);
   }
   for (const room of ["207", "305", "412", "518"]) {
     if (!rows.some(r => r.place === "hotel" && r.words?.includes(room))) throw Error("Missing Hotel Mar Azul key label: " + room);
