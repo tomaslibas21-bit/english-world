@@ -1,5 +1,5 @@
 // Follow Puerto Colibrí's live graphics, heap, listeners and sounds through repeat visits. Indexed draws suppressed as in machine.mjs.
-// GAME_PORT=5321 node tools/real/weight.mjs [--walk=1] [--games=1] [--dry] [--quick | --control] [--pc] [--rooms=market,hotel] [--laps=2] [--talks=200] (serve a Spanish build with world styles).
+// GAME_PORT=5321 node tools/real/weight.mjs [--walk=1] [--games=1 or --games=road,sea] [--dry] [--quick | --control] [--pc] [--rooms=market,hotel] [--laps=2] [--talks=200] (serve a Spanish build with world styles).
 import fs from "node:fs";
 import { open } from "./browser.mjs";
 import { blind } from "./weigh.mjs";
@@ -97,7 +97,10 @@ for (let lap = 1; lap <= +flag("laps", 2); lap++) {
     log("preparing", id);
     try {
       await run(async id => {
-        if (!g.cinematic) return g.enterZone(id, undefined, true);
+        if (!g.cinematic) {
+          if (!g.getZone(id)) throw Error("room unavailable in this build: " + id);
+          return g.enterZone(id, undefined, true);
+        }
         if (window.__quick) g.renderer.setAnimationLoop(null);
         try { if (!await g.cinematic.prepare(id, true)) throw Error("could not prepare " + id); }
         finally { if (window.__quick) g.renderer.setAnimationLoop(g.loop); }

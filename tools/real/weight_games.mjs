@@ -1,5 +1,7 @@
 // Exercise the games via their real mode entry and exit, reporting failures separately from resource figures.
 // GAME_PORT=5321 node tools/real/weight.mjs --games=1 --laps=1 --rooms=sunny-cup,pool-hall,library,gym
+const selection = process.argv.find(s => s.startsWith("--games="))?.slice(8) ?? "1";
+const selected = id => selection === "1" || selection.split(",").includes(id);
 async function play({ run, log, wait, measure }, id, option, place) {
   try {
     if (place) {
@@ -42,11 +44,12 @@ async function play({ run, log, wait, measure }, id, option, place) {
 }
 export async function outside(test) {
   for (const [id, option] of [["taxi"], ["photowalk", "visit"], ["loteria"], ["pool"], ["surf", "beginner"], ["cenote-tour", "board"], ["sea"], ["glyph"]]) {
+    if (!selected(id)) continue;
     await play(test, id, option, true);
     await test.town();
   }
 }
 export async function inside(test, room) {
   const games = { "sunny-cup": [["barista", "conversation"], ["karaoke"]], "pool-hall": [["arcade"], ["billiards", "solids"], ["road", "cabinet"]], gym: [["gym"]], library: [["library-reading", "0"]] };
-  for (const [id, option] of games[room] ?? []) await play(test, id, option, false);
+  for (const [id, option] of games[room] ?? []) if (selected(id)) await play(test, id, option, false);
 }
