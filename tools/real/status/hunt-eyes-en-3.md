@@ -96,3 +96,31 @@ I added office and police to the existing English doors.ts test, plus two 5 cm s
 - Square · town/square.ts. Reused the metal at the tops for a socket and a simpler rain cap. All five supports on this one bandstand rig have a 16.6 cm foot from y .152 to .344, checked from the generated vertices. This includes the two far ends of strings running north past the walk limit. Same shaft, cord attachments and triangle count.
 - Station · maple/s5-land.ts. Omit only the old grass placements in these two beds, after the random draws. Recounted on both tiers with planting(). Three clumps became zero, all three hydrangeas, both ferns and the mums remain. No change to the scooter or its parking.
 - Cruiser · cars/pictures.ts. Kept the door paint in the existing 512 × 96 patch. A smaller town line over POLICE, a brass rule and unit 07 in navy. I chose 07 for the single station cruiser. The model uses the same paint on both sides. No extra texture, lettering mesh or shader.
+
+## More first views
+
+- p6 · 6.0 · From behind the scooter a mint-green fleck stands proud of the granite.
+- p4 · 6.6 · A similar fleck beside the pumpkin. The lantern's shadow looks nearly black on the dark door.
+- o7 · 5.5 · Looking west, the hump's alternating paint is more prominent than the crossing ahead.
+- s7 · 5.8 · The brown pole ends abruptly next to a properly seated street lamp.
+- s8 · 5.6 · Looking into the basket makes the continuous round wall especially obvious.
+- o4 · 6.1 · The teal bike outside Brightline has the same bucket, visible behind the people at the window.
+- p8 · 6.4 · Several clumps of pale blades swallow the hydrangea. Clear noticeboard and hinges.
+- p7 · 6.7 · The door is bright and sharp but anonymous.
+- m6 · 6.9 · The same five covers recur in the same order diagonally down the display.
+- s9 · 7.7 · Market and players look settled beneath the awning. The foreground lamp masks a few letters from here.
+- p3 · 7.7 · Distinct entrance, lamps, flag and shutters. Fleck on the right, camera p6 shows it better.
+- p5 · 7.9 · Tires, grille, mirrors and the nearby planting read well. The lettering lacks an identifier.
+- o6 · 5.5 · From the other lane the same conspicuous yellow stripes run curb to curb.
+- o2 · 8.0 · Clear office entrance, a little repetition in the upper floors.
+- o3 · 7.8 · You can tell which way to open the glass door. The lobby beyond looks rather empty.
+- o5 · 7.6 · The plant inside the side window is soft at arm's length.
+- m5 · 7.6 · Solid wheel contact, almost blank side panel under the truck sign.
+- m7 · 7.7 for the bark · A trunk fills this chosen view, so it only tests the tree beside the stand.
+- t1 · 8.1 · Post office sign, both pots and the bike fit the frontage. The door itself is quite dark.
+- t2 · 7.7 · Readable handles against glass. Flat dark panels below.
+- t3 · 7.6 · Saddle bags clear the bin. Very thin wheel detail at phone size.
+- t4 · 7.6 · Clean brick and window joins. A passerby hides part of the second pot.
+
+## More repairs
+- Newsstand · town/centre.ts. Kept two copies of each of the 12 covers but broke up the mechanical diagonal pattern. I counted neighbouring pairs in the built SIGNS array. All 21 horizontal pairs are distinct now, up from 12, with the same 24 slots and artwork.
