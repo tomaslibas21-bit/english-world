@@ -52,7 +52,13 @@ export interface Mood { greet: number; puzzled: number; glad: number; words: str
 /** the poses in which something goes from hand to hand */
 const HANDS = new Set<Pose>(["papers", "card", "cash", "paper", "take"]);
 /** how the fingers lie: thumb, index, middle, ring, little finger, further bent than at rest (radians a joint) */
-const SHAPES: Record<string, number[]> = { loose: [0.03, 0.10, 0.17, 0.24, 0.29], open: [-0.10, -0.16, -0.20, -0.24, -0.26], soft: [0.02, -0.12, -0.02, 0.08, 0.14], grip: [0.20, 0.42, 0.50, 0.56, 0.60], phone: [0.10, -0.20, -0.23, -0.27, -0.15], fist: [0.45, 0.95, 1.0, 1.05, 1.05], thumb: [0.30, 0.10, 0.14, 0.18, 0.22], hook: [-0.18, 0.28, 0.34, 0.40, 0.44], flat: [0.05, -0.10, -0.12, -0.14, -0.14], chin: [0.05, 0.22, 0.62, 0.74, 0.80], tuck: [0.12, 0.35, 0.40, 0.42, 0.42], /* (what they want: the first finger straight, the others less and less) */ offer: [0.0, -0.14, 0.02, 0.14, 0.20], half: [-0.07, -0.10, -0.09, -0.07, -0.04], /* (a loose fist: 27 to 34 degrees at the knuckles, 36 to 46 in the middle, the thumb at the index finger) */ run: [0.27, 0.56, 0.64, 0.70, 0.72], runs: [0.25, 0.48, 0.58, 0.65, 0.68] };
+const SHAPES: Record<string, number[]> = { loose: [0.03, 0.10, 0.17, 0.24, 0.29], open: [-0.10, -0.16, -0.20, -0.24, -0.26], soft: [0.02, -0.12, -0.02, 0.08, 0.14], grip: [0.20, 0.42, 0.50, 0.56, 0.60], phone: [0.10, -0.20, -0.23, -0.27, -0.15], fist: [0.45, 0.95, 1.0, 1.05, 1.05], thumb: [0.30, 0.10, 0.14, 0.18, 0.22], hook: [-0.18, 0.28, 0.34, 0.40, 0.44], flat: [0.05, -0.10, -0.12, -0.14, -0.14], chin: [0.05, 0.22, 0.62, 0.74, 0.80], tuck: [0.12, 0.35, 0.40, 0.42, 0.42], /* (what they want: the first finger straight, the others less and less) */ offer: [0.0, -0.14, 0.02, 0.14, 0.20], half: [-0.07, -0.10, -0.09, -0.07, -0.04], /* (a loose fist: 27 to 34 degrees at the knuckles, 36 to 46 in the middle, the thumb at the index finger) */ run: [0.27, 0.56, 0.64, 0.70, 0.72], runs: [0.25, 0.48, 0.58, 0.65, 0.68],
+  /* (one hand holds the other: it slips behind it with open fingers, then they go round its edge and lie on its palm; the one that is held hangs half open) */ slip: [0, -0.08, -0.08, -0.08, -0.08], round: [1, 1, 1, 1, 1], held: [0.10, 0.22, 0.29, 0.35, 0.40] };
+/** How a finger's bend is shared out between its three joints, thumb to little finger: mostly in the middle; or, round the edge of a hand, as each one lies there (the last number: how far the thumb stands off from the palm, rad). */
+const EVEN = [0.85, 1.15, 0.75, 0.85, 1.15, 0.75, 0.85, 1.15, 0.75, 0.85, 1.15, 0.75, 0.85, 1.15, 0.75, 0], SHARE: Record<string, number[]> = { slip: [...EVEN.slice(0, 15), 0.80], round: [0.16, 0.34, 0.36, 1.44, 0.62, 0.59, 1.42, 0.88, 0.54, 1.35, 0.80, 0.50, 1.08, 0.86, 0.53, 0.80] };
+
+/** One hand holding the other, his and hers: how far out, up and forward from the place between them the wrist is of the one that holds and of the one that is held (m), how far that palm looks up. */
+const CLASP = [[[0.047, -0.006, 0.006, 0.08], [0.060, 0.014, 0, 0.10]], [[0.032, 0.001, 0.008, 0.19], [0.051, 0.012, 0, 0.10]]];
 
 /** How far the clothed body reaches round a bone: rings of distances from its axis, taken from the shapes at rest. */
 export class Shell {
@@ -664,9 +670,9 @@ export class Mover {
 
   // ---- arms, hands
   /** the palms: which way the fingers point and which way the palm looks, at rest */
-  palms: { f: V3; n: V3; ax: V3[] }[] = [];
-  private readPalms() { return [0, 1].map((s) => { const o = s * SIDE, F = BODY + s * 15, J = this.J, h = J[HAND + o]; if (J.length < BODY + 30) return { f: V(0, -1, 0), n: V(s ? 1 : -1, 0, 0), ax: [] as V3[] }; const i1 = J[F + 3], p1 = J[F + 12], t3 = J[F + 2], f = J[F + 6].clone().sub(h).normalize(), n = i1.clone().sub(h).cross(p1.clone().sub(h)).normalize(); if (n.dot(t3.clone().sub(h)) < 0) n.negate(); n.addScaledVector(f, -n.dot(f)).normalize(); const ax: V3[] = []; for (let g = 0; g < 5; g++) for (let j = 0; j < 3; j++) { const a = J[F + g * 3 + Math.min(j, 1)], c = J[F + g * 3 + Math.min(j, 1) + 1], d = c.clone().sub(a).normalize(); ax.push(g ? d.cross(n).normalize() : d.cross(i1.clone().sub(h)).normalize()); } return { f, n, ax }; }); }
-  private curl = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; private shape = ["loose", "loose"];
+  palms: { f: V3; n: V3; ax: V3[]; /** the thumb goes away from the palm about this */ off?: V3 }[] = [];
+  private readPalms() { return [0, 1].map((s) => { const o = s * SIDE, F = BODY + s * 15, J = this.J, h = J[HAND + o]; if (J.length < BODY + 30) return { f: V(0, -1, 0), n: V(s ? 1 : -1, 0, 0), ax: [] as V3[] }; const i1 = J[F + 3], p1 = J[F + 12], t3 = J[F + 2], f = J[F + 6].clone().sub(h).normalize(), n = i1.clone().sub(h).cross(p1.clone().sub(h)).normalize(); if (n.dot(t3.clone().sub(h)) < 0) n.negate(); n.addScaledVector(f, -n.dot(f)).normalize(); const ax: V3[] = []; for (let g = 0; g < 5; g++) for (let j = 0; j < 3; j++) { const a = J[F + g * 3 + Math.min(j, 1)], c = J[F + g * 3 + Math.min(j, 1) + 1], d = c.clone().sub(a).normalize(); ax.push(g ? d.cross(n).normalize() : d.cross(i1.clone().sub(h)).normalize()); } return { f, n, ax, off: f.clone().multiplyScalar(Math.sign(f.clone().cross(J[F + 1].clone().sub(J[F])).dot(n)) > 0 ? -1 : 1) }; }); }
+  private curl = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; private shape = ["loose", "loose"]; private shares = [[...EVEN], [...EVEN]];
   /** the turn of a hand whose fingers point along `f` and whose palm looks along `n` */
   private handTurn(s: number, f: V3, n: V3, out = Q()) { const p = this.palms[s], A = new THREE.Matrix4().makeBasis(p.f, p.n, p.f.clone().cross(p.n)), f1 = f.clone().normalize(), n1 = n.clone().addScaledVector(f1, -n.dot(f1)).normalize(), B = new THREE.Matrix4().makeBasis(f1, n1, f1.clone().cross(n1)); return out.setFromRotationMatrix(B.multiply(A.transpose())); }
   /** where a place of the resting body is now */
@@ -703,7 +709,7 @@ export class Mover {
   /** The game's speed and turn can already say go while the figure is still at rest. */
   private canWait(speed: number) { return !this.pose && !this.busy && !this.air && !this.rise && this.front === null && this.speed < 0.05 && speed < 0.02 && Math.abs(this.toTurn) < 0.05; }
   private lastDesk = V();
-  private hipSide: number | null = null;
+  private hipSide: number | null = null; private wasMet = 0;
   private arms(dt: number) {
     // (a jump: back with the crouch, up with the push, one higher than the other, elbows bent; wide and lower again for the landing)
     const fly = this.fly * (1 - 0.72 * this.leap), u = this.share(); if (fly > 0.01 || this.dip > 0.01) for (const f of this.feet) { const o = f.s * SIDE, g = f.sg, hi = f.s === (this.S > 0 ? 0 : 1) ? 1 : 0.62, up = this.flying ? ss(-0.1, 0.2, u) * (1 - 0.72 * ss(0.32, 1, u)) : 0.28; this.add(UP + o, -0.92 * hi * up * fly + this.dip * 4.2 * (this.flying ? 0 : 1) * (this.air ? 1 : 0.1), 0, g * (0.26 + 0.46 * ss(0.2, 0.95, u)) * fly); this.add(UP + o, 0, g * 0.5 * fly, 0); this.add(LOW + o, -(0.55 + 0.30 * up * hi) * fly - this.dip * (this.air ? 2.6 : 0.8), -g * 0.55 * fly, 0); }
@@ -740,13 +746,12 @@ export class Mover {
       const y = J[S3].y + br, z = this.deep(y + 0.02);
       this.lead(0, this.on(S3, -0.085, y + 0.060, z + 0.116), V(-0.96, 0.02, -0.23), V(0.12, -0.30, -1), V(0.85, -0.5, 0.25), w);
       this.lead(1, this.on(S3, 0.055, y - 0.023, z + 0.066), V(0.96, 0.10, -0.16), V(-0.25, 0.1, -1), V(-0.85, -0.55, 0.25), w); take(0, "loose"); take(1, "tuck"); }
-    if (p === "hold" || p === "clasp") { // one hand over the other, both following the hips as the weight shifts
-      const high = p === "hold", y = waist + (high ? 0.016 : M ? -0.070 : 0.005), z = this.deep(y) + (high ? 0.078 : 0.064);
-      for (const s of both) {
-        const g = s ? -1 : 1, outer = high ? !s : !!s, x = high ? g * 0.054 + 0.008 : g * 0.061;
-        this.lead(s, this.on(PEL, x, y + (outer ? 0.012 : 0), z + (outer ? (M ? 0.051 : 0.043) : 0)), this.way(PEL, -g * (high ? 0.79 : 0.73), high ? -0.56 : -0.65, outer ? (high ? 0.083 : 0.105) : 0.012), this.way(PEL, 0, 0.03, -1), V(g * 0.95, -0.2, M ? 0.20 : 1.05), w); take(s, "loose");
-      }
-    }
+    // One hand holds the other (`h`: which one does), round a place at the hips: it lies on the other's back, its fingers come round that one's edge and rest in its palm. They close once the hands have met, and open before they part.
+    const clasp = (h: number, x: number, y: number, z: number, k: number, pole: (g: number) => V3) => {
+      const met = w0 > (w0 < this.wasMet ? 0.985 : 0.84), G = CLASP[M ? 0 : 1]; this.wasMet = w0; for (const s of both) {
+        const g = s ? -1 : 1, H = s === h, a = G[H ? 0 : 1]; this.lead(s, this.on(PEL, x + g * a[0], y + a[1], z + a[2] + (H ? 0.016 * (1 - ss(0.78, 1, w0)) : 0)), this.way(PEL, -g * (H ? 0.86 : 0.80), H ? -0.51 : -0.60, H ? -0.01 : 0.02), this.way(PEL, 0, a[3], -1), pole(g), k); take(s, H ? (met ? "round" : "slip") : "held"); } };
+    if (p === "hold" || p === "clasp") { // in front, both following the hips as the weight shifts
+      const high = p === "hold", y = waist + (high ? 0.016 : M ? -0.070 : 0.005); clasp(high ? 0 : 1, high ? 0.008 : 0, y - 0.012, this.deep(y) + (high ? 0.078 : 0.064), ss(0, 0.8, w0), (g) => V(g * 0.95, -0.2, M ? 0.20 : 1.05)); }
     if (p === "hair") { // up beside the face, back over the ear, down through the hair
       const u = clamp(t / 2.7, 0, 1), s = 1, g = -1, H = J[HEAD], P = [V(g * 0.150, H.y - 0.40, H.z + 0.210), V(g * 0.105, H.y + 0.030, H.z + 0.125), V(g * 0.122, H.y + 0.020, H.z + 0.075), V(g * 0.150, H.y - 0.045, H.z + 0.040), V(g * 0.155, H.y - 0.20, H.z + 0.120), V(g * 0.165, H.y - 0.42, H.z + 0.200)], q = clamp((u - 0.03) / 0.92, 0, 0.9999) * 5, i = Math.floor(q), e = q - i, a = V(), up = ss(0, 1.1, q) * ss(5, 3.6, q), c = (k: number) => P[clamp(k, 0, 5)]; /* (one smooth line through them all, outside the hair) */ for (const [k, m] of [[i - 1, (-e + 2 * e * e - e * e * e) / 2], [i, (2 - 5 * e * e + 3 * e * e * e) / 2], [i + 1, (e + 4 * e * e - 3 * e * e * e) / 2], [i + 2, (e * e * e - e * e) / 2]] as const) a.addScaledVector(c(k), m);
       this.lead(s, this.on(mix(0, 1, up) > 0.5 ? HEAD : S3, a.x + g * 0.052, a.y - 0.085, a.z + 0.002).lerp(this.on(up > 0.5 ? S3 : HEAD, a.x + g * 0.052, a.y - 0.085, a.z + 0.002), 0.5 - Math.abs(up - 0.5)), V(-g * mix(0.30, 0.42, up), mix(0.55, 0.86, up), mix(0.55, -0.26, up)), V(-g * 0.86, mix(-0.25, 0, up), -0.20), V(g * 0.50, -1, 0.20), w); take(s, "soft"); this.tip = -0.10 * w * up; }
@@ -770,16 +775,9 @@ export class Mover {
       this.lead(1, hand, this.way(HEAD, 0.32, 0.93, 0.10), this.way(HEAD, 0.50, -0.10, -0.83), this.elbowAt(hand, V(-0.25, -1, 0.52)), w); this.swing(1, V(0, 0, -0.18 * arc));
       const under = this.P[LOW + SIDE].clone().add(V(M ? 0.105 : 0.084, M ? -0.085 : -0.078, 0.030));
       this.lead(0, under, V(-1, 0.03, -0.08), V(0.10, 0.10, -1), V(0.85, -0.45, 0.45), w); this.swing(0, V(-0.36 * arc, 0, 0.13 * arc)); take(0, "tuck"); take(1, "chin"); this.nodTo = 0.03 * w; }
-    if (p === "back") { // shoulders back and down, the right hand in the left palm
-      const y = J[PEL].y + 0.030, z = J[PEL].z - (M ? 0.152 : 0.162);
-      for (const s of both) {
-        const g = s ? -1 : 1, o = s * SIDE;
-        this.add(CLA + o, 0, g * 0.12 * w, -g * 0.065 * w); this.fk(CLA + o, HAND + o);
-        this.lead(s, this.on(PEL, g * (M ? 0.073 : 0.058), y + s * 0.005, z - s * (M ? 0.041 : 0.035)), this.way(PEL, -g * 0.82, -0.58, s ? 0.015 : 0.08), this.way(PEL, 0, 0.10, -1), V(g, 0.1, -0.68), w);
-        this.turnForearm(s); // on the way round the arm swings clear of the hip
-        this.swing(s, V(0.13, 0, g * 0.38).multiplyScalar(Math.sin(Math.PI * w))); take(s, s ? "loose" : "soft");
-      }
-    }
+    if (p === "back") { // behind them, shoulders back and down; on the way round the arms swing clear of the hips
+      const k = ss(0, 0.8, w0); for (const s of both) { const g = s ? -1 : 1, o = s * SIDE; this.add(CLA + o, 0, g * 0.12 * k, -g * 0.065 * k); this.fk(CLA + o, HAND + o); }
+      clasp(0, 0, J[PEL].y + 0.030, J[PEL].z - (M ? 0.178 : 0.185), k, (g) => V(g, 0.1, -0.68)); for (const s of both) { this.turnForearm(s); this.swing(s, V(0.13, 0, (s ? -1 : 1) * 0.38).multiplyScalar(Math.sin(Math.PI * k))); } }
     if (p === "rest" && (this.desk || this.act?.p === "rest")) { if (this.desk) this.lastDesk.copy(this.desk).sub(this.was).applyAxisAngle(Y, -this.wasH); const a = this.lastDesk.clone(), sh = this.P[UP + SIDE], far = (this.rest[LOW + SIDE].length() + this.rest[HAND + SIDE].length()) * 0.93; a.y += 0.030 + 0.05 * Math.sin(w * Math.PI); a.z -= 0.06; const d = a.clone().sub(sh), l = d.length(); if (l > far) a.copy(sh).addScaledVector(d, far / l); this.lead(1, a, V(0.30, -0.10, 1), V(0.05, -1, -0.06), V(-0.85, -0.55, -0.35), w); this.turnForearm(1); take(1, "flat"); }
     if (p === "shade") {
       const H = J[HEAD], hand = this.on(HEAD, -0.130, H.y + (M ? 0.085 : 0.078), H.z + (M ? 0.150 : 0.132));
@@ -811,7 +809,7 @@ export class Mover {
   private saying: Say = "beat"; private said1 = { on: false, p: V(), f: V(), n: V(), e: V() };
   /** which shape each hand goes to, from which, since when */ private turnTo1 = [0, 1].map(() => ({ to: "loose", was: "loose", t: 9 }));
   /** fingers: each a little different, one after the other, never quite still */
-  private fingers(dt: number) { if (this.L.length < BODY + 30) return; for (const s of [0, 1]) { const H = this.turnTo1[s]; if (H.to !== this.shape[s]) { H.was = H.to; H.to = this.shape[s]; H.t = 0; } H.t += dt; const G = SHAPES[H.to], G0 = SHAPES[H.was], c = this.curl[s], A = this.palms[s].ax, F = BODY + s * 15; for (let f = 0; f < 5; f++) { c[f] = near(c[f], (H.t < LATE[f] ? G0 : G)[f], dt, 11 - f * 0.7); const live = (0.028 + 0.03 * this.go) * drift(this.time * 1.1, f * 3 + s * 7) + 0.05 * this.run * Math.sin(12.566 * this.phase + s * 0.9 - f * 0.35); for (let j = 0; j < 3; j++) this.L[F + f * 3 + j].setFromAxisAngle(A[f * 3 + j], (c[f] + live) * (j === 0 ? 0.85 : j === 1 ? 1.15 : 0.75)); } } }
+  private fingers(dt: number) { if (this.L.length < BODY + 30) return; for (const s of [0, 1]) { const H = this.turnTo1[s]; if (H.to !== this.shape[s]) { H.was = H.to; H.to = this.shape[s]; H.t = 0; } H.t += dt; const G = SHAPES[H.to], G0 = SHAPES[H.was], c = this.curl[s], A = this.palms[s].ax, F = BODY + s * 15, R = this.shares[s], want = SHARE[H.to] ?? EVEN; for (let j = 0; j < 16; j++) R[j] = near(R[j], want[j], dt, 8); for (let f = 0; f < 5; f++) { c[f] = near(c[f], (H.t < LATE[f] ? G0 : G)[f], dt, 11 - f * 0.7); const live = (0.028 + 0.03 * this.go) * drift(this.time * 1.1, f * 3 + s * 7) + 0.05 * this.run * Math.sin(12.566 * this.phase + s * 0.9 - f * 0.35); for (let j = 0; j < 3; j++) this.L[F + f * 3 + j].setFromAxisAngle(A[f * 3 + j], (c[f] + live) * R[f * 3 + j]); } if (R[15] > 0.001) this.L[F].premultiply(qa.setFromAxisAngle(this.palms[s].off!, R[15])); } }
   gaps = [9, 9]; private dt = 0.016;
   /** turns the whole arm at the shoulder about `w` (its length: how far) */
   private swing(s: number, w: V3) { const b = UP + s * SIDE, l = w.length(); if (l < 1e-6) return; qa.setFromAxisAngle(vd.copy(w).multiplyScalar(1 / l), l); this.G[b].premultiply(qa); this.L[b].copy(qc.copy(this.G[this.parents[b]]).invert()).multiply(this.G[b]); this.fk(LOW + s * SIDE, HAND + s * SIDE); }
