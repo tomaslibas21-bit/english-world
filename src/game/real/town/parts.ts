@@ -8,7 +8,7 @@ import { ground, wall as yearsOn } from "./patina";
 import { AIRS, FLAGS, SIGNS, STRINGS } from "./lists";
 export { AIRS, FLAGS, SIGNS, STRINGS } from "./lists"; // (what the houses write down for others)
 
-export interface Sign { p: V3; rot: number; w: number; h: number; text: string; sub?: string; bg: string; fg: string; edge: string; font?: "sans" | "script" | "serif"; art?: "flower" | "cross" | "none" | "mask" | "canoe" | "clock" | "meter" | "fuel"; /** printed on cloth that hangs in folds: how deep they are (m) */ soft?: number }
+export interface Sign { p: V3; rot: number; w: number; h: number; text: string; sub?: string; bg: string; fg: string; edge: string; font?: "sans" | "script" | "serif"; art?: "flower" | "cross" | "none" | "mask" | "canoe" | "clock" | "meter" | "fuel"; /** printed on cloth that hangs in folds: how deep they are (m) */ soft?: number; /** metres back per metre up on a leaning board */ lean?: number }
 /** How far cloth that hangs between two rods stands out at u (0 to 1 across) and v (0 to 1 up). */
 export const foldAt = (u: number, v: number, a: number) => a * (Math.sin(u * 9.4 + v * 1.3) * 0.62 + Math.sin(u * 17 + 2 - v * 2.1) * 0.3) * (0.45 + 0.55 * Math.sin(v * Math.PI));
 /** A painted board on a wall: its frame is built, its face is drawn with all the others on one sheet (signs.ts). */
