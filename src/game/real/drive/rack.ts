@@ -8,7 +8,7 @@ import { SCRIPT, fit } from "../rooms/letters";
 
 function boards() {
   const page = document.createElement("canvas"), g = page.getContext("2d")!, r = rng(467);
-  page.width = 512; page.height = 192;
+  page.width = 512; page.height = 256;
   g.fillStyle = "#ffdda0"; g.fillRect(0, 0, 512, 192);
   g.strokeStyle = "#9c3821"; g.lineWidth = 6; g.strokeRect(7, 7, 498, 178);
   g.fillStyle = "#164c50"; g.fillRect(12, 122, 488, 58);
@@ -29,6 +29,21 @@ function boards() {
   for (const x of [27, 485]) for (const y of [26, 166]) {
     g.fillStyle = "#613314"; g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#b5ac96"; g.fillRect(x - 3, y - 4, 5, 5);
+  }
+  // The unpainted backs show from behind the truck. Three planks, sun-bleached along their upper edges.
+  for (let j = 0; j < 3; j++) {
+    const y = 192 + j * 21;
+    g.fillStyle = ["#935834", "#a96e46", "#95613c"][j]; g.fillRect(0, y, 512, 22);
+    g.fillStyle = "#e5aa6f"; g.fillRect(0, y, 512, 0.8);
+    g.fillStyle = "#452413"; g.fillRect(0, y + 20, 512, 1);
+    for (let i = 0; i < 220; i++) {
+      g.fillStyle = i % 2 ? "#491f1255" : "#ffd78b44";
+      g.fillRect(r() * 512, y + r() * 20, 5 + 79 * r() ** 3, 0.3 + r() * 0.7);
+    }
+    for (const x of [25, 487]) {
+      g.fillStyle = "#512a18"; g.fillRect(x - 5, y + 8, 10, 4);
+      g.fillStyle = "#c8aa89"; g.fillRect(x - 4, y + 8, 7, 2);
+    }
   }
   const map = new THREE.CanvasTexture(page); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   return map;
@@ -96,7 +111,11 @@ export function rack(tier: Tier, body: THREE.Group) {
     spin([[0.049, 0.049], [0.064, 0.245], [0.053, 0.272], [0, 0.281]], "#a7aba7", pc ? 14 : 9);
   }
   const bells = join(), map = boards();
-  for (const s of [-1, 1]) parts.push(new THREE.PlaneGeometry(1.43, 0.526).rotateY(s * Math.PI / 2).translate(s * 0.828, 1.319, -1.47));
+  for (const s of [-1, 1]) for (const front of [true, false]) {
+    const face = new THREE.PlaneGeometry(1.43, 0.526), uv = face.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, front ? 0.25 + 0.75 * uv.getY(i) : 0.25 * uv.getY(i));
+    parts.push(face.rotateY(s * (front ? 1 : -1) * Math.PI / 2).translate(s * (front ? 0.828 : 0.772), 1.319, -1.47));
+  }
   const signs = join();
   const metal = looseMaterial({ tier }, { vertexColors: true, roughness: 0.53, metalness: 0.25, transparent: true });
   const enamel = looseMaterial({ tier }, { map, roughness: 0.73, transparent: true });
