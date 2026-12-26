@@ -14,7 +14,7 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 **Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost. From the till the two runs are continuous. In the 243 × 55 crop at (455, 192) beside the cashier, mean grey rose from 52 to 80 out of 255. On computer at (115, 238), 830 × 122, it rose from 64 to 83. The recessed chips now have legible names in the conversation with Marcus.
 
-**Sunny Cup · hidden Wi-Fi password.** From both the door and the follow camera a pendant clipped the end of `sunnycup22`. In `src/content/situations/s72-cafe.ts` the guest is told the password is on the board and asked to spell it. I kept its spelling and the network name and enlarged the password in `rooms/cafe.ts`. On the sampled lines the shade starts at 80% of the card on the walk in and 87% at the door. The final digit now fits within 72.8%. The far end carries a signal symbol.
+**Sunny Cup · hidden Wi-Fi password.** From both the door and the follow camera a pendant clipped the end of `sunnycup22`. In `src/content/situations/s72-cafe.ts` the guest is told the password is on the board and asked to spell it. I kept its spelling and the network name and enlarged the password in `rooms/cafe.ts`. On the sampled lines the shade starts at 80% of the card on the walk in and 87% at the door. The final digit now fits within 72.8%. A signal symbol occupies the far end. The repeat shows the whole password including both digits from the original follow position. I also read it from the doorway and close to the window at (4.45, −2.62). The † doorway repeat used the same lens and 1120 × 630 frame with phone rendering.
 
 **Market · lettuce.** The centres in the produce stand at (−6.99, 2.50) had black patches. In `maple/r-market-produce.ts` I gave the closed heart the same minimum room light as the bread, varied the greens and shaded the ribs. The first repeat showed green hearts. It also exposed one extra leaf back in the numerical check, so I kept the minimum on the closed part only and restored two-sided leaves. The final support and face list matches the baseline line for line, with no unsupported parts and 23 possible back faces. The starred mark is for the first repeat, before that last leaf adjustment.
 
@@ -22,7 +22,7 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 ## Open observations
 
-At the extreme right of the computer market doorway picture a single orange appears against the wall. The café window picture includes an open newspaper without a visible reader at the left. The scenes assign fruit to Ines and a paper to Teo. These may be guest props at the edge of view. Sam’s fingers overlap the rim of the plate at The Pier in the phone table picture. The conversation angle shows both hands resting above it. I left guest props and poses for the people pass.
+At the extreme right of the computer market doorway picture a single orange appears against the wall. The café window picture includes an open newspaper without a visible reader at the left. The scenes assign fruit to Ines and a paper to Teo. These may be guest props at the edge of view. Sam’s fingers overlap the rim of the plate at The Pier in the phone table picture. The conversation angle shows both hands resting above it. There is a small triangular opening by Whitaker’s collar in the computer conversation view. I left guest props, clothing and poses for the people pass.
 
 ## Sound on inspection
 
@@ -44,9 +44,10 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 - These counts include loose pieces before people and shadow passes. I compared the fixed positions, indices, light coordinates and packed rectangles together with the lamps, windows, fans, obstacles and people. The before and after digests match for all four rooms.
 - `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/market_shelves.ts` failed before and now reports zero omitted printed faces out of 1,719 including the liner. It also checks the phone triangle cost after the room detail pass.
 - `check_room.ts` found no unsupported pieces. It reported 23, 42, 45 and 21 possible back faces respectively, including from inside furniture. I used player views to judge them.
-- Follow-up checks keep the same lens and position. I limited the extra cast to Marcus on the phone at the market and left out bystanders for the other repeats. Scores in the After column refer to the room surfaces. An em dash means there is no separate follow-up score for that view.
+- Follow-up checks keep the same lens and position. I limited the extra cast to Marcus on the phone at the market and left out bystanders for the other repeats. I used the follow camera’s measured position and direction for the café repeat. Scores in the After column refer to the room surfaces. An em dash means there is no separate follow-up score for that view.
 - Across the seven game files, the combined source grew by 2,973 bytes, or about 1.2 KB gzipped. Even counting the existing curve module in full adds only about 2 KB gzipped. No new asset downloads, shader changes or reductions in resolution.
 - `bash tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no output on the final code. `git diff --check` passed.
+- I inspected 40 original frames, ten per room. The highest measured counts were 510,911 on phone and 1,087,297 on computer, both at Sunny Cup. The Trattoria wine rack and name were rechecked on phone. The computer close-up of the bottles was not repeated.
 
 ## Marks out of ten
 
@@ -84,13 +85,13 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 
 | View and eye or learner (x, z) | Before | After | First impression |
 | --- | ---: | ---: | --- |
-| Phone walk (-0.77, 3.31) | 6.6 | — | Clear walk to Mia. The pendant clips the far end of the Wi-Fi card. |
+| Phone walk (-0.77, 3.31) | 6.6 | 8.4 | Clear walk to Mia. The pendant clips the far end of the Wi-Fi card. |
 | Phone case (-1.6, -1.82) | 7.6 | — | Pastries and prices line up. Little reflection on the curved glass. |
 | Phone till (0.08, -1.91) | 8.2 | — | Two legible totals and a clear route to payment. The wire meets the worktop. |
 | Phone table (4.17, 1.11) | 7.7 | — | Set cups and saucer sit correctly. Dark flowers lose detail. |
 | Phone corner (4.23, -2.21) | 8.3 | — | Daylight and lamp frame the two chairs. The papers catch the sun. |
 | Phone mia (-0.15, -2.02) | 8.4 | — | Mia, receipt and total clear. Bottles repeat. |
-| PC door (0, 5.46) | 6.7 | — | Counter and mural work from the door. Same missing final digits behind the shade. |
+| PC door (0, 5.46) | 6.7 | 8.3† | Counter and mural work from the door. Same missing final digits behind the shade. |
 | PC menu (-2.91, -1.74) | 8.8 | — | Drink sizes line up with prices. Pastries below the food list are easy to pick out. |
 | PC espresso (-4.31, -1.76) | 8.2 | — | Espresso badge, feet and cup rack stand out. Grinder bodies are quite flat. |
 | PC window (-3.61, 3.74) | 7.6 | — | Brackets, sockets and stool spacing work. Upright newspaper at the left edge, no visible reader. |
@@ -108,3 +109,4 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 | PC door (0, 6.5) | 8.6 | — | The shades frame The Pier. All four cards read across the ice. |
 | PC register (2.4, 5.26) | 8.3 | — | The $57 total reads across the till. The reader sits beside the receipt roll. |
 | PC meal (3.9, 0.61) | 8 | — | The menu code, lamp and cutlery sit on the wood. Some of the glass outlines are faint. |
+| PC whitaker (6.18, -1.1) | 8.1 | — | The pans and grill frame Whitaker without crossing his face. A small gap shows at the collar. |
