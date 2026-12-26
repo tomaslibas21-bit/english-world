@@ -27,7 +27,7 @@ export const RIDE_OWNERS: Record<string, RideOwner[]> = {
   east: [{
     id: "east", female: false,
     take: [
-      { en: "Go for it, buddy!", lt: "Pirmyn, bičiuli!" },
+      { en: "Go for it, buddy!", lt: "Pirmyn, drauge!" },
       { en: "The keys are in it. Enjoy the ride!", lt: "Rakteliai viduje. Gero kelio!" },
       { en: "Take it easy on the brakes, okay?", lt: "Stabdyk švelniai, gerai?" },
       { en: "No rush. I've got all day.", lt: "Neskubėk. Turiu visą dieną." },

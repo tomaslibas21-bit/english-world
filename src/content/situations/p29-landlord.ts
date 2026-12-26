@@ -94,11 +94,11 @@ const mentionsHeat = (h: string) => /\b(heat|heating|heater|radiators?|boiler|fu
 
 const TIPS: Record<string, Tip> = {
   too_blunt: { key: "too_blunt", lt: "Suprasta! Angliškai „You must…“, „I demand…“ ar „Fix it now“ skamba kaip įsakymas. Tvirtumo suteikia ramus tonas, o ne komanda.", better: "I'm afraid it's your responsibility to fix it." },
-  threat_legal: { key: "threat_legal", lt: "Suprasta! Grasinimai iš karto uždaro pokalbį. Šioje scenoje mokomės ramiai ir tvirtai priminti, kas parašyta sutartyje.", better: "According to the lease, repairs are your responsibility." },
+  threat_legal: { key: "threat_legal", lt: "Suprasta! Grasinimai iš karto nutraukia pokalbį. Šioje scenoje mokomės ramiai ir tvirtai priminti, kas parašyta sutartyje.", better: "According to the lease, repairs are your responsibility." },
   withhold: { key: "withhold", lt: "Suprasta! Šioje scenoje mokomės sąžiningo, bet tvirto pokalbio, todėl grasinti nemokėti nuomos nereikia (tai ne teisinis patarimas). Geriau paprašyk konkrečios datos.", better: "When can someone come out?" },
   rude_insult: { key: "rude_insult", lt: "Suprasta! Įžeidimai nepadės. Geriau ramiai pasakyk, kad ilgai kantriai laukei, bet situacija rimta.", better: "I've been patient, but this is getting serious." },
   tense_since: { key: "tense_since", lt: "Suprasta! Kai kas nors tęsiasi iki dabar, angliškai reikia Present Perfect: „has been broken“. Trukmė su „for“ (for a week), pradžia su „since“ (since Monday).", better: "The heating has been broken for a week." },
-  calque_go: { key: "calque_go", lt: "Suprasta! Lietuviškai sakome „šildymas neina“, bet angliškai šildymas „isn't working“ arba „is broken“.", better: "The heating isn't working." },
+  calque_go: { key: "calque_go", lt: "Suprasta! Kai neveikia šildymas, angliškai sakoma „the heating isn't working“ arba „the heating is broken“. Žodis „go“ čia netinka.", better: "The heating isn't working." },
   master: { key: "master", lt: "Suprasta! „Meistras“ angliškai nėra „master“. Sakyk „repairman“, „plumber“ arba tiesiog „someone“.", better: "When can someone come out?" },
   renovation: { key: "renovation", lt: "Suprasta! „Renovation“ reiškia didelį remontą ar atnaujinimą. Sutaisyti šildymą – „fix“ arba „repair“.", better: "When can someone fix it?" },
   us_celsius: { key: "us_celsius", lt: "Suprasta! Amerikoje temperatūra matuojama Farenheito laipsniais (15 °C ≈ 59 °F). Paprasčiau pasakyti, kad bute labai šalta.", better: "It's freezing in my apartment." },
@@ -750,7 +750,7 @@ export const landlord: SituationDef = {
       t("So, | what | can | I | do | for you?", "Tai, | ką | galiu | aš | padaryti | Jums?", "Tai kuo galiu padėti?"),
       t("Okay, | what's | the | problem?", "Gerai, | kokia yra | — | problema?", "Gerai, kokia problema?"),
     ],
-    one_minute: [t("One | minute. | Literally.", "Vieną | minutę. | Tiesiogine prasme.", "Tik vieną minutę.")],
+    one_minute: [t("One | minute. | Literally.", "Vieną | minutę. | Tiesiogine prasme.", "Vieną minutę. Tiesiogine prasme.")],
     problem_reask: [
       t("Is | something | wrong | with | the | apartment?", "Ar | kas nors | negerai | su | — | butu?", "Ar kas nors negerai su butu?", { flags: { 0: F_IS_Q } }),
     ],
@@ -825,7 +825,7 @@ export const landlord: SituationDef = {
         { flags: { 2: F_ITS } }),
     ],
     dodge_q: [
-      t("So | what | do | you | want | me | to do?", "Tai | ko | — | Jūs | norite, kad | aš | padaryčiau?", "Tai ko Jūs iš manęs norite?",
+      t("So | what | do | you | want | me | to do?", "Tai | ką | — | Jūs | norite, kad | aš | padaryčiau?", "Tai ką norite, kad padaryčiau?",
         { flags: { 2: F_WH_DO, 5: "“me”: in the kad clause it becomes the subject aš." } }),
       t("So? | What | do | you | want | from | me?", "Tai? | Ko | — | Jūs | norite | iš | manęs?", "Tai ko Jūs iš manęs norite?", { flags: { 2: F_WH_DO } }),
     ],
@@ -911,7 +911,7 @@ export const landlord: SituationDef = {
     date_offer: [t("Let me see... | how about | next | Wednesday?", "Pažiūrėkime... | o gal | kitą | trečiadienį?", "Pažiūrėkime… O gal kitą trečiadienį?")],
     date_reask: [t("So... | Wednesday?", "Tai... | trečiadienį?", "Tai kaip… trečiadienį?")],
     friday_reask: [t("So... | Friday | morning?", "Tai... | penktadienio | rytą?", "Tai kaip… penktadienio rytą?")],
-    friday_best: [t("Friday | is | the | best | I | can | do.", "Penktadienis | yra | — | geriausia, ką | aš | galiu | padaryti.", "Penktadienis – geriausia, ką galiu padaryti.",
+    friday_best: [t("Friday | is | the | best | I | can | do.", "Penktadienis | yra | — | geriausia, ką | aš | galiu | padaryti.", "Anksčiausiai galiu pasiūlyti penktadienį.",
       { flags: { 3: "Zero “that” in English; Lithuanian needs ką, glossed with “best”." } })],
     sooner_react: [
       t("Okay, | okay. | Gus | can | come out | on | Friday | morning.", "Gerai, | gerai. | Gusas | gali | atvažiuoti | — | penktadienio | rytą.",
@@ -950,7 +950,7 @@ export const landlord: SituationDef = {
         "Jūs tikrai perskaitėte sutartį. Gerai, parašysiu Jums žinutę.", { flags: { 2: "Emphatic “did” has no word; tikrai (unit 1) already carries the emphasis." } }),
     ],
     text_sent: [
-      t("There. | \"Gus, | {X}, | 9 | to | noon.\" | Happy?", "Štai. | Gusas, | {X:nom}, | 9 | iki | vidurdienio. | {m:Patenkintas|f:Patenkinta}?",
+      t("There. | \"Gus, | {X}, | 9 | to | noon.\" | Happy?", "Štai. | Gusas, | {X:nom}, | nuo 9 | iki | vidurdienio. | {m:Patenkintas|f:Patenkinta}?",
         "Štai. „Gusas, {X:nom}, 9–12 val.“ {m:Patenkintas|f:Patenkinta}?", { say: "There. \"Gus, {X}, nine to noon.\" Happy?" }),
     ],
     as_promised: [t("And, | as | promised, | I'll text | you.", "O, | kaip | žadėjau, | parašysiu žinutę | Jums.", "O kaip žadėjau – parašysiu Jums žinutę.")],
@@ -968,7 +968,7 @@ export const landlord: SituationDef = {
 
     // --- the rent ----------------------------------------------------------------------
     rent_twist: [
-      t("Oh, | and | since | you're | here: | this | month's | rent?", "O, | ir | kadangi | Jūs | čia: | šio | mėnesio | nuoma?", "O, ir jau kai čia esate – šio mėnesio nuoma?",
+      t("Oh, | and | since | you're | here: | this | month's | rent?", "O, | ir | kadangi | Jūs | čia: | šio | mėnesio | nuoma?", "O jei jau esate čia – kaip dėl šio mėnesio nuomos?",
         { flags: { 3: "“you're” = jūs; the verb “are” needs no word here." } }),
     ],
     rent_amount: [t("$1,400, | as | always.", "1 400 dolerių, | kaip | visada.", "1 400 dolerių, kaip visada.", { say: "Fourteen hundred, as always." })],
@@ -999,12 +999,12 @@ export const landlord: SituationDef = {
       t("Okay, | I | really | have | to run. | Stay warm | in there!", "Gerai, | aš | tikrai | turiu | bėgti. | Nesušalkite | ten!", "Gerai, man tikrai reikia bėgti. Nesušalkite ten!",
         { flags: { 4: "“to run” (have to run) = bėgti, i.e. leave in a hurry." } }),
     ],
-    final_full: [t("And | hey: | thanks | for | being patient.", "Ir | ei: | ačiū | už | kantrybę.", "Ir ei – ačiū už kantrybę.")],
+    final_full: [t("And | hey: | thanks | for | being patient.", "Ir | ei: | ačiū | už | kantrybę.", "Beje, ačiū už kantrybę.")],
     final_wed: [t("Wednesday, | then. | Maybe | buy | an | extra | blanket.", "Trečiadienį, | vadinasi. | Gal | nusipirkite | — | papildomą | antklodę.", "Vadinasi, trečiadienį. Gal nusipirkite dar vieną antklodę.")],
     final_partial: [t("And | please, | don't touch | the | boiler.", "Ir | prašau, | nelieskite | — | katilo.", "Ir prašau, nelieskite katilo.")],
     bye_back: [
       t("Bye now!", "Viso gero!", "Viso gero!"),
-      t("See you | in | two | weeks!", "Iki | po | dviejų | savaičių!", "Iki, pasimatysime po dviejų savaičių!"),
+      t("See you | in | two | weeks!", "Pasimatysime | po | dviejų | savaičių!", "Iki, pasimatysime po dviejų savaičių!"),
     ],
     walkaway: [
       t("Okay... | call | me | if | it gets | worse!", "Gerai... | skambinkite | man | jei | pasidarys | blogiau!", "Gerai… skambinkite, jei pasidarys blogiau!",

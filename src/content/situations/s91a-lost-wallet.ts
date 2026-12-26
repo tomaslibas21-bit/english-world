@@ -361,10 +361,10 @@ export const lostWallet: SituationDef = {
     ],
     stolen_react: [
       t("Oh | no! | Are | you | sure? | Maybe | you | just | dropped | it.", "O | ne! | Ar | Jūs | {m:tikras|f:tikra}? | Galbūt | Jūs | tiesiog | pametėte | {jis@X:acc}.", "O ne! Ar tikrai? Galbūt tiesiog {jis@X:acc} pametėte.",
-        { flags: { 3: "“Are” in a yes/no question = the particle ar; the adjective carries the rest." } }),
+        { flags: { 3: "In “Are you sure?”, “are” marks the question (ar), “you” is Jūs, and “sure” is tikras or tikra." } }),
     ],
     keys_too: [
-      t("Your | keys | too?", "Ir | raktus | taip pat?", "Ir raktus?"),
+      t("Your | keys | too?", "Jūsų | raktus | taip pat?", "Ir raktus?"),
     ],
     ask_pockets: [
       t("Did | you | check | all | your | pockets?", "Ar | Jūs | patikrinote | visas | savo | kišenes?", "Ar patikrinote visas kišenes?",
@@ -380,7 +380,7 @@ export const lostWallet: SituationDef = {
       t("Okay, | let's think. | When | did | you | last | see | it?", "Gerai, | pagalvokime. | Kada | — | Jūs | paskutinį kartą | matėte | {jis@X:acc}?", "Gerai, pagalvokime. Kada paskutinį kartą {jis@X:acc} matėte?", { flags: { 3: F_DID } }),
     ],
     where_was_that: [
-      t("Oh? | Where | was | that?", "O? | Kur | tai | buvo?", "O? Kur tai buvo?"),
+      t("Oh? | Where | was | that?", "O? | Kur | buvo | tai?", "O? Kur tai buvo?"),
     ],
     ask_where_then: [
       t("And | where | were | you | then?", "O | kur | buvote | Jūs | tada?", "O kur tada buvote?"),
@@ -411,7 +411,7 @@ export const lostWallet: SituationDef = {
     ask_describe: [
       t("What | does | it | look | like? | I'll keep an eye out.", "Kaip | — | {jis@X:nom} | atrodo | —? | Pasidairysiu.", "Kaip {jis@X:nom} atrodo? Aš pasidairysiu.",
         { flags: { 1: "Question “does”: no Lithuanian word; the tense sits on atrodo.", 4: "“like” (look like): kaip … atrodo already says it." } }),
-      t("What | does | it | look | like, | in case | someone | brings | it | here?", "Kaip | — | {jis@X:nom} | atrodo | —, | jeigu | kas nors | atneštų | {jis@X:acc} | čia?", "Kaip {jis@X:nom} atrodo – jeigu kas nors atneštų čia?",
+      t("What | does | it | look | like, | in case | someone | brings | it | here?", "Kaip | — | {jis@X:nom} | atrodo | —, | jeigu | kas nors | atneštų | {jis@X:acc} | čia?", "Kaip {jis@X:nom} atrodo? Kad atpažinčiau, jei kas nors čia atneštų.",
         { flags: { 1: "Question “does”: no Lithuanian word; the tense sits on atrodo.", 4: "“like” (look like): kaip … atrodo already says it." } }),
     ],
     describe_echo: [
@@ -498,7 +498,7 @@ export const lostWallet: SituationDef = {
     ],
     missing_some: [
       t("Oh | no. | Then | you | should | still | go | to | the | police.", "O | ne. | Tada | Jums | vertėtų | vis tiek | eiti | į | — | policiją.", "O ne. Tada vis tiek verta nueiti į policiją.",
-        { flags: { 3: "“you should”: the dative jums with vertėtų (it would be worth) carries “should”." } }),
+        { flags: { 3: "In “you should”, “you” is the dative jums and “should” is vertėtų." } }),
     ],
     not_lost_resp: [
       t("Oh, | good! | How | can | I | help | you, | then?", "O, | puiku! | Kaip | galiu | aš | padėti | Jums, | tada?", "O, puiku! Tai kuo galiu padėti?"),
@@ -531,7 +531,7 @@ export const lostWallet: SituationDef = {
     ],
     enjoy_day: [
       t("Take care, | dear! | Enjoy | the | rest | of | your | day.", "Laikykitės, | {m:mielasis|f:mieloji}! | Mėgaukitės | — | likusia | — | savo | diena.", "Laikykitės, {m:mielasis|f:mieloji}! Gražios likusios dienos.",
-        { flags: { 5: "“of”: the instrumental savo diena carries it; the possessive stands between." } }),
+        { flags: { 5: "“Of” has no separate translation in “the rest of your day” (likusia savo diena). Mėgautis takes the instrumental." } }),
     ],
   },
 

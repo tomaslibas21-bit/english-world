@@ -747,7 +747,7 @@ export const clothes: SituationDef = {
     ],
     greet_howareyou: [
       t("Hi there! | How | are | you | doing | today?", "Sveiki! | Kaip | — | Jums | sekasi | šiandien?", "Sveiki! Kaip Jums šiandien sekasi?",
-        { flags: { 3: "Progressive “are” has no Lithuanian word; sekasi carries the tense (linked to “doing”)." } }),
+        { flags: { 2: "Progressive “are” has no Lithuanian word; sekasi carries the tense (linked to “doing”)." } }),
       t("Hi! | How | are | you | today?", "Sveiki! | Kaip | sekasi | Jums | šiandien?", "Sveiki! Kaip šiandien sekasi?"),
     ],
     ask_item: [
@@ -817,10 +817,10 @@ export const clothes: SituationDef = {
     no_smaller: [t("Sorry, | that's | our | smallest | size.", "Atsiprašau, | tai yra | mūsų | mažiausias | dydis.", "Atsiprašau, tai mūsų mažiausias dydis.")],
     size_list: [
       t("We | have | sizes | small | to | extra-large.", "Mes | turime | dydžius | nuo S | iki | XL.", "Turime dydžius nuo S iki XL.",
-        { flags: { 4: "“small” and the preposition “to” frame the range; Lithuanian nuo … iki carries both (linked to “to”)." } }),
+        { flags: { 4: "“Small” names the first size in the range. Lithuanian adds nuo before that size and uses iki for “to”." } }),
     ],
     one_size: [t("There's | only | one | size.", "Yra | tik | vienas | dydis.", "Yra tik vienas dydis."), t("It's | one | size | for | everyone.", "Tai yra | vienas | dydis | — | visiems.", "Dydis vienas visiems.",
-      { flags: { 4: "“for” has no separate word: the dative visiems carries it." } })],
+      { flags: { 3: "“for” has no separate word: the dative visiems carries it." } })],
     shoe_sizes_numbers: [
       t("Shoe | sizes | are | numbers | here. | What | size | do | you | wear?", "Batų | dydžiai | yra | skaičiai | čia. | Kokio | dydžio | — | Jūs | avite?",
         "Čia batų dydžiai nurodomi skaičiais. Kokio dydžio batus avite?", { flags: { 7: "Question “do” has no Lithuanian word (linked to “wear”)." } }),
@@ -829,14 +829,14 @@ export const clothes: SituationDef = {
       { flags: { 1: "Question “do” = the particle ar." } })],
     eu_size: [
       t("Is | that | a | European | size? | That's | about | a | US | {$num}.", "Ar | tai | — | Europos | dydis? | Tai yra | maždaug | — | JAV | {$num} dydis.",
-        "Ar tai Europos dydis? Tai maždaug {$num} JAV dydis.", { flags: { 0: "“Is” in a question = the particle ar; Lithuanian needs no copula here.", 10: "The number stands for the size; Lithuanian names the noun, dydis." },
+        "Ar tai Europos dydis? Tai maždaug {$num} JAV dydis.", { flags: { 0: "“Is” in a question = the particle ar; Lithuanian needs no copula here.", 9: "The number stands for the size; Lithuanian names the noun, dydis." },
           say: "Is that a European size? That's about a US {$num}." }),
     ],
     eu_size_known: [
       t("Okay, | so | that's | about | a | US | {$num}.", "Gerai, | vadinasi, | tai yra | maždaug | — | JAV | {$num} dydis.", "Gerai, vadinasi, tai maždaug {$num} JAV dydis.",
         { flags: { 6: "The number stands for the size; Lithuanian names the noun, dydis." }, say: "Okay, so that's about a US {$num}." }),
     ],
-    shoe_size_again: [t("Sorry, | what | size | was | that?", "Atsiprašau, | koks | — | buvo | dydis?", "Atsiprašau, koks dydis?", { flags: { 2: "The subject “that” is dropped: Lithuanian asks about the size itself (linked to “size”)." } })],
+    shoe_size_again: [t("Sorry, | what | size | was | that?", "Atsiprašau, | koks | dydis | buvo | —?", "Atsiprašau, koks dydis?", { flags: { 2: "The subject “that” is dropped: Lithuanian asks about the size itself (linked to “size”)." } })],
     shoes_here: [
       t("Here you go, | size | {$num}.", "Prašom, | dydis | {$num}.", "Prašom, {$num} dydis.", { say: "Here you go, size {$num}." }),
     ],
@@ -891,12 +891,12 @@ export const clothes: SituationDef = {
       t("Do | you | want | to try | them | on?", "Ar | Jūs | norite | pasimatuoti | {jis@X:acc} | —?", "Norite pasimatuoti?", { flags: { 0: FLAG_DO, 5: FLAG_TRY_ON } }),
     ],
     fitting_rooms: [
-      t("The | fitting rooms | are | right | over | there.", "— | Matavimosi kabinos | yra | tiesiai | — | ten.", "Matavimosi kabinos – štai ten.", { flags: { 4: "“over” (over there): no separate Lithuanian word; ten carries the direction." } }),
+      t("The | fitting rooms | are | right | over | there.", "— | Matavimosi kabinos | yra | štai | — | ten.", "Matavimosi kabinos – štai ten.", { flags: { 4: "“over” (over there): no separate Lithuanian word; ten carries the direction." } }),
       t("The | fitting rooms | are | in the back, | on the left.", "— | Matavimosi kabinos | yra | gale, | kairėje.", "Matavimosi kabinos – gale, kairėje."),
     ],
     try_this: [t("Here you go. | Try | this one.", "Prašom. | Pasimatuokite | {šitas@X:acc}.", "Prašom, pasimatuokite {šitas@X:acc}.")],
     try_this_pl: [t("Here you go. | Try | these.", "Prašom. | Pasimatuokite | {šitas@X:acc}.", "Prašom, pasimatuokite {šitas@X:acc}.")],
-    try_seat: [t("Have a seat | right | here.", "Prisėskite | tiesiai | čia.", "Prisėskite čia.")],
+    try_seat: [t("Have a seat | right | here.", "Prisėskite | štai | čia.", "Prisėskite čia.")],
     let_me_know: [t("Let me know | how | it | fits!", "Pasakykite, | kaip | {jis@X:nom} | tinka!", "Pasakykite, kaip tinka!")],
     let_me_know_pl: [t("Let me know | how | they | fit!", "Pasakykite, | kaip | {jis@X:nom} | tinka!", "Pasakykite, kaip tinka!")],
     ask_fit: [
@@ -913,12 +913,12 @@ export const clothes: SituationDef = {
     compliment: [
       t("Oh, | it | really | suits | you!", "O, | {jis@X:nom} | tikrai | tinka | Jums!", "O, Jums tikrai tinka!"),
       t("Wow, | that | color | really | suits | you!", "Oho, | ta | spalva | tikrai | tinka | Jums!", "Oho, ta spalva Jums tikrai tinka!"),
-      t("You | look | great | in it!", "Jūs | atrodote | puikiai | {jis@X:loc}!", "Atrodote {jis@X:loc} puikiai!"),
+      t("You | look | great | in it!", "Jūs | atrodote | puikiai | su {jis@X:ins}!", "Su {jis@X:ins} atrodote puikiai!"),
     ],
     compliment_pl: [
       t("Oh, | they | really | suit | you!", "O, | {jis@X:nom} | tikrai | tinka | Jums!", "O, Jums tikrai tinka!"),
       t("Wow, | that | color | really | suits | you!", "Oho, | ta | spalva | tikrai | tinka | Jums!", "Oho, ta spalva Jums tikrai tinka!"),
-      t("You | look | great | in them!", "Jūs | atrodote | puikiai | {jis@X:loc}!", "Atrodote {jis@X:loc} puikiai!"),
+      t("You | look | great | in them!", "Jūs | atrodote | puikiai | su {jis@X:ins}!", "Su {jis@X:ins} atrodote puikiai!"),
     ],
     fit_ok: [t("Oh, | good!", "O, | puiku!", "O, puiku!"), t("Great!", "Puiku!", "Puiku!")],
     sweet_back: [t("Aw, | you're welcome!", "Oi, | prašom!", "Oi, prašom!"), t("Aw, | thank | you!", "Oi, | dėkoju | Jums!", "Oi, ačiū!")],
@@ -1041,7 +1041,7 @@ export const clothes: SituationDef = {
     paid: [t("Thank | you!", "Dėkoju | Jums!", "Ačiū!"), t("Perfect, | thanks!", "Puiku, | ačiū!", "Puiku, ačiū!")],
     thanks_tip: [t("Oh, | thank | you | so much!", "O, | dėkoju | Jums | labai!", "O, labai ačiū!")],
     no_problem: [t("No | problem.", "Jokių | problemų.", "Jokių problemų.")],
-    pay_here: [t("Right | over | here | at | the | register.", "Tiesiai | — | čia, | prie | — | kasos.", "Štai čia, prie kasos.", { flags: { 1: "“over” (over here): no separate Lithuanian word; čia carries the place." } })],
+    pay_here: [t("Right | over | here | at | the | register.", "Štai | — | čia, | prie | — | kasos.", "Štai čia, prie kasos.", { flags: { 1: "“over” (over here): no separate Lithuanian word; čia carries the place." } })],
     ask_bag: [
       t("Would | you | like | a | bag?", "Ar | Jūs | norėtumėte | — | maišelio?", "Ar norėtumėte maišelio?", { flags: { 0: FLAG_WOULD } }),
       t("Do | you | need | a | bag?", "Ar | Jums | reikia | — | maišelio?", "Ar reikia maišelio?", { flags: { 0: FLAG_DO } }),
@@ -1137,7 +1137,7 @@ export const clothes: SituationDef = {
     ret_exchange_done_pl: [
       t("Here are | your | new | {X}. | Sorry | for | the | trouble!", "Štai | Jūsų | {naujas@X:nom} | {X:nom}. | Atsiprašau | dėl | — | nepatogumų!", "Štai Jūsų {naujas@X:nom} {X:nom}. Atsiprašome už nepatogumus!"),
     ],
-    ret_same_new: [t("Here's | a | new | one | in | the | same | size.", "Štai | — | naujas | vienetas | — | to | paties | dydžio.", "Štai naujas, to paties dydžio.",
+    ret_same_new: [t("Here's | a | new | one | in | the | same | size.", "Štai | — | nauja | prekė | — | to | paties | dydžio.", "Štai nauja to paties dydžio prekė.",
       { flags: { 4: "“in” has no separate word: the genitive to paties dydžio carries it.", 5: "“the same” = tas pats: the article gets its real demonstrative, to." } })],
     ret_shop_ok: [t("Oh, | sorry! | How | can | I | help | you?", "O, | atsiprašau! | Kaip | galiu | aš | padėti | Jums?", "O, atsiprašau! Kuo galiu padėti?")],
   },

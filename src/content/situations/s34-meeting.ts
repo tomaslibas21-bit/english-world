@@ -1201,7 +1201,7 @@ export const meeting: SituationDef = {
 
     // --- notes (twist) ---------------------------------------------------------------------------
     notes_ask: [
-      t("Oh, | and | could | you | take notes | today?", "O, | ir | ar galėtum | tu | užsirašinėti | šiandien?", "O, ir ar galėtum šiandien užsirašinėti?"),
+      t("Oh, | and | could | you | take notes | today?", "O, | ir | ar galėtum | tu | užsirašinėti | šiandien?", "Beje, ar galėtum šiandien užsirašinėti?"),
     ],
     notes_thanks: [
       t("Thanks!", "Ačiū!", "Ačiū!"),
@@ -1243,15 +1243,15 @@ export const meeting: SituationDef = {
         "Puikiai padirbėta! Ar galėtum po susirinkimo atsiųsti {X.the:acc} visiems?"),
     ],
     upd_work_resp: [
-      t("Sounds | good. | When | do | you | think | {X.the} | will be | ready?", "Skamba | gerai. | Kada | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?",
+      t("Sounds | good. | When | do | you | think | {X.the} | will be | ready?", "Skamba | gerai. | Kada, | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?",
         "Gerai. Kaip manai, kada {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 3: F_DO_WH } }),
     ],
     upd_behind_resp: [
-      t("No | worries. | When | do | you | think | {X.the} | will be | ready?", "Jokių | rūpesčių. | Kada | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?",
+      t("No | worries. | When | do | you | think | {X.the} | will be | ready?", "Jokių | rūpesčių. | Kada, | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?",
         "Nieko tokio. Kaip manai, kada {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 3: F_DO_WH } }),
     ],
     when_reask: [
-      t("So, | when | do | you | think | {X.the} | will be | ready?", "Tai | kada | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?",
+      t("So, | when | do | you | think | {X.the} | will be | ready?", "Tai | kada, | — | tu | manai, | {X.the:nom} | bus | {paruoštas@X:nom}?",
         "Tai kaip manai, kada {X.the:nom} bus {paruoštas@X:nom}?", { flags: { 2: F_DO_WH } }),
     ],
     upd_ok_resp: [
@@ -1378,7 +1378,7 @@ export const meeting: SituationDef = {
       t("QA | means | the | testers. | They | look for | bugs.", "QA | reiškia | — | testuotojus. | Jie | ieško | klaidų.", "QA – tai testuotojai. Jie ieško klaidų."),
     ],
     term_blockers: [
-      t("Blockers | are | big | problems. | We | can't launch | with | them.", "Kritinės klaidos | yra | didelės | problemos. | Mes | negalime paleisti | su | jomis.", "„Blockers“ – tai rimtos problemos. Su jomis negalime paleisti programėlės."),
+      t("Blockers | are | big | problems. | We | can't launch | with | them.", "Kritinės klaidos | yra | didelės | problemos. | Mes | negalime paleisti programėlės | su | jomis.", "„Blockers“ – tai rimtos problemos. Su jomis negalime paleisti programėlės."),
     ],
     term_launch: [
       t("Launch | means | we | open | the | app | to everyone.", "Paleidimas | reiškia, kad | mes | atveriame | — | programėlę | visiems.", "Paleidimas reiškia, kad programėlę atveriame visiems."),
@@ -1641,7 +1641,7 @@ export const meeting: SituationDef = {
       t("Great | meeting, | everyone. | Thank | you!", "Puikus | susirinkimas, | visi. | Dėkoju | jums!", "Puikus susirinkimas. Ačiū jums!"),
     ],
     summary_ask: [
-      t("Oh, | and | could | you | send | everyone | a | quick | summary?", "O, | ir | ar galėtum | tu | atsiųsti | visiems | — | trumpą | santrauką?", "O, ir ar galėtum visiems atsiųsti trumpą santrauką?"),
+      t("Oh, | and | could | you | send | everyone | a | quick | summary?", "O, | ir | ar galėtum | tu | atsiųsti | visiems | — | trumpą | santrauką?", "Beje, ar galėtum visiems atsiųsti trumpą santrauką?"),
     ],
     summary_reask: [
       t("Could | you | send | the | summary?", "Ar galėtum | tu | atsiųsti | — | santrauką?", "Ar galėtum atsiųsti santrauką?"),
@@ -1654,7 +1654,7 @@ export const meeting: SituationDef = {
     ],
     bye_kate: [
       t("Bye, | everyone!", "Iki | visiems!", "Iki visiems!"),
-      t("See you | later!", "Iki | vėliau!", "Iki vėliau!"),
+      t("See you | later!", "Pasimatysime | vėliau!", "Pasimatysime vėliau!"),
     ],
     paul_bye: [
       t("See you!", "Iki!", "Iki!"),

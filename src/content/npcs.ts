@@ -108,7 +108,7 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("olivia", "Olivia", ["Hotel reception", "Viešbučio registratūra"], "f", "af_sarah",
     { skin: SK.fair, hair: { style: "wavy", color: HAIR.chestnut }, top: "#2d5d5b", bottom: "#23303a", acc: ["badge", "earrings"] }),
   N("chuck", "Chuck", ["Visitor Center volunteer", "Lankytojų centro savanoris"], "m", "am_michael",
-    { skin: SK.light, hair: { style: "bald", color: HAIR.gray }, top: "#6d8f3e", bottom: "#4a3b2c", acc: ["glasses", "vest", "mustache"], build: 1.1 }, { speed: 1.18, bio: "Kalba labai greitai – paprašyk sulėtinti!" }),
+    { skin: SK.light, hair: { style: "bald", color: HAIR.gray }, top: "#6d8f3e", bottom: "#4a3b2c", acc: ["glasses", "vest", "mustache"], build: 1.1 }, { speed: 1.18, bio: "Kalba labai greitai – paprašyk kalbėti lėčiau!" }),
   // Downtown
   N("tina", "Tina", ["Pool hall owner", "Biliardo salės savininkė"], "f", "af_nicole",
     { skin: SK.fair, hair: { style: "wavy", color: "#8c4733" }, top: "#244d39", bottom: "#364f70", acc: ["glasses", "polo"], height: 0.97 }),
@@ -223,7 +223,7 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("whitaker", "Chef Whitaker", ["Head chef, The Pier", "Vyriausiasis virėjas, „The Pier“"], "m", "am_onyx",
     { skin: SK.brown, hair: { style: "short", color: HAIR.gray }, top: "#f7f5f0", bottom: "#2b2f3b", acc: ["chef", "apron", "beard"], accColor: "#f7f5f0", build: 1.05, height: 1.06 },
     { bio: "Kalba tyliai, bet nieko nepraleidžia pro akis." }),
-  N("russo", "Mia Russo", ["Junior cook", "Jaunoji virėja"], "f", "af_sky",
+  N("russo", "Mia Russo", ["Junior cook", "Jaunesnioji virėja"], "f", "af_sky",
     { skin: SK.olive, hair: { style: "braid", color: HAIR.black, side: -1, tie: "#1d4e6b" }, top: "#f7f5f0", bottom: "#2b2f3b", acc: ["apron"], accColor: "#1d4e6b", height: 0.95 },
     { informal: true, bio: "Pirmą savaitę virtuvėje, nervinasi, bet turi talentą." }),
   // Batch H (27 Oct 2026): advanced songs P28 (a performance review), P18 (a startup) and P24 (two calls)

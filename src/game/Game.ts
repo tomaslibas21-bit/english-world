@@ -625,12 +625,12 @@ export class Game implements GameApi {
           if (car === ride) this.showRideToast({ kind: "info", title: "Mašina vėl gatvėje", ms: 2600 });
         }, 280);
       },
-      waiting: () => this.showRideToast({ kind: "tip", title: "Kelias užimtas", body: "Mašina sustoja pati. Pasuk į šoną ir apvažiuok arba pavažiuok atbulas.", ms: 5000 }, "waiting"),
+      waiting: () => this.showRideToast({ kind: "tip", title: "Kelias užimtas", body: "Mašina sustoja pati. Pasuk į šoną ir apvažiuok arba pavažiuok atgal.", ms: 5000 }, "waiting"),
       freed: () => {
         useStore.getState().dismissRideToasts("stuck");
         this.showRideToast({ kind: "info", title: "Mašina išlaisvinta", body: "Ji pati pasitraukė ten, kur laisva.", ms: 2600 });
       },
-      stuck: () => this.showRideToast({ kind: "tip", title: "Užstrigai?", body: useStore.getState().hud.showTouch ? "Patrauk vairalazdę žemyn – važiuosi atbulas." : "Rodyklė žemyn – važiuosi atbulas.", ms: 5000 }, "stuck"),
+      stuck: () => this.showRideToast({ kind: "tip", title: "Užstrigai?", body: useStore.getState().hud.showTouch ? "Patrauk vairalazdę žemyn – važiuosi atgal." : "Rodyklė žemyn – važiuosi atgal.", ms: 5000 }, "stuck"),
       aground: () => this.showRideToast({ kind: "tip", title: "Čia per sekli vieta", body: useStore.getState().hud.showTouch ? "Patrauk vairalazdę žemyn – valtis atsitrauks nuo kranto." : "Rodyklė žemyn – valtis atsitrauks nuo kranto.", ms: 5000 }),
       splash: (x, y, z, dx, dz, k) => this.splashes.burst(x, y, z, dx, dz, k),
       fan: (x, y, z, dx, dz, k) => this.splashes.fan(x, y, z, dx, dz, k),
@@ -2631,7 +2631,7 @@ export class Game implements GameApi {
     if (this.transitioning && !resuming) return;
     // (at a wheel one drives there oneself: the marks on the ground lead the way)
     if (this.islandGuide && (this.rides.riding?.kind === "boat" || this.swimming)) { this.pathT = 0; return; }
-    if (this.rides.riding) { useStore.getState().toast({ kind: "info", title: "Pirmiausia išlipk", body: "Arba važiuok pats – rodyklės ant žemės rodo kelią." }); return; }
+    if (this.rides.riding) { useStore.getState().toast({ kind: "info", title: "Pirmiausia išlipk", body: "Arba vairuok – rodyklės ant žemės rodo kelią." }); return; }
     if ((this.cave || this.caveGuide.place) && (this.caveTravel.pending || this.cave?.readerBlocking)) return;
     if (mode !== this.caveGuide.mode) {
       this.caveGuide.mode = mode;
@@ -3477,7 +3477,7 @@ export class Game implements GameApi {
     const dest = by === "plane" ? AIRPORT_EXIT : this.arrivalPoint(to);
     if (!dest) return;
     this.keepsake.clear();
-    const banner = by === "plane" ? { title: "✈️ Gero skrydžio!", sub: "…ir sveiki sugrįžę į Maple Harbor" }
+    const banner = by === "plane" ? { title: "✈️ Gero skrydžio!", sub: "…ir sveiki sugrįžę į Maple Harborą" }
       : { title: by === "bus" ? "🚌 Važiuojame autobusu…" : "🚕 Važiuojame…", sub: LOCATIONS[to]?.name };
     st.setHud({ fade: 1, fadeOnFrames: false, zoneBanner: banner });
     audio.sfx("car");

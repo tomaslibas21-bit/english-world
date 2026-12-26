@@ -47,7 +47,7 @@ const Passport = lazy(() => import("./Passport"));
 const PhoneBooth = lazy(() => import("./PhoneBooth"));
 const WorldMapPanel = lazy(() => import("./worldMap"));
 
-export const CHAPTERS: Record<number, string> = { 1: "Atvykimas", 2: "Pirmosios dienos mieste", 3: "Įsikūrimas", 4: "Darbas", 5: "Žmonės", 6: "Kelionės", 7: "Pagalba", 8: "Pažengusiems", 9: "Gyva kalba" };
+export const CHAPTERS: Record<number, string> = { 1: "Atvykimas", 2: "Pirmosios dienos mieste", 3: "Įsikūrimas", 4: "Darbas", 5: "Žmonės", 6: "Kelionės", 7: "Pagalba", 8: "Pažengusiesiems", 9: "Gyva kalba" };
 
 /** The NPC shown for a situation (the date is with the partner the player chose). */
 function mainNpc(s: SituationMeta) {
@@ -579,7 +579,7 @@ function Settings({ close }: { close: () => void }) {
         <Toggle on={s.ipa} onChange={(v) => set({ ipa: v })} label="Tarimas IPA (I)" sub="Amerikietiškas tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais)." />
         <Toggle on={s.sayLt} onChange={(v) => set({ sayLt: v })} label="Tavo atsakymų vertimas" sub="Po pavyzdžiais „Tavo eilė“ ir „Daugiau frazių“." />
         <Toggle on={s.sayIpa} onChange={(v) => set({ sayIpa: v })} label="Tavo atsakymų tarimas IPA" sub="Po kiekvienu pavyzdžių žodžiu." />
-        <Toggle on={s.suggestions} onChange={(v) => set({ suggestions: v })} label="Pasiūlymai, ką pasakyti" sub="Lietuviški pasiūlymai tavo eilėje." />
+        <Toggle on={s.suggestions} onChange={(v) => set({ suggestions: v })} label="Pasiūlymai, ką pasakyti" sub="Lietuviški pasiūlymai, kai ateina tavo eilė." />
         <Toggle on={s.hintsOpen} onChange={(v) => set({ hintsOpen: v })} label="Frazės atidarytos iš karto" sub={<>Kitaip atsidaro paspaudus <InlineIcon name="bulb" label="lemputę" /> (H).</>} />
         <Toggle on={s.confirmSpeech} onChange={v=>set({confirmSpeech:v})} label="Patvirtinti atpažintą tekstą" sub="Prieš išsiunčiant atsakymą parodyti, ką išgirdo. Galėsi pataisyti praleistą „ne“ ar kitą žodį." />
         <Toggle on={s.slowVoice} onChange={(v) => set({ slowVoice: v })} label="Žmonės kalba lėčiau" />
@@ -636,7 +636,7 @@ function Settings({ close }: { close: () => void }) {
         <div className="info-box">
           <b><InlineIcon name="mic" /> Kalbėjimas.</b> {speechSupported() ? "Tavo naršyklė moka atpažinti kalbą." : whySpeechOff() ?? "Ši naršyklė neturi balso atpažinimo (pvz., Firefox) – atsakymus gali rašyti. Balsui naudok Chrome, Edge arba Safari."}{" "}
           {speechSupported() && (s.onDevice && local === "available"
-            ? "Anglų kalba atpažįstama šiame įrenginyje – garsas niekur nesiunčiamas ir veikia be interneto."
+            ? "Anglų kalbos atpažinimas šiame įrenginyje veikia be interneto. Garsas niekur nesiunčiamas."
             : "Kalbą atpažįsta pati naršyklė, dažniausiai savo gamintojo serveriuose (Chrome – Google, Edge – Microsoft, Safari – Apple): taip geriausiai suprantamas akcentas. Tau ir žaidimui tai nieko nekainuoja, bet reikia interneto.")}
           {s.onDevice && (local === "downloadable" || local === "downloading") && <> Kad atpažinimas vyktų šiame įrenginyje, Chrome turi atsisiųsti anglų kalbą. <button className="btn small" onClick={async () => { const ok = await installLocal(); setLocal(await refreshLocalState()); useStore.getState().toast({ kind: ok ? "success" : "info", title: ok ? "Įdiegta!" : "Nepavyko įdiegti", body: ok ? "Atpažinimas vyks šiame įrenginyje." : "Bus naudojamas naršyklės internetinis atpažinimas." }); }}>Įdiegti anglų kalbą</button></>}
           <br />Žaidimas nenaudoja jokio mokamo dirbtinio intelekto: visi pokalbiai ir balsų įrašai paruošti iš anksto. Jei nenori kalbėti į mikrofoną, visada gali rašyti <InlineIcon name="keyboard" label="klaviatūra" />.

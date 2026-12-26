@@ -336,7 +336,7 @@ export function expectHowAreYou(c: import("./types").Ctx, then?: (c: import("./t
     optional: true,
     expects: ["g_howareyou_answer", "g_howareyou_bad"],
     hints: ["g_howareyou"],
-    suggest: [{ lt: "Atsakyti, kaip sekasi (ir paklausti atgal)", hint: "g_howareyou" }],
+    suggest: [{ lt: "Atsakyti, kaip sekasi (ir to paties paklausti pašnekovo)", hint: "g_howareyou" }],
     on: {
       g_howareyou_answer: (cc) => { reply(cc); },
       g_howareyou_bad: (cc) => { reply(cc, true); },

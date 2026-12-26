@@ -259,7 +259,7 @@ export const pharmacy: SituationDef = {
     "last name": { reason: "lexical_expression", split: "last → paskutinis + name → vardas gives “the last name in a list”; the surname = pavardė.", minimal: "Compound noun." },
     "date of birth": { reason: "lexical_expression", split: "date → data + of birth → gimimo keeps English order (data gimimo); the set term = gimimo data.", minimal: "All three words." },
     "to pick up": { reason: "grammatical_fusion", split: "to → į + pick → rinkti + up → aukštyn is false; the infinitive of “pick up” (collect) = atsiimti.", minimal: "Three words (C-INF + C-PHR)." },
-    "go out": { reason: "lexical_expression", split: "go → eiti + out → lauk; the prefix iš- of išeinant carries “out”.", minimal: "Two words (C-PHR)." },
+    "go out": { reason: "lexical_expression", split: "The prefix iš- in išeidamas and išeidama expresses leaving. Here “go out” means eiti į lauką.", minimal: "Two words (C-PHR)." },
     "come back": { reason: "lexical_expression", split: "come → ateiti + back → atgal; grįžti carries both.", minimal: "Two words." },
     "have a seat": { reason: "lexical_expression", split: "have → turėkite, a → —, seat → vietą is false; = prisėskite.", minimal: "All three words." },
     "not taking": { reason: "grammatical_fusion", split: "not → ne + taking → vartojantis gives a stray ne- and a participle; Lithuanian negation is the prefix of the finite verb (nevartoju).", minimal: "Two words (C-NEG)." },
@@ -684,7 +684,7 @@ export const pharmacy: SituationDef = {
     ],
     ok: [t("Okay.", "Gerai.", "Gerai."), t("Great.", "Puiku.", "Puiku.")],
     no_rx_ok: [t("That's | okay. | You | don't need | one | for this.", "Tai | gerai. | Jums | nereikia | jo | tam.", "Nieko tokio, tam recepto nereikia.",
-      { flags: { 4: "“one” = a prescription (receptas), genitive of negation jo." } })],
+      { flags: { 4: "“One” refers to a prescription (receptas). Reikia and nereikia both take the genitive, so the pronoun here is jo." } })],
     rx_electronic: [t("That's | okay, | your | doctor | sent | it | to us | electronically.", "Tai | gerai, | Jūsų | gydytojas | atsiuntė | jį | mums | elektroniniu būdu.",
       "Nieko tokio, Jūsų gydytojas atsiuntė jį mums elektroniniu būdu.")],
     dose_first: [t("Let's find | the | right | medicine | first.", "Raskime | — | tinkamus | vaistus | pirmiausia.", "Pirmiausia raskime tinkamus vaistus.")],
@@ -693,7 +693,7 @@ export const pharmacy: SituationDef = {
     ask_when: [t("When | did | it | start?", "Kada | — | tai | prasidėjo?", "Kada tai prasidėjo?", { flags: { 1: "Question “did” has no Lithuanian word; the past tense sits on prasidėjo." } })],
     ask_meds_other: [t("Any | other | medications?", "Kokių nors | kitų | vaistų?", "Ar vartoja kitų vaistų?")],
     ask_allergy_other: [t("Any | allergies | to | medications?", "Kokių nors | alergijų | — | vaistams?", "Ar yra alergijų vaistams?",
-      { flags: { 3: "“to” has no separate word: the dative vaistams carries it." } })],
+      { flags: { 2: "“to” has no separate word: the dative vaistams carries it." } })],
     dose_just_so: [t("Just | so | you | know:", "Tiesiog, | kad | Jūs | žinotumėte:", "Kad žinotumėte:",
       { flags: { 1: "“so” (so that) = kad; the subjunctive žinotumėte follows." } })],
     ask_meds: [
@@ -743,7 +743,7 @@ export const pharmacy: SituationDef = {
     ],
     nsaid_reason: [t("Ibuprofen | can | cause | a | reaction | too.", "Ibuprofenas | gali | sukelti | — | reakciją | irgi.", "Ibuprofenas irgi gali sukelti reakciją.")],
     bp_reason: [t("With | your | medication, | acetaminophen | is | safer.", "Su | Jūsų | vaistais | paracetamolis | yra | saugesnis.", "Vartojant Jūsų vaistus, paracetamolis saugesnis.")],
-    allergy_ok: [t("Okay, | that's | fine | for | this | medicine.", "Gerai, | tai | tinka | — | šiems | vaistams.", "Gerai, šiems vaistams tai netrukdo.",
+    allergy_ok: [t("Okay, | that's | fine | for | this | medicine.", "Gerai, | tai | tinka | — | šiems | vaistams.", "Gerai, tai netrukdo vartoti šių vaistų.",
       { flags: { 3: "“for” has no separate word: the dative šiems vaistams carries it." } })],
     pen_ok: [t("Don't worry, | it's | not | penicillin.", "Nesijaudinkite, | tai | ne | penicilinas.", "Nesijaudinkite, tai ne penicilinas.")],
     meds_ok: [t("Okay, | that | shouldn't be | a | problem.", "Gerai, | tai | neturėtų būti | — | problema.", "Gerai, tai neturėtų būti problema.")],
@@ -773,7 +773,7 @@ export const pharmacy: SituationDef = {
     unknown_product: [
       t("I'm | sorry, | we | don't have | that.", "Man | gaila, | mes | neturime | to.", "Deja, to neturime."),
     ],
-    where_it_is: [t("Right | over | there, | by | the | door.", "Tiesiai | — | ten, | prie | — | durų.", "Štai ten, prie durų.", { flags: { 1: "“over” (over there): no separate word; ten carries the direction." } })],
+    where_it_is: [t("Right | over | there, | by | the | door.", "Štai | — | ten, | prie | — | durų.", "Štai ten, prie durų.", { flags: { 1: "“over” (over there): no separate word; ten carries the direction." } })],
     grab_it: [t("But | I | can | grab | it | for you.", "Bet | aš | galiu | paimti | {jis@X:acc} | Jums.", "Bet galiu Jums paduoti.")],
 
     // --- dosage --------------------------------------------------------------------------------
@@ -814,7 +814,7 @@ export const pharmacy: SituationDef = {
     // --- answers to questions -------------------------------------------------------------
     drowsy_no: [t("No, | it | shouldn't make | you | drowsy.", "Ne, | {jis@X:nom} | neturėtų sukelti | Jums | mieguistumo.", "Ne, nuo {jis@X:gen} neturėtų būti mieguista.")],
     drowsy_no_pl: [t("No, | they | shouldn't make | you | drowsy.", "Ne, | {jis@X:nom} | neturėtų sukelti | Jums | mieguistumo.", "Ne, nuo {jis@X:gen} neturėtų būti mieguista.")],
-    drowsy_little: [t("Just | a little, | so | be | careful | driving.", "Tik | truputį, | tad | būkite | {m:atsargus|f:atsargi} | vairuodami.", "Tik truputį, tad vairuodami būkite {m:atsargus|f:atsargi}.")],
+    drowsy_little: [t("Just | a little, | so | be | careful | driving.", "Tik | truputį, | tad | būkite | {m:atsargus|f:atsargi} | {m:vairuodamas|f:vairuodama}.", "Tik truputį, tad {m:vairuodamas|f:vairuodama} būkite {m:atsargus|f:atsargi}.")],
     drowsy_yes: [t("Yes, | they | can, | so | don't drive.", "Taip, | {jis@X:nom} | gali, | tad | nevairuokite.", "Taip, gali, tad nevairuokite.",
       { flags: { 2: "Elliptical “can” (= can make you drowsy): Lithuanian keeps the verb gali." } })],
     rx_not_needed: [
@@ -828,8 +828,8 @@ export const pharmacy: SituationDef = {
       { flags: { 0: "“For” has no separate word: the dative kam nors stipresniam carries it." } })],
     food_with: [t("It's | best | to take | it | with | food.", "Tai yra | geriausia | vartoti | {jis@X:acc} | su | maistu.", "Geriausia vartoti valgant.")],
     food_with_pl: [t("It's | best | to take | them | with | food.", "Tai yra | geriausia | vartoti | {jis@X:acc} | su | maistu.", "Geriausia vartoti valgant.")],
-    food_any: [t("You | can | take | it | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
-    food_any_pl: [t("You | can | take | them | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
+    food_any: [t("You | can | take | it | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su maistu | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
+    food_any_pl: [t("You | can | take | them | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su maistu | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
     alcohol_no: [t("I | wouldn't drink | alcohol | with | it.", "Aš | negerčiau | alkoholio | su | {jis@X:ins}.", "Alkoholio geriau negerkite.")],
     alcohol_no_pl: [t("I | wouldn't drink | alcohol | with | them.", "Aš | negerčiau | alkoholio | su | {jis@X:ins}.", "Alkoholio geriau negerkite.")],
     side_effects: [t("Side effects | are | rare, | but | read | the | label.", "Šalutinis poveikis | yra | retas, | bet | perskaitykite | — | etiketę.", "Šalutinis poveikis retas, bet perskaitykite etiketę.")],
@@ -903,7 +903,7 @@ export const pharmacy: SituationDef = {
     ],
     rx_no_ins: [t("No | problem. | Without | insurance, | it's | {$price}.", "Jokių | problemų. | Be | draudimo | kainuoja | {$price}.", "Jokių problemų. Be draudimo – {$price}.")],
     rx_ins_ok: [t("Thanks. | Your | copay | is | {$price}.", "Ačiū. | Jūsų | priemoka | yra | {$price}.", "Ačiū. Jūsų priemoka – {$price}.")],
-    rx_first_q: [t("Is | this | your | first | time | taking | it?", "Ar | tai | Jūsų | pirmas | kartas | vartojant | juos?", "Ar vartojate juos pirmą kartą?",
+    rx_first_q: [t("Is | this | your | first | time | taking | it?", "Ar | tai | Jūsų | pirmas | kartas, | kai vartojate | juos?", "Ar vartojate juos pirmą kartą?",
       { flags: { 0: "“Is” in a question = the particle ar; Lithuanian needs no copula here.", 6: "“it” = the prescription medicine (vaistai, plural), hence juos." } })],
     rx_questions_q: [t("Do | you | have | any | questions | for me?", "Ar | Jūs | turite | kokių nors | klausimų | man?", "Ar turite man klausimų?", { flags: { 0: FLAG_DO } })],
     rx_how: [t("Okay, | here's | how | to take | it.", "Gerai, | štai | kaip | vartoti | juos.", "Gerai, štai kaip juos vartoti.")],
@@ -962,7 +962,7 @@ export const pharmacy: SituationDef = {
       items: [
         { id: "who_me", s: t("It's | for me.", "Tai yra | man.", "Tai man.") },
         { id: "who_child", s: t("It's | for | my | son. | He's | six.", "Tai yra | — | mano | sūnui. | Jam yra | šešeri.", "Tai sūnui, jam šešeri.",
-          { flags: { 1: "“for” has no separate word: the dative sūnui carries it (a possessive intervenes).", 5: "Age: Lithuanian uses the dative Jam + the collective numeral šešeri." } }) },
+          { flags: { 1: "“for” has no separate word: the dative sūnui carries it (a possessive intervenes).", 5: "Age: Lithuanian uses the dative Jam + the plural numeral šešeri." } }) },
         { id: "who_wife", s: t("It's | for | my | wife.", "Tai yra | — | mano | žmonai.", "Tai žmonai.",
           { flags: { 1: "“for” has no separate word: the dative žmonai carries it (a possessive intervenes)." } }) },
       ],

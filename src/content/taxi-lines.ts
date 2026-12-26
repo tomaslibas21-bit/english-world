@@ -66,8 +66,8 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   tx_bye: [t("That | was | fun! | See you around!", "Tai | buvo | smagu! | Iki pasimatymo!", "Buvo smagu! Iki pasimatymo!")],
 
   // ---- route 1: Harborview Hotel, $24.50
-  tx_r1_dest: [t("The | Harborview Hotel, | please. | I'll tell | you | the | way.", "— | „Harborview“ viešbutį, | prašau. | Aš pasakysiu | Jums | — | kelią.", "Į „Harborview“ viešbutį, prašau. Aš Jums pasakysiu kelią.")],
-  tx_r1_c1: [t("Turn | left | at | Harbor Bank, | onto | Center Street.", "Sukite | kairėn | prie | „Harbor Bank“ banko, | į | Center Street gatvę.", "Sukite kairėn prie banko, į Center Street gatvę.")],
+  tx_r1_dest: [t("The | Harborview Hotel, | please. | I'll tell | you | the | way.", "— | Į „Harborview“ viešbutį, | prašau. | Aš nurodysiu | Jums | — | kelią.", "Į „Harborview“ viešbutį, prašau. Pasakysiu, kaip važiuoti.")],
+  tx_r1_c1: [t("Turn | left | at | Harbor Bank, | onto | Center Street.", "Sukite | kairėn | prie | „Harbor Bank“ banko, | į | Center Street gatvę.", "Prie banko „Harbor Bank“ sukite kairėn į Center Street gatvę.")],
   tx_r1_c2: [t("Take | the | second | street | on the right. | That's | Station Road.", "Sukite į | — | antrą | gatvę | dešinėje. | Tai yra | Station Road kelias.", "Sukite į antrą gatvę dešinėje. Tai Station Road gatvė.")],
   tx_r1_c3: [t("Now | turn | right | onto | West Street.", "Dabar | sukite | dešinėn | į | West Street gatvę.", "Dabar sukite dešinėn į West Street gatvę.")],
   tx_r1_c4: [t("Go | straight, | past | Maple Street Apartments.", "Važiuokite | tiesiai, | pro | Maple Street daugiabutį.", "Važiuokite tiesiai, pro daugiabutį Maple Street gatvėje.", { flags: { "3": "“Apartments” is part of the name of the whole apartment building." } })],
@@ -79,12 +79,12 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   tx_r1_tip_ok: [t("We made it! | Here's | twenty-six. | Keep the change.", "Pavyko! | Štai | dvidešimt šeši. | Grąžos nereikia.", "Pavyko! Štai dvidešimt šeši. Grąžos nereikia.")],
 
   // ---- route 2: Sunny Cup Café, $21.00
-  tx_r2_dest: [t("Sunny Cup Café, | please. | I'll tell | you | the | way.", "Kavinę „Sunny Cup“, | prašau. | Aš pasakysiu | Jums | — | kelią.", "Į kavinę „Sunny Cup“, prašau. Aš Jums pasakysiu kelią.")],
-  tx_r2_c1: [t("Turn | left | just | past | Harbor Car Rental, | onto | East Street.", "Sukite | kairėn | iškart | už | „Harbor Car Rental“ automobilių nuomos, | į | East Street gatvę.", "Sukite kairėn iškart už automobilių nuomos, į East Street gatvę.")],
+  tx_r2_dest: [t("Sunny Cup Café, | please. | I'll tell | you | the | way.", "Į kavinę „Sunny Cup“, | prašau. | Aš nurodysiu | Jums | — | kelią.", "Į kavinę „Sunny Cup“, prašau. Pasakysiu, kaip važiuoti.")],
+  tx_r2_c1: [t("Turn | left | just | past | Harbor Car Rental, | onto | East Street.", "Sukite | kairėn | iškart | už | automobilių nuomos punkto „Harbor Car Rental“, | į | East Street gatvę.", "Iškart už automobilių nuomos punkto „Harbor Car Rental“ sukite kairėn į East Street gatvę.")],
   tx_r2_c2: [t("Keep going | straight. | Union Station | is | on | your | right.", "Važiuokite toliau | tiesiai. | „Union“ stotis | yra | — | Jūsų | dešinėje.", "Važiuokite toliau tiesiai. „Union“ stotis – dešinėje.")],
   tx_r2_c3: [t("Turn | right | onto | Station Road.", "Sukite | dešinėn | į | Station Road kelią.", "Sukite dešinėn į Station Road gatvę.")],
   tx_r2_c4: [t("Turn | right | again, | onto | West Street.", "Sukite | dešinėn | vėl, | į | West Street gatvę.", "Vėl sukite dešinėn, į West Street gatvę.")],
-  tx_r2_c5: [t("Take | the | second | right. | That's | Main Street.", "Sukite į | — | antrą | dešinę. | Tai yra | Main Street gatvė.", "Sukite į antrą gatvę dešinėje. Tai Main Street gatvė.", { flags: { "3": F_ORD } })],
+  tx_r2_c5: [t("Take | the | second | right. | That's | Main Street.", "Sukite į | — | antrą | gatvę dešinėje. | Tai yra | Main Street gatvė.", "Sukite į antrą gatvę dešinėje. Tai Main Street gatvė.", { flags: { "3": F_ORD } })],
   tx_r2_c6: [t("Stop | here, | in front of | the | café, | next to | Lucia's Trattoria.", "Sustokite | čia, | priešais | — | kavinę, | šalia | „Lucia's“ restorano.", "Sustokite čia, priešais kavinę, šalia restorano „Lucia's“.")],
   tx_r2_a_fare: [t("That's | twenty-one | dollars.", "Tai yra | dvidešimt vienas | doleris.", "Iš viso 21 doleris.")],
   tx_r2_tip_great: [t("Perfect | driving! | Here's | twenty-six. | Keep the change!", "Puikus | vairavimas! | Štai | dvidešimt šeši. | Grąžos nereikia!", "Puikiai vairavote! Štai dvidešimt šeši. Grąžos nereikia!")],
@@ -92,9 +92,9 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   tx_r2_tip_ok: [t("We made it! | Here's | twenty-two. | Keep the change.", "Pavyko! | Štai | dvidešimt du. | Grąžos nereikia.", "Pavyko! Štai dvidešimt du. Grąžos nereikia.")],
 
   // ---- route 3: Harbor Bank, $20.50
-  tx_r3_dest: [t("Harbor Bank, | please. | I'll tell | you | the | way.", "„Harbor Bank“ banką, | prašau. | Aš pasakysiu | Jums | — | kelią.", "Į banką „Harbor Bank“, prašau. Aš Jums pasakysiu kelią.")],
+  tx_r3_dest: [t("Harbor Bank, | please. | I'll tell | you | the | way.", "Į banką „Harbor Bank“, | prašau. | Aš nurodysiu | Jums | — | kelią.", "Į banką „Harbor Bank“, prašau. Pasakysiu, kaip važiuoti.")],
   tx_r3_c1: [t("Turn | right | at | the | police | station, | onto | East Street.", "Sukite | dešinėn | prie | — | policijos | nuovados, | į | East Street gatvę.", "Sukite dešinėn prie policijos nuovados, į East Street gatvę.")],
-  tx_r3_c2: [t("Go | past | the | park | and | turn | left | onto | Harbor Road.", "Važiuokite | pro | — | parką | ir | sukite | kairėn | į | Harbor Road kelią.", "Pravažiavę parką, sukite į kairę, į Harbor Road.")],
+  tx_r3_c2: [t("Go | past | the | park | and | turn | left | onto | Harbor Road.", "Važiuokite | pro | — | parką | ir | sukite | kairėn | į | Harbor Road kelią.", "Važiuokite pro parką ir sukite kairėn į Harbor Road gatvę.")],
   tx_r3_c3: [t("Turn | left | at | Harbor Market, | onto | West Street.", "Sukite | kairėn | prie | „Harbor Market“ prekybos centro, | į | West Street gatvę.", "Sukite kairėn prie prekybos centro „Harbor Market“, į West Street gatvę.")],
   tx_r3_c4: [t("Turn | left | at | Sunny Cup, | onto | Main Street.", "Sukite | kairėn | prie | kavinės „Sunny Cup“, | į | Main Street gatvę.", "Sukite kairėn prie kavinės „Sunny Cup“, į Main Street gatvę.")],
   tx_r3_c5: [t("Keep going | straight, | past | the | museum.", "Važiuokite toliau | tiesiai, | pro | — | muziejų.", "Važiuokite tiesiai ir pravažiuokite muziejų.")],

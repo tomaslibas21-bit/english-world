@@ -67,7 +67,7 @@ const F_MAN = "“I” = man: reikėti takes the dative.";
 const F_EARS = "“I'm” = man: Lithuanian says “to me (there is) work up to the ears”.";
 const F_PROG = "Progressive “'m / 're”: the Lithuanian present carries it.";
 const F_AT = "Clock “at”: Lithuanian gives the time without a preposition.";
-const F_THATS = "“'s” (is): no copula before a pronoun here (Tai tu / Tai Wi-Fi).";
+const F_THATS = "“'s” (is) has no separate translation in either Tai tu or Tai Wi-Fi.";
 const F_ONES = "Prop-word “one(s)”: Lithuanian leaves it out.";
 const F_FUT = "“'ll”: the future ending of the verb carries it.";
 
@@ -640,11 +640,11 @@ export const startup: SituationDef = {
     ],
     hello_reask: [
       t("So? | How's | week | one?", "Na? | Kaip | savaitė | pirma?", "Na? Kaip pirmoji savaitė?",
-        { flags: { 1: "“'s” (is): Lithuanian needs no copula after kaip.", 2: "“week one”: the gloss keeps the English order (pirmoji savaitė)." } }),
+        { flags: { 1: "“'s” (is): Lithuanian needs no copula after kaip.", 2: "The gloss follows the word order of “week one”. In natural Lithuanian the ordinal comes first (pirmoji savaitė)." } }),
       t("So, | how's it going | so far?", "Tai | kaip sekasi | kol kas?", "Tai kaip kol kas sekasi?"),
     ],
     hello_hi: [t("Hey! | So, | how's | week | one?", "Labas! | Tai | kaip | savaitė | pirma?", "Labas! Tai kaip pirmoji savaitė?",
-      { flags: { 3: "“'s” (is): Lithuanian needs no copula after kaip.", 4: "“week one”: the gloss keeps the English order (pirmoji savaitė)." } })],
+      { flags: { 3: "“'s” (is): Lithuanian needs no copula after kaip.", 4: "The gloss follows the word order of “week one”. In natural Lithuanian the ordinal comes first (pirmoji savaitė)." } })],
     yep_idiom: [t("Yep! | Sorry.", "Taip! | Atsiprašau.", "Taip! Atsiprašau."), t("Guilty!", "Prisipažįstu!", "Prisipažįstu!")],
     hello_learn: [
       t("Love it! | You're | crushing it.", "Puiku! | Tau | puikiai sekasi.", "Puiku! Tau puikiai sekasi.", { flags: { 1: F_TAU } }),
@@ -656,13 +656,13 @@ export const startup: SituationDef = {
     ],
     hello_hard: [
       t("Totally | normal. | Week | one | is | always | wild.", "Visiškai | normalu. | Savaitė | pirma | yra | visada | beprotiška.", "Visiškai normalu. Pirmoji savaitė visada beprotiška.",
-        { flags: { 2: "“Week one”: the gloss keeps the English order (pirmoji savaitė)." } }),
+        { flags: { 2: "The gloss follows the word order of “Week one”. In natural Lithuanian the ordinal comes first (pirmoji savaitė)." } }),
       t("Hang in there. | You'll get | it.", "Laikykis. | Perprasi | tai.", "Laikykis. Perprasi."),
     ],
     hello_no: [t("No? | Natural | talent! | Love it.", "Ne? | Įgimtas | talentas! | Puiku.", "Ne? Įgimtas talentas! Puiku.")],
     hello_over: [
       t("Oof. | Okay, | so... | funny | story.", "Oi. | Gerai, | taigi... | juokinga | istorija.", "Oi. Na, taigi… juokinga istorija."),
-      t("Oh | no. | Okay, | don't hate | me | for | this...", "O | ne. | Gerai, | nekęsk | manęs | dėl | šito...", "O ne. Gerai, tik nekęsk manęs dėl šito…"),
+      t("Oh | no. | Okay, | don't hate | me | for | this...", "O | ne. | Gerai, | nepyk | ant manęs | dėl | šito...", "O ne. Gerai, tik nepyk ant manęs dėl šito…"),
     ],
     hello_skip: [
       t("Don't worry. | You'll | learn the ropes.", "Nesijaudink. | Tu | perprasi darbą.", "Nesijaudink. Perprasi, kas čia kaip.", { flags: { 1: F_FUT } }),
@@ -671,7 +671,7 @@ export const startup: SituationDef = {
     // --- the pile --------------------------------------------------------------------------------
     pile_intro: [
       t("Okay! | Let's get the ball rolling.", "Gerai! | Išjudinkime reikalus.", "Gerai! Išjudinkime reikalus."),
-      t("So! | Big | week. | Let's get the ball rolling.", "Taigi! | Didelė | savaitė. | Išjudinkime reikalus.", "Taigi! Didelė savaitė. Išjudinkime reikalus."),
+      t("So! | Big | week. | Let's get the ball rolling.", "Taigi! | Svarbi | savaitė. | Išjudinkime reikalus.", "Taigi! Svarbi savaitė. Išjudinkime reikalus."),
     ],
     pile_list: [
       t("I | need | three | things | from | you: | the | investor | slides | by | Friday, | the | launch | party | and | a | photo | for the newsletter.",
@@ -732,7 +732,7 @@ export const startup: SituationDef = {
     prio_q_cool: [t("Cool. | So, | what | first?", "Šaunu. | Tai | ką | pirmiausia?", "Šaunu. Tai nuo ko pradedi?")],
     prio_reask: [
       t("Slides? | Party? | Photo? | Your | call.", "Skaidrės? | Vakarėlis? | Nuotrauka? | Tavo | sprendimas.", "Skaidrės? Vakarėlis? Nuotrauka? Tu sprendi."),
-      t("So? | What | goes | first?", "Na? | Kas | eina | pirmas?", "Na? Kas pirmiausia?"),
+      t("So? | What | goes | first?", "Na? | Kas | eina | pirmiau?", "Na? Kas pirmiausia?"),
     ],
     prio_deal: [
       t("Okay, | how about | this: | slides | first, | everything | else | next | week. | Deal?", "Gerai, | o gal | taip: | skaidrės | pirmiausia, | visa | kita | kitą | savaitę. | Sutarta?",
@@ -798,8 +798,8 @@ export const startup: SituationDef = {
     wa_photo: [t("The | photo? | Next | week | is fine.", "— | Nuotrauka? | Kita | savaitė | tinka.", "Nuotrauka? Kita savaitė tinka.")],
     wa_bugs: [t("Bugs | first | thing | every | morning. | Then | the | slides.", "Klaidos | pirmas | dalykas | kiekvieną | rytą. | Tada | — | skaidrės.", "Klaidos – pirmas dalykas kiekvieną rytą. Tada skaidrės.")],
     wa_emails: [
-      t("Answer | the | angry | ones | today. | The | rest | can | wait.", "Atsakyk | — | piktiesiems | — | šiandien. | — | Kiti | gali | palaukti.",
-        "Piktiesiems atsakyk šiandien. Kiti gali palaukti.", { flags: { 3: F_ONES } }),
+      t("Answer | the | angry | ones | today. | The | rest | can | wait.", "Atsakyk | — | į piktuosius | — | šiandien. | — | Kiti | gali | palaukti.",
+        "Į piktus laiškus atsakyk šiandien. Kiti gali palaukti.", { flags: { 3: F_ONES } }),
     ],
 
     // --- the crash (twist) -------------------------------------------------------------------------
@@ -836,8 +836,8 @@ export const startup: SituationDef = {
     ],
     crash_tell: [t("Tell | the | customers. | Honest | and | fast. | Love it.", "Pranešti | — | klientams. | Atvirai | ir | greitai. | Puiku.", "Pranešti klientams. Atvirai ir greitai. Puiku.")],
     crash_ben: [
-      t("Ben! | Of course. | Ben | can | fix | anything | with | enough | coffee.", "Benas! | Žinoma. | Benas | gali | sutvarkyti | bet ką | su | pakankamai | kavos.",
-        "Benas! Žinoma. Su pakankamai kavos Benas gali sutvarkyti bet ką."),
+      t("Ben! | Of course. | Ben | can | fix | anything | with | enough | coffee.", "Benas! | Žinoma. | Benas | gali | sutvarkyti | bet ką | su | pakankamu kiekiu | kavos.",
+        "Benas! Žinoma. Jei tik turės pakankamai kavos, Benas gali sutvarkyti bet ką."),
     ],
     crash_later: [t("Launch | next | week. | Painful, | but | smart.", "Paleisti | kitą | savaitę. | Skausminga, | bet | protinga.", "Paleisti kitą savaitę. Skausminga, bet protinga.")],
     crash_rollback: [
@@ -845,7 +845,7 @@ export const startup: SituationDef = {
         { flags: { 2: "“back” (roll … back): atšaukti (under “Roll”) carries it." } }),
     ],
     crash_end: [
-      t("Okay. | No more | cutting corners. | Lesson | learned.", "Gerai. | Jokio | darbo atmestinai. | Pamoka | išmokta.", "Gerai. Daugiau jokio darbo atmestinai. Pamoka išmokta."),
+      t("Okay. | No more | cutting corners. | Lesson | learned.", "Gerai. | Daugiau jokio | atmestino darbo. | Pamoka | išmokta.", "Gerai. Daugiau jokio atmestino darbo. Pamoka išmokta."),
       t("Thank you. | And | nobody | cuts corners | ever | again.", "Ačiū. | Ir | niekas | nedirba atmestinai | niekada | daugiau.", "Ačiū. Ir daugiau niekas niekada nedirba atmestinai.",
         { flags: { 3: "After niekas, Lithuanian negates the verb too: nedirba." } }),
     ],
@@ -893,8 +893,8 @@ export const startup: SituationDef = {
         "Tai tu, tiesą sakant. {m:Sveikas prisijungęs|f:Sveika prisijungusi} prie komandos!", { flags: { 0: F_THATS } }),
     ],
     owner_general: [t("Honestly? | Ask | Rachel. | Rachel | knows | everything.", "Atvirai? | Paklausk | Reičel. | Reičel | žino | viską.", "Atvirai? Paklausk Reičel. Reičel žino viską.")],
-    who_rachel: [t("Rachel | runs | sales. | And | basically | everything | else.", "Reičel | vadovauja | pardavimams. | Ir | iš esmės | visam | kitam.", "Reičel vadovauja pardavimams. Ir iš esmės viskam kitam.")],
-    who_kevin: [t("Kevin | does | marketing. | He | thinks | the | app | is | for | dogs.", "Kevinas | daro | rinkodarą. | Jis | mano, kad | — | programėlė | yra | — | šunims.",
+    who_rachel: [t("Rachel | runs | sales. | And | basically | everything | else.", "Reičel | vadovauja | pardavimams. | Ir | iš esmės | viskam | kitam.", "Reičel vadovauja pardavimams. Ir iš esmės viskam kitam.")],
+    who_kevin: [t("Kevin | does | marketing. | He | thinks | the | app | is | for | dogs.", "Kevinas | užsiima | rinkodara. | Jis | mano, kad | — | programėlė | yra | — | šunims.",
       "Kevinas atsakingas už rinkodarą. Jis mano, kad programėlė skirta šunims.", { flags: { 4: F_KAD, 8: "“for”: the dative šunims carries it." } })],
     who_brad: [t("Brad | is | in sales. | He | doesn't pull his weight. | He | plays | ping-pong.", "Bredas | yra | pardavimų skyriuje. | Jis | neatlieka savo dalies. | Jis | žaidžia | stalo tenisą.",
       "Bredas dirba pardavimų skyriuje. Jis neatlieka savo dalies – žaidžia stalo tenisą.")],
@@ -904,8 +904,8 @@ export const startup: SituationDef = {
     // --- midnight (twist) --------------------------------------------------------------------------
     mid_1: [
       t("Oh, | and | one more | thing! | Big | week, | so | I | need | everyone | here | until | midnight | tonight.",
-        "O, | ir | dar vienas | dalykas! | Didelė | savaitė, | tad | man | reikia | visų | čia | iki | vidurnakčio | šįvakar.",
-        "O, ir dar vienas dalykas! Didelė savaitė, tad šįvakar man reikia visų čia iki vidurnakčio.", { flags: { 7: F_MAN } }),
+        "O, | ir | dar vienas | dalykas! | Svarbi | savaitė, | tad | man | reikia | visų | čia | iki | vidurnakčio | šįvakar.",
+        "O, ir dar vienas dalykas! Svarbi savaitė, tad šįvakar man reikia visų čia iki vidurnakčio.", { flags: { 7: F_MAN } }),
     ],
     mid_2: [
       t("Nobody | calls it a day | at Sproutly!", "Niekas | nebaigia darbo anksti | „Sproutly“ įmonėje!", "„Sproutly“ niekas nebaigia darbo anksti!",
@@ -913,8 +913,8 @@ export const startup: SituationDef = {
     ],
     mid_reask: [t("So? | Can | you | stay?", "Na? | Ar gali | tu | likti?", "Na? Gali likti?", { flags: { 1: F_CAN_Q } })],
     mid_why: [
-      t("The | investors, | the | slides, | the | party... | it's | a | big | week!", "— | Investuotojai, | — | skaidrės, | — | vakarėlis... | tai yra | — | didelė | savaitė!",
-        "Investuotojai, skaidrės, vakarėlis… didelė savaitė!"),
+      t("The | investors, | the | slides, | the | party... | it's | a | big | week!", "— | Investuotojai, | — | skaidrės, | — | vakarėlis... | tai yra | — | svarbi | savaitė!",
+        "Investuotojai, skaidrės, vakarėlis… svarbi savaitė!"),
     ],
     mid_limit: [
       t("Until | {X}? | Fair. | Paid | overtime, | and | at | {X} | you | call it a day.", "Iki | {X:gen}? | Sąžininga. | Apmokami | viršvalandžiai, | o | — | {X:acc} | tu | baigi darbą.",
@@ -940,7 +940,7 @@ export const startup: SituationDef = {
       t("Good | question. | Nine? | Paid | overtime, | obviously. | Deal?", "Geras | klausimas. | Devintą? | Apmokami | viršvalandžiai, | aišku. | Sutarta?",
         "Geras klausimas. Devintą? Viršvalandžiai apmokami, aišku. Sutarta?"),
     ],
-    mid_deal_reask: [t("So? | Nine, | paid. | Deal?", "Na? | Devintą, | apmokamai. | Sutarta?", "Na? Iki devintos, apmokamai. Sutarta?")],
+    mid_deal_reask: [t("So? | Nine, | paid. | Deal?", "Na? | Iki devintos, | viršvalandžiai apmokami. | Sutarta?", "Na? Iki devintos, už viršvalandžius sumokėsime. Sutarta?")],
     mid_when_reask: [t("So? | Until | when?", "Na? | Iki | kada?", "Na? Iki kada?")],
     mid_deal_yes: [t("Deal. | Thanks | for stepping up.", "Sutarta. | Ačiū, | kad prisidedi.", "Sutarta. Ačiū, kad prisidedi.")],
     mid_when: [t("Okay. | What | works | for you?", "Gerai. | Kas | tinka | tau?", "Gerai. O kas tau tinka?")],
@@ -997,16 +997,16 @@ export const startup: SituationDef = {
     // --- small talk and asides ---------------------------------------------------------------------
     anyway: [
       t("Anyway!", "Žodžiu!", "Žodžiu!"),
-      t("Okay! | Where | was | I?", "Gerai! | Kur | buvau | aš?", "Gerai! Tai kur aš buvau?"),
+      t("Okay! | Where | was | I?", "Gerai! | Kur | buvau sustojęs | aš?", "Gerai! Tai kur aš sustojau?"),
     ],
     idiom_back: [
-      t("Ha! | Look | at | you, | talking | like | a | founder!", "Cha! | Pažiūrėk | į | save, | kalbi | kaip | {m:tikras|f:tikra} | {m:įkūrėjas|f:įkūrėja}!",
-        "Cha! Tik pažiūrėk – kalbi kaip {m:tikras įkūrėjas|f:tikra įkūrėja}!", { flags: { 6: "The article has no word; tikras / tikra (a real) is added for the sense." } }),
+      t("Ha! | Look | at | you, | talking | like | a | founder!", "Cha! | Pažiūrėk | į | save, | kalbi | kaip | — | {m:įkūrėjas|f:įkūrėja}!",
+        "Cha! Tik pažiūrėk – kalbi kaip {m:tikras įkūrėjas|f:tikra įkūrėja}!", { flags: { 6: "The article “a” has no Lithuanian equivalent here. The fluent translation adds tikras or tikra for emphasis." } }),
       t("Whoa, | you're learning | my | language!", "Oho, | tu mokaisi | mano | kalbos!", "Oho, jau mokaisi mano kalbos!"),
     ],
     meta: [
       t("Ha! | Sorry. | Startup | brain. | I'll try | plain | English.", "Cha! | Atsiprašau. | Startuolio | smegenys. | Pabandysiu | paprasta | anglų kalba.",
-        "Cha! Atsiprašau. Startuolio smegenys. Pabandysiu kalbėti paprastai."),
+        "Cha! Atsiprašau. Čia man jau nuo darbo startuolyje. Pabandysiu kalbėti paprastai."),
     ],
     dog: [t("That's | Wi-Fi! | Best | employee. | Never | cuts corners.", "Tai | Wi-Fi! | Geriausias | darbuotojas. | Niekada | nedirba atmestinai.",
       "Tai Wi-Fi! Geriausias darbuotojas. Niekada nedirba atmestinai.", { flags: { 0: F_THATS, 5: "After niekada, Lithuanian negates the verb too: nedirba." } })],
@@ -1026,7 +1026,7 @@ export const startup: SituationDef = {
     mean_learning_curve: [
       t("Ha! | It | means | there's | a lot | to learn, | really | fast.", "Cha! | Tai | reiškia, | kad yra | daug ko | išmokti, | labai | greitai.",
         "Cha! Tai reiškia, kad reikia labai greitai daug ko išmokti.", { flags: { 3: F_KAD } }),
-      t("Picture | a | steep | hill. | That's | you, | learning | a lot | really | fast.", "Įsivaizduok | — | stačią | kalvą. | Tai esi | tu, | besimokantis | daug | labai | greitai.",
+      t("Picture | a | steep | hill. | That's | you, | learning | a lot | really | fast.", "Įsivaizduok | — | stačią | kalvą. | Tai esi | tu, | {m:besimokantis|f:besimokanti} | daug | labai | greitai.",
         "Įsivaizduok stačią kalvą. Tai tu – labai greitai mokaisi daugybės dalykų."),
     ],
     mean_ropes: [
@@ -1036,11 +1036,11 @@ export const startup: SituationDef = {
       t("Just | means | you're | figuring out | how | everything | works. | Totally | normal | in | week | one.",
         "Tiesiog | reiškia, | kad tu | aiškiniesi, | kaip | viskas | veikia. | Visiškai | normalu | per | savaitę | pirmą.",
         "Tiesiog reiškia, kad aiškiniesi, kaip viskas veikia. Pirmą savaitę tai visiškai normalu.",
-        { flags: { 2: "Zero “that” (kad) and the progressive “'re”: the present aiškiniesi carries it.", 10: "“week one”: the gloss keeps the English order (pirmą savaitę)." } }),
+        { flags: { 2: "Zero “that” (kad) and the progressive “'re”: the present aiškiniesi carries it.", 10: "The gloss follows the word order of “week one”. In natural Lithuanian the ordinal comes first (pirmą savaitę)." } }),
     ],
     mean_ball_rolling: [
       t("Oh, | it | just | means | “let's start.” | Get | things | moving!", "O, | tai | tiesiog | reiškia | „pradėkime“. | Išjudink | reikalus | —!",
-        "O, tai tiesiog reiškia „pradėkime“. Išjudinkime reikalus!", { flags: { 7: "“moving” (get … moving): the prefix iš- of išjudink carries it." } }),
+        "O, tai tiesiog reiškia „pradėkime“. Išjudinkime reikalus!", { flags: { 7: "The verb išjudink expresses “get … moving” as a whole. Its root jud- conveys movement." } }),
       t("It | means | we | start | now. | You | push | the | ball, | and | it | rolls!", "Tai | reiškia, | kad mes | pradedame | dabar. | Tu | stumteli | — | kamuolį, | ir | jis | rieda!",
         "Tai reiškia, kad pradedame dabar. Stumteli kamuolį – ir jis rieda!", { flags: { 2: F_KAD } }),
     ],
@@ -1076,7 +1076,7 @@ export const startup: SituationDef = {
       t("It | means | doing | it | fast | and | cheap, | and | skipping | steps.", "Tai | reiškia | daryti | tai | greitai | ir | pigiai, | ir | praleisti | žingsnius.",
         "Tai reiškia daryti greitai ir pigiai, praleidžiant žingsnius."),
       t("Like | driving | across | the | grass | instead of | around | the | corner. | Faster, | but | messy.",
-        "Kaip | važiuoti | per | — | veją | užuot | aplink | — | kampą. | Greičiau, | bet | netvarkingai.",
+        "Kaip | važiuoti | per | — | veją, | užuot važiavus | aplink | — | kampą. | Greičiau, | bet | netvarkingai.",
         "Kaip pervažiuoti per veją, užuot apsukus kampą. Greičiau, bet netvarkingai."),
     ],
     mean_square_one: [
@@ -1097,7 +1097,7 @@ export const startup: SituationDef = {
     ],
     mean_offline: [
       t("Sorry! | It | means | “let's talk | about | it | later, | just | us.”", "Atsiprašau! | Tai | reiškia | „pakalbėkime | apie | tai | vėliau, | tik | mudu“.",
-        "Atsiprašau! Tai reiškia: „pakalbėkime apie tai vėliau, tik mudu“."),
+        "Atsiprašau! Tai reiškia „pakalbėkime apie tai vėliau, tik mudu“."),
       t("Busted. | It's | a | fancy | way | to say | “not | now.”", "Pagavai. | Tai yra | — | įmantrus | būdas | pasakyti | „ne | dabar“.", "Pagavai. Tai įmantrus būdas pasakyti „ne dabar“."),
     ],
     mean_plate: [
@@ -1181,7 +1181,7 @@ export const startup: SituationDef = {
         { id: "what_mean", s: t("Sorry, | what | does | “touch base” | mean?", "Atsiprašau, | ką | — | „touch base“ | reiškia?", "Atsiprašau, ką reiškia „touch base“?",
           { flags: { 2: F_DOES } }), note: "Taip gali paklausti apie bet kurią Tailerio idiomą." },
         { id: "mean_by", s: t("What | do | you | mean | by | “pull your weight”?", "Ką | — | tu | turi omenyje | sakydamas | „pull your weight“?", "Ką turi omenyje sakydamas „pull your weight“?",
-          { flags: { 1: F_WH_DO, 4: "“by (a phrase)” = sakydamas (when saying)." } }) },
+          { flags: { 1: F_WH_DO, 4: "In “What do you mean by …?”, “by” can be rendered as sakydamas or sakydama." } }) },
         { id: "idiom", s: t("Is | that | an | idiom?", "Ar | tai | — | idioma?", "Ar tai idioma?", { flags: { 0: F_IS_Q } }) },
         { id: "plain", s: t("Could | you | say | that | in | plain | English?", "Ar galėtum | tu | pasakyti | tai | — | paprasta | anglų kalba?", "Gal gali pasakyti paprasčiau?",
           { flags: { 0: F_COULD_Q, 4: "“in”: the instrumental (paprasta anglų kalba) carries it." } }) },
@@ -1258,7 +1258,7 @@ export const startup: SituationDef = {
     "love it": { reason: "lexical_expression", split: "love → myliu + it → tai is false; the enthusiastic approval = puiku.", minimal: "Two words." },
     "hang in there": { reason: "lexical_expression", split: "hang → kabėk, in → į, there → ten is false; the encouragement = laikykis.", minimal: "Three words." },
     "you'll get": { reason: "grammatical_fusion", split: "“'ll” has no word: the future perprasi carries it; get (understand) = perprasti.", minimal: "Pronoun, auxiliary and verb." },
-    "don't hate": { reason: "grammatical_fusion", split: "don't → ne + hate → nekęsti: Lithuanian negation is the prefix ne- on the verb.", minimal: "Two words." },
+    "don't hate": { reason: "grammatical_fusion", split: "Nekęsti already means “to hate”. In this plea, “don’t hate me” means “nepyk ant manęs”.", minimal: "Two words." },
     "learn the ropes": { reason: "lexical_expression", split: "learn → išmokti, the → —, ropes → virvės is false here (sailors' ropes); = perprasti darbą.", minimal: "The idiom." },
     "learning the ropes": { reason: "lexical_expression", split: "learning → mokantis, the → —, ropes → virvės is false here; = perprasti darbą.", minimal: "The idiom." },
     "let's get the ball rolling": { reason: "lexical_expression", split: "Let's → leiskime, get → gauti, the → —, ball → kamuolys, rolling → riedantis is false; = išjudinkime reikalus.", minimal: "The whole idiom." },
@@ -1280,10 +1280,10 @@ export const startup: SituationDef = {
     "no matter what": { reason: "lexical_expression", split: "no → jokio, matter → dalykas, what → kas is false; = bet kokiu atveju.", minimal: "Three words." },
     "is going crazy": { reason: "lexical_expression", split: "is → yra, going → einantis, crazy → pamišęs is false; a phone that won't stop = pasiuto.", minimal: "Auxiliary, verb and adjective." },
     "cut corners": { reason: "lexical_expression", split: "cut → pjauti + corners → kampus is false; = dirbti atmestinai.", minimal: "Two words." },
-    "cutting corners": { reason: "lexical_expression", split: "cutting → pjaunant + corners → kampus is false; = darbas atmestinai.", minimal: "Two words." },
+    "cutting corners": { reason: "lexical_expression", split: "cutting → pjaunant + corners → kampus is false; = atmestinas darbas.", minimal: "Two words." },
     "cuts corners": { reason: "lexical_expression", split: "cuts → pjauna + corners → kampus is false; = dirba atmestinai.", minimal: "Two words." },
     "back to square one": { reason: "lexical_expression", split: "back → atgal, to → į, square → langelis, one → vienas: the board-game image; = grįžę į pradžią.", minimal: "The idiom." },
-    "the ball is in your court": { reason: "lexical_expression", split: "the → —, ball → kamuolys, is → yra, in → tavo, court → aikštelėje: the tennis image; = dabar tavo ėjimas.", minimal: "The idiom." },
+    "the ball is in your court": { reason: "lexical_expression", split: "the → —, ball → kamuolys, is → yra, in → —, your → tavo, court → aikštelėje: the tennis image; = dabar tavo ėjimas.", minimal: "The idiom." },
     "no more": { reason: "lexical_expression", split: "no → jokio + more → daugiau; Lithuanian puts it as jokio (daugiau).", minimal: "Two words." },
     "let's take that offline": { reason: "lexical_expression", split: "Let's → leiskime, take → imkime, that → tai, offline → neprisijungus is false; the meeting phrase = aptarkime tai atskirai.", minimal: "The whole phrase." },
     "one more": { reason: "lexical_expression", split: "one → vienas + more → daugiau gives “vienas daugiau”; = dar vienas.", minimal: "Two words." },
@@ -1412,7 +1412,7 @@ export const startup: SituationDef = {
         c.s.crashSkip = true; T(c, "crash_skip"); askNext(c);
       },
       expects: ["plan", "crash_what", "crash_who", "ball_back"],
-      suggest: [{ lt: "Pasiūlyti, ką daryti po avarijos", hint: "crash" }, { lt: "Paklausti, ką reiškia idioma", hint: "idioms" }],
+      suggest: [{ lt: "Pasiūlyti, ką daryti sutrikus serverių veiklai", hint: "crash" }, { lt: "Paklausti, ką reiškia idioma", hint: "idioms" }],
       help: (c) => { if (!once(c, "crashHelp")) return; T(c, "crash_help"); c.expect(crashOkPending()); } },
     { id: "owner", when: (c) => prioResolved(c) && (c.s.twist !== "crash" || crashResolved(c)), done: (c) => !!c.s.ownerDone,
       ask: (c) => {

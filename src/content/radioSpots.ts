@@ -47,10 +47,10 @@ export const RADIO_SPOTS: RadioSpot[] = [
     { en: "Gas & Go. Fuel for your car and fuel for you.", lt: "Degalinė „Gas & Go“. Degalų ir mašinai, ir tau." },
   ] },
   { id: "spot:ad-pool-hall", kind: "ad", place: "pool-hall", lines: [
-    { en: "Seven ball, corner pocket!", lt: "Septintas kamuolys – į kampinę kišenę!" },
-    { en: "That's how you call your shot. Say the ball and the pocket.", lt: "Taip paskelbi smūgį. Pasakyk, kurį kamuolį į kurią kišenę muši." },
+    { en: "Seven ball, corner pocket!", lt: "Septintas rutulys – į kampinę kišenę!" },
+    { en: "That's how you call your shot. Say the ball and the pocket.", lt: "Taip paskelbi smūgį. Pasakyk, kurį rutulį į kurią kišenę muši." },
     { en: "Go ahead. Give it a try!", lt: "Na, pabandyk!" },
-    { en: "The Corner Pocket. The ball doesn't always listen.", lt: "Biliardo salė „The Corner Pocket“. Kamuolys ne visada klauso." },
+    { en: "The Corner Pocket. The ball doesn't always listen.", lt: "Biliardo salė „The Corner Pocket“. Rutulys ne visada klauso." },
   ] },
   { id: "spot:ad-trattoria", kind: "ad", place: "trattoria", lines: [
     { en: "This isn't what I ordered. Is that tiramisu?", lt: "Čia ne tai, ką užsisakiau. Čia tiramisu?" },

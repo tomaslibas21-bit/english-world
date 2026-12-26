@@ -471,12 +471,12 @@ export const cafe: SituationDef = {
       t("Hey! | What | can | I | get | for you | today?", "Labas! | Ką | galiu | aš | paduoti | Jums | šiandien?", "Labas! Ką Jums šiandien paduoti?"),
     ],
     greet_back: [
-      t("Hey, | welcome | back! | What | can | I | get | you?", "Labas, | sveiki | sugrįžę! | Ką | galiu | aš | paduoti | Jums?", "Sveiki sugrįžę! Ką Jums paduoti?"),
+      t("Hey, | welcome | back! | What | can | I | get | you?", "O, | sveiki | sugrįžę! | Ką | galiu | aš | paduoti | Jums?", "Sveiki sugrįžę! Ką Jums paduoti?"),
       t("Good | to see | you | again! | What | would | you | like | today?", "Gera | matyti | Jus | vėl! | Ko | — | Jūs | norėtumėte | šiandien?", "Smagu Jus vėl matyti! Ko šiandien norėtumėte?",
         { flags: { 5: "“would” has no separate word: the conditional ending of norėtumėte carries it (linked to “like”)." } }),
     ],
     usual: [
-      t("Hey, | welcome | back! | The | usual? | {X.np}?", "Labas, | sveiki | sugrįžę! | — | Kaip įprastai? | {X.np:acc}?", "Sveiki sugrįžę! Kaip įprastai – {X.np:acc}?"),
+      t("Hey, | welcome | back! | The | usual? | {X.np}?", "O, | sveiki | sugrįžę! | — | Kaip įprastai? | {X.np:acc}?", "Sveiki sugrįžę! Kaip įprastai – {X.np:acc}?"),
     ],
     ask_order: [
       t("What | can | I | get | you?", "Ką | galiu | aš | paduoti | Jums?", "Ką Jums paduoti?"),
@@ -499,7 +499,7 @@ export const cafe: SituationDef = {
     ],
     ask_kind_muffin: [
       t("Blueberry | or | chocolate?", "Mėlynių | ar | šokoladinį?", "Su mėlynėmis ar šokoladinį?"),
-      t("We | have | blueberry | and | chocolate | muffins. | Which one?", "Mes | turime | mėlynių | ir | šokoladinių | keksiukų. | Kurį?", "Turime keksiukų su mėlynėmis ir šokoladinių. Kurį norėtumėte?"),
+      t("We | have | blueberry | and | chocolate | muffins. | Which one?", "Mes | turime | mėlynių | ir | šokoladinių | keksiukų. | Kurį?", "Turime keksiukų su mėlynėmis ir šokoladinių. Kurio norėtumėte?"),
     ],
     ask_size: [
       t("What | size | would | you | like?", "Kokio | dydžio | — | Jūs | norėtumėte?", "Kokio dydžio norėtumėte?", { flags: { 2: "“would”: the conditional ending of norėtumėte carries it." } }),
@@ -552,7 +552,7 @@ export const cafe: SituationDef = {
       t("Perfect.", "Puiku.", "Puiku."),
     ],
     one_size: [
-      t("We | only | have | one | size | for that.", "Mes | tik | turime | vieną | dydį | tam.", "Jo turime tik vieno dydžio."),
+      t("We | only | have | one | size | for that.", "Mes | tik | turime | vieną | dydį | tam.", "Turime tik vieną dydį."),
     ],
     say_total: [
       t("That'll be | {$price}.", "Tai bus | {$price}.", "Iš viso {$price}."),
@@ -568,13 +568,13 @@ export const cafe: SituationDef = {
     ],
     card_tap: [
       t("Sure, | just | tap | your | card | here.", "Žinoma, | tiesiog | pridėkite | savo | kortelę | čia.", "Žinoma, tiesiog pridėkite kortelę čia."),
-      t("Of course. | Go | ahead | and | tap | here.", "Žinoma. | {j:Pirmyn|t:Pirmyn} | — | ir | pridėkite | čia.", "Žinoma. Pridėkite kortelę čia.", { flags: { 3: "“ahead” (go ahead): part of the invitation, carried by Pirmyn." } }),
+      t("Of course. | Go | ahead | and | tap | here.", "Žinoma. | Prašom | — | — | pridėti | čia.", "Žinoma. Pridėkite kortelę čia.", { flags: { 3: "“Go ahead and” introduces a polite instruction and is expressed by prašom." } }),
     ],
     card_later: [
       t("Sure, | card | is fine.", "Žinoma, | kortele | galima.", "Žinoma, galima ir kortele."),
     ],
     phone_ok: [
-      t("Of course! | Just | hold | your | phone | here.", "Žinoma! | Tiesiog | prilaikykite | savo | telefoną | čia.", "Žinoma! Tiesiog prilaikykite telefoną čia."),
+      t("Of course! | Just | hold | your | phone | here.", "Žinoma! | Tiesiog | palaikykite | savo | telefoną | čia.", "Žinoma! Tiesiog palaikykite telefoną čia."),
     ],
     cash_ok: [
       t("Sure, | cash | is | fine.", "Žinoma, | grynieji | yra | gerai.", "Žinoma, galima ir grynaisiais."),
@@ -691,7 +691,7 @@ export const cafe: SituationDef = {
       t("Oh | wait, | it's working | again!", "O | palaukite, | jis veikia | vėl!", "O, palaukite, jis vėl veikia!"),
     ],
     ask_warm: [
-      t("Would | you | like | it | warmed up?", "Ar | Jūs | norėtumėte | jį | pašildytą?", "Ar pašildyti?", { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte." } }),
+      t("Would | you | like | it | warmed up?", "Ar | Jūs | norėtumėte, kad | jį | pašildyčiau?", "Ar pašildyti?", { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte." } }),
     ],
     bag: [
       t("Sure, | here you go.", "Žinoma, | prašom.", "Žinoma, prašom."),

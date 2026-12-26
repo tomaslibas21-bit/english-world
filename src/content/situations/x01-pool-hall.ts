@@ -47,7 +47,7 @@ const poolHall: SituationDef = {
   npc: "tina",
   mode: "talk",
   goal: "Pasišnekėk su Tina: pasakyk, ar žaidi biliardą, prisistatyk ir pasirink – vienspalviai ar dryžuoti. Tada sužaisk su Tina partiją.",
-  intro: "„The Corner Pocket“ – nedidelė biliardo salė Ąžuolų alėjoje. Šeimininkė Tina kreiduoja lazdą prie stalo ir pamoja tau prieiti.",
+  intro: "„The Corner Pocket“ – nedidelė biliardo salė Oak alėjoje. Šeimininkė Tina kreiduoja lazdą prie stalo ir pamoja tau prieiti.",
 
   merges: {
     "side pocket": { reason: "lexical_expression", split: "Names the middle pocket along the long rail; a general side label would also include the corners.", minimal: "The unit matches the supplied gloss in this line." },
@@ -111,7 +111,7 @@ const poolHall: SituationDef = {
     again: [t("Hey, | you're back! | Up for | a | game?", "Ei, | Jūs sugrįžote! | Norite | — | partijos?", "O, Jūs vėl čia! Sužaidžiam partiją?")],
     yes_play: [t("Great! | Then | let's play | a | game.", "Puiku! | Tada | sužaiskime | — | partiją.", "Puiku! Tada sužaiskime partiją.")],
     never: [t("No problem. | It's | easy. | I'll show | you.", "Nieko tokio. | Tai yra | lengva. | Aš parodysiu | Jums.", "Nieko tokio, tai lengva. Aš parodysiu.")],
-    name_me: [t("I'm | Tina. | This | is | my | place. | What's | your | name?", "Aš esu | Tina. | Tai | yra | mano | vieta. | Koks yra | Jūsų | vardas?", "Aš – Tina, čia mano salė. Kuo Jūs vardu?")],
+    name_me: [t("I'm | Tina. | This | is | my | place. | What's | your | name?", "Aš esu | Tina. | Tai | yra | mano | salė. | Koks yra | Jūsų | vardas?", "Aš – Tina, čia mano salė. Kuo Jūs vardu?")],
     nice: [t("Nice | to | meet | you!", "Malonu | — | susipažinti su | Jumis!", "Malonu susipažinti!")],
     rules: [t("Here, | you | call | every | shot: | the | ball | and | the | pocket.", "Čia | Jūs | paskelbiate | kiekvieną | smūgį: | — | rutulį | ir | — | kišenę.", "Čia kiekvieną smūgį reikia paskelbti: rutulį ir kišenę.")],
     rules_win: [t("Sink | your | four | balls, | then | the | eight | ball.", "Įmuškite | savo | keturis | rutulius, | tada | — | Nr. 8 | rutulį.", "Įmuškite savo keturis rutulius, o tada – aštuntąjį.")],
@@ -150,7 +150,7 @@ const poolHall: SituationDef = {
     { id: "name", done: (c) => !!c.s.named, ask: (c) => c.say("name_me"),
       expects: ["name_ctx", "bare_name_ctx"], suggest: [{ lt: "Pasakyti savo vardą", hint: "name" }, { lt: "Ko nors paklausti Tinos", hint: "ask" }], hints: ["name", "ask"] },
     { id: "group", done: (c) => !!c.s.group, ask: (c) => c.say("bl_which"),
-      expects: ["group_solids", "group_stripes"], suggest: [{ lt: "Pasirinkti kamuolius", hint: "group" }, { lt: "Ko nors paklausti Tinos", hint: "ask" }], hints: ["group", "ask"] },
+      expects: ["group_solids", "group_stripes"], suggest: [{ lt: "Pasirinkti rutulius", hint: "group" }, { lt: "Ko nors paklausti Tinos", hint: "ask" }], hints: ["group", "ask"] },
     { id: "ask", done: (c) => !!c.s.ready, ask: () => {},
       expects: ["q_howlong", "q_every", "g_ok", "g_thanks", "g_bye"],
       suggest: [{ lt: "Ko nors paklausti Tinos", hint: "ask" }, { lt: GLOBAL.hints.g_social.lt, hint: "g_social" }], hints: ["ask", "g_social"], yes: ready, no: ready, help: ready },

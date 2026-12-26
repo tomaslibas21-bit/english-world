@@ -86,7 +86,7 @@ const F_PROG = "Progressive “are” has no separate Lithuanian word; the prese
 const F_DID = "Question “did” has no Lithuanian word; the past tense of the verb carries it.";
 const F_DO_WH = "Question “do” has no Lithuanian word; the tense sits on the verb.";
 const F_FROM = "Stranded “from”: Lithuanian puts iš before kur (iš kur).";
-const F_DUMMY = "Dummy “it” of the weather: merged with its verb (It's → Yra); the impersonal adverb has no subject.";
+const F_DUMMY = "In weather expressions, “it” is a dummy subject. In this Lithuanian sentence there is no subject, and “It's” is glossed as yra.";
 const F_HAD_BETTER = "“'d” (had) has no separate word here: verčiau (under “better”) carries the modal “had better”.";
 const F_IS_ELL = "Elliptical “is” (it sure is lovely): Lithuanian repeats the verb yra.";
 
@@ -242,7 +242,7 @@ function weekBusy(c: Ctx, seg: Segment | null) {
     c.s.invited.week = true;
     c.say("busy_what");
     c.expect({ id: "busy_why", optional: true, expects: ["busy_why_ctx"], hints: ["busy_why"],
-      suggest: [{ lt: "Pasakyti, kas tave užima", hint: "busy_why" }], on: {},
+      suggest: [{ lt: "Pasakyti, kodėl turi tiek reikalų", hint: "busy_why" }], on: {},
       yes: (cc) => { if (once(cc, "weekreact")) cc.say(MON(cc) ? "busy_monday" : "busy_friday"); },
       no: (cc) => { if (once(cc, "weekreact")) cc.say(MON(cc) ? "busy_monday" : "busy_friday"); } });
   } else c.say(MON(c) ? "busy_monday" : "busy_friday");
@@ -471,7 +471,7 @@ export const smallTalk: SituationDef = {
   location: "bus-stop",
   npc: "frank",
   goal: "Pasišnekėk su kaimynu apie orą ir savaitgalį, o atvažiavus autobusui mandagiai atsisveikink.",
-  intro: "Rytas: tu lauki autobuso Ąžuolų alėjos stotelėje. Čia jau laukia Frankas – kaimynas pensininkas, kuris mėgsta pasikalbėti apie orus. Palaikyk pokalbį: atsakyk, paklausk jo atgal („And you?“) ir parodyk susidomėjimą.",
+  intro: "Rytas: tu lauki autobuso Ąžuolų alėjos stotelėje. Čia jau laukia Frankas – kaimynas pensininkas, kuris mėgsta pasikalbėti apie orus. Palaikyk pokalbį: atsakyk, to paties paklausk jo („And you?“) ir parodyk susidomėjimą.",
   entities: { country: COUNTRIES, city: CITIES },
 
   grammar: {
@@ -971,7 +971,7 @@ export const smallTalk: SituationDef = {
     wx_you_hot: [t("Hot? | Ha! | Not | for me!", "Karšta? | Cha! | Ne | man!", "Karšta? Cha! Tik ne man!")],
     wx_you_rain: [
       t("Rain? | Not | a | cloud | in the sky!", "Lietus? | Nė | — | debesėlio | danguje!", "Lietus? Danguje nė debesėlio!",
-        { flags: { 3: "Negative concord: after nė the noun takes the genitive (debesėlio)." } }),
+        { flags: { 3: "The implied nėra takes the genitive debesėlio here." } }),
     ],
     wxn_lovely: [t("No? | Well, | it's | better | than | rain!", "Ne? | Na, | tai yra | geriau | nei | lietus!", "Ne? Na, vis geriau nei lietus!")],
     wxn_cold: [t("No? | You're | tougher | than | me! | Ha!", "Ne? | Tu esi | {m:ištvermingesnis|f:ištvermingesnė} | už | mane! | Cha!", "Ne? Tu {m:ištvermingesnis|f:ištvermingesnė} už mane! Cha!")],
@@ -1058,7 +1058,7 @@ export const smallTalk: SituationDef = {
     busy_friday: [t("Well, | at least | it's | Friday!", "Na, | bent jau | yra | penktadienis!", "Na, bent jau penktadienis!", { flags: { 2: "Dummy “it” of time: merged with its verb (It's → Yra)." } })],
     busy_monday: [t("Oh boy. | Hang in there!", "Oi, oi. | Laikykis!", "Oi, oi. Laikykis!")],
     busy_work: [t("Ah, | work. | I | don't miss | it | one bit! | Ha!", "A, | darbas. | Aš | nepasiilgstu | jo | nė kiek! | Cha!", "A, darbas. Aš jo nė kiek nepasiilgstu! Cha!")],
-    busy_family: [t("Family | comes | first!", "Šeima | eina | pirmiausia!", "Šeima – svarbiausia!")],
+    busy_family: [t("Family | comes | first!", "Šeima | yra | svarbiausia!", "Šeima – svarbiausia!")],
     busy_both: [t("Both? | Oh, | poor | you!", "Ir tas, ir tas? | Oi, | {m:vargšas|f:vargšė} | tu!", "Ir tas, ir tas? Oi, {m:vargšeli|f:vargšele}!")],
     busy_english: [
       t("Good for you! | Your | English | is | really | good!", "{m:Šaunuolis|f:Šaunuolė}! | Tavo | anglų kalba | yra | tikrai | gera!", "{m:Šaunuolis|f:Šaunuolė}! Tu tikrai gerai kalbi angliškai!"),
@@ -1072,8 +1072,8 @@ export const smallTalk: SituationDef = {
 
     // --- the weekend ----------------------------------------------------------------------
     wkp_q: [
-      t("So, | how | was | your | weekend?", "Tai | kaip | buvo | tavo | savaitgalis?", "Tai kaip praleidai savaitgalį?"),
-      t("How | was | your | weekend?", "Kaip | buvo | tavo | savaitgalis?", "Kaip praleidai savaitgalį?"),
+      t("So, | how | was | your | weekend?", "Tai | koks | buvo | tavo | savaitgalis?", "Tai kaip praleidai savaitgalį?"),
+      t("How | was | your | weekend?", "Koks | buvo | tavo | savaitgalis?", "Kaip praleidai savaitgalį?"),
       t("Good | weekend?", "Geras | savaitgalis?", "Gerai praleidai savaitgalį?"),
     ],
     wkp_and_yours: [t("And | how | was | yours?", "O | koks | buvo | tavo?", "O kaip tavo savaitgalis?")],
@@ -1094,7 +1094,7 @@ export const smallTalk: SituationDef = {
     wkf_and_you: [t("What about | you? | Any | plans?", "O kaip | tu? | Kokių nors | planų?", "O tu? Turi kokių planų?")],
     wkf_what: [
       t("Oh | yeah? | What | are | you | up to?", "O | taip? | Ką | — | tu | veiksi?", "Tikrai? O ką veiksi?",
-        { flags: { 3: "Progressive “are” has no Lithuanian word; the future veiksi (under “up to”) carries it." } }),
+        { flags: { 3: "The verb “are” in “be up to” has no Lithuanian word; the future veiksi (under “up to”) carries it." } }),
       t("Ooh, | like | what?", "Oho, | pavyzdžiui | ką?", "Oho, o ką veiksi?"),
     ],
     react_beach: [t("Oh, | nice! | I | love | the | beach.", "O, | šaunu! | Aš | dievinu | — | paplūdimį.", "O, šaunu! Labai mėgstu paplūdimį.")],
@@ -1159,7 +1159,7 @@ export const smallTalk: SituationDef = {
     frank_forecast_lovely: [t("The | radio | says | sunny | all | week!", "— | Radijas | sako: | saulėta | visą | savaitę!", "Per radiją sakė, kad visą savaitę bus saulėta!")],
     frank_forecast_cold: [t("The | radio | says | it'll be | warmer | this | afternoon.", "— | Radijas | sako, kad | bus | šilčiau | šią | popietę.", "Per radiją sakė, kad po pietų bus šilčiau.")],
     frank_forecast_hot: [t("The | radio | says | it'll be | even | hotter | tomorrow!", "— | Radijas | sako, kad | bus | dar | karščiau | rytoj!", "Per radiją sakė, kad rytoj bus dar karščiau!")],
-    frank_forecast_cloudy: [t("The | radio | says | rain | later.", "— | Radijas | žada | lietų | vėliau.", "Per radiją žadėjo lietų.")],
+    frank_forecast_cloudy: [t("The | radio | says | rain | later.", "— | Radijas | žada | lietų | vėliau.", "Per radiją sakė, kad vėliau lis.")],
     frank_bus: [
       t("It | should | be | here | any | minute. | Well, | in theory! | Ha!", "Jis | turėtų | būti | čia | bet kurią | minutę. | Na, | teoriškai! | Cha!",
         "Turėtų atvažiuoti bet kurią minutę. Na, teoriškai! Cha!"),
@@ -1180,7 +1180,7 @@ export const smallTalk: SituationDef = {
     rain_start_new: [t("Oh | no, | it's starting | to rain!", "O | ne, | pradeda | lyti!", "O ne, pradeda lyti!")],
     umbrella_offer: [
       t("Quick, | get | under | my | umbrella!", "Greičiau, | lįsk | po | mano | skėčiu!", "Greičiau, lįsk po mano skėčiu!"),
-      t("Here, | share | my | umbrella!", "Še, | pasidalink | mano | skėčiu!", "Še, stok po mano skėčiu!"),
+      t("Here, | share | my | umbrella!", "Štai, | stok po | mano | skėčiu!", "Stok po mano skėčiu!"),
     ],
     umbrella_reask: [t("Come on, | there's | room | for two!", "Nagi, | yra | vietos | dviem!", "Nagi, vietos užteks dviem!")],
     umbrella_yes_react: [t("No | problem! | Plenty of room.", "Jokių | problemų! | Vietos užteks.", "Nieko tokio! Vietos užteks.")],
@@ -1196,7 +1196,7 @@ export const smallTalk: SituationDef = {
       t("So, | how | do | you | like | it | here?", "Tai | kaip | — | tau | patinka | — | čia?", "Tai kaip tau čia patinka?",
         { flags: { 2: F_DO_WH, 5: "“it”: patinka needs no object pronoun here; čia names the place." } }),
     ],
-    like_yes_react: [t("That's | what | I | like | to hear!", "Tai | ką | aš | mėgstu | girdėti!", "Štai ką mėgstu girdėti!")],
+    like_yes_react: [t("That's | what | I | like | to hear!", "Štai | ką | aš | mėgstu | girdėti!", "Štai ką mėgstu girdėti!")],
     like_mixed_react: [t("I | get | it. | Home | is | home.", "Aš | suprantu | tai. | Namai | yra | namai.", "Suprantu. Namai yra namai.")],
     like_no_react: [t("Oh | no! | Give | it | time!", "O | ne! | Duok | tam | laiko!", "O ne! Duok laiko!")],
 
@@ -1511,21 +1511,21 @@ export const smallTalk: SituationDef = {
     { id: "weekend_past", when: (c) => MON(c) && !!c.s.weatherDone, done: (c) => !!c.s.weekendDone,
       ask: (c) => askTopic(c, "weekend", "wkp_q", "wkp_and_yours"),
       expects: ["wk_act_ctx", "act_ctx", "wk_good_ctx", "wk_bad_ctx", "wk_nothing_ctx", "ask_back", "q_weekend"],
-      suggest: [{ lt: "Papasakoti, kaip praleidai savaitgalį", hint: "weekend_past" }, { lt: "Paklausti Franko atgal", hint: "back" }],
+      suggest: [{ lt: "Papasakoti, kaip praleidai savaitgalį", hint: "weekend_past" }, { lt: "To paties paklausti Franko", hint: "back" }],
       yes: (c) => { weekendShort(c, null); },
       no: (c) => { weekendBad(c, null); },
       help: (c) => { weekendNothing(c, null); } },
     { id: "week", when: (c) => !!c.s.askWeek && !!c.s.weatherDone && (!MON(c) || !!c.s.weekendDone), done: (c) => !!c.s.weekDone,
       ask: (c) => askTopic(c, "week", MON(c) ? "week_q_mon" : "week_q", "week_and_you"),
       expects: ["week_busy_ctx", "week_quiet_ctx", "busy_why_ctx", "ask_back", "q_week"],
-      suggest: [{ lt: "Papasakoti apie savo savaitę", hint: "week" }, { lt: "Paklausti Franko atgal", hint: "back" }],
+      suggest: [{ lt: "Papasakoti apie savo savaitę", hint: "week" }, { lt: "To paties paklausti Franko", hint: "back" }],
       yes: (c) => { weekBusy(c, null); },
       no: (c) => { weekQuiet(c, null); },
       help: (c) => { c.s.weekDone = true; c.say(MON(c) ? "busy_monday" : "busy_friday"); } },
     { id: "weekend_plans", when: (c) => !MON(c) && !!c.s.weatherDone && (!c.s.askWeek || !!c.s.weekDone), done: (c) => !!c.s.weekendDone,
       ask: (c) => askTopic(c, "plans", "wkf_q", "wkf_and_you"),
       expects: ["wk_act_ctx", "act_ctx", "wk_yes_ctx", "wk_nothing_ctx", "wk_notyet_ctx", "ask_back", "q_plans"],
-      suggest: [{ lt: "Papasakoti apie savaitgalio planus", hint: "weekend_plans" }, { lt: "Paklausti Franko atgal", hint: "back" }],
+      suggest: [{ lt: "Papasakoti apie savaitgalio planus", hint: "weekend_plans" }, { lt: "To paties paklausti Franko", hint: "back" }],
       yes: (c) => { weekendShort(c, null); },
       no: (c) => { weekendNothing(c, null); },
       help: (c) => { weekendNotYet(c, null); } },
@@ -1537,7 +1537,7 @@ export const smallTalk: SituationDef = {
         c.s.offered = true;
       },
       expects: ["umbrella_yes", "umbrella_no", "no_umbrella", "g_thanks"],
-      suggest: [{ lt: "Priimti arba mandagiai atsisakyti skėčio", hint: "rain" }],
+      suggest: [{ lt: "Priimti pasiūlymą pasislėpti po skėčiu arba mandagiai jo atsisakyti", hint: "rain" }],
       yes: (c) => { umbrellaYes(c); },
       no: (c) => { c.s.rainDone = true; if (once(c, "umb")) c.say("umbrella_decline"); } },
     { id: "your_turn", when: (c) => !!c.s.weekendDone && (!c.s.askWeek || !!c.s.weekDone) && !c.s.askedBack && !c.s.turnSkipped,

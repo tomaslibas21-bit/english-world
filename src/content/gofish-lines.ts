@@ -6,7 +6,7 @@ import { GOFISH_DECKS, type GoFishWord } from "./gofish";
 import type { SentSrc } from "./types";
 
 const F_DO = "Question “Do” = the particle ar.";
-export const F_GOFISH_PLURAL = "After “any”, the noun is plural: apple → apples.";
+export const F_GOFISH_PLURAL = "In this question, use a plural count noun after “any”: apple → apples.";
 const F_NOPE = "“Nope”: a casual no.";
 const F_GO_FISH = "“Go fish!”: the game's phrase – draw a card from the pond.";
 const F_WANT = "Casual English drops “Do you”: (Do you) want…?";
@@ -19,13 +19,13 @@ const F_GOT = "“got”: the past of get; I got a pair = gavau porą.";
 
 /** The Lithuanian of the notes above, for src/content/notes-lt.ts (NOTES_LT). */
 export const GOFISH_NOTES_LT: Record<string, string> = {
-  [F_GOFISH_PLURAL]: "Po „any“ daiktavardis eina daugiskaita: apple → apples.",
+  [F_GOFISH_PLURAL]: "Šiame klausime po „any“ vartojame skaičiuojamojo daiktavardžio daugiskaitą: apple → apples.",
   [F_NOPE]: "„Nope“ – šnekamasis „ne“.",
   [F_GO_FISH]: "„Go fish!“ – žaidimo frazė: trauk kortą iš krūvelės.",
   [F_WANT]: "Šnekamojoje kalboje „Do you“ praleidžiama: (Do you) want…?",
   [F_GAME]: "„Go Fish“ – kortų žaidimas: klausi kitų, ar jie turi tau reikiamą kortą, ir renki poras.",
   [F_LETS_FIND]: "„Let's“: atskiro žodžio nėra; tai pasako veiksmažodžio ieškokime galūnė -kime.",
-  [F_GO_TURN]: "„go“ čia reiškia: žaisti savo eilę.",
+  [F_GO_TURN]: "„go“ čia reiškia „daryti ėjimą“.",
   [F_WIN_YOU]: "„You win“: angliškai sakoma esamuoju laiku, lietuviškai – laimėjai.",
   [F_WIN_ME]: "„I win“: angliškai sakoma esamuoju laiku, lietuviškai – laimėjau.",
   [F_GOT]: "„got“ – veiksmažodžio get būtasis laikas: I got a pair = gavau porą.",

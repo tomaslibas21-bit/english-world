@@ -33,7 +33,7 @@ const SPOTS: EntityDef[] = [
     { chip: "Uosto parkas", forms: ["the harbor park", "the park"], attrs: { kind: "sight" } }),
   ent("market", "farmers' | market", "ūkininkų | turgus/turgaus/turgui/turgų/turgumi/turguje", "m",
     { chip: "ūkininkų turgus", forms: ["the farmers market", "the farmers' market", "farmer's market", "the farmer's market", "the market"], attrs: { kind: "sight", the: true } }),
-  ent("boat", "boat | tour", "laivo | ekskursija/ekskursijos/ekskursijai/ekskursiją/ekskursija/ekskursijoje", "f",
+  ent("boat", "boat | tour", "laivu | ekskursija/ekskursijos/ekskursijai/ekskursiją/ekskursija/ekskursijoje", "f",
     { chip: "ekskursija laivu", forms: ["the boat tour", "the boat trip", "boat trip", "the harbor tour", "the harbor cruise", "the boat ride", "a boat tour", "a boat trip"], attrs: { kind: "sight", the: true } }),
   ent("jazz", "jazz", "džiazas/džiazo/džiazui/džiazą/džiazu/džiaze", "m",
     { chip: "džiazo vakaras", forms: ["the jazz", "the jazz night", "the jazz concert", "the concert", "the live music"], attrs: { kind: "night", the: true } }),
@@ -529,13 +529,13 @@ export const local: SituationDef = {
     // --- openers ----------------------------------------------------------------
     open: [
       t("Hello there! | Can | I | help | you | with something?", "Sveiki! | Ar galiu | aš | padėti | Jums | kuo nors?", "Sveiki! Ar galiu kuo nors padėti?"),
-      t("Oh, | hi! | You | look | like | you're exploring. | Can | I | help?", "O, | sveiki! | Jūs | atrodote | lyg | tyrinėjate. | Ar galiu | aš | padėti?", "O, sveiki! Atrodo, kad tyrinėjate miestą. Ar galiu padėti?"),
+      t("Oh, | hi! | You | look | like | you're exploring. | Can | I | help?", "O, | sveiki! | Jūs | atrodote, | lyg | tyrinėtumėte miestą. | Ar galiu | aš | padėti?", "O, sveiki! Atrodo, kad tyrinėjate miestą. Ar galiu padėti?"),
     ],
     open_weather: [
       t("Hi, | dear! | Beautiful | day, | isn't it?", "Sveiki, | {m:mielasis|f:mieloji}! | Graži | diena, | ar ne?", "Sveiki, {m:mielasis|f:mieloji}! Graži diena, ar ne?"),
     ],
     weather_reply: [
-      t("It | really | is! | So, | can | I | help | you | with something?", "Tai | tikrai | [graži]! | Tai | ar galiu | aš | padėti | Jums | kuo nors?", "Tikrai graži! Tai gal galiu kuo nors padėti?",
+      t("It | really | is! | So, | can | I | help | you | with something?", "Ji | tikrai | [graži]! | Tai | ar galiu | aš | padėti | Jums | kuo nors?", "Tikrai graži! Tai gal galiu kuo nors padėti?",
         { flags: { 2: "Elliptical “is” (it really is [beautiful]): Lithuanian repeats the adjective." } }),
     ],
     tried_ask: [TRIED_ASK],
@@ -548,7 +548,7 @@ export const local: SituationDef = {
     ],
     ask_need_again: [
       t("Are | you | looking | for | a | place | to eat, | or | something | to see?", "Ar | Jūs | ieškote | — | — | vietos | pavalgyti, | ar | ko nors | pamatyti?", "Ieškote, kur pavalgyti, ar ką pamatyti?",
-        { flags: { 0: "“Are” in a yes/no question = the particle ar; the present tense of ieškote carries the progressive.", 3: "“for”: no separate Lithuanian word; the genitive vietos carries it." } }),
+        { flags: { 0: "The speaker asks you to choose between food and sightseeing. Ar marks the question, and ieškote under “looking” carries the present tense of “are looking”.", 3: "“for”: no separate Lithuanian word; the genitive vietos carries it." } }),
     ],
     local_yes: [
       t("Born | and | raised! | I've lived | here | all | my | life.", "Gimiau | ir | užaugau! | Gyvenu | čia | visą | savo | gyvenimą.", "Čia gimiau ir užaugau! Visą gyvenimą čia gyvenu."),
@@ -578,7 +578,7 @@ export const local: SituationDef = {
       t("Lucia's! | Homemade | pasta, | and | it's | not | too | expensive. | Try | the | lasagna!", "„Lucia's“! | Naminiai | makaronai, | ir | tai yra | ne | per | brangu. | Paragaukite | — | lazanijos!", "„Lucia's“! Naminiai makaronai, ir ne per brangu. Paragaukite lazanijos!"),
     ],
     rec_sunny_cup: [
-      t("Sunny Cup, | on Oak Avenue. | Great | coffee | and | the | best | blueberry | muffins. | Tell | Mia | I | sent | you!", "„Sunny Cup“, | Oak Avenue gatvėje. | Puiki | kava | ir | — | geriausi | mėlynių | keksiukai. | Pasakykite | Mijai, | kad aš | atsiunčiau | Jus!", "„Sunny Cup“ Oak Avenue gatvėje. Puiki kava ir geriausi mėlynių keksiukai. Pasakykite Mijai, kad aš Jus atsiunčiau!"),
+      t("Sunny Cup, | on Oak Avenue. | Great | coffee | and | the | best | blueberry | muffins. | Tell | Mia | I | sent | you!", "„Sunny Cup“, | Ąžuolų alėjoje. | Puiki | kava | ir | — | geriausi | mėlynių | keksiukai. | Pasakykite | Mijai, | kad aš | atsiunčiau | Jus!", "„Sunny Cup“ Ąžuolų alėjoje. Puiki kava ir geriausi mėlynių keksiukai. Pasakykite Mijai, kad aš Jus atsiunčiau!"),
     ],
     then_try: [t("Then | how | about | this:", "Tada | kaip | dėl | šito:", "Tada štai ką pasiūlysiu:")],
     cheaper: [t("Something | cheaper? | Sure.", "Kažko | pigesnio? | Žinoma.", "Kažko pigesnio? Žinoma.")],
@@ -594,7 +594,7 @@ export const local: SituationDef = {
       t("You | can't miss | the | lighthouse! | The | view | is | amazing.", "Jūs | negalite praleisti | — | švyturio! | — | Vaizdas | yra | nuostabus.", "Negalite praleisti švyturio! Vaizdas nuostabus."),
     ],
     rec_boat: [
-      t("Take | the | boat | tour! | You | can | see | seals | in the harbor.", "Užsisakykite | — | laivo | ekskursiją! | Jūs | galite | pamatyti | ruonius | uoste.", "Užsisakykite ekskursiją laivu! Uoste galima pamatyti ruonių."),
+      t("Take | the | boat | tour! | You | can | see | seals | in the harbor.", "Užsisakykite | — | laivu | ekskursiją! | Jūs | galite | pamatyti | ruonius | uoste.", "Užsisakykite ekskursiją laivu! Uoste galima pamatyti ruonių."),
     ],
     rec_market: [
       t("If | you're | here | on Saturday, | don't miss | the | farmers' | market, | right | here | in the square.", "Jei | Jūs esate | čia | šeštadienį, | nepraleiskite | — | ūkininkų | turgaus, | būtent | čia, | aikštėje.", "Jei būsite čia šeštadienį, nepraleiskite ūkininkų turgaus – čia pat, aikštėje."),
@@ -640,7 +640,7 @@ export const local: SituationDef = {
     ],
     tour_bit: [t("A bit, | in the summer. | Go | early | in the morning. | That's | my | advice!", "Truputį, | vasarą. | Eikite | anksti | ryte. | Tai yra | mano | patarimas!", "Truputį, vasarą. Eikite anksti ryte – toks mano patarimas!")],
     tour_pier: [t("Yes, | a little, | but | the | food | is | really | good.", "Taip, | truputį, | bet | — | maistas | yra | tikrai | geras.", "Taip, truputį, bet maistas tikrai geras.")],
-    tour_market: [t("A little, | on Saturdays, | but | that's | part | of the fun!", "Truputį, | šeštadieniais, | bet | tai yra | dalis | smagumo!", "Truputį, šeštadieniais, bet tai dalis smagumo!")],
+    tour_market: [t("A little, | on Saturdays, | but | that's | part | of the fun!", "Truputį, | šeštadieniais, | bet | tai yra | dalis | smagumo!", "Truputį, šeštadieniais, bet juk dėl to ir smagu!")],
     tour_locals: [t("Not really. | It's | mostly | locals.", "Nelabai. | Ten yra | daugiausia | vietiniai.", "Nelabai. Ten daugiausia vietiniai.")],
     tour_quiet: [t("Not really. | It's | nice | and | quiet.", "Nelabai. | Ten yra | gera | ir | ramu.", "Nelabai. Ten ramu ir gera.")],
     time_lighthouse: [t("At sunset! | Or | early | in the morning, | before | the | crowds.", "Saulėlydžio metu! | Arba | anksti | ryte, | prieš | — | minias.", "Saulėlydžio metu! Arba anksti ryte, kol nėra minių.")],
@@ -705,7 +705,7 @@ export const local: SituationDef = {
 
     // --- the end ------------------------------------------------------------------------
     prompt_sight: [
-      t("And | while | you're | here, | is | there | anything | you'd like | to see?", "O | kol | Jūs esate | čia, | ar yra | — | ką nors, | ką norėtumėte | pamatyti?", "O kol esate čia, gal norėtumėte ką nors pamatyti?",
+      t("And | while | you're | here, | is | there | anything | you'd like | to see?", "O | kol | Jūs esate | čia, | ar yra | — | kas nors, | ką norėtumėte | pamatyti?", "O kol esate čia, gal norėtumėte ką nors pamatyti?",
         { flags: { 5: "Existential “there” has no Lithuanian word; yra carries it." } }),
     ],
     nudge_sight: [t("Well, | don't leave | without seeing | this:", "Na, | neišvažiuokite | nepamatę | šito:", "Na, neišvažiuokite nepamatę štai ko:")],
@@ -884,7 +884,7 @@ export const local: SituationDef = {
     "maple harbor": { reason: "lexical_expression", split: "A proper name; maple → klevas + harbor → uostas would translate the town's name.", minimal: "Two-word name." },
     "harbor road": { reason: "lexical_expression", split: "A street name; harbor → uostas + road → kelias would translate the name.", minimal: "Two-word name." },
     "main street": { reason: "lexical_expression", split: "A street name; main → pagrindinė + street → gatvė would translate the name.", minimal: "Two-word name." },
-    "on oak avenue": { reason: "grammatical_fusion", split: "on → ant is false for a street; the locative Oak Avenue gatvėje carries it.", minimal: "Preposition + name." },
+    "on oak avenue": { reason: "grammatical_fusion", split: "on → ant is false for a street; the locative Ąžuolų alėjoje carries it.", minimal: "Preposition + name." },
     "on harbor road": { reason: "grammatical_fusion", split: "on → ant is false for a street; the locative Harbor Road gatvėje carries it.", minimal: "Preposition + name." },
     "on main street": { reason: "grammatical_fusion", split: "on → ant is false for a street; the locative Main Street gatvėje carries it.", minimal: "Preposition + name." },
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas is false with an adjective; = truputį.", minimal: "Two words." },
@@ -958,7 +958,7 @@ export const local: SituationDef = {
       no: (c) => { if (c.s.foodRec) { c.say("no_problem"); return; } c.say("later_food"); recommend(c, foodFor(c, undefined, !!c.s.cheap)); } },
     { id: "walk", when: (c) => c.s.walkTwist && !!c.s.foodRec && !!c.s.sightRec, done: (c) => !!c.s.walkDone,
       ask: (c) => { c.s.walkDone = true; c.twist("walk_with_you"); c.say("walk_offer");
-        c.expect({ id: "walk", optional: true, expects: ["walk_yes_ctx", "walk_no_ctx"], hints: ["walk"], suggest: [{ lt: "Priimti arba atsisakyti pasiūlymo", hint: "walk" }],
+        c.expect({ id: "walk", optional: true, expects: ["walk_yes_ctx", "walk_no_ctx"], hints: ["walk"], suggest: [{ lt: "Priimti pasiūlymą arba jo atsisakyti", hint: "walk" }],
           yes: (cc) => { cc.s.walkAnswered = true; cc.say("walk_yes"); cc.event("follow", { npc: "rosa", to: KIND[cc.s.topic] ? cc.s.topic : "lighthouse" }); },
           no: (cc) => { cc.s.walkAnswered = true; cc.say("walk_no"); } }); } },
     { id: "more", when: (c) => !!c.s.foodRec && !!c.s.sightRec, done: (c) => !!c.s.moreDone,

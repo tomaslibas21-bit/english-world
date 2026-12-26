@@ -890,8 +890,8 @@ const CHK: Record<string, HintItem> = {
   full_next: { id: "k_so_i", s: t("So | it's | right | next door?", "Taigi | jis yra | visai | šalia?", "Taigi jis visai šalia?") },
   left_bank: { id: "k_turn_at", s: t("Left | at | the | bank?", "Į kairę | prie | — | banko?", "Prie banko – į kairę?") },
   right_square: { id: "k_turn_at", s: t("Right | at | Town | Square?", "Į dešinę | prie | Miesto | aikštės?", "Prie Miesto aikštės – į dešinę?") },
-  right_door: { id: "k_door", s: t("Right | out | the | door?", "Į dešinę | išėję pro | — | duris?", "Išėję pro duris – į dešinę?") },
-  left_door: { id: "k_door", s: t("Left | out | the | door?", "Į kairę | išėję pro | — | duris?", "Išėję pro duris – į kairę?") },
+  right_door: { id: "k_door", s: t("Right | out | the | door?", "Į dešinę | {m:išėjęs|f:išėjusi} pro | — | duris?", "{m:Išėjęs|f:Išėjusi} pro duris – į dešinę?") },
+  left_door: { id: "k_door", s: t("Left | out | the | door?", "Į kairę | {m:išėjęs|f:išėjusi} pro | — | duris?", "{m:Išėjęs|f:Išėjusi} pro duris – į kairę?") },
   two_blocks: { id: "k_two_blocks", s: t("Two | blocks?", "Du | kvartalus?", "Du kvartalus?") },
   side: { id: "k_side", s: t("Is | it | on the right | or | on the left?", "Ar | tai | dešinėje | ar | kairėje?", "Ar tai dešinėje, ar kairėje?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } }) },
   far: { id: "k_far", s: t("Is | it | far?", "Ar | tai | toli?", "Ar toli?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } }) },
@@ -944,7 +944,7 @@ export const visitorCenter: SituationDef = {
   order: 1,
   location: "visitor-center",
   npc: "chuck",
-  goal: "Gauk miesto žemėlapį ir sužinok, kaip nueiti į kavinę. Chuck kalba labai greitai – drąsiai prašyk pakartoti, kalbėti lėčiau ar paraidžiui.",
+  goal: "Gauk miesto žemėlapį ir sužinok, kaip nueiti į kavinę. Chuckas kalba labai greitai – drąsiai prašyk pakartoti, kalbėti lėčiau ar pasakyti žodį paraidžiui.",
   intro: "Tu ką tik atvykai į Maple Harborą ir užsuki į lankytojų centrą: stendai su lankstinukais, ant sienos – didelis miesto žemėlapis. Už stalo – savanoris Chuckas. Jis labai draugiškas, bet kalba kaip kulkosvaidis. Nebijok jo sustabdyti: pasitikslinti yra visiškai normalu.",
   entities: { place: PLACES, dir: DIRS, street: STREETS, word: WORDS },
 
@@ -1234,7 +1234,7 @@ export const visitorCenter: SituationDef = {
       t("Hey there! | Welcome, | welcome! | What | can | I | help | you | find | today?", "Sveiki! | Sveiki atvykę, | sveiki atvykę! | Ką | galiu | aš | padėti | Jums | rasti | šiandien?", "Sveiki! Sveiki atvykę! Ką padėti Jums šiandien surasti?"),
     ],
     greet_map: [
-      t("Hi! | You | look | like | you | need | a | map! | Am | I | right?", "Sveiki! | Jūs | atrodote | lyg | Jums | reikėtų | — | žemėlapio! | Ar | aš | teisus?", "Sveiki! Atrodo, kad Jums reikėtų žemėlapio! Ar teisingai spėju?",
+      t("Hi! | You | look | like | you | need | a | map! | Am | I | right?", "Sveiki! | Jūs | atrodote, | lyg | Jums | reikėtų | — | žemėlapio! | Ar | aš | teisus?", "Sveiki! Atrodo, kad Jums reikėtų žemėlapio! Ar teisingai spėju?",
         { flags: { 8: "“Am” in a yes/no question = the particle ar; the copula has no separate word (linked to “right”)." } }),
     ],
     greet_back: [
@@ -1277,13 +1277,13 @@ export const visitorCenter: SituationDef = {
     // --- where to? ----------------------------------------------------------
     ask_where: [
       t("So, | where | are | you | headed?", "Tai, | kur | — | Jūs | einate?", "Tai kur keliaujate?",
-        { flags: { 2: "Progressive “are” has no Lithuanian word; the present tense of einate carries it (linked to “headed”)." } }),
+        { flags: { 2: "In “Where are you headed?”, headed means going toward a destination. Einate conveys “are headed” here." } }),
       t("Anywhere | in particular | you | want | to go?", "Kur nors | konkrečiai | Jūs | norite | nueiti?", "Norite kur nors konkrečiai nueiti?"),
       t("Where | would | you | like | to go?", "Kur | — | Jūs | norėtumėte | nueiti?", "Kur norėtumėte nueiti?",
         { flags: { 1: "“would”: the conditional ending of norėtumėte carries it (linked to “like”)." } }),
     ],
     suggest_cafe: [
-      t("Well, | if | you | like | coffee, | Sunny Cup | has | the | best | coffee | in town.", "Na, | jei | Jūs | mėgstate | kavą, | kavinė „Sunny Cup“ | turi | — | geriausią | kavą | mieste.", "Na, jei mėgstate kavą, „Sunny Cup“ – geriausia kava mieste."),
+      t("Well, | if | you | like | coffee, | Sunny Cup | has | the | best | coffee | in town.", "Na, | jei | Jūs | mėgstate | kavą, | kavinė „Sunny Cup“ | turi | — | geriausią | kavą | mieste.", "Na, jei mėgstate kavą, kavinėje „Sunny Cup“ ruošiama geriausia kava mieste."),
     ],
     offer_directions: [
       t("Should | I | tell | you | how | to get | there?", "Ar | man | pasakyti | Jums, | kaip | nueiti | ten?", "Pasakyti, kaip ten nueiti?",
@@ -1300,7 +1300,7 @@ export const visitorCenter: SituationDef = {
       t("Welcome | to | town! | First | time | here?", "Sveiki atvykę | į | miestą! | Pirmas | kartas | čia?", "Sveiki atvykę į miestą! Pirmą kartą čia?"),
     ],
     speak_lang: [t("Sorry, | just | English! | But | I'll speak | slowly, | I | promise.", "Atsiprašau, | tik | angliškai! | Bet | kalbėsiu | lėtai, | aš | pažadu.", "Atsiprašau, tik angliškai! Bet kalbėsiu lėtai, pažadu.")],
-    yes_vc: [t("Yes, | it | is! | How | can | I | help?", "Taip, | tai | —! | Kaip | galiu | aš | padėti?", "Taip! Kuo galiu padėti?", { flags: { 2: "“is” (elliptical yes, it is): Lithuanian needs no copula here." } })],
+    yes_vc: [t("Yes, | it | is! | How | can | I | help?", "Taip, | taip | ir yra! | Kaip | galiu | aš | padėti?", "Taip! Kuo galiu padėti?", { flags: { 2: "“Yes, it is!” confirms what the listener just asked. The emphatic Lithuanian reply uses “taip ir yra”." } })],
     which_place: [
       t("Sorry, | where | do | you | want | to go?", "Atsiprašau, | kur | — | Jūs | norite | nueiti?", "Atsiprašau, kur norite nueiti?",
         { flags: { 2: "Question “do” has no Lithuanian word; the tense sits on norite." } }),
@@ -1605,15 +1605,15 @@ export const visitorCenter: SituationDef = {
     // --- Chuck's reactions to clarification requests ----------------------------
     slow_intro: [
       t("Oh, | sorry! | Everybody | tells | me | I | talk | too | fast.", "O, | atsiprašau! | Visi | sako | man, | kad aš | kalbu | per | greitai.", "O, atsiprašau! Visi man sako, kad kalbu per greitai."),
-      t("Oops! | Sorry, | I'll slow down.", "Oi! | Atsiprašau, | sulėtinsiu.", "Oi! Atsiprašau, kalbėsiu lėčiau."),
+      t("Oops! | Sorry, | I'll slow down.", "Oi! | Atsiprašau, | kalbėsiu lėčiau.", "Oi! Atsiprašau, kalbėsiu lėčiau."),
       t("Sorry! | My | wife | says | I | talk | like | an | auctioneer!", "Atsiprašau! | Mano | žmona | sako, | kad aš | kalbu | kaip | — | aukciono vedėjas!", "Atsiprašau! Žmona sako, kad kalbu kaip aukciono vedėjas!"),
     ],
     repeat_fast_again: [
-      t("Oh, | am | I | talking | too | fast | again? | Sorry! | Let | me | slow down.", "O, | ar | aš | kalbu | per | greitai | vėl? | Atsiprašau! | Leiskite | man | sulėtinti.", "O, ar vėl kalbu per greitai? Atsiprašau! Kalbėsiu lėčiau.",
+      t("Oh, | am | I | talking | too | fast | again? | Sorry! | Let | me | slow down.", "O, | ar | aš | kalbu | per | greitai | vėl? | Atsiprašau! | Leiskite | man | kalbėti lėčiau.", "O, ar vėl kalbu per greitai? Atsiprašau! Kalbėsiu lėčiau.",
         { flags: { 1: "“am” in a yes/no question = the particle ar; the present tense of kalbu carries the progressive (linked to “talking”)." } }),
     ],
     learning: [
-      t("Oh, | your | English | is | great! | I'll slow down, | I | promise.", "O, | Jūsų | anglų kalba | yra | puiki! | Sulėtinsiu, | aš | pažadu.", "O, Jūs puikiai kalbate angliškai! Kalbėsiu lėčiau, pažadu."),
+      t("Oh, | your | English | is | great! | I'll slow down, | I | promise.", "O, | Jūsų | anglų kalba | yra | puiki! | Kalbėsiu lėčiau, | aš | pažadu.", "O, Jūs puikiai kalbate angliškai! Kalbėsiu lėčiau, pažadu."),
     ],
     dont_understand: [
       t("Sorry! | Let | me | try | that | again, | slowly.", "Atsiprašau! | Leiskite | man | pabandyti | tai | dar kartą, | lėtai.", "Atsiprašau! Pabandysiu dar kartą, lėtai."),
@@ -1650,7 +1650,7 @@ export const visitorCenter: SituationDef = {
 
     // --- information ----------------------------------------------------------
     hours: [
-      t("We're | open | nine | to | five, | Monday | through | Saturday. | Closed | on Sundays.", "Mes esame | atidaryti | nuo devynių | iki | penkių, | nuo pirmadienio | iki | šeštadienio. | Uždaryta | sekmadieniais.", "Dirbame nuo devynių iki penkių, nuo pirmadienio iki šeštadienio. Sekmadieniais nedirbame."),
+      t("We're | open | nine | to | five, | Monday | through | Saturday. | Closed | on Sundays.", "Mes | dirbame | nuo devynių | iki | penkių, | nuo pirmadienio | iki | šeštadienio. | Uždaryta | sekmadieniais.", "Dirbame nuo devynių iki penkių, nuo pirmadienio iki šeštadienio. Sekmadieniais nedirbame."),
     ],
     museum_hours: [t("The | museum | is | open | ten | to | five. | It's | closed | on Mondays.", "— | Muziejus | yra | atidarytas | nuo dešimties | iki | penkių. | Jis yra | uždarytas | pirmadieniais.", "Muziejus dirba nuo dešimties iki penkių. Pirmadieniais nedirba.")],
     market_hours: [t("The | farmers' | market | is | on Saturdays, | from | eight | to | one.", "— | Ūkininkų | turgus | yra | šeštadieniais, | nuo | aštuonių | iki | pirmos.", "Ūkininkų turgus vyksta šeštadieniais, nuo aštuonių iki pirmos.")],
@@ -1686,10 +1686,10 @@ export const visitorCenter: SituationDef = {
     restroom: [t("Right | down the hall, | on the left.", "Tiesiai | koridoriumi, | kairėje.", "Koridoriumi tiesiai, kairėje.")],
     brochure: [t("Sure! | Help yourself. | They're | on | the | rack | by | the | door.", "Žinoma! | Imkite. | Jie yra | ant | — | stovo | prie | — | durų.", "Žinoma, imkite! Jie ant stovo prie durų.")],
     recommend: [
-      t("Oh, | you | have | to see | the | lighthouse! | And | Sunny Cup | has | the | best | coffee | in town.", "O, | Jūs | turite | pamatyti | — | švyturį! | O | kavinė „Sunny Cup“ | turi | — | geriausią | kavą | mieste.", "O, būtinai pamatykite švyturį! O „Sunny Cup“ – geriausia kava mieste."),
+      t("Oh, | you | have | to see | the | lighthouse! | And | Sunny Cup | has | the | best | coffee | in town.", "O, | Jūs | turite | pamatyti | — | švyturį! | O | kavinė „Sunny Cup“ | turi | — | geriausią | kavą | mieste.", "O, būtinai pamatykite švyturį! O kavinėje „Sunny Cup“ ruošiama geriausia kava mieste."),
       t("The | Art | Museum | is | great, | and | the | farmers' | market | on Saturday | is | a lot of fun.", "— | Meno | muziejus | yra | puikus, | o | — | ūkininkų | turgus | šeštadienį | yra | labai smagus.", "Meno muziejus puikus, o šeštadienio ūkininkų turgus labai smagus."),
     ],
-    food: [t("Lucia's | has | amazing | pasta, | and | Sunny Cup | has | great | coffee | and | muffins.", "„Lucia's“ | turi | nuostabius | makaronus, | o | „Sunny Cup“ | turi | puikią | kavą | ir | keksiukus.", "„Lucia's“ gamina nuostabius makaronus, o „Sunny Cup“ – puiki kava ir keksiukai.")],
+    food: [t("Lucia's | has | amazing | pasta, | and | Sunny Cup | has | great | coffee | and | muffins.", "„Lucia's“ | turi | nuostabius | makaronus, | o | „Sunny Cup“ | turi | puikią | kavą | ir | keksiukus.", "Restorane „Lucia's“ – nuostabūs makaronai, o kavinėje „Sunny Cup“ – puiki kava ir keksiukai.")],
     map_lang: [t("Sorry, | we | only | have | them | in English | and | Spanish.", "Atsiprašau, | mes | tik | turime | juos | anglų kalba | ir | ispanų kalba.", "Atsiprašau, turime tik anglų ir ispanų kalbomis.")],
 
     // --- the end ----------------------------------------------------------------
@@ -1703,7 +1703,7 @@ export const visitorCenter: SituationDef = {
       t("Good job | asking, | by the way. | That's | the | best | way | to learn!", "Šaunu, | kad klausiate, | beje. | Tai yra | — | geriausias | būdas | išmokti!", "Beje, šaunu, kad klausiate. Tai geriausias būdas išmokti!"),
     ],
     closing: [
-      t("Enjoy | Maple Harbor!", "Mėgaukitės | Maple Harboru!", "Mėgaukitės Maple Harboru!"),
+      t("Enjoy | Maple Harbor!", "Mėgaukitės | Maple Harboru!", "Smagiai praleiskite laiką Maple Harbore!"),
       t("Have | fun | exploring!", "Linkiu | smagiai | tyrinėti!", "Linkiu smagiai tyrinėti!"),
       t("Come | back | anytime!", "Užsukite | vėl | bet kada!", "Užsukite bet kada!"),
     ],
@@ -1813,7 +1813,7 @@ export const visitorCenter: SituationDef = {
     us_restroom: { key: "us_restroom", lt: "Suprasta! Amerikoje mandagiau sakyti „restroom“ arba „bathroom“.", better: "Where's the restroom?" },
     us_pharmacy: { key: "us_pharmacy", lt: "Suprasta! Amerikoje sakoma „pharmacy“ arba „drugstore“, o ne „chemist“.", better: "Where's the pharmacy?" },
     us_downtown: { key: "us_downtown", lt: "Suprasta! Amerikoje miesto centras dažniausiai vadinamas „downtown“.", better: "Where's downtown?" },
-    us_schedule: { key: "us_schedule", lt: "Suprasta! Amerikoje sakoma „schedule“, o ne „timetable“.", better: "Do you have a bus schedule?" },
+    us_schedule: { key: "us_schedule", lt: "Suprasta! Kalbant apie autobusų tvarkaraštį, Amerikoje dažniau sakoma „schedule“ nei „timetable“.", better: "Do you have a bus schedule?" },
     us_vacation: { key: "us_vacation", lt: "Suprasta! Amerikoje sakoma „on vacation“, o ne „on holiday“.", better: "I'm on vacation." },
     us_visitor_center: { key: "us_visitor_center", lt: "Suprasta! Amerikoje sakoma „visitor center“.", better: "Is this the visitor center?" },
     us_whats_on: { key: "us_whats_on", lt: "Suprasta! Amerikoje dažniau klausiama „What's going on this week?“", better: "What's going on this week?" },
@@ -1851,8 +1851,8 @@ export const visitorCenter: SituationDef = {
     "change your mind": { reason: "lexical_expression", split: "change → pakeisti + your → savo + mind → protą is a calque; = persigalvoti.", minimal: "Verb and object form the idiom." },
     "all one word": { reason: "lexical_expression", split: "all → visas + one → vienas + word → žodis is false; spelling note = rašoma kartu.", minimal: "Three words, one instruction." },
     "you've gone": { reason: "grammatical_fusion", split: "you've → jūs turite + gone → nuėję is false; the perfect = the past nuėjote.", minimal: "Two words.", },
-    "i'll slow down": { reason: "grammatical_fusion", split: "I'll → aš + slow → lėtas + down → žemyn is false; = sulėtinsiu (future on the verb).", minimal: "Three words." },
-    "slow down": { reason: "lexical_expression", split: "down → žemyn is prohibited as mechanical; slow down = sulėtinti.", minimal: "Two words." },
+    "i'll slow down": { reason: "grammatical_fusion", split: "“I'll slow down” here means kalbėsiu lėčiau. Kalbėsiu is the first-person singular future of kalbėti.", minimal: "Three words." },
+    "slow down": { reason: "lexical_expression", split: "Here “slow down” means kalbėti lėčiau. The two words describe a change of pace. “Down” has no separate translation.", minimal: "Two words." },
     "speak up": { reason: "lexical_expression", split: "up → aukštyn is prohibited as mechanical; speak up = kalbėti garsiau.", minimal: "Two words." },
     "big one": { reason: "grammatical_fusion", split: "one → vienas would add a false numeral; the adjective is nominalised: didysis.", minimal: "Two words." },
     "little one": { reason: "grammatical_fusion", split: "one → vienas would add a false numeral; the adjective is nominalised: mažoji.", minimal: "Two words." },

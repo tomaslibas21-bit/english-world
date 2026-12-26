@@ -107,11 +107,11 @@ const TIPS: Record<string, Tip> = {
   too_casual: { key: "too_casual", lt: "Suprasta! Bet nuomotojui tai skamba per laisvai (kaip žinutė draugei). Su nuomotoju – mandagiau ir išsamiau.", better: "I regret to inform you that the washing machine has broken. I would be grateful if a plumber could be sent today." },
   close_water: { key: "close_water", lt: "Suprasta! „Užsukti vandenį“ angliškai – „turn off the water“ (arba „shut off“). „Close the water“ taip nesakoma.", better: "I've turned off the water." },
   master: { key: "master", lt: "Suprasta! „Meistras“ angliškai nėra „master“. Santechnikas – „plumber“, meistras apskritai – „repairman“ arba „handyman“.", better: "Could you send a plumber today, please?" },
-  downstairs: { key: "downstairs", lt: "Suprasta! „Kaimynas iš apačios“ angliškai – „the neighbor downstairs“ arba „the apartment downstairs“.", better: "It's reaching the apartment downstairs." },
+  downstairs: { key: "downstairs", lt: "Suprasta! „Kaimynas iš apačios“ angliškai – „the neighbor downstairs“, o „butas apačioje“ – „the apartment downstairs“.", better: "It's reaching the apartment downstairs." },
   uk_flat: { key: "uk_flat", lt: "Suprasta! „Flat“ – britiškas žodis. Amerikoje sakoma „apartment“.", better: "This is apartment 3B." },
   uk_ring: { key: "uk_ring", lt: "Suprasta! „Ring me back“ – britiškai. Amerikoje sakoma „call me back“.", better: "Please call me back." },
   uk_tap: { key: "uk_tap", lt: "Suprasta! Amerikoje čiaupas – „faucet“, o skalbimo mašinos vandenį užsuka ventilis („valve“).", better: "I've turned off the water valve." },
-  rude: { key: "rude", lt: "Suprasta! Bet įsakmiai nuomotojui skamba šiurkščiai. Tvirtai, bet mandagiai:", better: "I'm afraid it can't wait until tomorrow." },
+  rude: { key: "rude", lt: "Suprasta! Bet toks įsakmus prašymas nuomotojui skamba šiurkščiai. Tvirtai, bet mandagiai:", better: "I'm afraid it can't wait until tomorrow." },
   love_landlord: { key: "love_landlord", lt: "Suprasta! „Love you“ – tik draugams ir šeimai. Nuomotojui užtenka mandagaus ačiū.", better: "Thank you for your prompt assistance." },
 };
 
@@ -1228,7 +1228,7 @@ export const flood: SituationDef = {
     ],
     l_react_flood: [
       t("What?! | That | machine | hates | you.", "Ką?! | Ta | mašina | nekenčia | tavęs.", "Ką?! Ta mašina tavęs nekenčia."),
-      t("Oh | no! | Not | again!", "O | ne! | Tik | ne vėl!", "O ne! Tik ne vėl!"),
+      t("Oh | no! | Not | again!", "O | ne! | Tik ne | vėl!", "O ne! Tik ne vėl!"),
     ],
     l_ack: [t("Oh | no.", "O | ne.", "O ne."), t("Ugh, | seriously?", "Ech, | rimtai?", "Ech, rimtai?")],
     l_i_know: [t("Ha, | I | know! | I | saw | your | name.", "Cha, | aš | žinau! | Aš | mačiau | tavo | vardą.", "Cha, žinau! Mačiau tavo vardą.")],
@@ -1263,7 +1263,7 @@ export const flood: SituationDef = {
     l_coffee_only: [t("Coffee. | Lots of | coffee. | Got it.", "Kavos. | Daug | kavos. | Supratau.", "Kavos. Daug kavos. Supratau.")],
     l_boat: [
       t("Ha! | No | boat, | sorry. | But | I | have | a | mop.", "Cha! | Jokios | valties, | atsiprašau. | Bet | aš | turiu | — | mopą.", "Cha! Valties neturiu, atsiprašau. Bet turiu mopą.",
-        { flags: { 1: "“No” + a noun = jokios + the genitive." } }),
+        { flags: { 1: "Here “no boat” is jokios valties. Jokios agrees with valties in the feminine singular genitive. Compare jokio mokesčio (“no fee”)." } }),
     ],
     l_coming: [t("Okay, | I'm coming | over | to help.", "Gerai, | ateinu | — | padėti.", "Gerai, ateinu padėti.", { flags: { 2: "“over”: ateinu (to your place) carries it." } })],
     l_on_way: [t("Be there | in | twenty | minutes.", "Būsiu | po | dvidešimties | minučių.", "Būsiu po dvidešimties minučių.")],
@@ -1275,7 +1275,7 @@ export const flood: SituationDef = {
     l_eta_brunch: [t("Around | eleven, | after | brunch.", "Apie | vienuoliktą, | po | brunčo.", "Apie vienuoliktą, po brunčo.")],
     l_coming_yes: [t("Yay! | I'll come | right after | brunch.", "Valio! | Ateisiu | iškart po | brunčo.", "Valio! Ateisiu iškart po brunčo.")],
     l_not_coming: [
-      t("Okay, | but | call | me | if | you | need | me.", "Gerai, | bet | paskambink | man | jei | tau | prireiks | manęs.", "Gerai, bet paskambink, jei manęs prireiks."),
+      t("Okay, | but | call | me | if | you | need | me.", "Gerai, | bet | paskambink | man, | jei | tau | prireiks | manęs.", "Gerai, bet paskambink, jei manęs prireiks."),
     ],
     l_bye_q: [
       t("Okay, | go | call | your | landlord. | Love | you!", "Gerai, | eik | paskambink | savo | nuomotojui. | Myliu | tave!", "Gerai, eik paskambink savo nuomotojui. Myliu tave!"),
@@ -1299,13 +1299,13 @@ export const flood: SituationDef = {
         "Žinau, žinau, tau viskas gerai. Vis tiek atnešiau mopą. Ir kavos.", { flags: { 4: "“you're” = tau: with viskas gerai Lithuanian uses the dative and no copula." } }),
     ],
     l_door_go: [
-      t("Anytime. | Now | go | call | your | landlord. | I'll start | mopping.", "Visada prašom. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | plauti grindis.",
-        "Visada prašom. O dabar eik paskambink nuomotojui, o aš pradėsiu plauti grindis."),
+      t("Anytime. | Now | go | call | your | landlord. | I'll start | mopping.", "Visada prašom. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | šluostyti vandenį.",
+        "Visada prašom. O dabar eik paskambink nuomotojui, o aš pradėsiu šluostyti vandenį."),
     ],
     l_door_friends: [
       t("Ha! | That's what friends are for. | Now | go | call | your | landlord. | I'll start | mopping.",
-        "Cha! | Tam ir yra draugai. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | plauti grindis.",
-        "Cha! Tam ir yra draugai. O dabar eik paskambink nuomotojui, o aš pradėsiu plauti grindis."),
+        "Cha! | Tam ir yra draugai. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | šluostyti vandenį.",
+        "Cha! Tam ir yra draugai. O dabar eik paskambink nuomotojui, o aš pradėsiu šluostyti vandenį."),
     ],
     // at the end of Mr. Grant's call (door twist)
     l_shout: [t("Kind regards, | Mr. Grant!", "Pagarbiai, | pone Grantai!", "Pagarbiai, pone Grantai!")],
@@ -1341,8 +1341,8 @@ export const flood: SituationDef = {
     ],
     gr_guess_washer: [t("Is | it | that | washing machine | again?", "Ar | tai | ta | skalbimo mašina | vėl?", "Vėl ta skalbimo mašina?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } })],
     gr_regret: [
-      t("'Regret | to inform'? | Uh-oh. | That's | never | good | news.", "„Apgailestauju | pranešti“? | Oi. | Tai | niekada nebūna | geros | žinios.",
-        "„Apgailestauju pranešti“? Oi. Tai niekada nebūna gera žinia.", { flags: { 4: "“That's” = tai: the copula moves into nebūna (under “never”)." } }),
+      t("'Regret | to inform'? | Uh-oh. | That's | never | good | news.", "„{m:Apgailestaudamas|f:Apgailestaudama} | turiu pranešti“? | Oi. | Tai | niekada nebūna | geros | žinios.",
+        "„{m:Apgailestaudamas|f:Apgailestaudama} turiu pranešti“? Oi. Tai niekada nebūna gera žinia.", { flags: { 4: "“That's” = tai: the copula moves into nebūna (under “never”)." } }),
     ],
     gr_flood_react: [
       t("Oh | no. | Oh | no, | no, | no.", "O | ne. | O | ne, | ne, | ne.", "O ne. O ne, ne, ne."),
@@ -1368,7 +1368,7 @@ export const flood: SituationDef = {
         { flags: { 0: "“Is” in this progressive yes/no question = ar; prateka carries the tense.", 1: "“it” = vanduo (the water)." } }),
     ],
     gr_down_yes: [t("Oh boy. | Poor | Mr. Okoye.", "Oi oi. | Vargšas | ponas Okoye.", "Oi oi. Vargšas ponas Okoye.")],
-    gr_down_no: [t("Phew. | Okay.", "Fu. | Gerai.", "Fu. Gerai."), t("Good. | Not | yet, | anyway.", "Gerai. | Ne | dar, | bent jau.", "Gerai. Bent jau kol kas ne.")],
+    gr_down_no: [t("Phew. | Okay.", "Fu. | Gerai.", "Fu. Gerai."), t("Good. | Not | yet, | anyway.", "Gerai. | Nepasiekė | dar, | bent jau.", "Gerai. Bent jau kol kas ne.")],
     gr_down_unknown: [t("Okay. | I'll knock | on | Mr. Okoye's | door | later.", "Gerai. | Pasibelsiu | į | pono Okoye | duris | vėliau.", "Gerai. Vėliau pasibelsiu į pono Okoye duris.")],
     gr_water_q: [
       t("Did | you | turn off | the | water?", "Ar | Jūs | užsukote | — | vandenį?", "Ar užsukote vandenį?", { flags: { 0: F_DID_Q } }),
@@ -1427,13 +1427,13 @@ export const flood: SituationDef = {
     gr_time_1: [t("Okay, | one | o'clock. | I'll tell | Joe.", "Gerai, | pirmą | valandą. | Pasakysiu | Džo.", "Gerai, pirmą valandą. Pasakysiu Džo.")],
     gr_time_only: [
       t("Joe | can | only | do | eleven | or | one, | I'm afraid.", "Džo | gali | tik | — | vienuoliktą | arba | pirmą, | deja.", "Deja, Džo gali tik vienuoliktą arba pirmą.",
-        { flags: { 3: "“do” (a time) = atvykti; the accusative of the hour carries it." } }),
+        { flags: { 3: "In “can do eleven”, “do” means come at that time. Lithuanian can leave out atvykti after gali. Vienuoliktą gives the time." } }),
     ],
     gr_first_today: [t("Let's | sort out | the | day | first.", "— | Išsiaiškinkime | — | dieną | pirmiausia.", "Pirmiausia išsiaiškinkime dieną.",
       { flags: { 0: "“Let's”: the first person plural imperative išsiaiškinkime carries it." } })],
     gr_estimate: [
       t("Ha! | Good | question. | With | Joe, | 'eleven' | means | eleven-thirty.", "Cha! | Geras | klausimas. | Pas | Džo, | „vienuolikta“ | reiškia | pusę dvylikos.",
-        "Cha! Geras klausimas. Pas Džo „vienuolikta“ reiškia pusę dvylikos."),
+        "Cha! Geras klausimas. Kai Džo sako „vienuoliktą“, tai reiškia pusę dvylikos."),
     ],
     gr_text_you: [t("I'll text | you | when | he's | on his way.", "Parašysiu | Jums, | kai | jis bus | pakeliui.", "Parašysiu Jums, kai jis bus pakeliui.",
       { flags: { 3: "“he's” = jis bus: after kai Lithuanian uses the future." } })],
@@ -1457,13 +1457,13 @@ export const flood: SituationDef = {
     gr_rude: [t("Whoa, | okay, | okay! | I'm on it.", "Oho, | gerai, | gerai! | Jau tvarkau.", "Oho, gerai, gerai! Jau imuosi.")],
     gr_laugh: [t("Ha! | Who's | that? | Kind regards | to her | too!", "Cha! | Kas | ten? | Pagarbiai | jai | taip pat!", "Cha! Kas ten? Ir jai pagarbiai!", { flags: { 1: "“'s” (is): Lithuanian needs no copula here." } })],
     gr_bye: [
-      t("See you | in ten! | Bye now!", "Iki | po dešimties minučių! | Viso gero!", "Pasimatysime po dešimties minučių! Viso gero!", { flags: { 1: F_TEN } }),
+      t("See you | in ten! | Bye now!", "Pasimatysime | po dešimties minučių! | Viso gero!", "Pasimatysime po dešimties minučių! Viso gero!", { flags: { 1: F_TEN } }),
       t("Hang in there. | See you | soon!", "Laikykitės. | Iki | greito!", "Laikykitės! Iki greito!"),
     ],
     gr_bye_tomorrow: [t("See you | tomorrow! | Bye now!", "Iki | rytojaus! | Viso gero!", "Iki rytojaus! Viso gero!")],
     gr_wait_stay: [t("Wait, | wait! | What | do | you | need?", "Palaukite, | palaukite! | Ko | — | Jums | reikia?", "Palaukite, palaukite! Ko Jums reikia?", { flags: { 3: F_WH_DO, 4: F_DAT_REIKIA } })],
     gr_bye_walk: [t("Oh. | Okay. | Bye, | then!", "O. | Gerai. | Iki, | tada!", "O. Na gerai, iki!")],
-    gr_see_you: [t("Okay! | See you | in ten!", "Gerai! | Iki | po dešimties minučių!", "Gerai! Pasimatysime po dešimties minučių!", { flags: { 2: F_TEN } })],
+    gr_see_you: [t("Okay! | See you | in ten!", "Gerai! | Pasimatysime | po dešimties minučių!", "Gerai! Pasimatysime po dešimties minučių!", { flags: { 2: F_TEN } })],
 
     // --- the voicemail and the callback ---------------------------------------------------------------
     vm_greet: [
@@ -1568,7 +1568,7 @@ export const flood: SituationDef = {
         { id: "afraid_flooded", s: t("I'm afraid | the | washing machine | has | flooded | the | kitchen.", "Deja, | — | skalbimo mašina | — | užliejo | — | virtuvę.",
           "Deja, skalbimo mašina užliejo virtuvę.", { flags: { 3: F_HAS_PAST } }), register: "polite" },
         { id: "this_morning", s: t("It | happened | this morning, | at | about | seven.", "Tai | nutiko | šįryt, | — | apie | septintą.", "Tai nutiko šįryt, apie septintą.",
-          { flags: { 3: "Clock “at”: apie + the accusative septintą carries it." } }), register: "polite" },
+          { flags: { 3: "“At seven” is septintą. In apie septintą, apie adds the meaning “about” or “around”." } }), register: "polite" },
         { id: "water_off", s: t("I've | turned off | the | water.", "Aš | užsukau | — | vandenį.", "Vandenį jau užsukau.", { flags: { 0: F_VE } }), register: "polite" },
         { id: "towels", s: t("I've | put down | towels.", "Aš | patiesiau | rankšluosčius.", "Patiesiau rankšluosčius.", { flags: { 0: F_VE } }) },
       ],
@@ -1581,7 +1581,7 @@ export const flood: SituationDef = {
         { id: "water_off", s: t("I've | turned off | the | water.", "Aš | užsukau | — | vandenį.", "Vandenį jau užsukau.", { flags: { 0: F_VE } }), register: "polite" },
         { id: "dont_know_valve", s: t("I'm afraid | I | don't know | where | the | valve | is.", "Deja, | aš | nežinau, | kur | — | ventilis | yra.", "Deja, nežinau, kur yra ventilis.") },
         { id: "this_morning", s: t("It | happened | this morning, | at | about | seven.", "Tai | nutiko | šįryt, | — | apie | septintą.", "Tai nutiko šįryt, apie septintą.",
-          { flags: { 3: "Clock “at”: apie + the accusative septintą carries it." } }), register: "polite" },
+          { flags: { 3: "“At seven” is septintą. In apie septintą, apie adds the meaning “about” or “around”." } }), register: "polite" },
       ],
     },
     request: {
@@ -1680,7 +1680,7 @@ export const flood: SituationDef = {
     "a lot of": { reason: "lexical_expression", split: "a → —, lot → daugybė, of → — is a calque; = daug.", minimal: "The three words form the quantifier." },
     "gonna be": { reason: "grammatical_fusion", split: "gonna (going to) → einu + be → būti is false; the future būsiu / užtruks carries both.", minimal: "Two words." },
     "sort out": { reason: "lexical_expression", split: "sort → rūšiuoti + out → lauk is false; = išsiaiškinti.", minimal: "Verb and particle (C-PHR)." },
-    "eleven-thirty": { reason: "lexical_expression", split: "eleven → vienuolika + thirty → trisdešimt reads as a sum; the time = pusė dvylikos.", minimal: "One time expression." },
+    "eleven-thirty": { reason: "lexical_expression", split: "Eleven-thirty is 11:30. Lithuanian can express this as pusė dvylikos.", minimal: "One time expression." },
     "my bad": { reason: "lexical_expression", split: "my → mano + bad → blogas is false; the apology = mano kaltė.", minimal: "Two words." },
     "i'm on it": { reason: "lexical_expression", split: "I'm → aš esu + on → ant + it → tai is false; = jau tvarkau.", minimal: "The reply formula." },
     "bye now": { reason: "lexical_expression", split: "bye → iki + now → dabar is false; the friendly farewell = viso gero.", minimal: "Two words." },
@@ -1704,7 +1704,7 @@ export const flood: SituationDef = {
   mission: [
     // a bonus: shown during Lizzie's call (and when done)
     { lt: "Atšauk susitikimą su drauge ir paaiškink kodėl", optional: true, done: (c) => !!c.s.cancelled && !!c.s.explained, when: (c) => !c.s.lizzieOver },
-    { lt: "Paprašyk draugės pagalbos arba atsisakyk jos laisvai", done: (c) => !!c.s.helpAnswered },
+    { lt: "Kalbėk su drauge neoficialiai – paprašyk pagalbos arba jos atsisakyk", done: (c) => !!c.s.helpAnswered },
     { lt: "Oficialiai paaiškink nuomotojui, kas nutiko", done: explainedToGrant },
     { lt: "Paprašyk, kad santechnikas atvyktų šiandien", done: (c) => !!c.s.today },
     { lt: "Susitark dėl laiko ir mandagiai padėkok", done: (c) => !!c.s.timeSet && !!c.s.thanked },

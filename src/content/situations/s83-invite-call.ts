@@ -113,7 +113,7 @@ function howAreYou(c: Ctx) {
     id: "howareyou",
     expects: ["g_howareyou_answer", "g_howareyou_bad", "its_me_ctx"],
     hints: ["g_howareyou", "opening"],
-    suggest: [{ lt: "Atsakyti, kaip sekasi (ir paklausti atgal)", hint: "g_howareyou" }, { lt: "Iškart pakviesti į koncertą", hint: "invite", options: "genre" }],
+    suggest: [{ lt: "Atsakyti, kaip sekasi (ir paklausti, kaip sekasi Lizzie)", hint: "g_howareyou" }, { lt: "Iškart pakviesti į koncertą", hint: "invite", options: "genre" }],
     on: {
       g_howareyou_answer: (cc) => { reply(cc); },
       g_howareyou_bad: (cc) => { reply(cc, true); },
@@ -641,7 +641,7 @@ export const inviteCall: SituationDef = {
   lines: {
     hello_q: [t("Hello?", "Alio?", "Alio?")],
     who_is_this: [
-      t("Hello? | Who's | this?", "Alio? | Kas | čia?", "Alio? Kas skambina?", { flags: { 1: "“’s” (is) has no separate word: Kas čia? needs no copula." } }),
+      t("Hello? | Who's | this?", "Alio? | Kas | čia?", "Alio? Kas skambina?", { flags: { 1: "“’s” (is) has no separate translation. The question “Kas čia?” needs no copula." } }),
     ],
     oh_hey: [
       t("Oh, | hey! | How | are | you?", "O, | labas! | Kaip | sekasi | {j:Jums|t:tau}?", "O, labas! Kaip sekasi?"),
@@ -682,7 +682,7 @@ export const inviteCall: SituationDef = {
     ],
     not_much: [
       t("Not much. | Why?", "Nieko ypatingo. | Kodėl?", "Nieko ypatingo. O ką?"),
-      t("Nothing | yet! | Why?", "Nieko | dar! | Kodėl?", "Dar nieko! O ką?", { flags: { 0: "Negative concord: nothing → nieko; Lithuanian needs no verb here." } }),
+      t("Nothing | yet! | Why?", "Nieko | dar! | Kodėl?", "Dar nieko! O ką?", { flags: { 0: "“Nothing” is nieko. Lithuanian needs no verb in this answer." } }),
     ],
     sat_busy_fri_free: [
       t("Saturday | I'm | busy, | but | Friday | I'm | free. | Why?", "Šeštadienį | aš esu | {sm:užimtas|sf:užimta}, | bet | penktadienį | aš esu | {sm:laisvas|sf:laisva}. | Kodėl?",
@@ -692,7 +692,7 @@ export const inviteCall: SituationDef = {
       t("No, | I'm | free!", "Ne, | aš esu | {sm:laisvas|sf:laisva}!", "Ne, esu {sm:laisvas|sf:laisva}!"),
     ],
     not_much_known: [
-      t("Nothing | yet!", "Nieko | dar!", "Dar nieko!", { flags: { 0: "Negative concord: nothing → nieko; Lithuanian needs no verb here." } }),
+      t("Nothing | yet!", "Nieko | dar!", "Dar nieko!", { flags: { 0: "“Nothing” is nieko. Lithuanian needs no verb in this answer." } }),
     ],
     free_yep: [
       t("Yep! | I'm | free.", "Taip! | Aš esu | {sm:laisvas|sf:laisva}.", "Taip! Esu {sm:laisvas|sf:laisva}."),
@@ -717,17 +717,17 @@ export const inviteCall: SituationDef = {
     ],
     which_day: [
       t("Which | day | is | it?", "Kurią | dieną | vyksta | jis?", "Kurią dieną jis vyksta?"),
-      t("Wait, | which | day?", "Palauk, | kurią | dieną?", "Palauk, kurią dieną?"),
+      t("Wait, | which | day?", "{j:Palaukite|t:Palauk}, | kurią | dieną?", "{j:Palaukite|t:Palauk}, kurią dieną?"),
     ],
     are_you_asking: [
       t("Ooh, | nice! | Are | you | asking | me?", "O, | šaunu! | Ar | {j:Jūs|t:tu} | {j:kviečiate|t:kvieti} | mane?", "O, šaunu! Ar {j:Jūs|t:tu} mane {j:kviečiate|t:kvieti}?"),
-      t("Wait, | are | you | inviting | me?", "Palauk, | ar | {j:Jūs|t:tu} | {j:kviečiate|t:kvieti} | mane?", "Palauk, ar {j:Jūs|t:tu} mane {j:kviečiate|t:kvieti}?"),
+      t("Wait, | are | you | inviting | me?", "{j:Palaukite|t:Palauk}, | ar | {j:Jūs|t:tu} | {j:kviečiate|t:kvieti} | mane?", "{j:Palaukite|t:Palauk}, ar {j:Jūs|t:tu} mane {j:kviečiate|t:kvieti}?"),
     ],
     is_that_invitation: [
       t("So... | is | that | an | invitation?", "Tai... | ar yra | tai | — | kvietimas?", "Tai... ar tai kvietimas?"),
     ],
     for_what: [
-      t("Wait, | for | what?", "Palauk, | dėl | ko?", "Palauk, o kam?"),
+      t("Wait, | for | what?", "{j:Palaukite|t:Palauk}, | dėl | ko?", "{j:Palaukite|t:Palauk}, o kam?"),
     ],
     oh_okay: [
       t("Oh! | Okay, | no | problem.", "O! | Gerai, | jokių | problemų.", "O! Gerai, jokių problemų."),
@@ -757,10 +757,10 @@ export const inviteCall: SituationDef = {
     ],
     bad_line: [
       t("Sorry, | you're breaking up | a little. | Did | you | say | Friday?", "Atsiprašau, | ryšys trūkinėja | truputį. | Ar | {j:Jūs|t:tu} | {j:sakėte|t:sakei} | penktadienį?",
-        "Atsiprašau, ryšys truputį trūkinėja. Ar {j:sakėte|t:sakei} penktadienį?"),
+        "Atsiprašau, ryšys truputį trūkinėja. Ar {j:sakėte|t:sakei} „penktadienį“?"),
     ],
     bad_line_q: [
-      t("Sorry, | did | you | say | Friday?", "Atsiprašau, | ar | {j:Jūs|t:tu} | {j:sakėte|t:sakei} | penktadienį?", "Atsiprašau, ar {j:sakėte|t:sakei} penktadienį?"),
+      t("Sorry, | did | you | say | Friday?", "Atsiprašau, | ar | {j:Jūs|t:tu} | {j:sakėte|t:sakei} | penktadienį?", "Atsiprašau, ar {j:sakėte|t:sakei} „penktadienį“?"),
     ],
     ask_day: [
       t("Cool! | When | is | it?", "Šaunu! | Kada | vyksta | jis?", "Šaunu! Kada jis vyksta?"),
@@ -862,7 +862,7 @@ export const inviteCall: SituationDef = {
         "O, ir kiek aš {j:Jums|t:tau} {sm:skolingas|sf:skolinga} už bilietą?", { flags: { 3: "Question “do” has no Lithuanian word (linked to “owe”)." } }),
     ],
     on_me: [
-      t("Aw, | you're | the | best! | Thank | you!", "Oi, | {j:Jūs esate|t:tu esi} | — | {m:geriausias|f:geriausia}! | Ačiū | {j:Jums|t:tau}!", "Oi, {j:Jūs geriausi|t:tu geriausias}! Ačiū {j:Jums|t:tau}!"),
+      t("Aw, | you're | the | best! | Thank | you!", "Oi, | {j:Jūs esate|t:tu esi} | — | {m:geriausias|f:geriausia}! | Ačiū | {j:Jums|t:tau}!", "Oi, {j:Jūs|t:tu} {m:geriausias|f:geriausia}! Ačiū {j:Jums|t:tau}!"),
       t("Really? | That's | so | sweet. | Thanks!", "Tikrai? | Tai | taip | miela. | Ačiū!", "Tikrai? Kaip miela. Ačiū!"),
     ],
     pay_back: [
@@ -879,7 +879,7 @@ export const inviteCall: SituationDef = {
       t("Yay! | I | can't wait!", "Valio! | Aš | nekantrauju!", "Valio! Nekantrauju!"),
     ],
     wait_details: [
-      t("Wait, | wait! | We | still | need | to plan | the | details!", "Palauk, | palauk! | Mums | dar | reikia | suplanuoti | — | detales!", "Palauk, palauk! Dar reikia susitarti dėl detalių!"),
+      t("Wait, | wait! | We | still | need | to plan | the | details!", "{j:Palaukite|t:Palauk}, | {j:palaukite|t:palauk}! | Mums | dar | reikia | suplanuoti | — | detales!", "{j:Palaukite|t:Palauk}, {j:palaukite|t:palauk}! Dar reikia susitarti dėl detalių!"),
     ],
     will_text_ok: [
       t("Perfect, | thanks!", "Puiku, | ačiū!", "Puiku, ačiū!"),

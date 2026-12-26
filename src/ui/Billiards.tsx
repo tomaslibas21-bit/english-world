@@ -219,7 +219,7 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
         <div className="bl-aim">
           <button className="bl-nudge" aria-label="Taikyti kairiau" onClick={() => act("nudge", "-0.25")}>◀</button>
           {state.aimHelp && <p>{touch ? "Vilk pirštu – taikyk. Tada patrauk jėgos juostą ir paleisk."
-            : "Spausk ar vilk ant stalo – taikyk. Laikyk tarpą arba patrauk jėgos juostą ir paleisk."}</p>}
+            : "Spausk ar vilk ant stalo – taikyk. Nuspausk ir laikyk tarpo klavišą arba patrauk jėgos juostą ir paleisk."}</p>}
           <button className="bl-nudge" aria-label="Taikyti dešiniau" onClick={() => act("nudge", "0.25")}>▶</button>
         </div>
         {!touch && state.aimHelp && <small className="bl-key-help">← → – taikyti, tarpas – smūgis</small>}
@@ -240,8 +240,8 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
       review={state.review}
       ratio={(result.called + result.understood) / Math.max(1, result.shots + result.listens)}
       rows={[
-        { label: "Pataikyti paskelbti smūgiai", value: <><ScoreNumber value={result.called} />/{result.shots}</> },
-        { label: "Suprasti Tinos skelbimai", value: <><ScoreNumber value={result.understood} />/{result.listens}</> },
+        { label: "Sėkmingi paskelbti smūgiai", value: <><ScoreNumber value={result.called} />/{result.shots}</> },
+        { label: "Teisingai suprasti Tinos pranešimai apie smūgius", value: <><ScoreNumber value={result.understood} />/{result.listens}</> },
         { label: "Įmušti tavo rutuliai", value: <><ScoreNumber value={result.sunk} />/4</> },
       ]}
       again={{ label: "Dar vieną partiją", run: () => act("again") }}

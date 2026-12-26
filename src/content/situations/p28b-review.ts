@@ -100,7 +100,7 @@ const WINS: EntityDef[] = [
 
 // goal: what to work on next year (attrs.kind: skill / lead / course / mentor).
 const GOALS: EntityDef[] = [
-  ent("presenting", "client | presentations", "klientų | pristatymai/pristatymų/pristatymams/pristatymus/pristatymais/pristatymuose", "m", {
+  ent("presenting", "client | presentations", "klientams | pristatymai/pristatymų/pristatymams/pristatymus/pristatymais/pristatymuose", "m", {
     art: "", chip: "pristatymai klientams", attrs: { kind: "skill", ltPl: true },
     forms: ["presenting", "presenting to clients", "presentations", "presentation skills", "my presentation skills", "public speaking", "speaking up", "speaking up in meetings",
       "speaking in meetings", "speaking in client meetings", "presenting in client meetings", "client presentation", "presenting to the client"],
@@ -877,8 +877,8 @@ export const review: SituationDef = {
     proud_ask: [
       t("Let's | start. | What | are | you | most | proud | of | this | year?", "— | Pradėkime. | Kuo | — | tu | labiausiai | didžiuojiesi | — | šiais | metais?",
         "Pradėkime. Kuo šiais metais labiausiai didžiuojiesi?", { flags: { 0: F_LETS, 3: "“are” + proud = the verb didžiuotis (under “proud”): no copula.", 7: "“of”: the instrumental kuo (under “What”) carries it." } }),
-      t("You | first. | What | are | you | most | proud | of | this | year?", "Tu | pirma. | Kuo | — | tu | labiausiai | didžiuojiesi | — | šiais | metais?",
-        "Tu pirma. Kuo šiais metais labiausiai didžiuojiesi?", { flags: { 3: "“are” + proud = the verb didžiuotis (under “proud”): no copula.", 7: "“of”: the instrumental kuo (under “What”) carries it." } }),
+      t("You | first. | What | are | you | most | proud | of | this | year?", "Tu | {m:pirmas|f:pirma}. | Kuo | — | tu | labiausiai | didžiuojiesi | — | šiais | metais?",
+        "Pradėk tu. Kuo šiais metais labiausiai didžiuojiesi?", { flags: { 3: "“are” + proud = the verb didžiuotis (under “proud”): no copula.", 7: "“of”: the instrumental kuo (under “What”) carries it." } }),
     ],
     proud_again: [t("Anything | at all. | Big | or | small.", "Bet kas | apskritai. | Didelis | ar | mažas.", "Bet kas – didelis ar mažas dalykas.")],
     proud_help: [
@@ -1017,8 +1017,8 @@ export const review: SituationDef = {
         { flags: { 3: "“have noticed” after should: the past of turėti (under “should”) carries the perfect; pastebėti stays an infinitive." } }),
     ],
     fb_defensive_react: [
-      t("I | hear | you. | I | just | think | the | client | should | hear | you | too.", "Aš | girdžiu | tave. | Aš | tiesiog | manau, | kad | klientas | turėtų | girdėti | tave | irgi.",
-        "Suprantu. Tiesiog manau, kad tave turėtų išgirsti ir klientas.", { flags: { 6: "Zero “that”: kad stands under the article, which has no word." } }),
+      t("I | hear | you. | I | just | think | the | client | should | hear | you | too.", "Aš | girdžiu | tave. | Aš | tiesiog | manau, kad | — | klientas | turėtų | girdėti | tave | irgi.",
+        "Suprantu. Tiesiog manau, kad tave turėtų išgirsti ir klientas.", { flags: { 6: "The article has no Lithuanian equivalent here. The implied “that” is kad under “think”." } }),
     ],
     fb_move_on: [
       t("Let's | leave | it | there | for now.", "— | Palikime | tai | čia | kol kas.", "Kol kas palikime tai.", { flags: { 0: F_LETS } }),
@@ -1094,8 +1094,8 @@ export const review: SituationDef = {
         "Keletas idėjų: pristatymai klientams, vadovavimas mažam projektui, kokie nors kursai arba mentorystė.", { flags: { 3: "“to”: the dative klientams carries it." } }),
     ],
     goals_suggest: [
-      t("How about | client | presentations? | It | fits | with | the | feedback.", "O gal | klientų | pristatymai? | Tai | dera | su | — | pastaba.", "O gal pristatymai klientams? Tai dera su pastaba."),
-      t("I'd | suggest | client | presentations. | It | fits | with | the | feedback.", "Aš | siūlyčiau | klientų | pristatymus. | Tai | dera | su | — | pastaba.",
+      t("How about | client | presentations? | It | fits | with | the | feedback.", "O gal | klientams | pristatymai? | Tai | dera | su | — | pastaba.", "O gal pristatymai klientams? Tai dera su pastaba."),
+      t("I'd | suggest | client | presentations. | It | fits | with | the | feedback.", "Aš | siūlyčiau | klientams | pristatymus. | Tai | dera | su | — | pastaba.",
         "Siūlyčiau pristatymus klientams. Tai dera su pastaba.", { flags: { 0: "“'d” (would): the conditional siūlyčiau carries it." } }),
     ],
     goal_present: [
@@ -1114,7 +1114,7 @@ export const review: SituationDef = {
     goal_course: [t("Oh, | a | {X} | course? | Great | idea.", "O, | — | {X:gen} | kursas? | Puiki | mintis.", "O, {X:gen} kursas? Puiki mintis.")],
     goal_which_course: [
       t("Sure! | Which one? | There's | UX | writing, | data | analysis, | or | leadership.", "Žinoma! | Kurį? | Yra | UX | rašymo, | duomenų | analizės, | arba | lyderystės.",
-        "Žinoma! Kurį? Yra UX rašymo, duomenų analizės arba lyderystės kursai.", { flags: { 2: "“There's” = yra; the courses (kursai) are understood, so the subjects stand in the genitive." } }),
+        "Žinoma! Kurį? Yra UX rašymo, duomenų analizės arba lyderystės kursai.", { flags: { 2: "“There's” = yra; the genitives rašymo, analizės and lyderystės describe the implied nominative noun kursai." } }),
     ],
     goal_later: [
       t("Okay. | Think | about | it, | and | we'll choose | one | next | time.", "Gerai. | Pagalvok | apie | tai, | ir | išsirinksime | vieną | kitą | kartą.",
@@ -1125,9 +1125,9 @@ export const review: SituationDef = {
         { flags: { 4: F_LETS } }),
     ],
     goal_mentor: [
-      t("You'd | be | great | at | that. | We | have | two | new | interns | starting | in March.", "Tu | būtum | {m:puikus|f:puiki} | — | tame. | Mes | turime | du | naujus | praktikantus | pradedančius | kovą.",
+      t("You'd | be | great | at | that. | We | have | two | new | interns | starting | in March.", "Tau | sektųsi | puikiai | — | tai daryti. | Mes | turime | du | naujus | praktikantus, | pradedančius dirbti | kovą.",
         "Tau tai puikiai sektųsi. Kovą pas mus ateina du nauji praktikantai.",
-        { flags: { 0: "“'d” (would): the conditional būtum (under “be”) carries it.", 3: "“at”: the locative tame carries it." } }),
+        { flags: { 0: "“'d” (would): the conditional sektųsi (under “be”) carries it.", 3: "“At” has no separate translation in tau puikiai sektųsi tai daryti." } }),
     ],
     goal_set: [
       t("I'll write | that | down | as | your | goal.", "Užrašysiu | tai | — | kaip | tavo | tikslą.", "Užrašysiu tai kaip tavo tikslą.",
@@ -1250,7 +1250,7 @@ export const review: SituationDef = {
       t("Salary | decisions | happen | next | month, | once | all | the | reviews | are | done.",
         "Atlyginimų | sprendimai | priimami | kitą | mėnesį, | kai tik | visi | — | pokalbiai | bus | baigti.",
         "Sprendimai dėl atlyginimų priimami kitą mėnesį, kai tik baigsis visi vertinimo pokalbiai.",
-        { flags: { 9: "A condition about the future: Lithuanian uses the future bus." } }),
+        { flags: { 9: "“Once” introduces a future time, so Lithuanian uses bus where English uses the present “are”." } }),
     ],
     criteria_honest: [t("Honestly? | I | don't know | yet.", "Atvirai? | Aš | nežinau | dar.", "Atvirai? Dar nežinau.")],
     criteria_volunteer: [
@@ -1547,7 +1547,7 @@ export const review: SituationDef = {
     feedbacks: { key: "feedbacks", lt: "Suprasta! „Feedback“ angliškai neskaičiuojamas: sakoma „some feedback“, bet ne „feedbacks“ ar „a feedback“.", better: "Can I give you some feedback?" },
     deflect: { key: "deflect", lt: "Suprasta! Amerikiečiai pagyrimą paprastai tiesiog priima. „It was nothing“ gali nuskambėti, lyg nesutiktum su vadove. Užtenka padėkoti.", better: "Thank you, that means a lot." },
     soften: { key: "soften", lt: "Suprasta! Vadovei „That's not true“ skamba kaip kaltinimas. Švelniau: „I see it a bit differently…“ – ir paaiškink, kas nutiko.", better: "I see it a bit differently. In those meetings, you presented my sections." },
-    defensive_fb: { key: "defensive_fb", lt: "Suprasta! Į pastabą geriau iš karto nesiginti. Gali padėkoti, paprašyti pavyzdžio arba ramiai paaiškinti, kas nutiko.", better: "Could you give me an example?" },
+    defensive_fb: { key: "defensive_fb", lt: "Suprasta! Išgirdus pastabą geriau iš karto nesiginti. Gali padėkoti, paprašyti pavyzdžio arba ramiai paaiškinti, kas nutiko.", better: "Could you give me an example?" },
     discreet: { key: "discreet", lt: "Suprasta! Bet kolegos vertinimo geriau garsiai neskaityti – tai konfidenciali informacija. Užtenka pasakyti, kad ekrane ne tavo vertinimas.", better: "I think that's someone else's review on the screen." },
     kind: { key: "kind", lt: "Suprasta! Emilė paprašė pastabų, bet tokia kritika jai nepadės. Pirmiausia pasakyk, kas veikia, tada – vieną konkretų dalyką, kurį ji galėtų pabandyti.", better: "What worked really well was your open door. One thing you could try is clearer priorities." },
     money_blunt: { key: "money_blunt", lt: "Suprasta! Apie atlyginimą klausti galima ir reikia, bet reikalavimas skamba griežtai. Mandagiau – klausimu.", better: "Can we talk about my salary?" },
@@ -1681,7 +1681,7 @@ export const review: SituationDef = {
         c.s.protectDone = true; c.s.protectHow = "emily"; c.say("protect_decide"); askNext(c);
       },
       expects: ["protect_idea"],
-      suggest: [{ lt: "Pasiūlyti, kaip apsaugoti savo kalbėjimo laiką", hint: "protect" }],
+      suggest: [{ lt: "Pasiūlyti, kaip užsitikrinti laiko pasisakyti", hint: "protect" }],
       help: (c) => { protectOffer(c); } },
     { id: "tab", when: (c) => c.s.twist === "tab" && !!c.s.fbDone && protectOk(c), done: (c) => !!c.s.tabDone,
       ask: (c) => {

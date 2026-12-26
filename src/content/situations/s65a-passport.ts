@@ -263,7 +263,7 @@ function expectHowAreYouPP(c: Ctx) {
   };
   c.expect({
     id: "howareyou", optional: true, expects: ["g_howareyou_answer", "g_howareyou_bad", "long_flight"], hints: ["g_howareyou"],
-    suggest: [{ lt: "Atsakyti, kaip sekasi (ir paklausti atgal)", hint: "g_howareyou" }],
+    suggest: [{ lt: "Atsakyti, kaip sekasi (ir to paties paklausti pašnekovo)", hint: "g_howareyou" }],
     on: { g_howareyou_answer: reply, g_howareyou_bad: reply, g_ok: reply, long_flight: reply },
     yes: reply,
   });
@@ -447,7 +447,7 @@ export const passport: SituationDef = {
   location: "airport",
   npc: "diaz",
   goal: "Praeik pasų kontrolę: atsakyk į pareigūnės klausimus.",
-  intro: "Maple Harbor oro uostas. Tu išlipai iš lėktuvo ir stovi eilėje prie pasų kontrolės. Turi ESTA leidimą, o lagamine – lauktuvių: lietuviško sūrio ir šokolado.",
+  intro: "Maple Harboro oro uostas. Tu išlipai iš lėktuvo ir stovi eilėje prie pasų kontrolės. Turi ESTA leidimą, o lagamine – lauktuvių: lietuviško sūrio ir šokolado.",
   entities: { rel: RELS, good: GOODS },
 
   grammar: {
@@ -760,9 +760,9 @@ export const passport: SituationDef = {
       t("How many | days, | exactly?", "Kiek | dienų, | tiksliai?", "Kiek tiksliai dienų?"),
     ],
     esta_90: [
-      t("That's | too | long | for | an | ESTA. | You | can | stay | up to | 90 | days.", "Tai yra | per | ilgai | — | — | ESTA leidimui. | Jūs | galite | būti | iki | 90 | dienų.",
+      t("That's | too | long | for | an | ESTA. | You | can | stay | up to | 90 | days.", "Tai yra | per | ilgai | su | — | ESTA leidimu. | Jūs | galite | būti | iki | 90 | dienų.",
         "Su ESTA leidimu tai per ilgai. Galite būti iki 90 dienų.",
-        { say: "That's too long for an ESTA. You can stay up to ninety days.", flags: { 3: "“for”: no separate word; the dative leidimui carries it." } }),
+        { say: "That's too long for an ESTA. You can stay up to ninety days.", flags: { 3: "Here “for” corresponds to su in su ESTA leidimu, with the instrumental leidimu." } }),
     ],
     // Where staying
     ask_where: [
@@ -947,7 +947,7 @@ export const passport: SituationDef = {
       t("Baggage | claim | is | downstairs. | Just | follow | the | signs.", "Bagažo | atsiėmimas | yra | apačioje. | Tiesiog | sekite | — | nuorodas.", "Bagažo atsiėmimas – apačioje. Tiesiog eikite pagal nuorodas."),
     ],
     ans_restroom: [t("There's | one | right | after | passport | control.", "Yra | vienas | iškart | po | pasų | kontrolės.", "Tualetas – iškart po pasų kontrolės.")],
-    ans_taxi: [t("Taxis | are | outside, | after | baggage | claim.", "Taksi | yra | lauke, | po | bagažo | atsiėmimo.", "Taksi – lauke, už bagažo atsiėmimo salės.")],
+    ans_taxi: [t("Taxis | are | outside, | after | baggage | claim.", "Taksi | yra | lauke, | už | bagažo | atsiėmimo salės.", "Taksi – lauke, už bagažo atsiėmimo salės.")],
     ans_limit: [t("With | an | ESTA, | up to | 90 | days.", "Su | — | ESTA leidimu, | iki | 90 | dienų.", "Su ESTA leidimu – iki 90 dienų.", { say: "With an ESTA, up to ninety days." })],
     ans_allowed: [t("Yes, | that's | fine.", "Taip, | tai yra | gerai.", "Taip, galima.")],
     ans_not_allowed: [t("No, | you | can't bring | {X} | into | the | US.", "Ne, | Jūs | negalite įvežti | {X:gen} | į | — | JAV.", "Ne, {X:gen} į JAV įvežti negalima.")],
@@ -964,7 +964,7 @@ export const passport: SituationDef = {
     mean_esta: [t("Your | travel | authorization. | It's | linked | to | your | passport.", "Jūsų | kelionės | leidimas. | Jis yra | susietas | su | Jūsų | pasu.", "Tai Jūsų kelionės leidimas, susietas su pasu.")],
     mean_yes: [
       t("Yes.", "Taip.", "Taip."),
-      t("That's | right.", "Tai yra | teisingai.", "Taip, teisingai."),
+      t("That's | right.", "Tai yra | teisinga.", "Taip, teisingai."),
     ],
     mean_no: [t("Not | exactly.", "Ne | visai.", "Ne visai.")],
     simple_passport: [t("Your | passport, | please.", "Jūsų | pasą, | prašau.", "Jūsų pasą, prašau.")],
@@ -1345,7 +1345,7 @@ export const passport: SituationDef = {
     { id: "alone", when: (c) => c.s.askAlone, done: (c) => c.s.alone !== undefined,
       ask: (c) => c.say("ask_alone"),
       expects: ["alone_yes", "alone_with", "ask_mean"],
-      suggest: [{ lt: "Pasakyti, ar keliauji vienas, ar su kuo nors", hint: "alone" }],
+      suggest: [{ lt: "Pasakyti, ar keliauji su kuo nors", hint: "alone" }],
       yes: (c) => { c.s.alone = true; ack(c, 0.6); },
       no: (c) => { c.s.alone = false; ack(c, 0.6); } },
     { id: "declare", done: (c) => !!c.s.declared,

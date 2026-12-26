@@ -524,7 +524,7 @@ export const runningLate: SituationDef = {
       t("Oh, | that | happens.", "O, | tai | nutinka.", "O, taip būna."),
     ],
     react_train: [
-      t("Oh | no, | not | again!", "O | ne, | ne | vėl!", "O ne, ir vėl!"),
+      t("Oh | no, | not | again!", "O | ne, | tik ne | vėl!", "O ne, ir vėl!"),
     ],
     react_car: [
       t("Oh | no! | Do | you | need | any | help?", "O | ne! | Ar | Jums | reikia | kokios nors | pagalbos?", "O ne! Ar Jums reikia pagalbos?", { flags: { 2: F_DO_Q } }),
@@ -533,7 +533,7 @@ export const runningLate: SituationDef = {
       t("Oh | no! | I | hate | when | that | happens.", "O | ne! | Aš | nekenčiu, | kai | taip | nutinka.", "O ne! Nekenčiu, kai taip nutinka."),
     ],
     react_kids: [
-      t("Of course. | Family | comes | first.", "Žinoma. | Šeima | eina | pirmiausia.", "Žinoma. Šeima svarbiausia."),
+      t("Of course. | Family | comes | first.", "Žinoma. | Šeima | yra | svarbiausia.", "Žinoma. Šeima svarbiausia."),
     ],
     react_family: [
       t("Oh, | I'm | sorry | to hear | that.", "O, | man | gaila | girdėti | tai.", "O, gaila tai girdėti."),
@@ -562,11 +562,11 @@ export const runningLate: SituationDef = {
     ],
     // "When…?" / "What time…?" (a bare "Ten." = ten o'clock) and "How long…?" (a bare "Ten." = ten minutes)
     ask_eta: [
-      t("When | do | you | think | you'll get | here?", "Kada | — | Jūs | manote | atvyksite | čia?", "Kada, Jūsų manymu, atvyksite?", { flags: { 1: "Question “do” has no Lithuanian word; the tense sits on manote (linked to “think”)." } }),
+      t("When | do | you | think | you'll get | here?", "Kada, | — | kaip Jūs | manote, | atvyksite | čia?", "Kada, Jūsų manymu, atvyksite?", { flags: { 1: "Question “do” has no Lithuanian word; the tense sits on manote (linked to “think”)." } }),
       t("What | time | will | you | be | here?", "Kelintą | valandą | — | Jūs | būsite | čia?", "Kelintą valandą būsite čia?", { flags: { 2: "“will”: the future ending of būsite carries it (linked to “be”)." } }),
     ],
     ask_eta_long: [
-      t("How | long | do | you | think | you'll be?", "Kaip | ilgai | — | Jūs | manote | užtruksite?", "Kiek, Jūsų manymu, užtruksite?", { flags: { 2: "Question “do” has no Lithuanian word; the tense sits on manote (linked to “think”)." } }),
+      t("How | long | do | you | think | you'll be?", "Kiek | laiko, | — | kaip Jūs | manote, | užtruksite?", "Kiek, Jūsų manymu, užtruksite?", { flags: { 2: "Question “do” has no Lithuanian word; the tense sits on manote (linked to “think”)." } }),
     ],
     ask_eta_vague: [
       t("Okay. | About | how | long?", "Gerai. | Maždaug | kaip | ilgai?", "Gerai. Maždaug kiek laiko?"),
@@ -601,7 +601,7 @@ export const runningLate: SituationDef = {
     ],
     room_twist: [
       t("Oh, | and | by the way, | the | meeting's | in | the | other | building | today.", "O, | ir | beje, | — | susirinkimas yra | — | — | kitame | pastate | šiandien.", "O, beje, šiandien susirinkimas kitame pastate.",
-        { flags: { 5: "“in”: the locative ending of pastate carries it; the adjective kitame stands between." } }),
+        { flags: { 5: "“in”: the locative ending of pastate carries it; the pronoun kitame stands between." } }),
     ],
     room_num: [
       t("Room | 302.", "Kabinetas | 302.", "302 kabinetas.", { say: "Room three-oh-two.", write: "Room 302 · the other building (across the street)" }),
@@ -614,7 +614,7 @@ export const runningLate: SituationDef = {
       t("No, | it's | room | 302.", "Ne, | tai yra | kabinetas | 302.", "Ne, 302 kabinetas.", { say: "No, it's room three-oh-two.", write: "Room 302 · the other building (across the street)" }),
     ],
     building: [
-      t("It's | right | across | the | street.", "Jis yra | tiesiai | skersai | — | gatvės.", "Jis tiesiai kitoje gatvės pusėje."),
+      t("It's | right | across | the | street.", "Jis yra | tiesiai | kitoje | — | gatvės pusėje.", "Jis tiesiai kitoje gatvės pusėje."),
     ],
     room_here: [
       t("It's | in | our | building, | as | usual. | Room | 204.", "Jis yra | — | mūsų | pastate, | kaip | įprastai. | Kabinetas | 204.", "Mūsų pastate, kaip įprastai. 204 kabinetas.",

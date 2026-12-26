@@ -5,7 +5,7 @@ const line = (target: string, gloss: string, natural = gloss.replaceAll(" | ", "
   compose(t(target, gloss, natural), {}, { look: () => undefined, formal: false });
 
 export const PHOTO_CLUES = {
-  lighthouse: line("It's | on | the | island, | across | the | bay.", "Jis yra | ant | — | salos, | už | — | įlankos.", "Jis saloje, kitapus įlankos."),
+  lighthouse: line("It's | on | the | island, | across | the | bay.", "Jis yra | — | — | saloje, | kitapus | — | įlankos.", "Jis saloje, kitapus įlankos."),
   mailbox: line("Look for | the | blue | mailbox | in front of | the | post office.", "Ieškok | — | mėlynos | pašto dėžutės | priešais | — | paštą.", "Ieškok mėlynos pašto dėžutės priešais paštą."),
   food_truck: line("Look for | the | food | truck | near | the | fountain.", "Ieškok | — | maisto | furgonėlio | netoli | — | fontano.", "Ieškok maisto furgonėlio netoli fontano."),
   fountain: line("It's | in the middle | of the square.", "Jis yra | viduryje | aikštės.", "Jis aikštės viduryje."),

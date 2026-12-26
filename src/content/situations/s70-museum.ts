@@ -330,7 +330,7 @@ const H: Record<string, Handler> = {
     c.s.tix = tix;
     c.s.idChecked = true;
     c.say("id_missing");
-    c.expect({ id: "id_price", optional: true, suggest: [{ lt: "Sutikti mokėti suaugusiojo kainą", hint: "okay" }, { lt: "Atsakyti: taip arba ne", hint: "g_yesno" }],
+    c.expect({ id: "id_price", optional: true, suggest: [{ lt: "Sutikti mokėti už suaugusiojo bilietą", hint: "okay" }, { lt: "Atsakyti: taip arba ne", hint: "g_yesno" }],
       yes: (cc) => { cc.say("ack"); }, no: (cc) => { cc.say("id_sorry"); } });
   },
   // --- audio guide ------------------------------------------------------------
@@ -731,7 +731,7 @@ export const museum: SituationDef = {
       t("Just so you know, | we | close | in | forty-five | minutes | today.", "Kad žinotumėte, | mes | užsidarome | po | keturiasdešimt penkių | minučių | šiandien.", "Kad žinotumėte, šiandien užsidarome po keturiasdešimt penkių minučių."),
     ],
     enough_time: [t("That's | enough | to see | the | new | exhibition!", "To | užtenka | pamatyti | — | naują | parodą!", "Užteks pamatyti naują parodą!", { flags: { 0: "“That's”: the copula is absorbed by užtenka (it is enough)." } })],
-    come_back: [t("Sorry, | tickets | are | only | good | for today. | But | we | open | at ten | tomorrow.", "Atsiprašau, | bilietai | — | tik | galioja | šiandienai. | Bet | mes | atsidarome | dešimtą | rytoj.", "Atsiprašau, bilietai galioja tik šiandien. Bet rytoj atsidarome dešimtą.",
+    come_back: [t("Sorry, | tickets | are | only | good | for today. | But | we | open | at ten | tomorrow.", "Atsiprašau, | bilietai | — | tik | galioja | šiandien. | Bet | mes | atsidarome | dešimtą | rytoj.", "Atsiprašau, bilietai galioja tik šiandien. Bet rytoj atsidarome dešimtą.",
       { flags: { 2: "“are”: no separate Lithuanian word; galioja (are good) carries it." } })],
     close_late: [t("Today | we | close | in | forty-five | minutes.", "Šiandien | mes | užsidarome | po | keturiasdešimt penkių | minučių.", "Šiandien užsidarome po keturiasdešimt penkių minučių.")],
 
@@ -750,7 +750,7 @@ export const museum: SituationDef = {
     ask_type_any: [
       t("Sure! | Any | students, | seniors, | or | kids?", "Žinoma! | Ar yra | studentų, | senjorų | ar | vaikų?", "Žinoma! Ar yra studentų, senjorų ar vaikų?"),
     ],
-    ask_types_again: [t("Okay! | Tell | me: | adults, | students, | seniors | or | kids?", "Gerai! | Pasakykite | man: | suaugę, | studentai, | senjorai | ar | vaikai?", "Gerai! Pasakykite: suaugę, studentai, senjorai ar vaikai?")],
+    ask_types_again: [t("Okay! | Tell | me: | adults, | students, | seniors | or | kids?", "Gerai! | Pasakykite | man: | suaugusieji, | studentai, | senjorai | ar | vaikai?", "Gerai! Pasakykite: suaugusieji, studentai, senjorai ar vaikai?")],
     ack: [
       t("Great.", "Puiku.", "Puiku."),
       t("Perfect.", "Puiku.", "Puiku."),
@@ -759,7 +759,7 @@ export const museum: SituationDef = {
     changed: [t("No | problem, | I | changed | it.", "Jokių | problemų, | aš | pakeičiau | tai.", "Jokių problemų, pakeičiau.")],
     no_problem: [t("No | problem!", "Jokių | problemų!", "Jokių problemų!")],
     prices: [
-      t("Adults | are | eighteen | dollars, | students | are | ten, | and | seniors | are | fifteen. | Kids | under | twelve | are | free.", "Suaugusiems | kainuoja | aštuoniolika | dolerių, | studentams | kainuoja | dešimt, | o | senjorams | kainuoja | penkiolika. | Vaikams | iki | dvylikos | yra | nemokamai.", "Suaugusiems – aštuoniolika dolerių, studentams – dešimt, senjorams – penkiolika. Vaikams iki dvylikos – nemokamai."),
+      t("Adults | are | eighteen | dollars, | students | are | ten, | and | seniors | are | fifteen. | Kids | under | twelve | are | free.", "Suaugusiesiems | kainuoja | aštuoniolika | dolerių, | studentams | kainuoja | dešimt, | o | senjorams | kainuoja | penkiolika. | Vaikams | iki | dvylikos | yra | nemokamai.", "Suaugusiesiems – aštuoniolika dolerių, studentams – dešimt, senjorams – penkiolika. Vaikams iki dvylikos – nemokamai."),
     ],
     discount_student: [t("Yes! | Students | are | ten | dollars | with | a | valid | student | ID.", "Taip! | Studentams | kainuoja | dešimt | dolerių | su | — | galiojančiu | studento | pažymėjimu.", "Taip! Studentams – dešimt dolerių, jei turite galiojantį studento pažymėjimą.")],
     discount_senior: [t("Yes, | seniors, | sixty-five | and | over, | are | fifteen | dollars.", "Taip, | senjorams, | šešiasdešimt penkerių | ir | vyresniems, | kainuoja | penkiolika | dolerių.", "Taip, senjorams nuo šešiasdešimt penkerių – penkiolika dolerių.")],
@@ -774,7 +774,7 @@ export const museum: SituationDef = {
       t("Thanks! | That's | perfect.", "Ačiū! | Tai yra | puiku.", "Ačiū! Puiku."),
       t("Great, | thank | you.", "Puiku, | dėkoju | Jums.", "Puiku, ačiū."),
     ],
-    id_missing: [t("Sorry, | without | an | ID, | I | have | to charge | the | adult | price. | Is | that | okay?", "Atsiprašau, | be | — | pažymėjimo | aš | turiu | imti | — | suaugusiojo | kainą. | Ar | tai | tinka?", "Atsiprašau, be pažymėjimo turiu imti suaugusiojo kainą. Ar tinka?",
+    id_missing: [t("Sorry, | without | an | ID, | I | have | to charge | the | adult | price. | Is | that | okay?", "Atsiprašau, | be | — | pažymėjimo | aš | turiu | taikyti | — | suaugusiojo bilieto | kainą. | Ar | tai | tinka?", "Atsiprašau, be pažymėjimo turėsiu paprašyti sumokėti už suaugusiojo bilietą. Ar tinka?",
       { flags: { 10: "“Is” in a yes/no question = the particle ar; tinka carries the predicate." } })],
     id_sorry: [t("I'm | really | sorry. | Those | are | the | rules.", "Man | tikrai | gaila. | Tokios | yra | — | taisyklės.", "Man tikrai gaila. Tokios taisyklės.")],
 
@@ -807,7 +807,7 @@ export const museum: SituationDef = {
     card_tap: [t("Sure, | just | tap | your | card | here.", "Žinoma, | tiesiog | pridėkite | savo | kortelę | čia.", "Žinoma, tiesiog pridėkite kortelę čia.")],
     card_later: [t("Sure, | card | is fine.", "Žinoma, | kortele | galima.", "Žinoma, galima ir kortele.")],
     cash_ok: [t("Sure, | cash | is fine.", "Žinoma, | grynaisiais | galima.", "Žinoma, galima ir grynaisiais.")],
-    phone_ok: [t("Of course! | Just | hold | your | phone | here.", "Žinoma! | Tiesiog | prilaikykite | savo | telefoną | čia.", "Žinoma! Tiesiog prilaikykite telefoną čia.")],
+    phone_ok: [t("Of course! | Just | hold | your | phone | here.", "Žinoma! | Tiesiog | palaikykite | savo | telefoną | čia.", "Žinoma! Tiesiog palaikykite telefoną čia.")],
     paid: [t("Thank | you!", "Dėkoju | Jums!", "Ačiū!"), t("Perfect, | thanks!", "Puiku, | ačiū!", "Puiku, ačiū!")],
     change_back: [t("Thank | you! | And | here's | your | change.", "Dėkoju | Jums! | Ir | štai | Jūsų | grąža.", "Ačiū! Štai Jūsų grąža.")],
     ticket_here: [t("Here's | your | ticket.", "Štai | Jūsų | bilietas.", "Štai Jūsų bilietas.")],
@@ -832,7 +832,7 @@ export const museum: SituationDef = {
     shop_cafe: [t("The | gift shop | and | the | café | are | on | the | first | floor, | by | the | exit.", "— | Suvenyrų parduotuvė | ir | — | kavinė | yra | — | — | pirmame | aukšte, | prie | — | išėjimo.", "Suvenyrų parduotuvė ir kavinė – pirmame aukšte, prie išėjimo.",
       { flags: { 6: "“on”: no separate Lithuanian word; the locative aukšte carries it (first intervenes)." } })],
     restroom: [t("Down the hall, | past | the | coat check.", "Koridoriumi, | už | — | rūbinės.", "Koridoriumi, už rūbinės.")],
-    hours: [t("We're | open | ten | to | five, | and | we're | closed | on Mondays.", "Mes esame | atidaryti | nuo dešimties | iki | penkių, | ir | mes esame | uždaryti | pirmadieniais.", "Dirbame nuo dešimties iki penkių, pirmadieniais nedirbame.")],
+    hours: [t("We're | open | ten | to | five, | and | we're | closed | on Mondays.", "Mes | dirbame | nuo dešimties | iki | penkių, | ir | mes | nedirbame | pirmadieniais.", "Dirbame nuo dešimties iki penkių, pirmadieniais nedirbame.")],
     close_today: [t("We | close | at five | today.", "Mes | užsidarome | penktą | šiandien.", "Šiandien užsidarome penktą.")],
     floor_plan: [t("Sure! | Here's | a | floor plan.", "Žinoma! | Štai | — | aukštų planas.", "Žinoma! Štai aukštų planas.")],
     elevator: [t("The | elevator | is | right | there, | on | your | left.", "— | Liftas | yra | štai | ten, | — | Jūsų | kairėje.", "Liftas – štai ten, Jūsų kairėje.", { flags: { 5: "“on”: no separate Lithuanian word; the locative kairėje carries it (your intervenes)." } })],

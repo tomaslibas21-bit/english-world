@@ -344,7 +344,7 @@ export const bus: SituationDef = {
     greet: [
       t("Hi there!", "Sveiki!", "Sveiki!"),
       t("Morning!", "Labas rytas!", "Labas rytas!"),
-      t("Hi! | Come on in.", "Sveiki! | Užlipkite.", "Sveiki! Užlipkite."),
+      t("Hi! | Come on in.", "Sveiki! | Įlipkite.", "Sveiki! Įlipkite."),
     ],
     greet_howareyou: [
       t("Hey, | how's it going?", "Labas, | kaip sekasi?", "Labas, kaip sekasi?"),
@@ -522,8 +522,8 @@ export const bus: SituationDef = {
       t("Yep. | Pull | the | cord | or | press | the | red | button.", "Taip. | Patraukite | — | virvelę | arba | paspauskite | — | raudoną | mygtuką.", "Taip. Patraukite virvelę arba paspauskite raudoną mygtuką."),
     ],
     sit_anywhere: [
-      t("Sure, | anywhere | you | like.", "Žinoma, | bet kur, | kur | norite.", "Žinoma, kur tik norite.",
-        { flags: { 2: "“you like” = kur norite: Lithuanian repeats kur and drops the pronoun (linked to “like”)." } }),
+      t("Sure, | anywhere | you | like.", "Žinoma, | kur tik | Jūs | norite.", "Žinoma, kur tik norite.",
+        { flags: { 2: "“You” is the polite Jūs. In “anywhere you like” (kur tik Jūs norite), everyday Lithuanian can leave out Jūs because norite shows who is being addressed." } }),
     ],
     no_problem: [
       t("No | problem.", "Jokių | problemų.", "Jokių problemų."),
@@ -669,7 +669,7 @@ export const bus: SituationDef = {
     "old town": { reason: "lexical_expression", split: "Old → senas + Town → miestas gives “an old town”; the district name = senamiestis (one Lithuanian compound).", minimal: "Two words forming one name." },
     "all set": { reason: "lexical_expression", split: "all → visi + set → nustatytas is false; “all set” = everything is done (viskas sutvarkyta).", minimal: "Two words." },
     "hop on": { reason: "lexical_expression", split: "hop → šokti + on → ant is false; the invitation to board = lipkite.", minimal: "Two words (C-PHR)." },
-    "come on in": { reason: "lexical_expression", split: "come → ateikite, on → —, in → į is false; the invitation to board = užlipkite.", minimal: "Three words." },
+    "come on in": { reason: "lexical_expression", split: "come → ateikite, on → —, in → į is false; the invitation to board = įlipkite.", minimal: "Three words." },
     "to get off": { reason: "grammatical_fusion", split: "to → į + get → gauti + off → nuo is false; infinitive “to” is the ending -ti and “get off” (a bus) = išlipti (C-INF + C-PHR).", minimal: "Three words; none can be removed." },
     "get off": { reason: "lexical_expression", split: "get → gauti + off → nuo is false; leaving a bus = išlipti (C-PHR).", minimal: "Two words." },
     "is out of service": { reason: "lexical_expression", split: "is → yra, out → lauke, of → —, service → aptarnavimas is false; a bus “out of service” = neveža keleivių.", minimal: "Four words forming one predicate (as “is down” → neveikia)." },

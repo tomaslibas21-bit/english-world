@@ -23,7 +23,7 @@ const DRINKS: EntityDef[] = [
     { art: "", forms: ["white", "a white wine", "glass of white", "a glass of white wine", "chardonnay", "pinot grigio", "sauvignon blanc", "wine", "a glass of wine", "some wine", "a bottle of wine"], chip: "baltojo vyno", attrs: { glass: true } }),
   ent("red_wine", "red | wine", `raudonasis/raudonojo/raudonajam/raudonąjį/raudonuoju/raudonajame | ${VYNAS}`, "m",
     { art: "", forms: ["red", "a red wine", "glass of red", "a glass of red wine", "merlot", "cabernet", "pinot noir"], chip: "raudonojo vyno", attrs: { glass: true } }),
-  ent("beer", "beer", "alus/alaus/alui/alų/alumi/alyje", "m", { forms: ["beers", "a beer", "a cold beer", "lager", "an ipa", "ipa"], chip: "alaus" }),
+  ent("beer", "beer", "alus/alaus/alui/alų/alumi/aluje", "m", { forms: ["beers", "a beer", "a cold beer", "lager", "an ipa", "ipa"], chip: "alaus" }),
   ent("sparkling_water", "sparkling | water", `gazuotas/gazuoto/gazuotam/gazuotą/gazuotu/gazuotame | ${VANDUO}`, "m",
     { art: "", forms: ["sparkling water", "soda water", "seltzer", "mineral water", "fizzy water"], chip: "gazuoto vandens", attrs: { glass: true } }),
   ent("water", "water", VANDUO, "m", { art: "", forms: ["just water", "still water", "tap water", "a glass of water"], chip: "vandens", attrs: { glass: true } }),
@@ -1574,7 +1574,7 @@ export const date: SituationDef = {
     ...eveningLines,
     // hello
     open_late: [
-      t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš esu | {sm:pavėlavęs|sf:pavėlavusi}! | Aš | pasukau | į kairę | o ne | į dešinę!",
+      t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš esu | {sm:pavėlavęs|sf:pavėlavusi}! | Aš | pasukau | į kairę, | o ne | į dešinę!",
         "Labas! Atsiprašau, kad vėluoju! Pasukau į kairę, o ne į dešinę!", { flags: { 2: "Word for word “aš esu” (I am); natural Lithuanian says “I'm late” with one verb: vėluoju." } }),
       t("Hey! | So | sorry | I'm | late! | Parking | was | a | nightmare.", "Labas! | Labai | atsiprašau, | aš esu | {sm:pavėlavęs|sf:pavėlavusi}! | Parkavimas | buvo | — | košmaras.",
         "Labas! Labai atsiprašau, kad vėluoju! Rasti vietą mašinai buvo tikras košmaras.", { flags: { 3: "Word for word “aš esu” (I am); natural Lithuanian says “I'm late” with one verb: vėluoju." } }),
@@ -1642,9 +1642,9 @@ export const date: SituationDef = {
     ],
     // job
     ask_job: [
-      t("So, | tell | me | about | yourself. | What | do | you | do?", "Tai | papasakok | man | apie | save. | Ką | — | tu | veiki?", "Tai papasakok apie save. Kuo užsiimi?",
-        { flags: { 6: "Question “do” has no Lithuanian word (linked to the second “do”, veiki)." } }),
-      t("So, | what | do | you | do?", "Tai | ką | — | tu | veiki?", "Tai kuo užsiimi?", { flags: { 2: "Question “do” has no Lithuanian word (linked to the second “do”, veiki)." } }),
+      t("So, | tell | me | about | yourself. | What | do | you | do?", "Na, | papasakok | man | apie | save. | Kuo | — | tu | užsiimi?", "Tai papasakok apie save. Kuo užsiimi?",
+        { flags: { 6: "Question “do” has no Lithuanian word (linked to the second “do”, užsiimi)." } }),
+      t("So, | what | do | you | do?", "Na, | kuo | — | tu | užsiimi?", "Tai kuo užsiimi?", { flags: { 2: "Question “do” has no Lithuanian word (linked to the second “do”, užsiimi)." } }),
     ],
     ask_back: [
       t("What about | you?", "O kaip | tu?", "O tu?"),
@@ -1717,7 +1717,7 @@ export const date: SituationDef = {
     ],
     travel_yes_react: [
       t("Lucky you! | I | went | there | last | summer.", "Tau pasisekė! | Aš | nuvažiavau | ten | praėjusią | vasarą.", "Tau pasisekė! Aš ten buvau praėjusią vasarą."),
-      t("Me | too! | Wasn't | it | amazing?", "Aš | irgi! | Argi nebuvo | tai | nuostabu?", "Aš irgi! Argi ne nuostabu?"),
+      t("Me | too! | Wasn't | it | amazing?", "Aš | irgi! | Argi nebuvo | tai | nuostabu?", "Aš irgi! Argi nebuvo nuostabu?"),
     ],
     travel_no_react: [
       t("Oh, | you | have to | go! | {C} | is | beautiful.", "O, | tu | privalai | nuvykti! | {C:nom} | yra | nuostabi.", "O, būtinai turi nuvažiuoti! {C:nom} nuostabi."),
@@ -1789,7 +1789,7 @@ export const date: SituationDef = {
     // the check
     not_ordered_yet: [
       t("Ha! | We | haven't even ordered | yet!", "Cha! | Mes | net neužsisakėme | dar!", "Cha! Mes dar net neužsisakėme!",
-        { flags: { 2: "“haven't … ordered” is split by “even”: the negated verb neužsisakėme stands under “ordered”." } }),
+        { flags: { 2: "“Haven’t even ordered” is one unit. Net means “even” and ne- in neužsisakėme carries the negation." } }),
     ],
     // "Let's split the check." after ordering, before the check comes
     when_it_comes: [
@@ -1856,7 +1856,7 @@ export const date: SituationDef = {
       t("When | are | you | free?", "Kada | esi | tu | {m:laisvas|f:laisva}?", "Kada {m:esi laisvas|f:esi laisva}?"),
     ],
     busy_saturday: [
-      t("Oh, | I'm visiting | my | parents | on Saturday. | How about | Sunday?", "O, | lankau | savo | tėvus | šeštadienį. | Gal | sekmadienį?", "O, šeštadienį lankau tėvus. Gal sekmadienį?"),
+      t("Oh, | I'm visiting | my | parents | on Saturday. | How about | Sunday?", "O, | aplankysiu | savo | tėvus | šeštadienį. | Gal | sekmadienį?", "O, šeštadienį aplankysiu tėvus. Gal sekmadienį?"),
     ],
     how_about_sunday: [
       t("Hmm, | how about | Sunday, | then?", "Hmm, | gal | sekmadienį, | tada?", "Hmm, tada gal sekmadienį?"),
@@ -1977,7 +1977,7 @@ export const date: SituationDef = {
         { id: "hb_like", s: t("I | love | {X}.", "Aš | labai mėgstu | {X:acc}.", "Mėgstu {X:acc}.") },
         { id: "hb_like", s: t("I | really | like | {X}. | And | you?", "Aš | labai | mėgstu | {X:acc}. | O | tu?", "Labai mėgstu {X:acc}. O tu?") },
         { id: "hb_free", s: t("In | my | free | time, | I | like | {X}.", "— | Savo | laisvu | laiku | aš | mėgstu | {X:acc}.", "Laisvalaikiu mėgstu {X:acc}.",
-          { flags: { 0: "“In”: Lithuanian uses the accusative of time (savo laisvą laiką) with no preposition." } }) },
+          { flags: { 0: "In the expression “in my free time”, Lithuanian uses the instrumental of time (laisvalaikiu or laisvu laiku)." } }) },
         { id: "hb_ask", s: t("What | do | you | do | for fun?", "Ką | — | tu | veiki | laisvalaikiu?", "Ką veiki laisvalaikiu?", { flags: { 1: "Question “do” has no Lithuanian word (linked to the second “do”, veiki)." } }) },
       ],
     },

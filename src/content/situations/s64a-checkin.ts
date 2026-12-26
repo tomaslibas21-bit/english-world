@@ -330,7 +330,7 @@ function expectPacked(c: Ctx) {
   };
   ask(c, {
     id: "packed", expects: ["packed_yes", "packed_no"], hints: ["packed"],
-    suggest: [{ lt: "Atsakyti, kad lagaminą susikrovei pats", hint: "packed" }],
+    suggest: [{ lt: "Atsakyti, kad lagaminą susikrovei {m:pats|f:pati}", hint: "packed" }],
     yes: ok, no: follow,
     on: { packed_yes: (cc) => { ok(cc); }, packed_no: (cc) => { follow(cc); } },
     ask: (cc) => cc.say(cc.s.bags >= 2 ? "ask_packed_many" : "ask_packed"),
@@ -377,7 +377,7 @@ export const checkin: SituationDef = {
   order: 5,
   location: "airport",
   npc: "kevin",
-  goal: "Užsiregistruok skrydžiui: parodyk pasą, priduok lagaminą, išsirink vietą ir sužinok vartus.",
+  goal: "Užsiregistruok skrydžiui: parodyk pasą, užregistruok lagaminą, išsirink vietą ir sužinok išvykimo vartų numerį.",
   intro: "Maple Harbor oro uostas. Šiandien tu skrendi į Bostoną (skrydis 223). Turi vieną lagaminą ir kuprinę. Prie registracijos stalo – aviakompanijos darbuotojas Kevinas. JAV bagažas sveriamas svarais: 50 svarų – maždaug 23 kg.",
   entities: { city: CITIES, seat: SEATS },
 
@@ -805,7 +805,7 @@ export const checkin: SituationDef = {
       t("Perfect, | thank | you.", "Puiku, | dėkoju | Jums.", "Puiku, ačiū."),
     ],
     found_booking: [
-      t("Okay, | flight | 223 | to | Boston, | departing | at | 8:10.", "Gerai, | skrydis | 223 | į | Bostoną, | išskrenda | — | 8:10.", "Gerai, skrydis 223 į Bostoną, išskrenda 8:10.",
+      t("Okay, | flight | 223 | to | Boston, | departing | at | 8:10.", "Gerai, | skrydis | 223 | į | Bostoną, | išskrendantis | — | 8:10.", "Gerai, skrydis 223 į Bostoną išskrenda 8:10.",
         { say: "Okay, flight two twenty-three to Boston, departing at eight ten.", flags: { 6: "Clock-time “at” has no separate Lithuanian word: the time follows the verb directly (linked to 8:10)." } }),
       t("Great, | I | found | your | reservation: | flight | 223 | to | Boston.", "Puiku, | aš | radau | Jūsų | rezervaciją: | skrydis | 223 | į | Bostoną.", "Puiku, radau Jūsų rezervaciją: skrydis 223 į Bostoną.",
         { say: "Great, I found your reservation: flight two twenty-three to Boston." }),
@@ -996,7 +996,7 @@ export const checkin: SituationDef = {
       t("Window | or | aisle?", "Prie lango | ar | prie praėjimo?", "Prie lango ar prie praėjimo?"),
       t("Would | you | like | a | window | or | an | aisle | seat?", "Ar | Jūs | norėtumėte | — | prie lango | ar | — | prie praėjimo | vietos?", "Ar norėtumėte vietos prie lango ar prie praėjimo?",
         { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte (linked to “like”)." } }),
-      t("Do | you | have | a | seat | preference?", "Ar | Jūs | turite | — | vietos | pageidavimą?", "Ar turite pageidavimų dėl vietos?", { flags: { 0: "Question “Do” = the particle ar." } }),
+      t("Do | you | have | a | seat | preference?", "Ar | Jūs | turite | — | dėl vietos | pageidavimų?", "Ar turite pageidavimų dėl vietos?", { flags: { 0: "Question “Do” = the particle ar." } }),
     ],
     seat_help: [
       t("A | window | seat | has | a | nice | view, | and | an | aisle | seat | is | easier | if | you | want | to get up.", "— | Prie lango | vieta | turi | — | gražų | vaizdą, | o | — | prie praėjimo | vieta | yra | patogesnė, | jei | Jūs | norite | atsistoti.", "Prie lango – gražus vaizdas, o prie praėjimo patogiau, jei norite atsistoti."),
@@ -1091,7 +1091,7 @@ export const checkin: SituationDef = {
       t("Your | seat | is | {$seat}.", "Jūsų | vieta | yra | {$seat}.", "Jūsų vieta – {$seat}."),
     ],
     bagfee_info: [
-      t("No, | one | checked | bag | is | included | with | your | ticket.", "Ne, | vienas | registruotas | lagaminas | yra | įskaičiuotas | į | Jūsų | bilietą.", "Ne, vienas registruotas lagaminas įskaičiuotas į bilieto kainą."),
+      t("No, | one | checked | bag | is | included | with | your | ticket.", "Ne, | vienas | registruotas | lagaminas | yra | įskaičiuotas | į | Jūsų | bilieto kainą.", "Ne, vienas registruotas lagaminas įskaičiuotas į bilieto kainą."),
     ],
     restroom: [
       t("The | restrooms | are | over | there, | next to | the | café.", "— | Tualetai | yra | — | ten, | šalia | — | kavinės.", "Tualetai – ten, šalia kavinės.",
@@ -1310,10 +1310,10 @@ export const checkin: SituationDef = {
   mission: [
     { step: "dest", lt: "Pasakyk, kur skrendi" },
     { step: "passport", lt: "Parodyk pasą" },
-    { lt: "Priduok lagaminą", optional: true, when: (c) => c.s.bags !== 0, done: (c) => !!c.s.weighed || !!c.s.owShown },
-    { lt: "Išspręsk viršsvorį", optional: true, when: (c) => !!c.s.owShown, done: (c) => !!c.s.owDone },
+    { lt: "Užregistruok lagaminą", optional: true, when: (c) => c.s.bags !== 0, done: (c) => !!c.s.weighed || !!c.s.owShown },
+    { lt: "Nuspręsk, ką daryti su per sunkiu lagaminu", optional: true, when: (c) => !!c.s.owShown, done: (c) => !!c.s.owDone },
     { step: "seat", lt: "Išsirink vietą" },
-    { lt: "Sužinok vartus ir laiką", done: (c) => !!c.s.bpGiven },
+    { lt: "Sužinok vartų numerį ir įlaipinimo laiką", done: (c) => !!c.s.bpGiven },
   ],
 
   steps: [

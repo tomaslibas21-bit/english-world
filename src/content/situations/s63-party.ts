@@ -838,8 +838,8 @@ export const party: SituationDef = {
       t("Ha! | Here's to | bad | dancers!", "Cha! | Už | blogus | šokėjus!", "Cha! Už prastus šokėjus!"),
     ],
     from_q: [
-      t("So, | where | are | you | from?", "Tai | iš kur | esi | tu | [iš]?", "Tai iš kur tu?", { flags: { 4: F_FROM } }),
-      t("Where | are | you | from, | originally?", "Iš kur | esi | tu | [iš], | {m:kilęs|f:kilusi}?", "Iš kur esi {m:kilęs|f:kilusi}?", { flags: { 3: F_FROM } }),
+      t("So, | where | are | you | from?", "Na, | iš kur | esi | tu | —?", "Tai iš kur tu?", { flags: { 4: F_FROM } }),
+      t("Where | are | you | from, | originally?", "Iš kur | esi | tu | —, | {m:kilęs|f:kilusi}?", "Iš kur esi {m:kilęs|f:kilusi}?", { flags: { 3: F_FROM } }),
     ],
     lithuania_react: [
       t("Oh, | Lithuania! | That's | by | the | Baltic | Sea, | right?", "O, | Lietuva! | Tai yra | prie | — | Baltijos | jūros, | tiesa?", "O, Lietuva! Ji prie Baltijos jūros, tiesa?"),
@@ -854,7 +854,7 @@ export const party: SituationDef = {
       t("Cool! | I'd love | to visit | someday.", "Šaunu! | Labai norėčiau | aplankyti | kada nors.", "Šaunu! Labai norėčiau kada nors ten nuvykti."),
     ],
     bad_geography: [
-      t("Oh, | really? | My | geography | is | terrible!", "O, | tikrai? | Mano | geografija | yra | baisi!", "O, tikrai? Mano geografija baisi!"),
+      t("Oh, | really? | My | geography | is | terrible!", "O, | tikrai? | Mano | geografija | yra | baisi!", "O, tikrai? Visai neišmanau geografijos!"),
     ],
     id_love_to: [
       t("I'd love | to!", "Labai norėčiau | [nuvykti]!", "Labai norėčiau!", { flags: { 1: "Elliptical “to” (I'd love to visit): Lithuanian repeats the verb nuvykti." } }),
@@ -913,7 +913,7 @@ export const party: SituationDef = {
         { flags: { 3: "“at”: the locative kavinėje carries it; the adjective mažoje stands between." } }),
     ],
     mark_chef: [
-      t("I | love | it, | but | it's | a | lot | of work.", "Aš | dievinu | jį, | bet | tai yra | — | daug | darbo.", "Labai jį mėgstu, bet tai daug darbo."),
+      t("I | love | it, | but | it's | a | lot | of work.", "Aš | dievinu | šį darbą, | bet | tai yra | — | daug | darbo.", "Man labai patinka mano darbas, bet dirbti tenka daug."),
     ],
     time_q: [
       t("How | long | have | you | been | here?", "Kiek | laiko | — | tu | esi | čia?", "Kiek laiko čia gyveni?", { flags: { 2: "Perfect “have”: no Lithuanian word; Lithuanian uses the present (esi) for a state that still goes on." } }),
@@ -1025,7 +1025,7 @@ export const party: SituationDef = {
       t("Yes, | I | go | there | all the time!", "Taip, | aš | einu | ten | nuolat!", "Taip, einu ten nuolat!"),
     ],
     your_turn: [
-      t("Hey, | I've been asking | all | the | questions! | Your | turn.", "Ei, | aš klausinėju | visus | — | klausimus! | Tavo | eilė.", "Ei, klausinėju tik aš! Tavo eilė."),
+      t("Hey, | I've been asking | all | the | questions! | Your | turn.", "Ei, | aš užduodu | visus | — | klausimus! | Tavo | eilė.", "Ei, klausinėju tik aš! Tavo eilė."),
     ],
     ask_me: [
       t("Ask | me | something!", "Paklausk | manęs | ko nors!", "Paklausk manęs ko nors!"),
@@ -1262,7 +1262,7 @@ export const party: SituationDef = {
     us_soccer: { key: "us_soccer", lt: "Suprasta! Amerikoje „football“ – amerikietiškas futbolas; mūsų futbolas – „soccer“.", better: "I play soccer." },
     us_college: { key: "us_college", lt: "Suprasta! Amerikoje sakoma „I'm in college“.", better: "I'm in college." },
     us_flat: { key: "us_flat", lt: "Suprasta! Amerikoje sakoma „apartment“.", better: "I live in an apartment." },
-    us_mobile: { key: "us_mobile", lt: "Suprasta! Amerikoje sakoma „cell phone“ arba tiesiog „number“.", better: "Here's my number." },
+    us_mobile: { key: "us_mobile", lt: "Suprasta! Amerikoje sakoma „cell phone number“ arba tiesiog „number“.", better: "Here's my number." },
     us_retired: { key: "us_retired", lt: "Suprasta! Amerikoje dažniau sakoma „I'm retired“.", better: "I'm retired." },
   },
 
@@ -1283,7 +1283,7 @@ export const party: SituationDef = {
     "of work": { reason: "grammatical_fusion", split: "The genitive darbo carries “of” (C-CASE).", minimal: "Two words." },
     "at home": { reason: "grammatical_fusion", split: "The adverb namie carries “at” (C-CASE).", minimal: "Two words." },
     "on the corner": { reason: "lexical_expression", split: "“on the corner” = ant kampo (the preposition ant is Lithuanian too; kept together as a place phrase).", minimal: "No adjective inside." },
-    "i've been asking": { reason: "grammatical_fusion", split: "Present perfect progressive: 've (have) and been have no Lithuanian words; the present klausinėju carries the ongoing action.", minimal: "Object stays outside." },
+    "i've been asking": { reason: "grammatical_fusion", split: "Present perfect progressive: 've (have) and been have no Lithuanian words; the present užduodu carries the ongoing action.", minimal: "Object stays outside." },
     "get going": { reason: "lexical_expression", split: "get → gauti + going → einantis is false; = eiti (išeiti).", minimal: "Two words." },
     "let's swap": { reason: "grammatical_fusion", split: "Let's → leiskime + swap → keistis is a calque; the imperative apsikeiskime carries “let's”.", minimal: "Two words." },
     "hang out": { reason: "lexical_expression", split: "hang → kabėti + out → lauk is false; = susitikti, pabūti kartu (C-PHR).", minimal: "Two words." },
@@ -1304,7 +1304,7 @@ export const party: SituationDef = {
     { lt: "Pasakyk, iš kur esi", done: (c) => isDone(c, "from") },
     { lt: "Pasakyk, kuo dirbi", done: (c) => isDone(c, "job") },
     { lt: "Papasakok apie laisvalaikį", optional: true, when: (c) => planned(c, "fun"), done: (c) => isDone(c, "fun") },
-    { lt: "Paklausk jo atgal", done: (c) => !!(c.s.askedBack || c.s.turnSkipped) },
+    { lt: "Paklausk jo to paties", done: (c) => !!(c.s.askedBack || c.s.turnSkipped) },
     { lt: "Apsikeiskite numeriais", optional: true, when: (c) => c.s.numbersDone !== "declined", done: (c) => c.s.numbersDone === true },
   ],
 

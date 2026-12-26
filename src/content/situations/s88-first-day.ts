@@ -385,7 +385,7 @@ export const firstDay: SituationDef = {
     a_change: [t("Yes, | the | first | time | you | log in.", "Taip, | — | pirmą | kartą, kai | tu | prisijungsi.", "Taip, kai prisijungsi pirmą kartą.")],
     a_login: [
       t("Just | use | your | email | and | the | password | on | the | card.", "Tiesiog | naudok | savo | el. paštą | ir | — | slaptažodį | ant | — | kortelės.",
-        "Tiesiog naudok savo el. paštą ir slaptažodį nuo kortelės."),
+        "Tiesiog naudok savo el. paštą ir kortelėje užrašytą slaptažodį."),
     ],
     a_badge: [t("Here's | your | badge. | You'll need | it | to get in.", "Štai | tavo | darbuotojo kortelė. | Tau reikės | jos | įeiti.", "Štai tavo darbuotojo kortelė. Jos reikės, kad įeitum į pastatą.")],
     a_wifi: [t("The | Wi-Fi | password | is | on | your | card | too.", "— | „Wi-Fi“ | slaptažodis | yra | ant | tavo | kortelės | irgi.", "„Wi-Fi“ slaptažodis irgi ant tavo kortelės.")],
@@ -428,7 +428,7 @@ export const firstDay: SituationDef = {
     a_how_printer: [t("Just | tap | your | badge | and | pick | your | document.", "Tiesiog | pridėk | savo | darbuotojo kortelę | ir | pasirink | savo | dokumentą.",
       "Tiesiog pridėk darbuotojo kortelę ir pasirink dokumentą.")],
     which_one: [t("The | coffee | machine? | Sure!", "— | Kavos | aparatas? | Žinoma!", "Kavos aparatas? Žinoma!")],
-    a_kitchen: [t("It's | right | over | there.", "Ji yra | visai | — | ten.", "Štai ten.", { flags: { 2: F_OVER } })],
+    a_kitchen: [t("It's | right | over | there.", "Ji yra | štai | — | ten.", "Štai ten.", { flags: { 2: F_OVER } })],
     a_fridge: [t("In the fridge! | Just | put | your | name | on | it.", "Šaldytuve! | Tiesiog | užrašyk | savo | vardą | ant | jų.", "Šaldytuve! Tiesiog užrašyk ant jų savo vardą.",
       { flags: { 6: "“it” (your lunch) = jų: pietūs is plural in Lithuanian." } })],
     a_printer: [t("The | printer | is | over | there, | by | the | window.", "— | Spausdintuvas | yra | — | ten, | prie | — | lango.", "Spausdintuvas – ten, prie lango.", { flags: { 3: F_OVER } })],
@@ -451,7 +451,7 @@ export const firstDay: SituationDef = {
       t("Hmm, | I | don't know. | I'll ask | and | let | you | know!", "Hmm, | aš | nežinau. | Paklausiu | ir | pranešiu | tau | —!", "Hmm, nežinau. Paklausiu ir tau pranešiu!", { flags: { 7: F_KNOW } }),
     ],
     a_unknown_where: [t("I'll show | you | later!", "Parodysiu | tau | vėliau!", "Vėliau parodysiu!")],
-    a_unknown_have: [t("Hmm, | I | don't think | so. | But | I'll check!", "Hmm, | aš | nemanau | [kad yra]. | Bet | pasitikslinsiu!", "Hmm, nemanau. Bet pasitikslinsiu!",
+    a_unknown_have: [t("Hmm, | I | don't think | so. | But | I'll check!", "Hmm, | aš | nemanau, | [kad yra]. | Bet | pasitikslinsiu!", "Hmm, nemanau. Bet pasitikslinsiu!",
       { flags: { 3: "Elliptical “so”: Lithuanian repeats the clause (kad yra)." } })],
     coffee_offer: [
       t("Oh, | and | the | most | important | thing: | the | coffee | machine!", "O, | ir | — | pats | svarbiausias | dalykas: | — | kavos | aparatas!", "O, ir pats svarbiausias dalykas – kavos aparatas!"),
