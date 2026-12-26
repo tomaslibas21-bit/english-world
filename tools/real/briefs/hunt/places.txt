@@ -44,3 +44,23 @@ water-games water-games
 wheels wheels
 weight weight-es Puerto Colibrí only.
 weight weight-en Maple Harbor only.
+# --- the live game of Maple Harbor in the look (from mh/live; its own common page, live-README.md)
+live-boards@mh/live live-boards
+live-caves@mh/live live-caves
+live-cinema-gym@mh/live live-cinema-gym
+live-cove-green@mh/live live-cove-green
+live-go-fish@mh/live live-go-fish
+live-harbor@mh/live live-harbor
+live-island@mh/live live-island
+live-old-look@mh/live live-old-look
+live-phone@mh/live live-phone
+live-photo-walk@mh/live live-photo-walk
+live-pictures@mh/live live-pictures
+live-plane@mh/live live-plane
+live-roads@mh/live live-roads
+live-sound@mh/live live-sound
+live-surf@mh/live live-surf
+live-table-games@mh/live live-table-games
+live-talks@mh/live live-talks
+live-town-hall@mh/live live-town-hall
+live-walk@mh/live live-walk
