@@ -178,7 +178,7 @@ function* belt(R: RoomSet): Generator<void, void> {
     if (i%3===1) flowers(k,x,.585,cz,.78,i+3);
     else grass(k,x,.585,cz,.5+(i%2)*.12,i+5);
   }
-  yield; for (const s of [-1, 1]) k.box("steel", cx + s * 1.55, 0.55, cz, 0.06, 2.0, 0.06, { tint: BRONZE, lm: 4, skip: "b" }); const W = 3.9, H = 0.82, Y = 2.5, sig = R.pic(W, H, way("Baggage Claim\nFlights 223 & 482", { icon: "case" }), 270); k.box("lacquer", cx, Y - 0.02, cz, W + 0.04, H + 0.04, 0.08, { tint: BRONZE, lm: 5, bevel: 0.008, skip: "" }); for (const f of [1, -1]) k.at(cx, Y, cz, f > 0 ? 0 : P, () => k.rect("pic", [-W / 2, 0, 0.0412], [W, 0, 0], [0, H, 0], { pic: sig, lm: 11, noCast: true }));
+  yield; for (const s of [-1, 1]) k.box("steel", cx + s * 1.55, 0.55, cz, 0.06, 2.0, 0.06, { tint: BRONZE, lm: 4, skip: "b" }); const W = 3.9, H = 0.82, Y = 2.5, sig = R.pic(W, H, way("Baggage Claim\nFlight 482 from New York", { icon: "case" }), 270); k.box("lacquer", cx, Y - 0.02, cz, W + 0.04, H + 0.04, 0.08, { tint: BRONZE, lm: 5, bevel: 0.008, skip: "" }); for (const f of [1, -1]) k.at(cx, Y, cz, f > 0 ? 0 : P, () => k.rect("pic", [-W / 2, 0, 0.0412], [W, 0, 0], [0, H, 0], { pic: sig, lm: 11, noCast: true }));
   yield; for (const t of TRUNKS) { yield; const [x, z, a] = ring(t.u, (Q + 0.4) / 2 + 0.0 + (t.o ?? 0)); suitcase(k, x, 0.45, z, a + t.r, t); }
   // carts, one pushed into the next, by the painted wall
   yield; for (let i = 0; i < 4; i++) trolley(k, -20.7, 7.4 - i * 0.36, 0); R.solids.push([-21.05, 5.5, -20.35, 7.95]); yield; suitcase(k, -11.0, 0, 4.85, 0.5, { tint: hex("#2f5a78"), pull: 0.36 });
