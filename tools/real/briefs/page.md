@@ -8,7 +8,9 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 Its version now: `1798268931-caab`, 26 December, 09:08, from 7955b05b1, 490 files: the town's light in two pictures for each part, brightness and colour, so thin things no longer take on their neighbours' colour; leaves in the shade shine
 pale, not teal; the ring at the ticket window no longer stands before Don Raúl's face. (Before it: `1798264577-11cb`, 07:56, from 954ec13e6, 480 files: fourteen people with photographed heads, the townspeople four to a pack.)
 Known in both: at the lotería Don Beto and Doña Toña are missing. They borrow Patel's and Gloria's bodies (`cast/people.ts`), which have photographed heads since 5826bbe22, and `cast.ts` then asks for `beto-face.webp` and so on, which nobody made:
-"ERRORS 48" in the test, a passer-by at the table.
+a passer-by at the table, and the test's last line names the files.
+And, in both games' pages up to these versions: the desert road and the open sea can't be played. The words one drives and sails through are those with a recording of their own, a page has none, so both only say that one should talk with people first.
+Cured on 26 December for the next build (`words` in `page.config.mjs`: the device's voice says every word; with it Puerto Colibrí has exactly the words of the course's own game, Maple Harbor a handful more).
 
 ## Bringing it up to date
 
@@ -25,7 +27,10 @@ Known in both: at the lotería Don Beto and Doña Toña are missing. They borrow
    the start of the game has changed: empty that list in a copy of the page (`const START = {}` in its `index.html`), play up to the airport with little reading (`--read=2 --whole --steps=title,flight,airport`, on the Mac: with a
    real graphics card it takes a minute) and see in `requests.json` what is asked for before the flight begins and what after it (last done on 25 December at 22:58). What isn't in the list comes all the same, only later.
 2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
-   `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
+   `--phone`. **The last line must say `RESULT ok`**; else it says `RESULT 3 problems: …` and names each: a wait that took too long, a mistake on the page, files that didn't come, a program that isn't drawn, a talk that stands still, a small game that doesn't
+   start, play or end. A line that begins with NOTE is no problem (Puerto Colibrí's page has no list of songs, so its café has no karaoke). The step `modes` plays every small game as a player does: put at its entrance, E (on a phone the round button), up to its screen, one
+   input, out by its own Exit, with a picture before the input and one after it (`m-ID-1.jpg`, `m-ID-2.jpg`; what went wrong: `m-ID-wrong.jpg`); `--only=road+sea` only these. A new small game needs a line in its table (`GAMES`), until then it counts as a problem.
+   All of `title,flight,airport,talk,town,cafe,hotel,sea,car,modes,again` takes about five minutes on the Mac for each size. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
    that wait for each other say so).
    A bad line: `page-serve.mjs … --drop=2` breaks it twice for every packed file and picture; the game must start all the same. A slow one: `--line=60`, 60 KB a second for
    all files together. (The game gives up what has come to a standstill, `src/game/real/line.ts`: a room after 50 seconds without a byte, the start after two minutes. It can't see the bytes of a pack, so the page's helper tells it of them:
