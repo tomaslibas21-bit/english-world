@@ -33,3 +33,20 @@ Visible triangles / draws / resident textures. Same eight named views, 430 × 93
 | Harbor Road | 132923 / 119 / 144 | pending |
 
 Type check passed with no diagnostics on the worker implementation. Build, pictures, before/after comparison and browser timing still running.
+
+## Cove on its own
+
+A separate Three.js check used the same cameras, the same small 64 × 139 and 64 × 30 count buffers, frustum tests and each mesh's onBeforeRender draw range. I compared the original generator against the worker's packed data after a structured clone with transfer and unpacking. I used the phone's distance multiplier of 1.75 for these small buffers. This is a geometry check, independent of moving traffic or people.
+
+| View | Original Cove triangles / draws | New Cove triangles / draws |
+| --- | ---: | ---: |
+| Hotel | 83058 / 33 | 69176 / 10 |
+| Ring | 72500 / 29 | 57376 / 9 |
+| Stair | 50780 / 19 | 23962 / 5 |
+| Mouths | 48612 / 14 | 43228 / 8 |
+| Surf school, jetty, keeper (each) | 0 / 0 | 0 / 0 |
+| Harbor bend | 83140 / 35 | 59308 / 10 |
+
+The 48,738 indexed collision triangles compared equal, coordinate for coordinate. Geometry attributes plus indices went from 4,085,988 to 3,549,428 bytes before upload. The game releases their CPU copies on upload. I checked for non-empty trail/floor draw ranges looking in from (-111, -59), towards the cleft from (-121, -61.5) and towards the main mouth from (-131, -63) at 430 × 932 and 932 × 430 at the reach of every STEPS entry. All passed. Phones use their own tier, while the dynamic steps in pace.ts are for computers.
+
+The wider 932 × 430 check is additional to the default heavy_places phone view. In that stair view the original Cove alone had 52,566 triangles / 22 draws and the new one has 36,790 / 9. The baseline measured by heavy_places with weigh.mjs blind() had 480 draws, leaving 458 from outside the Cove. Changes in west/ alone cannot take that whole view under 420. I kept the original stair camera and left town rendering outside my files alone.
