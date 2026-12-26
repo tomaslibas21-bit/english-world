@@ -10,7 +10,7 @@ Working from `mh/live` at `818e6b94`. I take a complete run to mean one successf
 - Earl, Maren and the fallback for Ben use named figures and the live clothes colours. The island keeper is outside the town actor list. The look now adds him at the island plan's own height and position and turns him towards visitors.
 - The old pebble and smooth green leaf now have separate Slate Cove counterparts. Slate is flattened and veined, the autumn oak leaf has lobes and a midrib. They can be held after a cave conversation even though the street reports the cave as busy. The pool chalk has a hollowed end. Ben's two admissions are for the 7 PM show, the keeper's yellow note shows the lighthouse he describes. Maren's note repeats her advice to stay inside the buoys. It used to give an unrelated appointment time. Other tickets and notes keep their own artwork.
 - Chromium close-ups of the six objects (including the existing passport) checked shapes, print and disposal. Each new object uses under 1,700 triangles. In the first render the chalk sleeve peeked through the hollow, so I shortened it. Compared the existing figure meshes too. Maren has the braid, short sports top and shorts of the surf figure, without the wetsuit jacket. The keeper uses Kiko for the beard, hat and long trousers. The hat has a broad brim and he looks younger than the keeper. Earl has Frank's white hair and glasses but lacks the flat cap. Tina has Dot's curls, without Tina's glasses. These are wardrobe and portrait follow-ups.
-- The initial type check passed. Playback and final verification are in progress.
+- Two type checks passed, the later one covering the camera and gesture fixes. I then changed the wording of Maren's note. The first run of the 44 realistic-look tests had four timeouts. Running the two affected files with one worker passed eight of nine, leaving a 60-second timeout comparing town walls.
 
 ## Lizzie needs a change at the game boundary
 
@@ -26,18 +26,30 @@ I checked the three opening camera positions by projecting both heads into the s
 - The six paths with a TalkCam used it on every simulated turn with open sight lines. The island and oak use game framing, so I tested their lines and cues only in this check. Maren got papers then cash, Ben got a card tap. The last line with tickets follows the tap too soon for another full exchange. The actual pair of tickets is the keepsake after closing.
 - I also projected both heads using the real opening shot at 428 × 926 and 1280 × 720, varying available picture height, eye height, distance and all three opening angles. Extra zoom below half screen height caused further crops, so the lens now allows for it. After adjustment all 648 samples with six representative pairs of eye positions were inside the frame. Eleven hand cue cases passed including questions, declined cash and ticket plurals. This checks camera geometry and logic independently of the scenery. Browser checks are separate.
 
+## Fern blocks the way to the Old Oak
+
+I built the live cave with the five lit stones `tide-1`, `tide-2`, `tide-3`, `root-2`, `river-3` and no passes. I used the cleft spawn for the phone and main spawn for the desktop. I ran each script against the real quest, encounter routing, navigation grid, gate events and grotto clearance checks, separately from Chromium.
+
+Bram's event was accepted. In `x07-fern.ts` I said “I'm ready”, “An acorn”, “I think it's an echo” and “Thanks”. The second correct answer emits `cave-pass` in `finishGuess` before the conversation is complete. The receiver in `src/game/cave/interactions.ts` rejects that event. The farewell in `close` completes the talk without another event. Both runs left the gate mask at 7, with only Bram passed and no path to the oak. This affects the underlying game, outside this order.
+
+For diagnosis only, I delivered the same event at the completed farewell. In both runs the mask reached 63, the path to the oak opened, both tree shots were outside the rock with a clear view of the learner, the tree accepted `tree-heard` and a route back to the entrance existed. The dialogue owner could move the pass event to the successful farewell and test the event and quest together. I did not force the gate in the shipped look.
+
 ## Screen checks
 
-I reviewed full-size framing studies using the five selected meshes, their live colours, an adult stand-in as the learner and a shaded transcript area. Both heads were separate and clear of that area. These are isolated projection checks with the second opening angle, simple lighting and no scenery. The keeper study tests his size and costume only, as he uses the game's own island camera. The full game still needs the checks below. Both Chromium runs have reached the town build stage. The first unmodified phone startup timed out after ten minutes.
+I reviewed full-size framing studies using the five selected meshes, their live colours, an adult stand-in as the learner and a shaded transcript area. Both heads were separate and clear of that area. These are isolated projection checks with the second opening angle, simple lighting and no scenery. The keeper study tests his size and costume only, as he uses the game's own island camera.
+
+I built the look's pool hall and museum, ran the dialogues through TalkCam with the room Block test against their fixed geometry and checked the navigation grid. The approach points were clear, there was a path to the spawn and both faces had an open line of sight. Tina used the opening, shoulder and close shots. Ben also used the hands shot at payment. Moving guests and the actual hand poses still need a visual pass.
+
+The ordinary phone launch timed out after ten minutes. Two Chromium runs with a saved player, timed voice stand-ins, shader warmup reduced and rendering on demand reached the cinematic town in about 14 minutes at desktop size and 20 on phone. I measured the camera, transcript and game state in those runs. The tabs were loaded before the last framing adjustment. For Earl both awarded the map and returned to the cinematic follow camera. A brief backward keypress gave too little displacement to confirm walking at this frame rate. The table leaves unverified checks open.
 
 | Talk | Computer 1280 × 720 | Phone 428 × 926 |
 | --- | --- | --- |
-| x01 Tina | Check pool table, chalk and walk out | Check table, chalk and walk out |
-| x03 Earl | Check street obstructions and walk away | Check street obstructions and walk away |
-| x04 Maren | Check counter, note and walk away | Check counter, note and walk away |
+| x01 Tina | Geometry and dialogue pass. Check guests, chalk and walk out | Check guests, chalk and walk out |
+| x03 Earl | Completed. Check walking and street view | Completed. Face inside free area. Check walking and street view |
+| x04 Maren | Completed, passport gesture, note and follow camera. Check counter and walking | Reached first question. Near head at left edge in earlier camera. Check revised shot and ending |
 | x05 Keeper | Check island camera and walk away | Check island camera and walk away |
-| x06 Bram | Check cave entrance and exit after directions | Check entrance, words and exit after directions |
-| x07 Fern | Check seated height, bridge and return to walking | Check seat, words and walk on |
-| x08 Old Oak | Check tree framing, ending and leaf | Check tree, overlay and leaf |
-| x09 Ben | Check final cast, booth, tickets and walk out | Check cast, booth, tickets and walk out |
+| x06 Bram | Gate and path pass. Check directions shot and pebble in hand | Gate and path pass. Check words and pebble in hand |
+| x07 Fern | Bridge remains locked. Check seated figure | Same gate blocker. Check seat and words |
+| x08 Old Oak | Blocked by Fern. Check ending and leaf in hand | Blocked by Fern. Check overlay and leaf in hand |
+| x09 Ben | Geometry and dialogue pass. Check cast and tickets in hand | Check cast, booth lettering and tickets in hand |
 | Lizzie | Mode name forces a style change | Same mode mismatch |
