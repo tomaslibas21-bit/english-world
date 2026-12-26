@@ -1,4 +1,4 @@
-no new light
+New light needed — Maple Harbor town/beach (both sheets on both tiers).
 
 # Maple Harbor waterfront · eyes-en-6
 
@@ -12,3 +12,21 @@ I took the 50 minutes in the order as the limit for round two. Outdoors only, z 
 - The sixteen orange balls in town/shore.ts follow a sine wave unrelated to seaY. Over 60 s at 20 Hz the centres range from 20.2 cm below to 24.9 cm above the local surface. In 13 of 19,200 samples the centre clears the water by more than the entire 24 cm radius. This tests the wave function, not the interpolated water mesh.
 - English maple/paths.ts --check matched all 1,056,698 triangles. Counts in the kits before culling, phone / computer, omitting gone and phone-ineligible pieces, were 135,690 / 179,830 for buildBeach (including 50,736 / 66,134 for elMuelle), 40,522 / 43,126 for lighthouse including 29,664 / 29,664 for rocks.
 - I added tools/real/maple/waterfront.ts to measure both kits, check for invalid geometry and walk the English map at 5 cm intervals. Minimum clear radii on the central approaches were 51 cm at The Pier, lemonade cart and east lookout and 50 cm at the other guard seat. Maximum steps were 15, 13, 0 and 0 cm respectively. The project type check exited 0. The water view from (−21, 1.52, −97) confirms that the thin beam reads as a single low rail, with barely a dark stub below each post.
+
+## Marks before repair
+
+I made 53 paired camera views of the two sets of geometry, including the 1.65 m walk, the approach by water, the cart at arm’s length and separate low and high views. For quick comparisons I projected the Kit meshes, with flat colours and a simplified sea. These omit people, signs, vegetation added at runtime, glass and lighting. I used the actual sample alongside them, especially for the water, garden chair, rock shading and legibility. The very close "shingles" camera hits a window, so I moved up to see the roof.
+
+- 4/10 · The Pier from the water. A continuous dark plank masks the pilings, especially on the long face without braces. Some inner piles end 6 cm shy of the deck.
+- 4.5 · East lookout. The grey sloping beach chair is unmistakable above the white frame. From the front I can count five steps, from the rear and side the ladder disappears.
+- 5 · Lighthouse. Highlights wrap continuously over every corner of the headland. The landing looks poured into a cushion.
+- 5 · Roof. From the sea and east terrace the two smooth rectangles read as grey wash with no change of plane.
+- 5.5 · Sand against the wall. Imported garden shrubs conflict with the small tufts and strand stones. The parasols, nets and castle have much better silhouettes.
+- 6 · Offshore markers. Orange balls can clear the water. This is easiest to see near a trough.
+- 7.5 · Lemonade. Recognisable wheels, striped valance, cups and tap. The very regular lemons look like a rack of balls up close.
+- 8 · Harbour walk. A clear route past seats, boat planter and stall. The framed sign leads the eye straight through the restaurant entrance.
+- 8 · Boats. Distinct sheer lines, gunwales, traps and fenders. The tender’s oars and the mooring lines read up close.
+
+## Repairs and repeat views
+
+**The Pier from the water · 4 → 7.5.** The computer and phone sample at (−21, 1.52, −97) showed barely a stump. In town/beach.ts the outer beam now sits inboard, where it can bear on the piles. The six-centimetre plank edge leaves 38.5 cm visible above still water. Added 28 short timber knees and iron-bound rubbing timbers running down into the sea on all three exposed faces. Raised the inner pile heads to the underside. Kept the deck, ropes, threshold, terrace furniture and sea level in place. Matched the reflection and shadow box in town/standing.ts by changing dimensions only. Six repeat mesh views per tier, including the low west side and the entrance, show the individual supports and a clear way in. Shorter rope subdivisions and simpler hidden support profiles pay for this. The combined beach kit is down to 134,248 / 178,388. The pier remains a low working wharf to keep its occupied floor and ramp level.
