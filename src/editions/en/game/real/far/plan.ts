@@ -43,7 +43,20 @@ export const ROADS: Road[] = [
   { id: "v1", p: [[-48, 134], [-48, 214]], w: 6, walk: 1.4, wires: 0 }, { id: "v2", p: [[50, 134], [50, 214], [44, 250]], w: 6, walk: 1.4, wires: -1 }, { id: "v3", p: [[96, 134], [96, 212]], w: 5.5, walk: 1.2, wires: 0, earth: true },
 ];
 /** How high a road lies: where the town's street ends as low as that, a hand over the land further on. (cedro runs on over the town's meadow first, level with it.) */
-export const rise = (x: number, z: number) => (x > 120 && x < IN.x1 && z > 70 ? 0.02 + 0.08 * Math.min(1, (x - 126) / 7) : H(x, z) - 0.06 + (x >= IN.x1 && z > 70 && z < 82 && x < 200 ? 0.08 : 0) + 0.16 * Math.min(1, Math.max(0, (z > 24 && z < 60 ? -143.6 : IN.x0) - x, x - IN.x1, z - IN.z1) / 14) ** 0.7);
+export function rise(x: number, z: number) {
+  // At the town boundary cancel the crossing offset that roadShape
+  // adds per road. Otherwise there is daylight under the first row.
+  if (x === IN.x1) {
+    const i = ROADS.findIndex(r => r.p[0][0] === x && Math.abs(z - r.p[0][1]) <= r.w / 2 + r.walk);
+    if (i >= 0) return .02 - .004 * i;
+  }
+  if (z === IN.z1) {
+    // At the south exit the raised pavements run out into grass at .10 m.
+    const i = ROADS.findIndex(r => r.p[0][1] === z && Math.abs(x - r.p[0][0]) <= r.w / 2 + r.walk);
+    if (i >= 0) return (Math.abs(x - ROADS[i].p[0][0]) > ROADS[i].w / 2 ? .10 - .133 : .02) - .004 * i;
+  }
+  return (x > 120 && x < IN.x1 && z > 70 ? 0.02 + 0.08 * Math.min(1, (x - 126) / 7) : H(x, z) - 0.06 + (x >= IN.x1 && z > 70 && z < 82 && x < 200 ? 0.08 : 0) + 0.16 * Math.min(1, Math.max(0, (z > 24 && z < 60 ? -143.6 : IN.x0) - x, x - IN.x1, z - IN.z1) / 14) ** 0.7);
+}
 /** Where the land is left out, for a road that begins as low as the town's streets lies there (x0, z0, x1, z1). */
 export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-190.5, 11.8, -180, 23.8], [-190.5, -63.4, -180, -54], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82], /* the hotel's pool */ [-109, -37, -103, -27]];
 /** Cars that stand along the first streets out there: model, colour, x, z, the way they point. */

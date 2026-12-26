@@ -20,7 +20,12 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 
 - I moved the hydrangea to a mulched border beside the bikes and gathered the small plants there. Both tiers now have zero roots in the approach. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/sproutly.ts` checks both sets of plants and the 570 clearance samples. It failed on both original sets of plants and passes here.
 - Looking straight at the mill, the white window boxes and tubs came in mirrored pairs. `maple/s3-planting.ts` keeps the rust-coloured mums by the picnic table and `maple/s3-sproutly.ts` keeps the white box by the rack. In the street view behind the glass, I put two demonstration pots and the “Soil sensors” label above the safety strip, added labels and left gaps between sample cartons (`maple/s8-lobby.ts`, mill only). This is the product in the existing Sproutly slides. Built house plus barrels went from 9,678 + 448 triangles to 9,704 + 224 before culling. Door, lamps, seats and table stay put.
-- The out-of-town views showed daylight under three road ends and both southern pavements. The first row of the eastern lanes sits 4 and 8 mm above town asphalt. At the south boundary the difference is 12 mm. I also saw the edge of the sea from a high camera. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
+
+## Road exits
+
+- The out-of-town views showed daylight under three road ends and both southern pavements. The first row of the eastern lanes sits 4 and 8 mm above town asphalt. At the south boundary the difference is 12 mm. The north edge of the coast road was 3.94 mm low and the two outside edges of the southern pavements floated 65 mm above the grass.
+- `far/plan.ts` cancels the 4 mm per-road crossing lift from `roadShape` only at the four joins and lands the southern pavements on the grass. No change to layout or face count. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/exits.ts` measured all 24 road vertices at .02 m and all four southern pavement ends at .10 m in each tier (tolerance .01 mm).
+- I also saw the edge of the sea from a high camera. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
 
 ## Views
 
