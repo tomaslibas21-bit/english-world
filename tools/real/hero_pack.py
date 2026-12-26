@@ -132,8 +132,14 @@ def outwards(k, f, ft, v, piece):
         if k in ("band", "stand", "zip"): see[np.where(m)[0][int(m.sum() * (.55 if k == "zip" else .4)):]] = False  # (doubled: it goes up outside and down again inside)
         if (np.sign((fn * o).sum(1)) * np.linalg.norm(fn, axis=1))[see].sum() < 0: f[m] = f[m][:, ::-1]; ft[m] = ft[m][:, ::-1]
     return f, ft
+def ironed(f, n, fine):
+    """The thighs of the jeans without the small upright ripples the falling cloth leaves: heavy denim lies in broad planes there."""
+    g = np.asarray(refine(f, [fine[:n]])[0]); e = np.unique(np.sort(np.concatenate([g[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0); e = e[e[:, 0] != e[:, 1]]; a, b = np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]]; d = np.maximum(np.bincount(a, minlength=len(fine)), 1); s = lambda x, lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((x - lo) / (hi - lo), 0, 1)); y = fine[:, 1]; w = s(y, J["calf_l"][1] + .05, J["calf_l"][1] + .13) * s(y, J["thigh_l"][1] - .055, J["thigh_l"][1] - .115); v = fine.copy()
+    for _ in range(16):
+        for k in (.50, -.52): v += (np.stack([np.bincount(a, v[b, j], len(v)) for j in range(3)], 1) / d[:, None] - v) * (k * w)[:, None]
+    return v
 def cloth(k):
-    c = np.load(f"{DIR}/{WHO}-{k}-cloth.npz"); f, n, fine, uv, ft, piece = c["f"], int(c["n"]), c["v"] + LIFT, c["uv"], c["ft"], c["piece"]; key = piece; uv, piece = pieces(k, fine[:n], c["own"], uv, piece); e, em = edges(f); f, ft = outwards(k, f, ft, fine[:n], key); order, vo, m = tidy(f, n, key[ft[:, 0]]); f2 = m[f[order]]; n2 = len(vo)
+    c = np.load(f"{DIR}/{WHO}-{k}-cloth.npz"); f, n, fine, uv, ft, piece = c["f"], int(c["n"]), c["v"] + LIFT, c["uv"], c["ft"], c["piece"]; fine = ironed(f, n, fine) if k == "jeans" else fine; key = piece; uv, piece = pieces(k, fine[:n], c["own"], uv, piece); e, em = edges(f); f, ft = outwards(k, f, ft, fine[:n], key); order, vo, m = tidy(f, n, key[ft[:, 0]]); f2 = m[f[order]]; n2 = len(vo)
     # the finer points in the new order
     e2, _ = edges(f2); inv = vo; ne = len(e); mp = np.concatenate([vo, [n + em[(min(inv[a], inv[b]), max(inv[a], inv[b]))] for a, b in e2], n + ne + order]).astype(int); fine2 = fine[mp]; v = fine2[:n2]; ff, (r,) = refine(f2, [v]); nn = nrm(r, ff); d = ((fine2 - r) * nn).sum(1); st = max(np.percentile(np.abs(d), 99.9), 1e-5) / 127
     t2 = ft[order]; u = t2.ravel(); _, i0 = np.unique(u, return_index=True); to = u[np.sort(i0)]; mt = -np.ones(len(uv), int); mt[to] = np.arange(len(to)); lo, hi = uv[to].min(0), uv[to].max(0)
