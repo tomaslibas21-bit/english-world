@@ -172,6 +172,8 @@ no new light
 
 - **Maple far country.** At the edge of town the painted planks shared the lintel plane and were within 1.5 mm of the jambs. Moved the sides 8 mm and lintel 6 mm, inset the band ends by 6 mm and pulled the band forward. The separate English country run dropped from 73 hits to five including the dash fix. Spanish country stayed clear.
 
+- **Lighthouse.** Set the backing 6 mm deeper. The glazing bars stand 5 and 7.22 mm farther out. Found a depth where all four rotated half-metre bars retain their original baked rectangle rounding. Removed 25 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
