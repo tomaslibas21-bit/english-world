@@ -4,6 +4,10 @@ no new light
 
 Round two on `origin/realistic-sample` at `edb71bce7`. I used the 50 minutes in the assignment. The sample server needs `REAL_EDITION=en` and the command-line room checks need `EDITION=en` with `tools/edition-hook.mjs`. I treated the four English interiors and their own props as the scope. I kept the original edition, people, lessons and paths out of it.
 
+## Repairs
+
+- **Gaps at checkout and black packets.** I removed the phone-only omissions in `src/editions/en/game/real/maple/r-market-shelves.ts`, lightened the dry backing and lifted the print in proportion to the setback. In `rooms/market.ts` I used the existing phone curve cleanup to pay for the extra stock. `tools/real/maple/market_shelves.ts` failed with 307 missing printed faces, now passes with zero of 1,718 missing and 257,755 phone triangles, 4,827 fewer. The packed positions and light coordinates match the original.
+
 ## First checks
 
 - **Market.** In `maple/r-market-shelves.ts`, a row of five or more loses every fourth package on phones. Wine and beer lose two in seven. That leaves holes exactly where the bake expects stock. The dairy case already has six doors, handles, milk jugs, egg cartons, labels and lamps. Check their visibility through the glass before adding anything.
@@ -41,6 +45,10 @@ These counts include loose pieces, before people and shadow passes.
 | Phone walk (0, 5.25) | 6.1 | — | A good route to the counters, but two black bands beyond the apples. |
 | Phone grains (-0.3, -2.81) | 5.9 | — | Alternating missing pasta and rice, with innermost boxes nearly black. |
 | Phone marcus (-2.6, 2.89) | 6.1 | — | Cashier and terminal clear. Near-black chips and missing juice flank the face. |
+| PC shelves (-1.56, 2.88) | 6.7 | — | All positions filled but recessed bags and rice fronts turn black. |
+| PC milk (0.04, -6.14) | 6.3 | — | Caps and handles nearly vanish. Grey milk by the cheese. |
+| PC door (0, 6.42) | 8.1 | — | Self-Checkout reads fully. A column overlaps Wine at this angle. |
+| PC produce (-6.99, 2.5) | 6.7 | — | Good produce labels, but black and jagged lettuce centres. |
 
 ### trattoria
 
@@ -57,6 +65,9 @@ These counts include loose pieces, before people and shadow passes.
 
 | View and eye or learner (x, z) | Before | After | First impression |
 | --- | ---: | ---: | --- |
-| Phone walk (-0.77, 3.31) | 7.7 | — | Clear walk to Mia. The pendant clips the far end of the Wi-Fi card. |
+| Phone walk (-0.77, 3.31) | 6.6 | — | Clear walk to Mia. The pendant clips the far end of the Wi-Fi card. |
 | Phone case (-1.6, -1.82) | 7.6 | — | Pastries and prices line up. Little reflection on the curved glass. |
 | Phone till (0.08, -1.91) | 8.2 | — | Two legible totals and a clear route to payment. The wire meets the worktop. |
+| Phone table (4.17, 1.11) | 7.7 | — | Set cups and saucer sit correctly. Dark flowers lose detail. |
+| Phone corner (4.23, -2.21) | 8.3 | — | Daylight and lamp frame the two chairs. The papers catch the sun. |
+| Phone mia (-0.15, -2.02) | 8.4 | — | Mia, receipt and total clear. Bottles repeat. |

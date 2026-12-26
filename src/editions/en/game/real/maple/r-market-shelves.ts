@@ -76,7 +76,7 @@ function row(R:RoomSet,x:number,y:number,z:number,w:number,item:Item,seed:number
     const start=k.pieces.length;
     switch(item) {
       case "milk": case "skim": gallon(R,X,y,Z,item);break;
-      case "red": case "white": case "beer": k.with({pc:(i+seed*3)%7<2},()=>wine(R,X,y,Z,item));break;
+      case "red": case "white": case "beer": wine(R,X,y,Z,item);break;
       case "water": {
         const h=alt?.269:.288;
         k.lathe("gloss",X,y,Z,[[.045,0],[.045,.17],[.04,.189],[.016,h-.046],[.016,h-.015]],8,{tint:hex(alt?"#a8c7d7":"#699ba4"),lm:5});
@@ -110,9 +110,11 @@ function row(R:RoomSet,x:number,y:number,z:number,w:number,item:Item,seed:number
         else boxed(k,boxes[box],X,y,Z,step-.015,item==="tea"?.197:.282,.102);
       }
     }
-    // Leave occasional gaps between the dense runs of cartons and bottles on mobile.
-    if(n>=5 && (i+seed*3)%4===1 && !["red","white","beer"].includes(item)) {
-      for(const p of k.pieces.slice(start)) p.o.pc=true;
+    // The shelf lip shades the packets pushed back almost 8 cm. Keep the print legible in that recess.
+    const bag=item==="chips"||item==="coffee", lift=(bag?2.9:1.55)*(z-Z>.07?2.6:1);
+    for(let j=start;j<k.pieces.length;j++) {
+      const p=k.pieces[j];
+      if(p.o.pic) p.o.lift=[lift,lift,lift];
     }
   }
   const [name,,,cost] = stock[item];
@@ -124,7 +126,7 @@ function shelves(R:RoomSet,x:number,y:number,z:number,w:number,bays:Item[][],col
   const k=R.k, n=bays.length, L=(w-.044)/n, levels=bays[0].length, H=.162+.36*levels, D=cold?.57:.42;
   const frame=cold?"brushed":"oak", tint=cold?dark:C.walnut;
   k.at(x,y,z,turn,()=>{
-    k.box(frame,0,0,-D/2+.02,w,H-.046,.04,{lm:5,tint,skip:"bt"});
+    k.box(frame,0,0,-D/2+.02,w,H-.046,.04,{lm:5,tint:cold?tint:C.pine,skip:"bt"});
     k.box("rubber",0,0,.014,w-.02,.11,D-.055,{lm:4,tint:dark});
     for(let i=0;i<=n;i++) k.box(frame,L*(i-n/2),0,.017,.041,H-.046,D-.046,{lm:7,tint,bevel:.003,skip:"bt"});
     k.box(frame,0,H-.046,.02,w+.026,.046,D+.025,{lm:8,tint:cold?metal:C.oak,bevel:.005,skip:""});
