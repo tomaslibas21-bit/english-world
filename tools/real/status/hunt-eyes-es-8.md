@@ -1,4 +1,4 @@
-New light needed — town east (Brotecito exterior)
+New light needed — town east (Brotecito exterior), west cenote (ticket hut, path sign and deck)
 
 # Puerto Colibrí outdoors · eyes-es-8
 
@@ -22,6 +22,9 @@ I checked the backs by projecting the fixed triangles from the kits, marking fir
 1. **Bend and shop approach** · `town/east.ts`. I replaced the overlapping, hard-ended trail with a few soft-edged marks inside the kerb, following the bend. The eight in front also used the town's default 0.157 m on top of the shop's 0.15 m, so they floated 15.5 cm above the walk. They now use 0.005 m locally, 3 mm above the paving. 25 quads → 15. `npx tsx tools/real/check_brotecito.ts` finds zero misplaced soil patches. In particular S8, turning from the bike rack to look at the lighthouse, used to have a thick brown comb in the lower left.
 
 2. **Overhead timber and steel** · `town/east.ts`. I closed the eaves and back gable, bedded the standing seams into the roof and extended the downpipes to the underside. The canopy now bears on two braces against the masonry, with the three beams and 13 slats touching and closed below. Small caps meet the pendant cords and the brick trim sits against the wall. The same check now gets 16 bottoms for 16 boards (was 0). In 800×496 fixed views the counts of reverse-facing pixels at the eave, rear and under the shade went from 2,461 / 1,489 / 183,234 to 36 / 0 / 16,918. Most residual red in the last picture is beside the window at the edge of the projection. No daylight through the timber. Slightly fewer roof seams and hidden brick faces omitted. Original → revised triangles for this shop alone, including nearby detail, 10,252 → 10,214 on computer, 10,160 → 10,122 with phone thinning. Without fine detail both go from 5,946 to 5,932.
+
+3. **Cenote entrance** · `west/hut.ts`. Four dark straps now run from the mask rims to the beam at 2.42 m, the snorkels meet the rims, and the five vests hang with 59 cm spacing instead of 42 cm for 51 cm shoulders. The front and rear cloth meet along both sides and have top and bottom seams. In the behind-the-hut projection the four straps are continuous, with reverse pixels reduced from 4,050 to 2,018. The close vest view goes from 9,829 to 3,743, remaining red chiefly at the thatch fringe. Sign ties now meet the boards at 2.03 and 1.40 m. I extended the teal boarding to meet the unchanged counter top at 1.010 m, closing a 5 cm gap.
+4. **Steps from the sacbé** · same place and file. Tread positions, heights and collision all unchanged. Instead of two single faces behind the treads there are solid notched stringers supporting both boards of each step. A fourth riser closes the gap from the path up to the lowest board (underside 0.20 m). Shorter ropes use fewer segments and the hidden ends of the counter boards are omitted. Hut 22,822 → 21,022 triangles, deck 13,536 → 13,022. With `thinner` and PC detail removed, hut 15,280 → 13,984, deck 10,590 → 10,580. The same close projection from (−125.3,0.5,−5) has 95 reverse-facing pixels instead of 3,520, the side profile 76 instead of 1,720.
 
 ## Walk log
 
@@ -51,3 +54,30 @@ Each code is one camera from the list below. Scores out of ten. P is the initial
 - R7 P8 · Control tower, taxi and road patch set the scale.
 - R8 P8.5 · Clear line to the church up the hill, believable wall lettering and laundry.
 - R9 P8 · Parked car gives depth, visible turn through the flowering trees.
+
+### Cenote meadow
+
+- M1 P8 · From behind the learner, white path reads well against the grass.
+- M2 P6.5 · Obvious light below the last step, isolated plank ends.
+- M3 P6.5 · Price list clear, jackets merge at the shoulders.
+- M4 P5.8 · Four masks suspended in air at eye level, thin jacket edges.
+- M5 P7.2 · Directions legible beside the path, two loose rope ends.
+- M6 P6.3 · Follow camera sees straight under the first step.
+- M7 P8.6 · Best view from the deck, light shafts and water beyond the handrail.
+- M8 P7.3 · Vests look like a single strip under the thatch.
+- M9 P6.8 · Side of step support looks like paper from the grass.
+- M10 P7.8 · Good path edges and shadows looking back, stand-in town beyond.
+
+### Ruins
+
+- U1 P8 · Clear view over the boundary wall, varied stone joints.
+- U2 P8.5 · Footpath, palms and sea frame the temple.
+- U3 P6.5 · Open book looks suspended at an angle on the table.
+- U4 P8 · Legible warning and visible entrance between the stair flanks.
+- U5 P8 · Uneven stones and moss up close, very dark lines at some risers.
+- U6 P8 · Climb reads well from behind the learner.
+- U7 P8.5 · Dappled light on the columns, sea through the rear opening.
+- U8 P7.5 · Good sightlines back into the court, odd pool in the stand-in surroundings.
+- U9 P6 · Painter's scene is recognisable. Centre leg pokes up alone, tray disconnected in profile.
+- U10 P7.5 · Weathering and roots fine at the stela, hard edge at the sign.
+- U11 P8 · Broken stones settle into the grass under the wall.
