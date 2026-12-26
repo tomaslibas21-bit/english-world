@@ -34,7 +34,7 @@ export function pumpkin(k: Kit,x: number,z: number,s=1,y=floor) {
 }
 export function plantTubs(K: Kits) {
   for (const [x,z,,s,how,,base=floor] of beds) {
-    if (how==="tub" || how==="millTub") barrel(K[zoneOf(x,z)],x,z,s,base,floor,how==="millTub");
+    if (how==="tub" || how==="millTub") barrel(K[zoneOf(x,z)],x,z,s,base,how==="millTub");
     if (how==="urn") {
       const k=K[zoneOf(x,z)], green=hex("#294b43");
       k.at(x,base,z,0,()=>{

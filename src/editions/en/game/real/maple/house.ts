@@ -119,11 +119,15 @@ export function sash(x: number, y: number, w=1.12, h=1.76, panes: 2|6 = 6, shutt
 
 function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB, keepFace=false, showPanel=false) {
   const start = k.pieces.length;
-  const back=k.pieces.length;
   board(k,x,y,z+.009,w,h,.018,mul(c,.55));
   const panel = k.pieces.length;
-  const panel=k.pieces.length;
   board(k,x,y+.019,z+.024,w-.04,h-.038,.02,mul(c,.92),{bevel:.008,fine:true,pc:true});
+  // Both boxes start with their front quad. The backing is in the raised panel's
+  // baked shadow. Keep the lit face instead when dropping the bevel on phones.
+  if (showPanel) {
+    k.pieces[start].o.pc = k.pieces[start].o.fine = true;
+    k.pieces[panel].o.pc = k.pieces[panel].o.fine = false;
+  }
   if (!keepFace) return;
   // The board behind the raised panel is in its baked shadow. On phones trade the board's
   // four narrow edges for the lit front and its two upright bevels.
@@ -131,12 +135,6 @@ function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c:
   for (const p of k.pieces.slice(start+1,panel)) p.o.pc = true;
   for (const p of k.pieces.slice(panel)) {
     if (p.h > h/2 && n[0]*p.nor[0]+n[2]*p.nor[2] > .5) p.o.pc = false;
-  }
-  // Both boxes start with their front quad. The backing is in the raised panel's
-  // baked shadow. Keep the lit face instead when dropping the bevel on phones.
-  if (showPanel) {
-    k.pieces[back].o.pc = k.pieces[back].o.fine = true;
-    k.pieces[panel].o.pc = k.pieces[panel].o.fine = false;
   }
 }
 

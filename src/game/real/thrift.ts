@@ -13,10 +13,8 @@ export async function loadPicture(url: string, fresh = false): Promise<THREE.Tex
     try {
       return await new Promise<THREE.Texture>((ok, no) => {
         const end = standstill(() => { still = true; no(new Error("no answer for " + url)); });
-        // A cacheable error page can have status 200. Give each retry its own address.
-        const src = i ? url.replace(/^[^#]*/, (path) => path + (path.includes("?") ? "&" : "?") + "retry=" + i) : url;
-        // A broken room picture can be a cached success. Ask for different bytes on the next try.
-        const src = fresh && i ? url + (url.includes("?") ? "&" : "?") + "retry=" + Date.now() : url;
+        // A broken picture can be a cached success (an error page with status 200): each retry has its own address.
+        const src = i ? url.replace(/^[^#]*/, (path) => path + (path.includes("?") ? "&" : "?") + "retry=" + (fresh ? Date.now() : i)) : url;
         new THREE.TextureLoader().load(src, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
       });
     } catch (e) { if (still || !AGAIN[i]) throw e; }

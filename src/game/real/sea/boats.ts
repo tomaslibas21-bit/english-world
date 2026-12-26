@@ -4,7 +4,6 @@
 // are made here; the names and the engine's maker are invented.
 import * as THREE from "three";
 import { EDITION } from "../../../edition";
-import { EDITION } from "@/edition";
 import { drawList, lists } from "../cast/coarse";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { looseMaterial, type Tier } from "../materials";
