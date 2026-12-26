@@ -17,7 +17,7 @@ export function garage(k: Kit) {
   for (let i = 0; i < 13; i++) {
     const x = 10.77 + .134 * i, l = .32 - .016 * (i % 7);
     k.box("steel", x, 1.53 - l, -2.442, .022, l, .03, { tint: steel, lm: 1 });
-    k.box("steel", x, 1.5, -2.44, .064, i < 7 ? .052 : .124, .035, { tint: i < 7 ? steel : i % 2 ? gold : hex("#ba3921"), lm: 1 });
+    k.box("steel", x, 1.5, -2.435, .064, i < 7 ? .052 : .124, .035, { tint: i < 7 ? steel : i % 2 ? gold : hex("#ba3921"), lm: 1 });
   }
   for (const y of [1.01,1.52]) {
     k.box("wood", 13.77, y, -2.35, 1.86, .055, .4, { tint: pine, lm: 2 });
