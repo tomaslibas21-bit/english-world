@@ -456,3 +456,5 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
   [data-look="film"] .passport :is(footer, .passport-pagination) button { font-size: max(15px, .88em); }
   [data-look="film"] .passport-pages { font-size: max(15px, .85em); }
 }
+/* A missing portrait leaves a single initial in the 34 or 38 px disc. */
+[data-look="film"] .phone-ring-avatar.text-face { font-size: min(1em, 24px); line-height: 1; }
