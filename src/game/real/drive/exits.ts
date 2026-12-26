@@ -2,6 +2,7 @@
 // little. The town's own ground ends at its edge (x -112); from there on they lie here, on a low bank over the meadow, up to the country beyond (far/plan.ts).
 // And the hump across Harbor Road.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { THROUGH_LANES, trafficPose } from "../../world/trafficRoad";
 import { materials, type Look } from "../materials";
 import { streetLift } from "../far/plan";
@@ -104,5 +105,7 @@ export function* buildExits(look: Look, lawn: Lawn): Generator<void, THREE.Group
   }
   // the tope at x 28, as the two on Juárez are (town/props.ts)
   { const x = 28, z0 = -59.1, z1 = -50.9, hump = (a: number, b: number, up: number, tint: [number, number, number]) => strip("concrete", [[-0.55, 0.021], [-0.3, 0.075], [0, 0.095], [0.3, 0.075], [0.55, 0.021]].map(([d, y]) => [[x + d, a, y + up], [x + d, b, y + up]] as [number, number, number][]), tint, 0); hump(z0, z1, 0, [0.8, 0.8, 0.78]); for (let i = 0; i < 9; i += 2) hump(z0 + (i * (z1 - z0)) / 9, z0 + ((i + 1) * (z1 - z0)) / 9, 0.005, [1.2, 0.8, 0.12]); }
+  // (a computer draws all pieces of one kind at once: every yellow line on the ground was a call of its own)
+  if (look.tier === "pc") { const by = new Map<string, THREE.Mesh[]>(); for (const m of g.children as THREE.Mesh[]) by.set(m.name, [...(by.get(m.name) ?? []), m]); for (const l of by.values()) { const e = l.length > 1 ? mergeGeometries(l.map((m) => m.geometry)) : null; if (!e) continue; const m = new THREE.Mesh(e, l[0].material); m.name = l[0].name; m.receiveShadow = true; for (const o of l) { g.remove(o); o.geometry.dispose(); } g.add(m); } }
   return g;
 }
