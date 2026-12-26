@@ -2,7 +2,7 @@ no new light
 
 # Maple Harbor performance · weight-en
 
-Round two, starting at `edb71bce7` on `origin/realistic-sample`. I used the fifty-minute limit and Maple Harbor only. I took an hour to mean an hour on the game clock, with sampled drawings on this CPU-only machine. The sample server needs `REAL_EDITION=en`, the game `VITE_EDITION=en VITE_WORLD_STYLES=1`. I measured in Chromium. No physical phone or laptop was available.
+Round two, starting at `edb71bce7` on `origin/realistic-sample`. I tested Maple Harbor only and stopped at the early cutoff. I took an hour to mean an hour on the game clock, with sampled drawings on this CPU-only machine. The sample server needs `REAL_EDITION=en`, the game `VITE_EDITION=en VITE_WORLD_STYLES=1`. I measured in Chromium. No physical phone or laptop was available.
 
 ## Repairs
 
@@ -115,20 +115,20 @@ Wharf east still sends 26 ranges of steel, 20 granite, 20 distant road and 18 la
 
 `GAME_PORT=5312 node tools/real/maple/walking.mjs` repeats the test on the English game server. The helper is the cleaned-up version of the capture script. The run started before the two visibility changes to woods and houses. Fixed 1/60 s simulation, W down on six stretches of street, reset every 20 s, including time pushing at obstacles. The picture code has its own wall clock with a 50 ms cap. I kept game ticks running between samples. First minute one picture in ten, through minute 20 one in twenty, then one in sixty. Profiled with Chromium at 500 µs, grouped the self time of samples under `profileFrame` by source and function. These timings include CPU contention, shader and GL waits and the game tick in a drawn frame. They cannot predict handset fps.
 
-First 25 simulated minutes, 90,000 ticks, 4,080 drawings, about 4,307 m moved. Samples in those frames covered 298,434 ms. GC over the entire trace took 22,624 ms of the 916,396 ms trace span. Here are the ten most expensive functions in the cinematic sources, excluding Three.js and browser code. Allocations are from reading the paths. GC is measured for the whole trace, so I cannot assign it to individual functions.
+The last complete profile at handover covered **37 of the requested 60 simulated minutes**, 133,200 ticks, 4,800 drawings and about 6,346 m moved. Samples in those frames covered 361,689 ms. GC over the entire trace took 30,501 ms of the 1,227,043 ms trace span. Here are the ten most expensive functions in the cinematic sources, excluding Three.js and browser code. Allocations are from reading the paths. GC is measured for the whole trace, so I cannot assign it to individual functions.
 
 | Function in `real/` | Self ms per sampled picture | Temporary work |
 | --- | ---: | --- |
-| `squares.ts` meets | 1.519 | Scalar slab intersections, no array |
-| `squares.ts` choose | 1.300 | Reuses planes, indices and flags. Fills visibility bits when the eye moves |
-| `folk.ts` update | 0.755 | Foot contacts and callbacks. Tests distance even for people behind the eye |
-| `green/herd.ts` update | 0.695 | Local put function per kind. Checks every plant, reuses instance buffers |
-| `cinematic.ts` draw | 0.521 | Player and call state, short arrays passed to updates |
-| `hero-move.ts` update | 0.475 | Pose and gait helpers, short foot lists |
-| `squares.ts` behind | 0.458 | Reads existing house boxes, no new vectors |
-| `hero.ts` update | 0.288 | Fresh list of face and hair influences, optional wind input |
-| `drive/index.ts` begin | 0.275 | Car boxes, filtered lists for walkers and drivers |
-| `hero-move.ts` dist | 0.242 | Reuses a quaternion and vectors for body clearance |
+| `squares.ts` meets | 1.472 | Scalar slab intersections, no array |
+| `squares.ts` choose | 1.369 | Reuses planes, indices and flags. Fills visibility bits when the eye moves |
+| `folk.ts` update | 0.803 | Foot contacts and callbacks. Tests distance even for people behind the eye |
+| `green/herd.ts` update | 0.739 | Local put function per kind. Checks every plant, reuses instance buffers |
+| `cinematic.ts` draw | 0.507 | Player and call state, short arrays passed to updates |
+| `hero-move.ts` update | 0.458 | Pose and gait helpers, short foot lists |
+| `squares.ts` behind | 0.451 | Reads existing house boxes, no new vectors |
+| `hero.ts` update | 0.283 | Fresh list of face and hair influences, optional wind input |
+| `drive/index.ts` begin | 0.255 | Car boxes, filtered lists for walkers and drivers |
+| `sound/desk.ts` loop | 0.254 | Short array for a silent loop, result object for an active one. Reuses the source while playing |
 
 A candidate for every third picture is the **search** for the next distant person to load, or how far an offscreen tree lies from the next detail threshold. Keep visibility, near people, traffic hazards, plant fades and the feet current. A camera cut or fast turn needs the full check immediately. I left these schedules alone. `cinematic.ts` returns from the indoor or game path before the town update. Outdoors, door hints run every 20 pictures, cleanup every two seconds. A room can be building before its door is reached, and `Inside.tidy` keeps the last nearby one up to 24 m. Far traffic and people share a mesh each and the plant list is still scanned behind the camera. The earlier listener fix in `shaders/warm.ts` still detaches the learner on removal.
 
@@ -176,6 +176,23 @@ The busiest indoor frame in the live route including shade was Sunny Cup with 29
 The route opens the 26 rooms via `cinematic.prepare`, enters and leaves through the game's zone calls, tests four directions on the first pass, and visits each again. It checks the conversation store on entry and after close. The timer advances by 50 ms per game tick. The first session completed 21 returns and 105 talks in 1,160 simulated seconds. An extra counter I added then read a null scene in a shadow pass and ended that harness. Its existing snapshots are intact. I continued in the walking browser with the counter fixed and a new baseline. I paused its walking profile during this separate play run. I collect garbage before sampling Three counters, V8 heap, external backing stores, DOM counters and weak references to Web Audio sources. This run measures the original entry path. The diagnostics setting matches the shipped game from the first house visit (`dans-house`) on, with non-indexed rasterization suppressed there too. Development font requests from the linked dependencies were blocked by Vite's serving list, so lettering time is not a shipping estimate.
 
 `GAME_PORT=5312 node tools/real/maple/revisit.mjs` is a compact rerun of the door and talk loop. It checks which zone was actually entered. The capture also sampled GL calls, profiled room builds and exercised the activities separately. I syntax-checked the cleaned-up scripts. I ran the instrumented versions for the long tests.
+
+### Memory after play
+
+Session B completed the five remaining door attempts, the second pass of all 26 and 13 further visits from Sunny Cup through Dan’s house. It reached 200 verified conversation starts and closes in that session alone and finished outside after 3,648 seconds of simulation. Both library attempts stayed outside. The two passes cover 25 enterable rooms across A and B. Compare within each session because B started in a town already warm from walking.
+
+| Snapshot | Game seconds | Talks | Geometries | Textures | Programs | Heap MiB | Backing stores MiB | Listeners | Sound sources alive / created |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A start | 0 | 0 | 730 | 165 | 156 | 397 | 409 | 438 | 5 / 34 |
+| A after streets | 9 | 0 | 1137 | 309 | 234 | 417 | 449 | 423 | 17 / 120 |
+| A after car rental | 1160 | 105 | 1231 | 450 | 264 | 511 | 417 | 419 | 13 / 1,215 |
+| B warm start | 0 | 0 | 1151 | 357 | 245 | 448 | 479 | 420 | 8 / 8 |
+| B after second pass | 2414 | 95 | 1235 | 469 | 262 | 511 | 420 | 436 | 16 / 580 |
+| B finish | 3648 | 200 | 1215 | 486 | 250 | 526 | 433 | 436 | 17 / 1,045 |
+
+B gained 78 MiB of V8 heap and 129 textures against its warm start. Over the final 13 visits and 105 additional talks the heap gained 15 MiB and textures rose by 17. Listeners held at 436, geometries fell by 20 and programs fell by 12. No sampled B frame reported context loss. The audio probe counts sources created since instrumentation began and misses any already playing at the warm start.
+
+After collection, weak references still resolved for 6 of 77 tracked scenes, 310 of 3,200 geometries and 213 of 2,538 materials. Shadow and shared objects can be counted at the first room that draws them. The most common surviving name was `person-folk2` (132). `folk.ts` keeps packs, prints and geometry promises in module maps. `Inside.tidy` can retain a nearby room and `Inside.drop` releases its scene and watchers. These figures leave the extra heap and textures worth checking on a device. They do not establish an unbounded leak or assign the growth to a particular room.
 
 ### Activities
 
