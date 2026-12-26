@@ -42,9 +42,9 @@ def waistband(r, f, v, L):
     on = np.where((L[:, 0] < .4) & (Y(v) < HEMK + BAND * 1.7))[0]; s = (Y(v) - HEMK) / BAND; k = smooth(1.45, .98, s); T = tree(DONE["jeans"]); r = ring(r, on, k, np.array([0, ZC]), s, 3, reach(T), .0115 if MAN else .0135, .0050); return calm(r, f, 3, .45, hold=1 - smooth(1.9, 1.2, s) * smooth(.75, 1.1, s) * (L[:, 0] < .4))
 def turnups(r, f, v, L):
     """The hems of the jeans: an even ring round each boot, higher where they lie on it in front."""
-    s = (Y(v) - hemj(v)) / .045; n = yup(normal(zup(P[:13380]), body_f)); B_ = BVHTree.FromPolygons([tuple(x) for x in P[:13380] + booted(.0125)], [list(q) for q in body_f])
+    s = (Y(v) - hemj(v)) / .045; Q_ = [tuple(x) for x in P[:13380] + booted(.0125)]
     for k_, s_ in ((1, "l"), (-1, "r")):
-        on = np.where((v[:, 0] * k_ > 0) & (s < 1.9))[0]; low = on[s[on] < .3]; c = (r[low][:, [0, 2]].max(0) + r[low][:, [0, 2]].min(0)) / 2; k = smooth(1.8, .5, s); r = ring(r, on, k, c, s, 2, reach(B_), .0125, .0035)
+        B_ = BVHTree.FromPolygons(Q_, [list(q) for q in body_f if all(P[j, 0] * k_ > 0 for j in q)]); on = np.where((v[:, 0] * k_ > 0) & (s < 1.9))[0]; low = on[s[on] < .3]; c = (r[low][:, [0, 2]].max(0) + r[low][:, [0, 2]].min(0)) / 2; k = smooth(1.8, .5, s); r = ring(r, on, k, c, s, 2, reach(B_), .0125, .0035)
     return r
 # ---- the knit
 def padded():
