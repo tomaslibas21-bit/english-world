@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { Vector3, type Group, type Object3D } from "three";
+import { Vector3, type BufferGeometry, type Group, type Mesh, type MeshBasicMaterial, type Object3D, type Texture } from "three";
 import { GOFISH_CONVERSATION, GOFISH_DECKS, GOFISH_NAMES, GOFISH_UI, GOFISH_WORDS, goFishWordSentence } from "../../content/gofish";
 import { GOFISH_ACCEPT, GOFISH_LINES, GOFISH_SPEAKER_NAMES } from "../../content/gofish-lines";
 import { NPCS } from "../../content/npcs";
@@ -23,7 +23,7 @@ import { STYLED } from "../style";
 import { DINING, DINING_SEATS, DINNER_PROPS, GOFISH_PROMPT, SEAT_HEIGHT, TABLETOP_CORNERS,
   DiningFrame, diningShot, hostBounds } from "./framing";
 import { deal, defaultTarget, finished, finishTurn, npcAsk, PLAYERS, prepareTurn, resolveAsk, seededRandom, targets,
-  validAsk, type Ask, type Npc, type Player, type Round, type TurnResult, type Word, winner } from "./logic";
+  validAsk, type Ask, type Hands, type Npc, type Player, type Round, type TurnResult, type Word, winner } from "./logic";
 import { PAIR_LAND, PAIR_SHOW, PILE_GAP, REVEAL_GAP, TableCards, pairPile } from "./props";
 import { sayItCard } from "./sayIt";
 import { resetGoFishUi, useGoFish, type Step } from "./store";
@@ -50,6 +50,24 @@ type RoomHost = {
   savePlace(): void;
 };
 
+/** The table as it stands this frame. The cards and their atlas still belong to the game. */
+export type GoFishView = Readonly<{
+  deck: number;
+  atlas: Texture | null;
+  dealt: boolean;
+  hands: Readonly<Hands>;
+  pairs: Readonly<Hands>;
+  pond: number;
+  turn: Player;
+  step: Step;
+  picked: Word | null;
+  speaker: Player | null;
+  target: Player | null;
+  move: Readonly<{ from: Player | "pond"; to: Player; word: Word; paired: boolean; t: number }> | null;
+  landing: Readonly<{ owner: Player; word: Word; t: number }> | null;
+}>;
+
+type Flight = NonNullable<TurnResult["move"]> & { paired: boolean; duration: number };
 type Actor = ReturnType<typeof seatActor>;
 type Run = {
   round: Round;
@@ -83,7 +101,7 @@ type Run = {
   began: boolean;
   skipIntro: boolean;
   closing: boolean;
-  wait?: { left: number; finish(ok: boolean): void };
+  wait?: { left: number; card?: Flight; finish(ok: boolean): void };
   takeFish?: () => void;
   frame: DiningFrame;
 };
@@ -157,6 +175,24 @@ class GoFishMode implements GameMode {
   constructor(private host: ModeHost, private room: RoomHost) {}
 
   get active() { return this.run !== null; }
+  view(): GoFishView | null {
+    const run = this.run;
+    if (!run) return null;
+    const { round, wait } = run, { step, picked, target, line, busy, landing, round: shown } = view();
+    // TableCards shares one atlas across the pile (first mesh) and all the moving cards.
+    const pile = run.props.root.children[0] as Mesh<BufferGeometry, MeshBasicMaterial>;
+    const card = wait?.card, speaker = busy && line ? line.speaker : null;
+    // Use the very same countdown as contact with the hand or table, including pauses.
+    const settle = reducedMotion() ? 1 : wait ? 1 - Math.min(1, wait.left / PAIR_LAND) : 0;
+    return {
+      deck: round.deck, atlas: pile.material.map, dealt: !!shown, hands: round.hands, pairs: round.pairs,
+      pond: (shown ?? round).pond.length, turn: round.turn, step, picked, speaker,
+      target: speaker && speaker !== "learner" ? this.addressee : target ?? (speaker ? this.listener : null),
+      move: card && wait ? { from: card.from, to: round.turn, word: card.word, paired: card.paired, t: 1 - wait.left / card.duration } : null,
+      landing: landing && { ...landing, t: settle },
+    };
+  }
+
   ownsNpc(id: string) { return this.active && (id === "dan" || id === "nora"); }
   available() { return sitProgress(useStore.getState().progress, situation).completions > 0; }
 
@@ -284,9 +320,9 @@ class GoFishMode implements GameMode {
     ui({ drawn: null, drawSayIt: null });
   }
 
-  private delay(run: Run, seconds: number, contact?: () => void) {
+  private delay(run: Run, seconds: number, contact?: () => void, card?: Flight) {
     return new Promise<boolean>((resolve) => {
-      run.wait = { left: seconds, finish(ok) { if (ok) contact?.(); resolve(ok); } };
+      run.wait = { left: seconds, card, finish(ok) { if (ok) contact?.(); resolve(ok); } };
     });
   }
 
@@ -476,7 +512,7 @@ class GoFishMode implements GameMode {
         this.sync(run, round);
         ui({ drawn: run.drawTime ? move.word : null });
       };
-      const slide = duration ? this.delay(run, duration, reachedHand) : Promise.resolve(true);
+      const slide = duration ? this.delay(run, duration, reachedHand, still ? undefined : { ...move, paired: !!pair, duration }) : Promise.resolve(true);
       if (!duration) reachedHand();
       const thanks = move.from !== "pond" && owner !== "learner" ? this.say(run, owner, "gf_thanks", move.from) : true;
       if (!(await Promise.all([slide, thanks])).every(Boolean) || !this.live(run)) return false;

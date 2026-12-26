@@ -98,9 +98,18 @@ const match: Draw = (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h);
 /** The table, laid for tonight. */
 function* dinner(R: RoomSet): Generator<void, void> {
   const k = R.k, X = 1.5, Z = -1.5, T = 0.76, W = 2.6, D = 1.15; k.box("oak", X, T - 0.045, Z, W, 0.045, D, { tint: hex("#815436"), lm: 24, bevel: 0.012, skip: "" }); for (const s of [-1, 1]) { k.box("oak", X + s * 0.92, 0.06, Z, 0.09, T - 0.105, 0.42, { tint: CEDAR, lm: 8, bevel: 0.012, skip: "tb", rot: true }); k.box("oak", X + s * 0.92, 0, Z, 0.12, 0.07, 0.86, { tint: CEDAR, lm: 7, bevel: 0.014, skip: "b" }); k.box("oak", X + s * 0.92, T - 0.1, Z, 0.1, 0.055, 0.84, { tint: CEDAR, lm: 5, skip: "t" }); } k.box("oak", X, 0.26, Z, 1.78, 0.1, 0.04, { tint: CEDAR, lm: 7, bevel: 0.005, skip: "ew" });
-  // (six chairs, no two alike in how they stand; two more than the game has)
-  yield; const S: [number, number, number][] = [[0.86, 0.93, P + 0.1], [2.14, 0.98, P - 0.16], [0.82, -0.95, -0.08], [2.2, -0.91, 0.12], [-0.17, -0.02, P / 2 + 0.07], [3.2, 0.05, -P / 2 - 0.1]]; for (const [i, [a, b, r]] of S.entries()) { const x = a, z = Z + b; caneChair(k, x, z, r, { wood: i % 2 ? CEDAR : OAK, pad: [SAND, BLUE, SAND, RED, BLUE, SAND][i], seat: 0.47 }); R.solids.push([x - 0.27, z - 0.27, x + 0.27, z + 0.27]); }
-  yield; supper(R);
+  // Keep the original shapes and packing. Only the two near chairs and supper can be put away for cards.
+  yield;
+  const seats = [[0.86, 0.93, P + 0.1], [2.14, 0.98, P - 0.16], [0.82, -0.95, -0.08],
+    [2.2, -0.91, 0.12], [-0.17, -0.02, P / 2 + 0.07], [3.2, 0.05, -P / 2 - 0.1]];
+  for (const [i, [x, dz, r]] of seats.entries()) {
+    const z = Z + dz;
+    const chair = () => caneChair(k, x, z, r, { wood: i % 2 ? CEDAR : OAK, pad: [SAND, BLUE, SAND, RED, BLUE, SAND][i], seat: 0.47 });
+    if (i < 2) k.with({ part: "dinner-chairs" }, chair);
+    else chair();
+    R.solids.push([x - 0.27, z - 0.27, x + 0.27, z + 0.27]);
+  }
+  yield; k.with({ part: "dinner-props" }, () => supper(R));
 }
 
 function kitchen(R:RoomSet,lamp:(p:V3,q:number)=>void){
