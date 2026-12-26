@@ -22,6 +22,7 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   // the pictures of the talks, situation by situation
   [new RegExp(`^${TOWN.scenes}/([^/]+)/`), (m) => `scenes/${m[1]}`, 1.5 * MB],
   // the new look
+  [/^real\/flight\.webm$/, "real/flight", 40 * MB] /* (the first flight as a film: asked for with fetch, all of it at once) */,
   [/^real\/rooms\/[^/]*-in\.webp$/, ""] /* (the view through a window: one at a time, as one walks past) */, [/^real\/rooms\/[^/]*-in-s\.webp$/, "real/windows-phone"], [/^real\/rooms\/[^/]*-f\.webp$/, "real/rooms-air"],
   [/^real\/rooms\/(.+?)(-(front|back|left|right))?(-s)?\.webp$/, (m) => `rooms/${m[1]}-${tier(m.input)}`, 3 * MB],
   [/^real\/cars\//, (m) => `real/cars-${tier(m.input)}`, 4 * MB],
