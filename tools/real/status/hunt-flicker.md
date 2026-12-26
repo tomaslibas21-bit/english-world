@@ -192,6 +192,8 @@ no new light
 
 - **Café.** Lowered the edge strip by 4 mm so the brass moulding covers it. Removed the last three pairs on each side.
 
+- **Salons.** Inset both sides of the backing 6 mm. The Spanish list of services overlapped the prices below it. Brought the whole upper sign out 10 mm. Both rooms clear.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
