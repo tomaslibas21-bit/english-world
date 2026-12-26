@@ -3,6 +3,8 @@
 import { Kit, rng, type Piece, type V3 } from "@/game/real/kit";
 import { hex, mul } from "@/game/real/street";
 import { JETTY } from "@/game/real/town/rocks";
+import { PAINT, sign } from "./house";
+import { floats } from "./s2-pier";
 
 const tau = 2 * Math.PI;
 const hemp = hex("#c8b187");
@@ -93,4 +95,135 @@ export function fender(k: Kit, post: Piece, z: number) {
     }
   });
   attach(k, q, post, .75, .41);
+}
+
+// The windows keep their panes, glazing bars and light rectangles. Look
+// through clear glass into shallow bays. Their splayed sides also close off
+// the view at grazing angles, where a flat picture would give the game away.
+export function lightWindows(k: Kit, walls: Piece[]) {
+  let index = 0;
+  for (const pane of walls) {
+    if (pane.mat !== "glass" || pane.h < 1) continue; // leave the transom alone
+    pane.mat = "pane";
+    const q = new Kit(), w = pane.w, h = pane.h, side = index % 2 ? -1 : 1;
+    const x = (pane.pos[0] + pane.pos[3]) / 2, z = (pane.pos[2] + pane.pos[5]) / 2;
+    q.with({ noCast: true }, () => q.at(x, pane.pos[1], z, Math.atan2(pane.nor[0], pane.nor[2]), () => {
+      const wall = hex(index % 2 ? "#716558" : "#597170");
+      q.rect("trim", [-.88, -.5, -.91], [1.76, 0, 0], [0, h + .85, 0], { tint: wall });
+      for (const s of [-1, 1]) {
+        q.grid("trim", [-.5, h + .35].map(y => [[s * w / 2, y, .001], [s * .88, y, -.91]]),
+          { tint: mul(wall, .72), flip: s > 0 });
+      }
+      for (const y of [-.5, h + .35]) {
+        q.rect("wood", [-.88, y, 0], [1.76, 0, 0], [0, 0, -.91], { tint: [.42, .38, .32], flip: y > 0 });
+      }
+      // Gathered linen, with a binding a little below half height.
+      for (const s of [-1, 1]) {
+        const fold = (y: number, width: number, dz = 0): V3[] =>
+          Array.from({ length: 13 }, (_, j) => [
+            s * (w / 2 + .02 - j / 12 * width),
+            y * h,
+            -.098 + (.021 * Math.cos(j * Math.PI / 2) + .008 * Math.sin(j)) * width / .24 + dz,
+          ]);
+        const tie = .115 + .017 * s * side;
+        q.grid("cloth", [fold(-.04, .23), fold(.42, tie), fold(.69, .18), fold(1.04, .28 + .03 * s * side)],
+          { tint: hex("#e8d6b3"), flip: s > 0, shade: Array.from({ length: 13 }, (_, j) => .73 + .24 * Math.cos(j * Math.PI / 2)) });
+        q.grid("cloth", [fold(.408, tie + .006, .006), fold(.439, tie + .005, .006)],
+          { tint: hex("#885142"), flip: s > 0 });
+      }
+      // The reading shelf, logbooks and a brass lamp with a flared shade.
+      q.box("wood", 0, .068, -.56, 1.15, .059, .45, { tint: [.48, .34, .24], skip: "" });
+      for (let i = 0; i < 3; i++) {
+        q.box("cloth", side * (-.213 + .022 * i), .127 + i * .06, -.513, .31 - i * .027, .059, .242,
+          { tint: hex(["#834839", "#c79c61", "#32434b"][i]), fine: true });
+      }
+      if (index < 3) {
+        const a = side * .112;
+        q.lathe("lampBrass", a, .127, -.512, [[.13, 0], [.12, .042], [.042, .076], [.026, .35], [.064, .39]], 10,
+          { tint: hex("#c18c4f") });
+        q.lathe("milk", a, .48, -.512, [[0, 0], [.176, .01], [.102, .253], [0, .254]], 12,
+          { tint: [1, .63, .28] });
+        for (const [y, rad] of [[.49, .177], [.725, .106]]) {
+          q.lathe("lampBrass", a, y, -.512, [[rad, 0], [rad, .014]], 12, { tint: hex("#ab7341") });
+        }
+      }
+    }));
+    attach(k, q, pane, .5, .52);
+    index++;
+  }
+}
+
+// The hoops sit proud of the curved oak staves. A copper downspout
+// empties inside the open rim, above the dark water.
+function rainBarrel(k: Kit) {
+  const iron = hex("#393e3a"), copper = hex("#678878"), r = rng(103);
+  for (let i = 0; i < 16; i++) {
+    const row = (y: number, radius: number): V3[] => [i, i + .969].map(j =>
+      [radius * Math.sin(j * tau / 16), y, radius * Math.cos(j * tau / 16)]);
+    k.grid("drift", [row(0, .292), row(.41, .338), row(.876 + .013 * r(), .287), row(.88, .264), row(.73, .263)],
+      { rot: true, tint: mul([.76, .59, .43], .7 + r() * .5), off: [r(), r()] });
+  }
+  k.lathe("gloss", 0, .738, 0, [[.28, 0], [0, 0]], 16, { tint: hex("#263c40") });
+  for (const [h, rad] of [[.06, .308], [.29, .333], [.56, .331], [.773, .309]]) {
+    k.lathe("steel", 0, h, 0, [[rad - .014, 0], [rad, .005], [rad, .044], [rad - .014, .048]], 16, { tint: iron });
+  }
+  k.tube("lampBrass", [[0, 3.19, -.195], [0, 3.02, -.195], [0, 2.84, -.401],
+    [0, 1.324, -.401], [0, 1.084, -.107], [0, .99, -.107]], .045, 9, { tint: copper });
+  for (const y of [1.43, 2.65]) {
+    k.lathe("steel", 0, y, -.401, [[.052, 0], [.052, .034]], 9, { tint: iron });
+    k.box("steel", 0, y, -.449, .18, .034, .032, { tint: iron });
+  }
+}
+
+// A diamond-mesh net draped between two hooks. Both runs of twine
+// share the sag of the headline and the belly where the wet net folds.
+function dryingNet(k: Kit) {
+  const cord = hex("#465347");
+  const point = (u: number, v: number): V3 => [
+    (u - .5) * (1.36 - .24 * v),
+    2.38 - .16 * Math.sin(Math.PI * u) - v * (1.29 + .09 * Math.sin(9 * u)),
+    .103 + v * (.12 + .068 * Math.cos(13 * u)),
+  ];
+  for (const u of [0, 1]) k.tube("steel", [[(u - .5) * 1.36, 2.38, 0], point(u, 0)], .017, 5);
+  for (const v of [0, 1]) {
+    k.tube("cloth", Array.from({ length: 13 }, (_, j) => point(j / 12, v)), .014, 5, { tint: hemp });
+  }
+  for (let i = 0; i < 7; i++) {
+    const [x, y, z] = point(i / 6, 0);
+    k.lathe("drift", x, y - .056, z, [[0, 0], [.04, .01], [.039, .1], [0, .112]], 7,
+      { tint: [.99, .64, .29] });
+  }
+  for (const s of [1, -1]) for (let i = -9; i < 10; i++) {
+    const line: V3[] = [];
+    for (let j = Math.max(0, -i); j <= Math.min(10, 10 - i); j++) {
+      const t = (i + j) / 10;
+      line.push(point(s > 0 ? t : 1 - t, j / 10));
+    }
+    k.tube("cloth", line, .006, 3, { tint: cord, fine: true, noCast: true });
+  }
+}
+
+export function station(k: Kit, walls: Piece[], x: number, y: number, z: number, w: number, d: number) {
+  lightWindows(k, walls);
+  const boards = walls.filter(p => p.mat === "clapboard");
+  const front = boards.find(p => p.nor[2] > .99), west = boards.find(p => p.nor[0] < -.99);
+  const rear = boards.find(p => p.nor[2] < -.99);
+  if (front) {
+    const q = new Kit();
+    q.at(x, y, z, 0, () => {
+      sign(q, .46, 2.65, 2.66, .406, "Harbor Light · 1871", PAINT.navy, PAINT.cream, .129);
+      floats(q, 1.84, 1.82, 0, 3);
+    });
+    attach(k, q, front, .76, .68);
+  }
+  if (west) {
+    const q = new Kit();
+    q.at(x - w / 2 - .46, y, z - .62, -Math.PI / 2, () => rainBarrel(q));
+    attach(k, q, west, .85, .27);
+  }
+  if (rear) {
+    const q = new Kit();
+    q.at(x, y, z - d, Math.PI, () => dryingNet(q));
+    attach(k, q, rear, .5, .47);
+  }
 }

@@ -1,3 +1,4 @@
+import { station } from "./s9-island";
 import { beachGrass } from "./s2-dunes";
 import type { Kit } from "@/game/real/kit";
 import { hex } from "@/game/real/street";
@@ -9,6 +10,7 @@ export function keeper(k:Kit,x:number,z:number,y:number){
     beachGrass(k,x+a,y-.01,z+b,.62,i+61);
   }
   const w=4.96,d=4.22,h=3.12,rise=1.77,f=.3;
+  const first=k.pieces.length;
   k.at(x-w/2,y+f,z+1.98,0,()=>{
     k.box("granite",w/2,-f-.25,-d/2,w+.18,f+.105,d+.18,{lm:4,tint:[.75,.74,.72],skip:"bt"});
     k.box("hammered",w/2,-.146,-d/2,w+.252,.146,d+.252,{lm:4,skip:""});
@@ -27,4 +29,5 @@ export function keeper(k:Kit,x:number,z:number,y:number){
     for(const p of k.pieces.slice(start)) if(p.mat==="cedar") p.o.tint=[1.26,.406,.267];
     chimney(k,1.39,h+1.01,-2.36,1.81,.61);
   });
+  station(k,k.pieces.slice(first),x,y,z+1.98,w,d);
 }

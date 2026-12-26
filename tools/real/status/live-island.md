@@ -12,3 +12,11 @@ kit checked support membership, finite geometry and light coordinates in range.
 
 Walk and picture checks in progress. One dependency to check in play is sitting.
 Game.ts currently offers and handles the bench action only at VISITOR_BENCH.
+
+Five existing sashes now have clear glass, gathered linen curtains, a shelf
+and logbooks in recessed bays, with brass lamps in front and on the two ends.
+The door transom keeps its procedural glass. The station sign uses the town's
+painted sign sheet. Lobster floats hang by the door, a barrel catches the
+west downspout and a net dries between hooks at the back. A second geometry
+check found all five panes and verified the same fixed count and valid loose
+light samples, including the three wall faces.
