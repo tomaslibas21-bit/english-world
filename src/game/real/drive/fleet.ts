@@ -27,9 +27,9 @@ const PAINT: Record<string, string> = { "#f0508f": "#dd4f7e", "#18b7ae": "#1d9a9
 const near = (x: number, z: number) => PARKED.find((p) => Math.hypot(p[1] - x, p[2] - z) < 1.6), HOMES = PARKED_CARS.filter((c) => c !== TAXI);
 /** (some of the game's small cars are round old ones here) */
 const kind = (model: string, i: number) => (model === "hatchback" && i > 3 && i % 2 ? "beetle" : model);
-// The little green car on Oak stands just up on the kerb, clear of the loudspeaker truck.
+// The green car on Oak stands just on the kerb between the truck and the taxi drop at Ximena’s.
 // Keep it there when it becomes a ride and let it come down as it pulls away.
-const kerb = (x: number, z: number) => x === -42 && z === 41.46 ? 1.91 : 0;
+const kerb = (x: number, z: number) => x === -42 && z === 41.46 ? 1.78 : 0;
 /** The town's parked cars as the game has them (its list, places and kinds; this town's paint). */
 export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }, i) => {
   const at = z + kerb(x, z);

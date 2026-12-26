@@ -3,8 +3,9 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { PerifoneoTruck, perifoneoRoute } from "../../src/game/ads/truck";
-import { TRAFFIC_LANES, TRAFFIC_PLACEMENTS } from "../../src/game/world/layout";
+import { DROPOFF, TRAFFIC_LANES, TRAFFIC_PLACEMENTS } from "../../src/game/world/layout";
 import { Passing } from "../../src/game/real/drive/passing";
+import { ground } from "../../src/game/real/drive/stance";
 import { Truck } from "../../src/game/real/drive/truck";
 import { parkedCars } from "../../src/game/real/drive/fleet";
 import { trunks } from "../../src/game/real/green/trunks";
@@ -23,6 +24,13 @@ function gap(a: Box, b: Box) {
   return Math.max(...[a.h, b.h, a.h + Math.PI / 2, b.h + Math.PI / 2].map(h => along(h) - half(a, h) - half(b, h)));
 }
 const parked = parkedCars().map(c => ({ ...c, ...size(c.model), h: c.rot + Math.PI / 2 }));
+const oak = parked.find(c => c.x === -42 && c.model === "hatchback")!;
+const drop = gap(oak, { ...DROPOFF["sophies-house"], h: 0, hl: 0, hw: 0 });
+console.log("Ximena’s drop-off", drop.toFixed(3));
+if (drop < 0.3) throw Error("not enough room to step out of the taxi");
+for (const axle of [-1.2, 1.2]) for (const side of [-0.716, 0.716])
+  if (Math.abs(ground(oak.x + axle, oak.z + side) - oak.y!) > 0.01) throw Error("wheel off the kerb");
+
 const posts = [...trunks(), ...LAMPS.map(([x, z]) => [x, z, 0.35])].map(([x, z, r]) => ({ x, z, h: 0, hl: r, hw: r }));
 const moving = TRAFFIC_PLACEMENTS.map(({ model, kind }, i) => {
   const lane = TRAFFIC_LANES[i % TRAFFIC_LANES.length];
