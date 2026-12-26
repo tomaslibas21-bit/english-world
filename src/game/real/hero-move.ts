@@ -652,6 +652,11 @@ export class Mover {
   on(b: number, x: number, y: number, z: number) { return V(x, y, z).sub(this.J[b]).applyQuaternion(this.G[b]).add(this.P[b]); }
   /** a direction of the resting body as that bone has it now */
   private way(b: number, x: number, y: number, z: number) { return V(x, y, z).applyQuaternion(this.G[b]); }
+  /** Aim the right elbow in the finished pose. reach() carries the pole along from the hanging arm. */
+  private elbowAt(hand: V3, pole: V3) {
+    const shoulder = this.P[UP + SIDE];
+    return pole.applyQuaternion(Q().setFromUnitVectors(hand.clone().sub(shoulder).normalize(), this.P[HAND + SIDE].clone().sub(shoulder).normalize()));
+  }
   /** Leads a hand to a place (its joint, in the character's room), `w` of the way from where it hangs. */
   private lead(s: number, to: V3, f: V3, n: V3, elbow: V3, w: number) { if (w <= 0.001) return; const o = s * SIDE, U = UP + o, was = [this.L[U].clone(), this.L[U + 1].clone(), this.L[U + 2].clone()]; this.reach(U, to, elbow); this.face(HAND + o, this.handTurn(s, f, n)); if (w < 0.999) { for (let i = 0; i < 3; i++) this.L[U + i].copy(was[i].slerp(this.L[U + i], w)); } this.fk(U, HAND + o); }
   /** from the world into the character's own room (as of this moment) */ private own1 = (p: V3) => p;
@@ -715,7 +720,9 @@ export class Mover {
       this.lead(s, this.on(mix(0, 1, up) > 0.5 ? HEAD : S3, a.x + g * 0.052, a.y - 0.085, a.z + 0.002).lerp(this.on(up > 0.5 ? S3 : HEAD, a.x + g * 0.052, a.y - 0.085, a.z + 0.002), 0.5 - Math.abs(up - 0.5)), V(-g * mix(0.30, 0.42, up), mix(0.55, 0.86, up), mix(0.55, -0.26, up)), V(-g * 0.86, mix(-0.25, 0, up), -0.20), V(g * 0.50, -1, 0.20), w); take(s, "soft"); this.tip = -0.10 * w * up; }
     if (p === "watch") { const y = J[S3].y - 0.045; this.lead(0, this.on(S3, 0.075, y, this.deep(y) + 0.150), V(-0.96, 0.10, 0.18), V(-0.05, -0.75, -0.55), V(0.9, -0.55, 0.15), w); take(0, "loose"); this.nodTo = 0.34 * w; }
     if (p === "cup") { const sip = ss(0.72, 0.80, frac(t / 9)) * ss(0.97, 0.89, frac(t / 9)), a = this.on(S3, -0.115, J[S3].y - 0.010 + br, this.deep(J[S3].y) + 0.165), m = this.on(HEAD, -0.070, J[HEAD].y - 0.038, J[HEAD].z + 0.150); this.lead(1, a.lerp(m, sip), V(0.30, 0.10 + 0.15 * sip, 0.92 - 0.55 * sip), V(0.95, 0.0, -0.25 - 0.3 * sip), V(-0.75, -0.7, -0.2), w); take(1, "grip"); this.holding = w; this.nodTo = -0.10 * sip * w; }
-    if (p === "phone") { this.lead(1, this.on(S3, -0.045, J[S3].y + 0.020 + br, this.deep(J[S3].y) + 0.215), V(0.28, 0.72, 0.50), V(0.25, 0.42, -0.88), V(-0.7, -0.8, -0.1), w); take(1, "phone"); this.holding = w; this.nodTo = 0.36 * w; }
+    if (p === "phone") {
+      const hand = this.on(S3, -0.045, J[S3].y + 0.074 + br, this.deep(J[S3].y) + 0.215);
+      this.lead(1, hand, V(0.35, 0.57, 0.71), V(0.25, 0.42, -0.88), this.elbowAt(hand, V(-0.3, -1, -0.1)), w); take(1, "phone"); this.holding = w; this.nodTo = 0.36 * w; }
     if (p === "snap") { const H = J[HEAD], y = H.y - 0.075 + br, z = H.z + (M ? 0.355 : 0.335); this.lead(1, this.on(HEAD, -0.012, y - 0.020, z), V(0.26, 0.95, 0.10), V(0.34, 0.06, -0.94), V(-0.55, -1.0, 0.10), w); this.lead(0, this.on(HEAD, 0.100, y - 0.040, z + 0.004), V(-0.34, 0.92, 0.12), V(-0.52, 0.08, -0.85), V(0.55, -1.0, 0.10), w); take(1, "phone"); take(0, "soft"); this.holding = w; this.nodTo = 0.05 * w; }
     if (p === "call") { /* (it goes up beside the face, not past the eyes) */ const by = Math.sin(Math.PI * w); this.lead(1, this.on(HEAD, -0.112 - 0.13 * by, J[HEAD].y - 0.078 - 0.07 * by, J[HEAD].z + 0.052 + 0.02 * by), V(0.16, 0.90, -0.40), V(0.95, -0.12, 0.10), V(-0.9, -1.0, -0.55), w); this.tip = -0.05 * w; take(1, "phone"); this.holding = w;
       /* (the other arm: his hand in the pocket, hers across under the elbow; after a while it comes out for some words) */ const u = (t + 1.5) % 17, rest = ss(1.4, 2.4, u) * ss(12.5, 11.6, u), say = ss(12.4, 13.2, u) * ss(16.8, 16.0, u) * (this.line > 0 ? 0.35 : 1);
@@ -727,10 +734,8 @@ export class Mover {
       const a = V(-0.10, J[S1].y + 0.13, 0.46).add(vd.set(this.P[S3].x, this.P[S3].y - J[S3].y, this.P[S3].z)), at = this.aimAt, low = !!at && p !== "take", f = V(0.12, low ? -0.16 : 0.04, 1).normalize(), n = low ? V(0.55, -0.80, 0) : V(0.30, 0.94, 0), sh = this.P[UP + SIDE]; { /* (they lean towards it) */ this.add(S1, (at ? 0.13 : 0.05) * w, 0, 0); this.add(S2, (at ? 0.07 : 0.03) * w, 0, 0); this.fk(S1, HAND + SIDE); } if (at) { a.copy(at).sub(this.was).applyAxisAngle(Y, -this.wasH).addScaledVector(f, -0.135); a.y += low ? 0.030 : -0.015; const d = a.clone().sub(sh), l = d.length(), far = (this.rest[LOW + SIDE].length() + this.rest[HAND + SIDE].length()) * 0.965; if (l > far) a.copy(sh).addScaledVector(d, far / l); } if (p === "card") a.y += 0.035 - 0.045 * ss(0.55, 0.75, t) * (1 - ss(1.25, 1.5, t));
       this.lead(1, a, f, n, V(-0.75, -0.8, -0.25), w); take(1, p === "take" ? "open" : "flat"); this.holding = w; this.nodTo = 0.16 * w * ss(1.5, 0.9, t); }
     if (p === "chin") { // (whoever reads or can't decide: the left arm lies across, the right elbow on it)
-      const H = J[HEAD], hand = this.on(HEAD, -0.060, H.y - (M ? 0.184 : 0.153), H.z + (M ? 0.181 : 0.151)), shoulder = this.P[UP + SIDE];
-      // Aim the elbow down in the finished pose. reach() carries the pole along from the hanging arm.
-      const arc = Math.sin(Math.PI * w), bend = V(-0.25, -1, 0.52).applyQuaternion(Q().setFromUnitVectors(hand.clone().sub(shoulder).normalize(), this.P[HAND + SIDE].clone().sub(shoulder).normalize()));
-      this.lead(1, hand, this.way(HEAD, 0.32, 0.93, 0.10), this.way(HEAD, 0.50, -0.10, -0.83), bend, w); this.swing(1, V(0, 0, -0.18 * arc));
+      const H = J[HEAD], hand = this.on(HEAD, -0.060, H.y - (M ? 0.184 : 0.153), H.z + (M ? 0.181 : 0.151)), arc = Math.sin(Math.PI * w);
+      this.lead(1, hand, this.way(HEAD, 0.32, 0.93, 0.10), this.way(HEAD, 0.50, -0.10, -0.83), this.elbowAt(hand, V(-0.25, -1, 0.52)), w); this.swing(1, V(0, 0, -0.18 * arc));
       const under = this.P[LOW + SIDE].clone().add(V(M ? 0.105 : 0.084, M ? -0.085 : -0.078, 0.030));
       this.lead(0, under, V(-1, 0.03, -0.08), V(0.10, 0.10, -1), V(0.85, -0.45, 0.45), w); this.swing(0, V(-0.36 * arc, 0, 0.13 * arc)); take(0, "tuck"); take(1, "chin"); this.nodTo = 0.03 * w; }
     if (p === "back") { // shoulders back and down, the right hand in the left palm

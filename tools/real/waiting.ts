@@ -9,7 +9,7 @@ for (const who of ["man", "woman"]) {
   const m = await mover(who), root = new THREE.Object3D(), tick = () => m.update(1 / 60, root, 0, 0);
   m.busy = true; // only the poses asked for here
   for (let i = 0; i < 60; i++) tick();
-  for (const pose of ["back", "hip", "cross", "hold", "clasp", "chin"] as Pose[]) {
+  for (const pose of ["back", "hip", "cross", "hold", "clasp", "chin", "phone"] as Pose[]) {
     m.pose = pose;
     let bend = 0, forward = -1, step = 0;
     for (let i = 0; i < 640; i++) {
@@ -40,6 +40,11 @@ for (const who of ["man", "woman"]) {
         if (i < 45 || i >= 600) continue;
         const hand = m.palms[s].f.clone().applyQuaternion(m.G[h]), palm = m.palms[s].n.clone().applyQuaternion(m.G[h]);
         bend = Math.max(bend, hand.angleTo(wrist.clone().sub(m.P[LOW + s * SIDE])) * 180 / Math.PI);
+        if (pose === "phone" && s === 1) {
+          // The screen faces out from this palm. A video call looks over the left shoulder.
+          const view = m.P[HEAD].clone().add(new THREE.Vector3(0.23, 0.155, -0.02)).sub(wrist).addScaledVector(hand, -0.12);
+          assert.ok(palm.angleTo(view) < Math.PI / 6, who + " phone screen");
+        }
         if (pose === "back") forward = Math.max(forward, palm.applyQuaternion(m.G[PEL].clone().invert()).z);
       }
     }
