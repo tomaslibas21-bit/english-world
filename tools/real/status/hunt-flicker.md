@@ -230,6 +230,8 @@ no new light
 
 - **Glazing.** Increased the dark bead’s projection by 6 mm. Set the frame edges 6 mm back where they meet granite. Both groups clear.
 
+- **Maple doors.** Brought casings and beads out 6 mm, clearing the foot of the wall.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

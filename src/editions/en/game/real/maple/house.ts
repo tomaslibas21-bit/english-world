@@ -85,8 +85,8 @@ function bead(k: Kit, x: number, y: number, z: number, w: number, h: number, c: 
 }
 function casing(k: Kit, w: number, h: number, c: RGB, depth: number, sill: boolean) {
   for (const s of both) {
-    board(k,s*(w/2+.033),0,(.049-depth)/2,.136,h,depth+.049,c,{skip:"nbt",lm:5});
-    board(k,s*(w/2+.083),0,.058,.027,h,.018,mul(c,.91),{skip:"nbt",fine:true,pc:true});
+    board(k,s*(w/2+.033),0,(.049-depth)/2+.006,.136,h,depth+.049,c,{skip:"nbt",lm:5});
+    board(k,s*(w/2+.083),0,.064,.027,h,.018,mul(c,.91),{skip:"nbt",fine:true,pc:true});
   }
   board(k,0,h-.04,(.06-depth)/2,w+.21,.13,depth+.06,c,{lm:5});
   board(k,0,h+.09,.046,w+.28,.048,.113,c);
