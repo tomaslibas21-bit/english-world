@@ -48,3 +48,17 @@ The visible props peaked at 1,386 triangles with the straw and 1,210 without.
 Disposing after each of the four orders removed the prop group and the pose override.
 The five runtime files together, minified separately with esbuild and compressed together
 with gzip -9, grew by 4,410 bytes against `origin/realistic-sample`. No new assets or shaders.
+
+## Checks during integration
+
+TypeScript was clean with `npx tsc --noEmit -p .` and with the incremental build of the
+integrated show. The joint sweep also checks the free flight parabola, attached lid,
+landing on the block, cut heights and counts, upturned lid and insertion from above.
+It still passes all 12,906 poses. Seven of the existing 17 coconut tests exceeded
+Vitest's five-second limit while the game loaded on two software renderers. I am
+repeating those with a longer timeout.
+
+The finer hand mesh revealed two things a joint check missed. The usual glass grip
+leaves the thumb 18–22 mm off the round husk. Lowering the straw from a straight grip
+then moving straight back takes the little finger about 19 mm into the large fruit.
+I checked the same movements on the small order and the path over the fallen lid.

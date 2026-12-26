@@ -36,11 +36,27 @@ for (const large of [false, true]) {
         }
       }
     }
+    const speed = Math.min(1, speechDuration / 1.82), base = BOARD + 0.084 * m.scale;
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+      pose("show", (0.52 + f * 0.57) * speed);
+      assert.ok(Math.abs(m.fruit.y - base - 0.18 - 0.398 * 4 * f * (1 - f)) < 1e-6);
+      assert.ok(Math.abs(m.lid.distanceTo(m.fruit) - CUT * m.scale) < 1e-6);
+    }
+    pose("show", 1.82 * speed);
+    assert.ok(!m.open && Math.abs(m.fruit.y - base) < 1e-6);
     for (const [i, fraction] of [0.13, 0.4, 0.86].entries()) {
       pose("chops", speechDuration * fraction);
       assert.equal(m.hit, i + 1); assert.equal(m.open, i === 2);
       assert.ok(Math.abs(m.knife.y - EDGE - m.fruit.y - CUT * m.scale) < 1e-6);
       assert.equal(m.knife.z, m.fruit.z);
+    }
+    pose("chops", speechDuration * 0.86 + 0.41);
+    assert.ok(m.lid.x - m.fruit.x > 0.16 * m.scale && V3(0, 1, 0).applyQuaternion(m.roll).y < -0.99);
+    if (straw) {
+      pose("straw_show", 0.55 * Math.min(speechDuration, 1.8));
+      assert.ok(m.straw.y > m.fruit.y + CUT * m.scale && Math.abs(m.straw.x - m.fruit.x) < 1e-6);
+      pose("straw_show", speechDuration);
+      assert.ok(m.straw.y < m.fruit.y + CUT * m.scale && Math.abs(m.straw.x - m.fruit.x) < 1e-6);
     }
     pose("named", 2);
     assert.ok(m.open && m.fruit.y > BOARD + 0.22 && m.lid.x > m.fruit.x);
