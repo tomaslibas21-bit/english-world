@@ -9,7 +9,7 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { open } from "./browser.mjs";
 const [id, building = "-", sides = ["front", "back", "left", "right"].filter((s) => fs.existsSync(`public/real/rooms/${process.argv[2]}-${s}.webp`)).join(","), out = "public/real/rooms"] = process.argv.slice(2), plans = JSON.parse(fs.readFileSync("src/game/real/rooms/plans.json", "utf8")), P = plans[id]; if (!P) throw new Error("no room " + id); fs.mkdirSync(out, { recursive: true });
-const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?who=none&folk=0`, { width: 960, height: 540, wait: 400000 });
+const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?who=none&folk=0&exits=1&cove=1`, { width: 960, height: 540, wait: 400000 });
 for (const side of sides.split(",")) {
   const url = await page.evaluate(async ({ id, building, side, w, d, hide, more }) => {
     const { THREE, renderer, scene, stage, cam, rigo } = S, { LOTS } = await import("/src/game/real/town/plan.ts"), { BUILDINGS } = await import("/src/game/world/layout.ts"), name = building === "-" ? BUILDINGS.find((q) => q.loc === id)?.id ?? (id === "library" ? "house3" : "") : building, b = LOTS.find((l) => l.id === name); if (!b) throw new Error("no building " + building);
