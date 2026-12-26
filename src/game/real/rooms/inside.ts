@@ -22,7 +22,7 @@ import { Talkers, expectTalkers, fetchTalkers, type Speaker } from "./talkers";
 import { ROOMS, hasRoom } from "./index";
 import { letters } from "./letters";
 import { Pads } from "./pads";
-import { PAINTED, PLANS, breath, createRoom, type RoomStage } from "./room";
+import { PLANS, breath, createRoom, type RoomStage } from "./room";
 import { unseen } from "../shaders/stroke";
 import { warm, watch } from "../shaders/warm";
 import { standstill } from "../line";
@@ -56,7 +56,7 @@ export class Inside {
   has(id: string | null): id is string { return !!id && hasRoom(id); }
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
   /** Near a door: the room's pictures come down already, so that the door opens quickly. */
-  hint(x: number, z: number) { this.tidy(x, z); this.toward(x, z); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { if (this.gone) return; const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).filter((v) => !(d.id + v in PAINTED)).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  hint(x: number, z: number) { this.tidy(x, z); this.toward(x, z); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { if (this.gone) return; const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
   private tell = new Map<string, () => void>(); private expected = new Set<string>(); private step = new THREE.Vector2(1e6, 0);
   /** Whoever walks up to a door finds its room ready: begun some metres before it, one at a time. */
   private toward(x: number, z: number) {

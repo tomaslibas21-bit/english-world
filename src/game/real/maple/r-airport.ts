@@ -50,7 +50,7 @@ export const both: Draw = (g,w,h) => {
 
 export const flights = (leaving: boolean): Draw => (g,w,h) => {
   const rows = leaving ? [["08:10","Boston","223","8"],["09:25","New York","118","10"],["12:15","Portland","264","6"],["13:50","Chicago","142","12"]]
-    : [["07:20","Boston","117"],["07:45","New York","482"],["09:05","Portland","370"],["13:30","Chicago","141"]];
+    : [["07:20","Halifax","117"],["07:45","New York","482"],["09:05","Dublin","370"],["13:30","Boston","141"]];
   enamel(g,w,h,.018);
   icon(g,leaving?"plane":"land",w*(leaving?.897:.112),h*.153,h*(leaving?.16:.199),gold,ink);
   g.fillStyle = ivory;
