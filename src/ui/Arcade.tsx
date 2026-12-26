@@ -6,6 +6,7 @@ import { paintBilliardsPreview, paintCabinetArt, paintDestination } from "../gam
 import { game } from "../game/gameRef";
 import { richFx } from "../game/quality";
 import { useStore } from "../state/store";
+import { EDITION } from "../edition";
 import { HL, L, TL } from "./i18n";
 import { Icon } from "./icons";
 import { GameExit } from "./kit/GameExit";
@@ -160,7 +161,7 @@ export default function Arcade() {
         <div className="arcade-marquee">
           {compact && <CabinetPrint cabinet={id} scale={1} />}
           <div>
-            <span className="arcade-overline"><b lang={TL}>Maquinitas</b> · {L("Žaidimų automatai")}</span>
+            <span className="arcade-overline"><b lang={TL}>{EDITION.id === "en" ? "Arcade" : "Maquinitas"}</b> · {L("Žaidimų automatai")}</span>
             <h2 id="arcade-title"><span lang={TL}>{featured.title}</span><small>{featured.helper}</small></h2>
           </div>
         </div>

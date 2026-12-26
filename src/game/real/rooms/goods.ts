@@ -34,7 +34,7 @@ function art(g: CanvasRenderingContext2D, kind: string, x: number, y: number, r:
 }
 let made: { size: number; c: HTMLCanvasElement } | null = null;
 export function goodsSheet(size: number): HTMLCanvasElement {
-  if (made?.size === size) return made.c; const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d")!, S = size / N; made = { size, c };
+  if (made?.size === size && made.c.width === size) return made.c; /* (once it is on the card its canvas is made tiny, thrift.ts: then it is drawn anew for the next room) */ const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d")!, S = size / N; made = { size, c };
   LABELS.forEach((l, i) => {
     g.save(); g.translate((i % N) * S, Math.floor(i / N) * S); g.beginPath(); g.rect(0, 0, S, S); g.clip(); g.scale(S / 256, S / 256); g.fillStyle = l.bg; g.fillRect(0, 0, 256, 256); const fit = (t: string, x: number, y: number, w: number, px: number, font: string, wt = "900") => { let q = px; do { g.font = `${wt} ${q}px ${font}`; q -= 2; } while (g.measureText(t).width > w && q > 8); g.fillText(t, x, y); }, sans = "Nunito, 'Arial Rounded MT Bold', Arial, sans-serif", serif = "'EB Garamond', Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
     if (l.kind === "book") { g.fillStyle = l.ac; g.fillRect(0, 18, 256, 5); g.fillRect(0, 233, 256, 5); g.save(); g.translate(128, 128); g.fillStyle = l.fg; g.rotate(-Math.PI / 2); fit(l.name, 14, -34, 186, 44, serif, "700"); g.fillStyle = l.ac; fit(l.sub ?? "", 14, 42, 180, 26, sans, "700"); g.restore(); /* (cloth that hands and years have made duller) */ g.fillStyle = "rgba(58,48,38,.30)"; g.fillRect(0, 0, 256, 256); }

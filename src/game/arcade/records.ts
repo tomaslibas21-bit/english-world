@@ -7,21 +7,25 @@ import { readPlayStats } from "../../state/playStats";
 import { sitProgress, type Progress } from "../../state/progress";
 import { readBest } from "../road/ghost";
 import type { Cabinet, TownGame } from "./cabinets";
+import { EDITION } from "../../edition";
+
+/** What it is called in this edition's town: English in Maple Harbor. */
+const named = (en: string, es: string) => (EDITION.id === "en" ? en : es);
 
 export const TOWN_DETAILS = {
-  taxi: { title: "Manejar un taxi", helper: L("Vairuoti taksi"),
+  taxi: { title: named("Drive a taxi", "Manejar un taxi"), helper: L("Vairuoti taksi"),
     place: L("Prie taksi stotelės.") },
-  sea: { title: "Mar abierto", helper: L("Atvira jūra"),
+  sea: { title: named("Open Sea", "Mar abierto"), helper: L("Atvira jūra"),
     place: L("Paplūdimyje įlipk į valtį ir plauk už plūdurų.") },
-  surf: { title: "Clase de surf", helper: L("Banglenčių pamoka"),
-    place: L("Prie banglenčių stovo šalia „La Ola“.") },
-  photowalk: { title: "Paseo fotográfico", helper: L("Pasivaikščiojimas su fotoaparatu"),
-    place: L("Renata su nuotraukų albumu laukia prie turizmo informacijos centro.") },
+  surf: { title: named("Surf lesson", "Clase de surf"), helper: L("Banglenčių pamoka"),
+    place: EDITION.id === "en" ? "Prie „Harbor Surf“ prekystalio tavęs laukia Maren." : L("Prie banglenčių stovo šalia „La Ola“.") },
+  photowalk: { title: named("Photo walk", "Paseo fotográfico"), helper: L("Pasivaikščiojimas su fotoaparatu"),
+    place: EDITION.id === "en" ? "Hana su nuotraukų albumu stovi prie Lankytojų centro." : L("Renata su nuotraukų albumu laukia prie turizmo informacijos centro.") },
   loteria: { title: "Lotería", helper: L("Loterija"),
     place: L("Prie loterijos stalo pagrindinėje aikštėje tavęs laukia Doña Toña.") },
-  barista: { title: "Trabajar un turno en el café", helper: L("Dirbti pamainą kavinėje"),
-    place: L("Prie kavinės „La Ceiba“ prekystalio.") },
-  gym: { title: "Entrenamiento en el gimnasio", helper: L("Treniruotė sporto klube"),
+  barista: { title: named("Work a café shift", "Trabajar un turno en el café"), helper: L("Dirbti pamainą kavinėje"),
+    place: EDITION.id === "en" ? "Prie „Sunny Cup“ prekystalio." : L("Prie kavinės „La Ceiba“ prekystalio.") },
+  gym: { title: named("Gym workout", "Entrenamiento en el gimnasio"), helper: L("Treniruotė sporto klube"),
     place: L("Sporto klube, prie kilimėlio.") },
   pool: { title: "Juego de pelota en la alberca", helper: L("Žaidimas su kamuoliu baseine"),
     place: L("Viešbučio „Mar Azul“ baseine.") },

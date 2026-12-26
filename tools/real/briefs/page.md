@@ -5,6 +5,8 @@
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
 see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
 it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
+Its version now: `1798259209-4cc8`, 26 December, 06:26, from 704223668, 499 files: slower computers draw fewer points and get a sharp picture all the same; printed goods keep their labels in every room; turning the view no longer marks
+the words over the picture. (Before it: `1798248447-5736`, 26 December, 03:27, from 01d4f2d87.)
 
 ## Bringing it up to date
 
@@ -44,6 +46,8 @@ What the page has now is tagged `page-live`, Maple Harbor's `page-live-en` (on t
 Address: https://claude.ai/artifact/WZev3YBqRDVw5Vg7wn2GWR (slug `ef682ffc-b51d-46c6-bc0d-4b94bd669c7e`), created on 26 December at 03:25. As with the other one: only Tomas can
 open it, and nobody but him changes who may see it. Its versions (the first three steps of its history are incomplete):
 
+- 26 December, 06:26, `1798259196-1921`, from 704223668, 461 files: the arcade's machines and its list of games are in English; nobody runs into furniture that isn't drawn or walks through what is; printed goods keep their labels in
+  every room; two of the four arrivals at the airport come from abroad; slower computers draw fewer points and get a sharp picture all the same.
 - 26 December, 04:40, `1798252841-ad36`, from 185d77323, 461 files, 149 MB: fall trees made anew (small leaves in open sprays, whole limbs in one colour, white pines with needles); every room's windows show the town's own
   streets and the harbor; round spots of sun under the trees; the small things one is given are lettered in English; turning the view no longer marks the words over the picture.
 - 26 December, 03:27, `1798248429-8843`, from 01d4f2d87, 462 files: the first one.

@@ -1,8 +1,11 @@
+import { EDITION } from "../../edition";
 import { L } from "../../ui/i18n";
 
+const en = EDITION.id === "en";
+
 export const CABINETS = {
-  road: { x: 3.20, yaw: -0.19, title: "Carretera del Desierto", helper: L("Kelias per dykumą"), action: L("Vairuoti") },
-  billiards: { x: 4.20, yaw: -0.23, title: "Billar", helper: L("Biliardas"), action: L("Žaisti biliardą") },
+  road: { x: 3.20, yaw: -0.19, title: en ? "Desert Road" : "Carretera del Desierto", helper: L("Kelias per dykumą"), action: L("Vairuoti") },
+  billiards: { x: 4.20, yaw: -0.23, title: en ? "Pool" : "Billar", helper: L("Biliardas"), action: L("Žaisti biliardą") },
 } as const;
 export type Cabinet = keyof typeof CABINETS;
 export const CABINET_Z = 2.63;

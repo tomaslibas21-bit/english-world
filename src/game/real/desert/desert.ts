@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { Gate } from "../../road/gates";
 import type { RoadView } from "../../road/view";
 import type { RealCar } from "../cars/types";
+import { drawnSize } from "../pace";
 import { makeDriver, type Driver } from "../cars/riders";
 import { heroFiles, makeHero } from "../hero";
 import { useStore } from "../../../state/store";
@@ -76,7 +77,7 @@ class Desert {
   draw(view: RoadView, gate: Gate | undefined, passing: Gate | undefined): boolean {
     if (this.of !== view) this.begin(view); const { P, r, cam, v } = this, { distance: s, time: now, speed } = view.cameraMotion, day = clamp(view.day, 0, 1), g = view.car, calm = view.chaseMotion.reduced;
     view.scene.updateMatrixWorld(); // (the game reads its places from there: the words on the boards)
-    r.getDrawingBufferSize(P.size.value); if (this.clock >= 0 && now > this.clock) this.step(view, Math.min(0.1, now - this.clock)); this.clock = now; const dt = this.dt, far = !(Math.abs(s - this.was) < 200); this.was = s; this.dt = 0; if (far) P.dust.clear();
+    drawnSize(r, P.size.value); if (this.clock >= 0 && now > this.clock) this.step(view, Math.min(0.1, now - this.clock)); this.clock = now; const dt = this.dt, far = !(Math.abs(s - this.was) < 200); this.was = s; this.dt = 0; if (far) P.dust.clear();
     // the land and all that stands on it, as far as the car has come; the light by the time of day
     P.land.update(s, far ? 99 : 2); P.cliffs.update(s, far ? 99 : 1); P.things.update(s, dt); P.sky.set(day, dt); if (P.sky.surround()) this.world.environment = P.sky.env; P.heat.value = 1 - smoothstep(day, 0.35, 0.8); this.place(view); P.dust.show();
     P.gates.update(dt, { gates: [gate, passing], day, eye: P.sky.eye, track: view.track, mark: view.scene.children.find((o) => o.name === "road-checkpoint" || o.name === "road-finish"), speed });

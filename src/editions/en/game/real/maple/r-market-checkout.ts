@@ -272,6 +272,12 @@ export function entranceServices(R:RoomSet) {
     label(R,0,1.29,.264,.469,.263,"Welcome\nInsert your card",CASH);
     for(const y of [.802,1.105]) k.box("rubber",0,y,.247,.306,.025,.02,{tint:black,lm:4,skip:"n"});
     for(let i=0;i<12;i++)k.box("lacquer",(i%3-1)*.063,1.077,.322-Math.floor(i/3)*.035,.051,.007,.029,{tint:dark,lm:3});
+    // Its sides are what one sees first from the door: lettered as well, with a steel plate at the foot.
+    for(const s of [-1,1])k.at(0,0,0,s*P/2,()=>{
+      label(R,0,1.42,.3945,.37,.2,"ATM",CASH);
+      label(R,0,1.23,.3945,.37,.12,"Cash 24 hours",CASH);
+      k.box("brushed",0,.045,.392,.43,.16,.006,{tint:metal,lm:5,skip:"n"});
+    });
   });
   R.solids.push([1.55,7.05,2.6,7.6]);
   k.at(-4.5,0,6.3,.12,()=>{
