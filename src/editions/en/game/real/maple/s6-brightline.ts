@@ -28,7 +28,7 @@ function lights(x:number,y:number,w:number,h:number,mx:number,shop=false,entry=f
     }
     for(let i=1;i<my;i++) {
       const v=shop?h-.724:h*i/my,b=shop?.087:i===2?.058:.036;
-      k.box("steel",0,v,z+b*.57,w-.084,b,b*1.14,{tint:steel,lm:2,skip:"new",noCast:!shop});
+      k.box("steel",0,v,z+b*.57+.005,w-.084,b,b*1.14,{tint:steel,lm:2,skip:"new",noCast:!shop});
     }
     if(entry) {
       k.box("hammered",0,0,.012,w,.028,.386,{lm:4,skip:"nb"});
