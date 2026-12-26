@@ -4,7 +4,7 @@ English Master's town, **Maple Harbor** (English, a harbour town in New England)
 three.js) was built in another project and has been brought over the live game on the branch **`mh/live`**. The streets, 25 rooms, the island, the
 surf school, Slate Cove and its caves stand. What the live game has beyond that is in `live-list.md`; each order beside this file takes one piece of it.
 
-You have **fifty minutes**. Your order names the files that are yours: others work at the same time on theirs. Read this page, your order and the
+You have **ninety minutes** (after eighty: report, last push, last word; your machine can be taken away at any moment). Your order names the files that are yours: others work at the same time on theirs. Read this page, your order and the
 head of every tool you use. `tools/real/WORKING.md` explains the look in more depth.
 
 ## Your machine
