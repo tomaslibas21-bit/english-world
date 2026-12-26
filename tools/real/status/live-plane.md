@@ -39,8 +39,9 @@ follows distance and the world's volume and mute controls.
   alongside the software renderers.
 - Checked the whole 36 s pass at 20 steps/s on both tiers with a simulated
   stage. The airframe has 2,306 triangles. The tow and water bring that to
-  6,794, plus 17 per shadow map and four line segments. Off-camera cloth
-  buffers stayed still. Disposal left no attached meshes.
+  6,794. Adding 17 per shadow map gives 6,828 triangles and four line
+  segments. Off-camera cloth buffers stayed still. Disposal left no
+  attached meshes.
 - Checked the three-minute start, click, natural end, preview, interruption
   and ground-board visibility with TownAds and in-memory progress. In
   Chromium the motor measured −42 dBFS per side at 36 m, −52/−65 at
@@ -63,6 +64,11 @@ pictures, as well as both faces in a close view.
   chair beside them. No look plane or drone modules were requested
   before the call. The tow detached at the end.
 - On desktop I read “Top down!” on the promenade and Harbor Road at x = 0.
+  A tourist's panel covered the banner at (0, −68). In an isolated render
+  using that camera, “Slow down, please!” was clear. I checked the paint
+  after correcting the kit's fourth colour component for transparency.
+  Both views of the tow in a half-float buffer had finite, nonnegative
+  channels and alpha at most one.
 - Sampled street draws stayed below 195,000 triangles on phone and
   685,000 on desktop.
 
