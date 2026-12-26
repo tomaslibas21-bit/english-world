@@ -182,6 +182,8 @@ no new light
 
 - **Visitor centres.** Gave the upper rail 5 mm of overhang per side, clearing the four wood contacts in each room.
 
+- **Airport.** Inset glass sides and table legs 6 mm, stopped signposts at the board and dropped lamp strips 6 mm. In Spanish stepped the overlapping tail feathers of suspended birds. In English staggered apron paint by 4 mm. The first pass removed 24 Spanish and 28 English hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
