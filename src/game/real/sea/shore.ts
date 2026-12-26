@@ -5,6 +5,7 @@
 import { WIND_TIME } from "../wind";
 import * as THREE from "three";
 import { SEA_LEVEL } from "../../water";
+import { RIDES } from "../../world/rides";
 import type { Hero } from "../hero";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
@@ -26,13 +27,21 @@ const floorOf = (surf: number, deep: number) => surf - deep, V3 = THREE.Vector3,
 /** From here on towards the sea the finer sheet takes over (and back again a little further up the beach: no to and fro). */
 const ON = -36, OFF = -28;
 
+// Keep Puerto Colibrí's sun-faded paint. Maple Harbor's boats have their own stripes on the map.
+function stripe(r: Pick<BayRide, "id" | "townBoat">) {
+  if (r.townBoat) return r.townBoat.tint;
+  if (r.id === "muelle") return "#e39a1c";
+  if (r.id === "playa") return "#c2246c";
+  return RIDES.boats.find((b) => b.id === r.id)?.stripe ?? "#c2246c";
+}
+
 /** The bay's boats, there from the start: they lie in view of the whole beach. */
 export class Fleet {
   readonly boats: Boats; private by = new Map<string, Boat>(); private met = false; private rides = new Map<string, Afloat>();
   constructor(tier: Tier, private ground: (x: number, z: number) => number) { this.boats = new Boats(tier); }
   /** All of them (harbour.ts) before the game is there to say where they lie. */
   *made(all: Pick<BayRide, "id" | "townBoat">[]): Generator<void, void> { for (const r of all) { this.of(r); yield; } yield* this.boats.sketches(); }
-  of(r: Pick<BayRide, "id" | "townBoat">): Boat { let b = this.by.get(r.id); if (!b) this.by.set(r.id, (b = this.boats.add(r.townBoat ? "lancha" : "motor", r.townBoat?.tint ?? (r.id === "muelle" ? "#e39a1c" : "#c2246c")))); return b; }
+  of(r: Pick<BayRide, "id" | "townBoat">): Boat { let b = this.by.get(r.id); if (!b) this.by.set(r.id, (b = this.boats.add(r.townBoat ? "lancha" : "motor", stripe(r)))); return b; }
   /** Finish the fleet in berth order before a restored sailor asks for a particular hull.
    * In Maple Harbor only the first two are made ahead. */
   prepare(rides: readonly BayRide[]) {
@@ -62,7 +71,7 @@ export class Fleet {
     if (rides.length > 1) { near4.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near4[i], A = FLOATS.uFloat.value[i], B = FLOATS.uFloatB.value[i]; if (!q) { B.w = 0; continue; } const g = q.b.group; A.set(g.position.x, g.position.z, Math.sin(g.rotation.y), Math.cos(g.rotation.y)); B.set(q.b.half * 0.97, q.b.wide * 0.9, q.b.model === "motor" ? 0.55 : 0.62, Math.max(0, 1 - Math.abs(q.r.m.speed) / 1.5)); FLOATS.uFloatC.value[i].copy(this.tint(q.r)); } }
     this.boats.update(eye); }
   private tints = new Map<string, THREE.Vector3>();
-  private tint(r: BayRide) { let v = this.tints.get(r.id); if (!v) { const c = new THREE.Color(r.townBoat?.tint ?? (r.id === "muelle" ? "#e39a1c" : "#c2246c")); this.tints.set(r.id, (v = new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(0.8))); } return v; }
+  private tint(r: BayRide) { let v = this.tints.get(r.id); if (!v) { const c = new THREE.Color(stripe(r)); this.tints.set(r.id, (v = new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(0.8))); } return v; }
 }
 
 /** The shore that is there now, for the run out on the open sea (run.ts). */
