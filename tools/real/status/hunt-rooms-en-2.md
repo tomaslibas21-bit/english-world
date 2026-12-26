@@ -8,9 +8,11 @@ Round two on `origin/realistic-sample` at `edb71bce7`. I used the 50 minutes in 
 
 - **Gaps at checkout and black packets.** I removed the phone-only omissions in `src/editions/en/game/real/maple/r-market-shelves.ts`, lightened the dry backing and lifted the print in proportion to the setback. In `rooms/market.ts` I used the existing phone curve cleanup to pay for the extra stock. `tools/real/maple/market_shelves.ts` failed with 307 missing printed faces, now passes with zero of 1,718 missing and 257,755 phone triangles, 4,827 fewer. The packed positions and light coordinates match the original.
 
+- **Dairy and eggs.** Both tiers lose the doors against the shelves. The clear panes were only 7% opaque and the dark metal uprights merged with the case. In `maple/r-market-shelves.ts` I used the 17% pane, cool silver edges, pale handles, a perforated liner on the existing back and a cooler lift on the jugs and cartons. Same six doors, lights and handles. The packing check gives the same geometry and light coordinates, 257,755 phone triangles and zero missing faces out of 1,719 including the new liner. Same resolution. Follow-up views are rendering.
+
 ## First checks
 
-- **Market.** In `maple/r-market-shelves.ts`, a row of five or more loses every fourth package on phones. Wine and beer lose two in seven. That leaves holes exactly where the bake expects stock. The dairy case already has six doors, handles, milk jugs, egg cartons, labels and lamps. Check their visibility through the glass before adding anything.
+- **Market.** In `maple/r-market-shelves.ts`, a row of five or more loses every fourth package on phones. Wine and beer lose two in seven. That leaves holes exactly where the bake expects stock. The dairy case already has six doors, handles, milk jugs, egg cartons, labels and lamps.
 - **Market door.** The threshold view (0, 1.65, 7.77) shows the whole Self-Checkout sign, the ATM name and part of the 24-hour notice. The follow view from (0, 5.25) also leaves all the words clear. The ATM was already lettered on both sides in `e10823fcf` and relit in `0c02796fd`. Its cabinet tops out at 1.69 m. The self-checkout board starts at 2.53 m. I kept this first fix.
 - **Trattoria.** The wall recess on the left has 60 bottles, five rows of twelve. Its back, sides and shelves are all dark wood. The doorway shows the full name, but approaching on the left puts the brass rod across the last letters.
 
