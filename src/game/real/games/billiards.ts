@@ -1,11 +1,12 @@
-// A match of billiards in Cantina La Buchaca: the balls roll on the room's own table, the learner and Don Memo walk round it, bend
+// A match of billiards in the pool hall: the balls roll on the room's own table, the learner and Tina walk round it, bend
 // down behind the cue ball with a hand on the cloth and the cue sliding over it, and wait with the cue beside them. The game
 // (billiards/mode.ts) says whose turn it is, where they aim and how the balls run; here it is only shown. The things: billiards-things.ts.
 import * as THREE from "three";
 import { SHOT_VIEW, type BilliardsView } from "../../billiards/mode";
 import { aimGuide, FOOT as SPOT, HALF_LENGTH as B, HALF_WIDTH as A, HEAD as START, RADIUS as R, type Ball } from "../../billiards/physics";
 import { rack } from "../../billiards/rules";
-import { FELT_Y as Y } from "../../billiards/table";
+import { FELT_Y as Y, TINA_HOME } from "../../billiards/table";
+import { isCast, makeNpc, type Npc } from "../cast";
 import { breath, warm } from "../rooms/room";
 import { CALF, FOOT, HAND, HEAD, LOW, NECK, PEL, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, frame, mix, near, ss, turn, type Puppet, type Q, type V } from "../cars/puppet";
 import { Balls, CUE, CUE_LOOKS, Marks, RAIL, REST, WIDE, makeChalk, makeCue, makeRest, makeShade, calmFloor, pockets, shadeOnTable, type Shade } from "./billiards-things";
@@ -16,9 +17,9 @@ import { contact } from "./small";
 import { Things } from "./things";
 import type { Frame, Lens, Scene, Stage } from "./types";
 
-const MEMO = "tina", X1 = V3(1, 0, 0), Y1 = V3(0, 1, 0), Z1 = V3(0, 0, 1), va = V3(), vb = V3(), vc = V3(), qa = Q4(), qb = Q4(), TX = A + WIDE, TZ = B + WIDE;
+const TINA = "tina", X1 = V3(1, 0, 0), Y1 = V3(0, 1, 0), Z1 = V3(0, 0, 1), va = V3(), vb = V3(), vc = V3(), qa = Q4(), qb = Q4(), TX = A + WIDE, TZ = B + WIDE;
 /** How far they keep from the table as they go round it, and where one waits while the other plays (never between the camera and the table). */
-const SIDEWAYS = 0.18, ROUND = 0.34, SPOTS: Record<"me" | "memo", [number, number][]> = { me: [[-1.24, 0.12], [-1.24, -0.62], [1.24, -0.2]], memo: [[0.86, -1.34], [1.26, -0.72], [-0.7, -1.76], [-1.26, -0.8]] };
+const SIDEWAYS = 0.18, ROUND = 0.34, SPOTS: Record<"me" | "tina", [number, number][]> = { me: [[-1.24, 0.12], [-1.24, -0.62], [1.24, -0.2]], tina: [[0.86, -1.34], [1.26, -0.72], [-0.7, -1.76], [-1.26, -0.8]] };
 /** Where the way from the ball at `x, z` going back along `dx, dz` leaves the table (and `more` round it). */
 const edge = (x: number, z: number, dx: number, dz: number, more = 0) => Math.min(Math.abs(dx) > 1e-6 ? ((A + more) * Math.sign(dx) - x) / dx : 99, Math.abs(dz) > 1e-6 ? ((B + more) * Math.sign(dz) - z) / dz : 99);
 
@@ -145,12 +146,28 @@ class Player {
 export function billiardsScene(S: Stage): Scene<BilliardsView> {
   const { r, tier, room, hero, cast } = S, pc = tier === "pc", root = new THREE.Group(); root.name = "real-billiards"; const U = makeShade(tier), T = new Things(r, room, [0.46, 0.40, 0.33], ["gloss", "oak", "brass", "leather", "cloth", "felt", "linen", "rubber"], 256), balls = new Balls(U, tier, room.look.box!, TABLE_EYE.pos.clone().multiplyScalar(0.8)), marks = new Marks(room.exposure), shade = shadeOnTable(U, tier), frills = pockets(T), chalk = makeChalk(T), rest = makeRest(T);
   const cues = [makeCue(T, "cue-mine", CUE_LOOKS.mine), makeCue(T, "cue-theirs", CUE_LOOKS.theirs)], cubes = [chalk, chalk.clone()], rests = [rest, rest.clone()]; const calm = calmFloor(); root.add(calm.mesh, shade, frills, balls.mesh, balls.behind, marks.group, ...cues, ...cubes, ...rests); for (const o of [...cubes, ...rests]) o.visible = false; const start = rack(401);
-  const me = new Player(new Me(hero), cues[0], cubes[0], rests[0]); root.add(...me.under); for (const q of me.under) q.visible = false; let memo: Player | null = null, on = false; const own = new Set([MEMO]);
+  const me = new Player(new Me(hero), cues[0], cubes[0], rests[0]); root.add(...me.under); for (const q of me.under) q.visible = false; let tina: Player | null = null, on = false;
+  // Tina is a room stand-in until she has her own cast rig. The match needs a rig with hands.
+  // Claim the room figure only once the substitute is ready, so Inside doesn't wait for a missing cast entry.
+  const legacy = room.plan.npcs.some((p) => p.npc === "memo");
+  const native = isCast(TINA) && room.plan.npcs.some((p) => p.npc === TINA);
+  const own = new Set(native ? [TINA] : []);
+  let substitute: Npc | null = null;
+  const prepareOpponent = async () => {
+    if (native) return;
+    const n = await makeNpc(r, tier, "nora", room.field ?? undefined);
+    if (!root.parent) { n.dispose(); return; }
+    substitute = n;
+    n.root.visible = false;
+    root.add(n.root);
+  };
   /** Between two games: the balls racked, a cue lying on the table. */
   const quiet = () => { calm.mesh.visible = false; calm.k.value = 0; balls.forget(); balls.update(start, 0); marks.update(0, { aim: null, ball: null, pocket: null, targets: false, point: null }); for (const q of U.uCapA.value) q.w = 0; cues[1].visible = false; const c = cues[0], d = V3(0.03, -0.028, -1).normalize(); c.visible = true; c.position.set(0.37, Y + 0.0075, -0.72); /* (along the side: never over the triangle) */ c.quaternion.setFromUnitVectors(Z1, d); c.position.y += 0.012; vb.copy(c.position).addScaledVector(d, -CUE); U.uCapA.value[0].set(c.position.x, c.position.y, c.position.z, 0.006); U.uCapB.value[0].set(vb.x, vb.y, vb.z, 0.0145); };
   room.scene.add(root); quiet(); const others = () => room.scene.children.filter((o) => o !== room.group && !(o as THREE.Light).isLight);
+  // Making a guest must not hold up the whole table on slower devices.
+  void prepareOpponent().catch((e) => console.warn("Pool partner", e));
   const ready = (async () => { await warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined); await breath(); if (root.parent === room.scene) balls.mirror(r, room.scene, others()); })();
-  // ---- the camera: the game's own while one chooses and aims (its panels and taps go by it); lower down while the balls roll or Don Memo
+  // ---- the camera: the game's own while one chooses and aims (its panels and taps go by it); lower down while the balls roll or Tina
   // plays; before and after the match one for the two of them
   const mineCam = new THREE.PerspectiveCamera(), kk = { low: 0, talk: 0 }; let from = 1, turnTo = 1; let said = 0; interface Shot { pos: V; q: Q; tan: number; x: number; y: number }
   const shotOf = (c: THREE.PerspectiveCamera): Shot => ({ pos: c.position.clone(), q: c.quaternion.clone(), tan: Math.tan((c.fov * Math.PI) / 360) / c.zoom, x: c.view?.enabled ? c.view.offsetX : 0, y: c.view?.enabled ? c.view.offsetY : 0 }), blend = (a: Shot, b: Shot, k: number): Shot => ({ pos: a.pos.clone().lerp(b.pos, k), q: a.q.clone().slerp(b.q, k), tan: mix(a.tan, b.tan, k), x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) });
@@ -159,8 +176,8 @@ export function billiardsScene(S: Stage): Scene<BilliardsView> {
   const BED = [-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [-0.03, 0.06].map((y) => V3(x * TX, Y + y, z * TZ))));
   const film = (f: Frame<BilliardsView>, low: boolean, talk: boolean) => {
     const c = f.cam, w = f.size.x, h = f.size.y, A0 = f.now.area, a = A0 && A0.width > 40 ? A0 : { left: 0, top: 0, width: w, height: h }, tall = w < h, t = S.time.value; if (f.fresh) { kk.low = low ? 1 : 0; kk.talk = talk ? 1 : 0; } kk.low = clamp(kk.low + (low ? f.dt / 1.7 : -f.dt / 1.15), 0, 1); kk.talk = clamp(kk.talk + (talk ? f.dt / 1.2 : -f.dt / 0.9), 0, 1); if (c.userData.fixed || (kk.low <= 0 && kk.talk <= 0 && !front.on)) return; let s = shotOf(c);
-    if (kk.low > 0 && kk.talk < 1) s = blend(s, fitted(tall ? V3(0.55 * from, 3.3, 3.35) : V3(1.36 * from, 2.42 + 0.02 * Math.sin(t * 0.23), 3.16), V3(0, Y, 0), tall ? BED : [...BED, ...[me, memo].flatMap((p) => (p ? [V3(p.at.x - 0.24, 1.0, p.at.z), V3(p.at.x + 0.24, 1.0, p.at.z), V3(p.at.x, 1.86 * (1 - 0.3 * ss(0, 1, p.u)), p.at.z)] : []))] /* (nobody's head and arms outside) */, a, tall ? 0 : a.height * 0.05, w, h), ss(0, 1, kk.low));
-    if (kk.talk > 0) { const [p, q] = memo ? [memo.at, me.at] : [me.at, me.at], see = [V3(p.x + 0.3, 1.9, p.z), V3(p.x + 0.35, 0.95, p.z), V3(q.x - 0.22, 1.95, q.z), V3(q.x - 0.1, 0.95, q.z), V3(0.1, Y, 0.1)]; s = blend(s, fitted(tall ? V3(1.45 + 0.03 * Math.sin(t * 0.21), 1.74, 2.5) : V3(1.30 + 0.04 * Math.sin(t * 0.21), 1.58 + 0.012 * Math.sin(t * 0.33), 1.75), V3(-0.25, 1.12, -0.8), see, a, 0, w, h), ss(0, 1, kk.talk)); }
+    if (kk.low > 0 && kk.talk < 1) s = blend(s, fitted(tall ? V3(0.55 * from, 3.3, 3.35) : V3(1.36 * from, 2.42 + 0.02 * Math.sin(t * 0.23), 3.16), V3(0, Y, 0), tall ? BED : [...BED, ...[me, tina].flatMap((p) => (p ? [V3(p.at.x - 0.24, 1.0, p.at.z), V3(p.at.x + 0.24, 1.0, p.at.z), V3(p.at.x, 1.86 * (1 - 0.3 * ss(0, 1, p.u)), p.at.z)] : []))] /* (nobody's head and arms outside) */, a, tall ? 0 : a.height * 0.05, w, h), ss(0, 1, kk.low));
+    if (kk.talk > 0) { const [p, q] = tina ? [tina.at, me.at] : [me.at, me.at], see = [V3(p.x + 0.3, 1.9, p.z), V3(p.x + 0.35, 0.95, p.z), V3(q.x - 0.22, 1.95, q.z), V3(q.x - 0.1, 0.95, q.z), V3(0.1, Y, 0.1)]; s = blend(s, fitted(tall ? V3(1.45 + 0.03 * Math.sin(t * 0.21), 1.74, 2.5) : V3(1.30 + 0.04 * Math.sin(t * 0.21), 1.58 + 0.012 * Math.sin(t * 0.33), 1.75), V3(-0.25, 1.12, -0.8), see, a, 0, w, h), ss(0, 1, kk.talk)); }
     if (front.on) { s = fitted(front.pos, front.to, front.see, a, 0, w, h, [0.2, 0.62]); } c.position.copy(s.pos); c.quaternion.copy(s.q); c.zoom = 1; c.fov = (Math.atan(s.tan) * 360) / Math.PI; c.aspect = w / h; c.setViewOffset(w, h, s.x, s.y, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld(true);
   };
   /** The shot itself, from the far side of the table: low, with a long lens, the ball and the cue coming at us, their eyes behind it. It is there with a cut
@@ -170,21 +187,59 @@ export function billiardsScene(S: Stage): Scene<BilliardsView> {
     const dx = Math.sin(l.a), dz = Math.cos(l.a), D = clamp(edge(l.x, l.z, dx, dz, 0.74), 1.6, 2.8); if (other) { front.was = [other.at.x, other.at.z, other.root.rotation.y]; front.fresh = other === me; /* (a cut: they may stand where the picture wants them) */ let best = -9, at: [number, number] = [other.at.x, other.at.z]; for (const s of [1, -1]) for (const b of [0, -0.25, 0.25, -0.5, -0.8, 0.5]) { const q = TX + 0.36, r = TZ + 0.36, X = l.x + dx * b + dz * s * 3, Z = l.z + dz * b - dx * s * 3, m = Math.max(Math.abs(X) / q, Math.abs(Z) / r), x = clamp(m > 1 ? X : X / m, -q, q), z = clamp(m > 1 ? Z : Z / m, -r, r), off = Math.hypot(x - one.at.x, z - one.at.z), side = Math.abs((x - l.x) * dz - (z - l.z) * dx), deep = D - (x - l.x) * dx - (z - l.z) * dz, v = Math.min(off, 0.9) + (side > 0.66 ? 1 : side - 0.4) - Math.max(0, side - 1.3) + Math.min(0, deep - 1.9) * 2 + Math.min(0, deep - 2.7) * 0.9 - Math.max(0, deep - 3.2) * 0.5 /* (a little behind the ball, as on the photograph: nearer they fill the picture) */; if (v > best) { best = v; at = [x, z]; } } other.put(at[0], at[1], Math.atan2(l.x + dx * 0.4 - at[0], l.z + dz * 0.4 - at[1])); }
     front.pos.set(l.x + dx * D + dz * 0.13, Y + 0.62, l.z + dz * D - dx * 0.13); front.to.set(l.x - dx * 0.25, Y + 0.10, l.z - dz * 0.25); front.see = []; for (const [f, r, y] of [[-0.62, 0.52, 0.2], [-0.62, -0.52, 0.2], [-0.45, 0, 0.60], [Math.min(D - 0.8, 1.3), 0, 0]] as const) front.see.push(V3(l.x + dx * f + dz * r, Y + y, l.z + dz * f - dx * r)); if (other) { const f = (other.at.x - l.x) * dx + (other.at.z - l.z) * dz, r = clamp((other.at.x - l.x) * dz - (other.at.z - l.z) * dx, -0.62, 0.62); front.see.push(V3(l.x + dx * f + dz * r, other.fig.p.J[HEAD].y + 0.22, l.z + dz * f - dx * r)); }
   };
-  const waitsFor = () => !on || drawn, follow = V3(); let goal = { x: 0, z: 0, rot: 0 }, place: import("../cast/life").Place | null = null, was = "", opening = true, stop = 1, after = 0, last: Line | null = null, side = "", spot: Record<"me" | "memo", number> = { me: 0, memo: 0 }, pull = 0.05, through = 0, /** a shot has been asked for: how long they lie still over the cue, how long the ball waits, whether the cue is drawn back */ still = 0, waits = 0, drawn = false, /** the aiming line waits until whoever plays lies over the cue (or somebody turns it) */ shown = false, since = 0, steady = 0, first = 0;
+  const waitsFor = () => !on || drawn || (side === "tina" && !tina), follow = V3(); let goal = { x: 0, z: 0, rot: 0 }, place: import("../cast/life").Place | null = null, was = "", opening = true, stop = 1, after = 0, last: Line | null = null, side = "", spot: Record<"me" | "tina", number> = { me: 0, tina: 0 }, pull = 0.05, through = 0, /** a shot has been asked for: how long they lie still over the cue, how long the ball waits, whether the cue is drawn back */ still = 0, waits = 0, drawn = false, /** the aiming line waits until whoever plays lies over the cue (or somebody turns it) */ shown = false, since = 0, steady = 0, first = 0;
   /** The waiting place that is not in the other one's way. */
-  const wait = (who: "me" | "memo", one: Player, other: Player | null) => { const L = SPOTS[who], [ox, oz] = other ? other.goal : [9, 9], off = (i: number) => Math.hypot(L[i][0] - ox, L[i][1] - oz); let i = spot[who]; /* (once the match runs Don Memo looks on from beside the middle of the table, as on the photograph; a phone held upright has no room for him there) */ if (who === "memo" && i === 0 && !opening && innerWidth > innerHeight && off(1) > 1.2) i = spot[who] = 1; if (off(i) < 0.95) { i = L.findIndex((_, j) => off(j) > 1.05); if (i < 0) i = 0; spot[who] = i; } one.go(L[i][0], L[i][1], other); };
+  const wait = (who: "me" | "tina", one: Player, other: Player | null) => { const L = SPOTS[who], [ox, oz] = other ? other.goal : [9, 9], off = (i: number) => Math.hypot(L[i][0] - ox, L[i][1] - oz); let i = spot[who]; /* (once the match runs Tina looks on from beside the middle of the table, as on the photograph; a phone held upright has no room for her there) */ if (who === "tina" && i === 0 && !opening && innerWidth > innerHeight && off(1) > 1.2) i = spot[who] = 1; if (off(i) < 0.95) { i = L.findIndex((_, j) => off(j) > 1.05); if (i < 0) i = 0; spot[who] = i; } one.go(L[i][0], L[i][1], other); };
   const face = (p: Player, x: number, z: number) => Math.atan2(x - p.at.x, z - p.at.z), eyes = V3();
+  const join = () => {
+    const n = cast.get(TINA) ?? substitute;
+    if (!n) return;
+    own.add(TINA);
+    n.root.visible = true;
+    place = n.place;
+    n.place = { pose: "stand" };
+    n.work = null;
+    if (!tina) {
+      tina = new Player(new Actor3(n, walkOf(hero), r), cues[1], cubes[1], rests[1]);
+      root.add(...tina.under);
+    }
+    tina.on();
+    tina.put(...SPOTS.tina[0], -0.3);
+  };
+  // In the old plan there is no Tina for the room to draw under the live name tag.
+  const idleEye = new THREE.PerspectiveCamera();
+  let idleTime = 0;
+  const idle = () => {
+    const n = substitute;
+    if (!n || !legacy) return;
+    n.root.visible = true;
+    n.root.position.set(TINA_HOME.x, 0, TINA_HOME.z);
+    n.root.rotation.y = TINA_HOME.rot;
+    n.look = hero.head;
+    idleEye.position.copy(hero.head);
+    idleEye.updateMatrixWorld(true);
+    n.update(Math.min(0.06, S.time.value - idleTime), idleEye, innerHeight);
+    idleTime = S.time.value;
+  };
   const scene: Scene<BilliardsView> & { who(): (Player | null)[] } = {
-    ready, own, who: () => [me, memo],
-    enter() { on = true; SHOT_VIEW.ready = waitsFor; root.visible = true; const n = cast.get(MEMO); if (n) { place = n.place; n.place = { pose: "stand" }; } if (n && !memo) { n.work = null; memo = new Player(new Actor3(n, walkOf(hero), r), cues[1], cubes[1], rests[1]); root.add(...memo.under); } (me.fig as Me).on(); me.on(); memo?.on(); hero.things = false; hero.chat = false; was = side = ""; opening = true; after = 0; last = null; spot = { me: 0, memo: 0 }; me.put(...SPOTS.me[0], 1.9); if (memo) { memo.put(...SPOTS.memo[0], -0.3); } balls.forget(); },
-    leave() { if (!on) return; on = front.on = false; FELT.value = 0; if (SHOT_VIEW.ready === waitsFor) delete SHOT_VIEW.ready; me.off(); (me.fig as Me).off(); memo?.off(); if (memo && place) (memo.fig as Actor3).npc.place = place; hero.things = true; hero.look = null; hero.chat = false; quiet(); },
+    ready, own, idle, who: () => [me, tina],
+    enter() {
+      on = true; SHOT_VIEW.ready = waitsFor; root.visible = true;
+      // The baked plan still lists Memo. Once Tina is claimed, Talkers sees no other actors
+      // and would draw him beside her. Keep his old figure out of this match.
+      if (legacy) own.add("memo");
+      (me.fig as Me).on(); me.on(); join(); hero.things = false; hero.chat = false; was = side = ""; opening = true; after = 0; last = null; spot = { me: 0, tina: 0 }; me.put(...SPOTS.me[0], 1.9); balls.forget(); },
+    leave() { if (!on) return; on = front.on = false; FELT.value = 0; if (SHOT_VIEW.ready === waitsFor) delete SHOT_VIEW.ready; me.off(); (me.fig as Me).off(); tina?.off(); if (substitute) { substitute.say(null); substitute.root.visible = false; own.delete(TINA); } own.delete("memo"); if (tina && place) (tina.fig as Actor3).npc.place = place; hero.things = true; hero.look = null; hero.chat = false; quiet(); },
     update(f): Lens {
+      const old = cast.get("memo");
+      if (old) old.root.visible = false;
+      if (!tina) join();
       const v = f.now, dt = f.dt; if (v.stroke === null) drawn = false; const aiming = v.phase === "aim" || v.phase === "break", talk0 = v.phase === "reply" || v.phase === "result", cue = v.balls[0]; hero.ground = () => 0;
       // (a new rack: everybody back to the beginning)
-      const racked = cue.z === START && cue.x === 0 && !cue.pocket && v.balls[1].z === SPOT; if (v.phase === "group" || (v.phase === "intro" && racked)) { if (!opening && was !== "break") { opening = true; me.down = false; if (memo) memo.down = false; balls.forget(); } } else opening = false; if (v.phase !== was) { if (was === "rolling" || v.phase === "rolling") after = 0; was = v.phase; }
-      balls.update(v.balls, dt); if (!aiming) { shown = false; since = 0; first = v.angle; } else { since += dt; const p = v.side === "learner" ? me : memo; if ((p && p.down && p.u >= 1 && (steady += dt) > 0.12) || since > 2.6 || Math.abs(turnBy(first, v.angle)) > 0.004) shown = true; else if (!p?.down) steady = 0; } const s = v.shown, aim = s.aim && aiming && shown && !front.on ? { from: cue, angle: v.angle, ...aimGuide(cue, v.angle, v.balls as Ball[]) } : null; marks.update(dt, { aim, ball: front.on ? null : s.ball, pocket: front.on ? null : s.pocket, targets: s.targets && !front.on, point: s.point });
+      const racked = cue.z === START && cue.x === 0 && !cue.pocket && v.balls[1].z === SPOT; if (v.phase === "group" || (v.phase === "intro" && racked)) { if (!opening && was !== "break") { opening = true; me.down = false; if (tina) tina.down = false; balls.forget(); } } else opening = false; if (v.phase !== was) { if (was === "rolling" || v.phase === "rolling") after = 0; was = v.phase; }
+      balls.update(v.balls, dt); if (!aiming) { shown = false; since = 0; first = v.angle; } else { since += dt; const p = v.side === "learner" ? me : tina; if ((p && p.down && p.u >= 1 && (steady += dt) > 0.12) || since > 2.6 || Math.abs(turnBy(first, v.angle)) > 0.004) shown = true; else if (!p?.down) steady = 0; } const s = v.shown, aim = s.aim && aiming && shown && !front.on ? { from: cue, angle: v.angle, ...aimGuide(cue, v.angle, v.balls as Ball[]) } : null; marks.update(dt, { aim, ball: front.on ? null : s.ball, pocket: front.on ? null : s.pocket, targets: s.targets && !front.on, point: s.point });
       // ---- who plays now, and at which ball
-      const rolling = v.phase === "rolling" ? follow.copy(cue.pocket ? follow : va.set(cue.x, Y + R, cue.z)) : null; for (const p of [me, memo]) if (p && v.phase !== "rolling") p.eyes = null; const mine = v.side === "learner", one = mine ? me : memo, other = mine ? memo : me, striking = v.stroke !== null, plays = aiming || v.phase === "feedback" || striking; if (v.side !== side) { side = v.side; for (const p of [me, memo]) if (p) p.down = false; }
+      const rolling = v.phase === "rolling" ? follow.copy(cue.pocket ? follow : va.set(cue.x, Y + R, cue.z)) : null; for (const p of [me, tina]) if (p && v.phase !== "rolling") p.eyes = null; const mine = v.side === "learner", one = mine ? me : tina, other = mine ? tina : me, striking = v.stroke !== null, plays = aiming || v.phase === "feedback" || striking; if (v.side !== side) { side = v.side; for (const p of [me, tina]) if (p) p.down = false; }
       if (plays && one) { last = { x: cue.x, z: cue.z, a: v.angle }; through = 0; const back = R + 0.04 + 0.21 * (v.stroke ?? 0); /* (the ball waits: they take their place, bend down, lie still, draw the cue back; only then it runs forward) */ still = one.down && one.u >= 1 ? still + dt : 0; waits = striking ? waits + dt : 0; const holds = striking && !drawn, far = holds ? (still > 0.22 ? back : R + 0.022) : s.cue ? s.cue.pull : R + 0.022, feel = aiming && v.power < 0.02 ? Math.max(0, 0.022 * Math.sin(S.time.value * 2.3) * Math.sin(S.time.value * 0.55)) : 0; pull = near(pull, clamp(R + 0.013 + Math.max(0, far - R - 0.022) * 0.82 + feel, R, Math.max(R + 0.03, one.b - 0.035)), dt, holds ? 9 : striking ? 60 : 14); if (holds && still > 0.22 && (pull > Math.min(R + 0.013 + (back - R - 0.022) * 0.82, Math.max(R + 0.03, one.b - 0.035)) - 0.006 || still > 0.62)) drawn = true;
         const was0 = one.line, moved = one.down || one.u > 0 ? was0 : null, l = last, turned = moved ? Math.abs(turnBy(moved.a, l.a)) : 9; if (one.down && moved && (turned > 0.5 || Math.hypot(moved.x - l.x, moved.z - l.z) > 0.05)) one.down = false;
         // (they get up only for a longer way round; a little further they shift where they are)
@@ -193,18 +248,18 @@ export function billiardsScene(S: Stage): Scene<BilliardsView> {
         one.pull = pull; one.chalk = 0; after = 0;
       } else if (one && v.phase === "rolling") { after += dt; /* (the cue follows the ball, stays there a moment, comes back a forearm's length; then they get up) */ through = near(through, after < 0.32 ? 1 : -0.85, dt, after < 0.2 ? 26 : 8); one.pull = R - 0.135 * through; one.eyes = after > 0.12 ? rolling : null; if (after > (front.on ? 1.6 : 0.78)) one.down = false; } else if (one) one.down = false;
       if (!striking && v.phase !== "rolling") front.done = false; if (one && last && !front.on && !front.done && striking && one.down && one.u > 0.93) { front.on = front.done = true; ahead(last, one, other); }
-      if (front.on && ((v.phase === "rolling" && after > 0.2) || (!striking && v.phase !== "rolling"))) { front.on = false; kk.low = 0; /* (from above, all six pockets in the picture, until the balls lie still) */ const p = one === me ? memo : me; if (p && one && front.was && Math.hypot(front.was[0] - one.at.x, front.was[1] - one.at.z) > 1.1) { p.put(...front.was); front.fresh = p === me; } front.was = null; }
+      if (front.on && ((v.phase === "rolling" && after > 0.2) || (!striking && v.phase !== "rolling"))) { front.on = false; kk.low = 0; /* (from above, all six pockets in the picture, until the balls lie still) */ const p = one === me ? tina : me; if (p && one && front.was && Math.hypot(front.was[0] - one.at.x, front.was[1] - one.at.z) > 1.1) { p.put(...front.was); front.fresh = p === me; } front.was = null; }
       // (the camera goes to the side where nobody leans over the table before it)
       if (opening || v.phase === "call") turnTo = 1; else if (plays && one) { if (goal.z > 0.5 && goal.x > 0.34) turnTo = -1; else if (goal.x < 0.14 || goal.z < 0.3) turnTo = 1; } from = near(from, turnTo, dt, 2.6); TABLE_NOW.eye.x = TABLE_NOW.x * from;
       // ---- everybody else stands by, chalks the cue, looks on
-      const goer = plays ? one : null; for (const [who, p] of [["me", me], ["memo", memo]] as const) { if (!p || p === goer || p.down || p.u > 0.25 || (front.on && p !== one)) continue; const q = p === me ? memo : me; if (p === one && v.phase === "rolling") { if (after > 1.3) wait(who, p, q); } else { p.fetch = false; wait(who, p, q); } }
+      const goer = plays ? one : null; for (const [who, p] of [["me", me], ["tina", tina]] as const) { if (!p || p === goer || p.down || p.u > 0.25 || (front.on && p !== one)) continue; const q = p === me ? tina : me; if (p === one && v.phase === "rolling") { if (after > 1.3) wait(who, p, q); } else { p.fetch = false; wait(who, p, q); } }
       const T0 = S.time.value, chalks = v.phase === "call" || v.phase === "tina" || v.phase === "listen" || v.phase === "intro"; if (one && !plays) one.chalk = chalks && !opening && T0 % 10 < 5.4 ? 1 : 0; if (other) other.chalk = plays && !striking && !front.on && (T0 + (mine ? 3 : 9)) % 17 < 5 ? 1 : 0; /* (whoever waits chalks the cue now and then) */
-      const rolls = v.phase === "rolling" ? v.balls.reduce((a, b) => (Math.hypot(b.vx, b.vz) > Math.hypot(a.vx, a.vz) ? b : a), cue) : cue, on2 = va.set(rolls.x, Y, rolls.z).clone(), said1 = ((v.opponent as unknown as { talking?: number } | undefined)?.talking ?? 0) > 0; said = near(said, said1 || opening || talk0 ? 1 : 0, dt, 4); eyes.copy(hero.head).setY(hero.head.y + 0.05); const his = memo ? (memo.fig as Actor3).npc.head.getWorldPosition(V3()).add(V3(0, 0.07, 0)) : null, hurry = v.phase === "feedback" && v.delay > 0.6 ? clamp((memo?.left ?? 0) / Math.max(0.25, v.delay - 0.62), 1.35, 1.9) : 1.35;
-      const at = (p: Player, o: Player | null) => (p === one && last && plays ? goal.rot : (opening || talk0) && o ? face(p, o.at.x, o.at.z) : face(p, on2.x, on2.z)); const often = front.fresh ? 14 : 1; front.fresh = false; for (let i = 0; i < often; i++) me.update(often > 1 ? 0.06 : dt, { cam: f.cam, h: f.size.y, face: at(me, memo), look: said > 0.5 && his ? his : on2, hero, pace: mine && plays ? (striking ? 1.8 : 1.5) : 1.35 }); memo?.update(dt, { cam: f.cam, h: f.size.y, face: at(memo, me), look: said > 0.5 ? eyes : on2, ch: v.opponent as Parameters<Actor3["update"]>[3]["ch"], pace: hurry });
-      const caps = me.u > 0.02 ? me : memo && memo.u > 0.02 ? memo : me; caps.caps(U); const interlude = v.phase === "feedback" || v.phase === "tina" || v.phase === "intro"; film(f, interlude, opening || talk0); calm.k.value = near(calm.k.value, on && !interlude && !opening && !talk0 ? 1 : 0, dt, 2.5); calm.mesh.visible = calm.k.value > 0.01; balls.hidden(f.cam.position); me.ground(); memo?.ground(); { const up = front.on ? 0.56 : f.cam.position.y > 2.7 ? 0.64 : 1; /* (at the shot the open door lies behind them: the eye closes for it) */ stop = f.fresh || front.on ? up : near(stop, up, f.dt, 3); FELT.value = clamp((1 - stop) / 0.36, 0, 1); } if (front.on && one) { calm.mesh.visible = false; const e = (one.fig as Me).p.P[HEAD]; face0.copy(e).applyMatrix4(one.root.matrixWorld); return { focus: mix(f.cam.position.distanceTo(face0), f.cam.position.distanceTo(va.set(last!.x, Y, last!.z)), 0.3), aperture: 0.0014, stop }; } return { focus: 0, stop };
+      const rolls = v.phase === "rolling" ? v.balls.reduce((a, b) => (Math.hypot(b.vx, b.vz) > Math.hypot(a.vx, a.vz) ? b : a), cue) : cue, on2 = va.set(rolls.x, Y, rolls.z).clone(), said1 = ((v.opponent as unknown as { talking?: number } | undefined)?.talking ?? 0) > 0; said = near(said, said1 || opening || talk0 ? 1 : 0, dt, 4); eyes.copy(hero.head).setY(hero.head.y + 0.05); const his = tina ? (tina.fig as Actor3).npc.head.getWorldPosition(V3()).add(V3(0, 0.07, 0)) : null, hurry = v.phase === "feedback" && v.delay > 0.6 ? clamp((tina?.left ?? 0) / Math.max(0.25, v.delay - 0.62), 1.35, 1.9) : 1.35;
+      const at = (p: Player, o: Player | null) => (p === one && last && plays ? goal.rot : (opening || talk0) && o ? face(p, o.at.x, o.at.z) : face(p, on2.x, on2.z)); const often = front.fresh ? 14 : 1; front.fresh = false; for (let i = 0; i < often; i++) me.update(often > 1 ? 0.06 : dt, { cam: f.cam, h: f.size.y, face: at(me, tina), look: said > 0.5 && his ? his : on2, hero, pace: mine && plays ? (striking ? 1.8 : 1.5) : 1.35 }); tina?.update(dt, { cam: f.cam, h: f.size.y, face: at(tina, me), look: said > 0.5 ? eyes : on2, ch: v.opponent as Parameters<Actor3["update"]>[3]["ch"], pace: hurry });
+      const caps = me.u > 0.02 ? me : tina && tina.u > 0.02 ? tina : me; caps.caps(U); const interlude = v.phase === "feedback" || v.phase === "tina" || v.phase === "intro"; film(f, interlude, opening || talk0); calm.k.value = near(calm.k.value, on && !interlude && !opening && !talk0 ? 1 : 0, dt, 2.5); calm.mesh.visible = calm.k.value > 0.01; balls.hidden(f.cam.position); me.ground(); tina?.ground(); { const up = front.on ? 0.56 : f.cam.position.y > 2.7 ? 0.64 : 1; /* (at the shot the open door lies behind them: the eye closes for it) */ stop = f.fresh || front.on ? up : near(stop, up, f.dt, 3); FELT.value = clamp((1 - stop) / 0.36, 0, 1); } if (front.on && one) { calm.mesh.visible = false; const e = (one.fig as Me).p.P[HEAD]; face0.copy(e).applyMatrix4(one.root.matrixWorld); return { focus: mix(f.cam.position.distanceTo(face0), f.cam.position.distanceTo(va.set(last!.x, Y, last!.z)), 0.3), aperture: 0.0014, stop }; } return { focus: 0, stop };
     },
-    get mine() { return me.apart; }, feet: () => (memo && !memo.apart ? [[memo.at.x, memo.at.z, memo.root.rotation.y, false]] : []),
-    dispose() { this.leave(); memo?.L.forget(); root.removeFromParent(); balls.dispose(); marks.dispose(); shade.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); T.dispose(); },
+    get mine() { return me.apart; }, feet: () => (tina && !tina.apart ? [[tina.at.x, tina.at.z, tina.root.rotation.y, false]] : []),
+    dispose() { this.leave(); tina?.L.forget(); substitute?.dispose(); root.removeFromParent(); balls.dispose(); marks.dispose(); shade.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); T.dispose(); },
   };
   return scene;
 }
