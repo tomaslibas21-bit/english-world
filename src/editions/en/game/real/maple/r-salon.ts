@@ -32,7 +32,7 @@ export const lettering:Draw=(g,w,h)=>{
   g.clearRect(0,0,w,h);
   g.textAlign="center";g.textBaseline="middle";
   g.fillStyle=g.strokeStyle="#814041";
-  fit(g,"Snip & Style",w*.5,h*.48,w*.732,h*.758,SCRIPT);
+  fit(g,"Snip & Style",w*.5,h*.5,w*.732,h*.68,SCRIPT);
   for(const a of [-1,1]){
     g.save();g.translate(w*.5,h*.586);g.scale(a*w,h);
     g.beginPath();g.moveTo(.357,0);
