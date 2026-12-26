@@ -128,6 +128,8 @@ no new light
 
 - **Usted está aquí.** Recessed the board 8 mm and moved the printed blocks and pin together 4 mm forward. No more map hits.
 
+- **Seen through the window.** Brought bottle labels and the steel shelf tickets forward 10 mm. Removed 32 and 18 Spanish street pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
