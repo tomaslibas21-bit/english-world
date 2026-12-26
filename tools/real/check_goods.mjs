@@ -1,9 +1,11 @@
-// The labels at Gas & Go should survive leaving a shop and coming back, even after the game releases the canvas.
+// Check the Gas & Go cashier and that labels survive leaving a shop and coming back after the game releases the canvas.
 // With the Maple Harbor sample running: REAL_PORT=5212 CHROME=/usr/bin/chromium node tools/real/check_goods.mjs
 import { open } from "./browser.mjs";
 const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-room.html?room=gas-station&tier=phone`);
 try {
   console.log(await page.evaluate(async () => {
+    const till = S.room.plan.npcs.find((n) => n.x === -3 && n.z === -3.8);
+    if (till?.npc !== "dot") throw Error("No matching cashier for s71b-gas at the Gas & Go till");
     const { goodsSheet, labels, LABELS } = await import("/src/game/real/rooms/goods.ts");
     const { THRIFT, sheetOnce } = await import("/src/game/real/thrift.ts");
     THRIFT.on = true;
