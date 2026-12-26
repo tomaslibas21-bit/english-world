@@ -244,6 +244,8 @@ no new light
 
 - **Truck.** Brought the seal strips out 6 mm. The four remaining 5.5 mm contacts disappeared.
 
+- **Maple fuel station.** Ended the plinth 11 mm lower where the steel skirt begins. Three more contacts cleared.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

@@ -94,7 +94,7 @@ export function gas(k:Kit,b:Lot) {
   });
   gable(k,w,d,h,1.6,{...wall,over:.26});
   // Cold drinks and the ice chest by the door.
-  k.box("steel",1.6,0,.55,1.445,.061,.711,{tint:hex(P.black),lm:2,skip:"bt"});
+  k.box("steel",1.6,0,.55,1.445,.05,.711,{tint:hex(P.black),lm:2,skip:"bt"});
   cabinet(k,1.6,.55,0,1.5,1.75,.75,hex("#dfdfdb"),{doors:2});
   k.box("gloss",1.6,1.75,.562,1.522,.338,.782,{tint:hex("#edf1ef"),lm:5,bevel:.018});
   paper(k,1.6,1.776,1.408,.282,{text:"ICE",bg:"#edf1ef",fg:"#294f6e",edge:"#294f6e"},.961);
