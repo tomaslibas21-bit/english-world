@@ -32,9 +32,28 @@ export const PARK = (pc: boolean) => `
       /* shrubs at the foot of the nearest trees, one or two in flower */
       if (l == 2) { float h = .25 + 1.0 * pow(pn(vec2(o.x * .55, 8.)), 2.) + .12 * (pn(o * 3.) - .5), b = smoothstep(-(h+.03+w),-(h-.03),-(p.y+(pn(o*11.)-.5)*.16+(pn(o*27.)-.5)*.10)); if (b > 0.) { float k = clamp(-.05 + s1 * .5 + .62 * p.y / h + .75 * (pn(o * vec2(23., 29.)) - .35) * pf(20., w) + .5 * (pn(o * 6.) - .5), 0., 1.); vec3 u = mix(vec3(.012, .024, .008), vec3(.20, .27, .06), k); float f = step(.60, pn(vec2(o.x * .55 + 5., 2.))) * smoothstep(.60, .68, pn(o * 17.)) * step(.35, p.y / h); u = mix(u, vec3(.80, .20, .07) * (.4 + .8 * k), f); col = mix(col, u, b); } } }
     return col * .86; }`;
+// Three open sides over the water. Use the same patch of sea through all the bays.
+// As crests get smaller than a pixel, keep the swell and the colour of the bottom.
+const underPier = `
+    if (d.y < -.0008) {
+      vec2 p = cam.xz - d.xz * ((cam.y + .12) / d.y);
+      float r = length(p), px = length(fwidth(p));
+      float shoal = sn(p * .052) * .68 + sn(p * .135) * .32;
+      vec3 w = mix(vec3(.16,.71,.64), vec3(.022,.40,.52), smoothstep(10., 33., r + (shoal - .5) * 21.));
+      w = mix(w, vec3(.018,.19,.39), smoothstep(26., 72., r));
+      w *= 1. - .32 * smoothstep(.5,.8,shoal) * sq(.08,px);
+      vec2 u = vec2(p.x + p.y * .24, p.y - p.x * .24);
+      float swell = sn(u * vec2(.17,.61) + vec2(.13,-.51) * time);
+      float ripple = sn(u * vec2(.69,2.8) + vec2(-.21*time, swell * 1.8 - time));
+      float chop = sn(p * vec2(3.1,7.) + vec2(.42*time, ripple - time * 1.4));
+      float a = (swell - .5) * sq(.45, px), b = (ripple - .5) * sq(1.7, px), c = (chop - .5) * sq(5., px);
+      w *= 1. + a * .59 + b * .54 + c * .38;
+      w += vec3(.68,.87,.94) * smoothstep(.21,.56, a * .58 + b * .85 + c * .77);
+      col = mix(w, vec3(.54,.72,.84), smoothstep(55., 240., r) * .48);
+    }`;
 /** The sea behind a window, for `sea` in a RoomSpec: sand, the water's edge so many metres off, clear shallows, breakers, the deep, clouds over the
  *  horizon, a palm or two and a parasol of thatch. Drawn in the glass like the garden. */
-export const SEA = (pc: boolean) => `
+export const SEA = (pc: boolean, pier = false) => `
   float sh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sh(i), sh(i + vec2(1., 0.)), f.x), mix(sh(i + vec2(0., 1.)), sh(i + vec2(1., 1.)), f.x), f.y); }
   float sq(float f, float w){ return 1. - smoothstep(.25, .8, f * w); }
@@ -43,13 +62,13 @@ export const SEA = (pc: boolean) => `
   vec3 sea(vec3 d, float far, vec3 cam, vec3 at, vec3 N, vec3 R, float time){
     vec3 c = cam - at; float up = max(dot(d, N), .05), el = d.y, az = dot(d, R) / up; vec3 col = mix(vec3(.52, .76, .98), vec3(.12, .36, .88), clamp(el * 1.9, 0., 1.)); col = mix(vec3(.78, .89, .95), col, smoothstep(.0, .10, el));
     { vec2 k = vec2(az * 2.4 + .004 * time, el * 7.); float m = sn(k * 1.3 + 3.) * .55 + sn(k * 3.1) * .28 + sn(k * 7.) * .17, b = smoothstep(.50, .66, m - .35 * abs(el - .13) * 4. + .06); col = mix(col, mix(vec3(.80, .86, .92), vec3(1.12, 1.10, 1.05), smoothstep(.45, .8, sn(k * 3.1 + vec2(-.1, .25)) * .5 + m * .5)), b * .9); }
-    if (d.y < -.0008) { float t = -(cam.y + .12) / d.y; vec2 g = vec2(dot(c + d * t, R), dot(c + d * t, N)); float wx = fwidth(g.x) + .0005, wz = fwidth(g.y) + .0005, edge = far + 1.2 * sin(g.x * .21) + .5 * sin(g.x * .57 + 1.) + .35 * sin(time * .55), q = g.y - edge;
+    ${pier ? underPier : `if (d.y < -.0008) { float t = -(cam.y + .12) / d.y; vec2 g = vec2(dot(c + d * t, R), dot(c + d * t, N)); float wx = fwidth(g.x) + .0005, wz = fwidth(g.y) + .0005, edge = far + 1.2 * sin(g.x * .21) + .5 * sin(g.x * .57 + 1.) + .35 * sin(time * .55), q = g.y - edge;
       if (q < 0.) { float n = sn(g * .9) * .5 + sn(g * 3.7) * .3 + (sn(g * vec2(26., 13.)) - .5) * .35 * sq(16., max(wx, wz * .6)) + .2; vec3 sand = mix(vec3(.50, .41, .285), vec3(.80, .70, .53), clamp(n, 0., 1.)); sand = mix(sand, vec3(.36, .29, .20), smoothstep(-2.6, -.4, q) * .8); /* (steps of whoever walked there) */ sand *= 1. - .25 * smoothstep(.62, .75, sn(g * vec2(2.6, 3.4) + 7.)) * smoothstep(2., 4., -q);
         float gr = smoothstep(.52, .66, sn(g * .8 + 4.) * .6 + sn(g * 3.) * .4 - .10 * g.y / far * 7. + .10 + .10 * (sn(g * vec2(11., 6.)) - .5)); sand = mix(sand, mix(vec3(.05, .09, .02), vec3(.27, .34, .08), sn(g * vec2(31., 9.)) * .7 + .3 * sn(g * vec2(60., 17.))), gr * smoothstep(-(far*.5),-(far*.3),-g.y) * (.55 + .45 * smoothstep(.35, .6, sn(g * vec2(14., 7.))))); col = sand; }
       else { float f = 1. - exp(-q / 26.), fw = sq(1.2, wz); vec3 w = mix(vec3(.30, .80, .76), vec3(.045, .50, .62), smoothstep(0., .45, f)); w = mix(w, vec3(.018, .20, .42), smoothstep(.55, 1., f)); /* (weed on the ground: darker places) */ w = mix(w, vec3(.02, .28, .36), .55 * smoothstep(.55, .7, sn(vec2(g.x * .06, q * .11) + 3.)) * smoothstep(4., 12., q));
         float rip = sn(vec2(g.x * .9, q * 2.2 - time * 1.1)) * .6 + sn(vec2(g.x * 2.3 + 5., q * 5. - time * 1.6)) * .4; w *= 1. + (rip - .5) * .5 * fw; w += vec3(.5, .52, .5) * smoothstep(.78, .92, rip) * .4 * fw;
         float foam = 0.; for (int i = 0; i < 4; i++) { float I = float(i), y0 = (I * 5.2 + 5.2 * fract(time * .045)) * (1. + I * .22), th = .30 + .11 * I + .02 * q, br = smoothstep(.36, .62, sn(vec2(g.x * .13 + I * 9., I * 3.)) + .25 * (sn(vec2(g.x * 1.7, I)) - .5)); foam = max(foam, smoothstep(-(th+wz),-(th*.3),-abs(q-y0-.7*sin(g.x*.33+I*2.)-.3*sn(vec2(g.x*1.3,I*5.)))) * (i == 0 ? 1. : br) * (.6 + .5 * sn(vec2(g.x * 6., q * 9.)))); }
-        w = mix(w, vec3(1., 1.02, 1.), clamp(foam, 0., 1.) * .92); w = mix(w, vec3(.55, .76, .84), .35 * smoothstep(60., 600., q)); col = w; } }
+        w = mix(w, vec3(1., 1.02, 1.), clamp(foam, 0., 1.) * .92); w = mix(w, vec3(.55, .76, .84), .35 * smoothstep(60., 600., q)); col = w; } }`}
     /* (a house over the water: boats at anchor instead of the beach's things) */ if (far < 4.) { for (int i = 0; i < 4; i++) { float I = float(i), D = 70. + 45. * I + 30. * sh(vec2(I, 4.)), s = (D - dot(c, N)) / up, x0 = (-1.05 + .62 * I + .3 * sh(vec2(I, 7.))) * D * .55; vec2 p = vec2(dot(c + d * s, R) - x0, cam.y + d.y * s + .12 + .10 * sin(time * .8 + I * 2.)); float w = fwidth(p.x) + .001, L = 3.6 + 2. * sh(vec2(I, 9.)); if (abs(p.x) < 8. && p.y < 14.) { float k = .75 + .1 * p.x / L, hull = smoothstep(-w,w,-(abs(p.x+.25*(1.1-p.y))-L*(.72+.28*clamp(p.y,0.,1.)))) * step(0., p.y) * smoothstep(-(1.1+w),-(1.1-w),-p.y); col = mix(col, mix(vec3(.16, .20, .24), vec3(.98, .98, .95) * k, step(.22, p.y)), hull); float cab = step(1.1, p.y) * smoothstep(-(1.75+w),-(1.75-w),-p.y) * smoothstep(-(L * .36 + w), -(L * .36 - w), -abs(p.x + .4)); col = mix(col, mix(vec3(.90, .90, .88), vec3(.10, .15, .2), step(1.3, p.y) * step(p.y, 1.55)), cab); float mast = smoothstep(-(.09 + w), -.05, -abs(p.x - .3)) * step(1.1, p.y) * step(p.y, L * 2.5) * step(.5, fract(I * .5 + .5)); col = mix(col, vec3(.72, .72, .70), mast * .9); if (i == 2) { float t = clamp((p.y - 1.6) / (L * 2.2), 0., 1.), sl = smoothstep(-w, w, -max(-(p.x - .35), (p.x - .35) - L * .8 * (1. - t) * (1. + .25 * sin(t * 3.1)))) * step(1.6, p.y) * step(p.y, 1.6 + L * 2.2); col = mix(col, vec3(.96, .95, .91) * (.82 + .25 * t), sl); } } } }
     if (far >= 4.) { /* a parasol of palm leaves on its post, a palm that leans to the water, fronds of one that stands by the house */
     { float s = (far * .55 - dot(c, N)) / up; vec2 p = vec2(dot(c + d * s, R), cam.y + d.y * s + .12); float w = fwidth(p.x) + .0005; for (int i = 0; i < 2; i++) { vec2 q = p - vec2(i == 0 ? 11.5 : -13., 0.); float hw = (2.95 - q.y) * 1.35, th = step(2.05 + .10 * sn(vec2(q.x * 9., 1.)), q.y) * smoothstep(-(hw+w),-(hw-w),-abs(q.x)); col = mix(col, vec3(.20, .15, .10), smoothstep(-(.05+w),-(.05-w),-abs(q.x)) * step(q.y, 2.3) * step(0., q.y)); col = mix(col, mix(vec3(.16, .115, .07), vec3(.52, .41, .26), clamp(.55 - q.x * .45 + .7 * (sn(vec2(q.x * 16. / max(.3, 2.95 - q.y), q.y * 3.)) - .5), 0., 1.)), th); } }
