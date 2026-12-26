@@ -18,9 +18,15 @@ abort, timeout and ordinary renderer fallback for continuing network trouble.
 With a first 500 the es phone requested veil twice, had a live game.flight
 behind Skip and reached a Cinematic airport without another click. With a cut
 file it offered Retry, fetched the file again and started a live flight.
-The first cut run hit my outer time limit during landing. TypeScript passed.
+The first cut run hit my outer time limit during landing. On the rebuilt game
+I repeated it without that limit. Skip took the learner to the Cinematic
+airport. TypeScript passed.
 Use tools/real/bad_line.mjs 500 /assets/veil- or replace 500 by cut, with
-GAME_PORT and DIR pointing to the appropriate styles build. For these transfer
+GAME_PORT and DIR pointing to the appropriate styles build. Added --man and
+--require-cinematic to bad_line.mjs. A fallback is useful in general, but on a
+probe for a specific fix it could give a false pass. The latter option checks
+that a matched request was interrupted and the intended camera is present. It
+failed as expected on the earlier English build with a 500. For these transfer
 and settings probes I used scratch copies with draw calls suppressed and tiny
 shaders, sometimes skipping shader prewarming, and selected Man for the second
 learner. These are control and network checks, separate from the picture runs.
@@ -95,7 +101,22 @@ shorter. All four match the live source. Both distinct pairs linked cleanly
 (4 varying rows, 3 fragment uniform vectors). Added the order check in
 tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
 
-## Other checks so far
+## Findings outside my repair area
+
+- In the four packed lists I found no remaining float average declaration.
+  The lists do have materials with # in the diagnostic name from person.ts
+  and cast/face.ts. glslang 16.6 rejected 38 of the 1327 distinct packed
+  pairs. Changing only SHADER_NAME in temporary copies got all 38 through.
+  There are 10 such names across the lists. Chromium accepts them in the game.
+  The live reserved sources still have 27 nonascending literal ramps (13 in
+  folk/look.ts, seven each in person.ts and rigo.ts). All 279 captured fragments
+  with a literal ramp issue were person-* materials. The hunt reserves those
+  files and the townspeople's appearance for another team. Keep the colour
+  cache keys, use a plain diagnostic label and refresh the lists together.
+- The active spoken turn still closes on a settings reload. No live turn
+  is in the save, and changes to lessons are outside this check.
+
+## Other checks
 
 - tools/real/old_look.mjs es 5411 5413 and en 5412 5414 on the ordinary
   builds of the starting tree and the filtered ones. All ten camera draw and
@@ -107,8 +128,7 @@ tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
   (−13.75, −7.4), heading 3.14 and text size 1.3, keeping café progress.
   Passport visits advanced from 1 to 2 on starting the lesson again. After
   Continue the right camera was present then absent, x still −13.75. The
-  conversation itself still closes. No live turn is in the save, and changes
-  to lessons are outside this check.
+  conversation itself still closes.
 
 - Real drawings from near the entrance, 640×360. Checked the station (es,
   52322 triangles), Threads (en, 31016), post office (es, 28217), pharmacy
@@ -132,6 +152,18 @@ tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
   gave zero repeated phases, max sine error .02084. The pavement hash
   still gives 6837, 1411, 395 and 135 distinct values on the four 128²
   grids. There is no evidence for reseeding all the street wear.
+
+- Checked six fresh titles at 430×932. The builds with trials off ignored
+  ?style=cinematic, and the two Blocks titles in trial builds had the same
+  counts (one old deck image and request in es, six in en). Both film titles
+  had zero of those elements and zero requests. The title repair stands.
+- Took the shaderSource strings before the offline substitutions. All 26
+  Spanish rooms, the room games, both learners at the studio and surf model,
+  then driving, surf water, desert and grotto for both editions at both tiers
+  plus Spanish cinema. Each drive run yielded 11 pairs. The five neighbouring
+  rooms also contributed real links. 896 distinct captured pairs overall.
+  This is targeted coverage. A Vite restart interrupted a library game sample.
+  The room itself loaded. I did not repeat the entire cast sweep.
 
 ## Scope
 

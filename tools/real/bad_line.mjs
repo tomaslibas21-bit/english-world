@@ -1,5 +1,5 @@
 // One bad reply for each matching URL, or a slow line, during a built game's start. Use separately from loads.mjs for the ordinary byte count.
-// GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 404 '/real/.*webp$' [--pc]   (500, cut, html, slow). Use 404 . --sweep for every path across restarts.
+// GAME_PORT=5311 DIR=dist node tools/real/bad_line.mjs 404 '/real/.*webp$' [--pc] [--man] [--require-cinematic]   (500, cut, html, slow). Use 404 . --sweep for every path across restarts.
 import fs from "node:fs";
 import path from "node:path";
 import { open } from "./browser.mjs";
@@ -24,7 +24,7 @@ try {
     if (n) return route.continue();
     if (how === "cut") {
       const file = path.join(process.env.DIR ?? "dist", name === "/" ? "index.html" : name);
-      if (!fs.existsSync(file)) return route.continue();
+      if (!fs.existsSync(file)) { seen.delete(name); return route.continue(); }
       const b = fs.readFileSync(file);
       const contentType = ({ js: "text/javascript", css: "text/css", html: "text/html", json: "application/json", webp: "image/webp" })[path.extname(file).slice(1)];
       return route.fulfill({ contentType, body: b.subarray(0, Math.floor(b.length / 2)) });
@@ -35,7 +35,12 @@ try {
   // reload before we can even reach the first file of the game.
   for (let visit = 1; ; visit++) {
     try {
-      if (await play() || !sweep) break;
+      const film = await play();
+      if (!sweep && process.argv.includes("--require-cinematic")) {
+        if (how !== "slow" && !seen.size) throw Error("No matching request to interrupt");
+        if (!film) throw Error("Reached the airport without the Cinematic camera");
+      }
+      if (film || !sweep) break;
     } catch (e) {
       if (!sweep) throw e;
       note("stopped", e.message.slice(0, 130));
@@ -54,7 +59,7 @@ async function play() {
   const response = await page.goto(`http://localhost:${process.env.GAME_PORT ?? 5311}/?style=cinematic`, { waitUntil: "commit" });
   if (!response.ok()) throw Error("Document " + response.status());
   await page.locator("input").first().fill("Tomas", sweep ? { timeout: 15000 } : {});
-  await page.getByText(/^(Woman|Moteris)$/).first().click();
+  await page.getByText(process.argv.includes("--man") ? /^(Man|Vyras)$/ : /^(Woman|Moteris)$/).first().click();
   await page.locator('[aria-describedby="ts-mode-town"]').click();
   note("Go");
   await page.locator("button.ts-go").click();
