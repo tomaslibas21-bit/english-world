@@ -14,7 +14,7 @@ const CSS = `
 let seen = -1e9; /* (when a door's one went: what follows it at once goes on where it was) */ const all = new Set<HTMLElement>(), off = (el: HTMLElement, after = 0) => { window.setTimeout(() => el.classList.remove("on"), after); window.setTimeout(() => { el.remove(); all.delete(el); }, after + 500); };
 
 export class Pause {
-  private el: HTMLElement | null = null; private since = 0; private waits = false;
+  private el: HTMLElement | null = null; private place = ""; private since = 0; private waits = false;
   /** `at`: where the look's files are. */
   constructor(private readonly canvas: HTMLElement, private readonly at: string) {}
   private show(place: string, door: boolean) {
@@ -28,7 +28,18 @@ export class Pause {
     const often = window.setInterval(() => { if (!dark()) end(); else if (!el && performance.now() - from > 500) el = this.show(place, true); }, 80); return end;
   }
   /** This picture stays dark, `place` isn't ready and one is in it already. */
-  wait(place: string) { const now = performance.now(), on = now - seen < 1000; this.since ||= now; this.waits = true; if (this.el || (!on && now - this.since < 750)) return; this.el = this.show(place, false); if (on) this.el.style.transition = "opacity 0s"; requestAnimationFrame(() => this.el?.style.removeProperty("transition")); }
+  wait(place: string) {
+    const now = performance.now(), on = now - seen < 1000;
+    this.since ||= now; this.waits = true;
+    // A second jump can come before the first destination has drawn a frame.
+    if (this.el) {
+      if (this.place === place) return;
+      off(this.el);
+    } else if (!on && now - this.since < 750) return;
+    this.place = place; this.el = this.show(place, false);
+    if (on) this.el.style.transition = "opacity 0s";
+    requestAnimationFrame(() => this.el?.style.removeProperty("transition"));
+  }
   /** Before every picture: if the last one could be drawn, the waiting is over. */
   turn() { if (!this.waits) this.over(); this.waits = false; }
   private over() { this.since = 0; if (this.el) off(this.el); this.el = null; }
