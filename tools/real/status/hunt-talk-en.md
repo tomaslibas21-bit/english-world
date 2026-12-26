@@ -38,6 +38,8 @@ I used the 50 minutes and English edition in the assignment. Base `origin/realis
 
    I marked her eyes on the existing wall screen in `src/editions/en/game/real/rooms/linea.ts` with an optional entry in `src/game/real/rooms/set.ts`. In `rooms/inside.ts` the learner and camera now look at the screen during her turn. `talkcam.ts` accounts for the size of the pictured face. Repeating the transitions at all ten sizes put her face inside the picture 20 times, 30.4–41.6% of the free height, with clear rays. The 390×844 eyes were at (195,101). TypeScript passed.
 
+13. **Sara's picture said she was muted even as she answered.** The picture in `src/editions/en/game/real/maple/r-office.ts` is drawn once for the room. Its crossed-out microphone and “Muted” stayed on after the lesson's `sara_unmuted` turn. I used a connection indicator, “Online”, which holds for both parts of the meeting. In Chromium I drew the existing picture at 840×474 and checked that the two labels, “Sara” and “Online”, are legible, with the green dot clear of the text. No recording, dialogue or geometry changed.
+
 ### Coverage so far
 
 - `VITE_EDITION=en node tools/real/check_talk.mjs` builds the room solids and street view without WebGL. I used the chair, stand or approach in the plan, or 1.55 m in front when there was no marker. Hana is outside the visitor center. I included both possible dinner partners separately. Sara is on the Brightline screen and the checkout machine speaks as `sco`. I didn't add bodies for either.

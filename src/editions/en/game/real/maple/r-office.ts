@@ -150,11 +150,10 @@ export const teamCall:Draw=(g,w,h)=>{
   for(let i=0;i<11000;i++){g.fillStyle=i%2?"#1915100e":"#fff7e90d";g.fillRect(840*r(),414*r(),3,2);}
   g.fillStyle="#14292e";g.fillRect(0,404,840,70);
   g.fillStyle=cream;g.textAlign="left";g.textBaseline="middle";fit(g,"Sara",36,440,180,35,SANS,"800");
-  g.fillStyle="#a63229";g.beginPath();g.roundRect(618,414,206,50,24);g.fill();
-  g.fillStyle=cream;fit(g,"Muted",684,440,125,31,SANS,"800");
-  g.strokeStyle=cream;g.lineWidth=3;g.strokeRect(650,425,10,19);
-  g.beginPath();g.arc(655,439,11,0,Math.PI);g.moveTo(655,449);g.lineTo(655,455);
-  g.moveTo(639,424);g.lineTo(670,454);g.stroke();
+  // This picture stays up through both the muted greeting and Sara's spoken replies.
+  g.fillStyle="#245649";g.beginPath();g.roundRect(618,414,206,50,24);g.fill();
+  oval(655,439,10,10,"#80ecc2");
+  g.fillStyle=cream;fit(g,"Online",684,440,125,31,SANS,"800");
 };
 
 export const slide: Draw = (g, w, h) => {
