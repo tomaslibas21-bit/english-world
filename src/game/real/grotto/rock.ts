@@ -27,10 +27,10 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
         gW = W; if (under > .5) { float d = ${WATER.toFixed(3)} - W.y; gW.xz += vec2(sin(W.x * 2.3 + uTime * 1.3 + W.z), cos(W.z * 2.1 - uTime * 1.1 + W.x * .7)) * min(d, 1.) * .035; } gX = dFdx(gW); gY = dFdy(gW); gw = pow(abs(N0), vec3(5.)); gw /= gw.x + gw.y + gw.z; gw = max(gw - ${pc ? ".05" : ".17"}, 0.); gw /= gw.x + gw.y + gw.z;
         float wet = vA.x, cal = vA.y, moss = vA.z, bark = vA.w, road = vB.x, silt = vB.y, stain = vB.z; vec4 c = vec4(0.); vec3 n = vec3(0.); float h = .5, big = gn(W.xz * .31 + W.y * .27) * .6 + gn(W.xy * 1.1 + W.z) * .4;
         float ks = smoothstep(.25, .75, silt + (big - .5) * .5), kb = smoothstep(.3, .7, bark), kr = smoothstep(.35, .65, road), kc = smoothstep(.30, .70, cal + (big - .5) * .6) * (1. - kb);
-        if (max(max(ks * (1. - kr), kb), kr) < .985 || road > .3) { leaf(0., ${L[0]}, c, n, h, 1.); c.rgb = mix(vec3(dot(c.rgb, vec3(.30, .55, .15))), c.rgb, .30) * vec3(.60, .69, .77); } /* (slate, not lime: blue-grey) */
+        if (max(max(ks * (1. - kr), kb), kr) < .985 || road > .3) { leaf(0., ${L[0]}, c, n, h, 1.); c.rgb = mix(vec3(dot(c.rgb, vec3(.30, .55, .15))), c.rgb, .30) * vec3(.80, .91, 1.00); } /* (slate, not lime: blue-grey) */
         if (kc > .015) { vec3 was = c.rgb; leaf(1., ${L[1]}, c, n, h, kc); c.rgb = mix(c.rgb, mix(was, c.rgb, .45) * vec3(.86, .93, .96), kc); } /* (what the water leaves on it: thinner than on lime) */
         if (ks > .015) leaf(2., ${L[2]}, c, n, h, ks);
-        if (kr > .015 && N0.y > .6 && W.y < .25) { float k5 = kr * smoothstep(.6, .8, N0.y); leaf(5., ${L[5]}, c, n, h, k5); c.rgb = mix(c.rgb, mix(vec3(dot(c.rgb, vec3(.33))), c.rgb, .4) * vec3(.52, .58, .63), k5); }
+        if (kr > .015 && N0.y > .6 && W.y < .25) { float k5 = kr * smoothstep(.6, .8, N0.y); leaf(5., ${L[5]}, c, n, h, k5); c.rgb = mix(c.rgb, mix(vec3(dot(c.rgb, vec3(.33))), c.rgb, .4) * vec3(.70, .77, .83), k5); }
         if (kb > .015) leaf(4., ${L[4]}, c, n, h, kb);
         float km = smoothstep(.42,.62,moss*.85+kb*smoothstep(-9.,-.4,-W.y)*smoothstep(-.35,.6,dot(N0,vec3(.5,.2,.8)))*.52+(h-.5)*.5+(gn(W.xz*3.1+W.y*2.3)-.5)*.35+N0.y*.12); if (km > .015) leaf(3., ${L[3]}, c, n, h, km);
         // (close up: the stone's own grain, from the same pictures drawn small, so nothing goes soft under one's eyes)
