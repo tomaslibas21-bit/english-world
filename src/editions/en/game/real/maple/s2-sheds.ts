@@ -67,7 +67,7 @@ export function toursHut(k:Kit){
     k.box("cedar",0,1.04,-.879,2.54,1.52,.134,{lm:5,skip:"bt"});
     for(const s of [-1,1]){
       const x=s*1.2;
-      for(const z of [-.86,.86]) k.box("trim",x,.136,z,.163,2.417,.163,{lm:4,tint:white,skip:"bt"});
+      for(const z of [-.86,.86]) k.box("trim",x+s*.005,.136,z,.163,2.417,.163,{lm:4,tint:white,skip:"bt"});
       k.box("trim",x,2.321,0,.155,.209,1.702,{lm:3,tint:white,skip:""});
       k.box("trim",x,1.04,-.101,.155,.093,1.49,{lm:2,tint:white});
       k.rect("pane",[s*1.21,1.115,s*.82],[0,0,-1.64*s],[0,1.241,0],{lm:2,noCast:true});

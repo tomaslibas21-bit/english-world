@@ -252,6 +252,8 @@ no new light
 
 - **Maple beach chairs.** Stepped the back uprights out 12 mm. A first pass brought their edges within 4.5 mm of the crosspiece. Inset its ends 6 mm and all chair contacts cleared.
 
+- **Beach sheds.** Moved posts 5 mm out, clearing the clapboard at the foot of each.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
