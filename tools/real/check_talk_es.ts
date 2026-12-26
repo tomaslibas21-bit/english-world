@@ -65,7 +65,7 @@ function test(place: string, a: Actor, clear: Clear, floor: (x:number,z:number)=
         if(!intro) step(2.4);
         if(!step(0.06)) talkShot(cam,me,him,false,4,aspect);
         const {kind}=film, mine=kind==="mine"||kind==="mineClose", face=mine?me:him;
-        const factor=cave?(["over","close","old"].includes(kind)?0.74:1):boxH/h<0.5?0.8:1;
+        const factor=cave?(["over","old"].includes(kind)?0.74:1):boxH/h<0.5?0.8:1;
         cam.fov=360/Math.PI*Math.atan(Math.tan(cam.fov*Math.PI/360)*factor*h/boxH);
         cam.setViewOffset(w,h,(w-W)/2,(h-(cut?H:boxH))/2,w,h); cam.updateMatrixWorld(true);
         const point=(v:V,y=0,r=0)=>{const q=v.clone().addScaledVector(across,r);q.y+=y;q.project(cam);return [(1+q.x)*w/2,(1-q.y)*h/2]};
