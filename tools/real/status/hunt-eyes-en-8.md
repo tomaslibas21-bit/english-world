@@ -1,4 +1,4 @@
-New light needed — Maple Harbor beach (coast road)
+New light needed — Maple Harbor east (Sproutly) and beach (coast road)
 
 # Maple Harbor · Sproutly to the eastern headland
 
@@ -19,6 +19,7 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 ## Work on the entrance
 
 - I moved the hydrangea to a mulched border beside the bikes and gathered the small plants there. Both tiers now have zero roots in the approach. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/sproutly.ts` checks both sets of plants and the 570 clearance samples. It failed on both original sets of plants and passes here.
+- Looking straight at the mill, the white window boxes and tubs came in mirrored pairs. `maple/s3-planting.ts` keeps the rust-coloured mums by the picnic table and `maple/s3-sproutly.ts` keeps the white box by the rack. In the street view behind the glass, I put two demonstration pots and the “Soil sensors” label above the safety strip, added labels and left gaps between sample cartons (`maple/s8-lobby.ts`, mill only). This is the product in the existing Sproutly slides. Built house plus barrels went from 9,678 + 448 triangles to 9,704 + 224 before culling. Door, lamps, seats and table stay put.
 - The out-of-town views showed daylight under three road ends and both southern pavements. The first row of the eastern lanes sits 4 and 8 mm above town asphalt. At the south boundary the difference is 12 mm. I also saw the edge of the sea from a high camera. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
 
 ## Views
