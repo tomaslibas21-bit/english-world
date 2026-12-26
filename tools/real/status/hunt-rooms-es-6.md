@@ -1,8 +1,16 @@
-no new light
+New light needed — gym.
 
 # Puerto Colibrí • rooms-es-6 • round two
 
 I used the 50 minutes in the assignment and the rooms at `edb71bce7` (origin/realistic-sample). The stage named in the order is in Café La Ceiba (`rooms/cafe.ts` calls `karaokeCorner`). La Buchaca has a jukebox and two arcade cabinets. I included just the stage and its approach at the café. I kept the first round's work in `hunt-es-r6.md` and `hunt-signs-es.md` as the starting point.
+
+## Repairs
+
+**Gym, both tiers, by the weights and on the walk in.** In `rooms/gimnasio.ts` the tyre was inside out. Its signed volume was −0.120751 m³ and `check_room.ts gym` caught 239 views of the back. At x = 9.756 its upper edge missed the mirror by 22.6 cm. Reversed the faces and set the tilted shoulder on the floor, sidewall at x = 9.9825. Wrapped the computer tread around the same curve using the old blocks' triangle allowance. The barbell also cut 22 mm into its platform, so its axle is now at 0.024 + 0.225 m.
+
+- Both heavy bags had four stays ending 10 mm **above** the leather. On the phone probe from (0.63, 2.1, −1.62) the wall showed through at both ends. In `rooms/sport.ts` joined those stays to the leather and last link. This frame is used only here.
+- The three consoles showed one copied workout. Matched the speeds to the 1.2 and 1.35 m/s walkers, gave them distinct times and zeroed the idle belt. Still images as before.
+- First repeat on phone with `room.mjs --raw`, ev 1.18, shows continuous stays, a convex tyre, plates on top of the plinth and 4.3 / 0.0 / 4.9 km/h. Room still 109202 triangles. `check_room.ts` no longer flags the tyre and finds no unsupported pieces. New `tools/real/check_closed.ts` tests signed volume of grids with closed seams or capped ends. Zero inverted in all five rooms on both tiers now.
 
 ## First look
 
@@ -24,16 +32,16 @@ First marks out of ten for each pair, taking the weaker view where they differ. 
 
 | View | First | Again | What shows |
 |---|---:|---:|---|
-| Mirror and tyre | 5.5 | | Grey disc with the inside facing out, tread blocks sticking out at odd angles on computer. |
-| Bags and chain | 6.1 | | At the red bag, daylight between the four stays and the leather. Thin gap below the last link too. |
-| Treadmills | 6.6 | | Even the empty one reads 5.0 km/h and 24:10. |
-| Seats | 7.5 | | Correct contact at the apron, spare boots look like two posts on phone. |
-| Mat | 7.6 | | Slight facets on the balls, convincing floor shade. |
-| Rope end on | 7.7 | | Binding hides one elbow, gentle bend visible past both backs. |
-| Walk in | 8 | | Good shafts of light, frame cuts the painted motto from here. |
-| Desk | 8 | | Squared off reader, convincing towels with visible spirals. |
-| Inside ring | 8.1 | | Space at both backs, rope continuous across the repair tape. |
-| Mónica | 8.5 | | Badge, braid and eyes clear, good separation from the wall. |
+| Mirror and tyre | 5.5 | 7.7 | Grey disc with the inside facing out, tread blocks sticking out at odd angles on computer. |
+| Bags and chain | 6.1 | 8 | At the red bag, daylight between the four stays and the leather. Thin gap below the last link too. |
+| Treadmills | 6.6 | 8 | Even the empty one reads 5.0 km/h and 24:10. |
+| Seats | 7.5 | 7.5 | Correct contact at the apron, spare boots look like two posts on phone. |
+| Mat | 7.6 | 7.6 | Slight facets on the balls, convincing floor shade. |
+| Rope end on | 7.7 | 7.7 | Binding hides one elbow, gentle bend visible past both backs. |
+| Walk in | 8 | 8 | Good shafts of light, frame cuts the painted motto from here. |
+| Desk | 8 | 8 | Squared off reader, convincing towels with visible spirals. |
+| Inside ring | 8.1 | 8.1 | Space at both backs, rope continuous across the repair tape. |
+| Mónica | 8.5 | 8.5 | Badge, braid and eyes clear, good separation from the wall. |
 
 ### La Buchaca
 
