@@ -7,7 +7,6 @@ import type { Tier } from "../materials";
 import type { Field } from "../person";
 import { breath, warm } from "../shaders/warm";
 import type { Stage } from "../stage";
-import { bits } from "../turns";
 import type { Cove } from "./cove";
 import { WEST, base, isWest } from "./plan";
 
@@ -40,10 +39,9 @@ export class Out {
     return (this.going ??= this.make().catch((e) => { if (this.gone) return; this.failed = true; this.retry = performance.now() + 15000; console.warn("the cove", e); }));
   }
   private async make() {
-    const { r, tier, stage, world, cam } = this.h, { makeCove, beside } = await import("./cove"); if (this.gone) return;
-    const built = await beside(tier === "phone", this.life.signal);
-    if (this.gone) return;
-    const w = await bits(makeCove(stage.look, built), () => this.gone); if (this.gone) { w.dispose(); return; } const come = new Arrival(w.group);
+    const { r, tier, stage, world, cam } = this.h, { buildCove } = await import("./cove"); if (this.gone) return;
+    const w = await buildCove(stage.look, this.life.signal);
+    if (this.gone) { w.dispose(); return; } const come = new Arrival(w.group);
     try { await warm(r, tier === "pc", w.group, world, cam); } catch (e) { w.dispose(); throw e; } if (this.gone) { w.dispose(); return; }
     stage.group.add(w.group); w.group.updateMatrixWorld(true); this.west = w; w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < EDGE);
     // A phone keeps the town's distant shadow. Extending it draws the whole town in one turn.

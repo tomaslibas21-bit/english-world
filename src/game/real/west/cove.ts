@@ -8,11 +8,10 @@ import { Kit, rng, type RGB, type V3 } from "../kit";
 import { beachGrass } from "../maple/s2-dunes";
 import { MORE, materials, type Def, type Look } from "../materials";
 import { FARO, ROCA, n3, shape, type Stone } from "../town/rocks";
-import { arrived, standstill } from "../line";
-import { squaresOf, squared } from "../squares";
+import { standstill } from "../line";
+import { bits } from "../turns";
 import { THRIFT, short, slim } from "../thrift";
-import type { Lump } from "../town/shapes";
-import { View, type Sight } from "../view";
+import { broad, View, type Sight } from "../view";
 
 type P2 = [number, number];
 /** How high the ground lies here (plan.ts `base`). */
@@ -56,7 +55,7 @@ function menhir(k: Kit, x: number, z: number, w: number, h: number, d: number, r
 }
 
 /** All of the cove as pieces (bit by bit). */
-export function* coveKit(phone = false): Generator<void, Kit> {
+function* pieces(phone: boolean): Generator<void, Kit> {
   const k = new Kit(), r = rng(28651); coarse = phone ? 1.6 : 1;
   // ---- the ground: short turf, its edge falling to the meadow and the sand; the ways of trodden shingle with a slab here and there
   { const X0 = B.minX - 1.1, X1 = B.maxX + 0.02, Z0 = B.minZ - 1.3, Z1 = B.maxZ + 1.4, n = 58, m = 58; k.grid("grass", Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i): V3 => { const x = X0 + ((X1 - X0) * i) / n, z = Z1 + ((Z0 - Z1) * j) / m, e = Math.min(x - X0, z - Z0, Z1 - z); return [x, Y - 0.25 * Math.max(0, 1 - e / 0.8) ** 1.5 + (e > 1.2 ? (n3(x * 0.5, 3, z * 0.5) - 0.5) * 0.016 : 0), z]; })), { lm: 2, noCast: true, tint: [0.86, 0.95, 0.72], off: [X0, -Z1] }); }
@@ -101,114 +100,139 @@ export function* coveKit(phone = false): Generator<void, Kit> {
   for (let i = 0; i < 24; i++) { const side = i % 3, t = r(), x = side === 0 ? B.minX + 0.5 + r() * 0.6 : B.minX + 2 + t * 25, z = side === 0 ? B.minZ + 6 + t * 18 : side === 1 ? B.minZ + 0.5 + r() * 0.5 : B.maxZ - 0.5 - r() * 0.5; if (side === 1 && x > -124.5 && x < -117.5) continue; beachGrass(k, x, Y, z, 0.55 + r() * 0.5, 900 + i); yield; }
   // The omitted blades of grass do not cast a shadow. Don't shade them or keep them for the camera.
   if (phone) k.pieces = k.pieces.filter((p) => !p.o.pc);
-  yield* shaded(k); return k;
+  return k;
 }
 
-/** How much of the sky each point sees over what stands round it (a height map of the place, a dozen rays from each point), written into its colour. */
-function* shaded(k: Kit): Generator<void, void> {
+interface Points { pos: Float64Array<ArrayBuffer>; nor: Float64Array<ArrayBuffer>; cast: Uint32Array<ArrayBuffer>; solid: Uint32Array<ArrayBuffer> }
+interface Light { shade: Float64Array; sight: Sight }
+
+/** Pack the pieces in order, without copying thousands of objects across to the worker. */
+function* points(k: Kit): Generator<void, Points> {
+  const size = k.pieces.reduce((n, p) => n + p.pos.length, 0), indices = k.pieces.reduce((n, p) => n + p.idx.length, 0);
+  const pos = new Float64Array(size), nor = new Float64Array(size), cast = new Uint32Array(indices), solid = new Uint32Array(indices);
+  let v = 0, c = 0, b = 0, n = 0;
+  for (const p of k.pieces) {
+    pos.set(p.pos, v); nor.set(p.nor, v);
+    if (!p.o.noCast && !p.o.fine && p.mat === "slaterock") for (const i of p.idx) cast[c++] = v / 3 + i;
+    if (!p.o.gone && broad(p)) for (const i of p.idx) solid[b++] = v / 3 + i;
+    v += p.pos.length;
+    if (v - n > 3000) { n = v; yield; }
+  }
+  return { pos, nor, cast: cast.subarray(0, c), solid: solid.subarray(0, b) };
+}
+
+/** How much of the sky each point sees over what stands round it (a height map of the place, sixteen rays from each point), and the camera grid. This generator also runs on its own in a small worker, so it only uses its arguments. */
+function* shaded({ pos, nor, cast, solid }: Points) {
   const C = 0.25, X0 = -170, Z0 = -78, W = Math.round(60 / C), D = Math.round(38 / C), H = new Float32Array(W * D).fill(-1), cell = (x: number, z: number) => { const i = Math.floor((x - X0) / C), j = Math.floor((z - Z0) / C); return i < 0 || j < 0 || i >= W || j >= D ? -1 : j * W + i; }; let n = 0;
-  for (const p of k.pieces) { if (p.o.noCast || p.o.fine || p.mat !== "slaterock") continue; for (let i = 0; i < p.idx.length; i += 3) { const [a, b, c] = [p.idx[i] * 3, p.idx[i + 1] * 3, p.idx[i + 2] * 3], q = p.pos, x0 = Math.min(q[a], q[b], q[c]), x1 = Math.max(q[a], q[b], q[c]), z0 = Math.min(q[a + 2], q[b + 2], q[c + 2]), z1 = Math.max(q[a + 2], q[b + 2], q[c + 2]), den = (q[b + 2] - q[c + 2]) * (q[a] - q[c]) + (q[c] - q[b]) * (q[a + 2] - q[c + 2]);
-    for (let x = Math.floor((x0 - X0) / C); x <= (x1 - X0) / C; x++) for (let z = Math.floor((z0 - Z0) / C); z <= (z1 - Z0) / C; z++) { if (x < 0 || z < 0 || x >= W || z >= D) continue; const px = X0 + (x + 0.5) * C, pz = Z0 + (z + 0.5) * C; let y = Math.max(q[a + 1], q[b + 1], q[c + 1]); if (Math.abs(den) > 1e-6 && x1 - x0 > C) { const u = ((q[b + 2] - q[c + 2]) * (px - q[c]) + (q[c] - q[b]) * (pz - q[c + 2])) / den, v = ((q[c + 2] - q[a + 2]) * (px - q[c]) + (q[a] - q[c]) * (pz - q[c + 2])) / den, w = 1 - u - v; if (u < -0.3 || v < -0.3 || w < -0.3) continue; y = Math.min(y, Math.max(0, u) * q[a + 1] + Math.max(0, v) * q[b + 1] + Math.max(0, w) * q[c + 1] + 0.05); } const g = z * W + x; if (y > H[g]) H[g] = y; } if ((n += 3) > 3000) { n = 0; yield; } } }
+  for (let i = 0; i < cast.length; i += 3) { const [a, b, c] = [cast[i] * 3, cast[i + 1] * 3, cast[i + 2] * 3], q = pos, x0 = Math.min(q[a], q[b], q[c]), x1 = Math.max(q[a], q[b], q[c]), z0 = Math.min(q[a + 2], q[b + 2], q[c + 2]), z1 = Math.max(q[a + 2], q[b + 2], q[c + 2]), den = (q[b + 2] - q[c + 2]) * (q[a] - q[c]) + (q[c] - q[b]) * (q[a + 2] - q[c + 2]);
+    for (let x = Math.floor((x0 - X0) / C); x <= (x1 - X0) / C; x++) for (let z = Math.floor((z0 - Z0) / C); z <= (z1 - Z0) / C; z++) { if (x < 0 || z < 0 || x >= W || z >= D) continue; const px = X0 + (x + 0.5) * C, pz = Z0 + (z + 0.5) * C; let y = Math.max(q[a + 1], q[b + 1], q[c + 1]); if (Math.abs(den) > 1e-6 && x1 - x0 > C) { const u = ((q[b + 2] - q[c + 2]) * (px - q[c]) + (q[c] - q[b]) * (pz - q[c + 2])) / den, v = ((q[c + 2] - q[a + 2]) * (px - q[c]) + (q[a] - q[c]) * (pz - q[c + 2])) / den, w = 1 - u - v; if (u < -0.3 || v < -0.3 || w < -0.3) continue; y = Math.min(y, Math.max(0, u) * q[a + 1] + Math.max(0, v) * q[b + 1] + Math.max(0, w) * q[c + 1] + 0.05); } const g = z * W + x; if (y > H[g]) H[g] = y; } if ((n += 3) > 3000) { n = 0; yield; } }
   const rays = Array.from({ length: 16 }, (_, i): V3 => { const a = i * 2.39996, y = 0.12 + 0.86 * ((i + 0.5) / 16), s = Math.sqrt(1 - y * y); return [Math.cos(a) * s, y, Math.sin(a) * s]; }), far = [0.3, 0.55, 0.9, 1.5, 2.6, 4.4];
-  for (const p of k.pieces) { const m = p.pos.length / 3, cols = p.o.cols ?? new Array<number>(m * 3).fill(1); for (let i = 0; i < m; i++) { const nx = p.nor[i * 3], ny = p.nor[i * 3 + 1], nz = p.nor[i * 3 + 2], x = p.pos[i * 3] + nx * 0.12, y = p.pos[i * 3 + 1] + ny * 0.12 + 0.02, z = p.pos[i * 3 + 2] + nz * 0.12; let sum = 0, open = 0; for (const [a, b, c] of rays) { const w = Math.max(0, a * nx + b * ny + c * nz) + 0.06; sum += w; let free = true; for (const t of far) { const g = cell(x + a * t, z + c * t); if (g >= 0 && H[g] > y + b * t + 0.06) { free = false; break; } } if (free) open += w; } const q = 0.34 + 0.66 * (sum ? open / sum : 1); cols[i * 3] *= q; cols[i * 3 + 1] *= q; cols[i * 3 + 2] *= Math.min(1, q * 1.02); if ((n += 12) > 3000) { n = 0; yield; } } p.o = { ...p.o, cols }; }
-}
+  const m = pos.length / 3, shade = new Float64Array(m); for (let i = 0; i < m; i++) { const nx = nor[i * 3], ny = nor[i * 3 + 1], nz = nor[i * 3 + 2], x = pos[i * 3] + nx * 0.12, y = pos[i * 3 + 1] + ny * 0.12 + 0.02, z = pos[i * 3 + 2] + nz * 0.12; let sum = 0, open = 0; for (const [a, b, c] of rays) { const w = Math.max(0, a * nx + b * ny + c * nz) + 0.06; sum += w; let free = true; for (const t of far) { const g = cell(x + a * t, z + c * t); if (g >= 0 && H[g] > y + b * t + 0.06) { free = false; break; } } if (free) open += w; } const q = 0.34 + 0.66 * (sum ? open / sum : 1); shade[i] = q; if (++n >= 192) { n = 0; yield; } }
 
-export interface Cove { group: THREE.Group; /** what the camera must not go through */ view: View; dispose(): void }
-
-/** Use the town's squares even though these meshes arrive after the town's Detail list has been made.
- *  That keeps the paths at every distance, but fine grass and the little bright rims on the runes only near the eye. */
-function* shapes(phone: boolean, mat: (name: string) => THREE.Material, thrift: boolean) {
-  const k = yield* coveKit(phone);
-  const group = yield* k.making(mat, 2048, 0, phone, phone, true, true, true);
-  if (thrift) for (const m of group.children as THREE.Mesh[]) { short(m.geometry); yield; }
-  yield;
-  const view = new View([k], -172, -80, -108, -40);
-  return { group, view };
-}
-
-/** The heavy part (including View's triangle index) can run beside the page, as for the town.
- *  Only arrays cross over. The page supplies the actual materials and their shared textures. */
-type Part = Pick<Lump, "name" | "mat" | "at" | "x" | "ball" | "cast" | "fine" | "sq">;
-interface Packed { parts: Part[]; sight: Sight }
-const WORK = "slate-cove";
-if (typeof self !== "undefined" && typeof document === "undefined" && self.name === WORK) {
-  self.onmessage = ({ data: phone }: MessageEvent<boolean>) => {
-    const making = shapes(phone, (name) => new THREE.MeshBasicMaterial({ name }), true);
-    let next = making.next(), last = performance.now();
-    while (!next.done) {
-      // A slow device can still be making progress while a jump to the Cove is covered.
-      if (performance.now() - last > 1000) { self.postMessage(null); last = performance.now(); }
-      next = making.next();
+  // The same two-metre cells as View, from the broad triangles alone. The Cove only asks
+  // for free(), never for a list of the town's tree trunks or posts.
+  const x0 = -172, z0 = -80, w = 32, h = 20;
+  const t = new Float32Array(solid.length * 3), from = new Int32Array(w * h + 1);
+  for (let i = 0; i < solid.length; i++) {
+    const j = solid[i] * 3;
+    t[i * 3] = pos[j]; t[i * 3 + 1] = pos[j + 1]; t[i * 3 + 2] = pos[j + 2];
+    if (i % 3000 === 2999) yield;
+  }
+  const col = (x: number) => Math.min(w - 1, Math.max(0, Math.floor((x - x0) / 2)));
+  const row = (z: number) => Math.min(h - 1, Math.max(0, Math.floor((z - z0) / 2)));
+  function* each(put: (cell: number, face: number) => void) {
+    for (let a = 0; a < t.length; a += 9) {
+      const l = col(Math.min(t[a], t[a + 3], t[a + 6])), r = col(Math.max(t[a], t[a + 3], t[a + 6]));
+      const b = row(Math.min(t[a + 2], t[a + 5], t[a + 8])), e = row(Math.max(t[a + 2], t[a + 5], t[a + 8]));
+      for (let z = b; z <= e; z++) for (let x = l; x <= r; x++) put(z * w + x, a / 9);
+      if (a % 9000 === 8991) yield;
     }
-    const { group, view } = next.value;
-    const parts = (group.children as THREE.Mesh[]).map((m): Part => {
-      const g = m.geometry, b = g.boundingSphere!;
-      return {
-        name: m.name, mat: (m.material as THREE.Material).name, cast: m.castShadow, fine: !!m.userData.fine,
-        ball: [b.center.x, b.center.y, b.center.z, b.radius], sq: squaresOf(m), x: g.index!.array,
-        at: Object.entries(g.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized, a instanceof THREE.Float16BufferAttribute]),
-      };
-    });
-    const data: Packed = { parts, sight: view.sight }, buffers = new Set<ArrayBuffer>();
-    for (const p of parts) {
-      for (const [, a] of p.at) buffers.add(a.buffer as ArrayBuffer);
-      buffers.add(p.x.buffer as ArrayBuffer);
-    }
-    const { t, from, list } = data.sight;
-    for (const a of [t, from, list]) buffers.add(a.buffer as ArrayBuffer);
-    self.postMessage(data, { transfer: [...buffers] });
-  };
+  }
+  yield* each((c) => from[c + 1]++);
+  for (let i = 0; i < w * h; i++) from[i + 1] += from[i];
+  const at = from.slice(), list = new Int32Array(from[w * h]);
+  yield* each((c, i) => { list[at[c]++] = i; });
+  const sight: Sight = { t, from, list, w, h, x0, z0, posts: [], slim: [] };
+  return { shade, sight };
 }
 
-/** Reuse this very module and its imports from the page's cache instead of shipping another copy of three.js. */
-export function beside(phone: boolean, signal: AbortSignal): Promise<Packed | null> {
+function* colour(k: Kit, shade: Float64Array) {
+  let v = 0;
+  for (const p of k.pieces) {
+    const cols = p.o.cols ?? new Array<number>(p.pos.length).fill(1);
+    for (let i = 0; i < cols.length; i += 3) {
+      const q = shade[v++];
+      cols[i] *= q; cols[i + 1] *= q; cols[i + 2] *= Math.min(1, q * 1.02);
+      if (v % 1000 === 0) yield;
+    }
+    p.o = { ...p.o, cols };
+  }
+}
+
+/** Send just the numerical pass. Importing the page bundle here would also start the game,
+ *  and bundling another copy of three.js for the worker costs more than the Cove itself. */
+function beside(data: Points, signal: AbortSignal): Promise<Light | null> {
   if (typeof Worker === "undefined" || signal.aborted) return Promise.resolve(null);
   return new Promise((ok) => {
+    const body = `onmessage = ({ data }) => {
+      const work = (${shaded.toString()})(data);
+      let result = work.next();
+      while (!result.done) result = work.next();
+      const { shade, sight: { t, from, list } } = result.value;
+      postMessage(result.value, [shade.buffer, t.buffer, from.buffer, list.buffer]);
+    };`;
+    const url = URL.createObjectURL(new Blob([body], { type: "text/javascript" }));
     let w: Worker;
-    try { w = new Worker(import.meta.url, { type: "module", name: WORK }); } catch { ok(null); return; }
-    const end = (data: Packed | null) => {
-      unwatch();
-      signal.removeEventListener("abort", stop);
-      w.terminate();
-      ok(data);
+    try { w = new Worker(url); } catch { URL.revokeObjectURL(url); ok(null); return; }
+    const end = (result: Light | null) => {
+      unwatch(); signal.removeEventListener("abort", stop);
+      w.terminate(); URL.revokeObjectURL(url); ok(result);
     };
     const stop = () => end(null), unwatch = standstill(stop);
     signal.addEventListener("abort", stop);
-    w.onmessage = (e: MessageEvent<Packed | null>) => { arrived(); if (e.data) end(e.data); };
-    w.onerror = (e) => { e.preventDefault(); console.warn("the cove, beside the page", e.message); stop(); };
+    w.onmessage = (e: MessageEvent<Light>) => end(e.data);
+    w.onerror = (e) => { e.preventDefault(); stop(); };
     w.onmessageerror = stop;
-    w.postMessage(phone);
+    w.postMessage(data, [data.pos.buffer, data.nor.buffer, data.cast.buffer, data.solid.buffer]);
   });
 }
 
-function* unpack(data: Packed, mat: (name: string) => THREE.Material) {
-  const group = new THREE.Group();
-  for (const p of data.parts) {
-    const g = new THREE.BufferGeometry(), [x, y, z, r] = p.ball;
-    for (const [k, a, n, unit, half] of p.at) g.setAttribute(k, half ? new THREE.Float16BufferAttribute(a as Uint16Array, n) : new THREE.BufferAttribute(a, n, unit));
-    g.setIndex(new THREE.BufferAttribute(p.x, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
-    const m = new THREE.Mesh(g, mat(p.mat));
-    m.name = p.name; m.castShadow = p.cast; m.receiveShadow = true; m.matrixAutoUpdate = false;
-    if (p.fine) m.userData.fine = true;
-    if (p.sq) { m.userData.squares = p.sq.box.length / 6; squared(m, p.sq); }
-    group.add(m);
-    yield;
-  }
-  return { group, view: View.of(data.sight) };
-}
+export interface Cove { group: THREE.Group; view: View; dispose(): void }
 
-/** The cove as meshes for this device. The sample and pages without a worker use the same generator directly. */
-export function* makeCove(look: Look, data?: Packed | null): Generator<void, Cove> {
-  const mats = materials({ ...look, lightMap: null, open: true });
-  const { group, view } = yield* (data ? unpack(data, mats) : shapes(look.tier === "phone", mats, THRIFT.on));
+/** Use the town's squares even though these meshes arrive after the town's Detail list has been made.
+ *  Paths remain at every distance. Only fine grass and the bright rims on runes have a cut-off. */
+function* finish(k: Kit, look: Look, { shade, sight }: Light): Generator<void, Cove> {
+  yield* colour(k, shade);
+  const phone = look.tier === "phone", mats = materials({ ...look, lightMap: null, open: true });
+  const group = yield* k.making(mats, 2048, 0, phone, phone, true, true, true);
+  if (THRIFT.on) for (const m of group.children as THREE.Mesh[]) { short(m.geometry); yield; }
   group.name = "real-cove";
   for (const o of group.children) o.updateMatrix();
   slim(group);
-  return { group, view, dispose() {
+  return { group, view: View.of(sight), dispose() {
     group.removeFromParent();
     const used = new Set<THREE.Material>();
     for (const m of group.children as THREE.Mesh[]) { m.geometry.dispose(); used.add(m.material as THREE.Material); }
     for (const m of used) m.dispose();
   } };
+}
+
+export function* coveKit(phone = false): Generator<void, Kit> {
+  const k = yield* pieces(phone), { shade } = yield* shaded(yield* points(k));
+  yield* colour(k, shade);
+  return k;
+}
+
+/** For the sample page. */
+export function* makeCove(look: Look): Generator<void, Cove> {
+  const k = yield* pieces(look.tier === "phone");
+  return yield* finish(k, look, yield* shaded(yield* points(k)));
+}
+
+/** In the game the page can draw between steps. Repack if a worker fails after transfer. */
+export async function buildCove(look: Look, signal: AbortSignal): Promise<Cove> {
+  const off = () => signal.aborted;
+  const k = await bits(pieces(look.tier === "phone"), off), data = await bits(points(k), off);
+  const light = await beside(data, signal) ?? await bits(shaded(data.pos.length ? data : await bits(points(k), off)), off);
+  return bits(finish(k, look, light), off);
 }

@@ -23,20 +23,20 @@ Visible triangles / draws / resident textures. Same eight named views, 430 × 93
 
 | Camera | Before | After |
 | --- | ---: | ---: |
-| Hotel corner | 131849 / 109 / 124 | pending |
-| Ring | 115118 / 80 / 125 | pending |
-| Stair | 161251 / 274 / 135 | pending |
-| Mouths | 90521 / 53 / 135 | pending |
+| Hotel corner | 131849 / 109 / 124 | 117967 / 86 / 125 |
+| Ring | 115118 / 80 / 125 | 99994 / 60 / 125 |
+| Stair | 161251 / 274 / 135 | 134433 / 260 / 135 |
+| Mouths | 90521 / 53 / 135 | 85137 / 47 / 135 |
 | Surf school | 119383 / 147 / 144 | pending |
 | Jetty | 93904 / 101 / 144 | pending |
 | Keeper | 77176 / 64 / 144 | pending |
 | Harbor Road | 132923 / 119 / 144 | pending |
 
-Type check passed with no diagnostics on the worker implementation. Build, pictures, before/after comparison and browser timing still running.
+The first type check, all 44 tests in 12 real- files and the cinematic production build passed. A separate import check caught a dependency on the game entry (document) in a first worker implementation. The worker now runs only the arithmetic for shading and the camera grid. Its inputs and results travel as typed arrays. If workers are unavailable the same generator runs in steps on the page. A revised bundle and the remaining browser measurements are under test.
 
 ## Cove on its own
 
-A separate Three.js check used the same cameras, the same small 64 × 139 and 64 × 30 count buffers, frustum tests and each mesh's onBeforeRender draw range. I compared the original generator against the worker's packed data after a structured clone with transfer and unpacking. I used the phone's distance multiplier of 1.75 for these small buffers. This is a geometry check, independent of moving traffic or people.
+A separate Three.js check used the same cameras, the same small 64 × 139 and 64 × 30 count buffers, frustum tests and each mesh's onBeforeRender draw range. I compared the original generator against the revised buildCove, including its numerical fallback. I used the phone's distance multiplier of 1.75 for these small buffers. This is a geometry check, independent of moving traffic or people.
 
 | View | Original Cove triangles / draws | New Cove triangles / draws |
 | --- | ---: | ---: |
@@ -47,6 +47,6 @@ A separate Three.js check used the same cameras, the same small 64 × 139 and 64
 | Surf school, jetty, keeper (each) | 0 / 0 | 0 / 0 |
 | Harbor bend | 83140 / 35 | 59308 / 10 |
 
-The 48,738 indexed collision triangles compared equal, coordinate for coordinate. Geometry attributes plus indices went from 4,085,988 to 3,549,428 bytes before upload. The game releases their CPU copies on upload. I checked for non-empty trail/floor draw ranges looking in from (-111, -59), towards the cleft from (-121, -61.5) and towards the main mouth from (-131, -63) at 430 × 932 and 932 × 430 at the reach of every STEPS entry. All passed. Phones use their own tier, while the dynamic steps in pace.ts are for computers.
+The 48,738 indexed collision triangles compared equal, coordinate for coordinate, as did both cell index arrays. Geometry attributes plus indices went from 4,085,988 to 3,549,428 bytes before upload. The game releases their CPU copies on upload. I checked for non-empty trail/floor draw ranges looking in from (-111, -59), towards the cleft from (-121, -61.5) and towards the main mouth from (-131, -63) at 430 × 932 and 932 × 430 at the reach of every STEPS entry. All passed. Phones use their own tier, while the dynamic steps in pace.ts are for computers.
 
 The wider 932 × 430 check is additional to the default heavy_places phone view. In that stair view the original Cove alone had 52,566 triangles / 22 draws and the new one has 36,790 / 9. The baseline measured by heavy_places with weigh.mjs blind() had 480 draws, leaving 458 from outside the Cove. Changes in west/ alone cannot take that whole view under 420. I kept the original stair camera and left town rendering outside my files alone.
