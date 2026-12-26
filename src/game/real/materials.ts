@@ -413,11 +413,12 @@ export const vesselMaterial = (L: Look): THREE.Material => looseMaterial(L, { co
 }, "pane-vessel");
 
 /** Things that move or are drawn many times (leaves, the taxis, people): lit by the surroundings' picture. */
-export function looseMaterial(L: Pick<Look, "tier">, p: THREE.MeshPhysicalMaterialParameters & { physical?: boolean }, edit?: (sh: THREE.WebGLProgramParametersWithUniforms) => void, key = "") {
+export function looseMaterial(L: Pick<Look, "tier">, p: THREE.MeshPhysicalMaterialParameters & { physical?: boolean }, edit?: (sh: THREE.WebGLProgramParametersWithUniforms) => void, key = "", shade?: string) {
   const { physical, ...q } = p, m = physical ? new THREE.MeshPhysicalMaterial(q) : new THREE.MeshStandardMaterial(q as THREE.MeshStandardMaterialParameters); if (m.transparent) m.forceSinglePass = true; /* (else three.js draws both sides one after the other and asks for the program anew each time, in every picture) */
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uFarMap: FAR.map, uFarM: FAR.m, uFarR: FAR_R }); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFw;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvec4 fwP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nfwP = instanceMatrix * fwP;\n#endif\nvFw = (modelMatrix * fwP).xyz;");
-    sh.fragmentShader = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", "#include <common>\nvarying vec3 vFw; uniform float uFarR;").replace("void main() {", `${farGlsl(4)}\nvoid main() {`).replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nfloat fsun = farSun(vFw, vec3(0.)); reflectedLight.directDiffuse *= fsun; reflectedLight.directSpecular *= fsun;"); edit?.(sh); };
-  m.customProgramCacheKey = () => "real-loose:" + key + L.tier + !!physical;
+    if (shade) sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFw;").replace("#include <shadowmap_pars_fragment>", shade);
+    else sh.fragmentShader = steadyShadow(sh.fragmentShader, L.tier === "pc" ? 12 : 5).replace("#include <common>", "#include <common>\nvarying vec3 vFw; uniform float uFarR;").replace("void main() {", `${farGlsl(4)}\nvoid main() {`).replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nfloat fsun = farSun(vFw, vec3(0.)); reflectedLight.directDiffuse *= fsun; reflectedLight.directSpecular *= fsun;"); edit?.(sh); };
+  m.customProgramCacheKey = () => "real-loose:" + key + L.tier + !!physical + (shade ? ":plants" : "");
   return m;
 }

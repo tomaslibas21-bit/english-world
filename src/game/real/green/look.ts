@@ -1,13 +1,13 @@
 // How plants are lit and drawn: leaves from their pictures (the sun on them, through them, and what little light gets
 // inside a crown), bark, and the soft change from one version of a plant to the next.
 import * as THREE from "three";
-import { SUN } from "../light";
+import { SUN, TOWN_SUN } from "../light";
 import type { Sheet } from "./leaves";
 import { BRUSH, CLOUDS, CLOUD_GLSL, SEE, looseMaterial, type Tier } from "../materials";
 import type { SurfaceTextures } from "../surfaces";
 import { WIND } from "./shape";
 
-export interface Light { tier: Tier; time: { value: number }; /** the light over the ground (stage.ts), and where it lies */ field: THREE.Texture | null; at: THREE.Vector4 }
+export interface Light { tier: Tier; town?: boolean; time: { value: number }; /** the light over the ground (stage.ts), and where it lies */ field: THREE.Texture | null; at: THREE.Vector4 }
 /** Every plant in the town carries four numbers: how much of it is drawn (`aI.x`, see `fadeGlsl`), how high its trunk is
  *  whitewashed (m), and its own shade of colour (brightness, warmth). */
 export const OWN = "attribute vec4 aI;";
@@ -16,6 +16,34 @@ export const OWN = "attribute vec4 aI;";
 export const fadeGlsl = "float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); bool cutPlant = vOwn.x > 0. ? dth >= vOwn.x : dth < -vOwn.x;";
 /** (the whole town's shade is coarse: a plant asks a little nearer the sun, or it would lie in the shade of itself) */
 export const NEARER = `vec3(${SUN.toArray().map((v) => (v * 0.3).toFixed(3)).join()})`;
+/** The town sun sees the ground at a slant. Its 42 m high picture covers 42 / sun.y metres of ground.
+ *  Follow the learner, including between redraws. Mix the two readings once: multiplying two shadows faded
+ *  towards white lets sunlight into the middle of even a completely shaded crown. Share the old 5/12 reads. */
+function plantShade(L: Light) {
+  if (!L.town) return;
+  const pc = L.tier === "pc", fine = pc ? 8 : 3, far = pc ? 4 : 2;
+  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
+  return `uniform vec2 uSunOff; uniform sampler2DShadow uFarMap; uniform mat4 uFarM; uniform float uFarR;
+` + chunk.replace(/(float getShadow\( sampler2DShadow [^{]+\{)[\s\S]*?return mix\( 1\.0, shadow, shadowIntensity \);/, `$1
+    vec3 c = shadowCoord.xyz / shadowCoord.w;
+    vec2 p = c.xy - uSunOff, q = (min(p, 1. - p) - vec2(.13, .14)) * vec2(60., ${(42 / TOWN_SUN.y).toFixed(2)});
+    vec2 b = min(c.xy, 1. - c.xy);
+    float e = min(smoothstep(0., .03, min(b.x, b.y)), smoothstep(0., 18., min(q.x, q.y)));
+    float a = 0., f = 1.;
+    if (e > 0.) {
+      for (int i = 0; i < ${fine}; i++) a += texture(shadowMap, vec3(c.xy + vogelDiskSample(i, ${fine}, ${pc ? ".6" : "0."}) * (shadowRadius / shadowMapSize.x), c.z + shadowBias));
+      a /= ${fine}.;
+    }
+    if (e < 1.) {
+      vec3 w = (uFarM * vec4(vFw + ${NEARER}, 1.)).xyz;
+      if (all(greaterThanEqual(w, vec3(0.))) && all(lessThanEqual(w, vec3(1.)))) {
+        f = 0.;
+        for (int i = 0; i < ${far}; i++) f += texture(uFarMap, vec3(w.xy + vogelDiskSample(i, ${far}, 0.) * uFarR, w.z - .0004));
+        f /= ${far}.;
+      }
+    }
+    return mix(1., mix(f, a, e), shadowIntensity);`);
+}
 /** Light that reaches a point from the sky and the ground: near the ground it comes from the picture worked out for the town, so a bush in a house's shade is as dim as the wall beside it. */
 export const AMB_V = `uniform sampler2D uField; uniform vec4 uFieldAt; uniform float uFieldOn; varying vec4 vUp; varying vec4 vDn;
   void ambientAt(vec3 w){ vec2 u = (w.xz - uFieldAt.xy) * uFieldAt.zw; float on = uFieldOn * step(0., min(min(u.x, u.y), min(1. - u.x, 1. - u.y))) * (1. - smoothstep(2.2, 6.5, w.y)); u = clamp(u, 0., 1.); vec3 a = texture2D(uField, vec2(u.x, .008 + u.y * .484)).rgb, b = texture2D(uField, vec2(u.x, .508 + u.y * .484)).rgb; vUp = vec4(pow(a * a * 9.42, vec3(.88)), on); vDn = vec4(pow(b * b * 9.42, vec3(.88)), 1. - uCloudK * .0); }`;
@@ -64,7 +92,7 @@ export function leafMaterial(L: Light, sheet: Sheet, o: { rough?: number; head?:
         #endif`)
       // (inside a crown it is dim and green)
       .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}\niblIrradiance += vec3(.62, .72, .34) * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= vec3(1.04, 1., .6); /* (among leaves the light is yellow-green, not the sky's blue) */ radiance *= ao * (1. - .65 * palm_); ${PALE_SHINE}`);
-  }, `leaf2${o.key ?? ""}${!!o.flat}`);
+  }, `leaf2${o.key ?? ""}${!!o.flat}`, plantShade(L));
 }
 
 export function barkMaterial(L: Light, t: SurfaceTextures, kind: string): THREE.Material {
@@ -79,7 +107,7 @@ export function barkMaterial(L: Light, t: SurfaceTextures, kind: string): THREE.
         diffuseColor.rgb = alb;`).replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(tx.a, .4, 1.);")
       .replace("#include <lights_fragment_begin>", "if (cutPlant) discard;\n#include <lights_fragment_begin>\nfloat ao = (.2 + .8 * vLeaf.a) * (.66 + .34 * smoothstep(.1, .6, gH)); reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= vCloud * .6;")
       .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("inverseTransformDirection(normal, viewMatrix)", "ao")}`);
-  }, "bark" + kind);
+  }, "bark" + kind, plantShade(L));
 }
 
 /** Lights a plain material as the plants are lit: by the light over the ground, with the clouds' shade. */

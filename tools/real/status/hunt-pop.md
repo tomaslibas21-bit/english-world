@@ -4,9 +4,12 @@ no new light
 
 I started from `origin/realistic-sample` at 799e83f93. I used the requested 70 minutes as the limit and the second round's rule to push each repair. No separate tomas.md was present. The two towns share the renderer. The sample server chooses its town with REAL_EDITION and the game uses VITE_EDITION.
 
-## Findings before repair
+## Findings
 
-- **Shade can brighten and then darken even on a branch in constant shade.** In `light.ts` the fine shadow fades to white over 5 m. In `materials.ts` the coarse one fades to white in the other direction. The two are multiplied. With both maps black, at the middle this passes 0.50025 × 0.5 of the direct light instead of nearly zero. Even with steady maps the fine weight can change by 29.6 percentage points per metre in the sun's picture.
+- **Shade can brighten and then darken even on a branch in constant shade.** In `light.ts` the fine shadow fades to white over 5 m. In `materials.ts` the coarse one fades to white in the other direction. The two are multiplied. With both maps black, at the middle this passes 0.50025 × 0.5 of the direct light instead of nearly zero. Even with steady maps the fine weight could change by 29.6 percentage points per metre in the sun's picture.
+  - Repaired in `green/look.ts`, enabled for the town in `green/garden.ts` through the optional shadow chunk in `materials.ts`. On leaves and bark, interpolate the measured shade once over 18 m along either ground axis of the sun's picture. Account for the tilt of the sun and keep the existing offset between redraws. Both black now means only the sun's usual 0.0005 leakage. The atlas already uses the coarse map. Left rooms, people, grass and the desert alone.
+  - Spanish phone, `--trees --shadows --wide --metres=20`. Both runs had 3,554 tree/metre comparisons. Along avenue, park and square respectively, cases over 2% fell from 19, 18 and 6 to zero each. Worst shares went from 13.88%, 11.01%, 6.85% to 0%, 0.05%, 0%. This isolates shadows. A shape change is a separate test.
+  - The same two maps, now at most 3 fine + 2 coarse reads on phones, 8 + 4 on computers, previously 5 or 12 fine plus up to 4 coarse. Outside the fine picture only the coarse reads run. Generated leaf fragment text 22452 / 23180 → 20777 characters on both tiers and smooth bark 18314 / 19042 → 16666. Vertex text unchanged. `npx tsc --noEmit -p .` passed, as did all five `tests/real-graphics.test.ts` cases.
 - **The shapes change quickly too.** `green/herd.ts` gives the change 0.55 s, or 2.75 m at 5 m/s. `green/pictures.ts` also changes the pattern of light on a distant crown at half a view, even between two blended views.
 
 ## Before counts
