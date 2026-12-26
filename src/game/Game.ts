@@ -597,6 +597,7 @@ export class Game implements GameApi {
     this.streetWorld = new TownStreet(this.town.group, nav, this.town.colliders, this.ambient,
       this.rig.cam, () => this.player, () => useStore.getState().progress.profile?.look.top,
       this.field, () => this.screenW <= 600 && this.screenW < this.screenH || this.sidewaysPhone);
+    this.streetWorld.eye = () => this.cinematic?.eye() ?? null;
     this.streetLife = new StreetLife(this.streetWorld);
     // what one can drive: the convertibles at the curb with their people in them, the boat at the pier
     this.rides = new Rides({
@@ -4075,7 +4076,7 @@ export class Game implements GameApi {
       game: () => this.modes.owns("karaoke") ? { id: "karaoke", now: this.karaoke?.view() ?? null } : this.modes.owns("barista") ? { id: "barista", now: this.barista?.view() ?? null } : this.modes.owns("gym") || (!this.modes.active && this.room && this.zone.id === "gym") ? { id: "gym", now: this.gym.view() } : this.modes.owns(READING_SEAT) || (!this.modes.active && this.room && this.zone.id === "library") ? { id: "reading", now: this.libraryChair === null ? null : { chair: this.libraryChair } } : this.modes.owns("arcade") || (this.modes.owns("road") && useArcade.getState().playing === "road") ? { id: "arcade", now: this.arcade?.view() ?? null } : this.billiards.active || (!this.modes.active && this.room && this.zone.id === BILLIARDS_PLACE) ? { id: "billiards", now: this.billiards.view() } : null,
       tour: () => null, finder: () => this.quests.aim(), spots: () => this.quests.spots,
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: false } : null; },
-      friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
+      friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null, strangers: () => this.streetWorld.strangers,
       call: () => { const s = this.session?.active ? this.session.sit : null, { conv } = useStore.getState(); return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: conv.speaking !== null ? conv.npcId : null }; },
       cave: () => this.caveZone && this.wild && !this.flight && this.zone.id === CAVE_ZONE ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,

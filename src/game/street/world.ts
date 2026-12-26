@@ -14,7 +14,7 @@ import { rand, type Colliders } from "../world/util";
 import type { MomentDraw } from "./schedule";
 import { STREET_PHONE_CARD_BOTTOM, type StreetActor, type StreetCharacter, type StreetPair, type StreetWorld } from "./StreetLife";
 import { CARRY_PROPS, disposeStreetGeometry, DROP_PROPS, GROUND_PROPS, makeFruit, makeStreetDog, makeStreetProp, WIND_PROPS } from "./props";
-import type { StreetMoment } from "./types";
+import type { StreetCast, StreetMoment } from "./types";
 
 const up = new THREE.Vector3(0, 1, 0);
 const glintMaterial = new THREE.MeshBasicMaterial({ color: "#fff2ae" });
@@ -66,7 +66,7 @@ export class TownStreet implements StreetWorld {
   private women = new WeakMap<StreetCharacter, boolean>();
 
   constructor(group: THREE.Group, private nav: NavGrid, private colliders: Colliders,
-    private ambient: Ambient, private camera: THREE.Camera, private player: () => GameCharacter,
+    private ambient: Ambient, private own: THREE.Camera, private player: () => GameCharacter,
     private playerTop: () => string | undefined, private field: OcclusionField, private phoneCardAtTop: () => boolean) {
     group.add(this.group);
     for (const root of this.ambient.walkerRoots) {
@@ -74,6 +74,10 @@ export class TownStreet implements StreetWorld {
       if (walker) this.women.set(walker.ch, walker.female);
     }
   }
+
+  /** The camera of the picture on the screen, where another one than the game's own draws it (the realistic look). */
+  eye: () => THREE.Camera | null = () => null;
+  private get camera() { return this.eye() ?? this.own; }
 
   acting() { return new ActorTalk(); }
   learner() { return this.player(); }
@@ -307,6 +311,9 @@ export class TownStreet implements StreetWorld {
 
   departureFor(actor: TownActor) { this.departures.set(actor, 30); }
 
+  /** Who has come up to the learner or is walking off again, for a look that draws them itself (src/game/real/town/strangers.ts). Read only. */
+  get strangers(): readonly Stranger[] { return this.actors ?? NOBODY; }
+
   removeActor(actor: TownActor) {
     const actors = this.actors;
     if (!actors) return;
@@ -356,8 +363,15 @@ export class TownStreet implements StreetWorld {
   }
 }
 
-class TownActor implements StreetActor {
+const NOBODY: readonly Stranger[] = [];
+/** One of them: their figure, who they are (the same key each time), how they look, and what lies or stands about them (what they hold is in the figure's hand). */
+export interface Stranger { readonly person: Pick<GameCharacter, "root" | "talkPose">; readonly key: string; readonly cast: StreetCast; readonly look: Look; readonly things: THREE.Object3D }
+
+class TownActor implements StreetActor, Stranger {
   person: GameCharacter;
+  get cast() { return this.draw.cast; }
+  get key() { return this.draw.cast.name ?? this.draw.cast.voice; }
+  get things() { return this.stage; }
   private stage = new THREE.Group();
   private prop?: THREE.Group;
   private easelBounds?: THREE.Box3;
@@ -379,7 +393,7 @@ class TownActor implements StreetActor {
   private twoHanded: boolean;
 
   constructor(private world: TownStreet, layer: THREE.Group, private draw: Omit<MomentDraw, "bag">,
-    private place: Placement, private player: GameCharacter, look: Look) {
+    private place: Placement, private player: GameCharacter, readonly look: Look) {
     const { cast, moment } = draw;
     const id = cast.prop;
     this.drop = !!id && DROP_PROPS.includes(id) && draw.scriptName !== "familiar";

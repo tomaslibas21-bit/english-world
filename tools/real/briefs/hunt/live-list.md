@@ -35,6 +35,7 @@ As of 26 December 2026, branch `mh/live`, measured against `origin/main` (e77f5d
 | Three hydrants, two umbrellas, pumpkins on doorsteps | see the order | missing | `live-photo-walk` |
 | Two lobster boats at anchor, 44 buoys | (-43.6, -80.5), (76, -92); `maple.ts` `addHarborGear` | the look's boats lie elsewhere, so a boat is stopped by nothing | `live-harbor` |
 | Small pictures for the task list: surf school, lighthouse, caves, Town Hall | `ui/places.json` | only a sign | `live-pictures` |
+| Things and dogs of the people who come up to one in the street (glove, easel, cart, kite …) | `street/props.ts` | the people are the look's own, their things the game's simple ones | `live-strangers` |
 | Keepsakes `slate_pebble`, `oak_leaf`, `cue_chalk`, `ticket` in the learner's hand | `content/keepsakes.ts` | unchecked | `live-talks` |
 
 ## There, but never played through in this combination
