@@ -191,4 +191,9 @@ export const STRINGS: Record<string, string> = {
   // Microphone
   "Atsakyti balsu": "Kalbėti",
   "Atsakyti balsu (tarpo klavišas)": "Kalbėti (tarpo klavišas)",
+  // Café and reply buttons
+  "Pabandyti už prekystalio": "Ruošti kavą",
+  "Pasirink atsakymą": "Pasirinkite atsakymą",
+  "Pasakyk garsiai – klausau": "Pasakykite garsiai – klausau",
+  "Klausyk": "Klausykitės",
 };
