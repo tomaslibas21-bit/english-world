@@ -42,6 +42,31 @@ All 26 door approaches worked in both directions. The original north end of the 
 ## Street and shore fixes
 
 - The cinematic guide now reserves 46 cm at corners, checks adjacent links including diagonals against the 20 cm map and tests shortcuts every 10 cm **before** the metre grid forgets its intermediate corners. It keeps Slate Cove’s and the island’s navigation rules. Final smoothing also checks the first and last half metre for obstacles. This changes neither scenery nor the ordinary game.
-- At (100, -78.99) the map of the island rocks overlapped the old wading range. One way stopped at z -77.45. The reverse forced a 56 cm lateral relocation. I moved the handoff to the game’s own SHORE.limit (-77.4), leaving the pier under the cinematic map. Both directions now pass. The original 154 crossings, including the museum forecourt, passed. Worst vertical change was 2.99 cm on entry to the museum. Worst horizontal excess was 1.08 cm on the promenade.
-- First full rerun after these changes reached **340/340 land goals and 10/10 boarding approaches**, including every Town Hall, surf school and cave guide. All ended within 30 cm of the target in that run. The lowest sampled static clearance while on the cinematic map was 37 cm on mainland routes and 31.6 cm on boat approaches, above the 30 cm body radius. This measures the player’s centre against the walking map, not animation of limbs or the fidelity of each object’s drawing.
-- Mainland distance total was 44.58 km vs 36.89 km direct. The median individual ratio was 1.16, the 95th percentile 1.59, the largest 2.65 from (-70,38) to Threads (161.05 vs 60.76 m). The guide pays extra for roads and other door fronts. Short walks can be slightly shorter than the straight line because the game accepts a final waypoint within 35 cm. Median time was 18.7 s, longest 42 s. Boat approaches were 1.11 km vs 0.96 km in total.
+- At (100, -78.99) the map of the island rocks overlapped the old wading range. One way stopped at z -77.45. The reverse forced a 56 cm lateral relocation. I moved the handoff to the game’s own SHORE.limit (-77.4), leaving the pier under the cinematic map. Both directions now pass. The first 154 crossings, including the museum forecourt, passed the height and excess length checks. A stricter sideways check follows below.
+- First full rerun after these changes reached **340/340 land goals and 10/10 boarding approaches**, including every Town Hall, surf school and cave guide. With cave art ready, the cleft can open before the waypoint, as far as 1.06 m from it. The tool now requires that exact entrance event. All other targets ended within 30 cm. The lowest sampled static clearance while on the cinematic map was 37 cm on mainland routes and 31.6 cm on boat approaches, above the 30 cm body radius. This measures the player’s centre against the walking map, not animation of limbs or the fidelity of each object’s drawing.
+- Mainland distance total was 44.57 km vs 36.89 km direct. The median individual ratio was 1.16, the 95th percentile 1.59, the largest 2.65 from (-70,38) to Threads (161.05 vs 60.76 m). The guide pays extra for roads and other door fronts. Short walks can be slightly shorter than the straight line because the game accepts a final waypoint within 35 cm. Median time was 18.7 s, longest 42 s. Boat approaches were 1.11 km vs 0.96 km in total.
+
+## Details by start
+
+Totals below cover 34 land destinations from each start. The last column compares the actual walk to the straight line for the largest detour. The lighthouse boarding leg is separate. The script prints each individual result.
+
+| Start (x, z) | Arrivals | Walked (m) | Direct (m) | Largest ratio |
+|---|---:|---:|---:|---|
+| (0,-8) | 34 | 3097 | 2525 | station ×2.02 |
+| (-89,-55) | 34 | 4927 | 4085 | threads ×1.56 |
+| (-70,38) | 34 | 4238 | 3493 | threads ×2.65 |
+| (70,76) | 34 | 5053 | 4036 | library ×1.59 |
+| (130,-8) | 34 | 5121 | 4564 | town-hall ×1.49 |
+| (0,76) | 34 | 4398 | 3498 | trattoria ×1.90 |
+| (70,-55) | 34 | 4451 | 3830 | library ×1.48 |
+| (22,-20) | 34 | 3311 | 2707 | station ×1.67 |
+| (-30,-61) | 34 | 4359 | 3391 | market ×2.21 |
+| (-116,-59) | 34 | 5616 | 4758 | threads ×1.52 |
+
+I also ran a scratch copy of reach.ts adding `n.path(x, z, P.exit.x, P.exit.z, true)` from each listed approach, using the same room solids and 20 cm grid. All 43 return paths ended at the exit, with 0.00 m remaining to two decimal places. This is pathfinding inside the rooms. The outside tests separately exercise walking into each door, walking back to the exit spawn and continuing a metre beyond it.
+
+## Wider seam checks
+
+The extended test walks a line every metre from x -105 to 125 across the wading boundary. It reports 12 occupied lines using Rides.resolvePlayer, including the lobster boat at (-43.6,-80.5) and the anchored boat at (30,-80). Spawning inside a hull gives a large first-frame ejection. These positions are excluded from open water. The pier deck has its own probe. At x 109 the walking brake could still see a rock and stop 11 cm before the handoff. The front of the learner now hands over at SHORE.limit, leaving the body radius in front of the centre.
+
+The horizontal test now measures distance from the entire permitted velocity segment. That catches a sideways correction even if it is shorter than a normal forward step. On the promenade at z -63 the sidestep around the sign and the extra space for arms added up to 7.94 cm. Feet now limits the sideways part to 3 m/s, keeping the resolved direction and checking the intermediate position has support and clearance. All **546** checks passed at 60 Hz. Maximum vertical change was **2.99 cm** at the museum, maximum horizontal correction **5.00 cm** beside the sign. The jetty, both cave doors with entry enabled, all 26 building thresholds and the Slate Cove gap were included.

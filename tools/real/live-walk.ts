@@ -41,7 +41,7 @@ import { JETTY } from "../../src/game/real/town/rocks";
 import { COVE_DOORS } from "../../src/game/world/slateCovePlan";
 import { RIDES } from "../../src/game/world/rides";
 import { buildTown } from "../../src/game/world/town";
-import { floorY } from "../../src/game/water";
+import { floorY, SHORE } from "../../src/game/water";
 import { townCanvasDocument } from "../town-canvas-stub";
 
 const noop = () => {};
@@ -100,7 +100,7 @@ function walker([x, z]: Pair) {
     wading: { depth: 0 }, swimK: 0, diveK: 0, diveT: 0, swimming: false, swimTip: true,
     gaitOn: false, jogT: 0, jogDir: null, heading: 0, lastHeading: 0, lastSpeed: 0,
     pushDoorT: 0, stepOut: 0, stepDist: 0.6, stepN: null, washT: 0, t: 0,
-    caveHinted: new Set(), applyHop: noop, checkCoveDoor: noop, underfoot: () => "pavement",
+    caveHinted: new Set(), applyHop: noop, coveArt: { ready: true }, underfoot: () => "pavement",
     cinematic: { feet: (p: Vector3) => feet.here(p.x, p.z) ? feet : null },
     caveGuide: new CaveGuide(), reactions: { swim: noop, landing: noop }, keepsake: { clear: noop },
     openCave: (id: string) => arrived.push(id),
@@ -142,7 +142,8 @@ function walk(start: Pair, id: string) {
     }
   }
   const miss = Math.hypot(p.x - x, p.z - z);
-  const ok = path.length > 0 && miss < 0.6 && (!door || arrived[0] === id) && (id !== "gruta" || arrived[0] === "cleft");
+  const reached = id === "gruta" ? arrived[0] === "cleft" : miss < 0.6 && (door ? arrived[0] === id : !arrived.length);
+  const ok = path.length > 0 && reached && clearance >= 0.28;
   console.log(ok ? "ok" : "FAIL", start.join(","), id, "m", length.toFixed(2), direct.toFixed(2),
     "ratio", (length / direct).toFixed(3), "s", (frame / 60).toFixed(2), "step", worst.toFixed(3),
     "miss", miss.toFixed(2), "clear", clearance.toFixed(3), clearance < 0.23 ? tight?.join(",") : "", ok ? "" : JSON.stringify({ at: p.toArray(), x, z, next: game["autoPath"]?.[0], path }));
@@ -174,7 +175,10 @@ function crossing(name: string, start: Pair, end: Pair, door?: string) {
     game["t"] = frame / 60;
     game["updatePlayer"](1 / 60, false);
     const h = feet.stand(1 / 60, p.x, p.z, dir, false).y;
-    const dy = Math.abs(h - y), extra = Math.hypot(p.x - a, p.z - b) - game["vel"].length() / 60;
+    // Distance from the segment allowed by the input, so a sideways shove also counts.
+    const v = game["vel"], dx = p.x - a, dz = p.z - b;
+    const dt = Math.max(0, Math.min(1 / 60, (v.x * dx + v.z * dz) / (v.lengthSq() || 1)));
+    const dy = Math.abs(h - y), extra = Math.hypot(dx - v.x * dt, dz - v.z * dt);
     if (Math.max(dy, extra) > Math.max(rise, push)) where = [a, b, y, p.x, p.z, h].map(v => v.toFixed(3)).join(",");
     rise = Math.max(rise, dy);
     push = Math.max(push, extra);
@@ -192,13 +196,26 @@ function seams() {
     crossing(name + "+", a, b);
     crossing(name + "-", b, a);
   };
-  // The surf sign occupies the far side of the northernmost two lines. Cross the seam to its near side.
+  // The surf sign occupies the far side of the northern end of the gap. Cross the seam to its near side.
   for (const z of [-55, -63]) both("west" + z, [-111, z], [-108, z]);
   for (let z = -61.5; z <= -56.5; z += 0.5) {
     both("west" + z, [-111, z], [-109.2, z]);
     if (z >= -61 && z <= -57) both("gap" + z, [-114, z], [z <= -60 ? -109.2 : -108, z]);
   }
   for (const x of [-90, -70, -50, -12, 0, 20, 40, 60, 80, 100, 120]) both("beach" + x, [x, -71], [x, -80]);
+  // Check the wading handoff every metre on open sand. The pier has its own deck,
+  // and a probe started inside a hull measures ejection, not walking. Report those
+  // lanes separately using the game's own collision with all anchored boats.
+  for (let x = -105; x <= 125; x++) {
+    if (x > -42 && x < -18) continue;
+    const occupied = [0.7, 0, -0.7].some(offset => {
+      const z = SHORE.limit + offset, p = new Vector3(x, floorY(x, z), z);
+      rides.resolvePlayer(p, 0.38, false);
+      return Math.hypot(p.x - x, p.z - z) > 1e-5;
+    });
+    if (occupied) { console.log("occupied by boat", x); continue; }
+    both("wade" + x, [x, SHORE.limit + 0.7], [x, SHORE.limit - 0.7]);
+  }
   both("museum-forecourt", [-26, -15.3], [-26, -13.8]);
   both("pier", [-30, -64], [-30, -71.8]);
   const mid = (JETTY[1] + JETTY[3]) / 2;
@@ -211,7 +228,10 @@ function seams() {
     crossing("out-" + loc, [x + 0.9 * Math.sin(rot), z + 0.9 * Math.cos(rot)], out);
     crossing("away-" + loc, out, [out[0] + Math.sin(rot), out[1] + Math.cos(rot)]);
   }
-  for (const d of Object.values(COVE_DOORS)) both(d.id, [d.out.x, d.out.z], [d.x + 1.7 * d.dx, d.z + 1.7 * d.dz]);
+  for (const d of Object.values(COVE_DOORS)) {
+    crossing("in-" + d.id, [d.out.x, d.out.z], [d.x, d.z], d.id);
+    crossing("out-" + d.id, [d.x + 1.7 * d.dx, d.z + 1.7 * d.dz], [d.out.x, d.out.z]);
+  }
 }
 
 prepare();
