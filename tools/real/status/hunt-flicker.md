@@ -140,6 +140,8 @@ no new light
 
 - **Maple beach chairs.** Stepped the feet and rear supports 12 mm out along the arms, with the recliner runners 4 mm in. The long edges, arms and legs no longer coincide. Some end contacts remain at a distance.
 
+- **Maple air conditioners.** Moved the vent sheets from 2 mm to 7 mm outside the steel, beyond the depth step at their 60 m range.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
