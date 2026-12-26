@@ -48,8 +48,24 @@ After this change the least moving gap at 20 Hz in Puerto Colibrí was
 In addition to the hourly runs I swept pairs past each other at 10 cm
 intervals without regard to arrival time. The worst gaps in that check
 became +12 cm west and +26 cm east. See tools/real/bend_boxes.ts.
-I also found a separate problem on the pharmacy street. A tree at
-(-103.2, 5.4) stands in the path of westbound cars.
+
+## Trees in the western lane
+
+In Puerto Colibrí a tree at (-103.2, 5.4) stands in the path of westbound
+cars. Both the pickup and taxi pass through the trunk centre. A hatchback
+on the other side grazes a second trunk at (-101.6, 16.4). I checked the
+actual trunk positions and radii in green/trunks.ts after finding a hole
+in the walking map there. In drive/traffic.ts I eased the two paths around
+the trees and left the fixed scenery alone. bend_boxes.ts samples every cm
+in x here because the road is so steep in plan. Minimum clearance is now
+27 cm, with 62 cm or more between the oncoming bodies on that bend.
+
+In drive_net.ts, steering along those lanes at 8 m/s with a convertible,
+the nine chassis probes hit the walking map 7 times at 20 Hz and 20 times
+at 60 Hz. With the new path they hit it zero times at either rate.
+This also tests the springs and the chase camera. The car follows scripted
+poses and the lens is checked by two short rays. This particular test
+measures the clearance along the routes, not free steering off them.
 
 ## Getting out into traffic
 

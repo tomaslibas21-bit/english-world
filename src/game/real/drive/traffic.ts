@@ -3,22 +3,20 @@
 import type { TrafficCar } from "../../ambient";
 import { trafficPose } from "../../world/trafficRoad";
 
-// A 9.4 m bus swings its ends into the opposite lane on the tight right turns.
-// Start moving towards the kerb on the approach and straighten at the other end.
+// The western approach winds between the trees by the pharmacy. At the other
+// end of town only the 9.4 m bus needs extra room as its tail swings out.
 export function streetPose(car: Pick<TrafficCar, "kind" | "route">, x: number) {
-  const lane = car.route;
-  const west = x < 0;
-  if (car.kind !== "bus" || lane.dir < 0 || (west ? !lane.west.bend?.radius || x <= -114 || x >= -85 : x <= 110 || x >= 149)) {
-    return trafficPose(lane, x);
-  }
+  const lane = car.route, west = x < 0, bus = car.kind === "bus";
+  if (west ? !lane.west.bend?.radius || x <= -115 || x >= -85 : !bus || x <= 110 || x >= 149) return trafficPose(lane, x);
   const ramp = (t: number) => t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t);
   const at = (u: number) => {
-    const shift = west ? 1.2 * ramp((u + 114) / 13) * ramp((-85 - u) / 9)
-      : 1.05 * ramp((u - 110) / 14) * ramp((149 - u) / 14);
+    const shift = !west ? 1.05 * ramp((u - 110) / 14) * ramp((149 - u) / 14)
+      : bus ? 1.2 * ramp((u + 108) / 7) * ramp((-85 - u) / 9)
+      : (lane.dir < 0 ? -1.62 : 0.42) * ramp((u + 115) / 9) * ramp((-90 - u) / 8);
     return trafficPose({ ...lane, z: lane.z + shift }, u);
   };
   const p = at(x);
-  p.heading = Math.atan2(0.3, at(x + 0.15).z - at(x - 0.15).z);
+  p.heading = Math.atan2(lane.dir * 0.3, lane.dir * (at(x + 0.15).z - at(x - 0.15).z));
   return p;
 }
 
