@@ -30,3 +30,11 @@ I grouped adjacent flagged 5 cm samples and compared them to the builders and to
 | Station | Covered the marble counter behind the ticket windows | 14.50 / 1.96 | 14.50 / 1.30 |
 
 Re-ran reach and fit_room on all 11 changed rooms. Every conversation approach and exit still passes. The sums of the displayed areas fell from 38.87 / 22.56 to 31.68 / 11.64. I kept barriers for the station bus, enclosed museum stairs, curtained fitting rooms and karaoke stage. The raster can see empty space inside these. Remaining small discrepancies include foliage, props and room-builder solids outside the order. I changed only individual boxes and circles, preserving the original room layout and interaction data.
+
+## Walking probe
+
+Run the command at the head of `tools/real/live-walk.ts`. It drives Game.updatePlayer and Feet.stand at 60 Hz with the town field, ledges, rides, parked cars, static townsfolk and the cinematic walking map. It logs the distance walked, straight line, ratio, seconds, largest frame, remaining distance and least static wall clearance. It records the door or cave request before loading its scene. Passers-by and moving traffic are excluded for repeatability. I counted every door including Town Hall and library, all six outdoor drop-offs including Harbor Surf, the cleft and Old Stone Ring, plus the boat approach. This covers the requested list and extra destinations.
+
+Before changes to the guide, 306/340 mainland routes and all 10 boat approaches arrived. Repeated stops include (-22.08,32.96), (49.50,-19.09), (105.42,8.37) and (-6.93,53.58). The two maps have different resolutions. A line between apparently free cells can cross a small obstacle on the finer map.
+
+All 26 door approaches worked in both directions. The original north end of the gap probe ran into the surf sign at x -108.5 after crossing the seam. I kept its wall and measured the crossing up to the sign. Starting at z -69 put three probes directly inside beach furniture, so the waterline probes now start on the wet side of the furniture.
