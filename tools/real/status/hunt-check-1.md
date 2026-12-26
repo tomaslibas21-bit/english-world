@@ -18,6 +18,14 @@ In `src/game/real/rooms/inside.ts`, leaving cleared the list of unavailable game
 
 With the Vite game server, `GAME_PORT=5312 node tools/real/late_scene.mjs` uses the real room manager, replacing each game's factory in turn with a delayed first file and a good second one. Call, leave, reject, return. Before, nothing was released on leaving, the factory was called once and the game stayed unavailable. Now leave removes and cancels just the unfinished scenes. All six (barista, karaoke, billiards, arcade, gym and reading) released once on departure, called the factory twice and were ready on return.
 
+## A failed desert scene survived a second race
+
+`src/game/real/desert/desert.ts` kept the failure of a previous run in the same 15 s cache as a finished scene. After a missing road file, starting a second race right away immediately gave up on the cinematic road. Its sky and rock files also bypassed the idle watch from hunt-code.
+
+I used the existing picture and file loaders and stopped reusing failed entries. A sky or garage that finishes after the other file fails is released. The stage is disposed on a failed compile and a driver finishing after disposal releases the hero. I checked these last ownership paths in the code.
+
+The road test in `late_scene.mjs` makes the first rock request return 404 and the next hang. Before, one request and the second run already marked settled. Now two requests, the second run waits for its own file, and the idle watch aborts it and allows fallback. Confirmed in Chromium with the real loader, simulated clock and a stand-in renderer. Type check passed.
+
 ## Stepping off the boat through the English pier railing
 
 `src/game/rides/Rides.ts` chose the closest rectangular deck before beginning the exit animation. At home the English pier boat chose (−19.4, −75) at +30 cm. The visible pier has no floor there, 5 cm clearance and wet sand 41 cm below zero. With the cinematic feet, no input and 20 steps at 20 fps the learner drifted 29.77 cm sideways.

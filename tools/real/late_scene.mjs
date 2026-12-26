@@ -61,4 +61,33 @@ try {
   });
   console.log("windows", windows);
   assert.deepEqual(windows, { busy: false, aborted: true, allocated: false, failed: 0 });
+
+  // The first desert file fails, then the learner starts a second race within the 15 s cache window.
+  await page.reload();
+  const road = await page.evaluate(async () => {
+    const { desertFilm } = await import("/src/game/real/desert/desert.ts");
+    const ticks = [], r = { domElement: document.createElement("canvas"), getContext: () => ({ isContextLost: () => false }) };
+    window.setInterval = f => ticks.push(f);
+    window.clearInterval = i => { ticks[i - 1] = null; };
+    let calls = 0, aborted = false;
+    window.fetch = (url, init) => {
+      if (!/desert(-s)?\.bin/.test(url) || ++calls === 1) return Promise.resolve(new Response("", { status: 404 }));
+      return new Promise((_, no) => init?.signal?.addEventListener("abort", () => { aborted = true; no(Error("lost")); }));
+    };
+    const view = { car: { isMesh: true, userData: {} } };
+    const first = desertFilm(view);
+    first.draw(r); await new Promise(ok => setTimeout(ok));
+    const failed = first.settled;
+    first.dispose();
+    const next = desertFilm(view);
+    next.draw(r); await new Promise(ok => setTimeout(ok));
+    const immediate = next.settled;
+    for (let i = 0; i < 30; i++) for (const tick of ticks) tick?.();
+    await new Promise(ok => setTimeout(ok));
+    const ended = next.settled;
+    next.dispose(); r.domElement.dispatchEvent(new Event("webglcontextlost"));
+    return { calls, failed, immediate, ended, aborted };
+  });
+  console.log("road", road);
+  assert.deepEqual(road, { calls: 2, failed: true, immediate: false, ended: true, aborted: true });
 } finally { await close(); }
