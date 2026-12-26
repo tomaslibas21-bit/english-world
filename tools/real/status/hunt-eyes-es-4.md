@@ -56,3 +56,7 @@ At (−26.8, 1.65, −16.2) the right steel post of “Colores de la noche” di
 ### 5. Estética Tijeras, Hilos and Café La Ceiba
 
 At (−10, 1.65, −7.7) and (−20.6, 1.65, −1) plants covered the walk-in sticker and the alterations line. At (−58, 1.65, −7.7) the menu board almost touched the café lettering. I raised the three existing notices within their own panes in `town/decals.ts`. Measured from the bottom of the glass, “Pase sin cita” is now at 0.90–1.10 m, “Ropa · Telas · Arreglos” at 1.10–1.34 and “Café de olla” at 0.78–1.22. Each is below the horizontal frame and above the clutter. The wording, panes, planters and sign sheet are unchanged.
+
+### Spanish walking map
+
+After moving the street furniture I rebuilt `src/game/real/town/ways.json` with `tools/real/walkmap.ts`. It is 19 bytes smaller. The map check says it fits all 1,379,324 walking triangles, the same count as the original. `node tools/real/check_pavements.mjs` on this map tested 1,026 objects and 64 routes on both tiers with and without parked cars. Zero object overlaps, zero route conflicts, Hilos–Tijeras clear both ways. The 44 stair and platform walks also passed. As usual the owner will need a combined map if other branches change standing objects too.
