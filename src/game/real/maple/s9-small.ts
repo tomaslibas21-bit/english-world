@@ -12,9 +12,11 @@ import { trees } from "./planting";
 
 type Place = [x: number, y: number, z: number, scale?: number, turn?: number];
 
-// The three crossings in this plan cut through the old spots. Stand just clear
-// of the dropped kerbs on the same corners, facing the street.
-const plugs: Place[] = [[-65.2, WALK_Y, -0.7, 1, Math.PI], [-6.4, WALK_Y, -1.1, 1, Math.PI], [65.4, WALK_Y, 44.9]];
+// The north-south roads cut through the old marks. At Oak and Bridge the
+// nearest free kerbs already have hydrants (town/props.ts). Keep the lowered
+// corners clear and add the missing east-side hydrant on Wharf Street.
+const plugs: Place[] = [[-62.6, WALK_Y, -2.3, 1, Math.PI]];
+const hydrants: Place[] = [...plugs, [-7.2, WALK_Y, -2.3], [44, WALK_Y, -14.2], [-78, WALK_Y, 43], [62.6, WALK_Y, 43.2]];
 const shades: Place[] = [[-60, 0, -68], [39.75, 0, -67], [69.5, 0, -68]];
 const gourds: Place[] = [], pots: Place[] = [];
 // Two on a shop step. Some of the old steps are under the shop wall or a barrel now.
@@ -54,7 +56,7 @@ export function smallPlace({ id, x, z }: PhotoSpot) {
     return { x: X, y: 3.2 * scale, z: Z };
   }
   if (id === "hydrant") {
-    const [X, y, Z] = nearest(x, z, [...plugs, [44, WALK_Y, -14.2], [-78, WALK_Y, 43]]);
+    const [X, y, Z] = nearest(x, z, hydrants);
     return { x: X, y: y + 0.39, z: Z };
   }
   if (id === "umbrella") {
