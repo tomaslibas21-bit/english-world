@@ -55,6 +55,7 @@ function mark(rings: THREE.Mesh) {
 export class PoolScene {
   private kids = new Map<PoolKid, Kid>(); private group = new THREE.Group(); private ball: THREE.Mesh; private mark: THREE.Mesh | null = null; private drops: Drops; private gone = false; private n = 0; private vy = 0; private lastY = 0; private dropped = false; private who: Seafarer; private inIt = false; private swam = false; private sculls = 0; private steps = 0; private pos = V3(1e6, 0, 0); private pose = { paddle: 0, reach: 0, surprise: 0, laugh: 0 }; private go = 0; private stirs = 0; private k = 0;
   /** where the ball is shown (null: there is none), for whoever looks at it */ readonly toy = V3(); on = false;
+  get ready() { return this.kids.size === POOL_KIDS.length; }
   private basin?: RectPool;
   constructor(private T: PoolHost) {
     this.group.name = "real-pool-scene"; this.ball = beachBall(T.tier); this.ball.visible = false; this.drops = new Drops(T.tier, T.time, SURF - 0.01); this.group.add(this.ball, this.drops.mesh); T.group.add(this.group); this.who = makeSeafarer(T.hero);
