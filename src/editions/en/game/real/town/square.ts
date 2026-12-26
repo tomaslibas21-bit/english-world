@@ -135,8 +135,10 @@ function strings(k:Kit) {
     const dx=x-X,dz=z-Z, scale=1.3*c/Math.max(Math.abs(dx),Math.abs(dz),(Math.abs(dx)+Math.abs(dz))/Math.SQRT2);
     const a:V3=[X+scale*dx,6.958,Z+scale*dz];
     k.tube("wood",[[x,WALK_Y,z],[x,y+.12,z]],.051,8,{rot:true,lm:2,tint:hex("#7b6349")});
-    k.lathe("steel",x,y-.025,z,[[.054,0],[.056,.058]],7,{tint:IRON,lm:1});
-    k.lathe("steel",x,y+.115,z,[[.058,0],[.059,.024],[0,.057]],8,{tint:IRON,lm:1});
+    // Flanged socket at the brickwork, rain cap over the timber.
+    k.lathe("steel",x,WALK_Y,z,[[.083,0],[.083,.035],[.061,.064],[.059,.192]],6,
+      {tint:IRON,lm:1,shade:[.45,.84,1,.88].flatMap(a=>Array(7).fill(a))});
+    k.lathe("steel",x,y+.115,z,[[.069,0],[0,.057]],5,{tint:IRON,lm:1});
     k.tube("steel",[a,[X+scale*dx*1.12,6.965,Z+scale*dz*1.12]],.022,5,{lm:1,tint:IRON});
     PAPEL.push({a,b:[x,y,z]});
   }
