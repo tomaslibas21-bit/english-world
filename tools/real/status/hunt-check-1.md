@@ -18,6 +18,12 @@ In `src/game/real/rooms/inside.ts`, leaving cleared the list of unavailable game
 
 With the Vite game server, `GAME_PORT=5312 node tools/real/late_scene.mjs` uses the real room manager, replacing each game's factory in turn with a delayed first file and a good second one. Call, leave, reject, return. Before, nothing was released on leaving, the factory was called once and the game stayed unavailable. Now leave removes and cancels just the unfinished scenes. All six (barista, karaoke, billiards, arcade, gym and reading) released once on departure, called the factory twice and were ready on return.
 
+## One lost window picture stopped the whole street
+
+`src/game/real/town/peek.ts` fetched the pictures for shop windows in series. A silent request left the loader busy forever. A good picture arriving after leaving the town allocated another graphics target and assigned it to the shared window map. I used the existing `fetchFile` watch for stalled lines, discarded late pictures before upload, and freed the window's drawing plane on disposal.
+
+The window check in `late_scene.mjs` advances the idle watch through 30 ticks without bytes, then delivers a real 80 × 30 WebP to a second, disposed loader. Before, still busy, no abort, new target. After, idle, aborted, no target. The test simulates the network and timer. It uses no GPU for the failed upload.
+
 ## Checks so far
 
 - The walking changes in feet.ts, play.ts, ledges.ts, town/ways.ts, town/solid.ts and climb.ts survived the join. The differences from hunt/walk in those files are the hunt-code timing changes and sliced ledge construction.

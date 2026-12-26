@@ -34,4 +34,31 @@ try {
     console.log(id, result);
     assert.deepEqual(result, { released: 1, drops: 1, calls: 2, ready: true });
   }
+
+  // One silent shop window must not prevent the rest loading, or replace a new town's windows after disposal.
+  const windows = await page.evaluate(async () => {
+    const { Peeks } = await import("/src/game/real/town/peek.ts");
+    const ticks = [];
+    let aborted = false;
+    window.setInterval = f => ticks.push(f);
+    window.clearInterval = i => { ticks[i - 1] = null; };
+    window.fetch = (_, init) => new Promise((_, no) => init?.signal?.addEventListener("abort", () => { aborted = true; no(Error("lost")); }));
+    const first = new Peeks({}, "", "phone");
+    void first.fetch(0, 0);
+    for (let i = 0; i < 30; i++) for (const tick of ticks) tick?.();
+    await new Promise(ok => setTimeout(ok));
+    const busy = first.loading;
+    first.dispose();
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 80; canvas.height = 30;
+    const raw = await new Promise(ok => canvas.toBlob(ok, "image/webp"));
+    window.fetch = async () => new Response(raw);
+    const late = new Peeks({}, "", "phone");
+    const work = late.fetch(0, 0);
+    late.dispose(); await work;
+    return { busy, aborted, allocated: !!late.rt, failed: late.bad.size };
+  });
+  console.log("windows", windows);
+  assert.deepEqual(windows, { busy: false, aborted: true, allocated: false, failed: 0 });
 } finally { await close(); }

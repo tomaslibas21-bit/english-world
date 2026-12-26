@@ -2,6 +2,7 @@
 // the glass (glass.ts). Only the nearest houses' pictures are kept; one comes up softly when one gets near. Farther off, in the upper
 // floors and in houses without a room, the glass shows a dim room of its own.
 import * as THREE from "three";
+import { fetchFile } from "../line";
 import type { Tier } from "../materials";
 import { PEEKS } from "../rooms";
 import plans from "../rooms/plans.json";
@@ -10,7 +11,8 @@ import { HOUSES, PEEK } from "./glass";
 const P = plans as unknown as Record<string, { w: number; d: number }>;
 /** A picture's file: the colours, 8 wide to 3 high; for computers two more right behind them (tools/real/peek_pack.py): how far away things are, and the bare walls. (Each says at its head how long it is.) */
 async function pictures(url: string, n: number): Promise<THREE.Texture[]> {
-  const b = await (await fetch(url)).arrayBuffer(), v = new DataView(b), parts: ArrayBuffer[] = []; for (let i = 0; i + 12 < b.byteLength && parts.length < n; ) { const l = v.getUint32(i + 4, true) + 8; parts.push(b.slice(i, i + l)); i += l + (l % 2); } if (parts.length < n) throw new Error("an old picture");
+  const file = await fetchFile(url); if (!file.ok) throw new Error(url);
+  const b = await file.arrayBuffer(), v = new DataView(b), parts: ArrayBuffer[] = []; for (let i = 0; i + 12 < b.byteLength && parts.length < n; ) { const l = v.getUint32(i + 4, true) + 8; parts.push(b.slice(i, i + l)); i += l + (l % 2); } if (parts.length < n) throw new Error("an old picture");
   return Promise.all(parts.map(async (p, i) => { const u = URL.createObjectURL(new Blob([p], { type: "image/webp" })); try { const im = await new THREE.ImageLoader().loadAsync(u); await im.decode?.().catch(() => 0); if (Math.abs(im.naturalWidth / im.naturalHeight - (i === 1 ? 16 : 8) / 3) > 0.02) throw new Error("an old picture"); const t = new THREE.Texture(im); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; } finally { URL.revokeObjectURL(u); } }));
 }
 /** Rooms that are dim by day, and the open market hall: how much lighter they are seen from the street (of the root; the eye is used to them). */
@@ -18,7 +20,7 @@ const LIT: Record<string, number> = { museum: 1.9, market: 1.5 };
 /** Keeps the pictures of the houses near by behind their windows. */
 export class Peeks {
   private size: [number, number, number]; private rt: THREE.WebGLArrayRenderTarget | null = null; private held: number[] = []; private busy = false; /** the house whose picture goes out softly to make room */ private leaves = -1; private bad = new Set<number>(); private wait = 0; private m: THREE.ShaderMaterial; private sc = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private street: THREE.Texture | null;
+  private street: THREE.Texture | null; private plane = new THREE.PlaneGeometry(2, 2);
   constructor(private r: THREE.WebGLRenderer, private base: string, private tier: Tier) {
     this.size = tier === "pc" ? [2048, 768, 7] : [768, 288, 6]; // Even far away, map the window to the right part of its own room.
     HOUSES.forEach(({ b, room }, i) => {
@@ -28,7 +30,7 @@ export class Peeks {
       if (this.street === t) PEEK.street.value = t;
     });
     this.m = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, z: { value: null }, two: { value: 0 }, lit: { value: 1 } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 v; uniform sampler2D t, z; uniform float two, lit; void main(){ gl_FragColor = vec4(texture2D(t, v).rgb * lit, two > .5 ? texture2D(z, v).g : 1.); }", depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending });
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.sc.add(q);
+    const q = new THREE.Mesh(this.plane, this.m); q.frustumCulled = false; this.sc.add(q);
   }
   get loading() { return this.busy; }
   /** `dt` in seconds */
@@ -41,11 +43,13 @@ export class Peeks {
   private async fetch(i: number, k: number) {
     this.busy = true; const { room } = HOUSES[i], [w, h, n] = this.size, pc = this.tier === "pc", r = this.r; try {
       const [t, z] = await pictures(`${this.base}rooms/${room}-in${pc ? "" : "-s"}.webp`, pc ? 2 : 1);
+      // A late picture must not put a discarded town back on the graphics card.
+      if (!this.street) { t.dispose(); z?.dispose(); return; }
       if (!this.rt) { this.rt = new THREE.WebGLArrayRenderTarget(w, h, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); PEEK.map.value = this.rt.texture; }
       const old = this.held[k]; if (old !== undefined) { PEEK.b.value[old].w = 0; PEEK.c.value[old].w = 0; }
       const to = r.getRenderTarget(), tone = r.toneMapping, auto = r.autoClear, en = r.shadowMap.enabled; r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.shadowMap.enabled = false; const U = this.m.uniforms; U.lit.value = LIT[room] ?? 1; U.t.value = t; U.z.value = z ?? null; U.two.value = z ? 1 : 0; r.setRenderTarget(this.rt, k); r.render(this.sc, this.cam); r.setRenderTarget(to); r.toneMapping = tone; r.autoClear = auto; r.shadowMap.enabled = en; t.dispose(); z?.dispose(); U.t.value = U.z.value = null;
       PEEK.b.value[i].w = k + 1; PEEK.c.value[i].w = 0; this.held[k] = i;
-    } catch { this.bad.add(i); } this.busy = false;
+    } catch { this.bad.add(i); } finally { this.busy = false; }
   }
-  dispose() { this.street?.dispose(); this.street = null; PEEK.street.value = null; this.rt?.dispose(); this.m.dispose(); PEEK.map.value = null; }
+  dispose() { this.street?.dispose(); this.street = null; PEEK.street.value = null; this.rt?.dispose(); this.plane.dispose(); this.m.dispose(); PEEK.map.value = null; }
 }
