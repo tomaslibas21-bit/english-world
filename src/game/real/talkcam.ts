@@ -48,7 +48,7 @@ export class TalkCam {
   /** when one last saw the learner */ private saw = -99; /** they sit at a table: nothing is handed over */ sits = false; /** the speaker is on a large video screen */ screen = false; /** a cut, in this picture */ cut = false;
   /** Where it was last (the talk is over, the walking camera takes over). */
   /** The fallback and the shot across a table are taken by the caller. They need a way back too. */
-  remember(cam: THREE.PerspectiveCamera) { this.last.p.copy(cam.position); this.last.q.copy(cam.quaternion); this.last.fov = cam.fov; }
+  remember(cam: THREE.PerspectiveCamera) { this.shown = cam.fov; this.last.p.copy(cam.position); this.last.q.copy(cam.quaternion); this.last.fov = cam.fov; }
   // The card goes away at once. Glide back from the lens that was on screen, including the crop above the card.
   private shown = 30;
   frame(cam: THREE.PerspectiveCamera, tall: number, scale = tall < 0.5 ? 0.8 : 1) {
