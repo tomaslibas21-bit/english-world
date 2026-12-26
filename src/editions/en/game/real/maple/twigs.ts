@@ -35,14 +35,22 @@ const branch = (species:"sugar"|"oak"|"birch",fine=1): Draw => t=>{
     }
   }
 };
-const pine: Draw = t=>{
-  for (let i=0;i<11;i++) {
-    const a=(i/10-.5)*2.65,x=Math.sin(a)*.38,y=.64+Math.cos(a)*.245-.18*Math.abs(a),z=t.r()*.16;
-    t.stem([[0,0,0],[x*.44,y*.5,z*.6],[x,y,z]],.01,.003,bark);
-    for (let j=0;j<50;j++) {
-      const f=.24+.76*j/50, c=.39+t.r()*.49;
-      t.leaf([x*f,y*f,z*f],a*.66+(j%2?1:-1)*(.35+t.r()*.83),t.r()-.5,0,
-        {L:.056+t.r()*.066,W:.006,f:oval,c:[c*.9,c,c],c2:[c,c,c],rows:3,cols:2,arch:.14});
+// White pine: soft brushes of needles towards the ends of short shoots, the shoots shorter towards the tip.
+const needles = (phone=false): Draw => t=>{
+  const r=t.r;
+  t.stem([[0,0,-.05],[.012,.4,-.045],[-.008,.8,-.02],[0,.9,0]],.011,.003,bark);
+  for(let i=0;i<15;i++) {
+    const v=i/14, side=i===14?0:i%2?1:-1, long=side?(.44-.27*v)*(.72+.4*r()):.11, y=.07+.79*v;
+    const a: V3=[.004,y,-.04], b: V3=[side*long*.93,y+long*(side?.3+.16*r():1),(r()-.5)*.17], way=Math.atan2(b[0]-a[0],b[1]-a[1]);
+    t.stem([a,[(a[0]+b[0])/2,(a[1]+b[1])/2-.012,(a[2]+b[2])/2],b],.0045,.002,bark);
+    const tufts=side?6:3;
+    for(let k=0;k<tufts;k++) {
+      const f=.3+.7*k/(tufts-1), p: V3=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f], lit=.2+.42*(p[2]+.085)/.17+.16*f;
+      for(let j=0;j<(phone?11:17);j++) {
+        const c=lit*(.75+.5*r()), old=r()<.04;
+        t.leaf([p[0],p[1],p[2]+r()*.02],way+(r()-.5)*(k===tufts-1?2.5:2),(r()-.5)*1.3,0,
+          {L:.062+r()*.05,W:phone?.0056:.0036,f:oval,c:old?[c*2.6,c*1.25,c*.6]:[c*.94,c,c*.93],c2:[c,c,c],rows:3,cols:2,arch:.12});
+      }
     }
   }
 };
@@ -61,9 +69,9 @@ const bloom = (type:"mum"|"aster"|"hydrangea"): Draw=> t=>{
   }
 };
 export const draws: Record<keyof typeof sprigs,Draw> = {
-  sugar:branch("sugar"),oak:branch("oak"),birch:branch("birch"),pine,
+  sugar:branch("sugar"),oak:branch("oak"),birch:branch("birch"),pine:needles(),
   leaf(t:Twig) { t.leaf([0,.01,0],0,0,0,{L:.966,W:.36,f:v=>oval(v)*(.975+.025*Math.cos(102*v)),c:[.89,.9,.76],c2:[.97,.94,.71],rows:26,cols:8,fold:.22,arch:.21}); },
   mophead:bloom("hydrangea"),mum:bloom("mum"),aster:bloom("aster"),
 };
 /** A phone hangs a quarter as many cards on a tree, each twice as large. */
-export const small: Partial<Record<keyof typeof sprigs,Draw>> = { sugar:branch("sugar",1.5),oak:branch("oak",1.5),birch:branch("birch",1.5) };
+export const small: Partial<Record<keyof typeof sprigs,Draw>> = { sugar:branch("sugar",1.5),oak:branch("oak",1.5),birch:branch("birch",1.5),pine:needles(true) };

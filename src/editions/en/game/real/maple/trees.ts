@@ -16,7 +16,7 @@ const ramps: Record<Species,RGB[]> = {
   maple:[[.05,.104,.024],[.088,.142,.026],[.23,.196,.028],[.42,.205,.024],[.43,.104,.018],[.315,.036,.016]],
   birch:[[.066,.122,.028],[.112,.156,.03],[.24,.214,.032],[.41,.292,.034],[.5,.322,.034],[.45,.25,.03]],
   oak:[[.046,.094,.022],[.076,.12,.024],[.158,.138,.026],[.27,.142,.026],[.29,.094,.022],[.205,.058,.02]],
-  pine:[[.042,.103,.071]],
+  pine:[[.046,.1,.056]],
 };
 function colour(ramp: RGB[], t: number): RGB {
   const f=Math.max(0,Math.min(.9999,t))*(ramp.length-1), i=Math.floor(f), a=ramp[i], b=ramp[i+1], m=f-i;
@@ -44,7 +44,7 @@ function crown(species: Species, mood: Season, seed: number) {
   const ramp = ramps[species], ripe = mood==="green"?.08:mood==="turning"?.5:.86;
   for (const q of t.cards) {
     const [u,v,w]=q.at, high=(v-y)/h, sun=(-.66*u+.5*w)/x;
-    if (pine) { const b=.86+.3*r(); q.c=[.042*b,.103*b,.071*b]; continue; }
+    if (pine) { const b=.84+.36*r(); q.c=[.046*b,.1*b,.056*b]; continue; }
     // A limb turns as a whole. Its neighbour may be a week behind, but no twig stands alone in its colour.
     const limb = Math.sin(u*1.45+seed)*Math.sin(w*1.6+seed*1.7)+.7*Math.sin(v*1.9+u*.8+seed*2.3);
     const turn = ripe+.25*sun+.15*high+.22*(q.open-.72)+.13*limb+(r()-.5)*.13;
