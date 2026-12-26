@@ -3,6 +3,7 @@
 // the bow to +z, so its place, its way and the seat at the tiller are the game's. Hull, planks, outboard, ropes and names
 // are made here; the names and the engine's maker are invented.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
 import { drawList, lists } from "../cast/coarse";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { looseMaterial, type Tier } from "../materials";
@@ -100,7 +101,9 @@ function hull(model: Model, stripe: RGB, base: RGB, pc: boolean, seed: number): 
 function letters(name: string, no: string, ink: string): THREE.CanvasTexture { const c = document.createElement("canvas"); c.width = 512; c.height = 160; const x = c.getContext("2d")!; x.fillStyle = ink; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "italic 700 92px Georgia, 'Times New Roman', serif"; x.fillText(name, 256, 56, 490); x.font = "700 36px Arial, sans-serif"; x.fillText(no, 256, 130); x.globalCompositeOperation = "destination-out"; const r = random(name.length * 77 + 3); for (let i = 0; i < 240; i++) { x.globalAlpha = r() * 0.5; x.beginPath(); x.ellipse(r() * 512, r() * 160, 1 + r() * 7, 0.6 + r() * 1.6, r() * 0.4, 0, 7); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 export interface Boat { group: THREE.Group; model: Model; line: number; half: number; wide: number; /** the outboard, which turns with the tiller */ motor: THREE.Group; prop: THREE.Mesh; near: THREE.Object3D[]; tris: number; /** where the hand holds the tiller now, and which way it lies (the boat's room) */ grip(out: THREE.Vector3, along: THREE.Vector3): void }
-const NAMES: [string, string][] = [["Lupita", "QR-0417"], ["La Güera", "QR-1130"], ["Doña Chelo", "QR-0082"], ["El Pelícano", "QR-0951"], ["Brisa", "QR-0733"], ["Mi Rosalba", "QR-1206"], ["Marea Alta", "QR-0268"], ["Tres Hermanos", "QR-0549"]];
+const NAMES: [string, string][] = EDITION.id === "en"
+  ? [["Tern", "MH-0417"], ["Bay Bell", "MH-1130"], ["Sea Mist", "MH-0082"], ["Gull Rock", "MH-0951"], ["Blue Heron", "MH-0733"], ["Driftwood", "MH-1206"], ["High Tide", "MH-0268"]]
+  : [["Lupita", "QR-0417"], ["La Güera", "QR-1130"], ["Doña Chelo", "QR-0082"], ["El Pelícano", "QR-0951"], ["Brisa", "QR-0733"], ["Mi Rosalba", "QR-1206"], ["Marea Alta", "QR-0268"], ["Tres Hermanos", "QR-0549"]];
 export class Boats {
   readonly group = new THREE.Group(); readonly list: Boat[] = []; readonly mat: THREE.Material; private maskM = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, transparent: true, forceSinglePass: true }); private kits = new Map<string, ReturnType<typeof hull>>(); private made: { dispose(): void }[] = []; private pc: boolean;
   constructor(tier: Tier) {

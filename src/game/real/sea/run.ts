@@ -47,7 +47,7 @@ class Out {
     // (the game's own birds, in this light)
     view.scene.traverse((o) => { const i = o as THREE.InstancedMesh; if (i.isInstancedMesh && i.geometry.getAttribute("wingPose")) { const old = i.material as THREE.MeshBasicMaterial; this.birdM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }); this.birdM.onBeforeCompile = old.onBeforeCompile; this.birds = new THREE.InstancedMesh(i.geometry, this.birdM, i.count); this.birds.instanceMatrix = i.instanceMatrix; this.birds.frustumCulled = false; this.birds.userData.of = i; } }); if (this.birds) this.world.add(this.birds);
   }
-  leave(view: SeaView) { if (this.of !== view) return; this.of = null; const L = this.shore.light, W = L.water, k = this.kept; if (k) { W.uSun.value = k.sun; W.uSunC.value = k.sunC; W.uSkyA.value = k.skyA; W.fogDensity.value = k.fog; [L.spray.uSun.value, L.spray.uSunC.value, L.spray.uSkyA.value] = k.spray; } this.kept = null; for (const v of W.uIsle.value as THREE.Vector4[]) v.set(0, 0, 0, 1); if (this.birds) { this.birds.removeFromParent(); this.birdM?.dispose(); this.birds = null; } this.seen = -1; if (HERE.shore === this.shore) this.shore.giveBack(); }
+  leave(view: SeaView) { if (this.of !== view) return; this.of = null; this.marks.reset(); const L = this.shore.light, W = L.water, k = this.kept; if (k) { W.uSun.value = k.sun; W.uSunC.value = k.sunC; W.uSkyA.value = k.skyA; W.fogDensity.value = k.fog; [L.spray.uSun.value, L.spray.uSunC.value, L.spray.uSkyA.value] = k.spray; } this.kept = null; for (const v of W.uIsle.value as THREE.Vector4[]) v.set(0, 0, 0, 1); if (this.birds) { this.birds.removeFromParent(); this.birdM?.dispose(); this.birds = null; } this.seen = -1; if (HERE.shore === this.shore) this.shore.giveBack(); }
 
   draw(view: SeaView, time: number, gate?: SeaGate, passing?: SeaGate): boolean {
     if (this.of !== view) this.begin(view); const N = view.now, { r, shore, sky, cam, v } = this, L = shore.light, W = shore.water, boat = N.boat, dt = this.clock < 0 ? 1 / 60 : clamp(time - this.clock, 0, 0.1); this.clock = time; view.scene.updateMatrixWorld(); r.getDrawingBufferSize(this.size); const mesh = N.ride.mesh, h = this.size.y;
@@ -71,11 +71,24 @@ class Out {
 // ---- one open sea for all runs, made while one is still on the way out of the bay; it goes with the shore it borrows from
 let live: { shore: Shore; at: Promise<Out>; out: Out | null; failed: boolean } | null = null;
 /** Makes it ready (shore.ts calls this when a boat heads out). */
-export function readyRun(r: THREE.WebGLRenderer) { const shore = HERE.shore; clearTimeout(timer); if (!shore) return null; if (live?.shore === shore) return live; live?.out?.dispose(); const h: NonNullable<typeof live> = { shore, at: Out.make(r, shore), out: null, failed: false }; live = h; h.at.then((o) => { if (live === h) h.out = o; else o.dispose(); }, (e) => { h.failed = true; console.warn("cinematic sea", e); }); return h; }
+export function readyRun(r: THREE.WebGLRenderer) { const shore = HERE.shore; clearTimeout(timer); if (!shore) return null; if (live?.shore === shore && !live.failed) return live; live?.out?.dispose(); const h: NonNullable<typeof live> = { shore, at: Out.make(r, shore), out: null, failed: false }; live = h; h.at.then((o) => { if (live === h) h.out = o; else o.dispose(); }, (e) => { h.failed = true; console.warn("cinematic sea", e); }); return h; }
 export function endRun(shore: Shore) { if (live?.shore !== shore) return; live.out?.dispose(); live = null; }
 /** (kept a little while in case another run follows, then its pictures go) */
 let timer: ReturnType<typeof setTimeout> | 0 = 0; const rest = () => { clearTimeout(timer); timer = setTimeout(() => { if (live) { live.shore.again(); live.out?.dispose(); live = null; } }, 40000); };
 export function seaFilm(view: SeaView): SeaFilm {
-  let gone = false; const drew = { on: false };
-  return { get ready() { return !!live?.out; }, draw(r, time, gate, passing) { if (gone || r.getContext().isContextLost()) return false; const o = (live?.shore === HERE.shore ? live : readyRun(r))?.out; if (!o) return false; drew.on = true; return o.draw(view, time, gate, passing); }, dispose() { if (gone) return; gone = true; if (drew.on) { live?.out?.leave(view); rest(); } } };
+  let gone = false, run: typeof live = null;
+  return {
+    get ready() { return !!live?.out; },
+    draw(r, time, gate, passing) {
+      if (gone || r.getContext().isContextLost()) return false;
+      // Even a warm start must cancel the last voyage's timer. Retry a failed load once per visit.
+      if (!run || run !== live || run.shore !== HERE.shore) run = readyRun(r);
+      return run?.out?.draw(view, time, gate, passing) ?? false;
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      if (run && run === live) { run.out?.leave(view); rest(); }
+    },
+  };
 }

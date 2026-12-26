@@ -5,6 +5,7 @@
 import { WIND_TIME } from "../wind";
 import * as THREE from "three";
 import { SEA_LEVEL } from "../../water";
+import { RIDES } from "../../world/rides";
 import type { Hero } from "../hero";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
@@ -26,21 +27,51 @@ const floorOf = (surf: number, deep: number) => surf - deep, V3 = THREE.Vector3,
 /** From here on towards the sea the finer sheet takes over (and back again a little further up the beach: no to and fro). */
 const ON = -36, OFF = -28;
 
+// Keep Puerto Colibrí's sun-faded paint. Maple Harbor's boats have their own stripes on the map.
+function stripe(r: Pick<BayRide, "id" | "townBoat">) {
+  if (r.townBoat) return r.townBoat.tint;
+  if (r.id === "muelle") return "#e39a1c";
+  if (r.id === "playa") return "#c2246c";
+  return RIDES.boats.find((b) => b.id === r.id)?.stripe ?? "#c2246c";
+}
+
 /** The bay's boats, there from the start: they lie in view of the whole beach. */
 export class Fleet {
   readonly boats: Boats; private by = new Map<string, Boat>(); private met = false; private rides = new Map<string, Afloat>();
   constructor(tier: Tier, private ground: (x: number, z: number) => number) { this.boats = new Boats(tier); }
   /** All of them (harbour.ts) before the game is there to say where they lie. */
   *made(all: Pick<BayRide, "id" | "townBoat">[]): Generator<void, void> { for (const r of all) { this.of(r); yield; } yield* this.boats.sketches(); }
-  of(r: Pick<BayRide, "id" | "townBoat">): Boat { let b = this.by.get(r.id); if (!b) this.by.set(r.id, (b = this.boats.add(r.townBoat ? "lancha" : "motor", r.townBoat?.tint ?? (r.id === "muelle" ? "#e39a1c" : "#c2246c")))); return b; }
+  of(r: Pick<BayRide, "id" | "townBoat">): Boat { let b = this.by.get(r.id); if (!b) this.by.set(r.id, (b = this.boats.add(r.townBoat ? "lancha" : "motor", stripe(r)))); return b; }
+  /** Finish the fleet in berth order before a restored sailor asks for a particular hull.
+   * In Maple Harbor only the first two are made ahead. */
+  prepare(rides: readonly BayRide[]) {
+    if (this.met || rides.length <= 1) return;
+    const all = rides.filter((r) => r.kind === "boat");
+    if (!all.length) return;
+    this.met = true;
+    if ([...this.by.keys()].some((id, i) => id !== all[i]?.id)) { this.by.clear(); this.boats.clear(); }
+    for (const r of all) this.of(r);
+  }
   /** every boat where the game has it, on this sea; `now`: the clock of the town's own sea */
   update(rides: readonly BayRide[], eye: THREE.Vector3, water: SurfWater | null, now = performance.now() / 1000) {
-    if (!this.met) { this.met = true; const L = rides.filter((r) => r.kind === "boat").map((r) => r.id); if (this.by.size && [...this.by.keys()].join() !== L.join()) { this.by.clear(); this.boats.clear(); } } /* (the game has another harbour after all) */ const near4: { d: number; r: BayRide; b: Boat }[] = [], sea = { at: (x: number, z: number) => ({ y: seaY(x, z, now) }) }; for (const r of rides) { if (r.kind !== "boat") continue; const b = this.of(r), p = r.mesh.position, g = b.group; let y: number; if (r.beach || (r.townBoat?.beached && p.z > -72.5)) y = this.ground(p.x, p.z) + 0.31; else { let q = this.rides.get(r.id); if (!q) this.rides.set(r.id, (q = new Afloat(this.rides.size * 2.4 + 0.7, b.model === "lancha"))); const o = r.mesh.rotation; q.step(performance.now() / 1000, p.x, p.z, o.y, r.m.speed, b.half, b.wide, LEVEL, water && (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < 3000 ? water : sea, o); g.position.set(p.x, q.y - b.line, p.z); near4.push({ d: (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2, r, b }); g.rotation.set(q.pitch, o.y, q.roll, "YXZ"); b.motor.rotation.y = r.m.steer * 0.5; continue; } g.position.set(p.x, y, p.z); g.rotation.copy(r.mesh.rotation as THREE.Euler); b.motor.rotation.y = r.m.steer * 0.5; }
+    this.prepare(rides);
+    const near4: { d: number; r: BayRide; b: Boat }[] = [], sea = { at: (x: number, z: number) => ({ y: seaY(x, z, now) }) }; for (const r of rides) { if (r.kind !== "boat") continue; const b = this.of(r), p = r.mesh.position, g = b.group;
+      // The launch ends at z −77.3. Let the waves take the weight before the game clears beach.
+      const float = r.beach ? ss(-72.5, -76.8, p.z) : r.townBoat?.beached && p.z > -72.5 ? 0 : 1;
+      const sand = float < 1 ? this.ground(p.x, p.z) + 0.31 : 0, o = r.mesh.rotation;
+      if (float === 0) { g.position.set(p.x, sand, p.z); g.rotation.copy(o); }
+      else { let q = this.rides.get(r.id); if (!q) this.rides.set(r.id, (q = new Afloat(this.rides.size * 2.4 + 0.7, b.model === "lancha"))); q.step(performance.now() / 1000, p.x, p.z, o.y, r.m.speed, b.half, b.wide, LEVEL, water && (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < 3000 ? water : sea, o);
+        g.position.set(p.x, float === 1 ? q.y - b.line : mix(sand, q.y - b.line, float), p.z);
+        g.rotation.set(mix(o.x, q.pitch, float), o.y, mix(o.z, q.roll, float), "YXZ");
+        near4.push({ d: (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2, r, b });
+      }
+      b.motor.rotation.y = r.m.steer * 0.5;
+    }
     // (the water knows the nearest four: town/standing.ts; whoever steers one asks for it alone)
     if (rides.length > 1) { near4.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near4[i], A = FLOATS.uFloat.value[i], B = FLOATS.uFloatB.value[i]; if (!q) { B.w = 0; continue; } const g = q.b.group; A.set(g.position.x, g.position.z, Math.sin(g.rotation.y), Math.cos(g.rotation.y)); B.set(q.b.half * 0.97, q.b.wide * 0.9, q.b.model === "motor" ? 0.55 : 0.62, Math.max(0, 1 - Math.abs(q.r.m.speed) / 1.5)); FLOATS.uFloatC.value[i].copy(this.tint(q.r)); } }
     this.boats.update(eye); }
   private tints = new Map<string, THREE.Vector3>();
-  private tint(r: BayRide) { let v = this.tints.get(r.id); if (!v) { const c = new THREE.Color(r.townBoat?.tint ?? (r.id === "muelle" ? "#e39a1c" : "#c2246c")); this.tints.set(r.id, (v = new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(0.8))); } return v; }
+  private tint(r: BayRide) { let v = this.tints.get(r.id); if (!v) { const c = new THREE.Color(stripe(r)); this.tints.set(r.id, (v = new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(0.8))); } return v; }
 }
 
 /** The shore that is there now, for the run out on the open sea (run.ts). */
@@ -80,7 +111,7 @@ export class Shore {
     const W = this.water; W.lane = W.rider = v.x; W.splats.length = 0; W.boards.length = 0; W.hull = null; this.acc += dt; W.uniforms.uT.value = WIND_TIME.value + dt; const surf = W.at(v.x, v.z).y, deep = surf - floor;
     const ride = B.ride?.kind === "boat" ? B.ride : null, was = this.busy; this.dive = near(this.dive, B.dive > 0.35 ? 1 : 0, dt, 3.5); if (!was) this.since = 0; if (fresh) { this.ready = false; this.was.copy(v); this.lastV = ride?.m.speed ?? 0; this.lastH = ride?.m.heading ?? heading; }
     if (ride && z < -76 && !this.sent) { this.sent = true; void import("./run").then((m) => m.readyRun(this.T.renderer)).catch((e) => console.warn("open sea", e)); /* (the open sea may come next) */ }
-    if (ride) this.sail(dt, ride, B.step, v, heading, cam, h);
+    if (ride) { this.T.fleet.prepare(B.rides); this.sail(dt, ride, B.step, v, heading, cam, h); }
     else if (B.swim > 0.001) this.swim(dt, B, v, floor, surf, heading, speed, turn, cam, h);
     else { if (was) { this.who.leave(); } this.busy = false; this.aboard = 0; this.wet.off(this.water); this.wet.foot(floor); hero.root.position.set(v.x, floor, v.z); if (deep > 0.03) this.wade(dt, deep, surf, speed, v); else this.who.wade(0); }
     this.busy = !!ride || B.swim > 0.001; this.wasSwim = B.swim; W.update(dt, v); this.was.copy(v); return this.busy;
