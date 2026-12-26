@@ -15,3 +15,9 @@ The hut has lap siding, posts, a recessed lit doorway, overlapping slate courses
 The five pairs of gateposts now continue the rune sequence after the fifteen stones, skipping the bridge. Their marks change from blue to gold as the veils retract. The flash on a calling stone stays above the waiting level throughout its pulse. Bram's directional point can be on the path or inside the slab. Only the latter is brought forward along the stone's normal so the depth test can show it. The sparks continue to share the live game's point buffers and timers.
 
 First TypeScript run clean. Full-town software startup on the phone timed out. For testing I also use a temporary browser launcher outside the worktree that omits town scenery and supplies the game's own cave, camera, actors and HUD to Show, stepping frames and drawing selected ones.
+
+## What to expect on this route
+
+The live rules do not have one gate per completed hall. Bram releases the first passage, the third Tide answer opens g2 and the first Root answer opens g3. With six answers already lit, Fern releases the bridge and both remaining veils together. The oak can wake at five answers. I am testing all fifteen before finishing the oak conversation. No progress, dialogue, collisions or classic-mode code changed.
+
+There are no new downloaded assets or dependencies. Even all added grotto lines before subtracting removals and minifying are under 23 KB. The largest of my nine baseline phone-tier views was Root at 258k visible triangles plus 61k in the mirror. No street geometry changes. The first low-priority test run hit a five-second timeout in the room circuit with both browsers running. Rechecking with a longer timeout.
