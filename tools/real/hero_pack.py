@@ -116,7 +116,7 @@ def pieces(k, v, own, uv, piece):
         m = piece == q; X = v[own[m]]; c = X.mean(0); a = None
         if k in ("trousers", "shorts", "jeans"): code[m] = (4 if c[2] > J["thigh_l"][2] else 6) + (0 if c[0] > 0 else 1); a = np.argmin(np.abs(X[:, 0]) + (v[:, 1].max() - X[:, 1])); code[m] = 8 if m.sum() < 60 else code[m]
         elif k in ("shirt", "knit"):
-            if abs(c[0]) > .19: code[m] = 0 if c[0] > 0 else 1
+            if abs(c[0]) > (.12 if k == "knit" else .19): code[m] = 0 if c[0] > 0 else 1
             elif c[2] > NK[2]: code[m] = 2 if c[0] > -.03 else 5; a = np.argmin(np.abs(X[:, 0]) * .5 + np.abs(X[:, 1] - (SH - .10)))
             else: code[m] = 3; a = np.argmin(np.abs(X[:, 0]) + (NK[1] - X[:, 1]).clip(0))
         else: code[m] = q
@@ -171,9 +171,14 @@ def light(v, f, arms):
             for d in D_: h = TREE[on].ray_cast(tuple(P0[i]), tuple(d), FAR)[3]; s += 1. if h is None else min(1., (h / FAR) ** .7) * .75
             o[i] += share * s / K_
     return np.round(np.clip(o * 1.06, 0, 1) * 255).astype(np.uint8)
+def spotless(o, f):
+    """No single point much darker than those round it (a pinch of cloth would show as a stain)."""
+    e = np.unique(np.sort(np.concatenate([np.asarray(f)[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0); e = e[e[:, 0] != e[:, 1]]; a, b = np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]]; d = np.maximum(np.bincount(a, minlength=len(o)), 1); o = o.astype(float)
+    for _ in range(6): o = np.maximum(o, np.bincount(a, o[b], len(o)) / d - 9)
+    return np.round(o).astype(np.uint8)
 # (where the lips meet it is dark in a fine line only: the points are millimetres apart, their full shade would lie on the lips as a smudge)
 t0 = time.time(); lit = light(V[used], fb, arms_of(WB[used])); at_ = {int(v): i for i, v in enumerate(used)}; fore_ = WB[used][:, [IB["lowerarm_l"], IB["lowerarm_r"]]].sum(1) if FALL else 0; lit = np.maximum(lit, np.where(fore_ > .5, 168, 0)).astype(np.uint8) if FALL else lit  # (a cuff slides up and down the wrist: the skin there is never black)
-[lit.__setitem__(at_[v], max(lit[at_[v]], least)) for k, least in ((6, 228), (7, 205), (8, 150)) for v in hero_face.mouth_lines()[k] if v in at_]; put("skin_ao", lit, "uint8"); [put(k + "_ao", light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
+[lit.__setitem__(at_[v], max(lit[at_[v]], least)) for k, least in ((6, 228), (7, 205), (8, 150)) for v in hero_face.mouth_lines()[k] if v in at_]; put("skin_ao", lit, "uint8"); [put(k + "_ao", spotless(light(*MESH[k]), MESH[k][1]) if FALL else light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
 # ---- mouth: teeth and tongue
 def loose(g, nm):
     fs = np.array([q for q, h in zip(BASE_F, BASE_G) if h == g]); u = np.unique(fs); m = -np.ones(len(V), int); m[u] = np.arange(len(u)); quant(nm, V[u]); planes(nm + "_f", zig(np.diff(m[fs].ravel(), prepend=0))); return u

@@ -13,7 +13,7 @@ import { TILE, knitSheet, type Knit } from "./knit";
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, n4 = (x: number) => x.toFixed(4), lin = (hex: string): [number, number, number] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, v3 = (v: number[]) => `vec3(${v.map(n4).join(", ")})`;
 /** the fabrics by the numbers the shared code knows them by (what is next to the skin, what lies over a thigh): wool where linen was, denim where chino was; the zip is new */
 const WOOL = F.linen, JEANS = F.chino, TEE = F.rib, ZIP = 15;
-const COLOR = { woman: { wool: "#cbb897", jeans: "#4b6583" }, man: { wool: "#355041", jeans: "#262f41", tee: "#f4f2ec", zip: "#a99c82" } };
+const COLOR = { woman: { wool: "#cbb897", jeans: "#4b6583" }, man: { wool: "#394c40", jeans: "#262f41", tee: "#f4f2ec", zip: "#a99c82" } };
 /** measures of the two (m, at rest, on their soles): elbow, which way upper arm and forearm point (left side), knee, where the knit ends and how high its ribbing is at hem and cuff, how far the T-shirt or the neck's band reaches down */
 const BODY = {
   man: { elbow: [0.261, 1.198, 0.008], up: [0.2166, -0.9756, -0.0368], fore: [-0.1350, -0.9391, 0.3177], knee: 0.552, hem: 0.948, belly: 1.14, rib: 0.047, cuff: 0.055, neck: 1.592, neckline: [-0.010, -0.048, -0.006], zc: 0.024, shoulder: 1.463, hip: 1.014, wide: 0.18 },
@@ -58,7 +58,7 @@ const WEAR = (man: boolean, M: ReturnType<typeof moves>) => { const B = man ? BO
   return KIT + `
     if (kd > 3.5 && kd < 4.5) { // wool: the sheets of stitches, ribbed at neck, cuffs and hem
       float edge_ = pcs < 1.5 ? ${n4(B.cuff)} : ${n4(B.rib)}, low_ = pcs < 1.5 ? 1. : 1. - step(${n4(B.belly)}, vB.y), rib_ = pcs > 9.5 ? 1. : (1. - smoothstep(edge_ - .0012, edge_ + .0012, hem)) * low_, loose_ = pcs > 9.5 ? 0. : 1. - low_ * (1. - smoothstep(edge_ - .008, edge_ + .016, hem));
-      vec2 u1 = q * vec2(${bu}, ${bv})${half}, u2 = q * vec2(${ru}, ${rv}); vec4 k1 = textureGrad(uKnit, u1, qx * vec2(${bu}, ${bv}), qy * vec2(${bu}, ${bv})), k2 = textureGrad(uRib, u2, qx * vec2(${ru}, ${rv}), qy * vec2(${ru}, ${rv})), k0 = mix(k1, k2, rib_);
+      ${man ? "" : "float moss_ = step(pcs < 1.5 ? .0655 : .1300, abs(q.x)); /* (no cables at the sides and under the arms: moss, the middle of its panel over and over) */ "}vec2 u1 = ${man ? "q" : "vec2(mix(q.x, .075 + mod(q.x - .075, .010), moss_), q.y)"} * vec2(${bu}, ${bv})${half}, u2 = q * vec2(${ru}, ${rv}); vec4 k1 = textureGrad(uKnit, u1, qx * vec2(${bu}, ${bv}), qy * vec2(${bu}, ${bv})), k2 = textureGrad(uRib, u2, qx * vec2(${ru}, ${rv}), qy * vec2(${ru}, ${rv})), k0 = mix(k1, k2, rib_);
       vec2 g_ = (k0.xy - .5) * 4.; gFold += vec2(dot(g_, qx), dot(g_, qy)) * ${man ? ".90" : ".95"};
       float blot = pn(q * vec2(31., 23.) + pcs * 7.), yarn = mix(.5, pn(q * vec2(${man ? "1900., 260." : "820., 610."})), 1. - smoothstep(.0004, .0014, fw)), long_ = mix(.5, pn(q * vec2(${man ? "260., 11." : "120., 40."}) + 5.), 1. - smoothstep(.0025, .0080, fw));
       diffuseColor.rgb *= mix(${man ? ".60, 1.05" : ".46, 1.09"}, k0.z) * (.95 + .10 * blot) * (.93 + .14 * long_) * (.94 + .12 * yarn);
