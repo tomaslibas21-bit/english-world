@@ -4,7 +4,9 @@
 // meet the ball, water runs in rings from whoever moves in it, drops fly, faces laugh.
 import * as THREE from "three";
 import { POOL_VIEW } from "../../pool/mode";
-import { POOL_CENTER, POOL_CIRCLE, POOL_KIDS, hotelPoolBed, type PoolKid } from "../../world/pool";
+import { POOLS, type RectPool } from "../../water";
+import { THEME } from "../../world/theme";
+import { HOTEL_POOL, POOL_CENTER, POOL_CIRCLE, POOL_KIDS, hotelPoolBed, hotelPoolBounds, type PoolKid } from "../../world/pool";
 import { NECK, Q4, SIDE, UP as ARM, V3, clamp, near, ss } from "../cars/puppet";
 import { LOOSE, OPEN, REST } from "../cars/seat";
 import type { Npc } from "../cast";
@@ -53,8 +55,16 @@ function mark(rings: THREE.Mesh) {
 export class PoolScene {
   private kids = new Map<PoolKid, Kid>(); private group = new THREE.Group(); private ball: THREE.Mesh; private mark: THREE.Mesh | null = null; private drops: Drops; private gone = false; private n = 0; private vy = 0; private lastY = 0; private dropped = false; private who: Seafarer; private inIt = false; private swam = false; private sculls = 0; private steps = 0; private pos = V3(1e6, 0, 0); private pose = { paddle: 0, reach: 0, surprise: 0, laugh: 0 }; private go = 0; private stirs = 0; private k = 0;
   /** where the ball is shown (null: there is none), for whoever looks at it */ readonly toy = V3(); on = false;
+  private basin?: RectPool;
   constructor(private T: PoolHost) {
-    this.group.name = "real-pool-scene"; this.ball = beachBall(T.tier); this.ball.visible = false; this.drops = new Drops(T.tier, T.time, SURF - 0.01); this.group.add(this.ball, this.drops.mesh); T.group.add(this.group); this.who = makeSeafarer(T.hero); void this.make().catch((e) => console.warn("pool", e)); POOL_VIEW.frame = this.eye;
+    this.group.name = "real-pool-scene"; this.ball = beachBall(T.tier); this.ball.visible = false; this.drops = new Drops(T.tier, T.time, SURF - 0.01); this.group.add(this.ball, this.drops.mesh); T.group.add(this.group); this.who = makeSeafarer(T.hero);
+    // Maple Harbor draws the basin too, but its town has no ball lesson to put water in it.
+    if (!THEME.hotelPool) {
+      this.basin = { bounds: hotelPoolBounds(), y: HOTEL_POOL.water, bed: hotelPoolBed };
+      POOLS.push(this.basin);
+      return;
+    }
+    void this.make().catch((e) => console.warn("pool", e)); POOL_VIEW.frame = this.eye;
   }
   /** The game's camera: a quarter nearer than the game has it and more from behind the learner, so that left and right on the picture are left and right in the pool, faces are large enough to read and the water is seen at an angle at which it mirrors. */
   private eye = (stage: { pos: THREE.Vector3; look: THREE.Vector3 }, tall: boolean) => { const az = tall ? 0.20 : 0.35, up = tall ? 0.62 : 0.55, d = tall ? 7.3 : 4.75, y = 0.72 + (tall ? -0.05 : 0); stage.look.set(POOL_CENTER.x, y, POOL_CENTER.z + (tall ? 0.25 : 0)); stage.pos.set(stage.look.x + Math.sin(az) * Math.cos(up) * d, y + Math.sin(up) * d, stage.look.z + Math.cos(az) * Math.cos(up) * d); };
@@ -136,7 +146,9 @@ export class PoolScene {
     this.drops.update(cam, h);
   }
   private again = 0;
-  dispose() { this.gone = true; if (POOL_VIEW.frame === this.eye) delete POOL_VIEW.frame; this.leave(); for (const k of this.kids.values()) { k.wet.dispose(); k.n.dispose(); k.ring?.geometry.dispose(); (k.ring?.material as THREE.Material | undefined)?.dispose(); } this.kids.clear(); this.drops.dispose(); for (const o of [this.ball, this.mark]) { o?.geometry.dispose(); (o?.material as THREE.Material | undefined)?.dispose(); } this.group.removeFromParent(); }
+  dispose() {
+    if (this.basin) { const i = POOLS.indexOf(this.basin); if (i >= 0) POOLS.splice(i, 1); }
+    this.gone = true; if (POOL_VIEW.frame === this.eye) delete POOL_VIEW.frame; this.leave(); for (const k of this.kids.values()) { k.wet.dispose(); k.n.dispose(); k.ring?.geometry.dispose(); (k.ring?.material as THREE.Material | undefined)?.dispose(); } this.kids.clear(); this.drops.dispose(); for (const o of [this.ball, this.mark]) { o?.geometry.dispose(); (o?.material as THREE.Material | undefined)?.dispose(); } this.group.removeFromParent(); }
 }
 /** the game's height of the ball at each one's hands (mode.ts) and of the learner */
 const HANDS: Record<PoolKid, number> = { vale: 0.58, diego: 0.70, santi: 0.64 }, GAME_TALL = 1.75, NONE = { paddle: 0, reach: 0, surprise: 0, laugh: 0 };
