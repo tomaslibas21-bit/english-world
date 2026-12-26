@@ -1,9 +1,12 @@
 // The loudspeaker pickup. TownAds alone decides when it comes, where it drives and when it calls.
+import type { Tier } from "../materials";
+import { rack } from "./rack";
 import type { Car } from "./garage";
 
 export type TruckPose = Readonly<{ x: number; z: number; h: number; calling: boolean }>;
 
 export class Truck {
+  rack?: ReturnType<typeof rack>;
   pose: TruckPose | null = null;
   speed = 0;
   fade = 0;
@@ -23,9 +26,10 @@ export class Truck {
     }
   }
 
-  dress(c: Car) {
+  dress(c: Car, tier: Tier) {
     // A resprayed door, sun and dust. This owner carries fruit, with no board on the roof.
     c.own?.(0.33, 0.61, 0.92);
     c.band?.(0.94, "#ffe4af");
+    this.rack = rack(tier, c.body);
   }
 }
