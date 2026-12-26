@@ -14,6 +14,7 @@ import { useStore } from "../../state/store";
 import { audio } from "../audio";
 import { fetchFile } from "./line";
 import type { Tier } from "./materials";
+import { breath, foresee, warm } from "./shaders/warm";
 import { FINE_LAYER, LAST } from "./stage";
 import type { TalkCam } from "./talkcam";
 
@@ -72,6 +73,7 @@ class Pair {
   private reels: Reel[]; now: Reel; next: Reel | null = null; /** how far one is over into the other */ m = 0; private look = 0; private dry = 0; private HS: Uint8Array; private SS: Uint8Array; private lid: Record<Kind, Uint8Array>; private M: number; private held = 0; private base: Int8Array; private much: Record<Kind, Int16Array>; private a: Float32Array; private b: Float32Array; /** where they began to speak the last two times */ private used = [-99, -99]; /** (while developing) every change: when, from which moment to which, how unlike they are */ readonly log: string[] = [];
   constructor(private S: Sheet, urls: Record<Kind, string>) { const raw = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); this.HS = raw(S.hs); this.SS = raw(S.ss); this.lid = { hear: raw(S.lids.hear), say: raw(S.lids.say) }; this.M = Math.ceil(S.n / S.step); this.base = new Int8Array(raw(S.base).buffer); this.much = { hear: new Int16Array(raw(S.hear).buffer), say: new Int16Array(raw(S.say).buffer) }; this.a = new Float32Array(S.grid[0] * S.grid[1] * 2); this.b = this.a.slice(); this.reels = (["hear", "say", "say"] as const).map((k) => new Reel(k, urls[k], S.n / S.fps)); this.now = this.reels[0]; }
   async wake() { for (const r of this.reels) await r.wake(); }
+  get sheets() { return this.reels.map((r) => r.tex); }
   /** Where the eyes are in the picture both clips begin with, and how large it is (dots). */
   get eye() { return this.S.eye; }
   get size(): [number, number] { return [this.S.w, this.S.h]; }
@@ -135,6 +137,8 @@ const PC = `uniform sampler2D uZ, uB; uniform vec4 uQ; uniform vec2 uPage, uJ; $
 const PHONE = `uniform vec4 uQ; ${LOOK}
   void main(){ vec4 c = both(); if (c.a < .004) discard; float z = upright() - uNear; gl_FragDepth = clamp(((uQ.y + uQ.x) / (uQ.y - uQ.x) - 2. * uQ.x * uQ.y / ((uQ.y - uQ.x) * z)) * .5 + .5, 0., 1.); gl_FragColor = c; }`;
 
+/** What of a figure can't be cut: it is left out altogether while the film is seen. */
+const whole = (m: THREE.Mesh) => /hair|brow|lash|beard|eye|teeth|tongue|glass|under/.test(m.name) || [m.material].flat().some((q) => (q as THREE.ShaderMaterial).isShaderMaterial);
 /** What is needed to hide the upper part of a figure: the height it is cut at, and what of it is left out altogether. */
 interface Half { plane: THREE.Plane; /** the same for bare skin: where the figure's legs go on below the film, its own hands don't hang beside those of the film */ bare: THREE.Plane; off: THREE.Object3D[]; masks: number[]; own: boolean }
 /** Whom one sees as film: their figure, and where its eyes are. */
@@ -155,15 +159,22 @@ export class TalkFilm {
   private get pair() { return this.who ? this.pairs.get(this.who) ?? null : null; }
   /** Has this person clips? */
   has(id: string | null | undefined): id is string { return !!id && id in WHO; }
-  /** Somebody with clips is near: they come down (once). */
-  near(id: string) {
-    if (!this.has(id) || this.pairs.has(id)) return; this.pairs.set(id, null); const s = this.tier === "pc" ? "" : "-s", b = `${this.base}talk/${WHO[id].file}`;
-    void Promise.all([fetchFile(`${b}.json`).then((q) => q.json() as Promise<Sheet>), ...(["hear", "say"] as const).map((k) => fetchFile(`${b}-${k}${s}.mp4`).then(async (q) => { if (!q.ok) throw new Error(`${q.status}`); return URL.createObjectURL(new Blob([await q.arrayBuffer()], { type: "video/mp4" })); }))]).then(async ([S, hear, say]) => { const p = new Pair(S as Sheet, { hear: hear as string, say: say as string }); await p.wake(); if (this.gone) p.dispose(); else this.pairs.set(id, p); }).catch((e) => console.warn("talk film", id, e));
+  /** Somebody with clips is near (`root`: their figure in `scene`): the clips come down (once), and what the first picture with them needs is made beside the page. */
+  near(id: string, root?: THREE.Object3D, scene?: THREE.Scene, cam?: THREE.Camera) {
+    if (!this.has(id)) return; if (root && scene && cam && !this.cutting.has(root)) void this.ahead(root, scene, cam); if (this.pairs.has(id)) return; this.pairs.set(id, null); const s = this.tier === "pc" ? "" : "-s", b = `${this.base}talk/${WHO[id].file}`;
+    void Promise.all([fetchFile(`${b}.json`).then((q) => q.json() as Promise<Sheet>), ...(["hear", "say"] as const).map((k) => fetchFile(`${b}-${k}${s}.mp4`).then(async (q) => { if (!q.ok) throw new Error(`${q.status}`); return URL.createObjectURL(new Blob([await q.arrayBuffer()], { type: "video/mp4" })); }))]).then(async ([S, hear, say]) => { const p = new Pair(S as Sheet, { hear: hear as string, say: say as string }); await p.wake(); for (const t of p.sheets) { await breath(); if (this.gone) break; this.r.initTexture(t); } /* (their first pictures lie on the card already) */ if (this.gone) p.dispose(); else this.pairs.set(id, p); }).catch((e) => console.warn("talk film", id, e));
+  }
+  /** Figures that can be cut off: whether their shaders for it are there. */
+  private cutting = new WeakMap<THREE.Object3D, boolean>();
+  /** Cut off at a height a figure needs other shaders, some of the largest there are: made in the first picture of a talk they held it up for a second. So they are made beforehand, on twins, and the card's with them (computers: one for the page, one for a picture that goes over into another); until they are there one talks with the figure. */
+  private async ahead(root: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera) {
+    this.cutting.set(root, false); const r = this.r, pc = this.tier === "pc", any = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4), alone = this.card as unknown as THREE.Scene; /* (drawn by itself, without the scene's lights) */
+    try { if (pc) for (const film of [false, true]) await warm(r, film, this.card, alone, cam, undefined, true); else await warm(r, false, this.card, scene, cam, undefined, true); const free = await foresee(r, pc, [root], scene, cam, (q, o) => { if (!whole(o) && !q.clippingPlanes) q.clippingPlanes = [any]; }); if (!this.gone) this.cuts(root); setTimeout(free, 3000); } catch (e) { console.warn("talk film", e); } this.cutting.set(root, true);
   }
   /** The figure can be cut off at a height from now on. (Whatever can't be cut, single hairs above all, is left out while the film is seen.) */
   private cuts(root: THREE.Object3D) {
     let h = this.hidden.get(root) ?? (root.userData.half as Half | undefined); if (h) { this.hidden.set(root, h); return; } h = root.userData.half = { plane: new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4), bare: new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4), off: [], masks: [], own: root.matrixAutoUpdate }; const O = h;
-    root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const L = Array.isArray(m.material) ? m.material : [m.material]; if (/hair|brow|lash|beard|eye|teeth|tongue|glass|under/.test(m.name) || L.some((q) => (q as THREE.ShaderMaterial).isShaderMaterial)) { O.off.push(m); O.masks.push(m.layers.mask); } else for (const q of L) if (!q.clippingPlanes) { q.clippingPlanes = [/skin/.test(m.name) ? O.bare : O.plane]; q.needsUpdate = true; } }); this.hidden.set(root, h);
+    root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const L = Array.isArray(m.material) ? m.material : [m.material]; if (whole(m)) { O.off.push(m); O.masks.push(m.layers.mask); } else for (const q of L) if (!q.clippingPlanes) { q.clippingPlanes = [/skin/.test(m.name) ? O.bare : O.plane]; q.needsUpdate = true; } }); this.hidden.set(root, h);
   }
   /** While the film is seen (`W`), only the lower part of the figure is there; and where its legs go on from the film's, they stand as in the picture the clips were made from. */
   private half(g: THREE.Object3D, h: Half, W: (typeof WHO)[string] | null, cam?: THREE.Camera, flip = false) {
@@ -174,7 +185,7 @@ export class TalkFilm {
   stand(dt: number, id: string | null | undefined, eyes: THREE.Vector3) { if (!this.has(id) || !this.pairs.get(id)) { this.since = 0; return; } this.since += dt; if (this.since <= dt || this.at.distanceTo(eyes) > 0.25) this.at.copy(eyes); else if (this.since < 1.2) this.at.lerp(eyes, 1 - Math.exp(-dt * 5)); eyes.copy(this.at); }
   /** After whoever one talks with has been moved and before the picture is drawn. `who`: null, nobody whom one could see as film. */
   update(dt: number, cam: THREE.PerspectiveCamera, scene: THREE.Object3D, who: Filmed | null, shots: TalkCam) {
-    const id = who && this.has(who.id) ? who.id : null; if (id) this.near(id); const c = useStore.getState().conv;
+    const id = who && this.has(who.id) && this.cutting.get(who.root) !== false ? who.id : null; if (who) this.near(who.id); const c = useStore.getState().conv;
     if (id !== this.who && (id || this.show <= 0)) { this.pair?.end(); this.who = id; this.show = 0; } const p = this.pair, W = this.who ? WHO[this.who] : null; if (!W || !p) { this.card.visible = false; return; }
     // (from their own side of the talk one sees the figure's shoulder)
     const on = shots.rolling, seen = !!id && on && shots.kind !== "mine" && shots.kind !== "mineClose", cut = shots.cut || (on && !this.rolled && shots.sits); /* (as long as the learner sits down, seen from the side, the figure is there; then the picture changes) */ this.rolled = on; shots.flat = !!id; shots.face = !!id && !!WHO[id].face; if (id) { p.begin(); p.update(dt, c.active && c.speaking !== null && c.npcId === id, shots.cues.him || heard()); }
