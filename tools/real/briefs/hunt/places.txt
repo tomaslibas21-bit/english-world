@@ -64,3 +64,4 @@ live-table-games@mh/live live-table-games
 live-talks@mh/live live-talks
 live-town-hall@mh/live live-town-hall
 live-walk@mh/live live-walk
+live-strangers@mh/live live-strangers
