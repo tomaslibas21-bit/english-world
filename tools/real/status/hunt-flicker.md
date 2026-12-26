@@ -218,6 +218,8 @@ no new light
 
 - **Post office.** Moved the small labels 4 mm clear of the other stickers, removing the last three hits.
 
+- **Town hall rooms.** Stepped the low panelling under the windows 6 mm out and one archive box up 4 mm. Both rooms clear. For this room pass checked packed rectangles first in 13 rooms per game, then in the 12 with follow-ups, then again at both gas stations, pharmacies and town halls. The final packs matched the originals.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
