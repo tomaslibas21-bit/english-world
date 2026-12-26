@@ -1523,7 +1523,9 @@ export class Game implements GameApi {
     const r = rand([...this.zone.id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 100000, 17));
     const talking = new Map<number, GameCharacter>();
     const drawn = this.zone.interior ? this.cinematic?.guests(this.zone.id) : null; // (the realistic look has guests of its own)
-    for (const p of people) {
+    const posts = drawn ? this.cinematic?.staff(this.zone.id) : undefined;
+    for (const own of people) {
+      const post = own.says ? posts?.[own.says] : undefined, p = post ? { ...own, x: post[0], z: post[1], rot: post[2] } : own;
       // (the same draw of the dice either way, so that the room's other people keep their looks)
       const coin = r() < 0.5, female = p.female ?? coin;
       const ch = createCharacter({ ...walkerLook(female, r), carry: p.carry, phone: p.phone ?? (!p.sit && !p.run && r() < 0.5) });
@@ -4074,7 +4076,7 @@ export class Game implements GameApi {
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: false } : null; },
       friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
       call: () => { const s = this.session?.active ? this.session.sit : null, { conv } = useStore.getState(); return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: conv.speaking !== null ? conv.npcId : null }; },
-      cave: () => null, // (Slate Cove's caves are drawn as ever: tools/real/briefs/hunt)
+      cave: () => this.caveZone && this.wild && !this.flight && this.zone.id === CAVE_ZONE ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
       block: (id, boxes, stands, plan) => { const z = this.getZone(id), it = z?.interior; if (!z || !it || blocked.has(it)) return; blocked.add(it); /* (what stands in the look's room is the look's own: its walls and its furniture instead of the game's, or one runs into tables nobody sees) */ const col = it.colliders; it.ledges = undefined; col.boxes = plan.boxes.map(([x0, z0, x1, z1, tag]) => ({ minX: +x0, minZ: +z0, maxX: +x1, maxZ: +z1, tag: tag as string | undefined })); col.circles = [...col.circles.filter((c) => "npc" in c || "extra" in c), ...plan.rounds.map(([x, z, r]) => ({ x, z, r }))]; for (const n of it.npcs) if (stands?.[n.npc]) { [n.ax, n.az] = stands[n.npc]; const a = this.npcs.find((q) => q.id === n.npc && q.home.x === n.x && q.home.z === n.z); if (a) a.approach = new THREE.Vector3(n.ax, 0, n.az); } for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); /* (finer than the game's own: more furniture, narrower ways between it) */ z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.2, it.colliders, 0.34); },
       follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },

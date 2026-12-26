@@ -38,7 +38,7 @@ const people: Spot[] = [
   // waiting for their suitcases
   at("pili", -12.4, 4.4, P, "wait", undefined, { top: "#8fa39a", bottom: "#efe4d2" }), at("luis", -11.6, 4.55, P + 0.35, "talkA", undefined, { top: "#efe7d6", bottom: "#4a5560", skin: "#a8734b" }), at("maggie", -16.4, 0.45, 0.2, "hip", undefined, { top: "#d9c4a0", bottom: "#6f7a56" }),
   // the taxi and tour desk, the souvenir stand, the café
-  at("beto", -8.6, 8.55, 0, "wait", undefined, { top: "#1f6f6a", bottom: "#26303a", skin: "#8a5a3c" }), at("ines", 8.6, 6.62, 0, "wait", undefined, { top: "#d8694a", bottom: "#e6dcc8", skin: "#a8734b" }), at("gael", 11.0, -12.1, 0, "wait", undefined, { top: "#efe4d2", bottom: "#2b2622", hair: "#1f1a17" }), at("lucy", 10.62, -9.1, -P / 2, "sit", 0.455, { top: "#e8c9a0", bottom: "#4a5560" }),
+  at("beto", -8.6, 8.55, 0, "wait", undefined, { top: "#1f6f6a", bottom: "#26303a", skin: "#8a5a3c" }), at("ines", 8.6, 6.62, 0, "wait", undefined, { top: "#d8694a", bottom: "#e6dcc8", skin: "#a8734b" }), at("vera", 11.0, -12.1, 0, "wait", undefined, { top: "#efe4d2", bottom: "#2b2622", hair: "#1f1a17" }), at("lucy", 10.62, -9.1, -P / 2, "sit", 0.455, { top: "#e8c9a0", bottom: "#4a5560" }),
   // the gate
   at("luis", 16.4, 1.02, 0, "sit", 0.42, { top: "#6f7a56", bottom: "#d8cbb2" }), at("ana", 17.6, 1.02, 0, "sitTalk", 0.42, { top: "#c98263", bottom: "#4a4a44", skin: "#c08a60" }), at("sophie", 20.1, 1.02, 0, "sit", 0.42, { top: "#efe6d4", bottom: "#8a5a44", hair: "#2b1d16", skin: "#a8734b" }), at("rene", 19.4, 4.02, 0, "sitTalk", 0.42, { top: "#e9e2cf", bottom: "#35506e" }), at("pili", 20.0, 4.02, 0, "sitTalk", 0.42, { top: "#7d9a6a", bottom: "#efe4d2" }),
   at("frank", 13.6, 9.0, 0, "sit", 0.42, { top: "#dfe3e0", bottom: "#4a3a30" }), at("maggie", -12.6, 5.42, P, "sit", 0.42, { top: "#efe4d2", bottom: "#c98263" }), at("mark", 13.35, 3.1, P, "wait", undefined, { top: "#f2ead8", bottom: "#3a4048", skin: "#8a5a3c" }), at("beto", 21.0, 7.8, -P / 2, "sit", 0.38, { top: "#8a9a6e", bottom: "#e6dcc8" }),
@@ -46,6 +46,7 @@ const people: Spot[] = [
 
 export const airport: RoomSpec = {
   id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 32, right: 26, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.27, deep: 0.06, polish: 0.3,
+  staff: { airport_coffee: [11.0, -12.1, 0] }, // (the live game has a stand of its own by the gate; here she keeps the coffee shop)
   build,
 };
 /** It is put together while the first flight is on the screen: a pause wherever a picture may come between. */

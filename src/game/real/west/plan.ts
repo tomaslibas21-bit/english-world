@@ -8,3 +8,5 @@ export const CEN = { x: 1e5, z: 1e5, R: 0, y: 0 };
 export const isWest = (x: number, z: number) => x < WEST.x1 && inSlateCove(x, z);
 /** How high the ground lies there, beside the town's meadow (0.1) and the promenade. */
 export const base = (_x: number, _z: number) => 0.1;
+/** Between the two ways into the caves: from how near those are fetched (cinematic.ts). */
+export const MOUTHS = { x: -128, z: -64 };

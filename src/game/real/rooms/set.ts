@@ -25,6 +25,7 @@ export interface RoomSpec {
   /** all that stands in it. (`*build` with a `yield` between its parts: one may be walking up to its door, or flying to it. tools/real/room_steps.mjs puts them in.) */ build(R: RoomSet): void | Generator<void, void>; /** the guests (folk.ts); those one talks to come from the game */ people?: Spot[];
   /** the chair the learner sits down on to talk to somebody who sits (x, z, the way it looks, how high) */ chairs?: Record<string, [number, number, number, number]>;
   /** where one stops to talk to somebody, when the game sends one behind their desk (x, z) */ stands?: Record<string, [number, number]>;
+  /** staff of the game with one line to say (world/roomPeople.ts `says`) who work at another place in this look (x, z, which way they face); one of `people` stands there */ staff?: Record<string, [number, number, number]>;
 }
 /** All of it in one go (room.ts goes through it bit by bit). */
 export const fill = (spec: RoomSpec, R: RoomSet) => { const w = spec.build(R); if (w) atOnce(w); };
