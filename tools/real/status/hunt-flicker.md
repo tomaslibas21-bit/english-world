@@ -176,6 +176,8 @@ no new light
 
 - **No. 31 and Terminal de Autobuses.** The adjoining fronts met at x=28 with a 44 mm overlap. Stepped the station shell back 10 mm and added a side height to `shell` so differently lit caps can meet 4 mm apart. Also inset the grocer’s shelf edges at the ends and revised the order of the scattered clay pieces. Rescanned the five town districts together for each edition. No exact coplanar hits there, with 118 Spanish and 253 English near contacts left to investigate. All ten packs match.
 
+- **La Cocina de Lucía.** Pulled the lower text forward 6 mm where two sheets of lettering overlapped. Cleared the remaining 1,136 cm² hit and its neighbour.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
