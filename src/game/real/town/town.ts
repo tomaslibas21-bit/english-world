@@ -18,12 +18,14 @@ export const AIRPORT_SIGNS: Sign[] = [
   { p: [133.86, 7.08, -8], rot: -Math.PI / 2, w: 9.4, h: 1.15, text: "Aeropuerto de Puerto Colibrí", bg: W2, fg: "#1f3d44", edge: "#b5482f" },
   { p: [125.926, 2.64, 0.95], rot: -Math.PI / 2, w: 1.46, h: 0.52, text: "SITIO", sub: "DE TAXIS", bg: "#15704c", fg: "#ffffff", edge: "#f4f1e8" }, { p: [125.974, 2.64, 0.95], rot: Math.PI / 2, w: 1.46, h: 0.52, text: "SITIO", sub: "DE TAXIS", bg: "#15704c", fg: "#ffffff", edge: "#f4f1e8" },
 ];
+/** The pictures of the town's light are written this much lighter than the rooms' (tools/real/light.py: 2.0736 squared), so that dark walls have finer steps. */
+const TOWN_LIGHT = 4.3;
 /** The town's shapes (shapes.ts) as meshes, each part of town with its own light. */
 export const townMeshes = (T: Town, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, clouds: THREE.Texture | null = null): THREE.Group => atOnce(townParts(T, look, lights, clouds));
 /** (bit by bit) */
 export function* townParts(T: Town, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, clouds: THREE.Texture | null = null): Generator<void, THREE.Group> {
   yield* mirrorMaps(); let n = 0; const g = new THREE.Group(); g.name = "real-town"; g.userData.stat = T.stat;
-  for (const z of ZONES) { const mats = materials({ ...look, lightMap: lights[z] ?? null }), glass = glassMaterial(look, clouds), pane = paneMaterial(look);
+  for (const z of ZONES) { const mats = materials({ ...look, lightMap: lights[z] ?? null, lightFine: TOWN_LIGHT }), glass = glassMaterial(look, clouds), pane = paneMaterial(look);
     for (const l of T.lumps) { if (l.z !== z) continue; const G = new THREE.BufferGeometry(), [x, y, u, r] = l.ball; for (const [k, a, n, unit, half] of l.at) { if (k === "lot") byHouse(a as Float32Array); G.setAttribute(k, half ? new THREE.Float16BufferAttribute(a as Uint16Array, n, unit) : new THREE.BufferAttribute(a, n, unit)); } G.setIndex(new THREE.BufferAttribute(l.x, 1)); if (l.lists) G.userData.lists = l.lists; G.setDrawRange(...l.range); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, u), r);
       const m = new THREE.Mesh(G, l.mat === "glass" ? glass : l.mat === "pane" ? pane : mats(l.mat)); m.name = l.name; m.castShadow = l.cast; m.receiveShadow = true; m.matrixAutoUpdate = false; if (l.fine) m.userData.fine = true; if (l.sq) { m.userData.squares = l.sq.box.length / 6; squared(m, l.sq); } g.add(m); if (++n % 30 === 0) yield; } }
   return g;

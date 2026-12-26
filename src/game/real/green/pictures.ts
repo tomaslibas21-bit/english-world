@@ -6,7 +6,7 @@ import type { Sheet } from "./leaves";
 import { Atlas } from "./atlas";
 import { looseMaterial } from "../materials";
 import type { SurfaceTextures } from "../surfaces";
-import { AMB_F, AMB_V, NEARER, OWN, ambient, fadeGlsl, uniformsOf, type Light } from "./look";
+import { AMB_F, AMB_V, NEARER, OWN, PALE_SHINE, ambient, fadeGlsl, uniformsOf, type Light } from "./look";
 import { CLOUD_GLSL } from "../materials";
 import { GUST_GLSL } from "../wind";
 
@@ -56,7 +56,7 @@ export class Pictures {
           { // (looking towards the sun one mostly sees leaves with the light behind them; wood lets none through)
             float gr = smoothstep(.9, 1.25, diffuseColor.g / max(diffuseColor.r, .001)), lf = smoothstep(.36, .6, 1. - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) / max(max(diffuseColor.r, diffuseColor.g), .001)), s = .5 + .5 * dot(normalize(vViewPosition), directLight.direction); float deep = mix(1., mix(.18, 1.1, smoothstep(.12, .6, lk.w)), lf); reflectedLight.directDiffuse = reflectedLight.directDiffuse * deep * mix(1., mix(.18, 1.12, s), lf) + directLight.color * lf * (1. - s) * .34 * deep * diffuseColor.rgb * mix(vec3(1.05, .88, .82), vec3(1.12, 1.2, .42), gr) * RECIPROCAL_PI; reflectedLight.directDiffuse *= vCloud; reflectedLight.directSpecular *= .35 * vCloud; }
           #endif`)
-        .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("pN", "ao")}\niblIrradiance += vec3(.62, .72, .34) * leafy_ * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= mix(vec3(1.), vec3(1.04, 1., .6), leafy_); /* (trunks are lit by the sky, not green by leaves) */ radiance *= ao;`);
+        .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\n${ambient("pN", "ao")}\niblIrradiance += vec3(.62, .72, .34) * leafy_ * (1. - ao) * mix(1., clamp(dot(vUp.rgb, vec3(.3)), .1, 1.), vUp.a); iblIrradiance *= mix(vec3(1.), vec3(1.04, 1., .6), leafy_); /* (trunks are lit by the sky, not green by leaves) */ radiance *= ao; { vec3 blue = radiance; ${PALE_SHINE} radiance = mix(blue, radiance, leafy_); }`);
     }, "picture" + this.views);
   }
 }
