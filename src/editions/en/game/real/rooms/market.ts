@@ -11,6 +11,7 @@ import { HARBOR as C, milkPendant, sash } from "../maple/in-parts";
 import { shipPainting, chalkboard } from "../maple/in-art";
 import { paperCup, sandwich, bagel, muffin } from "../maple/in-food";
 import { label, roofHeight } from "../maple/r-market";
+import { curves } from "@/game/real/rooms/curves";
 import { lanes, entranceServices } from "../maple/r-market-checkout";
 import { aisles } from "../maple/r-market-shelves";
 import { farm } from "../maple/r-market-produce";
@@ -38,6 +39,8 @@ export const market: RoomSpec = {
     yield; floor(R,"ceramic",{tint:hex("#bebbb1")});
     yield; yield* roof(R);
     yield; lanes(R); yield; aisles(R); yield; farm(R); yield; entranceServices(R); yield; yield* lunch(R);
+    // Keep every shelf facing on phones. Drop the zero-area triangles at the ends of closed curves instead.
+    yield; R.detail = function* (phone) { if (phone) yield* curves(k,true); };
     yield; R.wall("front",()=>{exitSign(R,11,3.32,{w:.63});extinguisher(R,7.35,{y:.57});});
     // The pair of posts at the far end of the right aisle.
     yield; for(const x of [5,8.2]) k.box("oak",x,0,-3.4,.125,3.24,.125,{tint:C.oak,lm:8,rot:true,bevel:.007});
