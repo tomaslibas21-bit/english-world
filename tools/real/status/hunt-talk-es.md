@@ -24,6 +24,8 @@ I took the assignment's 50 minutes and Puerto Colibrí only over the general tim
 
 - The guardians are short but have adult-sized faces (the clay ellipsoid in `tools/real/grotto/alux.py` alone is 24.4 cm high). The 0.74 lens factor was applied on top of the close-up. At 1024×768 Kin filled 62% of free height, Nikté 63%. In `src/game/real/grotto/show.ts` keep that factor on the wider over-shoulder view only, among the Cinematic shots. Rerunning `check_talk_es.ts` for gruta gives 46% and 47% in those cases and no flags in 200 projections.
 
+- On an immediate retry without an intervening reply, saying “Un café” again left the learner’s mouth still. `OwnVoice` compared it with the previous attempt. Clear its text and position on microphone start in `src/game/real/ownvoice.ts`. `npx tsx tools/real/check_talk_voice.ts` previously counted one start across two attempts, now two. A reconnect within the first attempt adds no repeat and closing clears the words.
+
 ## Coverage
 
 - In Chromium with the real Conversation, ViewSwitch, scene backdrop, fonts and progress fixture, measured the ten specified windows at normal and double letter size in eight states (scene, picture, line, answer, hint, mistake, typing, end). After the repair none of the 160 layouts put a panel outside the window or left a clipped column without scrolling. Checked button centres separately on the four tight sizes above. The long test text and hint came from scanning 66 loaded Spanish situations, excluding unfilled slots. This is a desktop browser at the requested dimensions, without an actual phone keyboard or notch.
