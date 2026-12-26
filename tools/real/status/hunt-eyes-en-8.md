@@ -1,4 +1,4 @@
-no new light
+New light needed — Maple Harbor beach (coast road)
 
 # Maple Harbor · Sproutly to the eastern headland
 
@@ -9,6 +9,12 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 - **Sproutly approach.** A learner going straight in has to walk through plants. In `maple/s8-verge.ts` I counted the roots inside the 3 m opening projected out across the lawn (127 < x < 137, |z + 55| < 1.5). The phone has 22 and the computer 29, including a hydrangea at (132.79, −55.47) and grass at (133.24, −55.00). They do not stop the player. The existing map fits 1,056,698 triangles. At 5 cm intervals from x 127 to 136.45, at z −56, −55 and −54, the minimum clearance returned by Ways.room was .51 m.
 - **Door furniture.** The two casks are 1.10 and 1.09 times the same model, with different flowers. Both sills carry the same 2.63 m clay box. In the English planting pass both sets of blooms become daisies.
 - **Coast road.** In `town/ground.ts` the sand from x 134 starts at z −71.98, y .03 and drops straight to −.42 at z −75. At z −72.4 that puts it some 15 cm above the bed the water uses for foam. The rocks are six-sided rings with vertical skirts in `far/things.ts`.
+
+## Coast road below the bikes
+
+- **The road swallowed the shoreline.** Looking east along the road and out between the bikes, a pale stripe meets a row of squared-off stones. In `town/ground.ts` I cooled the tint of this stretch of asphalt and gave the narrow sand shoulder a scalloped drop to the wash. Its inside edge stays tucked below the road. I kept the original waves and foam.
+- **Moving water test.** On the actual sand triangles I interpolated y at z −72.4, x 135 through 181 in half-metre steps, and compared to `seaY` every tenth of a second for 12 seconds. Water reached the bed on 525 of 11,160 samples before, 7,113 after. All 93 positions now go both wet and dry. At z −72.25 the count went from 153 to 2,793. This measures water contact, not the colour of the foam.
+- **Block-shaped stones.** In `far/things.ts` I split up the piles, angled and tapered the granite, darkened the wet bases, softened the sides and left a small broken stone near each outcrop. The road stays clear. The two tiers each save 146 landmark triangles (11,720 to 11,574 on phone, 16,958 to 16,812 on computer). The extra sand rows cost 126 visible triangles after the town cut at x 182.
 
 ## Work on the entrance
 
