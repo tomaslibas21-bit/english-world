@@ -111,3 +111,7 @@ On the phone at [20, -62, 1.57] Mateo stood 18% across the screen. The fish flew
 ## A second look at the shared dogs
 
 Fetched hunt/live-strangers again at 10:06 UTC, from e3f2b6321 to 686423c81. Took its life/part.ts and life/pets.ts and marked the visitors in town/strangers.ts. This keeps the extra close fur off the visiting dog on PC so it shares the limit with its owner. Passing and wild dogs still keep their own levels of detail. The project type check was clean.
+
+## Two sound bikes where the riders ask for a repair
+
+The first two cyclists described a loose chain and a flat tyre, but both bikes had taut chains and round tyres. Took the opt-in dropped chain in life/wheel-shapes.ts and the two damaged shapes in town/wares.ts from 686423c81. In belongings.ts the small bike stays upright by the boy with the jammed pedal. The boy who fell in Maple Harbor has the fallen one. The geometry check now covers all of these. The loose chain brings that bike to 5,760 triangles. The flat tyre lowers the front by 41 mm. The small, fallen and flat bikes still use 5,580 each, with their lowest point on the ground.

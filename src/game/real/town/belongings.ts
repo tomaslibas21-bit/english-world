@@ -1,6 +1,7 @@
 // The game still owns its props, tests their bounds and decides when to pick them
 // up. Keep our meshes separate so none of that depends on which look is showing.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
 import type { Stranger } from "../../street/world";
 import { floorY } from "../../water";
 import type { One } from "../folk";
@@ -78,7 +79,11 @@ export class Belongings {
     if (!d) {
       this.displays.set(s, d = { source: item, pieces: [] });
       if (id === "kite") { this.piece(d, "sail", kind); this.piece(d, "thread"); }
-      else this.piece(d, id === "fruit" ? "torn" : id === "chair_fan" ? "seat" : id, kind);
+      else if (id === "bike") {
+        // The boy in Puerto Colibrí has a jammed pedal. In Maple Harbor he fell.
+        const small = EDITION.id === "en" ? "fallen" : "small";
+        this.piece(d, id, kind === "small" ? small : s.cast.gender === "f" ? "flat" : "chain");
+      } else this.piece(d, id === "fruit" ? "torn" : id === "chair_fan" ? "seat" : id, kind);
       if (id === "fruit") for (let i = 1; i < s.things.children.length; i++) this.piece(d, id, kind);
       if (drop) {
         d.star = new THREE.Sprite(this.light ??= glimmer());

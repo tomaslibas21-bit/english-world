@@ -20,7 +20,7 @@ function check(g: BufferGeometry, name: string, small = false, held = false) {
 }
 for (const [id, kind] of [["wallet"], ["keys"], ["sunglasses"], ["cap"], ["hat"], ["scarf","pareo"], ["torn"],
   ["fruit","mangos"], ["fruit","oranges"], ["fruit","limes"]]) check(findShape(id, kind), [id,kind].join(" "), true);
-for (const [id, kind] of [["bike"], ["bike","small"], ["fish_bucket"], ["cart","elotes"], ["cart","esquites"],
+for (const [id, kind] of [["bike"], ["bike","small"], ["bike","fallen"], ["bike","chain"], ["bike","flat"], ["fish_bucket"], ["cart","elotes"], ["cart","esquites"],
   ["cart","marquesitas"], ["hammocks"], ["hammocks","sombreros"], ["shoeshine_box"]]) check(wareShape(id, kind), [id,kind].join(" "));
 
 check(chair(), "seat");
