@@ -15,4 +15,4 @@ The shared branch also added accessors to street/world.ts. Here town/strangers.t
 - I count the 24 IDs in the Spanish street content. The scheduler skips r_cocos even in development because it moved to x16-cocos. Exercise that drawing separately in the test page and keep the shipped schedule.
 - The pool children are stationary cast figures at POOL_CIRCLE (pool/scene.ts), standing or seated in a ring. They have no street walk. Keep the walking youngsters for Mateo, the little girl and the cyclist.
 
-The dog integration is in local checks. Browser and type results follow with the repair.
+Checked the two-child order against TownActor and the heading and lead against Dog.update. The project type check printed nothing. Pictures in progress.

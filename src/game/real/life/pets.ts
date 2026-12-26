@@ -22,25 +22,56 @@ class Pet {
 }
 
 export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THREE.Group): Habit {
-  const pc = K.tier === "pc", H = herd(zoo, "dog", K.tier, K.field, pc ? 7 : 5), all: Pet[] = [], put = (x: number, z: number, h: number, coat: number, size: number, seed: number) => { const r = chance(seed), [X, Z] = Y.free(x, z, 0.3, r), b = H.add({ x: X, z: Z, y: Y.floor(X, Z), h, size, tint: [...DOGS[coat], seed], soft: [0.75, 1.0, 0.46] }), q = new Pet(b, Y, seed, 0.2); all.push(q); return q; };
+  const pc = K.tier === "pc", H = herd(zoo, "dog", K.tier, K.field, pc ? 9 : 8), all: Pet[] = [], put = (x: number, z: number, h: number, coat: number, size: number, seed: number) => { const r = chance(seed), [X, Z] = Y.free(x, z, 0.3, r), b = H.add({ x: X, z: Z, y: Y.floor(X, Z), h, size, tint: [...DOGS[coat], seed], soft: [0.75, 1.0, 0.46] }), q = new Pet(b, Y, seed, 0.2); all.push(q); return q; };
   // ---- at rest: asleep in the kiosk's shade, on its belly at the taxi stand (rolled up, its head went into the ground); they lift their heads when one comes up to them
   const naps = [{ q: put(36.6, -34.7, 0.7, 3, 0.95, 5), as: "side" as const, x: 0, z: 0 }, { q: put(119.2, -0.4, -2.95, 1, 1.02, 7), as: "down" as const, x: 0, z: 0 }]; if (pc) naps.push({ q: put(-51.2, 45.6, 2.6, 2, 0.86, 9), as: "side", x: 0, z: 0 }); for (const { q, as } of naps) { q.now("nap", 30, { [as]: 1, tail: 0.2 }); q.p[as] = 1; q.b.soft = [1.15, 1.1, 0.62]; /* (a body on the ground: more shade under it than under four legs) */ }
   // ---- the one of the beach
   const free = put(20, -63.6, 1.2, 0, 1, 3), LAND: [number, number, number, number] = [-14, 48, -70.2, -61.4]; free.now("go", 6, {}); [free.tx, free.tz] = [26, -63];
   // ---- the one on the lead: with somebody who walks along the promenade
   const led = put(0, -61.8, 1.57, 2, 0.82, 11); led.b.seen = false; led.now("go", 9, {}); let who: One | null = null, lost = 0; const lead = new Lead(K); group.add(lead.mesh); const voice = new Voice(9);
-  // ---- those the game's own passers-by lead: exactly where the game has them (a car stops for them there). The game may only begin after this was made (about.ts): so their leads are there, and they come with the first picture
-  const theirs: { q: Pet; i: number; hold: Lead }[] = [], spare = Array.from({ length: pc ? 2 : 1 }, () => { const l = new Lead(K); l.mesh.visible = false; group.add(l.mesh); return l; });
-  const meet = () => (K.leads?.() ?? []).slice(0, spare.length).forEach((l, i) => { theirs.push({ q: put(l.at.x, l.at.z, l.heading, l.coat % DOGS.length, l.size, 31 + i * 6), i, hold: spare[i] }); });
-  const follow = (n: Now) => { const L = K.leads!(); for (const { q, i, hold } of theirs) { const l = L[i], b = q.b, dt = Math.max(1e-3, n.dt), s = Math.hypot(l.at.x - b.x, l.at.z - b.z), w = q.walk; q.ease(n, 0.4); if (s > 2) { b.x = l.at.x; b.z = l.at.z; w.v = 0; } else { const k = 1 - Math.exp(-dt * 12), X = (l.at.x - b.x) * k, Z = (l.at.z - b.z) * k, go = Math.hypot(X, Z); b.x += X; b.z += Z; w.way += go; w.v = near(w.v, go / dt, dt, 8); } const h = turnTo(b.h, l.heading) * Math.min(1, dt * 8); b.h += h; w.bend = near(w.bend, Math.max(-2.8, Math.min(2.8, h / dt)), dt, 6); b.y = near(b.y, Y.floor(b.x, b.z, b.y), dt, 14); q.aim = l.sit > 0.5 && w.v < 0.15 ? { sit: 1, tail: 0.4, wag: 0.3, pant: 1 } : l.sniff ? { sniff: 1, tail: 0.6 } : { tail: 0.72, wag: 0.12 }; hold.hold(l.o, q); } };
+  // Two passers-by and room for a visitor and one walking off. Reuse the same leads
+  // and bones when they go. A lost dog has no hand at the other end of its lead.
+  const theirs = Array.from({ length: 4 }, (_, i) => {
+    const hold = new Lead(K); hold.mesh.visible = false; group.add(hold.mesh);
+    return { hold, seed: 31 + i * 6, q: null as Pet | null, at: null as { x: number; z: number } | null };
+  });
+  const follow = (n: Now) => {
+    const L = K.leads?.() ?? [], dt = Math.max(1e-3, n.dt);
+    for (const [i, slot] of theirs.entries()) {
+      const l = L[i], { hold, seed } = slot;
+      hold.mesh.visible = false; // draw only when the dog itself passes the frustum test
+      if (!l) {
+        if (slot.q) slot.q.b.seen = false;
+        slot.at = null; hold.hold(null); continue;
+      }
+      const q = slot.q ??= put(l.at.x, l.at.z, l.heading, l.coat % DOGS.length, l.size, seed);
+      const b = q.b, w = q.walk;
+      if (slot.at !== l.at) {
+        slot.at = l.at; b.seen = true; b.tint = [...DOGS[l.coat % DOGS.length], seed]; b.size = l.size;
+        b.x = l.at.x; b.z = l.at.z; b.y = Y.floor(b.x, b.z); b.h = l.heading;
+        w.v = w.bend = w.way = q.look = 0; q.p = still(); q.p.sit = l.sit;
+      }
+      const dx = l.at.x - b.x, dz = l.at.z - b.z;
+      if (Math.hypot(dx, dz) > 2) { b.x = l.at.x; b.z = l.at.z; w.v = 0; }
+      else {
+        const k = 1 - Math.exp(-dt * 12), go = Math.hypot(dx, dz) * k;
+        b.x += dx * k; b.z += dz * k; w.way += go; w.v = near(w.v, go / dt, dt, 8);
+      }
+      const h = turnTo(b.h, l.heading) * Math.min(1, dt * 8);
+      b.h += h; w.bend = near(w.bend, Math.max(-2.8, Math.min(2.8, h / dt)), dt, 6);
+      b.y = near(b.y, Y.floor(b.x, b.z, b.y), dt, 14);
+      q.aim = l.sit > 0.5 && w.v < 0.15 ? { sit: 1, tail: 0.4, wag: 0.3, pant: 1 } : l.sniff ? { sniff: 1, tail: 0.6 } : { tail: 0.72, wag: 0.12 };
+      q.ease(n, 0.4); hold.hold(l.o);
+    }
+  };
   return { herd: H, voice, floor: (b) => Y.floor(b.x, b.z, b.y),
     live(n) {
       const dt = n.dt; for (const { q, as } of naps) { const d = q.ease(n, q.mood === "nap" ? 0 : 1); q.walk.halt(dt); q.left -= dt; if (q.mood === "nap" && ((d < 2.1 && n.speed > 0.3) || q.left < 0)) { const you = d < 4; q.now("up", you ? 5 : 3, { down: 1, tail: 0.25, wag: you ? 0.5 : 0 }); } else if (q.mood === "up" && q.left < 0) { if (d < 2.6) q.left = 2; else q.now("nap", 40, { [as]: 1, tail: 0.2 }); } }
-      roam(free, n); if (!theirs.length) meet(); if (theirs.length) follow(n); if (!who || !K.folk()) { lost -= dt; if (lost < 0) { lost = 1; const F = K.folk(); who = F?.people.find((o) => o.s.way && !K.leads?.().some((l) => l.o === o) && o.s.way.some(([, z]) => z < -59.5) && o.v > 0.4) ?? null; if (who) { led.b.x = who.x + 0.6; led.b.z = who.z; led.b.seen = true; } } }
+      roam(free, n); follow(n); if (!who || !K.folk()) { lost -= dt; if (lost < 0) { lost = 1; const F = K.folk(); who = F?.people.find((o) => o.s.way && !K.leads?.().some((l) => l.o === o) && o.s.way.some(([, z]) => z < -59.5) && o.v > 0.4) ?? null; if (who) { led.b.x = who.x + 0.6; led.b.z = who.z; led.b.seen = true; } } }
       if (who) {
         // (half a metre beside and a little ahead; far behind it runs, close by it falls into a walk)
         const h = who.rot, s = 0.62, a = 0.42, x = who.x + Math.sin(h) * a - Math.cos(h) * s * -1, z = who.z + Math.cos(h) * a + Math.sin(h) * s * -1, d = Math.hypot(x - led.b.x, z - led.b.z); led.ease(n, 0.4); led.left -= dt; if (d > 6) { led.b.x = x; led.b.z = z; } const sniffs = led.mood === "sniff"; if (sniffs && (led.left < 0 || d > 1.15)) led.now("go", 9, { tail: 0.72, wag: 0.12 }); else if (!sniffs && led.left < 0 && who.v > 0.3) led.now("sniff", 1.1, { sniff: 1, tail: 0.6 });
-        if (who.v < 0.15 && d < 0.8) { led.walk.halt(dt); led.aim = { sit: 1, tail: 0.4, wag: 0.3, pant: 1 }; } else { if (led.aim.sit) led.aim = { tail: 0.72, wag: 0.12 }; if (sniffs) led.walk.halt(dt); else led.walk.to(x + Math.sin(h) * 0.6, z + Math.cos(h) * 0.6, Math.min(3, who.v * 0.6 + d * 1.6), dt, 0.45); } lead.hold(who, led); } else lead.mesh.visible = false;
+        if (who.v < 0.15 && d < 0.8) { led.walk.halt(dt); led.aim = { sit: 1, tail: 0.4, wag: 0.3, pant: 1 }; } else { if (led.aim.sit) led.aim = { tail: 0.72, wag: 0.12 }; if (sniffs) led.walk.halt(dt); else led.walk.to(x + Math.sin(h) * 0.6, z + Math.cos(h) * 0.6, Math.min(3, who.v * 0.6 + d * 1.6), dt, 0.45); } lead.hold(who); } else lead.mesh.visible = false;
     },
     pose(b, n) { const q = all.find((o) => o.b === b)!; pose(b, q.p, DOG); if (q === led) lead.draw(b, n); else theirs.find((t) => t.q === q)?.hold.draw(b, n); } };
   function roam(q: Pet, n: Now) {
@@ -57,7 +88,7 @@ export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THRE
 class Lead {
   readonly mesh: THREE.Mesh; private pos: THREE.BufferAttribute; private hand = new THREE.Vector3(); private who: One | null = null; private v = new THREE.Vector3(); private side = new THREE.Vector3(); collar: THREE.Mesh;
   constructor(K: LifeKit) { const n = 13, g = new THREE.BufferGeometry(), I: number[] = []; this.pos = new THREE.BufferAttribute(new Float32Array(n * 9), 3); this.pos.setUsage(THREE.DynamicDrawUsage); g.setAttribute("position", this.pos); for (let i = 0; i < n - 1; i++) for (let k = 0; k < 3; k++) { const a = i * 3 + k, b = i * 3 + ((k + 1) % 3); I.push(a, b, a + 3, b, b + 3, a + 3); } g.setIndex(I); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 9).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); this.mesh = new THREE.Mesh(g, looseMaterial({ tier: K.tier }, { color: "#a3342b", roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 0.8 }, undefined, "lead")); this.mesh.frustumCulled = false; this.mesh.name = "lead"; this.collar = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.0085, 6, 20).scale(0.9, 1.05, 1.6), this.mesh.material); this.collar.name = "collar"; this.mesh.add(this.collar); this.collar.matrixAutoUpdate = false; }
-  hold(o: One, q: Pet) { this.who = o; void q; }
+  hold(o: One | null) { this.who = o; }
   draw(b: Beast, n: Now) {
     const o = this.who; if (!o) return; this.mesh.visible = true; const J = b.K.J, i = b.bone("neck"), k = 0.42, h = b.bone("head"), P = this.v.lerpVectors(b.P[i], b.P[h], k), c = Math.cos(b.h) * b.size, s = Math.sin(b.h) * b.size; void J; const m = this.collar.matrix; m.makeRotationFromQuaternion(b.G[i]).multiply(T.makeRotationX(-0.92)).setPosition(P); T.set(c, 0, s, b.x, 0, b.size, 0, b.y, -s, 0, c, b.z, 0, 0, 0, 1); m.premultiply(T); this.collar.matrixWorldNeedsUpdate = true;
     const E = U.setFromMatrixPosition(m); E.y += 0.035; const left = o.bones[9], right = o.bones[17]; left.getWorldPosition(this.hand); right.getWorldPosition(X); if (X.distanceToSquared(E) < this.hand.distanceToSquared(E)) this.hand.copy(X); this.hand.y -= 0.07; const L = this.hand.distanceTo(E), sag = Math.max(0.03, 1.25 - L) * 0.42, A = this.pos.array as Float32Array, N = 13; this.side.set(E.z - this.hand.z, 0, this.hand.x - E.x).normalize(); const r = 0.0048; for (let j = 0; j < N; j++) { const t = j / (N - 1), x = this.hand.x + (E.x - this.hand.x) * t, y = this.hand.y + (E.y - this.hand.y) * t - Math.sin(t * Math.PI) * sag + Math.sin(n.t * 6 + t * 7) * 0.006, z = this.hand.z + (E.z - this.hand.z) * t; for (let q = 0; q < 3; q++) { const a = q * 2.0944; A[(j * 3 + q) * 3] = x + this.side.x * Math.cos(a) * r; A[(j * 3 + q) * 3 + 1] = y + Math.sin(a) * r; A[(j * 3 + q) * 3 + 2] = z + this.side.z * Math.cos(a) * r; } } this.pos.needsUpdate = true; }

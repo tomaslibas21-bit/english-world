@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import type { Stranger, StreetSight } from "../../street/world";
 import type { StreetCast, StreetProp } from "../../street/types";
+import type { Leash } from "../life/part";
 import type { Folk, One } from "../folk";
 import type { Busy } from "../folk/doing";
 import { looseMaterial, type Tier } from "../materials";
@@ -38,6 +39,7 @@ const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 export class Strangers implements StreetSight {
   /** everybody who has come so far; the same one, with the same thing, comes back as the same person */
   private all = new Map<string, Stand | null>(); private mat: THREE.Material | null = null; /** the shade of each thing on the ground, and whose it is */ private dark = new Map<THREE.Mesh, { d: THREE.Mesh; g: THREE.Object3D }>();
+  readonly dogs: Leash[] = [];
   constructor(private folk: Folk, private T: Street) {}
   // ---- what the game asks before it lets somebody come (street/world.ts; its points lie on its own, lower ground)
   eye() { return this.T.eye(); }
@@ -55,9 +57,18 @@ export class Strangers implements StreetSight {
   // ----
   /** Once a picture, before the townspeople are drawn. `me`: where the learner is. */
   update(here: readonly Stranger[], me: { x: number; z: number }) {
+    this.dogs.length = 0;
     for (const s of here) {
       const key = `${s.key} ${s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) { q.of = s.person.root; q.o.x = 1e4; }
-      if (q) { const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near ? { voice: p && !p.releasing ? 1 : 0 } : null; } this.lay(s.things);
+      if (q) { const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near ? { voice: p && !p.releasing ? 1 : 0 } : null; }
+      if (s.cast.prop === "dog" && q) {
+        // TownActor puts the dog first, then its lead. Keep the game's path, even
+        // while it sniffs about on its own and when it runs back to the owner.
+        const [dog, lead] = s.things.children, kind = s.cast.propKind;
+        this.dogs.push({ o: lead.visible ? q.o : null, at: dog.position, heading: dog.rotation.y,
+          sit: lead.visible ? 1 : 0, sniff: !lead.visible, size: dog.scale.x,
+          coat: kind === "white" ? 2 : kind === "black" ? 1 : kind === "gold" ? 3 : 0 });
+      } else this.lay(s.things);
     }
     for (const q of this.all.values()) if (q?.of && !here.some((s) => s.person.root === q.of)) { q.of = null; q.o.heed = null; }
     for (const [m, { d, g }] of this.dark) { if (g.parent !== this.T.group) { d.removeFromParent(); this.dark.delete(m); continue; } let there = true, o: THREE.Object3D | null = m; while (o && o !== g) { there &&= o.visible; o = o.parent; } d.visible = there && !!o; /* (picked up: it is in their hand) */ if (d.visible) { m.updateWorldMatrix(true, false); d.matrix.copy(m.matrixWorld); d.matrixWorldNeedsUpdate = true; } }
