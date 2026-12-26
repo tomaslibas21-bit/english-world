@@ -61,7 +61,7 @@ export const office: RoomSpec = {
     yield; const G = { tint: BRONZE, mat: "lacquer", rail: 2.45, t: 0.026, step: 1.5, clean: true }; yield; partition(k, [-3.2, -7.97], [-3.2, -1.8], U, G); yield; partition(k, [-10.97, -1.8], [-6.4, -1.8], U, { ...G, ends: "b" }); yield; partition(k, [-6.4, -1.8], [-6.4, 2.0], U, { ...G, ends: "b" }); yield; partition(k, [-10.97, 3.6], [-6.4, 3.6], U, G); yield; partition(k, [6.2, -7.97], [6.2, -3.3], U, G); yield; partition(k, [6.2, -3.3], [8.0, -3.3], U, { ...G, ends: "b" });
     yield; doors(R, U, G);
     yield; k.at(-3.87, 0, -1.8, 0, () => sheetSign(R, 0, 1.62, 1.05, .2, "Meeting Room", INK, "#f3ead8", { px: 510 }));
-    yield; R.wall("front", () => sheetSign(R, 9.02, 1.66, 1.04, .2, "←  Restrooms", INK, "#f3ead8", { px: 500 }));
+    yield; R.wall("front", () => sheetSign(R, 9.02, 1.66, 1.04, .2, "←  Kitchen", INK, "#f3ead8", { px: 500 }));
     yield; k.at(-6.36, 0, 1.2, P / 2, () => sheetSign(R, 0, 1.62, 0.62, 0.21, sign("Emily"), "#254460", "#f3ead8", { px: 520 })); k.at(7.1, 0, -3.265, 0, () => sheetSign(R, 0, 1.62, 1.1, 0.2, sign("Team Room"), "#254460", "#f3ead8", { px: 460 }));
     // ---- the meeting room: Ms. Brooks, Greg and Vanessa
     yield; R.wall("left", () => { k.rect("paintedBrick", [9.85, 0.08, 0.004], [6.1, 0, 0], [0, U - 0.1, 0], { tint: BLUE, lm: 12 }); wallScreen(k, 13.0, 1.75, 2.1, 1.18, R.pic(2.1, 1.18, slide, 405)); minisplit(k, 15.0, 3.0); }); yield; board(R, -7, -5.2, 2.4, 1.2);
