@@ -6,6 +6,7 @@ import { rng, type RGB, type V3 } from "@/game/real/kit";
 import { looseMaterial, type Tier } from "@/game/real/materials";
 import { hazeOf } from "@/game/real/light";
 import { groundY } from "@/game/real/town/ground";
+import { buoyShape } from "@/game/real/town/buoy";
 import { seaY } from "@/game/real/town/swell";
 
 /** The last few inches on the beach, drawn on the sea's own sheet. The edge runs up
@@ -132,7 +133,7 @@ export function offing(tier: Tier, time: { value: number }): THREE.Group {
     K.box(-2,2.52,0,18.19,.508,8.118,PAL.white);
     const o = mesh(K.T); G.add(o);
     const W = make(); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const a = -13 - i * 5, b = a - 5, f = (x: number, e: number): V3 => [x, 0.12, s * (2.2 + (-13 - x) * 0.085 + e * (1.2 + (-13 - x) * 0.03))]; const q = 0.9 - i * 0.03; W.quad(f(a, 0), f(b, 0), f(b, 1), f(a, 1), [q, q, q]); } const wk = mesh(W.T); (wk.material as THREE.Material) = new THREE.MeshBasicMaterial({ color: "#dfeaea", transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); wk.renderOrder = 3; o.add(wk); move.push((t) => { const T = 150, u = (t + 106) % (2 * T), back = u > T, q = (back ? 2 * T - u : u) / T; o.position.set(-230 + q * 460, -0.1 + Math.sin(t * 0.9) * 0.1, -322 - q * 40); o.rotation.y = back ? Math.PI + 0.087 : 0.087; o.scale.setScalar(Math.min(1, Math.max(0.001, Math.min(q, 1 - q) * 14))); }); }
-  { const r = rng(9), at: V3[] = []; for (let i = 0; i < 16; i++) at.push([-70 + i * 14 + r() * 6, 0, -128 - r() * 14]); const o = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 6, 4), looseMaterial({ tier }, { color: "#e2572b", roughness: 0.45 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(); o.frustumCulled = false; G.add(o); move.push((t) => { at.forEach(([x, , z], i) => { M.makeTranslation(x, seaY(x, z, t) + .025, z); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; }); }
+  { const r = rng(9), at: V3[] = []; for (let i = 0; i < 16; i++) at.push([-70 + i * 14 + r() * 6, 0, -128 - r() * 14]); /* (each lobsterman has his own colours; they ride the waves, and nod) */ const o = new THREE.InstancedMesh(buoyShape(tier, [0.78, 0.74, 0.67]), looseMaterial({ tier }, { vertexColors: true, roughness: 0.45 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), S = new THREE.Vector3(0.52, 0.62, 0.52), V = new THREE.Vector3(), HIS = [[1, 0.16, 0.05], [1, 0.62, 0.07], [1, 1, 1], [0.12, 0.30, 0.62], [1, 0.16, 0.05], [0.16, 0.42, 0.22]]; at.forEach((_, i) => o.setColorAt(i, new THREE.Color(...(HIS[(i * 5) % HIS.length] as [number, number, number])))); o.name = "real-buoys"; o.frustumCulled = false; G.add(o); move.push((t) => { at.forEach(([x, , z], i) => { o.setMatrixAt(i, M.compose(V.set(x, seaY(x, z, t) + 0.02, z), Q.setFromEuler(E.set(0.13 * Math.sin(t * 1.27 + i * 1.9), i * 2.4, 0.12 * Math.sin(t * 1.51 + i * 2.6))), S)); }); o.instanceMatrix.needsUpdate = true; }); }
   const boats=fleet(tier,time);
   G.add(boats.group);
   move.push(boats.update);
