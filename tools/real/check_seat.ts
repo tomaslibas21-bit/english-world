@@ -38,7 +38,7 @@ for (const [id, load] of Object.entries(ROOMS)) {
       assert.equal(other.side, -side.side, key + " side taken");
     }
     for (const who of ["man", "woman"]) {
-      const m = await mover(who), root = new THREE.Group(), hero = { root, move: m } as Hero;
+      const m = await mover(who), root = new THREE.Group(), hero = { root, move: m, who } as Hero;
       root.position.set(x, 0, z); root.rotation.y = f;
       m.ground = () => 0;
       for (let i = 0; i < 50; i++) m.update(dt, root, 0, 0);

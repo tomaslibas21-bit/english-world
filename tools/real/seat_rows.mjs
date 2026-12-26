@@ -1,5 +1,5 @@
 // The last steps, sitting down and getting up again, through Inside at 30 Hz, one picture every 0.2 s.
-// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide]
+// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide] [--skin]
 import fs from "node:fs";
 import { open, save } from "./browser.mjs";
 const [out, room, ...flags] = process.argv.slice(2);
@@ -39,7 +39,7 @@ try {
           await s.ready;
           I.scenes.set("reading", { id: "reading", s, on: false });
         }
-        window.end = () => { I.leave(); I.scenes.get("reading")?.s?.dispose(); I.soft?.dispose(); };
+        window.end = () => { window.measure = null; I.leave(); I.scenes.get("reading")?.s?.dispose(); I.soft?.dispose(); };
         let peak = 0;
         window.frame = (i, draw) => {
           const on = i > 0 && i <= 84;
@@ -49,6 +49,7 @@ try {
           if (reading && on) I.play({ id: "reading", now: { chair: +key } }, S.cam, actors, null, null, size, 1 / 30, false);
           else I.draw(R.id, me, rig, actors, on ? { id: key, free: null } : null, guide, null, null, size, 1 / 30, i === -12, 0.1);
           r.render = render;
+          window.measure?.(i, I.chair);
           if (i === 84 && (!I.chair || I.chair.time !== I.chair.total || (reading && !I.scene.on))) throw Error("not seated");
           if (i === 162 && (I.chair || h.move.chair)) throw Error("not free");
           if (draw) {
@@ -59,6 +60,7 @@ try {
         for (let i = -12; i <= 0; i++) frame(i, false);
         return [R.id, S.lit, R.group.children.filter(o => o.name.includes("#seat-")).length];
       }, { key, tier, tall }));
+      if (flags.includes("--skin") && !tall) await page.evaluate(contacts);
       let peak = 0;
       for (let i = 0; i <= 162; i += 6) {
         const data = await page.evaluate(i => {
@@ -70,7 +72,57 @@ try {
         peak = data.peak;
       }
       console.log("peak", peak);
+      const hits = await page.evaluate(() => window.measure?.());
+      if (hits) {
+        console.log("contacts (mm)", JSON.stringify(hits));
+        if (Object.keys(hits).length) process.exitCode = 1;
+      }
       await page.evaluate(() => window.end());
     }
   }
 } finally { await close(); }
+
+// Check the visible skin and clothes, including the fingers and the hem,
+// against the hard surfaces in furniture.ts. Coordinates are chair-local.
+function contacts() {
+  const { me, room, THREE } = S;
+  const p = new THREE.Vector3(), parts = [];
+  me.root.traverseVisible(o => {
+    if (!o.isSkinnedMesh) return;
+    const g = o.geometry, a = g.attributes.position;
+    const indices = g.index ? new Set(g.index.array) : Array.from({ length: a.count }, (_, i) => i);
+    const lower = [...indices].filter(i => a.getY(i) < 1.43);
+    if (lower.length) parts.push({ o, a, lower });
+  });
+  const pier = room.id === "the-pier", hits = {};
+  window.measure = (frame, pose) => {
+    if (!pose) return hits;
+    const [x0, z0, angle, H] = pose.chair, motion = pose.parts[0]?.position, si = Math.sin(angle), co = Math.cos(angle);
+    const hit = (where, d) => {
+      const mm = Math.round(d * 1000);
+      if (mm < (hits[where]?.mm ?? 0)) hits[where] = { frame, mm };
+    };
+    me.root.updateMatrixWorld(true);
+    for (const { o, a, lower } of parts) for (const i of lower) {
+      o.applyBoneTransform(i, p.fromBufferAttribute(a, i)).applyMatrix4(o.matrixWorld);
+      const y = p.y;
+      if (y > 0.88) continue;
+      const X = p.x - x0 - (motion?.x ?? 0), Z = p.z - z0 - (motion?.z ?? 0);
+      const r = Math.abs(X * co - Z * si), z = X * si + Z * co;
+      if (pose.reading) {
+        if (r < 0.36 && y >= 0.12 && z > -0.5) hit("cushion", Math.max(z - (y < 0.32 ? 0.43 : 0.396), y - 0.44));
+        if (r < 0.53 && z > -0.39 && z < 0.43 && y > 0.14 && y < 0.61) hit("arm", 0.36 - r);
+        continue;
+      }
+      if (y > (pier ? 0.736 : 0.722) && y < (pier ? 0.77 : 0.76)) hit("table", pier ? Math.hypot(p.x, p.z + 3.5) - 0.74 : Math.max(Math.abs(p.x - 8.6) - 1.25, Math.abs(p.z + 5.7) - 0.5));
+      if (z > 0.07 && z < 0.25 && r < 0.27 && y < H + 0.23) {
+        const u = Math.min(1, y / H), v = Math.max(0, (y - H) / 0.232);
+        hit("leg", Math.hypot(r - (0.222 - 0.019 * u + 0.043 * v), z - (0.212 - 0.042 * u - 0.078 * v * v)) - 0.015);
+      }
+      if (r < 0.219 && Math.abs(z) < 0.2 && y > H - 0.027) hit("board", y - H - 0.004);
+      if (y >= H + 0.19 && r < 0.31 && r > 0.21 && z > -0.16 && z < 0.115) hit("rail", Math.hypot(r - 0.248, y - H - 0.254 + 0.245 * z) - 0.015);
+      if (r < 0.2 && y >= H + 0.09 && y <= H + 0.336) hit("back", z + 0.25 - 0.055 * (r / 0.205) ** 2);
+    }
+    return hits;
+  };
+}

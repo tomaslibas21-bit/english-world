@@ -32,6 +32,7 @@ export class Seat {
   readonly total: number;
   private approach: number;
   private pull: number;
+  private slide: number;
   private parts: THREE.Object3D[];
   private forward: THREE.Vector3;
   private right: THREE.Vector3;
@@ -59,6 +60,8 @@ export class Seat {
     let gap = 0.18;
     while (gap < 1 && room.block.top(x + this.forward.x * gap, z + this.forward.z * gap) === null) gap += 0.025;
     this.pull = reading ? 0 : Math.max(0.65, 0.99 - gap);
+    // Leave room for forearms resting on thighs at the edge of a deep top.
+    this.slide = reading ? 0 : this.pull - Math.max(0, 0.33 - gap);
 
     const col = new Colliders();
     for (const b of [...P.boxes, ...room.set.solids]) {
@@ -113,8 +116,8 @@ export class Seat {
     if (this.reading && this.time === this.total) this.outward = !inwards;
     this.time = Math.max(0, Math.min(this.total, this.time + (inwards ? dt : -dt)));
     const t = this.time - this.approach, s = this.side, a = this.chair[2], p = h.root.position;
-    const down = unit((t - across) / lower), slide = ease((t - across - 0.78) / (settle - 0.78));
-    const out = this.pull * ease((t - 0.11) / 0.45) * (1 - slide);
+    const down = unit((t - across) / lower), slide = ease((t - across - 0.62) / (settle - 0.62));
+    const out = this.pull * ease((t - 0.11) / 0.45) - this.slide * slide;
     const face = this.direction(Math.min(this.time, this.approach));
     let f = this.start + turn(this.start, face) * ease(this.time / 0.32);
     if (t <= 0) this.walkTo(this.time * walk, p);
@@ -123,7 +126,7 @@ export class Seat {
       f += turn(f, a) * ease((t - 0.16) / 0.78);
     } else {
       const u = ease((t - 0.26) / 0.69);
-      this.at(0, 0.4 - this.pull + this.pull * slide, p).lerp(this.path[this.path.length - 1], 1 - u);
+      this.at(0, 0.4 - this.pull + this.slide * slide, p).lerp(this.path[this.path.length - 1], 1 - u);
       const toward = a - s * 1.65;
       f += turn(f, toward) * ease(t / 0.36);
       f += turn(f, a) * ease((t - 0.48) / 0.49);
@@ -136,7 +139,8 @@ export class Seat {
     for (const o of this.parts) { o.position.copy(this.forward).multiplyScalar(-out); o.updateMatrix(); }
     h.air = null;
     h.pose = down > 0 ? "sit" : null;
-    h.seat = this.chair[3];
+    // The cane seat's height is the board, with a 45 mm pad above it.
+    h.seat = this.chair[3] + (this.reading ? 0 : h.who === "man" ? 0.029 : 0.044);
     // Step across the open space one foot at a time. Both heels must clear
     // the front legs before the chair can join the table.
     const feet = [1, -1].map(g => {
@@ -149,11 +153,11 @@ export class Seat {
       const first = g !== s, u = ease((t - (first ? 0.28 : 0.55)) / 0.42);
       const x = s * (first ? 0.59 : 0.75) * (1 - u) + g * 0.112 * u;
       const around = first ? 0.11 * Math.sin(Math.PI * u) : 0;
-      const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.pull * slide + around;
+      const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.slide * slide + around;
       return this.at(x, z).setY(0.074 * Math.sin(Math.PI * u));
     });
     h.move.chair = { down, feet, plant: this.reading ? ease((t - 0.14) / 0.2) : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease(t / 0.17) * (1 - ease((t - 0.46) / 0.23)),
-      rail: this.at(s * 0.247, 0.075 - out).setY(h.seat + 0.255) };
+      rail: this.at(s * 0.272, 0.075 - out).setY(this.chair[3] + 0.255) };
   }
 
   private eye = new THREE.Vector3();

@@ -697,7 +697,7 @@ export class Mover {
     this.speaking(dt, free); if (this.rose) this.hoist(this.rose, this.own1, free); { const on = this.front !== null && this.front > 0.2 && this.front < 0.62 && this.sat < 0.1 && !this.pose; if (on) this.at0 = this.front!; this.touch = clamp(this.touch + (on ? dt / 0.28 : -dt / 0.35), 0, 1); if (this.touch > 0) { const w = this.touch * this.touch * (3 - 2 * this.touch), y = this.J[S3].y + (this.man ? 0.05 : 0.03); this.lead(1, V(-0.17, y, this.at0 - 0.045 - 0.6 * w * (1 - w)), V(-0.12, 1, 0.12), V(0.05, 0, 1), V(-0.6, -1, -0.1), w); free[1] = Math.min(free[1], 1 - w); if (w > 0.4) this.shape[1] = "open"; } } if (this.wall) this.brace();
     if (this.chair?.hold) {
       const { side, rail, hold } = this.chair, s = side < 0 ? 0 : 1, p = this.own1(rail.clone());
-      p.y += 0.075; p.z -= 0.065;
+      p.y += (this.man ? 0.131 : 0.113) + 0.20 * Math.sin(Math.PI * hold); p.z -= 0.065;
       this.lead(s, p, V(0, -0.48, 0.88), V(0, -0.88, -0.48), V(-side, -0.1, -0.6), hold);
       free[s] *= 1 - hold; this.shape[s] = "soft";
     }
