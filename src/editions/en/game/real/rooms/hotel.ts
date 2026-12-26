@@ -10,6 +10,7 @@ import { BRASS, WHITE, cafeTable, caneChair, cup, drumTable, floorLamp, glass, l
 import { books } from "@/game/real/rooms/goods";
 import { fern, within } from "@/game/real/rooms/greens";
 import { bin, camera, evacuation, exitSign, extinguisher, rubberMat } from "@/game/real/rooms/details";
+import { cover } from "@/game/real/rooms/mostrador";
 import { lectern } from "@/game/real/rooms/halls";
 import { HAND, SERIF, TALL, fit, sign } from "@/game/real/rooms/letters";
 import { flutes, leaflets, papers, phone, raised, sheetSign, trays } from "@/game/real/rooms/office";
@@ -81,7 +82,39 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
 };
 
 /** A game of dominoes in the middle of being played. */
-function dominoes(k: Kit, x: number, y: number, z: number) { const t = (a: number, b: number, r: number, up = false) => k.at(x + a, y, z + b, r, () => k.box("gloss", 0, 0, 0, 0.024, up ? 0.046 : 0.009, up ? 0.01 : 0.048, { tint: [0.9, 0.87, 0.78], lm: 4, bevel: 0.002, skip: "b" })); for (let i = 0; i < 7; i++) t(-0.13 + i * 0.05, i % 3 === 1 ? 0.004 : 0, i % 3 === 1 ? 0 : P / 2); for (let i = 0; i < 4; i++) t(0.19, 0.036 + i * 0.05, 0); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) t(s * 0.3, -0.055 + i * 0.027, P / 2, true); }
+function dominoes(R: RoomSet, x: number, y: number, z: number) {
+  const k = R.k;
+  const face = (a: number, b: number) => R.pic(.02, .044, (g, w, h) => {
+    g.fillStyle = "#fffdf2"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#231c1a"; g.fillRect(w * .06, h / 2 - w * .038, w * .88, w * .076);
+    for (const [i, n] of [a, b].entries()) {
+      const pip = (u: number, v: number) => {
+        g.beginPath(); g.arc(w * (.5 + .31 * u), h * (.25 + .5 * i) + .32 * w * v, w * .108, 0, 2 * P); g.fill();
+      };
+      if (n % 2) pip(0, 0);
+      for (const s of [-1, 1]) {
+        if (n >= 2) pip(s, s);
+        if (n >= 4) pip(s, -s);
+        if (n === 6) pip(s, 0);
+      }
+    }
+  }, 1800);
+  const tile = (a: number, b: number, r: number, p: number, q: number, side = 0) => {
+    const start = k.pieces.length;
+    k.at(x + a, y, z + b, r, () => k.box("gloss", 0, 0, 0, .024, side ? .046 : .009, side ? .01 : .048, { tint: [.9, .87, .78], lm: 4, bevel: .002, skip: "b" }));
+    // Played tiles face up. Each hand faces its owner.
+    const front = k.pieces.slice(start).find(f => (side ? side * f.nor[0] : f.nor[1]) > .99)!;
+    cover(front, face(p, q));
+  };
+  const chain = [2, 5, 5, 1, 4, 4, 3, 6, 0, 2, 4, 6];
+  for (let i = 0; i < 7; i++) {
+    const double = chain[i] === chain[i+1];
+    tile(-.13 + i * .05, double ? .004 : 0, double ? 0 : P / 2, chain[i], chain[i+1]);
+  }
+  for (let i = 0; i < 4; i++) tile(.19, .036 + i * .05, 0, chain[i+7], chain[i+8]);
+  const hands = [[[0,0],[0,3],[1,2],[3,5],[5,6]], [[0,1],[1,1],[2,6],[4,5],[3,3]]];
+  for (const s of [-1, 1]) hands[s < 0 ? 0 : 1].forEach(([p,q], i) => tile(s * .3, -.055 + i * .027, P / 2, p, q, s));
+}
 
 function* lived(R: RoomSet): Generator<void, void> {
   const k = R.k;
@@ -232,7 +265,7 @@ export const hotel: RoomSpec = {
     yield; table(k, -10.15, 4.9, P / 2, 2.7, 0.66, OAK, { h: 0.75, legs: OAK }); for (const [z, i] of [[4.35, 0], [5.5, 1]]) caneChair(k, -9.05 - i * 0.12, z, -P / 2 + 0.06 - i * 0.16, { wood: OAK, pad: i ? SAGE : SAND }); yield; laptop(k, -9.98, 0.75, 4.35, P / 2, {}); yield; cup(k, -9.98, 0.75, 4.78, STONE, { fill: COFFEE, turn: 2 }); k.box("linen",-10.2,.75,5.32,.21,.03,.15,{tint:RED,lm:7,bevel:.004}); k.box("paper", -10.05, 0.75, 5.62, 0.2, 0.012, 0.28, { tint: DEEP, lm: 5, skip: "b" }); yield; glass(k, -9.98, 0.75, 5.95, 0.034, 0.12, hex("#c63d4f")); yield; asters(k,-10.3,.75,3.8,.83,5); R.solids.push([-10.6, 3.5, -9.75, 6.3], [-9.4, 4.05, -8.75, 4.65], [-9.5, 5.2, -8.85, 5.8]);
     // A second sofa by the windows and a game of dominoes.
     yield; caneSofa(k, -10.2, -0.9, P / 2, 2.0, { wood: OAK, linen: C.fir, cane: C.walnut, pillows: [SAGE, SEA, RED] }); yield; drumTable(k, -9.0, -0.9, 0.42, 0.4, { tint: STONE }); yield; glass(k, -9.1, 0.4, -0.7, 0.034, 0.12, hex("#e9b64a")); yield; hydrangeas(k,-8.86,.4,-1.05,.86,8); R.solids.push([-10.7, -1.95, -9.7, 0.15], [-9.45, -1.35, -8.55, -0.45]);
-    yield; cafeTable(k, 4.1, 5.6, 0.46, { top: "boards", tint: OAK, h: 0.75, iron: BRONZE }); for (const [x, r, c] of [[3.24, P / 2, SAND], [4.96, -P / 2, SAGE]] as [number, number, RGB][]) caneChair(k, x, 5.6, r + 0.05, { wood: OAK, pad: c }); yield; dominoes(k, 4.1, 0.75, 5.6); yield; glass(k, 4.02, 0.75, 5.9, 0.034, 0.12, hex("#c63d4f")); R.solids.push([3.7, 5.2, 4.5, 6.0], [2.98, 5.3, 3.5, 5.9], [4.7, 5.3, 5.22, 5.9]);
+    yield; cafeTable(k, 4.1, 5.6, 0.46, { top: "boards", tint: OAK, h: 0.75, iron: BRONZE }); for (const [x, r, c] of [[3.24, P / 2, SAND], [4.96, -P / 2, SAGE]] as [number, number, RGB][]) caneChair(k, x, 5.6, r + 0.05, { wood: OAK, pad: c }); yield; dominoes(R, 4.1, 0.75, 5.6); yield; glass(k, 4.02, 0.75, 5.9, 0.034, 0.12, hex("#c63d4f")); R.solids.push([3.7, 5.2, 4.5, 6.0], [2.98, 5.3, 3.5, 5.9], [4.7, 5.3, 5.22, 5.9]);
     // By the elevators.
     yield; rug(k, 7.8, 3.2, 4.4, 3.6, { mat:"woolRug",ground:SAND,border:C.fir,line:LINEN }); yield; caneSofa(k, 7.2, 4.6, P, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [SAGE, SEA, SAND] }); yield; caneSofa(k, 9.4, 2.4, -P / 2, 2.2, { wood: OAK, linen: RED, cane:C.walnut, pillows: [RED, STONE, SEA] }); yield; drumTable(k, 7.4, 2.6, 0.6, 0.38, { tint: STONE }); yield; cup(k, 7.62, 0.38, 2.78, SAGE, { fill: COFFEE, turn: 0.4 }); yield; glass(k, 7.7, 0.38, 2.34, 0.034, 0.12, hex("#c63d4f")); yield; hydrangeas(k,7.2,.38,2.5,1.15,7); yield; floorLamp(k, 9.55, 4.35, lamp, { power: 9 }); for (const a of [0.4, 2.5, 4.6]) k.tube("brass", [[9.55, 1.42, 4.35], [9.55 + Math.cos(a) * 0.155, 1.57, 4.35 + Math.sin(a) * 0.155]], 0.0025, 4, { tint: BRASS, lm: 1 }); R.solids.push([9.35, 4.15, 9.75, 4.55]);
     // ---- the porter's cart
