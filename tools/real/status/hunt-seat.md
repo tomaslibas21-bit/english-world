@@ -1,0 +1,41 @@
+no new light
+
+# On the way to a chair · round 2
+
+## Inventory before repairs · 799e83f93
+
+I counted a seat when the cinematic learner actually sits. I checked the 26 room
+specs of each edition, the shared room plans, the two sets of situations and the
+player's pose changes. Both towns use the same positions, in metres (x, z).
+I took the 70 minutes in the request as the limit.
+
+| Room | Talk or action in Puerto Colibrí / Maple Harbor | Learner's chair | How it worked |
+| --- | --- | --- | --- |
+| the-pier | s84-date, Camila / Emma (`emma`) or Santiago / Sam (`sam`) | (0, −2.53), 0.485 high, facing north | From wherever the player speaks, normally (0.66, −2.3), straight towards (0, −2.93) as the hips sink back. Same chair for either date. |
+| office | s34-meeting, Sofía / Kate (`kate`) | (7.6, −4.72), 0.48 high, π + 0.15 | From the meeting approach (8.6, −4.35) or the player's own position, straight towards (7.54, −5.12). |
+| office | s34-meeting, Pablo / Paul (`paul`) | (9.6, −4.72), 0.48 high, π − 0.20 | When he speaks, the destination changes to (9.68, −5.11). A secondary speaker in the same meeting. |
+| library | reading, chair-0 | (2.7, −1.6), −0.82 rad | Walk to (1.38, −0.37), then the separate reading scene places the reader directly on the cushion. |
+| library | reading, chair-1 | (4.1, 1.1), −1.95 rad | Walk to (2.43, 0.43), then the same immediate placement. |
+
+Only `pier.ts` and `linea.ts` in the two room directories define `RoomSpec.chairs`.
+The other dinners, interview, clinic, bank and salon have no learner sitting
+transition. A seated host or a waiting guest doesn't make the learner sit.
+`s89-video-call` is on the phone. The library has no conversation host but is
+explicitly in the brief, so I included its reading action. Outdoor benches,
+rides and minigame poses such as lotería aren't room conversations.
+
+## Findings
+
+1. **Through the table at El Muelle.** In `rooms/inside.ts` the old 1.1 s
+   interpolation aimed the standing root 40 cm ahead of the chair. That's
+   17 cm *inside* the 74 cm radius top at (0, −3.5). The 0.85 s sit in
+   `hero-move.ts` already moves the hips back 40 cm. The two motions started
+   together, with no free side or turn. Getting up reversed the straight
+   interpolation over 0.9 s. The office leaves only 48 cm from the chair
+   centre to the desk, before subtracting the cushion and legs.
+2. **Changing seats mid-sentence.** `Game.aimTalk` changes the active speaker.
+   `cinematic.ts` passes that id to `Inside.draw`, which replaced the chair even
+   when fully seated. Switching between Kate and Paul moves the hips 2 m
+   in one frame. It should be possible to look at the other speaker in place.
+3. **Library.** `games/reading.ts` applies its reading pose immediately in
+   `Inside.play`. Neither the entry nor the exit uses the conversation code.
