@@ -54,7 +54,7 @@ export const bank: RoomSpec = {
     // Tin below the old beams over the counter. Seven shades in a row.
     yield; const Q = 4.32;
     yield; k.rect("pressedTin", [-8, Q, -6], [16,0,0], [0,0,4.45], { tint: PAINT, lm: 13 });
-    yield; k.box("lacquer", 0, Q, -1.555, 16, R.h-Q, .075, { tint: PAINT, lm: 9, bevel: .006, skip: "ewt" });
+    yield; k.box("lacquer", 0, Q - .008, -1.555, 16, R.h-Q, .075, { tint: PAINT, lm: 9, bevel: .006, skip: "ewt" });
     yield; for (const y of [Q-.014,Q+.042,Q+.387]) k.box("lacquer", 0, y, -1.51, 16, .025, .042, { tint: PAINT, lm: 6, bevel: .006, skip: "ew" });
     yield; k.box("oak", 0, Q-.131,-5.941, 16,.131,.118,{tint:OAK,lm:8,bevel:.005,skip:"ntew"});
     yield; for (let i = -3; i <= 3; i++) milkPendant(R, i * 2.48, 3.87, -2.31, .89, 15, Q);
