@@ -2,7 +2,7 @@
 // hands, the guests before it, Mariana at the side. The game (barista/mode.ts) says who comes, what is chosen and when it is
 // handed over; here it is only shown. What stands on the counter: barista-things.ts.
 import * as THREE from "three";
-import { BARISTA_CONVERSATION, BARISTA_MENU, BARISTA_ORDERS, priceText } from "../../../content/barista";
+import { BARISTA_CHOCOLATE, BARISTA_CONVERSATION, BARISTA_MENU, BARISTA_ORDERS, priceText } from "../../../content/barista";
 import type { BaristaView } from "../../barista/mode";
 import { baristaMenu } from "../../barista/menu";
 import { getSituation } from "../../../content/situations/catalog";
@@ -131,7 +131,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
     if (out) L.do({ d: 0.30, start: () => { l = out(); l.o.position.copy(order!.root.localToWorld(l.at.clone())); }, to: spot, lift: 0.03, done: held }, { d: 0.40, to: far, lift: 0.15, done: free });
     L.do({ d: out ? 0.05 : 0.30, start: () => { change(); l = inn(); }, to: far, done: held }, { d: 0.50, to: spot, lift: 0.15, done: () => { ride(); free(); helps = 0.5; next(); } });
   }, bring = (kind: Kind, size: number, then?: () => void) => { const o = order!; swap(o.cupOn ? cupLoad : null, () => { o.set(kind, size); o.show(true); then?.(); }, cupLoad); };
-  const vesselFor = (b: BaristaView["built"]): Kind => (b.dine === "togo" ? (b.extras.includes("iced") ? "clear" : "paper") : b.extras.includes("iced") ? "glass" : b.drink === "cafe_de_olla" || b.drink === "chocolate" ? "clay" : b.drink === "horchata" ? "glass" : "cup"), jugFor = (d: string) => (d === "cafe_de_olla" ? "olla" : d === "horchata" ? "horchata" : d === "chocolate" ? "chocolate" : "coffee");
+  const vesselFor = (b: BaristaView["built"]): Kind => (b.dine === "togo" ? (b.extras.includes("iced") ? "clear" : "paper") : b.extras.includes("iced") ? "glass" : b.drink === "cafe_de_olla" || b.drink === BARISTA_CHOCOLATE ? "clay" : b.drink === "horchata" ? "glass" : "cup"), jugFor = (d: string) => (d === "cafe_de_olla" ? "olla" : d === "horchata" ? "horchata" : d === BARISTA_CHOCOLATE ? "chocolate" : "coffee");
   /** Another cup with the drink in it already (where nobody sees it): empty first, so that nothing of the one before shines through. */
   const fill = (o: Order, kind: Kind, level: number, d: string, m: string, cold: boolean) => { o.drink.set(kind, 0); if (d) { o.drink.look(d, m, cold); o.drink.set(kind, level); } o.float(); };
   const milkOf = (m: string | undefined) => (m && m !== "none" ? m : "");
@@ -140,7 +140,7 @@ export function baristaScene(S: Stage): Scene<BaristaView> {
   const plan = (b: BaristaView["built"]) => {
     const o = order!, S0 = shown, kind = vesselFor(b), size = b.size ?? "medium", any = !!(b.size || b.drink || b.milk || b.extras.length || b.dine), cold = b.extras.includes("iced"), togo = b.dine === "togo", milk = milkOf(b.milk), drink = b.drink ?? "";
     if (any && (S0.size !== size || o0.kind !== kind)) { S0.size = size; o0.kind = kind; const d = S0.drink, m = S0.milk, ice = S0.ice && cold, half = d && !m && !topped ? 1 : 0; job(() => bring(kind, SIZE[size], () => { o.cubes(ice ? 3 : 0); fill(o, kind, d ? (half ? brewed(kind) : 1) : 0, d, m, cold); })); }
-    /** (black, or with nothing to come: up to the brim at once; else there is room for the milk) */ const alone = b.milk === "none" || drink === "horchata" || drink === "chocolate";
+    /** (black, or with nothing to come: up to the brim at once; else there is room for the milk) */ const alone = b.milk === "none" || drink === "horchata" || drink === BARISTA_CHOCOLATE;
     if (drink && S0.drink !== drink) { if (S0.drink) job(() => bring(kind, SIZE[size], () => fill(o, kind, 0, "", "", cold))); S0.drink = drink; S0.milk = ""; topped = alone; let on = false; job(() => { o.cap(false); const full = alone ? 1 : brewed(o.kind); pour(jugFor(drink), (u) => { if (!on) { on = true; o.drink.set(o.kind, 0); o.drink.look(drink, undefined, cold); } o.drink.set(o.kind, Math.max(0.01, u) * full); o.float(); }, { ...FIRST, sec: alone ? 1.3 : FIRST.sec }); }); }
     if (S0.milk !== milk) { const again = !!S0.milk || topped; S0.milk = milk; const d = S0.drink; if (milk) { let on = false, from = 0; /* (another milk than before, or milk in a cup that is full of black coffee: a new cup of coffee first; what is in a cup never gets less or darker again) */ if (d && again) job(() => bring(kind, SIZE[size], () => fill(o, kind, brewed(kind), d, "", cold))); topped = false; job(() => { o.cap(false); for (const [k, g] of Object.entries(B.labels)) g.visible = k === milk; pour("milk", (u) => { if (!on) { on = true; from = o.drink.level; o.drink.look(d || "horchata", milk, cold); } o.drink.set(o.kind, from + ((d ? 1 : 0.5) - from) * u); o.drink.turn(u); o.float(); }, SECOND); }); } else if (d) { topped = true; job(() => bring(kind, SIZE[size], () => fill(o, kind, 1, d, "", cold))); } }
     // (no milk after all: the cup is filled up out of the same jug)
