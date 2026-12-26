@@ -46,14 +46,18 @@ export class Out {
     const w = await bits(makeCove(stage.look, built), () => this.gone); if (this.gone) { w.dispose(); return; } const come = new Arrival(w.group);
     try { await warm(r, tier === "pc", w.group, world, cam); } catch (e) { w.dispose(); throw e; } if (this.gone) { w.dispose(); return; }
     stage.group.add(w.group); w.group.updateMatrixWorld(true); this.west = w; w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < EDGE);
-    // The far shadow belongs to the stage. These same stones cast it on every visit.
-    if (!this.widened) {
+    // A phone keeps the town's distant shadow. Extending it draws the whole town in one turn.
+    // The rocks already have their own height-map shade and SunShade picks them up as we approach.
+    if (tier === "pc" && !this.widened) {
       await breath(); if (this.west !== w) return;
       const was = w.group.visible;
       stage.wider(-170, (on) => { w.group.visible = on || was; });
       this.widened = true;
     }
-    await breath(); if (this.west === w) stage.again();
+    // Only a jump or late arrival can put new rocks in the current 60 m shadow map.
+    if (this.x < WEST.x1 + 45) {
+      await breath(); if (this.west === w) stage.again();
+    }
   }
   /** (its people stand in the light that lies at the town's edge) */
   light(_town: Field | undefined, _x: number) {}
