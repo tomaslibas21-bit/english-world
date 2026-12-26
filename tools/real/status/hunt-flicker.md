@@ -62,6 +62,8 @@ no new light
 
 - **Shelter.** Green, yellow and black surfaces on the same six posts competed at a distance. In `town/south.ts` set their radii to 58, 67.5 and 70.5 mm. The last bands are drawn only up to 60 m. All 900 pairs removed.
 
+- **Lighthouse landing.** The rocks were 4 mm off the underlying block in `town/faro.ts`, less than a depth step across the water. Now 8 mm. Removed 199 pairs in each town.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
