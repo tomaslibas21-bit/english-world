@@ -250,7 +250,7 @@ export class Boards {
   private pages = new Map<string, ReturnType<typeof sheet>>();
   private roomLight?: THREE.DataTexture;
 
-  constructor(parent: THREE.Object3D, look: Look, private source: BoardSource, zone = "town", field?: Field | null) {
+  constructor(parent: THREE.Object3D, look: Look, private source: BoardSource, private readonly zone = "town", field?: Field | null) {
     const loose = { ...look, lightMap: null, open: true };
     if (field) {
       // A room has six bands of light. Use its above and below pair like the street field.
@@ -350,8 +350,11 @@ export class Boards {
       SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, clear ? Math.hypot(width, height) * 0.64 * k : 0);
       SEE.b.value.copy(page.position);
     }
-    // Clear the near side of a porch or a glazed screen in the narrower views.
-    if (!billboard && this.last !== "cinema-entrance") cam.near = THREE.MathUtils.lerp(cam.near, reach - 0.8, k * k);
+    // Clear the porch posts outside and the glazed screen around the bus.
+    // In the other rooms retain the normal lens so the furniture stays whole.
+    if ((this.zone === "town" && !billboard) || this.last === "station-bus-back") {
+      cam.near = THREE.MathUtils.lerp(cam.near, reach - 0.8, k * k);
+    }
     return k > 0.5;
   }
 
