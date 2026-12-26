@@ -345,6 +345,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .passport-mark { letter-spacing: -0.01em; }
 /* (white words on what is a light colour now) */
 [data-look="film"] :is(.surf-said, [data-repeat-queued] .gym-repeat, .gym-choices [data-key-accent] .gym-keys, .rv-badge) { color: var(--accent-ink); }
+[data-look="film"] :is(.billiards .bl-nudge, .billiards .bl-replay, .billiards .bl-choice, .barista-row-label) { min-width: 44px; min-height: 44px; }
 /* (the workout's sheet names its light colours itself: here they are the dark page's, with words one can read) */
 [data-look="film"] .gym-overlay { --panel-solid: #141d20; --ink: #f8f1e3; --accent: #7fdccb; --accent-hi: #a5e9dc; --gold: #f6c86b; --good: #97e3a8; --gym-retry: #ffb27d; }
 [data-look="film"] .gym-overlay .gym-paper { background: rgba(14, 21, 23, 0.9); border-color: var(--glass-edge); }
