@@ -2,6 +2,7 @@ import { addAdStandColliders } from "./ads/stands";
 import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
 import { AD_SPOTS } from "./ads/spots";
+import type { AdBoard } from "./ads/board";
 import type { TownAds } from "./ads/world";
 import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
 import { handSurface, nearbyHandSurface, seatCueGrip } from "./characters/hands";
@@ -4146,12 +4147,16 @@ export class Game implements GameApi {
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       boards: () => ({
         notice: this.town.noticeboard?.mesh.material.map, spots: AD_SPOTS,
-        ad: (id) => this.ads?.["boards"].find(b => b.spot.id === id)?.mesh,
+        // TownAds attaches these named meshes directly to the game's scene once it loads.
+        ad: (id) => this.ads && this.scene.children.find((o): o is AdBoard["mesh"] =>
+          o instanceof THREE.Mesh && o.name === "ad:" + id),
+        reducedMotion,
         reading: () => {
-          const { panel, prompt } = useStore.getState().hud;
-          if (this.rig.dragging || (this.rig.mode !== "follow" && this.rig.mode !== "interior") || this.modes.engaged || this.rides.riding) return;
+          const { panel, prompt, phoneCard, modeScreen } = useStore.getState().hud;
+          if (this.rig.dragging || (this.rig.mode !== "follow" && this.rig.mode !== "interior") || this.modes.engaged || this.rides.riding ||
+              phoneCard || modeScreen || this.transitioning || this.autoPath?.length || this.hop.air) return;
           if (panel === "noticeboard") return "noticeboard";
-          if (panel === "ad") return this.ads?.["cardBoard"]?.spot.id;
+          if (panel === "ad") return this.ads?.prompt(this.player.root.position, this.heading, Infinity)?.id;
           if (!panel && prompt?.kind === "read") return prompt.adSpotId ?? "noticeboard";
         },
       }),

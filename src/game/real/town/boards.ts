@@ -8,6 +8,7 @@ import { BOARD } from "../../noticeboard/prop";
 import { Kit, type RGB } from "../kit";
 import { materials, paneMaterial, type Look } from "../materials";
 import { fieldOf, type Field } from "../person";
+import { SEE } from "../see";
 import { groundY } from "./ground";
 
 const puerto = EDITION.id === "es";
@@ -17,6 +18,7 @@ export interface BoardSource {
   notice?: THREE.Texture | null;
   spots: readonly AdSpot[];
   reading(): string | undefined;
+  reducedMotion(): boolean;
   ad(id: string): AdBoard["mesh"] | undefined;
 }
 
@@ -241,7 +243,7 @@ export class Boards {
   private pages = new Map<string, ReturnType<typeof sheet>>();
   private light?: THREE.Texture;
 
-  constructor(parent: THREE.Object3D, look: Look, private source: BoardSource, zone = "town", field?: Field | null) {
+  constructor(parent: THREE.Object3D, look: Look, private source: BoardSource, private readonly zone = "town", field?: Field | null) {
     const loose = { ...look, lightMap: look.field?.map.clone() ?? null };
     if (field) {
       // A room has six bands of light. Use its above and below pair like the street field.
@@ -347,21 +349,37 @@ export class Boards {
     if (!page) return false;
     this.held = id && speed < 0.12 ? this.held + dt : 0;
     const on = this.held > 0.4;
-    this.approach = THREE.MathUtils.clamp(this.approach + (on ? dt / 0.55 : -dt / 0.28), 0, 1);
-    if (!this.approach) return false;
+    const duration = this.source.reducedMotion() ? 0.13 : on ? 0.55 : 0.28;
+    this.approach = THREE.MathUtils.clamp(this.approach + (on ? dt : -dt) / duration, 0, 1);
+    if (!this.approach) { if (!id) this.last = ""; return false; }
     const k = THREE.MathUtils.smoothstep(this.approach, 0, 1);
     const { width, height } = page.geometry.parameters;
-    const span = Math.max(width / (cam.aspect * 0.81), height / 0.62);
+    // Wide murals need their full portrait allowance. On wide screens leave the two
+    // posters with small glosses enough height even on a 720-line display.
+    const spot = puerto ? this.source.spots.find(s => s.id === this.last) : undefined;
+    const wide = cam.aspect >= 1;
+    const across = wide ? 0.81 : Math.max(0.81, spot?.portraitWidth ?? 0);
+    const tall = wide && spot?.desktopReading ? 0.71 : 0.62;
+    const span = Math.max(width / (cam.aspect * across), height / tall);
     const reach = this.last === "station-bus-back" || this.last === "terminal-coach-back" ? 2 : Math.max(width, height) * 1.7;
     this.eye.set(0, 0, reach).applyQuaternion(page.quaternion).add(page.position);
     cam.position.lerp(this.eye, k);
     cam.quaternion.slerp(page.quaternion, k);
     cam.fov = THREE.MathUtils.lerp(cam.fov, THREE.MathUtils.radToDeg(2 * Math.atan(span / (2 * reach))), k);
-    // Keep nearby people, porch columns and the station's glazed screen out of the close-up.
-    // Look right up to the plaster behind the cantina cooler and the library awning brace.
-    const flush = puerto && (this.last === "pool-hall-wall" || this.last === "library-door");
-    const clear = flush ? 0.0005 : this.last === "cinema-entrance" || this.last === "karaoke-booth" ? 0.12 : width > 5 ? 6 : 0.8;
-    cam.near = THREE.MathUtils.lerp(cam.near, reach - clear, k * k);
+    // The walking camera's cutout clears the leaves without cutting away the road below.
+    const billboard = this.last === "main-street-billboard" || this.last === "desert-road-billboard";
+    if (k > 0.5) {
+      const clear = billboard || this.last.endsWith("-lightbox") || this.last === "town-hall-door";
+      SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, clear ? Math.hypot(width, height) * 0.64 * k : 0);
+      SEE.b.value.copy(page.position);
+    }
+    // Clear the glazed screen around the bus. In Puerto, both rooms have plants
+    // before the print. Look right up to the cantina plaster and the library page.
+    if (!billboard && (this.zone === "town" || puerto || this.last === "station-bus-back")) {
+      const flush = puerto && (this.last === "pool-hall-wall" || this.last === "library-door");
+      const clear = flush ? 0.0005 : this.zone !== "town" && puerto ? 0.12 : 0.8;
+      cam.near = THREE.MathUtils.lerp(cam.near, reach - clear, k * k);
+    }
     return k > 0.5;
   }
 
