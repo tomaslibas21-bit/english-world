@@ -15,7 +15,7 @@ I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the ass
   In `rooms/museum.ts` I widened the existing molding to 88 mm and gave it a darker bronze finish. All eight wells use one opal pane print with stepped rings and glazing bars. The panes cast live shadows. They keep the diffuse sky contribution in the bake, since the room exporter skips the `real-lit` material. In the phone entrance and upward views the inner ring and bars now sit well above the broad lower lip. The long slot and street windows still cast their own light.
 
   Use the museum sun vector (0.6161, 0.5592, 0.5547) from `src/game/real/rooms/sun.json`. From (−1.28, 2.10, −3.73) on the ship painting the ray crosses the opening at y = 6.30, then hits the pane at (3.94, 6.84, 0.97), 59 cm from its center with 95 cm radius. From the west wall (−13, 1.50, −3) it meets the next pane at (−7.12, 6.84, 2.30), 40 cm from center with 85 cm radius. Both passed straight through the old non-shadow-casting discs. In a 48 × 54 crop at (534, 110) on the right painting behind the ship, **514 → 0** pixels exceed 90% gray in the matched phone captures. In the west view, 134 × 80 at (411, 171) went from 1,703 to 0 and 100 × 60 at (700, 37) from 1,054 to 0. Harold’s hair and forehead in his talk view, 80 × 100 at (390, 96), went from 1,658 to 0. I used ImageMagick `-crop WxH+X+Y +repage -colorspace Gray -threshold 90% -format '%[fx:round(mean*w*h)]' info:` on the 844 × 390 JPEGs.
-- In `rooms/hotel.ts` at the lobby entrance the gilded RECEPTION disappears into a line of dots and HARBORVIEW HOTEL loses strokes. This continues in the walk view. The 27 cm panel projects to only 6.3 pixels in the phone doorway shot, with about three pixels left for the capitals. The cutout material rejects samples below 40% opacity.
+- In `rooms/hotel.ts` at the lobby entrance the gilded RECEPTION disappears into a line of dots and HARBORVIEW HOTEL loses strokes. This continues in the walk view. The 27 cm panel projects to only 6.3 pixels in the phone doorway shot, with about three pixels left for the capitals. The cutout material rejects samples below 40% opacity. The desktop entry has the same broken strokes. The existing Oswald lettering fits the original cutouts, keeping all six layers and colors. I narrowed the second line’s letter spacing from 34% to 26% of panel height. Using the local fonts’ cap heights at the shot’s scale, the name gained 2.5 pixels (5.6 to 8.1) and the shorter line gained 0.7 (3.2 to 3.9).
 - At the same hotel's street-side table, the full set of 21 tiles in `dominoes` is painted plain ivory. At eye level the line of eleven face-up dominoes is a chain of blank sticks.
 ## Walk and marks out of ten
 
@@ -59,14 +59,14 @@ I used `REAL_EDITION=en VITE_EDITION=en REAL_PORT=5212 npx vite --config tools/r
 
 | View | Eye to subject | Before | After | First impression |
 |---|---|---|---|---|
-| entry | 0,6.45 → 0,1.79,-5.7 / 60 | 6.0 | — | Gold name loses strokes and RECEPTION breaks into dots above the counter. |
+| entry | 0,6.45 → 0,1.79,-5.7 / 60 | 6.0 / 7.1 | — | Gold name loses strokes and RECEPTION breaks into dots above the counter. |
 | walk | -0.4,-1.23 walk | 6.8 | — | From behind the learner, holes are still visible in the name and the second line. |
-| reception | 0.1,-2.62 → 0.1,1.76,-6 / 60 | 7.3 | — | At a few paces, thin verticals in the second line of lettering still disappear. |
+| reception | 0.1,-2.62 → 0.1,1.76,-6 / 60 | 7.3 / 8.3 | — | At a few paces, thin verticals in the second line of lettering still disappear. |
 | checkin | -0.35,-3.39 → -0.35,1.13,-4.58 / 49 | 8.4 | — | Room 412, the passport, key envelope and Wi-Fi sign read naturally together. |
 | olivia | 0,-3.4 olivia | 7.3 | — | Hands are clear of the counter. Hair ends in a straight horizontal cut across Olivia’s right shoulder. |
 | luggage | 2,-0.99 → 2.8,0.93,-3.34 / 56 | 8.0 | — | Space to wheel bags around the queue. The handles of the little cases are rather plain. |
 | elevators | 7.7,-1.4 → 11,1.49,-1.5 / 62 | 7.8 | — | Both lift doors and call buttons read. The floor digits are very small. |
-| dominoes | 4,4.35 → 4.1,0.95,5.6 / 61 | 6.2 | — | Both players have hands of white tiles. Every played domino is blank too. |
+| dominoes | 4,4.35 → 4.1,0.95,5.6 / 61 | 6.2 / 5.9 | — | Both players have hands of white tiles. Every played domino is blank too. |
 | lounge | -2.8,1.14 → -7,1.11,2 / 55 | 8.0 | — | Seats, cups and the people using them line up. Some leaf shadows look very bright. |
 | window | -7.87,5.39 → -10,1.15,4.6 / 53 | 7.6 | — | The worktable faces the water. Glare wipes out the laptop screen from this side. |
 | exit | -0.6,3 → 0,1.4,7.77 / 64 | 8.2 | — | The day board clears the exit and a strip of street is visible. The leaflet rack repeats the covers. |
@@ -96,7 +96,7 @@ I counted indexed triangles after building the English rooms, excluding hidden p
 
 The museum went from 163,129 to 163,097 on computer and 100,725 to 100,693 on phone. Its light density stayed at 1.70. Lights, windows, occupants and collisions have identical hashes. The rules board and skylight rims need new lighting. Picture sheet heights remained 4,052 and 3,860 out of 4,096 for museum and visitor center respectively. Across the first 46 phone frames, the largest draw was 350,471 triangles in the hotel. All 24 repeat phone shots in the museum and visitor center stayed under 289,000 triangles, including people and the shadow pass.
 
-`bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing. The unfiltered diagnostic log was also empty. After the edits `check_room.ts` still found zero unsupported pieces. The museum rear-face count stayed at 67. The three extra visitor-center flags are on the reverse of the new door handle, lintel and panel. The door fills a blind pocket with a solid back.
+For the museum and visitor center, `bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing. The unfiltered diagnostic log was also empty. After the museum and visitor center edits `check_room.ts` still found zero unsupported pieces. The museum rear-face count stayed at 67. The three extra visitor-center flags are on the reverse of the new door handle, lintel and panel. The door fills a blind pocket with a solid back.
 
 ## Other findings
 
