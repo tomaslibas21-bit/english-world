@@ -46,10 +46,21 @@ try {
       r.renderBufferDirect = function(c, s, g, m, o, q) { if (c !== cam || mats.has(m)) draw.call(this, c, s, g, m, o, q); };
       r.setClearColor(0x808080);
     }
+    // RGB is the whole street. Keep its alpha free for tags: grass writes coverage there and
+    // windows would blend the labels. Opaque plants draw last, against the street's depth.
+    if (!trees) {
+      group.renderOrder = 1e6;
+      const gl = r.getContext(), set = r.state.setMaterial.bind(r.state);
+      r.state.setMaterial = (m, cw) => {
+        set(m, cw);
+        if (r.getRenderTarget() === rt && m.colorWrite) gl.colorMask(true, true, true, mats.has(m));
+      };
+    }
+    const { AFAR } = await import("/src/game/real/folk.ts");
     const display = Array.from({ length: 256 }, (_, i) => Math.round(255 * new THREE.Color(i / 255, 0, 0).convertLinearToSRGB().r));
     const render = () => {
       for (const fill of mark) fill();
-      r.setRenderTarget(rt); r.render(scene, cam);
+      r.setRenderTarget(rt); r.render(scene, cam); r.getContext().colorMask(true, true, true, true);
       const a = new Uint8Array(4 * w * h); r.readRenderTargetPixels(rt, 0, 0, w, h, a); r.setRenderTarget(null);
       for (let i = 0; i < a.length; i += 4) for (let j = i; j < i + 3; j++) a[j] = display[a[j]];
       return a;
@@ -107,7 +118,14 @@ try {
       if (shadows) from.value.copy(cam.position);
       const a = n && render(); from.value.copy(cam.position); elapsed = n ? .2 : 0;
       const me = new THREE.Vector3(x + dx * 3, 0, z + dz * 3);
-      S.folk?.update(0, cam, me); stage.update(0, cam, me);
+      // As in the town sample, the separate close-up character needs a personal shadow texture.
+      if (S.folk) {
+        const p = S.rigo.root.position;
+        S.rigo.root.visible = Math.hypot(p.x - x, p.z - z) < AFAR[stage.tier];
+        S.folk.update(0, cam, me, [S.rigo.root]);
+        if (S.rigo.root.visible) S.rigo.shadow(r);
+      }
+      stage.update(0, cam, me);
       const b = render();
       if (!a) return;
       const counts = new Map(), tag = t => t === 254 ? "bush" : names[t] ?? "other";
@@ -117,6 +135,7 @@ try {
         if (jump) total++;
         // Union of the two silhouettes. A point lost to the sky counts just like one gained.
         for (const k of one === two ? [one] : [one, two]) {
+          if (k === "other" && one !== two) continue; // a leaf revealing the street already belongs to that plant
           if (!counts.has(k)) counts.set(k, [0, 0, 0]);
           const q = counts.get(k); q[0]++; if (jump) q[1]++; q[2] += d;
         }
