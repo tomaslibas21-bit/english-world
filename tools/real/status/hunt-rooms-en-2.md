@@ -10,7 +10,7 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 **Trattoria · the wine rack.** Five rows of labels looked detached behind the host. At (−6.92, 3.17) it was hard to follow the shoulders up to the corks. The median centre sample in the computer light map was 33/255 on the glass and 65/255 on the printed labels (RGB weighted 3:6:1, before the room shader). I used a pale pine backing and oak returns in `rooms/trattoria.ts` and lifted the colour of the 60 bottles inside that recess. The display in the kitchen keeps its original finish. In the 390 × 350 crop at (204, 44) in the phone rack view, pixels under grey level 24/255 fell from 81.5% to 26.6%. Now one can follow the glass to the neck on all five shelves.
 
-**The Pier · bird outside the window.** From (−6.70, −1.57) the cormorant’s head and neck made a black streak across the water. In the actual west panorama it is upright on a nearby piling. The 30 m projection let the ground projection put the head much farther away than the neck. In `rooms/pier.ts` I set the west distance to 6.6 m, just beyond the farthest corner of the windows (6.42 m from the projection centre). Two points on the bird, (591, 246) and (585, 286) in a 750 × 500 preview of that panorama, projected 135 pixels apart horizontally in the phone view. The same calculation gives 6 pixels now. I checked the other water views for foreground birds. I left the distant views on those sides alone.
+**The Pier · bird outside the window.** From (−6.70, −1.57) the cormorant’s head and neck made a black streak across the water. In the actual west panorama it is upright on a nearby piling. The window put the bird’s head much further away than its neck because it projected the nearest scenery onto the ground up to 30 m away. In `rooms/pier.ts` I set the west distance to 6.6 m, just beyond the farthest corner of the windows (6.42 m from the projection centre). Two points on the bird, (591, 246) and (585, 286) in a 750 × 500 preview of that panorama, projected 135 pixels apart horizontally in the phone view. The same calculation gives 6 pixels now. The repeat shows an upright head and a yellow beak. I also looked from (−6.9, −0.65) and (−6.95, 2.1). The bird passes behind the sash and looks quite large up close. The distant boat shifts with the same panorama. The other sides have no such bird and keep their original distances.
 
 **Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost. From the till the two runs are continuous. In the 243 × 55 crop at (455, 192) beside the cashier, mean grey rose from 52 to 80 out of 255. On computer at (115, 238), 830 × 122, it rose from 64 to 83. The recessed chips now have legible names in the conversation with Marcus.
 
@@ -18,7 +18,7 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 **Market · lettuce.** The centres in the produce stand at (−6.99, 2.50) had black patches. In `maple/r-market-produce.ts` I gave the closed heart the same minimum room light as the bread, varied the greens and shaded the ribs. The first repeat showed green hearts. It also exposed one extra leaf back in the numerical check, so I kept the minimum on the closed part only and restored two-sided leaves. The final support and face list matches the baseline line for line, with no unsupported parts and 23 possible back faces. The starred mark is for the first repeat, before that last leaf adjustment.
 
-**Trattoria · name over the pass.** From (−0.45, 4.75) the pendant stem crossed the end of Trattoria. In `maple/r-trattoria.ts` I kept both lines to the left and painted an olive sprig at the right. From the follow camera, rays to the board first met the stem at 80.5% of its width. The name used to reach 95.25% and now stops at 75.15%. It still clears the lights from the doorway.
+**Trattoria · name over the pass.** From (−0.45, 4.75) the pendant stem crossed the end of Trattoria. In `maple/r-trattoria.ts` I kept both lines to the left and painted an olive sprig at the right. From the follow camera, rays to the board first met the stem at 80.5% of its width. The name used to reach 95.25% and now stops at 75.15%. The repeat shows the rod between the last letter and the olive sprig. The full name still clears the lights from the doorway.
 
 ## Open observations
 
@@ -46,6 +46,7 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 - `check_room.ts` found no unsupported pieces. It reported 23, 42, 45 and 21 possible back faces respectively, including from inside furniture. I used player views to judge them.
 - Follow-up checks keep the same lens and position. I limited the extra cast to Marcus on the phone at the market and left out bystanders for the other repeats. Scores in the After column refer to the room surfaces. An em dash means there is no separate follow-up score for that view.
 - Across the seven game files, the combined source grew by 2,973 bytes, or about 1.2 KB gzipped. Even counting the existing curve module in full adds only about 2 KB gzipped. No new asset downloads, shader changes or reductions in resolution.
+- `bash tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no output on the final code. `git diff --check` passed.
 
 ## Marks out of ten
 
@@ -70,9 +71,9 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 | --- | ---: | ---: | --- |
 | Phone rack (-6.92, 3.17) | 5.3 | 8.4 | The white labels float in a black recess. Neck and foil disappear. |
 | Phone name (0, 5.42) | 8 | 8.6 | The pass and name read from spawn, just left of the stem. |
-| Phone walk (-0.45, 4.75) | 6.8 | — | Pendant stem through the end of Trattoria on the walk in. |
+| Phone walk (-0.45, 4.75) | 6.8 | 8.4 | Pendant stem through the end of Trattoria on the walk in. |
 | Phone table (1.17, 1.86) | 8.2 | — | Checks drape round the chairs. Cutlery is fine but the glass is faint. |
-| Phone desk (-4.61, 4.95) | 6.3 | — | Desk book and lamp well placed. The rack behind them loses bottle outlines. |
+| Phone desk (-4.61, 4.95) | 6.3 | 8 | Desk book and lamp well placed. The rack behind them loses bottle outlines. |
 | Phone marco (-2.49, 2.18) | 8.2 | — | Clear speaker and kitchen. Ticket slips are small. |
 | PC wine (-8.09, 2.49) | 5.8 | — | Sailboats are crisp up close. The dark foils and glass disappear into the grain. |
 | PC pass (-1.12, 0.42) | 8.6 | — | Full painted name between the lights here. Order slips and oven fire read clearly. |
@@ -102,5 +103,8 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 | Phone counter (0.46, 5.24) | 7.8 | — | Readable seafood cards on the ice. Oyster halves repeat a flat pale centre. |
 | Phone table (1.09, -2.86) | 7.6 | — | Detailed place settings against the sun. Sam’s fingers overlap the plate in this pose. |
 | Phone kitchen (6.14, -0.33) | 7.8 | — | Tickets and grill are visible behind the chef. Dark doors lose their edges. |
-| Phone sea (-6.7, -1.57) | 5.3 | — | A bird on the near wharf stretches into a black streak across the water. |
+| Phone sea (-6.7, -1.57) | 5.3 | 7.8 | A bird on the near wharf stretches into a black streak across the water. |
 | Phone sam (0.66, -2.3) | 8.2 | — | Sam’s face and sea horizon stay clear. Fingers rest across the plate edge. |
+| PC door (0, 6.5) | 8.6 | — | The shades frame The Pier. All four cards read across the ice. |
+| PC register (2.4, 5.26) | 8.3 | — | The $57 total reads across the till. The reader sits beside the receipt roll. |
+| PC meal (3.9, 0.61) | 8 | — | The menu code, lamp and cutlery sit on the wood. Some of the glass outlines are faint. |
