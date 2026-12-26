@@ -2,7 +2,7 @@ no new light
 
 # Puerto Colibrí · what survives the change of look
 
-Spanish game at `origin/realistic-sample` (`44a57e0fd`). I count the things a player can distinguish or use. I counted 2,377 `.add(` calls in 114 TypeScript files in `src/game` and `src/editions/es/game`, excluding `real`, at the starting revision. I traced their parent groups and mode owners. Parts of one object, such as a car's doors and tyres or a character's limbs, go together. I exclude non-scene uses of `.add` such as vectors, sets and CSS classes. Paths start at `src/game/` unless stated. The board, truck, coconut and street prop work stays with the named owners. I took “Dan’s party” to mean both the indoor dinner and the Spanish party lesson in the garden.
+Spanish game at `origin/realistic-sample` (`44a57e0fd`). I count the things a player can distinguish or use. I counted 2,377 `.add(` calls in 114 TypeScript files in `src/game` and `src/editions/es/game`, excluding `real`, at the starting revision. I traced their parent groups and mode owners. Parts of one object, such as a car's doors and tyres or a character's limbs, go together. I exclude non-scene uses of `.add` such as vectors, sets and CSS classes. Paths start at `src/game/` unless stated. The board, truck, coconut and street prop work stays with the named owners. I took “Dan’s party” to mean both the indoor dinner and the Spanish party lesson in the garden. “Neither” also covers events that have no separate picture in either Spanish game. A row marked “separate” belongs to another brief.
 
 ### Travel and street signs
 
@@ -78,7 +78,14 @@ The action inventory follows `Game.updateHud`, `interact`, the mode prompts and 
 | Drive, Sail, get out | Rides.near on foot or aboard | yes | Game chooses nearest, drive/index.ts, real/sea/shore.ts |
 | Climb out | swimming beside pier | yes | Rides.climbOut, real/town/shore.ts |
 | Road game | road exit, choice and run | yes | road/props, track, gates, view, lift → drive/lift.ts and real/desert |
+| Driver and passenger | getting a lift on the road | yes | road/lift.ts → drive/lift.ts, desert/car.ts and cars/riders.ts |
+| Ghost of best run | road race | yes | road/view.ts ghost → desert/car.ts ghostly and desert/desert.ts |
+| Mountains, road tiles, signs, sky and cacti | desert run | yes | road/props.ts, track.ts and view.ts → desert/land.ts, sky.ts, things.ts and flora.ts |
+| Three word gates | approaching and passing each answer | yes | road/gates.ts → desert/gates.ts |
+| Speed streaks, dust and right answer burst | driving, boost and finish | yes | road/view.ts → desert/dust.ts step and cheer |
 | Sea game | offshore word course | yes | sea/view, backdrop, buoys → real/sea/run.ts, isles.ts and marks.ts lane boards and word overlay |
+| Rider, scenery, spray, wake and birds | offshore run | yes | sea/view.ts → sea/run.ts copies the wing instances and sea/shore.ts draws the moving boat and water |
+| Gold sparks | cross a sea gate correctly | no | sea/mode.ts answer → SeaView.celebrate, real/sea/run.ts takes the birds but leaves the burst in the old scene |
 | Camera and answers | photowalk find, aim and snap | yes | Game passes quests.aim and spots to real/cinematic.ts finder |
 
 ### Outdoors
@@ -125,6 +132,9 @@ The sources are Game.ts, ambient.ts, world/town.ts and world/mexican.ts unless n
 | Portraits and cutouts | learner, caller and NPC cards | yes | portrait.ts, cutout.ts and styleScene.ts are separate from the town render |
 | Character bodies, equipment and hand poses | actors, gesture, work and activity rigs | yes | characters/Character.ts, StyledCharacter.ts, builders.ts, hands.ts → hero.ts, person.ts, hands.ts and individual modes. No cast edits |
 | Material test probes | developer view | neither | Game adds these to inspect the old renderer. No learner prompt |
+| Parked fleet batching and vehicle loader | cars on the street | yes | world/carModelLoader.ts, parkedFleet.ts → drive/garage.ts and cars/garage.ts |
+| Merged street and room geometry | world batches | yes | world/townMerger.ts and util.ts → town/buildings.ts, rooms/set.ts and kit.ts |
+| Cartoon outlines | old style mode | neither | world/styled.ts and world/util.ts are material choices, no extra task object |
 | Maple quest objects | English-only | neither | world/mapleQuestProps.ts, outside Puerto Colibrí |
 
 ### Ruins, cenote and grotto
@@ -255,6 +265,23 @@ I checked Spanish situation calls to `c.event` against `session.ts`, `Game.onSes
 
 1. **A particular book on the library table.** The game can mount two real covers on the old meshes and raycast them for a particular book. The new table has four different upright books with illustrations drawn by the look. Browse and both seats work, but a cover and its pick target need to agree. See Game.ts (book pick), library/jackets.ts, library/bookPiles.ts, real/rooms/biblioteca.ts and real/rooms/libros.ts. No local shelf index or book service here to verify the two live titles. I left the interactive display for a joint change to picking and covers.
 2. **The bench companion.** The old ambient reader sits with a newspaper on the left end. Other people sit on other benches in the look. See ambient.ts:458 and real/town/people.ts. Townspeople are outside this assignment. Renata is a separate quest character nearby.
-3. **Party decorations.** The way in, hosts and the food gathering are there. The balloon arch and exact pitcher-and-cup arrangement from world/town.ts addBackyard are missing. See real/town/props.ts and real/town/south.ts. I left the set dressing alone under the geometry budget.
+3. **Sea gate reward.** A right answer boosts the boat and marks the gate. The 650 ms gold burst, bow fan and sky pulse are tied to the old scene in sea/view.ts and sea/backdrop.ts. See real/sea/run.ts and real/sea/shore.ts.
+4. **Party decorations.** The way in, hosts and the food gathering are there. The balloon arch and exact pitcher-and-cup arrangement from world/town.ts addBackyard are missing. See real/town/props.ts and real/town/south.ts. I left the set dressing alone under the geometry budget.
 
 The board surfaces and reading camera, advertising truck, Don Polo’s coconut and street encounter accessories have their own briefs. I left them to those owners.
+
+## What I checked in play
+
+I used the two Spanish games on the same build family in local Chromium with SwiftShader. One left the style off, the other used `?style=cinematic`. I used both the initial build and fresh games after changes. I advanced the game clock at 1/30 s steps, put the player at the approaches, used the game’s triggers and inspected the frames. Main phone checks were 640 × 360. I also used the review shelf profile to enable reading. Positions are (x, z) in metres. The inventory includes source checks as well as play checks. I did not finish every lesson, test every language of the HUD, or load any remote recordings.
+
+- **Calls and meet-up.** With phone calls enabled and s83 due, `phoneDueNow()` then the phone tick produced Andrea’s Answer card in both styles. Answer opened s83. I used `finishPhoneCallForTest` for café, Friday, 7:30 pm. Approach (−58, −4.4) triggered Andrea at (−59.2, −2.7). Her greeting “¡Hola! ¡Llegaste justo a tiempo!” appeared with her. I also brought up Sofía’s s89 video call in cinematic and checked the handler reached the active session.
+- **Text and bus.** With s85 completed, texts enabled and the call cooldown elapsed, `textsDueNow()` and the phone tick gave Diego’s dan-dinner message and Read. `ride("visitor-center", "bus")` showed the bus banner and delivered me to (−56, −12.3) with Enter. Same result in each style.
+- **Overhear and bump.** One pair in range at (22.45, −32.2). `streetChatterNow()` succeeded and the cinematic line asked about the flowers in front of the church. I used `placeForReaction("bump")`, then `react("bump", {force:true})`. Walker 38’s “Perdón, no me fijé” was visible. I let the reaction clear before testing the next call.
+- **Pigeons.** The first old bird at (33.56, −37.23) rose 1.07 m in a third of a second. I saw the new flock open its wings and take off when approached in the square.
+- **Rides and ground hints.** On foot at (−80, −8.25) the game submitted two parked car keys. In cinematic I saw the nearest key and at (−80, −6.2) the Drive prompt. At (−67.2, −41) a starting convertible offered Drive without a key, as designed. At the lanchas I saw all seven marker instances drawn in one call, then none when I boarded lancha-beached-1. At (−44.6, −68.95) I saw the surf circle and lesson with Nayeli. The tap ring went from zero draws in the new town to one while fading, then disappeared after its 600 ms. Both sitting down and getting up on the visitor bench matched the prompts after the repair.
+- **Margarita and both parties.** A repeat camera at (99.25, 45.55) showed one red convertible where the list was empty before. The phone scene there drew 202,892 triangles plus 32 in the overlay. Inside dans-house, Diego (−1, 2.8), Natalia (1.3, 2.3), food and the laid table appeared. I followed the garden route to Ximena’s Talk prompt in the separate s63 scene.
+- **Pepe.** I could see the still iguana on the rock from (−133.55, −67.3) facing −1.29 radians. As a separate trigger check I armed a PepeDiscovery instance at (−135.15, 0.712, −67.5). At heading −2.14 the held value reached 0.5 and waiting cleared within 17 ticks. This bypassed Rosario’s conversation.
+- **Cenote.** I got the entrance at boca (−139, −5.45), grieta (−141.9, 3.54) and ojo (−144.4, −14.5). I used Enter in the water and arrived in La Sala del Agua. The way back at (0, 5.1) offered Back up to the cenote.
+- **Library.** Browse at (−2.58, −2.65), then both chair approaches, both games. Read opened the reader. After dismissing it I saw a seated learner, headphones and Stand up. The new scene used the turquoise chair first and coral second. I checked the controls and pose, not book playback.
+
+In the classic comparison views a large sand-coloured surface sometimes hid parts of the cenote and the view towards Pepe after moving directly west. I could still check the prompts. No old rendering changes. In a short landscape window a street reaction card crowded the phone controls and the s89 card overlapped another control. The handler accepted the call. I did not measure touch targets or change the shared HUD.
