@@ -49,7 +49,12 @@ export class TalkCam {
   /** Where it was last (the talk is over, the walking camera takes over). */
   /** The fallback and the shot across a table are taken by the caller. They need a way back too. */
   remember(cam: THREE.PerspectiveCamera) { this.last.p.copy(cam.position); this.last.q.copy(cam.quaternion); this.last.fov = cam.fov; }
-  hold(cam: THREE.PerspectiveCamera) { cam.position.copy(this.last.p); cam.quaternion.copy(this.last.q); cam.fov = this.last.fov; }
+  // The card goes away at once. Glide back from the lens that was on screen, including the crop above the card.
+  private shown = 30;
+  frame(cam: THREE.PerspectiveCamera, tall: number, scale = tall < 0.5 ? 0.8 : 1) {
+    this.shown = cam.fov = 2 * deg * Math.atan(Math.tan(cam.fov / (2 * deg)) * scale / tall);
+  }
+  hold(cam: THREE.PerspectiveCamera) { cam.position.copy(this.last.p); cam.quaternion.copy(this.last.q); cam.fov = this.shown; }
   /** The talk is over: true if the camera must not glide back, for it stands on the other side or far to one side. */
   end(): boolean { const cut = this.on && (this.kind === "mine" || this.kind === "mineClose" || this.kind === "both" || this.kind === "hands"); this.on = false; return cut; }
   /** One set-up: where the camera is (`p`), what it looks at (`at`), how wide it is (degrees). `me`, `him`: their eyes; `aspect`: of the part of the picture that is free. */
