@@ -3,6 +3,7 @@ import { bandName } from "../maple/s6-band";
 import { cover } from "../maple/s6-news";
 import { handbill } from "../maple/s6-notices";
 import { coastalPrint } from "../maple/s7-prints";
+import { librarySigns } from "../maple/library-sign";
 import { townSigns } from "../maple/s6-words";
 import { colors, flagCloth, paintFlag } from "../maple/s6-colors";
 import * as THREE from "three";
@@ -167,7 +168,7 @@ export function* paintSigns(tier: Tier, more: Sign[] = [], alone = 0): Generator
   // The English terminal and taxi rank build their own boards at the kerb.
   // The shared stage also passes the three signs from the old airport.
   const extra = more.filter(s=>s.text!=="Aeropuerto de Puerto Colibrí" && !(s.text==="SITIO" && s.sub==="DE TAXIS"));
-  const all = alone ? more : townSigns([...SIGNS, ...extra]), S = alone || (tier === "pc" ? 4096 : 2048), c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(17), /* (a board with two faces, or the same sheet on two walls, is drawn once) */ same = new Map<string, number>(), first = all.map((s, i) => { const k = [s.text, s.sub, s.bg, s.fg, s.edge, s.font, s.art, s.soft, s.w.toFixed(2), s.h.toFixed(2)].join("|"); if (!same.has(k)) same.set(k, i); return same.get(k)!; }), order = [...same.values()].sort((a, b) => all[b].h - all[a].h), at: [number, number, number, number][] = [];
+  const all = alone ? more : townSigns([...SIGNS, ...extra, ...librarySigns()]), S = alone || (tier === "pc" ? 4096 : 2048), c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d")!, r = rng(17), /* (a board with two faces, or the same sheet on two walls, is drawn once) */ same = new Map<string, number>(), first = all.map((s, i) => { const k = [s.text, s.sub, s.bg, s.fg, s.edge, s.font, s.art, s.soft, s.w.toFixed(2), s.h.toFixed(2)].join("|"); if (!same.has(k)) same.set(k, i); return same.get(k)!; }), order = [...same.values()].sort((a, b) => all[b].h - all[a].h), at: [number, number, number, number][] = [];
   for (let k = tier === "pc" ? 300 : 150; ; k *= 0.96) { let X = 4, Y = 4, row = 0, ok = true; for (const i of order) { const s = all[i], q = s.art === "clock" ? 1.25 : (s.w * s.h > 8 ? 0.5 : s.w * s.h > 4 ? 0.64 : s.w > 6 ? 0.72 : s.sub==="kWh" ? 3.35 : s.w < 0.6 && s.sub ? 1.9 : 1) * (s.p[1] > 4.4 ? 0.7 : 1) /* (letters a metre high and whatever hangs far up need fewer points; small sheets with two lines are read from near by) */, w = Math.min(S - 8, Math.max(24, Math.round(s.w * k * q))), h = Math.max(20, Math.round(s.h * k * q)); if (X + w + 4 > S) { X = 4; Y += row + 4; row = 0; } if (Y + h + 4 > S) { ok = false; break; } at[i] = [X, Y, w, h]; X += w + 4; row = Math.max(row, h); } if (ok) break; }
   const pos: number[] = [], uv: number[] = [], nor: number[] = [], idx: number[] = [];
   for (const [i, s] of all.entries()) { const [X, Y, w, h] = at[first[i]]; if (first[i] === i) { yield; x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.translate(X, Y); draw(x, s, w, h, r); x.restore(); } if (s.text === colors) { flagCloth(s, at[first[i]], S, pos, nor, uv, idx); continue; }

@@ -74,11 +74,12 @@
   async function address(path) { const blob = await file(path); let u = pictures.get(path); if (!u) pictures.set(path, (u = URL.createObjectURL(blob))); return u; }
 
   // ---- songs, books and their pictures, which the game asks its course's own site for (`course`: where): a page can't reach that, so the answer comes at once, from
-  // here, without asking anybody. Whoever goes to the shelf or switches the radio on hears why (the list of songs the game asks for once by itself: that says nothing).
+  // here, without asking anybody. Whoever opens the shelf (it asks for the list of stories) or switches the radio on (the list of songs, asked for again: the first time the
+  // game does so by itself) hears why nothing comes.
   const course = (address) => { try { const u = new URL(address, document.baseURI); return !u.href.startsWith(here) && (SAY.course ?? []).some((c) => (c[0] === "/" ? u.origin === location.origin && u.pathname.startsWith(c) : u.href.startsWith(c))); } catch { return false; } };
-  const nothing = SAY.course && URL.createObjectURL(new Blob([], { type: "image/webp" })); let lists = 0, why = -1e9;
+  const nothing = SAY.course && URL.createObjectURL(new Blob([], { type: "image/webp" })); let lists = 0;
   function absent(url) {
-    if ((/\/(knygos|stories)\/index/.test(url) || (/\/songs\/index/.test(url) && ++lists > 1)) && Date.now() - why > 60e3) { why = Date.now(); tell(SAY.shelf, 8000); }
+    if (/\/stories\/index/.test(url) || (/\/songs\/index/.test(url) && ++lists > 1)) tell(SAY.shelf, 8000);
     return new Response("", { status: 404, statusText: "not part of this page" });
   }
 
