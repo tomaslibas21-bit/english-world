@@ -1,16 +1,17 @@
-no new light
+New light needed — Maple Harbor visitor-center interior
 
 # Maple Harbor indoor review · rooms-en-3
 
 I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the assignment as the limit and the four room IDs as the boundary. Paths below are in `src/editions/en/game/real/` unless given in full. There was no separate tomas.md in the hunt folder. I checked the first-round reports for overlapping work. The annotated signs and keys there are Puerto Colibrí's, and the walking fixes and shader fixes are shared.
 
-## Findings before repair
+## Findings and repairs
 
-- In `src/content/situations/s62-visitor-center.ts` at line 1686 Chuck answers “Right down the hall, on the left.” Look left of the information desk and follow the arrow. There is only a headland print, a buoy rail, a fern and windows. In `rooms/visitor.ts` there is no door there. I take this to call for a marked closed door to the left of the counter. There is no gameplay transition there.
-- The three pendants in `rooms/visitor.ts` start at 2.50 m. From (0, 1.65, −0.54) the bowls cover letters in both Welcome and Harbor. Projecting the brass and glass triangle bounds onto the greeting from the doorway, walk, approach and counter gave 1,144 / 856 / 820 / 0 overlaps on the computer mesh. This conservative test includes blank space in the sign.
+- In `src/content/situations/s62-visitor-center.ts` at line 1686 Chuck answers “Right down the hall, on the left.” Look left of the information desk and follow the arrow. There is only a headland print, a buoy rail, a fern and windows. In `rooms/visitor.ts` there is no door there. I take this to call for a marked closed door to the left of the counter. `rooms/visitor.ts` now cuts a blind recess between the print and the cupboard for the 94 cm door with a brass-edged sign on the panel. Its trim spans 3.32–4.50 m along the wall between the picture ending at 3.18 and the cupboard starting at 4.68. No new gameplay transition.
+- The three pendants in `rooms/visitor.ts` start at 2.50 m. From (0, 1.65, −0.54) the bowls cover letters in both Welcome and Harbor. Projecting the brass and glass triangle bounds onto the greeting from the doorway, walk, approach and counter gave 1,144 / 856 / 820 / 0 overlaps on the computer mesh. This conservative test includes blank space in the sign. Raising all three lamps and their light sources by 85 cm gave **0 / 0 / 0 / 0**. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/check_welcome.ts` to repeat. The ten mugs on the shelf are now sold singly, losing the row of nearly touching saucers to cover the cost of the new door.
 - The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop.
 - The nine notes in the common donation box are unprinted colored linen. They start 10 mm above the brass and rise in 12 mm steps to 106 mm. The English call changes only the thank-you label.
 - The eight roof lights have wells 55 cm deep but only 24 mm of pale trim. Each glowing top lets the direct sun through. From the entrance and up close a white ellipse crosses the ship painting, and from the west aisle two more hit the wall and frame. On the literal back wall the long slotted opening over the collection gives a regular row of bars. I take the ovals to mean those on the west wall and the freestanding exhibit seen against the back wall.
+
 ## Walk and marks out of ten
 
 I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.config.ts` and `tools/real/room.mjs`. Phone at 844 × 390 with `--phone --guests --hero=woman`, computer at 1280 × 720 with the scenery alone to see what the foreground hides. First number is phone, second where shown is computer. The eye column gives x,z at height 1.65 m → target x,y,z / vertical field of view. Walk and talk give the learner’s x,z, looking down −z or using the named conversation camera. The library has no conversation NPC in `plans.json`, so I used its circulation desk.
@@ -52,3 +53,8 @@ I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.confi
 ## Checks
 
 `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_room.ts ID` found no disconnected pieces at 3 cm tolerance in any room. It also flags faces from the back at 67, 65, 25 and 131 pieces respectively in museum, visitor-center, hotel and library. These include the backs of frames, shelves, book jackets and cushions, so I checked the views around them. A ray from inside a prop is insufficient evidence of a hole.
+
+
+I counted indexed triangles after building the English rooms, excluding hidden parts and applying `thinner` to phone geometry. The visitor center went from 143,582 to 142,014 on computer and 100,080 to 99,710 on phone, excluding the moving fan. The hashes of the tall objects, solids and occupants together match the original. The light sheet still packs at 0.7514. The door recess and raised light fittings require a fresh bake.
+
+`bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing. The unfiltered diagnostic log was also empty. After the edits `check_room.ts` still found zero unsupported pieces. Three additional rear-face hits in visitor-center are inside the closed door assembly at the handle, lintel and upper panel.
