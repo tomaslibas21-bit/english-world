@@ -418,6 +418,6 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 }
 /* One long turn. In the folded preview put the present line first while he speaks.
    Opening the full text restores the order of the whole conversation. */
-[data-look="film"][data-cocos] .convo[data-phase="npc"] .bubble-content:has(+ .transcript-footer:not([hidden])):has(> .speaking) { display: flex; flex-direction: column; }
-[data-look="film"][data-cocos] .convo[data-phase="npc"] .bubble-content:has(+ .transcript-footer:not([hidden])) > .bubble-part.speaking { order: -1; margin: 0; }
-[data-look="film"][data-cocos] .convo[data-phase="npc"] .bubble-content:has(+ .transcript-footer:not([hidden])):has(> .speaking) > .bubble-part:not(.speaking) { visibility: hidden; }
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content:has(> .speaking) { display: flex; flex-direction: column; }
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content > .bubble-part.speaking { order: -1; margin: 0; }
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content:has(> .speaking) > .bubble-part:not(.speaking) { visibility: hidden; }

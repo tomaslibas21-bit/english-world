@@ -118,3 +118,8 @@ one in the game. With a small order and no straw, zero pieces drew while orderin
 and 14 drew in the very first working picture, including blade and husk. A separate
 check of the four orders covered the unready case, normal stop and disposal. The
 new leftmost extent is −0.360, still inside −0.515. TypeScript was clean.
+
+One more phone run exposed clipped descenders and half a row of translation in
+the folded preview. The row measurement temporarily hides the footer, which was
+also the selector for the layout change. `ui/look.css` now keys it on the panel's
+expanded state instead. Retested the same toss and count with complete translations.
