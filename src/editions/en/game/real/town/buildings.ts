@@ -139,8 +139,7 @@ function shades(K: Kits) {
     const c = lot("police"); k.at(c.x - c.w / 2, 0.152, c.z + c.d / 2, 0, () => { spot(k, "leaves", 0.1, 1.0, 7.0, 6.2, { seed: 31, n: 0.62, z: 0.012, k: 0.9, tint: [0.47, 0.455, 0.455] }); spot(k, "leaves", 0.1, 0, 7.0, 1.0, { seed: 31, n: 0.56, z: 0.06, k: 0.6 });
       // (the eastern half, up to its corner: `town-car.jpg` has the shade of a whole crown there)
       spot(k, "leaves", 9.75, 1.0, 6.19, 6.6, { seed: 37, n: 1.42, z: 0.012, k: 0.97, tint: [0.47, 0.455, 0.455] }); spot(k, "leaves", 9.75, 0, 6.24, 1.0, { seed: 37, n: 1.55, z: 0.06, k: 0.3 });
-      // its red foot: paint that boots, a hose and wet brooms have taken off
-      for (const [x, y, w, h, q] of [[10.1, 0.02, 0.8, 0.22, 3], [11.35, 0.0, 0.5, 0.34, 8], [12.5, 0.05, 1.1, 0.18, 5], [14.5, 0.0, 0.7, 0.28, 12]] as const) spot(k, "flake", x, y, w, h, { seed: q, z: 0.063, k: 0.8, tint: [1.5, 1.9, 1.8] }); }); }
+      }); }
   // the street between the pharmacy and the café: trees behind one's back throw their shade over road, pavements and the café's long wall
   { const k = K.west; ground(k, "leaves", -70, 14.4, 8, 14.6, { y: ROAD_Y + 0.009, seed: 21, n: 0.40 }); ground(k, "leaves", -70, 26.5, 8, 9.5, { y: ROAD_Y + 0.009, seed: 23, n: 0.55 }); ground(k, "leaves", -64.95, 13, 1.7, 14, { seed: 21, n: 0.45 }); ground(k, "leaves", -75.8, 16.2, 3.4, 8, { seed: 22, n: 0.5 });
     const c = lot("cafe"); k.at(c.x - c.w / 2, 0.152, c.z - c.d / 2, -Math.PI / 2, () => { spot(k, "leaves", 4.2, 0.9, 9.8, 4.6, { seed: 21, n: 0.42, z: 0.012, k: 0.9 }); spot(k, "leaves", 5.0, 0, 9.0, 0.92, { seed: 21, n: 0.42, z: 0.06, k: 0.9 }); }); }
