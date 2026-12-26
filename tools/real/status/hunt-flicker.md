@@ -66,6 +66,8 @@ no new light
 
 - **Street vendors.** Same chrome edge as the taco cart on the smaller carts. Brought these boards forward by 8 mm in `town/props.ts`. Nine more pairs gone. Repacked all ten districts after these six changes and the vent trial, identical to the originals.
 
+- **Produce crates.** The top edges of all four slats overlapped at each corner. Lowered the two side boards 4 mm in `rooms/produce.ts`. Removed 285 pairs in Spanish and 108 in English.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
