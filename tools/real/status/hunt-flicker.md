@@ -25,6 +25,8 @@ no new light
 
 - **Maple apartment.** Looking towards the bathroom from (6.18,1.65,−.15), the end grain and plaster occupied the same 14 cm wide strip for the full height of the wall. Brought the beadboard out 6 mm in `palmas.ts`. Four pairs gone.
 
+- **Office partitions.** The glass terminated in the plane of the end of the next post at a corner. Moved the pane 6 mm within the channel in `rooms/work.ts`. Both offices lost the line at z −1.8.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
