@@ -10,10 +10,13 @@ The guard from 584c63ada still stands in Game.ts. But 890f6a0c6 removed the old 
 
 I repeated `run_rooms.ts 19 300` on the drawn plans with guest circles and Sam, first using the actual unguarded path (`col.resolve(p, 0.38, true)`, also for placement). In 452,938 frames, a step crossed a solid in the bank at (5.046, 2.681) and in the pharmacy at (−4.421, 6.105). One pharmacy run got outside away from the door. 79 shoves exceeded the step by over 12 cm. The sweep mixes ordinary walking and stress at 7.4 m/s.
 
-With an empty set of ledges for the new plan, the existing solver runs without putting back the old furniture. Replaying all 7,800 starts gave 453,152 frames with **zero** solid crossings, escapes or excess shoves. All spawns, named approaches and game spots in that replay passed. Changes in `src/game/Game.ts` (cinematic plan only) and `tools/real/walk_rooms.ts` (match the plan and the game's extra guests). Type check queued.
+With an empty set of ledges for the new plan, the existing solver runs without putting back the old furniture. Replaying all 7,800 starts gave 453,152 frames with **zero** solid crossings, escapes or excess shoves. All spawns, named approaches and game spots in that replay passed. Changes in `src/game/Game.ts` (cinematic plan only) and `tools/real/walk_rooms.ts` (match the plan and the game's extra guests). Type check passed. The same sweep in Spanish gave 453,180 clean frames.
 
 ## Checks so far
 
 - The walking changes in feet.ts, play.ts, ledges.ts, town/ways.ts, town/solid.ts and climb.ts survived the join. The differences from hunt/walk in those files are the hunt-code timing changes and sliced ledge construction.
 - `node tools/real/idle_makers.mjs` counted 526 generator calls in 2,085 files, zero idle.
 - The eight seconds in hunt-code have since changed. The game waits up to 9 s in the door fade and uses a picture in the room for up to 20 s (5b3dd2601 and 73afbe8cc).
+
+- `flood.ts` with guests and Sam found no one-way components, including all 26 rooms per edition. ES town 4,019,428 cells on foot plus 20,796 by jump, rooms 1,495,588 plus 7,053. EN town 4,026,598 plus 21,704, rooms 1,521,336 plus zero (the drawn plan has solid furniture and no old jumpable tops). The grid approximates jump reach, not every possible pose.
+- `walk_traffic.ts` passed both editions. Four lanes, phone and computer, five minutes each, no displacement and nearest car centre 3.10 m. Forcing a person, a bicycle and a taxi through the learner 2,000 times each gave no crossings or pins and a maximum shove of 5.8 cm.
