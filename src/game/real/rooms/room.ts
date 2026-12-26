@@ -61,7 +61,7 @@ export interface RoomStage {
   /** nobody asks its shapes for anything any more: they stay on the card only */ settle(): void; /** the room takes over from the town (its sun, its light on people), and hands back */ enter(f?: Field): void; leave(f?: Field): void;
   /** whoever stands about: they are walked round */ people: { at: { x: number; z: number }[] }; update(dt: number): void; dispose(): void;
 }
-const load = (url: string) => loadPicture(url).catch(() => null);
+const load = (url: string) => loadPicture(url, true).catch(() => null);
 
 const AXES: Record<Side, { n: [number, number, number]; r: [number, number, number] }> = { front: { n: [0, 0, 1], r: [-1, 0, 0] }, back: { n: [0, 0, -1], r: [1, 0, 0] }, left: { n: [-1, 0, 0], r: [0, 0, -1] }, right: { n: [1, 0, 0], r: [0, 0, 1] } };
 /** Where the pictures of the street were taken from (tools/real/views.mjs): `OFF` metres before the wall, at eye height. */

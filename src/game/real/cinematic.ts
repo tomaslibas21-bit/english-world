@@ -244,12 +244,12 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   };
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet shows its soft picture (ui/pause.ts), never a moment of the drawn look. But nobody waits for ever: after twenty seconds the game draws its own until ours is there. */
-  let dark = 0, darkSeen = 0; const pause = new Pause(r.domElement, at), waiting = (place = "") => { const now = performance.now(); if (now - darkSeen > 600) dark = now; darkSeen = now; if (now - dark > 20000) return false; night(); pause.wait(place); return true; };
+  const pause = new Pause(r.domElement, at), waiting = (place = "") => { if (!pause.wait(place)) return false; night(); return true; };
   let swung = 0;
   let entered = false, shaded = false; // (whether Don Rigo has his own shade on the card: without it he isn't drawn at all)
   /** a frame in a room of ours */
   const indoors = (id: string): boolean => {
-    if (!rooms.has(id) || rooms.failed.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); }
+    if (!rooms.has(id) || rooms.fallback(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); }
      const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; T.follow(); drawnSize(r, size); n++; stage.time.value += dt; if (id === "airport" && !greets) { greets = true; rigo.root.rotation.y = GREETS; shaded = false; }
     const who = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     try { return rooms.draw(id, T.player(), T.rig(), T.people(), who ? { id: who, free: (lowTalk() ?? T.free()) } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
@@ -258,7 +258,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   let since = 0, slept = false, out = false; const count = (ok: boolean) => { const now = performance.now(), here = T.outside(); if (here !== out) { out = here; since = 0; slept = false; } if (!ok) { since = 0; slept = false; return ok; } since ||= now; if (!slept && now - since > 4000) { slept = true; for (const o of T.old()) asleep(o); } return ok; };
   /** a frame of a small game in a room of ours */
   const playing = (g: Play): boolean => {
-    const id = rooms.stageOf(g.id); if (!rooms.has(id) || rooms.failed.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); } const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; drawnSize(r, size); n++; stage.time.value += dt;
+    const id = rooms.stageOf(g.id); if (!rooms.has(id) || rooms.fallback(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); } const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; drawnSize(r, size); n++; stage.time.value += dt;
     const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     try { return rooms.play(g, T.camera(), T.people(), film, target, size, dt, fresh); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
   };
