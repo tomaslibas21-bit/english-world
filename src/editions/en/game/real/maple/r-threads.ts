@@ -2,7 +2,7 @@
 import { printFace } from "./r1-surfaces";
 import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { hex, mul, type RGB, type RoomSet, type Draw } from "@/game/real/rooms/set";
-import { folded as fold, form, loft, sleeve, type Ring } from "@/game/real/rooms/clothes";
+import { form, loft, sleeve, type Ring } from "@/game/real/rooms/clothes";
 import { soft } from "@/game/real/rooms/shapes";
 import { plaque, SERIF } from "@/game/real/rooms/letters";
 import { HARBOR as C } from "./in-parts";
@@ -10,12 +10,40 @@ import { HARBOR as C } from "./in-parts";
 const P = Math.PI, ink = hex("#252529"), gray = hex("#78797a"), red = hex("#872f32"), yellow = hex("#dfad38");
 const flax = hex("#cabb9d"), blue = hex("#51647b"), oat = hex("#e2d5be"), moss = hex("#62674b");
 const B = { tint: C.brass, lm: 4 };
-// Give every fold its own top. The next one never hides all four corners.
-export function folded(k: Kit,x:number,y:number,z:number,turn:number,tints:RGB[],o:Parameters<typeof fold>[6]={}) {
-  const h = o.h??.034;
-  k.at(x,y,z,turn,()=>tints.forEach((t,i)=>{
-    const a = i===tints.length-1 ? 0 : .032*Math.sin(13*x+5*i+2*z);
-    fold(k,0,i*h*.97,0,a,[t],o);
+// Soft rolled edges, flatter where the next garment presses down. Keep the
+// exposed shoulders even on the lower layers so that a turn can't open a gap.
+export function folded(k: Kit,x:number,y:number,z:number,turn:number,tints:RGB[],
+  o:{w?:number,d?:number,h?:number,mat?:string,knit?:ReturnType<RoomSet["pic"]>}={}) {
+  const h=o.h??.034, mat=o.mat??"linen", w=o.w??.3, d=o.d??.24;
+  k.at(x,y,z,turn,()=>tints.forEach((tint,i)=>{
+    const top=i===tints.length-1, a=13*x+5*i+2*z+tints.length;
+    const W=w*(top?.5:.49+.018*Math.sin(a)), D=d*(top?.5:.49+.02*Math.cos(a));
+    const full=top && (o.knit || mat==="tartan"), r=Math.min(h*(full?.78:.41),.039);
+    k.at(top?0:.009*Math.cos(a),i*h*.97,top?0:.006*Math.sin(a),top?0:.058*Math.sin(a),()=>{
+      const edge=(q:number,height:number):V3[]=>{
+        const row:V3[]=[];
+        for(const [sx,sz] of [[1,-1],[-1,-1],[-1,1],[1,1]]) {
+          const u=W-q, v=D-q, back=sx===sz, lift=height>0 && height<1;
+          const point=(x:number,z:number)=>{
+            const f=Math.sin(38*x+17*z+a);
+            row.push([sx*x,h*height+(lift?.006*f:0),sz*(z+(lift?.004*f:0))]);
+          };
+          point(back?u-r:u,back?v:v-r);
+          if(full) point(u-.28*r,v-.28*r);
+          point(back?u:u-r,back?v-r:v);
+          if(full && !back) point(0,v+.004);
+        }
+        row.push(row[0]); return row;
+      };
+      const knit=top?o.knit:undefined;
+      const rim=edge(h*.31,1), base=edge(h*.26,0);
+      const rows=knit?[base,edge(h*.06,.23),edge(h*.19,.39),edge(0,.68),edge(h*.1,.88),rim]:[base,edge(0,.46),rim];
+      const tone=knit?[.4,.85,.39,1,.98,.91]:[.48,1,.91];
+      k.grid(mat,rows,{tint,lm:11,pic:[i*.17,0,i*.17+(w+d)*5.2,h*2.6],
+        cols:rows.flatMap((row,j)=>new Array(row.length*3).fill(tone[j]))});
+      k.poly(knit?"pic":mat,[0,h,0],[1,0,0],[0,0,-1],
+        rim.slice(0,-1).map(([X,,Z])=>[X,-Z]),[],{tint,lm:16,pic:knit??[0,0,w*2.6,d*2.6]});
+    });
   }));
 }
 
@@ -190,14 +218,18 @@ export function flannel(k: Kit, x: number, y: number, z: number, turn: number, t
   k.at(x,y,z,turn,()=>{
     folded(k,0,0,0,0,Array.from({length:n},()=>tint),{w:.309,d:.307,h:.041,mat});
     const top = .041*(1+.97*(n-1));
-    k.box(mat,0,top-.001,0,.03,.004,.279,{...q,bevel:.001,skip:"b"});
+    k.box(mat,0,top-.001,0,.03,.004,.279,{...q,tint:mul(tint,.85),bevel:.001,skip:"b"});
     for (const Z of [-.045,.013,.071,.129]) k.lathe("gloss",0,top+.003,Z,[[.006,0],[.006,.002],[0,.003]],9,{tint:C.cream,lm:3,pc:Z===-.045});
     const a = -.083;
     soft(k,"linen",0,top-.001,a,.117,.006,.097,{tint:mul(tint,.25),e:1,seg:16,rows:4,lm:5});
     for (const s of [-1,1]) {
       const at = (u: number,h: number,b: number): V3 => [s*u,top+h,a+b];
-      k.grid(mat,[[at(.013,.003,-.05),at(0,.036,-.042)],[at(.066,.001,-.034),at(.052,.037,-.026)],
-        [at(.077,.002,.013),at(.051,.031,.011)],[at(.046,.002,.085),at(.002,.016,.035)]],q);
+      const collar=[[at(.013,.003,-.05),at(0,.036,-.042)],[at(.066,.001,-.034),at(.052,.037,-.026)],
+        [at(.077,.002,.013),at(.051,.031,.011)],[at(.046,.002,.085),at(.002,.016,.035)]];
+      k.grid(mat,collar,{...q,flip:s<0});
+      // The upright band lines the fold when seen over the shoulder.
+      k.grid("linen",collar.map(([,p])=>[p,[p[0],top,p[2]]]),
+        {tint:mul(tint,.48),flip:s<0,lm:8});
     }
     k.box("linen",0,top+.003,-.114,.038,.002,.019,{tint:C.cream,lm:4});
   });
@@ -369,19 +401,58 @@ const cable: Draw = (g,w,h)=>{
     g.strokeStyle=random()<.5?"rgba(255,255,255,.43)":"rgba(32,32,32,.14)";
     g.beginPath(); g.moveTo(x,y); g.lineTo(x+n*.31,y+n*.66); g.stroke();
   }
+  // Raglan seams and the dark inside of the neck. The ribbing and size tab
+  // sit above it, so they also read across the table at a low angle.
+  g.save();
+  g.scale(w,h);
+  for(const s of [-1,1]) {
+    g.beginPath(); g.moveTo(.5+s*.18,.24);
+    g.quadraticCurveTo(.5+s*.33,.3,.5+s*.55,.72);
+    g.strokeStyle="rgba(64,64,64,.55)"; g.lineWidth=.016; g.stroke();
+    g.setLineDash([.009,.006]); g.strokeStyle="#fff"; g.lineWidth=.005; g.stroke(); g.setLineDash([]);
+  }
+  g.beginPath(); g.ellipse(.5,.244,.193,.165,0,0,2*P);
+  const neck=g.createLinearGradient(0,.1,0,.4);
+  neck.addColorStop(0,"#363636"); neck.addColorStop(1,"#919191");
+  g.fillStyle=neck; g.fill(); g.restore();
 };
-export function sweaterStack(R:RoomSet,x:number,y:number,z:number,turn:number,tints:RGB[]) {
-  const k = R.k;
+export function sweaterStack(R:RoomSet,x:number,y:number,z:number,turn:number,tints:RGB[],w=.403,d=.288,h=.056,side=0) {
+  const k=R.k, top=h*(1+.97*(tints.length-1)), tint=tints[tints.length-1];
+  const knit=R.pic(.42,.28,cable,1120,"cables");
   k.at(x,y,z,turn,()=>{
-    const h = (tints.length-1)*.056*.97+.056;
-    folded(k,0,0,0,0,tints,{w:.403,d:.288,h:.056,mat:"woolRug"});
-    const pic = R.pic(.58,.65,cable,600,"cables"), tint = tints[tints.length-1];
-    // Carry the stitches round the fold facing the aisle.
-    const curve = [[.146,-.047],[.151,-.028],[.148,-.014],[.134,.003],[.066,.006],[-.046,.007],[-.132,.003]];
-    k.grid("pic",curve.map(([a,b])=>Array.from({length:12},(_,i):V3=>{
-      const t=i/11;
-      return [(t-.5)*.367,h+b+Math.sin(t*21)*.002,a];
-    })),{pic,tint,lm:14});
+    folded(k,0,0,0,0,tints,{w,d,h,mat:"woolRug",knit});
+    const W=w-.62*h, D=d-.62*h+.008, a=-D*.256;
+    const rib=(u:number,v:number,Y:number)=>Array.from({length:21},(_,j):V3=>{
+      const t=j*P/10;
+      return [W*u*Math.cos(t),top+Y,a+D*v*Math.sin(t)];
+    });
+    k.grid("woolRug",[rib(.174,.132,.001),rib(.183,.148,.014),rib(.224,.211,.001)],
+      {tint:mul(tint,.74),lm:14,shade:Array.from({length:21},(_,i)=>i%2?.55:1.22)});
+    k.rect("linen",[-.021,top+.001,a+.002],[.042,0,0],[0,0,-.021],{tint:C.cream,lm:5});
+    k.rect("linen",[-.014,top+.002,a-.006],[.028,0,0],[0,0,-.004],{tint:C.navy,lm:3});
+    // Leave one sleeve across the chest on the shop samples. Start under
+    // the side fold, roll over it and tuck the ribbed end down to the wool.
+    if(!side) return;
+    const cuff=R.pic(.12,.31,(g,w,h)=>{
+      g.scale(w,h);
+      g.fillStyle="#dedede"; g.fillRect(0,0,1,1);
+      for(let i=0;i<32;i++) {
+        g.fillStyle=i%2?"#fafafa":"#b9b9b9";
+        g.fillRect(i/32,0,.016,.195);
+        g.fillStyle="rgba(90,90,90,.18)"; g.fillRect(i/32,.21,.012,.79);
+      }
+      for(const y of [.04,.08,.19]) {
+        g.fillStyle="#737373"; g.fillRect(0,y,1,.014);
+        g.fillStyle="#eeeeee"; g.fillRect(0,y+.014,1,.008);
+      }
+    },1080,"wool-cuff");
+    const path=[[.46,-.018,-.015,.057],[.51,.002,-.015,.059],[.47,.026,0,.06],
+      [.35,.031,.047,.061],[.18,.023,.14,.054],[.02,.024,.195,.049],[-.008,.021,.206,.043],
+      [-.142,.018,.218,.042],[-.148,.001,.218,.041]];
+    const across=[1,.94,.64,.24,-.26,-.67,-.94,-1];
+    k.grid("pic",path.map(([X,Y,Z,b],j)=>across.map((u):V3=>[
+      side*(X*w+(j>2?u*.009:0)),top+Y-(j>1&&j<8?.014*u**6:0)+.002*Math.cos(8*u+j),Z*d+u*b])),
+      {pic:cuff,tint,lm:15,flip:side<0,shade:[.31,.63,1,.89,1,.92,.72,.3]});
   });
 }
 
