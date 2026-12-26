@@ -70,9 +70,9 @@ export function drinks(k: Kit) {
     for(let i=0; i<6; i++){
       if (j === 1 && i === 4) continue;
       const x=-.33+i*.103, c = hex(["#ae261c","#df7d21","#418849","#692a16","#2460aa"][(j+Math.floor(i/2))%5]);
-      k.lathe("gloss",x,y+.025,.296,[[.038,0],[.038,.125],[.016,.156],[.016,.177],[0,.18]],8,{tint:mul(c,.77 + .32*r()),lm:.5,noCast:true});
-      k.lathe("gloss",x,y+.06,.296,[[.039,0],[.039,.061]],8,{tint:j%2?cream:mul(c,1.65),lm:.5,noCast:true});
-      k.rect("plain",[x-.022,y+.077,.336],[.044,0,0],[0,.024,0],{tint:j%2?mul(c,.83):cream,lm:.5});
+      k.lathe("gloss",x,y+.025,.296,[[.034,0],[.034,.125],[.016,.156],[.016,.177],[0,.18]],8,{tint:mul(c,.77 + .32*r()),lm:.5,noCast:true});
+      k.lathe("gloss",x,y+.06,.296,[[.044,0],[.044,.061]],8,{tint:j%2?cream:mul(c,1.65),lm:.5,noCast:true});
+      k.rect("plain",[x-.022,y+.077,.345],[.044,0,0],[0,.024,0],{tint:j%2?mul(c,.83):cream,lm:.5});
       k.box("steel",x,y+.2,.296,.032,.016,.034,{tint:j%2?c:cream,lm:.5});
       k.rect("plain",[x-.03,y+.004,.374],[.059,0,0],[0,.014,0],{tint:cream,lm:.5});
     }

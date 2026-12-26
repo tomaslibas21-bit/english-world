@@ -94,6 +94,8 @@ no new light
 
 - **Gas cylinders.** The painted bands were 2.45 mm from the cylinder. Set the bands out 4 mm in `town/lived.ts`, removing the long-range hits in both games.
 
+- **Cold drinks.** At the fridge, also seen after the shelter fix, the coloured wraps skimmed the glass. In `town/inside.ts` inset the glass 4 mm, brought out the wrap 5 mm and moved its printed detail with it. All 123 wrap hits cleared.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
