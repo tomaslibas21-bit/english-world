@@ -1,11 +1,24 @@
-// Harborview lifebuoy joints, pool gate posts and the Harbor Pharmacy pumpkin.
+// Check the Harborview approach, pool fence and Harbor Pharmacy pumpkin in the English town.
 // EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_harborview.ts
 import assert from "node:assert/strict";
 import { buildTown } from "../../src/game/real/town/build";
+import { beds } from "../../src/editions/en/game/real/maple/planting";
 import type { Piece } from "../../src/game/real/kit";
 
 const { pieces } = buildTown().west;
 const near = (x: number, z: number, r: number) => pieces.filter(p => Math.hypot(p.pos[0]-x, p.pos[2]-z) < r);
+
+const row = beds.filter(([x,z]) => x >= -98 && x <= -76 && Math.abs(z+17.28) < .3);
+assert.ok(new Set(row.map(site=>site[2])).size > 1, "Repeated flowers across the hotel");
+assert.ok(new Set(row.map(site=>site[4])).size > 1, "Repeated containers across the hotel");
+// Only the four tire treads are rubber grids wholly below the deck. Check the lowest vertices.
+const wheels = near(-91,-17.25,.68).filter(p => p.mat==="rubber" && p.wide &&
+  p.pos.every((v,i)=>i%3!==1 || v<.31));
+assert.equal(wheels.length,4,"Missing trolley wheel");
+const gaps = wheels.map(p=>Math.min(...p.pos.filter((v,i)=>i%3===1))-.147);
+console.log("Tire gaps over brick (mm)",gaps.map(g=>g*1000));
+assert.ok(gaps.every(g=>Math.abs(g)<.001),"Trolley wheel off the brick");
+
 const buoy = near(-111.345, -31.6, .36).filter(p => p.mat === "gloss");
 assert.ok(buoy.length, "No ring found");
 // Each strip must end on exactly the same circle as the next, including the last joint.
@@ -17,7 +30,6 @@ const starts = buoy.flatMap(p => rim(p, false));
 const gap = Math.max(...buoy.flatMap(p => rim(p, true)).map(v =>
   Math.min(...starts.map(w => Math.hypot(v[0]-w[0], v[1]-w[1], v[2]-w[2])))));
 console.log("Ring joint error (mm)", gap * 1000);
-
 assert.ok(gap < .00001, "Open joint in ring");
 for (const x of [-105.8,-103.3]) {
   const post = near(x, -24.5, .04).filter(p => p.mat === "steel" && !p.o.fine);

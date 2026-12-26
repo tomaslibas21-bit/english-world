@@ -54,3 +54,5 @@ After changes to fixed outdoor geometry I used the same sample renderer and came
 First pass at 768 × 432 with `town_at.mjs` (8 hotel front, 10 pool and garden, 10 street and shop) and `room.mjs --guests --hero=woman` (10 per room, lit true). Both room walks include the follow camera, the conversation at the plan's approach point, the counter, opposite seating or aisles, a look back at the exit and details at 1.65 m. All 48 locations checked on both tiers. English `check_pavements.mjs` on both the existing and the fresh in-memory map reports 0 objects and 0 paths in conflict.
 
 Both English interiors returned zero unsupported pieces with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_room.ts ROOM`. Back-face candidates (25 hotel and 27 pharmacy) are ray hits to inspect, not a count of visible holes. I left the first round's pool climb and map work alone.
+
+The English regression check also covers diversity of flowers and containers and all four tire contacts. It gives [0, 0, 0, 0] mm wheel gaps, zero ring mismatch and 59.7 mm to the staves. `npx tsc --noEmit -p .` passed with no diagnostics, including audio.
