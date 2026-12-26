@@ -33,3 +33,18 @@ choices of size and straw and four speech durations (0.9 to 4.1 s). First sweep 
 A separate spot check of 1,096 hand vertices in the finer mesh put the nearest part of the
 other hand 102 mm from the cutting blade at impact. It also showed up to 5 mm of overlap
 on the underside of the large coconut at release, so I lowered the cupped hand 5 mm.
+
+## What the camera shows
+
+`town/coco-props.ts` builds the worn blade, wooden block, uneven green husk, stem scar,
+flesh, water, chips, drops and the optional pink straw. The block stands in the gap behind
+the full tray. `town/cocos.ts` borrows the host's pose and returns it when the cue stops.
+`cinematic.ts` fits the view under the awning to the conversation's free area.
+
+I projected the props and finger joints from the lens over the five phases at 50 Hz.
+With the large order, horizontal extents were −0.345 to 0.410, vertical −0.368 to
+0.421 (offset divided by depth), inside the camera's minimum ±0.515 and ±0.465.
+The visible props peaked at 1,386 triangles with the straw and 1,210 without.
+Disposing after each of the four orders removed the prop group and the pose override.
+The five runtime files together, minified separately with esbuild and compressed together
+with gzip -9, grew by 4,410 bytes against `origin/realistic-sample`. No new assets or shaders.
