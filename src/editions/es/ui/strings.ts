@@ -319,6 +319,7 @@ export const STRINGS: Record<string, string> = {
   "Laikas": "Time",
   "Vairuok rodyklėmis · Tarpas – driftas · H – signalas": "Steer with the arrow keys · Space to drift · H to honk",
   "Driftas": "Drift",
+  "DRIFT": "DRIFT",
   "Signalas": "Horn",
   "Važiavimas baigtas": "Drive over",
   "Taškai": "Points",
