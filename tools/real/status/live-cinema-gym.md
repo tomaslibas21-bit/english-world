@@ -37,3 +37,16 @@ seat measurement is keyed to the now-empty chair.
 - `check_folk.ts museum --who=pili,gael --moments=24` measured at most 0.5 mm
   (no issues over 3 mm). First type check clean. A separate quick-answer
   simulation with the two learner rigs exposed dropped exercises in the old queue.
+
+## Motion
+
+- Played the real ten choices with the real learner rigs, taking the earliest
+  allowed answer. The previous 1.45–2.25 s takes plus entrance and recovery
+  dropped running and push-ups. Both rigs now perform all ten in order. Only
+  the animation clock changes. The live round, feedback and input stay intact.
+- Plant the hands before the weight comes down and keep them flat through
+  push-off. At 120 Hz the measured palm points bottom out 4 mm over the mat
+  for both learner rigs, with the supporting feet at mat level.
+- Played the full film from the seats with the woman at 428 × 926. Tapped
+  Play Along and all three projected targets, photographed every five seconds,
+  plus the curtains, calls and exit. Returned to (4.23, 0, −3) in the museum.
