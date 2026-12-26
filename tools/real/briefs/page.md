@@ -44,8 +44,10 @@ What the page has now is tagged `page-live`, Maple Harbor's `page-live-en` (on t
 ## Maple Harbor's page
 
 Address: https://claude.ai/artifact/WZev3YBqRDVw5Vg7wn2GWR (slug `ef682ffc-b51d-46c6-bc0d-4b94bd669c7e`), created on 26 December at 03:25. As with the other one: only Tomas can
-open it, and nobody but him changes who may see it. Its versions (the first three steps of its history are incomplete, and so is 1798261116-d1cc):
+open it, and nobody but him changes who may see it. Its versions (the first three steps of its history are incomplete; `1798261116-d1cc` is the one before it with files nobody asks for yet):
 
+- 26 December, 07:39, `1798263554-6654`, from e7bd33a5e of `mh/live`, 468 files: the learner in autumn clothes (knit, jeans, boots), fewer white grains behind blurred hair; Harbor Market's lettered cash machine and its light; the
+  library's name outside; new lists of the graphics card's programs; the page says why books and songs don't come whenever one asks for them, and a line of a talk ends before the game would ask for a tap.
 - 26 December, 06:59, `1798261181-a79a`, from **2065fbdcd of `mh/live`**, 468 files, 157 MB: the real live game in the new look, with what only that one has (Go Fish, surfing, the lighthouse island and its keeper, more people to talk to, its advertisements, library and radio).
 - 26 December, 06:26, `1798259196-1921`, from 704223668, 461 files: the arcade's machines and its list of games are in English; nobody runs into furniture that isn't drawn or walks through what is; printed goods keep their labels in
   every room; two of the four arrivals at the airport come from abroad; slower computers draw fewer points and get a sharp picture all the same.
@@ -55,7 +57,7 @@ open it, and nobody but him changes who may see it. Its versions (the first thre
 
 **From now on this page is built from the branch `mh/live`** (the live game's own line, with the look brought in; it shares no history with this branch): on the Mac `./new.sh en origin/mh/live` in `~/claude-work/_light/pgw`. The page's tools stand there too, with
 what the live game needs: songs, books and their pictures live on the course's site, which a page can't reach, so its helper answers for them at once and says why; the strip for mistakes is an empty one. `page-sent-en.json` is written on both branches.
-The live game's advertisements (`assets/ads-mh.js`) bring 100 internal notes along like Puerto Colibrí's: they were taken out by hand for the version of 06:59, because `pack_game.mjs` there only knows `ads-pc`. (`/^assets\/ads-(pc|mh)[^/]*\.js$/` in its line `if (!to)` does it.)
+The live game's advertisements (`assets/ads-mh.js`) bring 100 internal notes along like Puerto Colibrí's: `pack_game.mjs` there takes them out, too ("100 notes on the ads left out" must stand in what it says).
 
 The same tools with `EDITION=en` in front make it. All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
 talks, what is never asked for, `START`, the page's own lines (Lithuanian there), and how the names of what it keeps in the browser begin (`english-world`, `puerto-colibri`; each page has an address of its own besides, so neither can read
