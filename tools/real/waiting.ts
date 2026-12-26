@@ -9,13 +9,20 @@ for (const who of ["man", "woman"]) {
   const m = await mover(who), root = new THREE.Object3D(), tick = () => m.update(1 / 60, root, 0, 0);
   m.busy = true; // only the poses asked for here
   for (let i = 0; i < 60; i++) tick();
-  for (const pose of ["back", "hip"] as Pose[]) {
+  for (const pose of ["back", "hip", "cross"] as Pose[]) {
     m.pose = pose;
     let bend = 0, forward = -1, step = 0;
     for (let i = 0; i < 640; i++) {
       if (i === 600) m.pose = null;
       const from = [m.P[HAND].clone(), m.P[HAND + SIDE].clone()];
       tick();
+      if (pose === "cross" && i >= 45 && i < 600) {
+        const height = (h: number) => {
+          const a = m.P[h], b = m.P[h - 1];
+          return a.y + (b.y - a.y) * (m.P[PEL].x - a.x) / (b.x - a.x);
+        };
+        assert.ok(height(HAND) - height(HAND + SIDE) > 0.06, "space for both forearms");
+      }
       for (const s of [0, 1]) {
         const h = HAND + s * SIDE, wrist = m.P[h];
         step = Math.max(step, from[s].distanceTo(wrist));
