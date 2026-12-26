@@ -85,3 +85,9 @@ The additional 932 × 430 run followed the portrait run in the same browser. Bef
 | Harbor Road | 144847 / 168 / 151 | 135191 / 150 / 151 |
 
 I inspected the full-size 932 × 430 hotel, 1280 × 720 stair and 430 × 932 mouths pictures at phone quality. From the hotel both dark entrances, sign and path are visible. On the stair one sees over the ring back into town. At the supplied point between the mouths the narrow upright frame catches a path, grass, rocks and the sea. For an actual look inside each entrance I added separate cove-main and cove-cleft cameras to town_shots.mjs alongside the fixed eight.
+
+## Changes following the profile
+
+I split the trail slabs, wall blocks and stair work into shorter steps. On phones each square now builds its own distant index lists. The ranges are reassembled into one mesh per material before upload. After shader warm-up the phone uses the game's unseen strokes to send ready meshes to the card before they appear.
+
+The full visible-pass tables and the four departure measurements above were taken before that last subdivision. Rechecking the final generator in Three.js gave the same ten batches, byte count and collision arrays, and identical Cove counts for all eight cameras in both orientations. The trail checks still pass.

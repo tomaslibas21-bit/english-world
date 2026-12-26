@@ -2,6 +2,8 @@
 // are the game's own (world/slateCovePlan.ts): one walks there by its floors and walls. Shapes in code only; they take the light that lies on the ground at the town's edge, and shade each
 // other by a height map of the place (`shaded`). hook.ts fetches this when one comes near.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { SIDE, squared, squaresOf } from "../squares";
 import { slateRune } from "../../world/slateRunes";
 import { COVE_DOORS, COVE_GAP, COVE_TRAILS, MOUTH_UPRIGHTS, RING_DEBRIS, RING_GABLE, RING_STAIRS, RING_STONES, RING_WALLS, SLATE_COVE, STONE_RING, ringWallPoint } from "../../world/slateCovePlan";
 import { Kit, rng, type RGB, type V3 } from "../kit";
@@ -43,7 +45,7 @@ function* masonry(k: Kit, p: P2[], lo: (s: number) => number, hi: (s: number) =>
   const r = rng(seed), L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const all = L[L.length - 1];
   const at = (s: number): { x: number; z: number; rot: number } => { let i = 1; while (i < p.length - 1 && L[i] < s) i++; const t = Math.max(0, Math.min(1, (s - L[i - 1]) / (L[i] - L[i - 1] || 1))), a = p[i - 1], b = p[i]; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, rot: Math.atan2(a[1] - b[1], b[0] - a[0]) }; };
   let top = -1e9, low = 1e9; for (let s = 0; s <= all; s += 0.2) { top = Math.max(top, hi(s)); low = Math.min(low, lo(s)); }
-  for (let y = low; y < top; ) { const h = 0.115 + r() * 0.115; for (let s = -r() * long * 0.7; s < all; ) { const l = long * (0.55 + r() * 1.0), a = Math.max(0, s), b = Math.min(all, s + l), m = (a + b) / 2; s += l; if (b - a < 0.08 || y + h * 0.5 > hi(m) || y + h < lo(m)) continue; const q = at(m), up = Math.min(h, hi(m) + 0.09 - y); block(k, q.x + (r() - 0.5) * 0.03, Y + y, q.z + (r() - 0.5) * 0.03, b - a - 0.012, up - 0.008, T + (r() - 0.5) * 0.07, q.rot + (r() - 0.5) * 0.05, r); } y += h; yield; }
+  for (let y = low; y < top; ) { const h = 0.115 + r() * 0.115; for (let s = -r() * long * 0.7; s < all; ) { const l = long * (0.55 + r() * 1.0), a = Math.max(0, s), b = Math.min(all, s + l), m = (a + b) / 2; s += l; if (b - a < 0.08 || y + h * 0.5 > hi(m) || y + h < lo(m)) continue; const q = at(m), up = Math.min(h, hi(m) + 0.09 - y); block(k, q.x + (r() - 0.5) * 0.03, Y + y, q.z + (r() - 0.5) * 0.03, b - a - 0.012, up - 0.008, T + (r() - 0.5) * 0.07, q.rot + (r() - 0.5) * 0.05, r); yield; } y += h; yield; }
   const n = Math.max(1, Math.round(all / 0.9)); for (let i = 0; i < n; i++) { const a = at(all * i / n + 0.001), b = at(all * (i + 1) / n), h = Math.min(hi(all * i / n), hi(all * (i + 1) / n), hi(all * (i + 0.5) / n)) - 0.12, l = Math.max(low, Math.min(lo(all * i / n), lo(all * (i + 1) / n))); if (h - l < 0.1) continue; const x = Math.sin(a.rot) * (T / 2 - 0.07), z = Math.cos(a.rot) * (T / 2 - 0.07); for (const s of [1, -1]) k.grid("plain", [[[a.x + x * s, Y + l, a.z + z * s], [b.x + x * s, Y + l, b.z + z * s]], [[a.x + x * s, Y + h, a.z + z * s], [b.x + x * s, Y + h, b.z + z * s]]], { tint: [0.012, 0.013, 0.015], lm: 0.5, flip: s < 0, noCast: true }); }
 }
 /** A standing stone: split from its bed, narrower towards the top, which slopes. */
@@ -60,18 +62,18 @@ function* pieces(phone: boolean): Generator<void, Kit> {
   // ---- the ground: short turf, its edge falling to the meadow and the sand; the ways of trodden shingle with a slab here and there
   { const X0 = B.minX - 1.1, X1 = B.maxX + 0.02, Z0 = B.minZ - 1.3, Z1 = B.maxZ + 1.4, n = 58, m = 58; k.grid("grass", Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i): V3 => { const x = X0 + ((X1 - X0) * i) / n, z = Z1 + ((Z0 - Z1) * j) / m, e = Math.min(x - X0, z - Z0, Z1 - z); return [x, Y - 0.25 * Math.max(0, 1 - e / 0.8) ** 1.5 + (e > 1.2 ? (n3(x * 0.5, 3, z * 0.5) - 0.5) * 0.016 : 0), z]; })), { lm: 2, noCast: true, tint: [0.86, 0.95, 0.72], off: [X0, -Z1] }); }
   yield;
-  const strip = (p: readonly (readonly number[])[], w: number, up: number, seed: number) => { const q: P2[] = [], R = rng(seed); p.forEach((a, i) => { const b = p[i + 1]; if (!b) { q.push([a[0], a[1]]); return; } const l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = Math.max(1, Math.round(l / 0.3)); for (let j = 0; j < c; j++) q.push([a[0] + ((b[0] - a[0]) * j) / c, a[1] + ((b[1] - a[1]) * j) / c]); }); for (let t = 0; t < 7; t++) for (let i = 1; i < q.length - 1; i++) { q[i][0] = (q[i - 1][0] + 2 * q[i][0] + q[i + 1][0]) / 4; q[i][1] = (q[i - 1][1] + 2 * q[i][1] + q[i + 1][1]) / 4; }
+  function* strip(p: readonly (readonly number[])[], w: number, up: number, seed: number) { const q: P2[] = [], R = rng(seed); p.forEach((a, i) => { const b = p[i + 1]; if (!b) { q.push([a[0], a[1]]); return; } const l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = Math.max(1, Math.round(l / 0.3)); for (let j = 0; j < c; j++) q.push([a[0] + ((b[0] - a[0]) * j) / c, a[1] + ((b[1] - a[1]) * j) / c]); }); for (let t = 0; t < 7; t++) for (let i = 1; i < q.length - 1; i++) { q[i][0] = (q[i - 1][0] + 2 * q[i][0] + q[i + 1][0]) / 4; q[i][1] = (q[i - 1][1] + 2 * q[i][1] + q[i + 1][1]) / 4; }
     const rows = [-1, -0.5, 0, 0.5, 1].map((s) => q.map((c, i): V3 => { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], u = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = s * (w / 2 + (n3(i * 0.31, s * 2 + seed, 4) - 0.5) * 0.75 + (n3(i * 0.93, s * 2 + seed, 9) - 0.5) * 0.22); return [c[0] - ((b[1] - a[1]) / u) * d, Y + up - (Math.abs(s) === 1 ? 0.012 : 0), c[1] + ((b[0] - a[0]) / u) * d]; })), a = rows[0][0], b = rows[4][0], c = rows[0][1], turn = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) > 0;
     k.grid("soil", rows, { tint: [1.72, 1.66, 1.5], lm: 3, noCast: true, flip: !turn, off: [q[0][0], q[0][1]] });
-    for (let i = 2; i < q.length - 1; i += 2 + Math.floor(R() * 4)) { const x = q[i][0] + (R() - 0.5) * w * 0.7, z = q[i][1] + (R() - 0.5) * w * 0.7; block(k, x, Y + up - 0.05, z, 0.32 + R() * 0.45, 0.055 + R() * 0.02, 0.24 + R() * 0.3, R() * 3, R, 1.25); } };
-  for (const [i, t] of COVE_TRAILS.entries()) { strip(i === 2 ? [...t, [-123.4, -48.2], [-126, -48.9], [-126, -49.62]] : t, i === 2 ? 1.7 : 2.3, 0.016 + i * 0.004, 77 + i); yield; }
+    for (let i = 2; i < q.length - 1; i += 2 + Math.floor(R() * 4)) { const x = q[i][0] + (R() - 0.5) * w * 0.7, z = q[i][1] + (R() - 0.5) * w * 0.7; block(k, x, Y + up - 0.05, z, 0.32 + R() * 0.45, 0.055 + R() * 0.02, 0.24 + R() * 0.3, R() * 3, R, 1.25); yield; } }
+  for (const [i, t] of COVE_TRAILS.entries()) { yield* strip(i === 2 ? [...t, [-123.4, -48.2], [-126, -48.9], [-126, -49.62]] : t, i === 2 ? 1.7 : 2.3, 0.016 + i * 0.004, 77 + i); yield; }
   // ---- the ring: its wall in three pieces, the posts of its gate, what has fallen, the seven stones
   for (const [n, arc] of RING_WALLS.entries()) { const L = (arc.to - arc.from) * arc.radius, m = Math.ceil(L / 0.4), p = Array.from({ length: m + 1 }, (_, i): P2 => { const q = ringWallPoint(arc, arc.from + ((arc.to - arc.from) * i) / m); return [q.x, q.z]; }), hi = (s: number) => { const q = ringWallPoint(arc, arc.from + ((arc.to - arc.from) * s) / L), e = Math.min(1, (arc.start === "rubble" ? s : 9) / 1.3, (arc.end === "rubble" ? L - s : 9) / 1.3); return (q.low ? 0.27 : 0.72 + 0.3 * n3(s * 0.55, 3 + n * 7, 1.5)) * (0.35 + 0.65 * Math.max(0, e)); }; yield* masonry(k, p, () => -0.04, hi, 0.58, 900 + n * 13);
     for (const [angle, end] of [[arc.from, arc.start], [arc.to, arc.end]] as const) { const q = ringWallPoint(arc, angle), rot = Math.PI / 2 - angle; if (end === "gate") menhir(k, q.x, q.z, 0.72, arc.start === "gate" ? 1.5 : 1.78, 0.6, rot + 0.1, 40 + n); if (end === "rubble") for (let i = 0; i < 6; i++) block(k, q.x + (r() - 0.5) * 1.1, Y - 0.03, q.z + (r() - 0.5) * 1.1, 0.3 + r() * 0.3, 0.1 + r() * 0.08, 0.24 + r() * 0.2, r() * 6, r); } yield; }
   for (const { x, z, r: q, angle } of RING_DEBRIS) for (let i = 0; i < 4; i++) block(k, x + (r() - 0.5) * 0.8, Y - 0.02 + (i > 2 ? 0.1 : 0), z + (r() - 0.5) * 0.8, q * (1.3 + r()), 0.1 + r() * 0.07, q * (1 + r() * 0.8), angle + r(), r);
   for (const [i, s] of RING_STONES.entries()) { yield; menhir(k, s.x, s.z, s.w * 1.04, s.h, s.d * 1.05, s.rot, 11 + i * 7); if (!("rune" in s)) continue; const y0 = s.h * 0.62, size = 0.74; k.at(s.x, Y, s.z, s.rot, () => { for (const [ax, ay, bx, by] of slateRune(s.rune)) { const p = (x: number, y: number, d: number): V3 => [((x - 64) * size) / 128, y0 + ((64 - y) * size) / 128, s.d * 0.525 + 0.012 + d]; k.tube("plain", [p(ax, ay, 0), p((ax + bx) / 2, (ay + by) / 2, 0.012), p(bx, by, 0)], 0.017, 5, { tint: [0.018, 0.022, 0.024], lm: 0.5, noCast: true }); k.tube("plain", [p(ax, ay - 2.2, 0.004), p(bx, by - 2.2, 0.004)], 0.006, 4, { tint: [0.30, 0.34, 0.32], lm: 0.4, noCast: true, fine: true }); } }); } yield;
   // ---- the stair: treads of split slabs between two walls that rise with it, up to a landing under the arch
-  { const d = (S.foot - S.top) / S.treads; for (let i = 0; i < S.treads; i++) { const y = (i + 1) * (S.rise / S.treads), z = S.foot - (i + 0.5) * d; let x = -S.half; while (x < S.half - 0.05) { const l = Math.min(S.half - x, 0.7 + r() * 0.9), w = S.half - x - l < 0.35 ? S.half - x : l; block(k, S.x + x + w / 2, Y + y - 0.13 - 0.045 * r() * 0, z - 0.02, w - 0.012, 0.13, d + 0.09, 0, r, 1.12); x += w; } k.grid("slatecut", [[[S.x - S.half, Y + y - 0.3, z + d / 2 - 0.035], [S.x + S.half, Y + y - 0.3, z + d / 2 - 0.035]], [[S.x - S.half, Y + y - 0.12, z + d / 2 - 0.035], [S.x + S.half, Y + y - 0.12, z + d / 2 - 0.035]]], { tint: [0.45, 0.45, 0.45], lm: 2 }); }
+  { const d = (S.foot - S.top) / S.treads; for (let i = 0; i < S.treads; i++) { const y = (i + 1) * (S.rise / S.treads), z = S.foot - (i + 0.5) * d; let x = -S.half; while (x < S.half - 0.05) { const l = Math.min(S.half - x, 0.7 + r() * 0.9), w = S.half - x - l < 0.35 ? S.half - x : l; block(k, S.x + x + w / 2, Y + y - 0.13 - 0.045 * r() * 0, z - 0.02, w - 0.012, 0.13, d + 0.09, 0, r, 1.12); x += w; } k.grid("slatecut", [[[S.x - S.half, Y + y - 0.3, z + d / 2 - 0.035], [S.x + S.half, Y + y - 0.3, z + d / 2 - 0.035]], [[S.x - S.half, Y + y - 0.12, z + d / 2 - 0.035], [S.x + S.half, Y + y - 0.12, z + d / 2 - 0.035]]], { tint: [0.45, 0.45, 0.45], lm: 2 }); yield; }
     for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) block(k, S.x - S.half + (i + 0.5) * (2 * S.half / 3), Y + S.rise - 0.12, S.top - (j + 0.5) * 0.5, 2 * S.half / 3 - 0.014, 0.12, 0.49, 0, r, 1.1); yield;
     const crown = (z: number) => S.rise * Math.min(1, Math.max(0, (S.foot - z) / (S.foot - S.top)));
     for (const s of [-1, 1]) { const x = S.x + s * (S.half + 0.18), L = S.foot - S.back + 0.34; yield* masonry(k, [[x, S.foot + 0.1], [x, S.back - 0.24]], () => -0.05, (q) => 0.72 + crown(S.foot + 0.1 - q) - 0.06, 0.4, 700 + s * 9, 0.6); void L; for (let q = 0.12; q < 7.3; q += 0.56) { const z = S.foot + 0.1 - q, a = q > 0.1 && z > S.top ? Math.atan2(S.rise, S.foot - S.top) : 0; const c = Math.cos(a), t = Math.sin(a), y = 0.72 + crown(z) - 0.02, u = (e: number, h: number): V3 => [0, y + e * t + h * c, z - e * c + h * t], l = 0.545 / 2, w = 0.25; const side = (X: number): V3[][] => [[u(-l, a ? -0.34 : -0.12), u(l, a ? -0.34 : -0.12)], [u(-l, 0), u(l, 0)], [u(-l, 0.085), u(l, 0.085)]].map((R) => R.map((p): V3 => [x + X, Y + p[1], p[2]])); const g = 0.95 + r() * 0.4, tint: RGB = [g, g, g]; k.grid("slatecut", side(w), { tint, lm: 2 }); k.grid("slatecut", side(-w), { tint, lm: 2, flip: true }); for (const e of [-l, l]) k.grid("slatecut", [[[x - w, Y + u(e, -0.12)[1], u(e, -0.12)[2]], [x + w, Y + u(e, -0.12)[1], u(e, -0.12)[2]]], [[x - w, Y + u(e, 0.085)[1], u(e, 0.085)[2]], [x + w, Y + u(e, 0.085)[1], u(e, 0.085)[2]]]], { tint, lm: 2, flip: e > 0 }); k.grid("slatecut", [[[x - w, Y + u(-l, 0.085)[1], u(-l, 0.085)[2]], [x + w, Y + u(-l, 0.085)[1], u(-l, 0.085)[2]]], [[x - w, Y + u(l, 0.085)[1], u(l, 0.085)[2]], [x + w, Y + u(l, 0.085)[1], u(l, 0.085)[2]]]], { tint, lm: 3 }); } } yield;
@@ -199,12 +201,65 @@ function beside(data: Points, signal: AbortSignal): Promise<Light | null> {
 
 export interface Cove { group: THREE.Group; view: View; dispose(): void }
 
+/** Kit builds all the distance lists of a material in one turn. On the phone, give it
+ *  one square at a time, then put the ranges back together for one draw per material. */
+function* assembled(k: Kit, mats: ReturnType<typeof materials>, phone: boolean): Generator<void, THREE.Group> {
+  if (!phone) return yield* k.making(mats, 2048, 0, false, false, true, true, true);
+  const cells = new Map<string, Kit>();
+  let count = 0;
+  for (const p of k.pieces) {
+    const n = p.pos.length / 3, side = p.o.fine ? SIDE / 2 : SIDE;
+    let x = 0, z = 0;
+    for (let i = 0; i < p.pos.length; i += 3) { x += p.pos[i]; z += p.pos[i + 2]; }
+    const key = Math.floor(x / n / side) + "," + Math.floor(z / n / side);
+    let cell = cells.get(key);
+    if (!cell) cells.set(key, cell = new Kit());
+    cell.pieces.push(p);
+    if ((count += n) >= 1000) { count = 0; yield; }
+  }
+  const batches = new Map<string, THREE.Mesh[]>();
+  for (const cell of cells.values()) {
+    const part = yield* cell.making(mats, 2048, 0, true, true, true, true, true);
+    for (const m of part.children as THREE.Mesh[]) {
+      let batch = batches.get(m.name);
+      if (!batch) batches.set(m.name, batch = []);
+      batch.push(m);
+    }
+    yield;
+  }
+  const group = new THREE.Group();
+  for (const batch of batches.values()) {
+    if (batch.length === 1) { group.add(batch[0]); continue; }
+    const mesh = batch[0].clone(), parts = batch.map(m => squaresOf(m)!);
+    const n = parts.reduce((sum, p) => sum + p.k.length, 0), { steps, end } = parts[0];
+    const box = new Float32Array(6 * n), at = new Uint32Array(2 * n * (steps.length + 2));
+    let offset = 0, start = 0;
+    for (const [i, p] of parts.entries()) {
+      box.set(p.box, start * 6);
+      for (let level = 0; level < steps.length + 2; level++) for (let j = 0; j < p.k.length; j++) {
+        const a = (level * p.k.length + j) * 2, b = (level * n + start + j) * 2;
+        at[b] = p.at[a] + offset; at[b + 1] = p.at[a + 1];
+      }
+      offset += batch[i].geometry.index!.count;
+      start += p.k.length;
+    }
+    yield;
+    mesh.geometry = mergeGeometries(batch.map(m => m.geometry));
+    mesh.geometry.computeBoundingSphere();
+    mesh.userData.squares = n;
+    squared(mesh, { box, at, steps, end, k: new Uint8Array(n) });
+    group.add(mesh);
+    yield;
+  }
+  return group;
+}
+
 /** Use the town's squares even though these meshes arrive after the town's Detail list has been made.
  *  Paths remain at every distance. Only fine grass and the bright rims on runes have a cut-off. */
 function* finish(k: Kit, look: Look, { shade, sight }: Light): Generator<void, Cove> {
   yield* colour(k, shade);
   const phone = look.tier === "phone", mats = materials({ ...look, lightMap: null, open: true });
-  const group = yield* k.making(mats, 2048, 0, phone, phone, true, true, true);
+  const group = yield* assembled(k, mats, phone);
   if (THRIFT.on) for (const m of group.children as THREE.Mesh[]) { short(m.geometry); yield; }
   group.name = "real-cove";
   for (const o of group.children) o.updateMatrix();
