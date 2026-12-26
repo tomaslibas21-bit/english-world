@@ -244,14 +244,41 @@ export function shopFront(k: Kit,W: number,x: number,dw: number,name: string,o: 
   return holes;
 }
 
+// Split cedar seen from below. Keep the butts at the rake boards and
+// sink each course under the next. The cedar surface repeats every 14 rows.
+function shakes(k:Kit,x:number,y:number,z:number,w:number,rise:number,run:number) {
+  const count=Math.round(Math.hypot(run,rise)/.21);
+  const rows:V3[][]=[], shade:number[]=[], uvs:number[]=[];
+  const row=(i:number,lap:number,drop:number,light:number)=>{
+    const points:V3[]=[];
+    for(let j=0;j<=3;j++){
+      // Slightly irregular exposures break up the long parallel lines from the sea.
+      const u=j/3, wear=((i*7+j*3)%13)/12-.5;
+      const t=i-lap, f=(t+(i===0||i===count?0:wear*.19))/count;
+      points.push([x+w*u,y+rise*f-drop,z-run*f]);
+      uvs.push(w*u*.83,.16*t);
+      shade.push(light+wear*.13);
+    }
+    rows.push(points);
+  };
+  row(0,0,0,1.08);
+  for(let i=1;i<=count;i++){
+    const wear=(i*17%11)/10;
+    row(i,.085,.014+wear*.004,.68+wear*.1);
+    row(i,0,0,1.03+wear*.12);
+  }
+  k.grid("cedar",rows,{uvs,shade,lm:4});
+}
+
 /** Ridge along x. The two rake boards cover the ends of the shingles. */
-export function gable(k: Kit,w: number,d: number,eaves: number,rise: number,o: {roof?:"slate"|"cedar"; mat?: Siding; paint?: string; over?: number; porch?: number}={}) {
+export function gable(k: Kit,w: number,d: number,eaves: number,rise: number,o: {roof?:"slate"|"cedar"|"shakes"; mat?: Siding; paint?: string; over?: number; porch?: number}={}) {
   const x = o.over??.27, run=d/2, slope=rise/run, mat=o.mat??"clapboard", c=hex(o.paint??P.white);
   for (const s of both) {
     const over = s===1 ? o.porch??x : x;
     k.at(s===1?0:w,eaves,s===1?0:-d,s===1?0:Math.PI,()=>{
       const y = -over*slope, a = run+over, b = rise-y;
-      k.rect(o.roof??"slate",[-x,y+.12,over],[w+2*x,0,0],[0,b,-a],{lm:4});
+      if (o.roof==="shakes") shakes(k,-x,y+.12,over,w+2*x,b,a);
+      else k.rect(o.roof??"slate",[-x,y+.12,over],[w+2*x,0,0],[0,b,-a],{lm:4});
       k.rect("trim",[-x,y,over],[w+2*x,0,0],[0,b,-a],{tint:white,lm:2,flip:true});
       k.rect("trim",[-x,y,over],[w+2*x,0,0],[0,.12,0],{tint:white,lm:4});
       for (const t of both) k.rect("trim",[t===1?w+x:-x,y,over],[0,b,-a],[0,.12,0],{tint:white,flip:t<0,lm:4});
