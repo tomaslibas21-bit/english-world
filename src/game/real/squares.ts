@@ -20,7 +20,9 @@ export function behind(e: THREE.Vector3, B: ArrayLike<number>, b = 0): boolean {
   const x = (B[b] + B[b + 3]) / 2, y = (B[b + 1] + B[b + 4]) / 2, z = (B[b + 2] + B[b + 5]) / 2, H = houses;
   // Most houses are nowhere between the eye and the middle of this box. Keep the small allowance for parallel lines in meets.
   const x0 = Math.min(e.x, x) - 1e-8, x1 = Math.max(e.x, x) + 1e-8, z0 = Math.min(e.z, z) - 1e-8, z1 = Math.max(e.z, z) + 1e-8;
-  for (let h = 0; h < H.length; h += 6) { if (x1 < H[h] || x0 > H[h + 3] || z1 < H[h + 2] || z0 > H[h + 5] || !meets(e, x, y, z, H, h)) continue; let all = true; for (let c = 7; c >= 0 && all; c--) all = meets(e, B[b + (c & 1) * 3], B[b + 1 + ((c >> 1) & 1) * 3], B[b + 2 + ((c >> 2) & 1) * 3], H, h); if (all && !(e.x > H[h] && e.x < H[h + 3] && e.z > H[h + 2] && e.z < H[h + 5])) return true; } return false;
+  // A house clear of the whole centre ray cannot hide the box. Include the tiny positive step in meets for a parallel ray.
+  const left = Math.min(e.x, x), right = Math.max(e.x, x) + 1e-9, near = Math.min(e.z, z), far = Math.max(e.z, z) + 1e-9;
+  for (let h = 0; h < H.length; h += 6) { if (x1 < H[h] || x0 > H[h + 3] || z1 < H[h + 2] || z0 > H[h + 5] || H[h] > right || H[h + 3] < left || H[h + 2] > far || H[h + 5] < near || !meets(e, x, y, z, H, h)) continue; let all = true; for (let c = 7; c >= 0 && all; c--) all = meets(e, B[b + (c & 1) * 3], B[b + 1 + ((c >> 1) & 1) * 3], B[b + 2 + ((c >> 2) & 1) * 3], H, h); if (all && !(e.x > H[h] && e.x < H[h + 3] && e.z > H[h + 2] && e.z < H[h + 5])) return true; } return false;
 }
 const Q6 = new Float32Array(6);
 /** The same for somebody or a plant: a ball of `r` metres round a point (`up`: half as high as that, if it isn't round). */

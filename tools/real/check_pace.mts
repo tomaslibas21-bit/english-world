@@ -1,4 +1,5 @@
 // Does the choice of quality (src/game/real/pace.ts) settle, on machines that are slow, quick or in between? npx tsx tools/real/check_pace.mts
+import assert from "node:assert/strict";
 const store: Record<string,string> = {}; Object.assign(globalThis, { localStorage: { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; } }, location: { search: "" }, document: { hidden: false }, window: { devicePixelRatio: 1 } });
 Object.defineProperty(globalThis, "navigator", { value: { deviceMemory: 8, hardwareConcurrency: 8 }, configurable: true });
 const P = await import("../../src/game/real/pace");
@@ -40,3 +41,11 @@ expect(c, 3, "a short interruption on a fast machine");
 c.choose("full");
 tick(c, 50, 600);
 expect(c, 4, "manual choice survives a slow interval");
+
+// A background tab splits two short spells of load. Switching back to Automatic starts a new trial.
+S.choose("middle"); S.choose(null); run(() => 30, 8.3);
+Object.assign(document, { hidden: true }); run(() => 30, 3); Object.assign(document, { hidden: false });
+run(() => 30, 1.5); assert.equal(S.at, 3, "a hidden tab breaks the run of slow pictures");
+S.choose("middle"); S.choose(null); run(() => 60, 67); assert.equal(S.at, 4);
+S.choose("middle"); S.choose(null); run(() => 30, 10); assert.equal(S.at, 2);
+run(() => 60, 40); assert.equal(S.at, 3, "the old trial of full must not prevent a return to middle");
