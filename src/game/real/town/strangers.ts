@@ -55,7 +55,17 @@ export class Strangers implements StreetSight {
     const e = this.T.eye()?.position; if (!e) return 1; const y = at.y + this.T.floor(at.x, at.z), dx = at.x - e.x, dz = at.z - e.z, l = Math.hypot(dx, dz) || 1;
     C.set(at.x, y, at.z); this.T.ground.resolve(C, 0.3); if (Math.hypot(C.x - at.x, C.z - at.z) > 0.12) return 0; C.set(at.x, y, at.z); const spot = (s: number, k: number) => this.sees(e, B.set(at.x - (dz / l) * s, y + tall * k, at.z + (dx / l) * s));
     // (head, shoulders, hips and one foot have to be seen; a bin or a bench before the legs only makes another place the better one)
-    for (const [s, k] of [[0, 0.95], [0.27, 0.8], [-0.27, 0.8], [0.16, 0.45], [-0.16, 0.45], [0, 0.12]]) if (!spot(s, k)) return 0; if (this.folk.people.some((o) => Math.hypot(o.x - at.x, o.z - at.z) < 0.7 || between(e, C, o.x, o.z, 1.7))) return 0;
+    for (const [s, k] of [[0, 0.95], [0.27, 0.8], [-0.27, 0.8], [0.16, 0.45], [-0.16, 0.45], [0, 0.12]]) if (!spot(s, k)) return 0;
+    // The visitor's feet might clear the sitter but be behind the rest of the bench.
+    // Prefer a clearer view if there is one, without ruling out the only place.
+    let bySeat = false;
+    for (const o of this.folk.people) {
+      if (Math.hypot(o.x - at.x, o.z - at.z) < 0.7 || between(e, C, o.x, o.z, 1.7)) return 0;
+      if (o.s.seat === undefined) continue;
+      const x = o.x - e.x, z = o.z - e.z, d = (x * dx + z * dz) / l;
+      if (d > 0.3 && d < l - 0.1 && Math.abs(z * dx - x * dz) < 0.77 * l) bySeat = true;
+    }
+    if (bySeat) return 0.1;
     let n = 0; for (const [s, k] of [[0.34, 0.45], [-0.34, 0.45], [0.3, 0.22], [-0.3, 0.22], [0.2, 0.06], [-0.2, 0.06]]) if (spot(s, k)) n++; return 0.4 + n / 10;
   }
   // ----
