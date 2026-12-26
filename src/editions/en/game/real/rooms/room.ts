@@ -62,8 +62,7 @@ export interface RoomStage {
   /** whoever stands about: they are walked round */ people: { at: { x: number; z: number }[] }; update(dt: number): void; dispose(): void;
 }
 const load = (url: string) => loadPicture(url).catch(() => null);
-/** A window that would look straight at the neighbour's wall keeps its painted view (maple/in-views.ts). All others show Maple Harbor's own streets, photographed there (tools/real/views.mjs). */
-const PAINTED: Record<string, true> = { "dans-houseleft": true, "marketleft": true };
+/* (The views: Maple Harbor's own streets, photographed there by tools/real/views.mjs. Where a wall stands right before the windows, from the far side of that house.) */
 
 const AXES: Record<Side, { n: [number, number, number]; r: [number, number, number] }> = { front: { n: [0, 0, 1], r: [-1, 0, 0] }, back: { n: [0, 0, -1], r: [1, 0, 0] }, left: { n: [-1, 0, 0], r: [0, 0, -1] }, right: { n: [1, 0, 0], r: [0, 0, 1] } };
 /** Where the pictures of the street were taken from (tools/real/views.mjs): `OFF` metres before the wall, at eye height. */
@@ -153,7 +152,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   /* (in small steps: one may be walking up to the door) */ const pc = tier === "pc", P = PLANS[spec.id], set = await bits(putTogether(spec), off), S = spec.size ?? 1024, { k, h, w, d } = set, sides = (Object.keys(spec.views ?? { front: 14 }) as Side[]); await breath(); const pack = await bits(k.packing(S), off), names = new Set(k.pieces.map((p) => p.mat));
   if (set.detail) await bits(set.detail(!pc), off);
   for (const { p } of k.loose) names.add(p.mat);
-  const lit = async (u: string) => { const t = await load(u); if (t) return t; throw new Error("no light " + u); }; /* (a room without its light would be black: then the game's own is drawn) */ let [light, field, ...views] = await Promise.all([A.light ? lit(A.light) : null, A.field ? load(A.field) : null, ...sides.map(async s => (spec.id + s in PAINTED ? null : await load(A.view(s))) ?? (await import("../maple/in-views")).harborView(spec, s, pc))]); spec = { ...spec, trees: undefined, park: undefined, sea: undefined }; /* Maple Harbor windows */
+  const lit = async (u: string) => { const t = await load(u); if (t) return t; throw new Error("no light " + u); }; /* (a room without its light would be black: then the game's own is drawn) */ let [light, field, ...views] = await Promise.all([A.light ? lit(A.light) : null, A.field ? load(A.field) : null, ...sides.map((s) => load(A.view(s)))]); spec = { ...spec, trees: undefined, park: undefined, sea: undefined }; /* Maple Harbor windows */
   if (off?.()) throw new Unwanted();
   if (light) { light.channel = 1; light.flipY = false; light.anisotropy = 4; light.needsUpdate = true; } if (field) field = carved(field);
   const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0), deep: { value: new THREE.Vector2(middle(light), +(asked?.get("deep") ?? spec.deep ?? DEEP)) }, polish: +(asked?.get("polish") ?? spec.polish ?? 1) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sheetOnce(t); }; if (set.pics.length) await photosReady(A.view("back").replace(/rooms\/[^/]*$/, pc ? "photos.webp" : "photos-s.webp")); if (set.pics.length) { const { canvas, k: q } = await set.sheet(pc ? 4096 : 2048, breath), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } await breath(); if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
