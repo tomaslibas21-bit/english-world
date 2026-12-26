@@ -38,6 +38,7 @@ import { plainStrokes, shadeStrokes } from "./shaders/stroke";
 import { warm } from "./shaders/warm";
 import { makeDecals } from "./town/decals";
 import { makeShore } from "./town/shore";
+import { harborGear } from "./maple/s9-gear";
 import { makeStreets } from "./town/streets";
 import { makePapel } from "./town/papel";
 import { makeWater } from "./town/water";
@@ -112,7 +113,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   for (const o of [far.group, litter.group, plants.group, grass]) slim(o); rooted(town, litter.group, plants.group, grass); group.matrixAutoUpdate = scene.matrixAutoUpdate = false; await rest();
   // ---- what shines mirrors the street: first the sky alone, then a look round from the stand
   const pmrem = new THREE.PMREMGenerator(renderer), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-  const only = new THREE.Scene(), s2 = makeSky(clouds!); only.add(s2); const first = pmrem.fromScene(only, 0, 0.1, 100, { size: pc ? 512 : 256 }); /* (as large as the real one: another size would mean other shaders) */ scene.environment = first.texture; renderer.toneMapping = tone; await rest(); group.add(makeWater(tier, time, first.texture), makeShore(tier, time)); await rest();
+  const only = new THREE.Scene(), s2 = makeSky(clouds!); only.add(s2); const first = pmrem.fromScene(only, 0, 0.1, 100, { size: pc ? 512 : 256 }); /* (as large as the real one: another size would mean other shaders) */ scene.environment = first.texture; renderer.toneMapping = tone; await rest(); group.add(makeWater(tier, time, first.texture), makeShore(tier, time), harborGear(look)); await rest();
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.3, 400, cube); eye.position.set(121.6, 1.35, -1.9);
   const ground: Field | undefined = field ? { map: roundAbout(field, sides, !pc), at: FIELD_AT, six: 0.4, flat: field } : undefined; await rest();
   cars.group.visible = false; if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera(), () => assets.waits?.(ground)); /* (all its shaders side by side, not one after the other as the picture comes upon them) */
