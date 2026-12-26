@@ -37,6 +37,7 @@ const MAKE = `precision highp float; varying vec2 v; uniform sampler2D t, h; uni
 const SHOW = `precision highp float; varying vec2 v; uniform sampler2D h; uniform float n; void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(h, 0) - 1; vec3 c = texelFetch(h, p, 0).rgb, a = texelFetch(h, clamp(p + ivec2(1, 0), ivec2(0), top), 0).rgb, b = texelFetch(h, clamp(p - ivec2(1, 0), ivec2(0), top), 0).rgb, d = texelFetch(h, clamp(p + ivec2(0, 1), ivec2(0), top), 0).rgb, e = texelFetch(h, clamp(p - ivec2(0, 1), ivec2(0), top), 0).rgb;
   vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); float am = sqrt(clamp(min(lo.g, 1. - hi.g) / max(hi.g, .001), 0., 1.)), w = -am * .125; c = clamp((c + (a + b + d + e) * w) / (1. + 4. * w), lo, hi); float g = fract(sin(dot(gl_FragCoord.xy + n * 17., vec2(12.9898, 78.233))) * 43758.5453) - .5; gl_FragColor = vec4(c + g * .012, 1.); }`;
 
+type Pass = (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => void;
 export class Steady {
   private a: THREE.WebGLRenderTarget; private b: THREE.WebGLRenderTarget; private make: THREE.ShaderMaterial; private show: THREE.ShaderMaterial; private n = 0; private k = 0;
   private now = new THREE.Matrix4(); private last = new THREE.Matrix4(); private back = new THREE.Matrix4(); private plain = new THREE.Matrix4(); private plainI = new THREE.Matrix4(); private j = new THREE.Vector2(); private eye = new THREE.Vector3(1e6, 0, 0); private way = new THREE.Vector3(); private wide = 0; private e = new THREE.Vector3(); private d = new THREE.Vector3(); private at = 0;
@@ -58,9 +59,11 @@ export class Steady {
   }
   settle(cam: THREE.PerspectiveCamera) { MANY.value[0] = 0; cam.projectionMatrix.copy(this.plain); cam.projectionMatrixInverse.copy(this.plainI); }
   /** `t`: this picture, finished, as the page wants it (its fourth channel: here is somebody); `z`: how far away everything in it is. Draws onto the page. */
-  draw(cam: THREE.PerspectiveCamera, t: THREE.Texture, z: THREE.Texture, page: THREE.Vector2, pass: (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => void) {
+  draw(cam: THREE.PerspectiveCamera, t: THREE.Texture, z: THREE.Texture, page: THREE.Vector2, pass: Pass, /** only made, not shown yet (`present`) */ later = false) {
     const u = this.make.uniforms; u.t.value = t; u.z.value = z; u.h.value = this.b.texture; (u.big.value as THREE.Vector2).copy(page); (u.nf.value as THREE.Vector2).set(cam.near, cam.far); u.keep.value = this.n ? 1 : 0; u.turn.value = this.k; pass(this.make, this.a); this.n++;
-    this.show.uniforms.h.value = this.a.texture; this.show.uniforms.n.value = this.k; pass(this.show, null); const q = this.a; this.a = this.b; this.b = q;
+    const q = this.a; this.a = this.b; this.b = q; if (!later) this.present(pass);
   }
+  /** The picture made last, onto the page. */
+  present(pass: Pass) { this.show.uniforms.h.value = this.b.texture; this.show.uniforms.n.value = this.k; pass(this.show, null); }
   dispose() { this.a.dispose(); this.b.dispose(); this.make.dispose(); this.show.dispose(); }
 }
