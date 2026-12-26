@@ -1,15 +1,21 @@
 no new light
 
-# Photo walk · Maple Harbor
+# Photo walk in Maple Harbor
 
-Working from `mh/live` at `818e6b94` in the requested 50-minute window. I take “one call each” to allow minimal wiring into the cinematic scene. The live game and its other styles stay untouched. The two lobster boats belong to live-harbor.
+I used `mh/live` at `818e6b94` and the requested 50-minute window. I took “one call each” to allow the two scene additions in `real/stage.ts` and the seat pose call in `real/cinematic.ts`. All runtime changes stay in the cinematic look.
 
-- The cinematic photo spots now aim at the bandstand at (30, 3.6, −30), using the centre height of the existing outline. The bearing, guide and picture use the same spot. The portrait lens now uses the bandstand's existing 108° limit.
-- Surveyed the runtime walking grid alongside the game's photo spots. Geometry, bench check, both shutter runs and regression checks still in progress.
-- Made the small models in `maple/s9-small.ts`. Measured the walking grid and the town vertices, then built both tiers in Node and checked the instance bounding spheres. The NS roads in `town/plan.ts` occupy the original Main Street hydrant marks. I took “wherever the place is free” to mean the nearest level pavement on those corners. Door displays also move clear of walls and planters. Oak Avenue keeps all five clusters. Scene wiring follows with the square.
-- The truck actually stands at (33.5, −17.118), per `s1-truck.ts` and the steel and chrome in the mesh. The live spot at (11.4, −31) faces the gap between market stands. The beach's western canopy is at (−80, −69.2).
-- Placed the fountain at (25.8, −20.4). The initial overhead views show the western market canopy screening sites farther north. The granite rim here is between Main Street and the steps, with iron bowls, a heron, spills, ripples and coins. The two scene calls are in `stage.ts`. I adjusted the unpacked wall distances there, before the guidance grid is constructed, so the loose fountain needs no baked geometry. The extents were 3.14 m across, top y = 3.342. The fountain kit measured 10,700 triangles on phone, 18,344 on PC. Tested 32 radial walks into it and free space at 2.2 m using townGround.
-- Reproduced the seat issue in Chromium. Interacting at (−47.55, −16.3) changed the live animation to sit and offered “Atsistoti”, while the cinematic legs went through the seat. The one additional cinematic pose call in `cinematic.ts` recognizes the exact east-seat placement from Game.interact. The pose moves the hips back 40 cm, so it puts the feet that far in front. It leaves the game root and return point unchanged.
-- Corrected the small model type import. Photo acceptance/visual checks and regression tests in progress.
-- The mesh survey found zero mailbox vertices at the existing override and 500 steel vertices within 46 cm of (22, −0.75), the actual call in `town/props.ts`. Updated the mark and hood outline. Some live maple marks also fell on a different species or many metres from a maple. They now follow the nearest maple on the planting plan.
-- `npx vitest run tests/real-photo.test.ts` passed (2/2). The check uses the live photo list, fixed vertices, instanced mesh bounds, tree species and two rendered lobster hulls. It checks the boats' shapes only, since live-harbor handles their berths. It also checks room to circle the fountain and walks into it from 32 directions. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/paths.ts --check` reported “the map fits the shapes” for 1,094,344 triangles.
+## What stands
+
+- The camera, bearing and guide use the bandstand at (30, 3.6, −30) and its measured outline. The portrait camera can open to 108° for the roof and steps.
+- The heron fountain stands at (25.8, −20.4), southwest of the bandstand and visible from Main Street. Overhead views showed that the western market canopy would screen a site farther north. Twenty granite coping stones form a 3.14 m basin with a wet inner edge and 44 coins. Water runs from the two fluted iron bowls and ripples at the drops. The footprint goes into the unpacked wall distances before the guide builds its routes. The baked town and light maps stay unchanged.
+- Added three hydrants, three striped parasols, 58 pumpkins and 18 pots of asters as instances. Six more pumpkin marks use the existing harvest display. All five Oak Avenue groups have flowers. I used the nearest level pavement where a road, wall or planter occupied an old spot. In particular, three hydrant marks landed in the crossings. The new hydrants are at (−65.2, −0.7), (−6.4, −1.1) and (65.4, 44.9).
+- I followed measured geometry where the brief and this branch differed. The mailbox has 500 steel vertices within 46 cm of (22, −0.75) and none at the old override. The truck is at (33.5, −17.118), the bus shelter at (−10, 44.75) and the existing western umbrella at (−80, −69.2). Maple marks now follow the nearest actual maple on the planting plan.
+- I reproduced the Visitor Center bench problem in Chromium. The game offered “Atsistoti” while the cinematic legs went through the planks. The seated pose puts the feet 40 cm ahead of the east seat so the hips rest on it. It keeps the game root and return point intact.
+
+## Checks
+
+- `npx tsc --noEmit -p .` passed without diagnostics. `npx vitest run tests/real- --maxWorkers=2` passed all 46 tests across 13 files. `VITE_WORLD_STYLES=1 npx vite build` passed.
+- `tests/real-photo.test.ts` checks all 12 subjects against the game’s photo list, fixed vertices, instance bounds, tree species and two lobster hulls. The lobster boat berths belong to `live-harbor`. The test checks their shapes only.
+- The movement test circles at 2.2 m and walks into the rim from 32 directions. `tools/real/maple/paths.ts --check` reported “the map fits the shapes” for 1,094,344 triangles. The fountain alone measures 10,700 triangles on phone and 18,344 on PC. The two new source files total 17,012 bytes before compression.
+
+Both screen shapes are loading in Chromium for the in-game album and bench checks.
