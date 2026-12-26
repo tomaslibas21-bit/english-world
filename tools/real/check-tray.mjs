@@ -1,9 +1,11 @@
 // Take every pastry, also those not in the six orders, and mix every milk on the current edition's menu.
-// REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/check-tray.mjs (sample server, REAL_EDITION=en or es)
+// REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/check-tray.mjs [pc] [man] (sample server, REAL_EDITION=en or es)
 import { open } from "./browser.mjs";
-const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5211}/real-games.html?game=barista&tier=phone&who=woman`);
+const tier = process.argv.includes("pc") ? "pc" : "phone", who = process.argv.includes("man") ? "man" : "woman";
+const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5211}/real-games.html?game=barista&tier=${tier}&who=${who}`);
 try {
-  console.log(await page.evaluate(async () => {
+  console.log(await page.evaluate(async tier => {
+    if (!S.scene()) throw Error("counter unavailable: " + [...S.rooms.unavailable]);
     const { menu, orders } = S.D;
     const { drinkTop } = await import("/src/game/real/games/barista-things.ts");
     for (const drink of menu.drink) for (const milk of menu.milk) drinkTop(drink, milk, false);
@@ -11,6 +13,9 @@ try {
     S.act("at", String(index)); await S.run(1); S.act("order"); await S.run(9, 1 / 15);
     const tray = () => S.scene().who().order;
     const served = [...tray().food.keys()];
+    let triangles = 0;
+    for (const id of menu.food) tray().T.food[id].traverse(o => { if (o.isMesh) triangles += o.geometry.index.count / 3; });
+    if (triangles > (tier === "phone" ? 560 : 3776)) throw Error("more pastry triangles: " + triangles);
     if (!tray().bag.visible || !orders[index].pieces.every(p => p.row !== "extras" || served.includes(p.id))) throw Error("missing pastry in bag: " + JSON.stringify({ served, bag: tray().bag.visible, menu }));
     for (const id of menu.food) {
       S.rooms.unplay(); S.act("at", "0"); await S.run(0.5); S.act("pick", "extras", id); await S.run(4, 1 / 15);
@@ -28,6 +33,6 @@ try {
       if (loose().length) throw Error(value + " still in the air");
     }
     if (!S.hero.things || document.documentElement.hasAttribute("data-hand")) throw Error("counter still active");
-    return { served, tray: menu.food, drinks: menu.drink.length, milks: menu.milk.length };
-  }));
+    return { served, triangles, tray: menu.food, drinks: menu.drink.length, milks: menu.milk.length };
+  }, tier));
 } finally { await close(); }

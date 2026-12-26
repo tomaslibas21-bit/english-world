@@ -114,15 +114,27 @@ export function baristaThings(T: Things, words: { milk: Record<string, string> }
     croissant: (k) => horn(k, 0, 0, 0, 1.1, 0.5), cookie: (k) => biscuit(k, 0, 0, 0, 1.05),
     donut: (k) => ring(k, 0, 0, 0, 0, 1.1, 0), concha: (k) => shell(k, 0, 0, 0, 0, 1, 0.3),
     blueberry_muffin(k) {
-      k.lathe("linen", 0, 0, 0, [[0.029, 0], [0.037, 0.036]], 24, { tint: hex("#b4845e") });
-      k.lathe("oak", 0, 0, 0, [[0.036, 0.034], [0.045, 0.040], [0.043, 0.051], [0.032, 0.061], [0.015, 0.067], [0, 0.068]], 20, { tint: hex("#da974e") });
-      for (let i = 0; i < 10; i++) { const a = i * 2.4, r = 0.038 * Math.sqrt((i + 0.5) / 10); soft(k, "gloss", r * Math.cos(a), 0.065 - 9 * r * r, r * Math.sin(a), 0.012, 0.009, 0.011, { tint: hex("#373147"), seg: 6, rows: 4 }); }
+      const berry = T.pic(0.10, 0.10, (g, w, h) => {
+        g.fillStyle = "#db9d56"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 10; i++) {
+          const a = i * 2.4, r = w * 0.38 * Math.sqrt((i + 0.5) / 10), x = w / 2 + r * Math.cos(a), y = h / 2 + r * Math.sin(a);
+          dab(g, x, y, w * 0.12, "rgba(89,40,52,1)", 0.9); g.fillStyle = "#373147"; g.beginPath(); g.arc(x, y, w * 0.045, 0, Math.PI * 2); g.fill();
+          dab(g, x - 2, y - 2, w * 0.035, "rgba(178,165,197,1)", 0.85);
+        }
+      });
+      k.lathe("linen", 0, 0, 0, [[0.029, 0], [0.037, 0.036]], 20, { tint: hex("#b4845e") });
+      laid(k, "pic", berry, [[0.001, 0.068], [0.015, 0.067], [0.032, 0.061], [0.043, 0.051], [0.045, 0.040], [0.036, 0.034]], 0.047, 20);
     },
     cinnamon_roll(k) {
-      k.lathe("oak", 0, 0, 0, [[0.044, 0], [0.052, 0.004], [0.054, 0.029], [0.049, 0.039], [0, 0.042]], 20, { tint: hex("#cb8046") });
-      for (const d of [0, 0.006]) k.tube("gloss", Array.from({ length: 42 }, (_, i): P3 => {
-        const a = i * 0.45, r = 0.003 + i * 0.001 + d; return [Math.sin(a) * r, 0.042 - 0.06 * r, Math.cos(a) * r];
-      }), d ? 0.002 : 0.003, 5, { tint: hex(d ? "#f7e6bf" : "#753a20") });
+      const swirl = T.pic(0.12, 0.12, (g, w, h) => {
+        g.fillStyle = "#cb8046"; g.fillRect(0, 0, w, h); g.lineCap = "round";
+        for (const d of [0, 0.05]) {
+          g.strokeStyle = d ? "#f7e6bf" : "#753a20"; g.lineWidth = w * (d ? 0.034 : 0.055); g.beginPath();
+          for (let i = 0; i <= 160; i++) { const a = i * 0.12, r = w * (0.02 + i * 0.00225 + d); g.lineTo(w / 2 + Math.sin(a) * r, h / 2 + Math.cos(a) * r); }
+          g.stroke();
+        }
+      });
+      laid(k, "pic-gloss", swirl, [[0.001, 0.042], [0.032, 0.041], [0.049, 0.039], [0.054, 0.029], [0.052, 0.004], [0.044, 0]], 0.055, 20);
     },
   };
   const food = Object.fromEntries(BARISTA_MENU.food.map((id) => [id, T.make(id, pastry[id])]));
