@@ -6,14 +6,22 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 ## First walk
 
-- **Hotel trolley, 4/10.** Stand at (-90.6, 1.65, -15.86) looking at (-91, .92, -17.25), 53°. From the street the top bag looks like a gold ingot. From above, three bevelled blocks have no grips, fasteners or way to open them. The lobby's own cart makes a useful comparison. In `town/west.ts` the wheels are open tubes at .08 m of radius .075 under a deck starting at .16. Even their highest points leave 5 mm of air.
+- **Hotel trolley, 4/10.** Stand at (-90.6, 1.65, -15.86) looking at (-91, .92, -17.25), 53°. From the street the top bag looks like a gold ingot. From above, three bevelled blocks have no grips, fasteners or way to open them. The lobby's own cart makes a useful comparison. In `town/west.ts` the wheels are open tubes at .08 m of radius .075 under a deck starting at .16. Even an ideal circle leaves 5 mm of air. Actual tire vertices span y .15867 to .30133 in world coordinates, 8.67 mm below the deck.
+- **Pool fence, 5.5/10.** From (-110, 1.65, -33), green shows between the red and white arcs. The eight open tubes in `town/props.ts` end on different planes. Each joint has a vertex up to 13 mm off the next rim. The two hooks begin 8 cm in front of the fence and pierce the ring. At the gate even the final post on the left is a thin picket.
+- **Pharmacy corner, 5.8/10.** At (-80, 1.65, -1.75) an orange pumpkin disappears into the cask. Its centre (-80.87, -.44) is only .277 m from the hydrangea centre (-80.75, -.19). Measuring the actual squash radius against the closest stave vertices gives −170 mm of clearance.
 - **Hotel approach, 6/10.** At (-87, 1.65, -12.8) the same pink flower towers above each cask by the door. Along the pavement at (-96, 1.65, -15) it repeats to the end of the arcade. `maple/planting.ts` supplies the same species and 1.14 scale four times, with yaw varying. `maple/s5-sites.ts` repeats the pattern at 1.08 along the east wall.
+- **Pharmacy windows, 6.4/10.** At (-88, 1.65, -2.5) the identical trio of two pale jars and a brown one appears on both sides. Each label is a blank paper band with one dark dash. The side view past the bench at x -92.9 shows the same jars again.
+- **Hotel garden, 7.6/10.** The fern fans and faded hydrangeas suit the shingles, though the rear border has a thin bare stripe next to the path.
+- **West Main Street, 8/10.** The crosswalk, stopped van and worn yellow paint read well from both ends. The road finishes quite abruptly at the farm gate.
 - **Hotel interior, 7.7/10.** Walking in, the thin gold lettering breaks up on the phone and both lounges have the same dark cut flowers. The key rack, telescope, full check-in pad and domino game hold up much better.
+- **Pharmacy interior, 7.7/10 for scenery.** Small medicine panels repeat, but the prices, forms and boxes hold up even at arm's length. The shelves at First Aid show the $10.99 syrup, $4.99 lozenges and $14.99 allergy medicine of s75.
 
 ## To pass on
 
-- In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Cast belongs to others.
+- In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.
 
 ## Checks
+
+First pass at 768 × 432 with `town_at.mjs` (8 hotel front, 10 pool and garden, 10 street and shop) and `room.mjs --guests --hero=woman` (10 per room, lit true). Both room walks include the follow camera, the conversation at the plan's approach point, the counter, opposite seating or aisles, a look back at the exit and details at 1.65 m. Phone pass complete. Desktop in progress. English `check_pavements.mjs` on the existing map reports 0 objects and 0 paths in conflict.
 
 Both English interiors returned zero unsupported pieces with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_room.ts ROOM`. Back-face candidates (25 hotel and 27 pharmacy) are ray hits to inspect, not a count of visible holes. I left the first round's pool climb and map work alone.
