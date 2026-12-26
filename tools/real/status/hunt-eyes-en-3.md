@@ -1,0 +1,70 @@
+no new light
+
+# Maple Harbor on foot · eyes-en-3
+
+I took the coordinate limits as the exterior walk. Market means the farm stands on this side of the square and the vendors on Main Street. Harbor Market and room interiors have separate assignments. Fifty minutes per the order. I started at the fetched realistic-sample tip edb71bce7. The sample config needs REAL_EDITION=en. The first round fixed the bandstand approach in play.ts and town/solid.ts. Leave that route, all doorways and all occupied places alone.
+
+## First inspection
+
+- Main Street at x 46. English town/props.ts still builds a pale concrete strip with five yellow bands across 9.2 m of pavers. Cars actually brake at x 46 in town/traffic.ts, so preserve the raised surface and the approach.
+- Square at (14.74, −16.9). The shared bike in town/things.ts uses a solid of revolution for its basket, 37 cm across and 21 cm high. Its nearest rim is 31.5 cm ahead of the frame origin, right by the steering tube. No separate support.
+- Square at (30, −16). In English town/square.ts the 10.2 cm wooden shafts start at WALK_Y. Both metal pieces are at the far end, over four metres up. The market canopies have boots at ground level.
+- Station at (54.15, −17.6). English cars/pictures.ts paints only POLICE in a 512 × 96 patch shared by the two sides. At (65.2, −18.2) and (50.8, −18.2) plants.ts still seeds the old foundation groups where maple/s6-sites.ts plants hydrangeas.
+
+## Camera key
+
+Phone 1–6 at 640 × 360 and computer 7 onward at 960 × 540. Eye y 1.65 m. Each entry below gives eye x,z then target x,y,z. Vertical angle 55° unless given. Use tools/real/town_at.mjs with --phone for the first set.
+
+```
+b1  13,-10.5 → 13,3.3,0
+b2  13,-2.35 → 13,1.6,0
+b3  7,-2.3 → 9,1.4,0
+b4  19,-2.45 → 17,1.4,0
+b5  21.4,2 → 20,1.2,5
+b6  4.6,-1 → 6,1.35,2
+b7  8,-6 → 13,2.3,0
+b8  15,-2.5 → 13,1.65,0
+m1  17,-28 → 10,1.65,-28
+m2  12.25,-28.5 → 10,1.1,-28
+m3  45,-30 → 46,1.6,-36
+m4  47,-34.2 → 46,1.22,-35.4
+m5  33,-13.1 → 33,1.7,-17
+m6  42,-15 → 42,1.45,-17
+m7  14,-25 → 10,1.55,-28
+m8  42,-32 → 46,1.6,-36
+o1  41,-6 → 46,0.2,-8
+o2  51,-10 → 52,4.6,1 62°
+o3  52,-2 → 52,1.6,1
+o4  43,-2.5 → 47,1,1
+o5  61,-2 → 58,1.2,1
+o6  49,-10 → 46,0.4,-8
+o7  53,-9 → 45,0.8,-7 44°
+o8  45,-5.7 → 51,2,1
+p1  54,-14.5 → 54,0.96,-17.6
+p2  61.6,-16.3 → 63.4,1,-17.8
+p3  58,-10 → 58,3.45,-19
+p4  57,-16.1 → 58,1.7,-19
+p5  51,-16 → 53,1.1,-17.65
+p6  64.8,-16.6 → 63.6,1.1,-18.3
+p7  56.3,-14.5 → 54.1,1,-17.5 42°
+p8  62,-16 → 63.4,1.1,-18
+s1  29,-15.1 → 30,0.55,-16
+s2  13.15,-15.6 → 14.75,1,-16.5
+s3  30,-20 → 30,3.25,-30 60°
+s4  27.5,-24.5 → 30,1.8,-28
+s5  36,-33 → 30,2,-30
+s6  16,-20 → 15,1,-17
+s7  31.45,-14.6 → 30,1.2,-16
+s8  13.6,-16.9 → 14.7,0.98,-16.33 46°
+s9  21,-19 → 30,2.4,-30
+t1  30,-10 → 30,3,0
+t2  29.5,-2 → 30,1.55,0
+t3  24,-2.4 → 26,1.35,0
+t4  36,-2.25 → 34,1.25,0
+t5  39.9,-2.3 → 38.55,0.93,-1
+t6  22,-1.7 → 21.5,1.5,4
+t7  24,-6 → 30,2,0
+t8  32,-2.6 → 31,1.5,0
+```
+
+Baseline map check with the English edition hook · 1,056,698 triangles, map fits.
