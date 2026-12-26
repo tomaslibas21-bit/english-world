@@ -97,3 +97,10 @@ though it was well in front of him. `town/polo.ts` holds it more upright to his 
 and moves the wrist across later in the stroke. Point and face are now separate on both
 screens, including at the peak of the toss. Added a clearance check for the raised point
 to `check_cocos.ts`. All 12,906 poses still reach their targets.
+
+At 960×600 the grouped turn still read “Justo. ¡Gracias!” while he cut and offered
+the coconut. The current line was below the preview cut. On the phone the preview
+sometimes kept only the last sentence (“¡Ya puede tomar!”), losing Pancho's name.
+`ui/look.css` now puts the line being spoken first in the folded preview. Checked the
+count at impact, the straw line and the name. Pressing Show full text restored all five
+parts of the turn in their original order. No lesson text or controls changed.
