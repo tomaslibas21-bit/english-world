@@ -6,6 +6,7 @@ I used `origin/realistic-sample` at `edb71bce7`. I took the fifty minutes in the
 
 ## Findings before repair
 
+- **Unreadable boat names on both sides.** Walking up to the beached fishing boats or looking across the motorboat bows one sees a blank band. `sea/boats.ts` paints name and number into a canvas but draws the front faces only. On the right the cross product of increasing z and increasing height points to −x. On the left the winding reverses with the hull, again facing inward. I counted no outward triangles on either model and checked both sides from the same height on both tiers. The Mexican names and QR registrations belong in Puerto Colibrí. The boat builder is shared with Maple Harbor.
 - **Five towels disappear into the shore.** Walking seaward past the loungers, the landward edge of the striped cloth breaks up, most obviously the pink one at (−58.4, −70.4) on both tiers. Sampling every vertex of the nine strips against `groundY` gives the following ranges in mm, west to east, including the change of slope at −70.6. A negative height means sand in front of the fabric.
 
   | x | −85 | −58.4 | −1 | 36.5 | 82.5 |
@@ -21,4 +22,58 @@ I used `origin/realistic-sample` at `edb71bce7`. I took the fifty minutes in the
 
 I staged matching phone (640 × 360) and computer (864 × 486) views at about 1.65 m above the local surface, including talk positions, downward looks beside objects and views back towards shore. Both full-town runs of `town_at.mjs` reached their 400-second limit before the first image. I am retrying with longer waits. For close inspection I also rendered the actual beach, promenade props, boats and sand in isolation via `browser.mjs`, using plain materials and level water. These views test geometry, without people, foliage, other districts or baked lighting. I excluded absent details caused by the harness. The regular town sample also omits ride boats and some actors.
 
-`check_hang.ts 300` flagged the hammock and its two rope wraps on this stretch. Checking against the visible anchors, since the town's palms are built separately.
+`check_hang.ts 300` flagged the hammock and its two rope wraps on this stretch. The separate `plants.ts` function `tied` centres the two stems through those rings at 1.74 m, so these are false positives for a test of static pieces alone.
+
+### Before · each view out of ten
+
+The two numbers give phone and computer, in that order. I judged visible support, readability and clearance. Camera names identify the same view in both passes. The separate close looks use the same local geometry. The district-only renderer bypasses town culling, so its counts are unsuitable as frame budgets.
+
+| Place and view | Before | What catches the eye |
+| --- | --- | --- |
+| Muelle · gate | 7.5 / 7.5 | Binding vanishes into the left gatepost in patches. |
+| path | 8 / 8 | Slats lead straight to the door. The near post partly hides HOY. |
+| door | 7.5 / 7.5 | Clear of chairs, though one can see a stray strut beside the menu. |
+| menu | 5 / 5 | No deck below either foot of the slate. |
+| dine | 7.5 / 7 | Bare tabletops on phone, pole through a vessel on computer. |
+| rail | 8 / 8 | Two sagging lines run to sockets on the posts. |
+| piles | 8 / 8 | Diagonal timbers carry into the water. Rear wall rather blank. |
+| roof | 8 / 8.5 | Frayed thatch and a convincing change of pitch around the corner. |
+| terrace | 7.5 / 6 | Looking down one sees the parasol through the little yellow pot. |
+| Cocos · cart | 8 / 8 | Legible even behind the wheels. Roof bars poke through the stripes. |
+| talk | 8 / 8 | Clear sight line over the fruit. The row of stems is very even. |
+| fruit | 7.5 / 7.5 | Gold strip breaks through the counter in front of the tray. |
+| wheel | 8 / 8 | The forks connect to the axle. Tyres nearly touch the sign. |
+| shade | 7.5 / 7.5 | Scalloped edges meet the rail, poles visible through the top. |
+| back | 7.5 / 7.5 | Repeated fruit orientation. Handgrip clears rear wheel. |
+| east | 8 / 8 | Clear route past the handle and lip of the sea wall. |
+| west | 8 / 8 | Yellow canopy is distinct between the palapas. |
+| Boats · nets | 7.5 / 8 | Thin strands shimmer at this scale. Floats on computer help. |
+| crates | 6 / 6 | Daylight between upper and lower corner blocks. |
+| blue | 8 / 8 | Oar across both seats, floor ribbing very faint. |
+| stern | 8 / 8 | Fuel line reaches the tank. No obstruction above tiller. |
+| pink | 7 / 7 | Stripes read well, outside flank blank where name expected. |
+| green | 8 / 8 | Painter and fender visible. Seats appear securely fitted. |
+| bay | 8 / 8 | Coil and cleat follow the raised bow. |
+| slip | 7 / 7 | Name absent just below stripe of gold motorboat. |
+| boat | 8 / 8 | Small lamp at the bow and a fender where one boards. |
+| water | 8 / 8 | Tiller and paddle run clear of one another. |
+| Beach · westend | 7.5 / 7.5 | Rhythm of shades is regular, varied towels break it up. |
+| beds | 8 / 8 | Folded towel drops over the edge. Cooler clears the centre post. |
+| towel | 5.5 / 5 | Pink stripes cut away in teeth. Whole fringe lost on computer. |
+| surf | 7 / 7 | Outside boards lean into one another in front of La Ola. |
+| boards | 6 / 6 | Orange and blue edges merge when one passes close. |
+| rack | 6.5 / 6.5 | Six tails lack contact. White board meets sea wall at its side. |
+| kayaks | 7 / 7 | Gap between each curved keel and both bent supports. |
+| castle | 6.5 / 6.5 | Handle of red spade stops short of its blade. |
+| sling | 8.5 / 8.5 | Cords fan to both corners. Centre bows under its own weight. |
+| guard | 8 / 8 | Ladder and rescue float read from shore, sign fits the rails. |
+| farend | 7.5 / 7.5 | Long straight edge, steps interrupt the repeating wall caps. |
+| sand | 5.5 / 5 | Orange towel at the opposite end loses the same edge. |
+| Promenade · sign | 8 / 8 | Wide enough to need a step back to read it all. |
+| paint | 8 / 8 | Edges catch the light even at a grazing angle. |
+| tours | 7.5 / 8 | The phone loses pamphlets, keeps the full destination. |
+| guide | 7.5 / 8 | Bare rear boards on phone. Clear space above counter. |
+| walk | 8 / 8 | Repetitive bollards but a clean walking line. |
+| bench | 7.5 / 7.5 | Twin globes merge in profile. Bases meet paving. |
+| wall | 8 / 8 | Seating leaves the stair opening clear. |
+| end | 7.5 / 7.5 | Sparse at the bend. The last bench faces the sea. |
