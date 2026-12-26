@@ -58,9 +58,9 @@ export class Desk {
   }
   /** The same for what must not be known again when it comes round (a murmur, leaves): twice, at two paces, now one ahead and now the other. */
   pair(key: string, name: string, loud: number | null, o: Shot = {}, ease = 0.8) { const t = this.ctx.currentTime, w = Math.sin(t * 0.171 + key.length) * 3.2 + Math.sin(t * 0.083) * 1.6, r = o.rate ?? 1; this.loop(key, name, loud === null ? null : loud - 3 + w, o, ease); this.loop(`${key} 2`, name, loud === null ? null : loud - 3 - w, { ...o, rate: r * 0.917 }, ease); }
-  private end(key: string) { const q = this.loops.get(key); if (!q) return; this.loops.delete(key); this.stop(q, 0.15); q.key = null; q.until = this.ctx.currentTime + 0.4; }
+  end(key: string) { const q = this.loops.get(key); if (!q) return; this.loops.delete(key); this.stop(q, 0.15); q.key = null; q.until = this.ctx.currentTime + 0.4; }
   /** Everything stops (the game is somewhere else, or silent). */
-  hush() { for (const k of [...this.loops.keys()]) this.end(k); const t = this.ctx.currentTime; for (const q of this.all) if (q.src && q.until > t + 0.4) { this.stop(q, 0.2); q.until = t + 0.4; } }
+  hush(way?: Way) { for (const [k, q] of this.loops) if (!way || q.way === way) this.end(k); const t = this.ctx.currentTime; for (const q of this.all) if ((!way || q.way === way) && q.src && q.until > t + 0.4) { this.stop(q, 0.2); q.until = t + 0.4; } }
   /** how many play at once just now */
   get busy() { const t = this.ctx.currentTime; return this.all.filter((q) => q.src && q.until > t).length; }
   /** how loud a loop is just now, 0 if it doesn't play */

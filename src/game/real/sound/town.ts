@@ -81,7 +81,7 @@ export class Town {
   private heard: (Noisy | null)[] = [null, null, null];
   private noisy(N: Now) {
     const D = this.desk, e = D.step, near = [...NOISY].filter((q) => q.loop && far(q, e) < 55).sort((a, b) => far(a, e) - far(b, e)).slice(0, N.indoors ? 1 : 3); this.heard.forEach((q, i) => { if (q && !near.includes(q)) this.heard[i] = null; }); for (const q of near) if (!this.heard.includes(q)) { const i = this.heard.indexOf(null); if (i >= 0) this.heard[i] = q; }
-    this.heard.forEach((q, i) => { if (q) D.store.want(q.loop!); D.loop(`noisy${i} ${q?.loop ?? this.names[i]}`, q?.loop ?? this.names[i], q ? q.loud ?? -20 : null, { way: "street", at: q ? { x: q.x, z: q.z } : undefined, near: 3.5, far: 55, rate: q?.rate }, 0.25); if (q) this.names[i] = q.loop!; });
+    this.heard.forEach((q, i) => { if (q) { D.store.want(q.loop!); if (q.loop !== this.names[i]) D.end(`noisy${i} ${this.names[i]}`); } D.loop(`noisy${i} ${q?.loop ?? this.names[i]}`, q?.loop ?? this.names[i], q ? q.loud ?? -20 : null, { way: "street", at: q ? { x: q.x, z: q.z } : undefined, near: 3.5, far: 55, rate: q?.rate }, 0.25); if (q) this.names[i] = q.loop!; });
     for (const q of NOISY) if (q.call) { D.store.want(q.call); D.shot(q.call, q.callLoud ?? -17, { way: "street", at: { x: q.x, z: q.z }, near: 6, far: 70, rank: 0.6 }); q.call = null; }
   }
   private names = ["bike", "bike", "bike"];

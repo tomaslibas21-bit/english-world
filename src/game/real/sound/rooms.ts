@@ -50,5 +50,5 @@ export class Room {
     }
     D.door(exit < 2.4 ? 0.18 + 0.22 * (1 - exit / 2.4) : 0.12);
   }
-  leave() { for (const [n] of this.a.hum ?? []) this.desk.loop(`hum ${n}`, n, null); this.desk.pair("talk", "few", null); this.desk.loop("wireless", "radio", null); }
+  leave() { this.desk.hush("room"); }
 }
