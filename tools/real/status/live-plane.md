@@ -52,3 +52,10 @@ Checked a natural start at 180 game seconds, click on the real headline,
 end of pass, preview, interruption and fixed-board visibility with TownAds,
 the game data, a canvas stub and in-memory progress. Vite built a separate
 12.91 kB plane chunk (5.82 kB gzip).
+
+The motor also goes quiet if no town picture arrives for 1.5 s, as can
+happen on the road or the open sea. A mock audio graph verified mute,
+expiry, restart and disposal. The longest headline, “Slow down, please!”,
+was clear at (50, −68) on a portrait phone. The rolling shadow landed
+on the wet sand. Extra ad tests hit three time limits with two browsers
+drawing at once. I am checking these separately.

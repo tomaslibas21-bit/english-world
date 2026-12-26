@@ -26,11 +26,15 @@ function motor(ctx: AudioContext, bus: AudioNode) {
 
 export class Drone {
   private sound?: ReturnType<typeof motor>;
+  private quiet?: ReturnType<typeof setTimeout>;
 
   pass(at: THREE.Vector3, cam: THREE.PerspectiveCamera, level: number) {
     const d = Math.max(1, at.distanceTo(cam.position)), place = level && d < 145 ? audio.lookPlace() : null;
     if (this.sound && place?.ctx !== this.sound.ctx) this.stop();
     if (!place) return;
+    // The highway, open sea and cinema can take over without drawing another town frame.
+    clearTimeout(this.quiet);
+    this.quiet = setTimeout(() => this.stop(), 1500);
     const { prop, pan, gain } = this.sound ??= motor(place.ctx, place.world);
     const t = place.ctx.currentTime, right = cam.matrixWorld.elements, dx = at.x - cam.position.x, dz = at.z - cam.position.z;
     // At 8.9 m/s the change of pitch is just audible. Let it pass from ear to ear with the turn of the head.
@@ -40,5 +44,5 @@ export class Drone {
     prop.frequency.setTargetAtTime(38 / (1 + 8.9 / 343 * dx / d), t, 0.12);
   }
 
-  stop() { this.sound?.stop(); this.sound = undefined; }
+  stop() { clearTimeout(this.quiet); this.sound?.stop(); this.sound = undefined; }
 }
