@@ -3,6 +3,7 @@
 // make. Those the town has sitting or standing at the same spot anyway are not made twice. And the town's further people,
 // whom the game does not know, get out of a car's way by themselves.
 import * as THREE from "three";
+import { perifoneoRoute } from "../../ads/truck";
 import type { Walker } from "../../ambient";
 import { rng } from "../kit";
 import type { Folk, One, Spot } from "../folk";
@@ -14,12 +15,35 @@ interface Led { w: Walker; o: One; x: number; z: number; /** how long ago someth
 /** A car people keep clear of: middle, heading, half its length and width, how fast it goes; `room`: how far off its side they keep (m). */
 export interface Danger { x: number; z: number; h: number; hl: number; hw: number; v: number; room?: number; truck?: boolean }
 
-// This truck follows the game's fixed course and cannot brake for somebody. Give them a little over a second to
-// walk to the nearer side. Keep their step along the street and let them step away faster if they choose.
-export function aside(c: Pick<Danger, "x" | "z" | "h">, x: number, z: number, dx: number, dz: number, dt: number): [number, number] {
-  const s = Math.sin(c.h), k = Math.cos(c.h), a = (x - c.x) * s + (z - c.z) * k, b = (x - c.x) * k - (z - c.z) * s;
-  if (a < -2.8 || a > 8.6 || Math.abs(b) > 1.9) return [dx, dz];
-  const sign = b < -0.001 ? -1 : 1, need = Math.min(2.6 * dt, 1.49 - Math.abs(b));
+// A truck following its fixed course cannot stop. Step clear of the street it is about to take, including the
+// swing of its bumpers round a bend. Its current heading alone would send people into the next street.
+function course() {
+  const p = perifoneoRoute().getPoints(8);
+  return p.slice(1).map((b, i) => {
+    const { x, z } = p[i], d = Math.hypot(b.x - x, b.z - z);
+    return { x, z, s: (b.x - x) / d, k: (b.z - z) / d, d };
+  });
+}
+let streets: ReturnType<typeof course> | undefined;
+export function aside(c: Pick<Danger, "x" | "z" | "h">, x: number, z: number, dx: number, dz: number, dt: number, ground?: import("../play").Ground): [number, number] {
+  const u = x - c.x, w = z - c.z;
+  if (u * u + w * w > 81 || u * Math.sin(c.h) + w * Math.cos(c.h) < -3.1) return [dx, dz];
+  let s = 0, k = 0, b = 0, best = 2.4 ** 2, bend = false;
+  for (const p of streets ??= course()) {
+    const a = (x - p.x) * p.s + (z - p.z) * p.k, side = (x - p.x) * p.k - (z - p.z) * p.s;
+    const d = (a - clamp(a, 0, p.d)) ** 2 + side * side;
+    if (d >= best) continue;
+    best = d; b = side; s = p.s; k = p.k; bend = a < 2 || a > p.d - 2;
+  }
+  if (!s && !k) return [dx, dz];
+  // Beside a post or a stall the nearer pavement can be out of reach. Cross to the inside while there is time.
+  let sign = b < -0.001 ? -1 : 1;
+  if (ground && sign < 0 && b > -1.25 && u * u + w * w > 16) {
+    const d = 1.4 + b, X = x - d * k, Z = z + d * s;
+    if ((ground.room?.(X, Z, 0.15) ?? 1) < 0.3) sign = 1;
+  }
+  const room = bend && sign < 0 ? 2.05 : 1.49;
+  const need = Math.min(2.6 * dt, room - sign * b);
   const move = sign * Math.max(0, need - sign * (dx * k - dz * s));
   return [dx + k * move, dz - s * move];
 }

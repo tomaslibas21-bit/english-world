@@ -85,7 +85,7 @@ export class Feet {
     if (!air && this.speed > 0.9) { const k = onStairs(g, q.x, q.z, q.y, this.dir), w = this.speed > 5 ? 2.4 : 1.8, m = 1 + (w / this.speed - 1) * k; if (m < 1) { dx *= m; dz *= m; } }
     this.face = null; if (air || this.speed <= 0.6) this.brake.off(); else { const c = wallAhead(g, q.x, q.z, q.y, this.dir), k = this.brake.step(dt, c, this.speed); if (this.stopped) { dx *= k; dz *= k; this.face = { d: c + 0.4, x: FACE.x, z: FACE.z }; } if (this.speed < 2.4 && Math.abs(q.y - s - this.hop.y) < 0.2 && Math.abs(turnTo(this.facing, this.dir)) < 0.5) { const d = this.local(planDrop(g, q.x, q.z, q.y, this.dir, this.real)); if (d) { this.hop.low = this.hop.y; this.hop.go(d); return this.move(a, p, up, dt); } } }
     const truck = this.truck?.();
-    if (truck && !air) [dx, dz] = aside(truck, q.x, q.z, dx, dz, dt);
+    if (truck && !air) [dx, dz] = aside(truck, q.x, q.z, dx, dz, dt, g);
     g.move?.(q, dx, dz, WIDE, air ? 0.12 : STEP, shove(dx, dz, dt, air)); if (!air) keepOff(g, q, this.speed, dt); p.x = q.x; p.z = q.z; this.real = Math.hypot(p.x - a.x, p.z - a.z) / Math.max(dt, 1e-3);
   }
   /** How high the floor is over the street there, for feet at `y`; or null: as the game has it. */
