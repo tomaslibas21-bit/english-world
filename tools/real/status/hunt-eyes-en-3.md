@@ -68,3 +68,14 @@ t8  32,-2.6 → 31,1.5,0
 ```
 
 Baseline map check with the English edition hook · 1,056,698 triangles, map fits.
+
+## Walking checks
+
+I added office and police to the existing English doors.ts test, plus two 5 cm sweeps across the hump and up the bandstand. Running `node --import tsx tools/real/maple/doors.ts` before the repairs, the four door approaches have 0.93–0.98 m of clear width on axis with a maximum step of 13 cm. The bandstand has 1.02 m and 20 cm, Main Street 1.02 m and 1 cm. The baseline TypeScript check printed nothing after filtering audio.
+
+## First views · marks out of ten
+
+- o1 · 5.5 · The broad yellow and pale bands read as a barrier across the bricks. Its near end has no side.
+- p1 · 6.7 · The door reads clearly from the curb but could belong to any police force.
+- p2 · 6.4 · Spikes appear to sprout from the scooter seat. On both tiers the English planting pass converts agave to grass (maple/s5-land.ts). Two grass clumps at (64.84, −18.20) and (65.32, −17.84) crowd the hydrangea.
+- s1 · 5.8 · Bare timber meets the brick with only a sliver of shade and no attachment.
