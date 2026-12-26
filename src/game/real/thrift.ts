@@ -7,13 +7,15 @@ import { clearWaiting, still } from "./squeeze";
 /** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
 export const THRIFT = { on: false, /** a phone */ phone: false };
 /** A picture, tried three times, or an error, also when the line has come to a standstill (line.ts). A late picture has no owner. */
-export async function loadPicture(url: string): Promise<THREE.Texture> {
+export async function loadPicture(url: string, fresh = false): Promise<THREE.Texture> {
   for (let i = 0; ; i++) {
     let still = false;
     try {
       return await new Promise<THREE.Texture>((ok, no) => {
         const end = standstill(() => { still = true; no(new Error("no answer for " + url)); });
-        new THREE.TextureLoader().load(url, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
+        // A broken room picture can be a cached success. Ask for different bytes on the next try.
+        const src = fresh && i ? url + (url.includes("?") ? "&" : "?") + "retry=" + Date.now() : url;
+        new THREE.TextureLoader().load(src, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
       });
     } catch (e) { if (still || !AGAIN[i]) throw e; }
     await rest(AGAIN[i]);
