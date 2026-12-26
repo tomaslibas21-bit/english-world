@@ -5,7 +5,7 @@ import { clearPhotos } from "../game/photowalk/photos";
 import { PhotoBookContact } from "./PhotoWalkHud";
 import { useKeyboardHints } from "./keyboardHints";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { picturesOn, useStore } from "../state/store";
+import { picturesOn, useStore, type HudState } from "../state/store";
 import { game } from "../game/gameRef";
 import { switchPlayMode } from "./playMode";
 // The route is the town's tasks. Off-route conversations appear in the journal once completed.
@@ -72,6 +72,7 @@ function VarietyToggle() {
 
 export function Panels() {
   const panel = useStore((s) => s.hud.panel);
+  const overlay = usePanelFocus(panel);
   useEffect(() => {
     if (!panel || panel === "phonebooth") return;
     if (panel === "passport") return () => {
@@ -97,7 +98,7 @@ export function Panels() {
     <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>{L("Uždaryti")}</button>}><Passport close={close} /></Suspense>
   </div>;
   return (
-    <div className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
+    <div ref={overlay} className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
       {panel === "map" && <MapPanel close={close} />}
       {panel === "journal" && <Journal close={close} />}
       {panel === "phone" && <Phone close={close} />}
@@ -359,54 +360,70 @@ function TruckAdStrip() {
   return subtitle ? <Suspense fallback={null}><TruckSubtitle {...subtitle} /></Suspense> : null;
 }
 
-function MapPanel({ close }: { close: () => void }) {
-  const sheet = useRef<HTMLDivElement>(null);
+/** The map already keeps the keyboard inside. In the film use the same rules for the other plain sheets. */
+function usePanelFocus(panel: HudState["panel"]) {
+  const frame = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const map = sheet.current!;
-    const overlay = map.parentElement!;
-    const opener = takeMapOpener() ?? document.activeElement;
+    const overlay = frame.current;
+    if (!overlay || !panel) return;
+    const isMap = panel === "map";
+    if (!isMap && (document.documentElement.dataset.look !== "film" || !["settings", "scenarios", "journal", "phone"].includes(panel))) return;
+    const sheet = overlay.querySelector<HTMLElement>(".sheet, .phone")!;
+    const opener = (isMap ? takeMapOpener() : null) ?? document.activeElement;
+    if (!isMap) {
+      sheet.setAttribute("role", "dialog");
+      sheet.setAttribute("aria-modal", "true");
+      const heading = sheet.querySelector(".sheet-head h2");
+      if (heading) { heading.id = "sheet-title"; sheet.setAttribute("aria-labelledby", heading.id); }
+    }
     const others = [...overlay.parentElement!.children].filter(
       // Notices stay above the map and keep their save and close buttons.
       (el): el is HTMLElement => el instanceof HTMLElement && el !== overlay && !el.inert && !el.classList.contains("toasts"),
     );
-    const closeButton = map.querySelector<HTMLButtonElement>(".close-x")!;
+    const closeButton = sheet.querySelector<HTMLButtonElement>(".close-x, .phone-close")!;
     const focusClose = () => closeButton.focus({ preventScroll: true });
     focusClose();
     for (const el of others) el.inert = true;
     const keepFocus = (e: FocusEvent) => {
       const target = e.target as Element;
-      if (!map.contains(target) && !target.closest?.(".toasts")) focusClose();
+      if (!sheet.contains(target) && !target.closest?.(".toasts")) focusClose();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        close();
+        useStore.getState().setHud({ panel: null });
       }
       if (e.key !== "Tab") return;
-      const controls = [...map.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")].filter((el) => el.getClientRects().length);
+      const controls = [...sheet.querySelectorAll<HTMLElement>("button:enabled, input:enabled, a[href], summary")].filter((el) => el.getClientRects().length && !el.closest("[inert]"));
       const first = controls[0], last = controls.at(-1);
       if (document.activeElement !== (e.shiftKey ? first : last)) return;
       e.preventDefault();
       (e.shiftKey ? last : first)?.focus();
     };
     document.addEventListener("focusin", keepFocus);
-    map.addEventListener("keydown", onKey);
+    sheet.addEventListener("keydown", onKey);
     return () => {
-      map.removeEventListener("keydown", onKey);
+      sheet.removeEventListener("keydown", onKey);
       document.removeEventListener("focusin", keepFocus);
       for (const el of others) el.inert = false;
       queueMicrotask(() => {
         const { hud, conv } = useStore.getState();
-        if (hud.panel || conv.active) return;
+        if (hud.panel || (conv.active && (isMap || !opener?.closest(".convo")))) return;
         const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected
           && !opener.closest("[inert]") && opener.getClientRects().length ? opener
+          : !isMap ? document.querySelector<HTMLElement>(`.toolbar .ride-menu, .toolbar [data-pad-tool="${panel}"]`)
           : document.querySelector<HTMLElement>(opener?.closest(".toolbar") || opener?.matches("[data-map-tool]")
             ? ".toolbar .ride-menu, .toolbar [data-map-tool]" : ".minimap");
         target?.focus({ preventScroll: true });
       });
     };
-  }, []);
+  }, [panel]);
+  return frame;
+}
+
+function MapPanel({ close }: { close: () => void }) {
+  const sheet = useRef<HTMLDivElement>(null);
   // Keep the map's shared game and UI dependencies in their existing chunks.
   const data = useMemo(() => ({
     locations: LOCATIONS, route: mapSituations, catalog: CATALOG, outdoor: OUTDOOR_NPCS, airport: AIRPORT_EXIT,
