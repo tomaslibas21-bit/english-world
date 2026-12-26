@@ -1,0 +1,5 @@
+/* The cinematic veil uses pale text. Resolve ink again on the paper itself,
+   where the reader sets its dark palette for the heading, phrase and question. */
+[data-look="film"] .glyph-veil .glyph-card {
+  color: var(--ink);
+}

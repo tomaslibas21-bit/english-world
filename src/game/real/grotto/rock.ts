@@ -37,10 +37,26 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
         float near = 1. - smoothstep(4., 14., length(cameraPosition - W)); if (near > .01) { bool ax = gw.x > gw.y && gw.x > gw.z, ay = !ax && gw.y > gw.z; vec2 g = (ax ? gW.zy : ay ? gW.xz : gW.xy) * 1.93 + .31, gx = (ax ? gX.zy : ay ? gX.xz : gX.xy) * 1.93, gy = (ax ? gY.zy : ay ? gY.xz : gY.xy) * 1.93; float i = kb > .5 ? 4. : ks > .5 && km < .5 ? 2. : 0.; vec4 r = textureGrad(uRel, vec3(g, i), gx, gy); vec3 a = textureGrad(uCol, vec3(g, i), gx, gy).rgb; r.xy = (r.xy * 2. - 1.) * near * .55; n += ax ? vec3(0., r.y, r.x) : ay ? vec3(r.x, 0., r.y) : vec3(r.x, r.y, 0.); float l = dot(a * a, vec3(.33)); c.rgb *= mix(1., clamp(.45 + l * 1.75, .35, 1.7), near * .85); h = mix(h, h * .6 + r.a * .4, near); }
         // (and from some way off: the same relief again, ten steps wide, so a wall is never one even sheet)
         float wall = (1. - ks) * (1. - kb) * (1. - kr) * (1. - km); if (wall > .02) { bool ax = gw.x > gw.y && gw.x > gw.z, ay = !ax && gw.y > gw.z; vec2 g = (ax ? gW.zy : ay ? gW.xz : gW.xy) * .117 + .13, gx = (ax ? gX.zy : ay ? gX.xz : gX.xy) * .117, gy = (ax ? gY.zy : ay ? gY.xz : gY.xy) * .117; vec4 r = textureGrad(uRel, vec3(g, 0.), gx, gy); vec3 a = textureGrad(uCol, vec3(g, 0.), gx, gy).rgb; r.xy = (r.xy * 2. - 1.) * .30 * wall; /* (large and soft: hardly any relief from it, or the stone looks like putty) */ n += ax ? vec3(0., r.y, r.x) : ay ? vec3(r.x, 0., r.y) : vec3(r.x, r.y, 0.); float l = dot(a * a, vec3(.33)); c.rgb *= mix(1., clamp(.30 + l * 2.05, .30, 1.65), wall); h = mix(h, h * .82 + r.a * .18, wall); c.rgb *= mix(1., mix(.36, 1.22, smoothstep(.24, .60, h)), wall); c.rgb *= mix(1., .74, wall);
-          // (where water runs down it: long dark streaks, some black, some rusty, and here and there a white one of lime)
-          float v = 1. - smoothstep(.5, .85, abs(N0.y)), u = (ax ? W.z : W.x) + gn(vec2(W.y * .35, W.x + W.z)) * .8, s1 = gn(vec2(u * 1.9, W.y * .11 + 3.)) * .6 + gn(vec2(u * 6.3, W.y * .23)) * .4, s2 = gn(vec2(u * 3.1 + 40., W.y * .13)) * .6 + gn(vec2(u * 11., W.y * .3 + 9.)) * .4, rg = gn(vec2(u * .23, W.y * .17 + 7.)); c.rgb *= mix(vec3(1.), vec3(.30, .30, .29), smoothstep(.52, .72, s1) * smoothstep(.35, .6, rg) * v * .85 * wall); c.rgb = mix(c.rgb, c.rgb * vec3(1.25, .82, .48), smoothstep(.56, .74, s2) * smoothstep(-.62,-.38,-rg) * v * .75 * wall); c.rgb = mix(c.rgb, vec3(.72, .68, .58) * (.55 + .7 * h), smoothstep(.66, .80, gn(vec2(u * 2.3 + 77., W.y * .09)) * .7 + gn(vec2(u * 9., W.y * .4)) * .3) * v * .8 * wall); }
+          // Dark wet runs. Reuse their masks and the existing relief below, replacing
+          // the two noise calls for vertical lime streaks with slate and quartz.
+          float v = 1. - smoothstep(.5, .85, abs(N0.y)), u = (ax ? W.z : W.x) + gn(vec2(W.y * .35, W.x + W.z)) * .8, s1 = gn(vec2(u * 1.9, W.y * .11 + 3.)) * .6 + gn(vec2(u * 6.3, W.y * .23)) * .4, s2 = gn(vec2(u * 3.1 + 40., W.y * .13)) * .6 + gn(vec2(u * 11., W.y * .3 + 9.)) * .4, rg = gn(vec2(u * .23, W.y * .17 + 7.)); c.rgb *= mix(vec3(1.), vec3(.30, .30, .29), smoothstep(.52, .72, s1) * smoothstep(.35, .6, rg) * v * .85 * wall);
+          // Almost level cleavage, in metres. A dark split and its upturned lip.
+          // Fade fine edges as the pixel footprint approaches a bed's thickness.
+          float bed = vW.y + dot(W.xz, vec2(.036, -.023)) + .14 * big + .035 * h;
+          float edge = fract(bed * 5.8 + .26 * big);
+          float detail = wall * v * clamp(1.4 - 9. * (abs(gX.y) + abs(gY.y)), 0., 1.);
+          float split = max(0., 1. - abs(edge - .19) * 7.);
+          float lip = max(0., 1. - abs(edge - .36) * 8.);
+          n.y += (lip - split) * .46 * detail;
+          c.rgb *= 1. + detail * (.28 * lip - .55 * split - .13 * edge);
+          float rust = smoothstep(.5, .76, s2) * (1. - rg) * v * wall;
+          c.rgb *= 1. + vec3(.96, -.31, -.72) * rust * (.62 + lip * detail);
+          // Broken milk-white vein cutting across a few plates at a shallower frequency.
+          float vein = abs(fract(.68 * bed + .08 * W.x + .21 * big) - .5);
+          c.rgb = mix(c.rgb, vec3(.76, .80, .81), max(0., 1. - vein * 54.) * rg * v * wall);
+        }
         vec3 alb = c.rgb; float rough = c.a; alb *= .62 + .68 * big; alb *= mix(1., .74, ks * (1. - kr)); alb *= mix(1., 1.38, kr); alb = mix(alb, alb * vec3(.42, .43, .42), stain * .75 * (1. - km));
-        // (a tide mark of pale lime where the water stands, dark damp just over it)
+        // (a tide mark of pale minerals where the water stands, dark damp just over it)
         float tide = W.y - ${WATER.toFixed(3)} + (gn(W.xz * 5.) - .5) * .03; alb = mix(alb, vec3(.62, .60, .52) * (.7 + .5 * h), smoothstep(-.1,-.05,-tide) * smoothstep(-.02, .015, tide) * .3 * (1. - kb) * step(-.5, W.y)); wet = max(wet, smoothstep(-.16,-.03,-tide) * step(-.02, tide));
         wet = max(wet, max(ks, kr) * (.30 + .5 * smoothstep(.45, .7, gn(W.xz * .33 + 5.)))); float film = clamp(wet * 1.25 - (h - .45) * .8 + (gn(W.xz * 1.7 + W.y) - .5) * .5, 0., 1.) * (1. - km * .8); alb *= mix(1., .52, film); rough = mix(rough, N0.y > .7 ? .20 : .13, film * .92);
         vec3 N = normalize(N0 + n * mix(1.5, .7, film));
@@ -72,7 +88,7 @@ export function rockMaterial(tier: Tier, S: Shared, B: Books, light: THREE.Textu
         col += env * F * (.12 + .88 * k) * clamp(occ * 1.2 - .05, .03, 1.) * hol * (1. + film); { vec3 H = normalize(V + SUND); float a = max(rough * rough, .004), nh = max(dot(N, H), 0.), t = nh * nh * (a * a - 1.) + 1.; col += SUNL * nl * sh * min(a * a / (t * t) * .25, 12.) * (.02 + .5 * pow(1.-clamp(dot(V,H),0.,1.),5.)); } col += spec * .5;
         // ---- under water: the way through it takes the red, and the water has a light of its own
         if (under > .5) { float d = (${WATER.toFixed(3)} - W.y) * uDeep, way = d / max(.35, sqrt(1. - (1. - V.y * V.y) * .56)); vec3 T = exp(-way * vec3(1.05, .20, .19)), up = air6(vec3(W.x, .3, W.z), vec3(0., 1., 0.)); col = col * T + (mix(vec3(.008, .088, .125), vec3(.012, .115, .100), hall(W.z)) * (.30 + .24 * d) * (.8 + .4 * caus(W.xz * .7, uTime * .4)) * min(1., 7. / uEV) + up * vec3(.04, .30, .32) + SUNL * sh * vec3(.02, .10, .10)) * (1. - T) ; }
-        // (the cenote's own water shines in at the cave's mouth)
+        // (the cove's own water shines in at the cave's mouth)
         { float m = clamp((W.z - 13.5) / 5., 0., 1.); col += vec3(.07, .36, .42) * m * m * smoothstep(-2.4,-.5,-W.y) * (.7 + .5 * caus(W.xz * .9 + W.y, uTime * .5)); }
         gl_FragColor = vec4(hazed(col, W) * uEV, 1.);
         ${OUT_GLSL} }`,

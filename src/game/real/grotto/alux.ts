@@ -1,4 +1,4 @@
-// The two small guardians of the grotto, Kin and Nikté: figures of clay and moss (tools/real/grotto/alux.py) that turn
+// The two small guardians of the grotto, Bram and Fern: figures of clay and moss (tools/real/grotto/alux.py) that turn
 // their heads, breathe and nod while they speak, and whose amber eyes shine a little. Where they stand, and when they
 // talk, is the game's business.
 import * as THREE from "three";
@@ -13,14 +13,18 @@ import { cellAt } from "./index";
 
 export class Alux {
   readonly root = new THREE.Group(); private head = new THREE.Group(); private time = 0; private yaw = 0; private pitch = 0; private say = 0; private uTalk = { value: 0 }; private uBlink = { value: 0 }; private uLook = { value: new THREE.Vector2() }; private mats = false; private lift: number;
-  constructor(private g: Grotto, private tier: Tier, readonly sits: boolean, seat: number, readonly eye: number, neck: number, private body: THREE.Mesh, private face: THREE.Mesh, readonly cell: number) { this.lift = seat; this.head.position.y = neck; face.position.y = -neck; this.head.add(face); this.root.add(body, this.head); this.root.visible = false; g.scene.add(this.root);
+  constructor(private g: Grotto, private tier: Tier, readonly sits: boolean, seat: number, private eye: number, neck: number, private body: THREE.Mesh, private face: THREE.Mesh, readonly cell: number) { this.lift = seat; this.head.position.y = neck; face.position.y = -neck; this.head.add(face); this.root.add(body, this.head); this.root.visible = false; g.scene.add(this.root);
     // (phones: from some metres off fewer triangles, fewest in the water; the two had 34,000 even from the next hall, where they are as tall as a thumbnail)
     if (tier !== "pc") { for (const m of [body, face]) void thinner(tier, m.geometry, 0.0008, 0.002, 0.005).then((l) => { if (l) { const x = m.geometry.index!.array as Uint16Array; together(m.geometry, [x, ...l.map((q) => Uint16Array.from(q))] as unknown as Uint32Array[]); this.list(); } }); g.spare.push((on) => this.list(on ? 2 : 0)); } }
+  /** The seated mesh has its origin at the rail. Both turn about their neck, below the eyes. */
+  watchPoint(out: THREE.Vector3) {
+    return this.head.localToWorld(out.set(0, this.eye - this.head.position.y, 0.1));
+  }
   private far = 0; private list(least = 0) { for (const m of [this.body, this.face]) drawList(m.geometry, Math.max(least, this.far)); }
-  update(dt: number, ch: { root: THREE.Object3D; talking?: number; mouthOpen?: number } | null, look: THREE.Vector3) {
-    const c = this.g.cells[this.cell]; if (!ch || !c) { this.root.visible = false; return; } if (!this.mats) { this.mats = true; this.body.material = this.clay(c.room, false); this.face.material = this.clay(c.room, true); } this.root.visible = true; this.time += dt;
-    const p = ch.root.position; this.root.position.set(p.x, (this.sits ? 0 : p.y) + this.lift, p.z); this.root.rotation.y = ch.root.rotation.y; const a = this.root.position, near = Math.hypot(look.x - a.x, look.z - a.z), turn = Math.atan2(look.x - a.x, look.z - a.z) - this.root.rotation.y, d = Math.atan2(Math.sin(turn), Math.cos(turn)), see = near < 7 && Math.abs(d) < 1.9, k = 1 - Math.exp(-dt * 3.2), t = this.time; const was = this.far; this.far = near > (was > 2 ? 17 : 18) ? 3 : near > (was > 1 ? 9.4 : 10) ? 2 : near > (was ? 4.6 : 5) ? 1 : 0; if (this.far !== was) this.list();
-    this.yaw += ((see ? Math.max(-1.05, Math.min(1.05, d)) : Math.sin(t * 0.23) * 0.5) - this.yaw) * k; this.pitch += ((see ? -Math.max(-0.1, Math.min(0.55, Math.atan2(look.y - a.y - this.eye, Math.max(0.6, near)))) : 0.05) - this.pitch) * k; const open = (ch.talking ?? 0) > 0 ? ch.mouthOpen ?? 0 : 0; this.say += (open - this.say) * (1 - Math.exp(-dt * 16)); this.uTalk.value = this.say;
+  update(dt: number, ch: { root: THREE.Object3D; talking?: number; mouthOpen?: number; lift?: number } | null, look: THREE.Vector3) {
+    const c = this.g.cells[this.cell]; if (!ch || !c) { this.root.visible = false; return; } if (!this.mats) { this.mats = true; this.body.material = this.clay(c.room, false); this.face.material = this.clay(c.room, true); } this.root.visible = ch.root.visible; this.time += dt;
+    const p = ch.root.position; this.root.position.set(p.x, p.y + this.lift + (ch.lift ?? 0), p.z); this.root.rotation.y = ch.root.rotation.y; const a = this.root.position, near = Math.hypot(look.x - a.x, look.z - a.z), turn = Math.atan2(look.x - a.x, look.z - a.z) - this.root.rotation.y, d = Math.atan2(Math.sin(turn), Math.cos(turn)), see = near < 7 && Math.abs(d) < 1.9, k = 1 - Math.exp(-dt * 3.2), t = this.time; const was = this.far; this.far = near > (was > 2 ? 17 : 18) ? 3 : near > (was > 1 ? 9.4 : 10) ? 2 : near > (was ? 4.6 : 5) ? 1 : 0; if (this.far !== was) this.list();
+    this.yaw += ((see ? Math.max(-1.05, Math.min(1.05, d)) : Math.sin(t * 0.23) * 0.5) - this.yaw) * k; this.pitch += ((see ? -Math.max(-0.1, Math.min(0.82, Math.atan2(look.y - a.y - this.eye * this.root.scale.y, Math.max(0.6, near)))) : 0.05) - this.pitch) * k; const open = (ch.talking ?? 0) > 0 ? ch.mouthOpen ?? 0 : 0; this.say += (open - this.say) * (1 - Math.exp(-dt * 16)); this.uTalk.value = this.say;
     const bl = (t + (this.sits ? 1.7 : 0)) % 4.3; this.uBlink.value = bl < 0.16 ? Math.sin((bl / 0.16) * Math.PI) : 0; const gx = Math.max(-0.22, Math.min(0.22, (see ? d - this.yaw : 0) * 0.5)); this.uLook.value.set(gx + Math.sin(t * 0.7) * 0.03, -0.02);
     this.head.rotation.set(this.pitch + Math.sin(t * 7.3) * 0.02 * this.say + this.say * 0.05, this.yaw, Math.sin(t * 0.6) * 0.03 + Math.sin(t * 3.1) * 0.05 * this.say, "YXZ"); this.body.rotation.z = Math.sin(t * 0.6) * 0.012; this.body.scale.set(1, 1 + Math.sin(t * 1.5) * 0.004, 1);
   }
@@ -51,5 +55,19 @@ export async function loadAluxes(tier: Tier, base: string, g: Grotto): Promise<R
   for (const { name, n } of parts) { const p = raw(name + "/p") as Uint8Array, no = raw(name + "/n") as Int8Array, c = raw(name + "/c") as Int8Array, lo = raw(name + "/ilo") as Uint8Array, hi = raw(name + "/ihi") as Uint16Array, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 4), X = new Uint16Array(lo.length);
     for (let k = 0; k < 3; k++) { let a = 0; for (let i = 0; i < n; i++) { const u = p[k * 2 * n + i] | (p[k * 2 * n + n + i] << 8); a += u & 1 ? -(u + 1) / 2 : u / 2; P[i * 3 + k] = a / 4000; } } for (let k = 0; k < 4; k++) { let a = 0; for (let i = 0; i < n; i++) { a += c[k * n + i]; C[i * 4 + k] = k < 3 ? a / 63 : (a / 63) ** 2; } } let A = 0, B = 0; for (let i = 0; i < n; i++) { A += no[i]; B += no[n + i]; let x = A / 63, z = B / 63; const y = 1 - Math.abs(x) - Math.abs(z); if (y < 0) { const q = x; x = (1 - Math.abs(z)) * (q >= 0 ? 1 : -1); z = (1 - Math.abs(q)) * (z >= 0 ? 1 : -1); } const l = Math.hypot(x, y, z); N.set([x / l, y / l, z / l], i * 3); } for (let i = 0, h = 0; i < lo.length; i++) { const v = h - (lo[i] | (hi[i] << 8)); X[i] = v; if (v === h) h++; }
     const G = new THREE.BufferGeometry(); G.setAttribute("position", new THREE.BufferAttribute(P, 3)); G.setAttribute("normal", new THREE.BufferAttribute(N, 3)); G.setAttribute("aC", new THREE.BufferAttribute(C, 4)); G.setIndex(new THREE.BufferAttribute(X, 1)); geo[name] = G; }
-  const out: Record<string, Alux> = {}; for (const a of KEEPERS) { const k = FIGURE[a.gate], m = new THREE.MeshBasicMaterial(), neck = parts.find((p) => p.name === k + "-head")!.neck; out[a.npc] = new Alux(g, tier, !!a.sit, a.sit ? (a.seat ?? 0.74) + 0.05 : 0, (a.sit ? (a.seat ?? 0.74) + 0.05 : 0) + (k === "kin" ? 0.68 : 0.43), neck, new THREE.Mesh(geo[k + "-body"], m), new THREE.Mesh(geo[k + "-head"], m), cellAt(a.x, a.z)); } return out;
+  const out: Record<string, Alux> = {};
+  for (const a of KEEPERS) {
+    const k = FIGURE[a.gate], m = new THREE.MeshBasicMaterial(), neck = parts.find((p) => p.name === k + "-head")!.neck;
+    const body = geo[k + "-body"], head = geo[k + "-head"];
+    // Measure from toes to crown, including Fern's legs below the rail. Leave the local
+    // coordinates alone: the facial shader and the neck pivot use the original units.
+    body.computeBoundingBox(); head.computeBoundingBox();
+    const scale = (a.sit ? 0.50 : 0.52) / (head.boundingBox!.max.y - body.boundingBox!.min.y);
+    const seat = a.sit ? (a.seat ?? 0.74) + 0.05 : -body.boundingBox!.min.y * scale;
+    const actor = new Alux(g, tier, !!a.sit, seat, a.sit ? 0.435 : 0.685, neck,
+      new THREE.Mesh(body, m), new THREE.Mesh(head, m), cellAt(a.x, a.z));
+    actor.root.scale.setScalar(scale);
+    out[a.npc] = actor;
+  }
+  return out;
 }

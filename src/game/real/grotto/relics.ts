@@ -9,7 +9,7 @@ import type { CaveState } from "./index";
 
 type V3 = [number, number, number];
 const rng = (seed: number) => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
-export const WAIT: V3 = [0.16, 0.78, 1.0], LIT: V3 = [1.0, 0.62, 0.16], VEIL: V3 = [0.16, 0.82, 0.70], OPEN: V3 = [0.38, 1.0, 0.72];
+export const WAIT: V3 = [0.16, 0.78, 1.0], LIT: V3 = [1.0, 0.62, 0.16], VEIL: V3 = [0.16, 0.82, 0.70], OPEN: V3 = [1.0, 0.74, 0.30];
 /** The stones in the order of their glyphs. */
 export const STONES = CHAMBERS.flatMap((c) => c.stones);
 
@@ -38,7 +38,21 @@ export class Relics {
     // ---- the faces of the stones, the marks on the gates' posts, the wall of old glyphs: cut into the rock
     const pos: number[] = [], uv: number[] = [], nor: number[] = [], tan: number[] = [], id: number[] = [], idx: number[] = []; const plate = (p: V3, rot: number, w: number, h: number, glyph: number, frame: number, slot: number) => { const c = Math.cos(rot), s = Math.sin(rot), o = pos.length / 3; for (const [u, v] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { pos.push(p[0] + c * u * w, p[1] + v * h, p[2] - s * u * w); uv.push(u + 0.5, v); nor.push(s, 0, c); tan.push(c, 0, -s); id.push(glyph, frame, slot); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
     STONES.forEach((q, k) => { if (cellAt(q.x, q.z) !== cell) return; const f = 0.222; plate([q.x + Math.sin(q.rot) * f, 0.34, q.z + Math.cos(q.rot) * f], q.rot, 0.97, 2.33, k % 16, 1, this.mine.length); this.mine.push({ k, x: q.x, z: q.z, rot: q.rot }); });
-    let slot = 8; const marks: Record<string, number> = {}; GATES.forEach((g, gi) => { if (g.id === BRIDGE_GATE || (cellAt(g.x + Math.sin(g.rot) * 2, g.z + Math.cos(g.rot) * 2) !== cell)) return; const c = Math.cos(g.rot), s = Math.sin(g.rot); marks[g.id] = slot; for (const e of [-1, 1]) for (const d of [1, -1]) plate([g.x + c * e * (g.w / 2 + 0.03) + s * 0.497 * d, 1.92, g.z - s * e * (g.w / 2 + 0.03) + c * 0.497 * d], g.rot + (d < 0 ? Math.PI : 0), 0.56, 0.56, (gi * 5 + (e > 0 ? 3 : 0)) % 16, 0, slot); slot++; });
+    // Cave.ts continues the atlas count after the fifteen stones, one mark
+    // per post. Both faces of a post carry that same rune. Fern has no posts.
+    let slot = 8;
+    const marks: Record<string, number> = {};
+    GATES.filter((g) => !g.bridge).forEach((g, gi) => {
+      const c = Math.cos(g.rot), s = Math.sin(g.rot);
+      if (cellAt(g.x + s * 2, g.z + c * 2) !== cell) return;
+      marks[g.id] = slot;
+      for (const e of [-1, 1]) for (const d of [1, -1]) {
+        const rune = (STONES.length + gi * 2 + (e > 0 ? 1 : 0)) * 5 % 16;
+        plate([g.x + c * e * (g.w / 2 + 0.03) + s * 0.497 * d, 1.92, g.z - s * e * (g.w / 2 + 0.03) + c * 0.497 * d],
+          g.rot + (d < 0 ? Math.PI : 0), 0.56, 0.56, rune, 0, slot);
+      }
+      slot++;
+    });
     if (cell === 3) for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) plate([26.72, 0.55 + row * 1.35, -139.5 + (k - 2.5) * 1.18], -Math.PI / 2, 1.0, 1.0, (row * 6 + k * 3 + 5) % 16, 0, 20 + ((row + k) % 3));
     if (pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("aT", new THREE.Float32BufferAttribute(tan, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("aId", new THREE.Float32BufferAttribute(id, 3)); g.setIndex(idx);
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PRE, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, uniforms: uni(S, room, { uG: { value: this.tex }, uStone: this.uStone }), vertexShader: "attribute vec3 aT, aId; varying vec3 vW, vN, vT; varying vec2 vU; varying vec3 vI; void main(){ vW = position; vN = normal; vT = aT; vU = uv; vI = aId; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }",
@@ -85,7 +99,7 @@ export class Relics {
   private marks: Record<string, number>; readonly px = { value: 600 };
   /** Lamps this cell would like lit: the stones, the gates. */
   update(state: CaveState, t: number, want: { p: THREE.Vector4; c: V3; k: number }[]) {
-    const U = this.uStone.value, dim = Math.min(1, 6.6 / this.S.uEV.value); this.mine.forEach((q, i) => { const id = STONES[q.k].id, lit = !!state.stones[id], call = state.calling === id, beat = call ? 0.65 + 0.5 * Math.sin(t * 5.2) : 0, c = lit ? LIT : WAIT, k = lit ? 0.85 + beat * 0.5 : 0.42 + beat * 0.7; U[i].set(c[0], c[1], c[2], k * dim); want.push({ p: new THREE.Vector4(q.x + Math.sin(q.rot) * 1.25, 1.35, q.z + Math.cos(q.rot) * 1.25, lit ? 6 : 4.2), c, k: (lit ? 0.34 : 0.032 + beat * 0.14) * dim }); });
+    const U = this.uStone.value, dim = Math.min(1, 6.6 / this.S.uEV.value); this.mine.forEach((q, i) => { const id = STONES[q.k].id, lit = !!state.stones[id], call = state.calling === id, beat = call ? 0.9 + 0.42 * Math.sin(t * 5.2) : 0, c = lit ? LIT : WAIT, k = lit ? 0.85 + beat * 0.5 : 0.42 + beat * 0.7; U[i].set(c[0], c[1], c[2], k * dim); want.push({ p: new THREE.Vector4(q.x + Math.sin(q.rot) * 1.25, 1.35, q.z + Math.cos(q.rot) * 1.25, lit ? 6 : 4.2), c, k: (lit ? 0.34 : 0.032 + beat * 0.14) * dim }); });
     for (const g of this.gates) { const o = state.gates[g.id] ?? 0; g.open.value = o; g.mesh.visible = o < 0.995; const s = this.marks[g.id]; if (s !== undefined) { const c = o > 0.5 ? OPEN : WAIT; U[s].set(c[0], c[1], c[2], (o > 0.5 ? 0.6 : 0.3) * dim); } if (o > 0.5 && s !== undefined) want.push({ p: new THREE.Vector4(g.x, 2.3, g.z, 8.5), c: OPEN, k: 0.085 * (o - 0.5) * 2 }); if (o < 0.99) want.push({ p: new THREE.Vector4(g.x, 1.6, g.z, 6), c: VEIL, k: 0.2 * (1 - o) }); }
     for (let i = 20; i < 23; i++) U[i].set(0.22, 0.7, 0.85, 0.016 + 0.010 * Math.sin(t * 0.5 + i * 2));
   }
@@ -93,5 +107,38 @@ export class Relics {
 }
 /** The game's own bursts of sparks (a stone lit, a gate opened, the tree in flower), from its own points as they move. */
 export function burstOf(points: THREE.Points, S: Shared): THREE.Points {
-  const u = (points.material as THREE.ShaderMaterial).uniforms, m = new THREE.Points(points.geometry, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: u.uTime, uBurst: u.uBurst, uReward: u.uReward, uScale: u.uScale, uEV: S.uEV } as Record<string, THREE.IUniform>, vertexShader: "attribute vec3 aColor; attribute float aSize; attribute vec4 aSeed; uniform float uTime, uScale, uBurst, uReward; varying vec3 vC; void main(){ float ph = aSeed.x, sp = aSeed.y, a = 0., size = aSize * .55; vec3 p = position; if (aSeed.w < 4.5 && abs(aSize - 4.8) > .04) { gl_Position = vec4(9.); gl_PointSize = 0.; vC = vec3(0.); return; } if (aSeed.w < 4.5) a = .34 + .1 * sin(uTime * 2.2); /* (the light that points to the stone one is looking for) */ else if (aSeed.w < 5.5) { float f = clamp((uTime - uBurst) / 1.5, 0., 1.); vec3 d = normalize(vec3(sin(ph * 3.), .5 + .9 * fract(ph * 1.7), cos(ph * 5.))); p += d * f * 3.6 * sp - vec3(0., f * f * 2.2, 0.); a = (1. - f) * step(.001, f); } else { float g = uTime - uReward - aSeed.z; a = smoothstep(0., .09, g) * (1. - smoothstep(.19, 1.02, g)); } vec4 v = viewMatrix * vec4(p, 1.); vC = aColor * a; gl_Position = projectionMatrix * v; gl_PointSize = min(size * uScale / max(.5, -v.z), 200.); }", fragmentShader: `varying vec3 vC; uniform float uEV; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vC * (exp(-d * d * 40.) * 2. + pow(max(0., 1. - d), 3.) * .12) * uEV * .5, 1.); ${OUT_GLSL} }` })); m.frustumCulled = false; m.renderOrder = 8; return m;
+  const u = (points.material as THREE.ShaderMaterial).uniforms;
+  const first = STONES[0], cueOffset = new THREE.Vector2(Math.sin(first.rot), Math.cos(first.rot)).multiplyScalar(0.34);
+  const m = new THREE.Points(points.geometry, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: u.uTime, uBurst: u.uBurst, uReward: u.uReward, uScale: u.uScale, uEV: S.uEV, uCueOffset: { value: cueOffset } },
+    vertexShader: `
+      attribute vec3 aColor; attribute float aSize; attribute vec4 aSeed;
+      uniform float uTime, uScale, uBurst, uReward; uniform vec2 uCueOffset;
+      varying vec3 vC;
+      void main(){
+        float ph = aSeed.x, sp = aSeed.y, a = 0., size = aSize * .55;
+        vec3 p = position;
+        if (aSeed.w < 4.5) {
+          // Cave.ts reserves a single halo of size 4.8 for Bram. It lies either on
+          // the path or at the very centre of the first slab, behind its carving.
+          if (abs(aSize - 4.8) > .04 || p.y < 0.) {
+            gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; vC = vec3(0.); return;
+          }
+          if (p.y > 1.) p.xz += uCueOffset;
+          a = .42 + .1 * sin(uTime * 2.2);
+        } else if (aSeed.w < 5.5) {
+          float f = clamp((uTime - uBurst) / 1.5, 0., 1.);
+          vec3 d = normalize(vec3(sin(ph * 3.), .5 + .9 * fract(ph * 1.7), cos(ph * 5.)));
+          p += d * f * 3.6 * sp - vec3(0., f * f * 2.2, 0.);
+          a = (1. - f) * step(.001, f);
+        } else {
+          float g = uTime - uReward - aSeed.z;
+          a = smoothstep(0., .09, g) * (1. - smoothstep(.19, 1.02, g));
+        }
+        vec4 v = viewMatrix * vec4(p, 1.);
+        vC = aColor * a; gl_Position = projectionMatrix * v;
+        gl_PointSize = min(size * uScale / max(.5, -v.z), 200.);
+      }`,
+    fragmentShader: `varying vec3 vC; uniform float uEV; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vC * (exp(-d * d * 40.) * 2. + pow(max(0., 1. - d), 3.) * .12) * uEV * .5, 1.); ${OUT_GLSL} }` })); m.frustumCulled = false; m.renderOrder = 8; return m;
 }
