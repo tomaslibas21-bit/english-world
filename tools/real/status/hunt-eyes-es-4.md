@@ -60,3 +60,7 @@ At (−10, 1.65, −7.7) and (−20.6, 1.65, −1) plants covered the walk-in st
 ### Spanish walking map
 
 After moving the street furniture I rebuilt `src/game/real/town/ways.json` with `tools/real/walkmap.ts`. It is 19 bytes smaller. The map check says it fits all 1,379,324 walking triangles, the same count as the original. `node tools/real/check_pavements.mjs` on this map tested 1,026 objects and 64 routes on both tiers with and without parked cars. Zero object overlaps, zero route conflicts, Hilos–Tijeras clear both ways. The 44 stair and platform walks also passed. As usual the owner will need a combined map if other branches change standing objects too.
+
+### 6. The crossing at Estética Tijeras
+
+From (−8, 1.65, −2) the planter covered the end of the yellow tactile strip on the ramp. The outer rim of the bed came to z −0.765. The nearest tile corner was at (−5.910, −0.529). In `plants.ts` I shortened just this bed, leaving the same three plants in place. The 9 cm wide rim now ends at z −0.405, giving 12.4 cm of clearance, and its other edge stops at 0.485 before the shop wall at 0.50. It is a loose frame drawn by `green/grass.ts`. The crossing and slope are unchanged.
