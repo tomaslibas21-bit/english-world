@@ -1,5 +1,4 @@
 // The Pier, Maple Harbor. Dinner on the wharf.
-import { moorings } from "../maple/r-the-pier-harbor";
 import type { Spot } from "@/game/real/folk";
 import { rng, type Kit, type V3 } from "@/game/real/kit";
 import { caneChair, rattanChair, drumTable, basket, cafeTable, glass, IRON, BRASS, plate, posy, shelf, stool, WHITE } from "@/game/real/rooms/furniture";
@@ -38,7 +37,6 @@ export const pier: RoomSpec = {
       wall(R,side,side==="front"?[inn,...bays]:bays,L);
       for(const q of bays) sash(R,side,q,{lights:2,pairs:side==="front"?3:q.w<3?1:2,sill:side==="left"?.06:.11});
     }
-    yield; moorings(R);
     yield; floor(R,"floorboards",{tint:hex("#818b93"),rot:true});
     yield; yield* roof(R);
     yield; yield* kitchen(R); yield; yield* bar(R);

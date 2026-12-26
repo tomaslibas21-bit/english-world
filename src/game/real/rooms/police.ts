@@ -41,7 +41,7 @@ export const police: RoomSpec = {
     yield; for(const s of ["front","left","right"] as const) for(const q of W[s]) sash(R,s,q,{pairs:2, sill:.135});
 
     yield; floor(R, "linoleum", { lm:24, tint:hex("#717367") });
-    yield; for (const [i, q] of W.front.entries()) yield* leaves(R, "front", q, { seed: 51 + i, open: 0.42, gaps: 1.95, out: 1.1 });
+    yield; for (const [i, q] of W.front.entries()) yield* leaves(R, "front", q, { seed: 51 + i, open: 0.42, gaps: 1.21, out: 1.1, far: true });
     yield; ceiling(R, { mat: "boards", tint: hex("#f1ece0"), lm: 8 }); yield; vigas(R, 9, -d / 2, d / 2, { tint: C.walnut, w: 0.19, h: 0.25, seed: 3 }); yield; yield* name(k, R);
     // ---- behind the counter: the name, the plan of the town, the cabinets, what was lost
     yield; R.wall("back", () => {

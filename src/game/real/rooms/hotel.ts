@@ -153,7 +153,7 @@ export const hotel: RoomSpec = {
     yield; for(const q of side) sash(R,"left",q,{pairs:1});
     yield; for(const q of street) sash(R,"front",q,{pairs:1});
     // A maple outside each bank of windows. Both shadows leave the middle of the entry open.
-    yield; for(const i of [0,3]) yield* leaves(R,"front",{...street[i],w:6.1},{seed:71+i,open:.42,gaps:1.66,out:1});
+    yield; for(const i of [0,3]) yield* leaves(R,"front",{...street[i],w:6.1},{seed:71+i,open:.42,gaps: 1.03,out:1, far: true });
     yield; floor(R,"floorboards",{tint:hex("#644937"),rot:true});
     yield; const wool = (x:number,z:number,a:number,b:number,tint:RGB,y=.004) =>
       k.rect("woolRug",[x,y,z],[a,0,0],[0,0,-b],{tint,lm:19,noCast:true});

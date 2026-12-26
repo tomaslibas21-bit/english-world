@@ -263,41 +263,6 @@ export function booking(R:RoomSet,x:number,y:number,z:number){
 }
 
 // The last green leaves are starting to turn outside the high window.
-export const mapleLeaves:Draw=(g,w,h)=>{
-  const random=rng(439);
-  g.clearRect(0,0,w,h);g.save();g.scale(w/900,h/225);
-  const leaf=(x:number,y:number,d:number,a:number,c:string)=>{
-    g.save();g.translate(x,y);g.rotate(a);g.scale(d,d*(.63+random()*.46));
-    g.fillStyle=c;g.beginPath();g.moveTo(0,-1);
-    const side=[[.16,-.58],[.35,-.67],[.26,-.19],[.64,-.42],[.59,-.19],[.87,-.13],[.4,.26],[.5,.47]];
-    for(const [u,v] of side)g.lineTo(-u,v);
-    g.lineTo(0,.35);
-    for(const [u,v] of side.reverse())g.lineTo(u,v);
-    g.closePath();g.fill();g.restore();
-  };
-  const branch=(x:number,y:number,dx:number,dy:number,n:number):void=>{
-    g.lineCap="round";
-    for(let i=0;i<8;i++){
-      const X=x+(dx+random()*54-23)/8,Y=y+(dy+random()*56-28)/8;
-      g.lineWidth=n?10-i:2.4-i*.2;g.strokeStyle=n?"#503928":"#6c4a31";
-      g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
-      if(n)branch(X,Y,dx*(.18+random()*.21),(i%2?1:-1)*(.28+random()*.5)*180,0);
-      else{
-        const colors=x>490&&x<815&&random()<.63?
-          ["#7f482d","#aa4b31","#b06c2c","#db8039","#d99544"]:
-          ["#374928","#596326","#697e2d","#90a03b","#b1a643"];
-        for(let j=0;j<5;j++)leaf(x+random()*41-20,y+random()*37-17,8+random()*14,random()*6.3,colors[j]);
-      }
-      x=X;y=Y;
-    }
-  };
-  branch(1010,190,-560,-50,1);branch(881,-16,-357,155,1);
-  branch(967,-36,-704,126,1);branch(-50,93,327,-124,1);
-  branch(1024,211,-427,-139,1);branch(-15,196,292,-87,1);
-  g.restore();
-};
-
-// Closed blades with offset finger loops on the clean towel.
 export function shears(k:Kit,x:number,y:number,z:number){
   k.at(x,y,z,-.11,()=>{
     const metal={tint:[.52,.57,.6] as RGB,lm:3};

@@ -8,14 +8,14 @@
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { execFileSync, spawnSync } from "node:child_process";
 const root = path.resolve(import.meta.dirname, "../.."), [commit, ...flags] = process.argv.slice(2), note = path.join(root, "tools/real/laid.json");
 /** What only the other town has: folders and files that aren't brought over (paths as they stand here). */
-const OUT = fs.existsSync(note) ? JSON.parse(fs.readFileSync(note, "utf8")).out.map((x) => new RegExp(x)) : [];
+const rules = (k) => (fs.existsSync(note) ? JSON.parse(fs.readFileSync(note, "utf8"))[k] ?? [] : []).map((x) => new RegExp(x)), OUT = rules("out"), /** (of these only Maple Harbor's own are brought over) */ SHARED = rules("shared");
 const FROM = ["src/game/real", "src/editions/en/game/real", "public/real", "public/real-en", "tools/real"];
 /** The look of one commit as it lies here: path → bytes. */
 function laid(at) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lay-")), tar = execFileSync("git", ["archive", "--format=tar", at, ...FROM], { cwd: root, maxBuffer: 2 ** 31 }); execFileSync("tar", ["-x", "-C", tmp], { input: tar, maxBuffer: 2 ** 31 });
   const all = new Map(), walk = (d) => fs.readdirSync(path.join(tmp, d), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(path.join(tmp, d), path.join(e.parentPath, e.name))), read = (f) => fs.readFileSync(path.join(tmp, f));
   for (const [base, own] of [["src/game/real", "src/editions/en/game/real"], ["public/real", "public/real-en"]]) {
-    for (const f of walk(base)) all.set(path.join(base, f), read(path.join(base, f)));
+    for (const f of walk(base)) if (!SHARED.some((x) => x.test(path.join(base, f)))) all.set(path.join(base, f), read(path.join(base, f)));
     for (const f of walk(own)) {
       const to = path.join(base, f), name = f.replace(/\.tsx?$/, ""), self = `"@/${path.join("game/real", name)}"`; let b = read(path.join(own, f));
       if (all.has(to) && /\.tsx?$/.test(f) && b.includes(self)) { all.set(to.replace(/(\.tsx?)$/, "-shared$1"), all.get(to)); b = Buffer.from(b.toString().replaceAll(self, self.replace(/"$/, '-shared"'))); }

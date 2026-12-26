@@ -33,7 +33,7 @@ export const threads: RoomSpec = {
     mirrors(R); const { k, w, d } = R, IN = [-w / 2, -d / 2, w / 2, d / 2], lamp = (p: V3, q: number) => R.lamp(p, q);
     // Sashes looking into the yard and a clerestory over the sweaters.
     yield; const inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.7, mat: hex("#a8865c") }), shop = [{ x: 3.3, y: 0.55, w: 2.4, h: 2.75 }, { x: 10.32, y: 0.55, w: 4.6, h: 2.75 }], garden = [{ x: 0.55, y: 0.55, w: 1.85, h: 3.2 }, { x: 14.4, y: 0.55, w: 1.25, h: 3.2 }], band = { x: 3.3, y: 3.52, w: 5.4, h: 0.72 }, L = { tint: hex("#c1c5b6"), mat: "plaster", skirt: { h: 0.1, tint: mul(LIME, 0.86), mat: "plaster" } }, OLD: RGB = C.walnut;
-    yield; wall(R, "back", [...garden, band], L); yield; wall(R, "left", [], L); yield; wall(R, "right", [], L); yield; wall(R, "front", [inn, ...shop], L); for (const [i, q] of [inn, ...shop].entries()) yield* leaves(R, "front", q, { seed: 21 + i, open: 0.5 });
+    yield; wall(R, "back", [...garden, band], L); yield; wall(R, "left", [], L); yield; wall(R, "right", [], L); yield; wall(R, "front", [inn, ...shop], L); for (const [i, q] of [inn, ...shop].entries()) yield* leaves(R, "front", q, { seed: 21 + i, open: 0.5 , gaps: 1, far: true });
     yield; for (const q of garden) sash(R,"back",q,{pairs:1,sill:.12});
     yield; sash(R,"back",band,{pairs:5,lights:2});
     yield; for (const [i,q] of shop.entries()) sash(R,"front",q,{pairs:i?4:2,lights:2});

@@ -43,7 +43,7 @@ export const clinic: RoomSpec = {
       dado:{h:1.72,tint:blue,mat:"beadboard",rail:trim}};
     yield; wall(R,"back",[],{...L,dado:{...L.dado,rail:undefined}});
     yield; wall(R,"left",west,L); yield; wall(R,"right",[],L); yield; wall(R,"front",[inn,...street],L);
-    yield; for(const [i,q] of [...street,inn].entries()) yield* leaves(R,"front",q,{seed:41+i,open:.34,gaps:3,out:1.1});
+    yield; for(const [i,q] of [...street,inn].entries()) yield* leaves(R,"front",q,{seed:41+i,open:.34,gaps: 1.2,out:1.1, far: true });
     yield; for(const q of street) sash(R,"front",q,{pairs:3,sill:.2});
     yield; for(const q of west) sash(R,"left",q,{pairs:1,sill:.15});
     yield; floor(R,"linoleum",{tint:hex("#b2b7ba")});

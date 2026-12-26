@@ -1,7 +1,6 @@
 // The rooms while one plays (cinematic.ts): gets a room ready while its door is near and behind the door's fade, draws it with the
 // learner, the guests and whoever one talks to, with the camera behind the learner and over the shoulder in a talk, and hands
 // back to the town. What a room is made of: room.ts and the rooms' own files.
-import { EDITION } from "../../../edition";
 import { Attention, deskAt, folkSights, roomDesks, roomSights, type Sight } from "../attend";
 import * as THREE from "three";
 import { pixels } from "../six";
@@ -57,7 +56,7 @@ export class Inside {
   has(id: string | null): id is string { return !!id && hasRoom(id); }
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
   /** Near a door: the room's pictures come down already, so that the door opens quickly. */
-  hint(x: number, z: number) { this.tidy(x, z); this.toward(x, z); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { if (this.gone) return; const u = this.urls(d.id); for (const f of [u.light, u.field, ...(EDITION.id === "es" ? (Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view) : []) /* (Maple Harbor draws what its rooms look out on: maple/in-views.ts) */]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  hint(x: number, z: number) { this.tidy(x, z); this.toward(x, z); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { if (this.gone) return; const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
   private tell = new Map<string, () => void>(); private expected = new Set<string>(); private step = new THREE.Vector2(1e6, 0);
   /** Whoever walks up to a door finds its room ready: begun some metres before it, one at a time. */
   private toward(x: number, z: number) {

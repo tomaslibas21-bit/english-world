@@ -45,7 +45,7 @@ export const cafe: RoomSpec = {
     yield; const inn = entrance(R, { frame: OAK, leaf: OAK, h: 2.7, mat: hex("#b08a5c") }), street = [{ x: 1.9, y: 0.72, w: 3.7, h: 2.45 }, { x: 10.4, y: 0.72, w: 3.7, h: 2.45 }], west = [{ x: 3.0, y: 0.62, w: 2.4, h: 3.0 }, { x: 7.4, y: 0.62, w: 2.4, h: 3.0 }], yard = { x: 11.3, y: 1.0, w: 3.8, h: 2.3 }, niche = { x: 6.02, y: 0.95, w: 0.76, h: 1.95, blind: 0.24 }, L = { mat: "beadboard", tint: hex("#e4d5ba"), skirt: { h: 0.1, tint: mul(LIME, 0.72), mat: "plaster" } };
     yield; wall(R, "back", [yard], L); yield; wall(R, "left", [], L); yield; wall(R, "right", [...west, niche], L); yield; wall(R, "front", [inn, ...street], L);
     yield; for (const q of west) sash(R, "right", q, { pairs: 2, sill: .14 }); yield; sash(R, "back", yard, { pairs: 2, sill: .12 }); for (const q of street) sash(R, "front", q, { pairs: 2 });
-    yield; for (const [i, q] of west.entries()) yield* leaves(R, "right", q, { seed: 41 + i, open: 0.5, gaps: 1.93, out: 1.1 }); yield; yield* leaves(R, "back", yard, { seed: 47, open: 0.5, gaps: 2.12, out: 1.1 });
+    yield; for (const [i, q] of west.entries()) yield* leaves(R, "right", q, { seed: 41 + i, open: 0.5, gaps: 1.20, out: 1.1, far: true }); yield; yield* leaves(R, "back", yard, { seed: 47, open: 0.5, gaps: 1.31, out: 1.1, far: true });
     yield; floor(R, "floorboards", { tint: hex("#805a41") });
     yield; k.rect("woolRug", [-4.1, .004, 4.5], [8.2,0,0], [0,0,-4.91], { lm: 24, noCast:true, tint: hex("#9d795c") });
     // Woven binding around the existing wool carpet.

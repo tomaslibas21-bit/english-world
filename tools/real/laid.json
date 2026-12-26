@@ -1,5 +1,5 @@
 {
- "from": "c8d1a455dc490e191e1da1eceb9b5eace085091b",
+ "from": "e59b5fa41c2e07c8fae5984da69e2199ea0345cb",
  "out": [
   "^tools/real/(briefs|status|folk_heads|heads|face|cenote|voice)/",
   "^tools/real/maple/(today|old|targets)/",
@@ -11,9 +11,11 @@
   "^public/real/(grotto|west)-",
   "^public/real/(swim-ring|cenote)[^/]*$",
   "^src/game/real/sample/(grotto|west)\\.ts$",
-  "^public/real/rooms/.*-(front|back|left|right)(-s)?\\.webp$",
   "^public/real/(rooms|places)/town-hall",
   "^src/game/real/rooms/townhall\\.ts$",
   "^src/game/real/(arrive|foliage|green/old|town/inside|rooms/asador|rooms/beachcar|rooms/bends|rooms/bordados|rooms/chac|rooms/comida|rooms/cosecha|rooms/curves|rooms/farmacia|rooms/faro|rooms/frescos|rooms/garments|rooms/hilos|rooms/libros|rooms/mostrador|rooms/panaderia|rooms/prints|rooms/puestos|rooms/pulido|rooms/roofs)\\.ts$"
+ ],
+ "shared": [
+  "^public/real/rooms/.*-(front|back|left|right)(-s)?\\.webp$"
  ]
 }
