@@ -69,3 +69,9 @@ The first acceptance test with StreetLife.streetNow("a_mango", "a") and TownActo
 In i_lost_dog, a and b sniff. In c the text says the black dog trots. I had set sniff on every lost dog. In strangers.ts c now follows the game's moving target with its head up. Repeated 13 calls per tier with two standing leads already in the herd. Counted three visible leads for either of Lupita's dogs, two for each lost dog, two afterwards and no leftover visitor. Coat indices 0, 2 and 1 and sniff on, on and off as intended.
 
 Ran the complete Spanish cast through StreetLife.streetNow and TownStreet.prepare with the real street characters, Strangers, Folk, dogs and a synthetic empty floor, no display, input or audio. All 60 variants on each tier had a visible townsperson. I stepped dropped things at 1/60 s through pickup. The glimmer vanished, wallet, keys and glasses centres were 63–90 mm from the right wrist and all three disappeared after the handoff. The nine gifts agreed with the game on the computer as well.
+
+## Fingers in the counter
+
+I compared the posed body vertices to the two boxes of the cart in its local coordinates. With the cart on the opposite side the learner could see Yoli put her hand through the steel, up to 60 mm into the case. The angle to the player had made the clearance different on each side.
+
+In belongings.ts the two Spanish carts stand square to the vendor, 12 cm farther along the same side, with the ground sampled again there. They stay put while the person turns or walks off. I ran 60 samples, 0.13 s apart, for each variant of both vendors, cart left and right, on both tiers. No vertices in the counter or body in those 960 samples. Smallest clearance was 33 mm. I also measured Chayo in the chair on the phone mesh. Her lowest sitting point was 453 mm on the 455 mm cushion, with no vertices below 440 mm over the cushion, and the lowest point of her shoes 3 mm under the floor.

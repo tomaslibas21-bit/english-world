@@ -13,7 +13,7 @@ import { findShape, glimmer, isFind } from "./finds";
 
 const UP = new THREE.Vector3(0,1,0), line = new THREE.Vector3();
 interface Piece { mesh: THREE.Mesh; shade: THREE.Mesh }
-interface Display { source: THREE.Object3D; pieces: Piece[]; star?: THREE.Sprite }
+interface Display { source: THREE.Object3D; pieces: Piece[]; star?: THREE.Sprite; offset?: THREE.Vector3 }
 
 export class Belongings {
   private displays = new Map<Stranger, Display>();
@@ -124,6 +124,15 @@ export class Belongings {
     } else if (id === "chair_fan") {
       p.set(o.s.x, this.T.floor(o.s.x, o.s.z), o.s.z);
       mesh.rotation.y = o.s.rot;
+    } else if (id === "cart" && (kind === "elotes" || kind === "esquites" || kind === "marquesitas")) {
+      // The cart can stand on either side. Keep its long edge square to the
+      // vendor and allow the same space for their swinging hand either way.
+      if (!d.offset) {
+        d.offset = p.clone().sub(s.person.root.position).setY(0).setLength(0.12);
+        mesh.rotation.y = -item.rotation.y;
+      }
+      p.add(d.offset);
+      p.y = this.T.floor(p.x,p.z) + 0.004;
     } else if (isWare(id)) {
       p.y = floor;
       // The game turns some boards away. Show their fronts, and the bike in profile.
