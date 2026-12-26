@@ -71,11 +71,13 @@ function withdraw(slot: Pose, end: Pose, t: number, lift: number) {
 }
 
 // Dan and Nora hold the fan in the outside hand, with the other free to give and receive.
-export const holding = { dan: 1, nora: 0, learner: 0 } as const;
+// The learner leans left. The cards read over the opposite shoulder.
+export const holding = { dan: 1, nora: 0, learner: 1 } as const;
 function fan(id: Player, t: number, active: boolean): Pose {
   const { x, z, rot } = DINING_SEATS[id], side = holding[id] ? -1 : 1;
   const breath = Math.sin(t * 1.57 + x * 4);
-  const local = V3(side * (id === "learner" ? 0.185 : 0.116), 0.967 + 0.005 * breath, 0.345 + (active ? 0.018 : 0));
+  const mine = id === "learner";
+  const local = V3(side * (mine ? 0.286 : 0.116), (mine ? 0.994 : 0.967) + 0.005 * breath, 0.345 + (active ? 0.018 : 0));
   return at(local.applyQuaternion(turn(0, rot, 0)).add(V3(x, 0, z)),
     turn(-0.33 + breath * 0.025, rot + Math.PI + side * 0.12, -side * 0.065));
 }
@@ -88,7 +90,7 @@ function pond(i: number) {
   return place(X + 0.154 * Math.sin(i * 2.45 + 0.75), TOP + i * 0.0012,
     Z - 0.067 + 0.062 * Math.cos(i * 1.8), DOWN, i * 0.87 - 0.23);
 }
-const piles = { dan: [0.715, -1.738], nora: [2.28, -1.738], learner: [1.966, -1.144] };
+const piles = { dan: [0.715, -1.738], nora: [2.28, -1.738], learner: [2.156, -1.144] };
 function pair(id: Player, i: number, side: number, settled: number) {
   const [x, z] = piles[id], dir = id === "dan" ? -1 : 1;
   const flat = place(x + dir * (i * 0.028) + side * 0.057, TOP + (i * 2 + side * 0.5 + 0.5) * 0.001,
@@ -129,7 +131,11 @@ export class FishTable {
       }
     });
     this.root.add(chair, cloth);
-    this.paper = looseMaterial(room.look, { roughness: 0.78, envMapIntensity: 1.1, alphaTest: 0.35 }, undefined, "gofish");
+    // Give the print some of the room’s diffuse fill even in the shade of
+    // the pendant. Tint the fill by the same ink as the directly lit paper.
+    this.paper = looseMaterial(room.look, {
+      roughness: 0.78, envMapIntensity: 1.1, alphaTest: 0.35, emissive: 0xffffff, emissiveIntensity: 0.075,
+    }, undefined, "gofish");
     room.scene.add(this.root);
   }
 
@@ -163,7 +169,7 @@ export class FishTable {
   update(v: GoFishView, time: number) {
     const { hands, pairs, move, landing } = v, words = GOFISH_DECKS[v.deck].words;
     const tile = (word: Word) => 1 + words.findIndex(w => w.id === word);
-    if (this.paper.map !== v.atlas) { this.paper.map = v.atlas; this.paper.needsUpdate = true; }
+    if (this.paper.map !== v.atlas) { this.paper.map = this.paper.emissiveMap = v.atlas; this.paper.needsUpdate = true; }
     this.used = this.shaded = 0;
     for (const id of PLAYERS) this.fans[id] = fan(id, time, v.turn === id);
     if (!v.dealt) {
@@ -202,7 +208,7 @@ export class FishTable {
     for (let i = this.shaded; i < this.shadows.length; i++) this.shadows[i].visible = false;
   }
 
-  clear() { this.paper.map = null; }
+  clear() { this.paper.map = this.paper.emissiveMap = null; }
   dispose() {
     this.root.removeFromParent();
     this.clear();
