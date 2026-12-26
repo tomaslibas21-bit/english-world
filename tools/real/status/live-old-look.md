@@ -15,7 +15,7 @@ I used English main `e77f5d94` and the fetched `mh/live` tip `818e6b94` (the che
 
 Both ordinary builds passed `node tools/real/check_dist.mjs DIR en`. Before repairs main had 28,019 files / 299,458,699 bytes and the incoming branch 28,018 / 299,433,079. Vite no longer copies the unrequested 35,382-byte road mode TypeScript source for a dev-only retry URL. The remaining files grew by 9,762 bytes in total.
 
-`CHROME=/usr/bin/chromium node tools/real/old_look.mjs en 5312 5320` passed against those builds. The ten pairs of call and triangle counts matched, with no look request. All 180 movement samples matched (path SHA-256 `aadda0b040ccf4eaff598f15f3665259a4c4e71bbb790161b4b0c74ef14c55d2`). That check compares counters and coordinates. Pixel comparisons, final build details, file audit and test results follow separately.
+`CHROME=/usr/bin/chromium node tools/real/old_look.mjs en 5312 5320` passed against those builds. The ten pairs of call and triangle counts matched, with no look request. All 180 movement samples matched (path SHA-256 `aadda0b040ccf4eaff598f15f3665259a4c4e71bbb790161b4b0c74ef14c55d2`). That check compares counters and coordinates.
 
 ## Review of all 56 source files
 
@@ -114,3 +114,11 @@ The separate `VITE_WORLD_STYLES=1 npx vite build --outDir ../trial` also passes 
 **104/104 room PNG pairs byte-identical** at 1400 × 900. Four views (front, overhead grid, in, out) for each of library, town-hall, pool-hall, sunny-cup, trattoria, threads, pharmacy, salon, bank, post-office, hotel, visitor-center, museum, station, airport, car-rental, gas-station, police, apartments, dans-house, office, the-pier, clinic, market, gym and sproutly.
 
 I used a temporary English adaptation of `old_rooms.mjs`. Its Spanish NPC module doesn't exist here. I used the game's Three instance, blocks, seed 1234, PNG instead of JPEG and waited for the bundled fonts. By default INTERIOR_IDS contains 25 rooms. For the 26th I ran both dev servers with `VITE_BOOK_REVIEW=1 VITE_BOOK_PROFILE=em-lt VITE_RADIO_FILES=/__files/em-lt`. The first run had different lettering because Vite returned 403 for fonts behind the worktree's node_modules symlink. Allowing the shared @fontsource directory on the local test server resolved it. No shipped font or server configuration changes.
+
+## First page and play
+
+I used fresh English saves in Chromium with the software renderer. On both desktop (1280 × 800) and touch phone (390 × 844), the first page requested the **same 21 paths** on main, on the ordinary build with a cinematic URL, and on the enabled build asking for blocks. Compared as multisets after stripping Vite's eight-character suffixes. The document, loading.css, index.js, index.css, 11 bundled font files and six WebP slides (café, hotel, market, party, passport, taxi) account for all 21. No Game, film, veil, real/ asset or extra request. Desktop selected 3D and phone selected light. An inserted phrase-save row computed to static position and automatic z-index in all six cases.
+
+I also played the two ordinary builds at 960 × 540 with the same learner, low quality, seeded random numbers, the animation loop stopped and a 50 ms simulation step. All ten street views from the camera check matched as PNGs. The passport grid and an opened stamp matched. Both entrances to the caves matched on arrival and after walking. The beach, beginner surf lesson and a later frame of Maren's instruction matched. That is **19 exact pairs** beyond the rooms. I checked the canvas for the streets and the whole screen including the controls for the other scenes. No look file was requested.
+
+The first pass through Go Fish and the drive needs a separate timing check. In both Go Fish frames 32 pixels differed by at most four levels near the top. On the drive the first frame after shader preparation came one simulation step earlier on the branch. Both convertibles crossed the exit at x = −141.7, z = −8, speed 15.5, opened the same briefing and entered the word game. The answer cards were partway through fading in. I excluded these five pairs from the exact count.
