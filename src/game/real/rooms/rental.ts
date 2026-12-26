@@ -238,7 +238,20 @@ export const rental: RoomSpec = {
       k.box("steel", X + 0.05, 0.004, Z - 0.95, 0.62, 0.03, 0.44, { tint: [0.3, 0.31, 0.32], lm: 4, bevel: 0.006, skip: "" }); cone(k, X - 1.42, Z + 2.0, 0.46); cone(k, X - 1.42, Z - 1.98, 0.46); R.solids.push([X - 1.58, Z + 1.85, X - 1.26, Z + 2.15], [X - 1.58, Z - 2.13, X - 1.26, Z - 1.83]); beachCar(R, X, 0.004, Z, 0.06, { paint: hex("#bf4f36"), plate: "RAC · 01" }); R.solids.push([X - W / 2, Z - D / 2, X + W / 2, Z + D / 2]); }
     yield; R.wall("right", (_, len) => { k.rect("pic", [0.004, 0.1, 0.006], [len - 0.008, 0, 0], [0, 4.1, 0], { pic: R.pic(len, 4.1, road(len, 4.1, 4.6), 235), lm: 14 }); spots(k, 1.2, 8.8, 3.92, 1.5, -1, 7, lamp, { power: 11, up: 0.27 }); minisplit(k, 9.1, 3.25); });
     // ---- leaflets, brochures, seats for children, water
-    yield; carousel(k, 2.8, 0.3, { wood: mul(OLD, 1.5), boards: [[0.36, 0.42], [0.72, 0.37], [1.06, 0.31]] }, (j, y, r) => { const n = Math.round(r * 15), q = r - 0.045; for (let i = 0; i < n; i++) { const a = (i / n) * P * 2; k.at(Math.cos(a) * q, y, Math.sin(a) * q, P / 2 - a, () => { for (const b of [0, 1]) k.at(0, 0, 0, b * P, () => k.grid("pic", [[[-0.05, 0, b ? 0.012 : 0.0], [0.05, 0, b ? 0.012 : 0.0]], [[-0.05, 0.21, b ? 0.052 : -0.04], [0.05, 0.21, b ? 0.052 : -0.04]]], { pic: leaflet((i + j * 2) % 5), lm: 7 })); }); } }); yield; soft(k, "brass", 2.8, 1.55, 0.3, 0.05, 0.05, 0.05, { tint: BRASS, lm: 2, e: 1, seg: 10, rows: 6 });
+    // Fold the pairs of printed faces over a common ridge. Both feet rest on the shelf.
+    yield; carousel(k, 2.8, 0.3, { wood: mul(OLD, 1.5), boards: [[0.36, 0.42], [0.72, 0.37], [1.06, 0.31]] }, (j, y, r) => {
+      const n = Math.round(r * 15), q = r - 0.085;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * P * 2;
+        k.at(Math.cos(a) * q, y, Math.sin(a) * q, P / 2 - a, () => {
+          for (const s of [-1, 1]) k.grid("pic", [
+            [[-0.05 * s, 0, s * 0.04], [0.05 * s, 0, s * 0.04]],
+            [[-0.05 * s, 0.21, 0], [0.05 * s, 0.21, 0]]
+          ], { pic: leaflet((i + j * 2) % 5), lm: 7 });
+        });
+      }
+    });
+    yield; soft(k, "brass", 2.8, 1.55, 0.3, 0.05, 0.05, 0.05, { tint: BRASS, lm: 2, e: 1, seg: 10, rows: 6 });
     yield; function leaflet(i: number) { const [t, a, b] = [["Cenotes", "#2f7a80", "#bfe0d6"], ["Ruinas", "#a8623c", "#f0d6a8"], ["Laguna", "#3f8f92", "#f3e3c0"], ["Selva", "#3f6a48", "#cfdcae"], ["Playas", "#d08a4a", "#fbecc8"]][i]; const p = photo([1, 0, 2, 4, 3][i] as Photo, { aged: 0.15 }); return R.pic(0.1, 0.21, (g, w1, h1) => { p(g, w1, h1); g.fillStyle = a; g.fillRect(0, h1 * 0.06, w1, h1 * 0.24); g.fillRect(0, h1 * 0.93, w1, h1 * 0.07); void b; g.fillStyle = "#fff7e6"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, w1 / 2, h1 * 0.18, w1 * 0.86, h1 * 0.13, SERIF, "700"); }, 900, "leaflet" + i); }
     yield; rack(k, 2.6, 4.3, P, 0.72, 1.32, 0.32, 3, { wood: BEAM, mat: "lacquer" }, (j, y, z, x0, x1) => { for (let i = 0; i < 4; i++) { const x = x0 + ((x1 - x0) * (i + 0.5)) / 4; k.grid("pic", [[[x - 0.07, y + 0.004, z + 0.012], [x + 0.07, y + 0.004, z + 0.012]], [[x - 0.07, y + 0.29, z - 0.05], [x + 0.07, y + 0.29, z - 0.05]]], { pic: leaflet((i * 2 + j) % 5), lm: 8 }); k.grid("lacquer", [[[x + 0.07, y + 0.004, z + 0.002], [x - 0.07, y + 0.004, z + 0.002]], [[x + 0.07, y + 0.29, z - 0.06], [x - 0.07, y + 0.29, z - 0.06]]], { tint: STONE, lm: 3 }); } });
     yield; { const X = 4.35, Z = 4.52; k.box("oak", X, 0.36, Z, 1.7, 0.05, 0.5, { tint: OAK, lm: 14, bevel: 0.008, skip: "" }); for (const s of [-1, 1]) k.box("oak", X + s * 0.72, 0, Z, 0.05, 0.36, 0.44, { tint: mul(OAK, 0.86), lm: 6, bevel: 0.006 }); R.solids.push([X - 0.86, Z - 0.28, X + 0.86, 5]); childSeat(X - 0.42, 0.41, Z + 0.02, P + 0.2, GREEN); childSeat(X + 0.4, 0.41, Z + 0.02, P - 0.25, CLAY); }

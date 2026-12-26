@@ -1,7 +1,8 @@
 // The airport of Puerto Colibrí (airport): the first room every learner sees. One long vault of bent wood and woven palm over a floor
 // of polished terrazzo, a band of sky along its ridge, glass towards the apron with today's plane, and under the vault a flock of
-// dark wooden hummingbirds, black against the sky as in the photograph, the birds the town is named after. Arrivals on the left, departures on the right. The plan (counters, belt,
+// painted wooden hummingbirds, the birds the town is named after. Arrivals on the left, departures on the right. The plan (counters, belt,
 // seats, people) is the game's own (plans.json); signs are Spanish over English, as in every airport of the country.
+import { DynamicDrawUsage, type BufferAttribute, type Group, type Mesh, type Scene } from "three";
 import { curves } from "./curves";
 import type { Spot } from "../folk";
 import { atOnce } from "../turns";
@@ -48,7 +49,7 @@ const people: Spot[] = [
 export const airport: RoomSpec = {
   id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 13, right: 12, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.6, deep: 0.1, polish: 0.3,
   palettes: { talavera: [hex("#1f6f6a"), hex("#e0b070"), hex("#b9694a"), hex("#f0e6d2")] },
-  build,
+  build, floorImages,
 };
 /** It is put together while the first flight is on the screen: a pause wherever a picture may come between. */
 function* build(R: RoomSet): Generator<void, void> {
@@ -162,8 +163,28 @@ function* belt(R: RoomSet): Generator<void, void> {
   // carts, one pushed into the next, by the painted wall
   for (let i = 0; i < 4; i++) trolley(k, -20.7, 7.4 - i * 0.36, 0); R.solids.push([-21.05, 5.5, -20.35, 7.95]); suitcase(k, -11.0, 0, 4.85, 0.5, { tint: hex("#2f5a78"), pull: 0.36 });
 }
-/** A cart for luggage: a rack on three wheels, its handle to -z. */
-function trolley(k: Kit, x: number, z: number, rot: number) { k.at(x, 0, z, rot, () => { const q = { tint: STEEL, lm: 2.5 }; for (const s of [-1, 1]) { k.tube("brushed", curve([[s * 0.33, 0.19, 0.52], [s * 0.33, 0.18, -0.2], [s * 0.32, 0.22, -0.44], [s * 0.32, 0.7, -0.52], [s * 0.32, 0.98, -0.56], [s * 0.3, 1.04, -0.62]], 3), 0.021, 9, q); k.tube("steel", [[s * 0.3, 0.42, -0.45], [s * 0.3, 0.16, -0.32]], 0.01, 5, q); k.with({ pc: true }, () => { for (const y of [0.76, 0.84, 0.92]) k.tube("brushed", [[s * 0.3, y, -0.54], [s * 0.28, y, -0.72], [0, y, -0.74]], 0.006, 5, q); }); for (const z of [-0.40, 0.44]) { onTop(k, "round", s * 0.3, 0, z, 0.2, 0.28); k.tube("rubber", [[s * 0.3 - 0.017, 0.075, z], [s * 0.3 + 0.017, 0.075, z]], 0.075, 12, { tint: COAL, lm: 2 }); k.box("brushed", s * 0.3, 0.06, z, 0.075, 0.12, 0.03, { tint: STEEL, lm: 2, bevel: 0.006 }); } } for (const [y, z0] of [[0.18, 0.42], [0.175, 0.2], [0.17, 0], [0.18, -0.24], [0.42, -0.45], [0.72, -0.505]]) k.tube("steel", [[-0.3, y, z0], [0.3, y, z0]], 0.011, 6, q); k.tube("rubber", [[-0.32, 1.0, -0.56], [0.32, 1.0, -0.56]], 0.022, 9, { tint: TEAL, lm: 3 }); k.box("lacquer", 0, 0.74, -0.522, 0.44, 0.17, 0.012, { tint: TEAL, lm: 4, skip: "" }); }); }
+/** Nested luggage carts. The nose fits between the rails of the one ahead, with the centre clear for its front castor. */
+function trolley(k: Kit, x: number, z: number, rot: number) {
+  k.at(x, 0, z, rot, () => {
+    const q = { tint: STEEL, lm: 2.5 }, half = (d: number) => 0.26 - 0.14 * d;
+    for (const s of [-1, 1]) {
+      k.tube("brushed", curve([[s * half(0.52), 0.19, 0.52], [s * half(-0.2), 0.19, -0.2], [s * 0.322, 0.22, -0.44], [s * 0.32, 0.7, -0.52], [s * 0.32, 0.98, -0.56], [s * 0.3, 1.04, -0.62]], 2), 0.02, 8, q);
+      k.tube("steel", [[s * 0.32, 0.42, -0.47], [s * 0.3, 0.19, -0.3]], 0.01, 5, q);
+      k.with({ pc: true }, () => { for (const y of [0.76, 0.84, 0.92]) k.tube("brushed", [[s * 0.32, y, -0.54], [s * 0.28, y, -0.72], [0, y, -0.74]], 0.006, 5, q); });
+    }
+    for (const d of [0.52, 0.41, 0.30]) k.tube("steel", [[-half(d), 0.19, d], [half(d), 0.19, d]], 0.014, 5, q);
+    for (const [a, b] of [[-0.316, -0.4], [0.316, -0.4], [0, 0.41]]) {
+      onTop(k, "round", a, 0, b, 0.18, 0.22, 0, 0.55);
+      reflection(k, a, b, 0.15, 0.18, 0.5);
+      turned(k, "rubber", [a - 0.017, 0.075, b], [a + 0.017, 0.075, b], [[0.026, 0], [0.075, 0], [0.075, 1], [0.026, 1]], 10, { tint: COAL, lm: 2 });
+      turned(k, "brushed", [a - 0.023, 0.075, b], [a + 0.023, 0.075, b], [[0, 0], [0.027, 0], [0.027, 1], [0, 1]], 6, q);
+      for (const s of [-1, 1]) k.box("brushed", a + s * 0.023, 0.06, b, 0.008, b < 0 ? 0.16 : 0.14, 0.031, q);
+    }
+    for (const [y, d] of [[0.42, -0.47], [0.72, -0.52]]) k.tube("steel", [[-0.32, y, d], [0.32, y, d]], 0.011, 5, q);
+    k.tube("rubber", [[-0.3, 1.04, -0.62], [0.3, 1.04, -0.62]], 0.022, 8, { tint: TEAL, lm: 3 });
+    k.box("lacquer", 0, 0.74, -0.522, 0.44, 0.17, 0.012, { tint: TEAL, lm: 4, skip: "" });
+  });
+}
 /** The heavier cart of the first metres: tubes of steel bent round, a basket under its handle, black wheels in their forks. The handle to -z. */
 function oldCart(k: Kit) {
   const q = { tint: [0.80, 0.79, 0.76] as RGB, lm: 4 }, y = 0.21, a = 0.3, m = "brushed";
@@ -177,7 +198,7 @@ function oldCart(k: Kit) {
   // wheels: a tyre, a disc of steel, the fork
   for (const [x, z] of [[-a, -0.4], [a, -0.4], [-a * 0.86, 0.42], [a * 0.86, 0.42]]) {
     onTop(k, "round", x, 0, z, 0.134, 0.19, 0, 0.55);
-    onTop(k, "round", x - 0.082, 0, z + 0.04, 0.26, 0.196, 0.29, 0.34);
+    reflection(k, x, z, 0.164, 0.20, 0.53);
     k.lathe("steel", x, 0.17, z, [[0.0, 0], [0.034, 0], [0.034, 0.03], [0, 0.03]], 14, { ...q, lm: 2 }); for (const s of [-1, 1]) k.box(m, x + s * 0.026, 0.07, z, 0.006, 0.11, 0.05, { ...q, bevel: 0.002, skip: "" });
     // Close the sides of each tyre against the hub.
     turned(k, "rubber", [x - 0.018, 0.082, z], [x + 0.018, 0.082, z], [[0.033, 0], [0.072, 0], [0.082, 0.2], [0.082, 0.8], [0.072, 1], [0.033, 1]], 16, { tint: [0.011, 0.011, 0.012], lm: 3 });
@@ -225,12 +246,41 @@ function* lost(R: RoomSet): Generator<void, void> {
   }
   yield; for (const [i, x1] of [-5.7, -5.3, -4.55].entries()) basket(k, x1, 1.655, Z, 0.14 - (i % 2) * 0.02, 0.2); pot(k, -3.3, Z, 0.1, 0.16, STONE, { y: 1.655, saucer: false }); yield; yield* fernBit(k, -3.3, 1.8, Z, 0.3, 5); yield; soft(k, "tule", -2.5, 1.655, Z, 0.4, 0.03, 0.4, { tint: [1, 0.92, 0.75], lm: 6, e: 1, seg: 24, rows: 5 }); soft(k, "tule", -2.5, 1.66, Z, 0.2, 0.13, 0.2, { tint: [1, 0.92, 0.75], lm: 5, e: 1, seg: 20, rows: 8 }); k.box("glow", -4, 2.094, Z + 0.2, 4.0, 0.006, 0.014, { tint: [5, 3.8, 2.5], lm: 0.4, skip: "", noCast: true }); for (const x1 of [-5.2, -4, -2.8]) R.lamp([x1, 2.03, Z + 0.3], 5, [1, 0.78, 0.54]); R.solids.push([X0, Z - 0.3, X1, Z + 0.28]); R.tall.push([X0, Z - 0.3, X1, Z + 0.28, 2.15]);
 }
-// The polish loses the image of the post within a few hand spans of its foot.
+// The foyer's terrazzo keeps a soft image only near the floor. Reuse its round marks,
+// projecting the foot and the virtual point h below it onto y = 0 towards the eye.
+function reflection(k: Kit, x: number, z: number, width: number, h: number, strength: number) {
+  k.with({ part: "polish" }, () => onTop(k, "round", x, 0, z, width, h, 0, strength));
+}
+function floorImages(scene: Scene, group: Group) {
+  const mesh = group.getObjectByName("real-pane-years~#polish") as Mesh | undefined;
+  if (!mesh) return;
+  const pos = mesh.geometry.getAttribute("position") as BufferAttribute;
+  pos.setUsage(DynamicDrawUsage);
+  const feet: { x: number; z: number; r: number; h: number }[] = [];
+  for (let i = 0; i < pos.count; i += 4) {
+    const length = (j: number) => Math.hypot(pos.getX(i) - pos.getX(i + j), pos.getZ(i) - pos.getZ(i + j));
+    feet.push({ x: (pos.getX(i) + pos.getX(i + 3)) / 2, z: (pos.getZ(i) + pos.getZ(i + 3)) / 2, r: length(1) / 2, h: length(2) });
+  }
+  scene.onBeforeRender = (_, __, camera) => {
+    const eye = camera.matrixWorld.elements;
+    let i = 0;
+    for (const { x, z, r, h } of feet) {
+      const dx = eye[12] - x, dz = eye[14] - z, d = Math.hypot(dx, dz) || 1;
+      const u = dx / d, v = dz / d, end = Math.min(d * h / (Math.max(0.1, eye[13]) + h), h * 1.6);
+      for (let row = 0; row < 2; row++) {
+        const a = row ? -r : end + r, b = row ? r * 0.75 : r * 1.45;
+        pos.setXYZ(i++, x + a * u - b * v, 0.0018, z + a * v + b * u);
+        pos.setXYZ(i++, x + a * u + b * v, 0.0018, z + a * v - b * u);
+      }
+    }
+    pos.needsUpdate = true;
+  };
+}
 function belts(k: Kit, line: [number, number][], o: { belt?: RGB } = {}) {
   for (const [x, z] of line) {
-    roundShade(k, x, 0, z, 0.185, 0.56);
-    onTop(k, "round", x, 0, z + 0.25, 0.132, 0.73, 0, 0.37);
-    onTop(k, "round", x, 0, z + 0.47, 0.28, 1.05, 0, 0.13);
+    roundShade(k, x, 0, z, 0.185, 0.4);
+    reflection(k, x, z, 0.128, 0.55, 0.54);
+    reflection(k, x, z, 0.26, 0.94, 0.19);
   }
   return posts(k, line, o);
 }
@@ -238,10 +288,11 @@ function belts(k: Kit, line: [number, number][], o: { belt?: RGB } = {}) {
 function* customs(R: RoomSet): Generator<void, void> {
   const k = R.k, lx = -1.15, lz = -6.45; k.at(lx, 0, lz, -P / 2, () => { k.box("oak", 0, 0.03, 0, 0.7, 0.92, 0.42, { tint: mul(OAK, 0.85), lm: 8, bevel: 0.01 }); k.box("lacquer", 0, 0, 0, 0.62, 0.03, 0.36, { tint: COAL, lm: 2 }); for (let i = 0; i < 6; i++) k.box("oak", -0.28 + i * 0.112, 0.05, 0.216, 0.066, 0.88, 0.02, { tint: mul(OAK, 0.95 + (i % 2) * 0.1), lm: 5, skip: "tbn", rot: true, off: [i, i] }); k.box("brass", 0, 0.8, 0.228, 0.7, 0.02, 0.012, { tint: BRASS, lm: 2, skip: "n" }); k.grid("marble", [[[-0.38, 0.97, 0.26], [0.38, 0.97, 0.26]], [[-0.38, 1.08, -0.24], [0.38, 1.08, -0.24]]], { tint: STONE, lm: 12 }); k.grid("marble", [[[-0.38, 0.945, 0.26], [0.38, 0.945, 0.26]], [[-0.38, 0.97, 0.26], [0.38, 0.97, 0.26]]], { tint: STONE, lm: 4 }); for (const s of [-1, 1]) k.poly("marble", [s * 0.38, 0, 0], [0, 0, 1], [0, 1, 0], [[-0.24, 0.94], [0.26, 0.94], [0.26, 0.97], [-0.24, 1.08]], [], { tint: STONE, lm: 4, flip: s < 0 }); k.box("oak", 0, 0.94, -0.228, 0.7, 0.13, 0.02, { tint: OAK, lm: 4, skip: "" }); k.grid("linen", [[[-0.1, 0.978, 0.24], [0.11, 0.978, 0.24]], [[-0.1, 1.04, -0.05], [0.11, 1.04, -0.05]]], { tint: WHITE, lm: 6 }); });
   yield; beagle(k, -1.15, -5.55, -P / 2); R.solids.push(...[-3.6, -2.0, -0.4].map((x) => { belts(k, [[x, 0.6], [x, 3.2]], { belt: x === -2 ? hex("#e0a92e") : TEAL }); return [x - 0.1, 0.5, x + 0.1, 3.3]; }));
-  yield; hang(R, -2, 4.14, 1.9, 0, 3.3, 1.0, lanes, (_, z) => vault(z) - 0.02, { px: 300, back: rear, cable: true });
+  // Over the far end of the lanes, below the flock in the view from the door, even in portrait.
+  yield; hang(R, -2, 3.66, -2.8, 0, 3.3, 0.84, lanes, (_, z) => vault(z) - 0.02, { px: 360, back: rear, cable: true });
 }
 /** "Aduana" over its two lanes, in the game's words. */
-const lanes: Draw = (g, w, h) => { g.fillStyle = "#0c3a30"; g.fillRect(0, 0, w, h); g.fillStyle = "#fbf6ea"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "ADUANA · CUSTOMS", w / 2, h * 0.19, w * 0.7, h * 0.24, SANS, "900"); (["#2f7f55|Nada que declarar|Nothing to declare", "#a8382c|Auto declaración|Self-declaration"]).forEach((t, i) => { const [c, a, b] = t.split("|"), x = w * (i ? 0.505 : 0.0), W = w * 0.495; g.fillStyle = c; g.fillRect(x, h * 0.37, W, h * 0.63); g.fillStyle = "#fffaf0"; fit(g, a, x + W / 2, h * 0.58, W * 0.88, h * 0.23, SANS, "800"); g.globalAlpha = 0.85; fit(g, b, x + W / 2, h * 0.82, W * 0.8, h * 0.15, SANS, "700"); g.globalAlpha = 1; }); };
+const lanes: Draw = (g, w, h) => { g.fillStyle = "#0c3a30"; g.fillRect(0, 0, w, h); g.fillStyle = "#fbf6ea"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "ADUANA · CUSTOMS", w / 2, h * 0.19, w * 0.88, h * 0.29, SANS, "900"); (["#2f7f55|Nada que declarar|Nothing to declare", "#a8382c|Auto declaración|Self-declaration"]).forEach((t, i) => { const [c, a, b] = t.split("|"), x = w * (i ? 0.505 : 0.0), W = w * 0.495; g.fillStyle = c; g.fillRect(x, h * 0.37, W, h * 0.63); g.fillStyle = "#fffaf0"; fit(g, a, x + W / 2, h * 0.58, W * 0.88, h * 0.23, SANS, "800"); g.globalAlpha = 0.85; fit(g, b, x + W / 2, h * 0.82, W * 0.8, h * 0.15, SANS, "700"); g.globalAlpha = 1; }); };
 /** A beagle in a green vest, sitting, its nose to +z. */
 function beagle(k: Kit, x: number, z: number, rot: number) {
   const TAN = hex("#b5763c"), DARK = hex("#33241a"), W = hex("#f0e9dc"), q = (tint: RGB, lm = 9, seg = 18, rows = 9) => ({ tint, lm, e: 0.95, ev: 0.95, seg, rows }), lean = (cy: number, cz: number, a: number) => (p: V3): V3 => { const c = Math.cos(a), s = Math.sin(a), y = p[1] - cy, Z = p[2] - cz; return [p[0], cy + y * c - Z * s, cz + y * s + Z * c]; }; k.at(x, 0, z, rot, () => {
@@ -384,7 +435,7 @@ function* stand(R: RoomSet): Generator<void, void> {
 /** Where the ways part: a ring of glazed tiles with agaves, the sign on two posts, a screen of slats behind it. */
 function* fork(R: RoomSet): Generator<void, void> {
   const k = R.k, x = 1.75, z = 7.55, r = 1.08, h = 0.5, seg = 40, sx = 2.01, sz = 5.57; /* (to the right of the way in: from the door one reads "Aduana" beside it) */ R.solids.push([x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8]); const wall2 = (rad: number, y0: number, y1: number, inn = false) => [y0, y1].map((y) => { const p = Array.from({ length: seg + 1 }, (_, i): V3 => { const a = (inn ? 1 : -1) * (i / seg) * P * 2; return [x + Math.cos(a) * rad, y, z + Math.sin(a) * rad]; }); return p; });
-  yield; k.grid("rubber", wall2(r - 0.06, 0, 0.06), { tint: COAL, lm: 3 }); k.grid("zellige", wall2(r, 0.03, h - 0.05), { tint: hex("#3a8a86"), lm: 11 }); k.lathe("stone", x, h - 0.05, z, [[r, 0], [r + 0.045, 0.006], [r + 0.062, 0.028], [r + 0.058, 0.055], [r + 0.03, 0.074], [r - 0.12, 0.078], [r - 0.155, 0.066], [r - 0.17, 0.0]], seg, { tint: [1.02, 0.92, 0.79], lm: 9 }); k.lathe("stone", x, 0, z, [[r + 0.022, 0], [r + 0.022, 0.026], [r + 0.004, 0.036]], seg, { tint: [0.92, 0.83, 0.71], lm: 5 }); disc(k, "granito", x, h - 0.03, z, r - 0.15, { lm: 8, seg: 32, tint: [0.85, 0.68, 0.46] });
+  yield; k.grid("rubber", wall2(r - 0.06, 0, 0.06), { tint: COAL, lm: 3 }); k.grid("zellige", wall2(r, 0.03, h - 0.05), { tint: hex("#3a8a86"), lm: 11 }); k.lathe("stone", x, h - 0.05, z, [[r, 0], [r + 0.045, 0.006], [r + 0.062, 0.028], [r + 0.058, 0.055], [r + 0.03, 0.074], [r - 0.12, 0.078], [r - 0.155, 0.066], [r - 0.17, 0.0]], seg, { tint: [1.02, 0.92, 0.79], lm: 9 }); k.lathe("stone", x, 0, z, [[r + 0.022, 0], [r + 0.022, 0.026], [r + 0.004, 0.036]], seg, { tint: [0.92, 0.83, 0.71], lm: 5 }); disc(k, "soil", x, h - 0.03, z, r - 0.15, { lm: 8, seg: 32, tint: [2.05, 2.03, 1.91] });
   yield; roundShade(k, x + 0.32, h - 0.03, z + 0.05, 0.38, 0.72);
   roundShade(k, x - 0.47, h - 0.03, z - 0.19, 0.23, 0.72);
   aloe(k, x + 0.32, h - 0.05, z + 0.05, 1.01, 3, hex("#679279"));
@@ -392,18 +443,18 @@ function* fork(R: RoomSet): Generator<void, void> {
   // Pale chips of limestone, with little rosettes taking root between them.
   yield; const pick = rng(609);
   for (let i = 0; i < 64; i++) {
-    const a = i * 2.4, d = Math.sqrt((i + pick()) / 64) * 0.86, l = 0.017 + pick() ** 2 * 0.051;
-    k.with({ pc: i % 2 !== 0 }, () => k.lathe("stone", x + d * Math.cos(a), h - 0.032, z + d * Math.sin(a), [[l, 0], [l * 0.72, l * 0.42], [0, l * 0.58]], 5, { tint: mul(STONE, 0.52 + pick() * 0.66), lm: 1.5 }));
+    const a = i * 2.4, d = Math.sqrt((i + pick()) / 64) * 0.82, l = 0.035 + pick() ** 2 * 0.052;
+    k.with({ pc: i % 2 !== 0 }, () => k.lathe("stone", x + d * Math.cos(a), h - 0.032, z + d * Math.sin(a), [[l, 0], [l * 0.72, l * 0.42], [0, l * 0.58]], 5, { tint: mul(STONE, 1.28 + pick() * 1.1), lm: 1.5 }));
   }
-  for (const [dx, dz, size] of [[-0.44, 0.39, 0.28], [-0.12, -0.55, 0.23], [0.35, 0.58, 0.19], [-0.56, 0.57, 0.13]]) {
+  for (const [dx, dz, size] of [[-0.44, 0.39, 0.28], [-0.12, -0.55, 0.23], [0.35, 0.58, 0.245], [-0.56, 0.57, 0.155]]) {
     roundShade(k, x + dx, h - 0.03, z + dz, size * 0.65);
     for (let i = 0; i < 16; i++) {
-      const t = i / 16, l = size * (1 - 0.62 * t), y = size * (0.25 + 0.61 * t), w = l * 0.24;
+      const t = i / 16, l = size * (1 - 0.62 * t), y = size * (0.25 + 0.61 * t), w = l * (dz < 0 ? 0.18 : 0.27);
       k.at(x + dx, h - 0.031, z + dz, i * 2.4 + dx * 23, () => k.grid("leafy2", [
         [[-0.012, 0, 0], [0, 0, 0], [0.012, 0, 0]],
         [[-w, y * 0.6, l * 0.6], [0, y * 0.48, l * 0.64], [w, y * 0.6, l * 0.6]],
         [[-0.002, y, l], [0, y, l * 1.02], [0.002, y, l]]
-      ], { tint: mul(hex(dx < 0 ? "#8faca0" : "#b4bd59"), 0.63 + 0.7 * pick()), lm: 3, flip: true }));
+      ], { tint: mul(hex(dx > 0 ? "#c4cd5c" : dx < -0.5 ? "#e78f67" : "#9bcac3"), 1.03 + 0.7 * pick()), shade: [1, 0.72, 1], lm: 3, flip: true }));
     }
   }
   yield; yield* k.during({ pc: true }, (function* () { yield* fernBit(k, x - 0.24, h - 0.03, z + 0.56, 0.36, 3); yield; yield* fernBit(k, x - 0.74, h - 0.03, z + 0.2, 0.3, 6); yield; yield* fernBit(k, x + 0.2, h - 0.03, z - 0.62, 0.32, 9); })());
@@ -421,7 +472,7 @@ function* planter(R: RoomSet, x: number, z: number, seed: number): Generator<voi
 }
 /** The welcome, in letters along a board of oak over the counters. */
 function* welcome(R: RoomSet): Generator<void, void> {
-  const k = R.k, W = 19, H = 0.62, y = 5.9, z = -10.6; k.box("lacquer", 0, y, z, W, H, 0.07, { tint: hex("#cfc0a4"), lm: 7, bevel: 0.012, skip: "" }); k.box("brass", 0, y - 0.004, z + 0.04, W, 0.014, 0.012, { tint: BRASS, lm: 2, skip: "n" }); k.rect("pic-lit", [-W / 2 + 0.2, y + 0.05, z + 0.0365], [W - 0.4, 0, 0], [0, H - 0.1, 0], { pic: inner(R.pic(W - 0.4, H - 0.1, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = "center"; g.textBaseline = "middle"; const t = ["¡BIENVENIDOS A PUERTO COLIBRÍ!", "CARIBE MEXICANO", "WELCOME"], f = h * 0.7; g.font = `800 ${f}px ${SANS}`; const sp = g as unknown as { letterSpacing: string }; if ("letterSpacing" in g) sp.letterSpacing = `${(h * 0.07).toFixed(1)}px`; const L = t.map((q) => g.measureText(q).width), gap = (w - L.reduce((a, b) => a + b, 0)) / 3; let x = gap / 2; t.forEach((q, i) => { g.fillStyle = i ? "#173b3a" : "#c02a1c"; g.fillText(q, x + L[i] / 2, h * 0.54); x += L[i] + gap; if (i < 2) { g.fillStyle = "#c98a3a"; g.beginPath(); g.arc(x - gap / 2, h * 0.52, h * 0.09, 0, 7); g.fill(); } }); }, 200)), lm: 0.5, noCast: true, tint: [0.17, 0.17, 0.17] }); for (const X of [-8.5, -3, 3, 8.5]) k.tube("steel", [[X, y + H, z], [X, vault(z) - 0.02, z]], 0.008, 6, { tint: BRONZE, lm: 1 });
+  const k = R.k, W = 19, H = 0.62, y = 6.08, z = -10.6; k.box("lacquer", 0, y, z, W, H, 0.07, { tint: hex("#cfc0a4"), lm: 7, bevel: 0.012, skip: "" }); k.box("brass", 0, y - 0.004, z + 0.04, W, 0.014, 0.012, { tint: BRASS, lm: 2, skip: "n" }); k.rect("pic-lit", [-W / 2 + 0.2, y + 0.05, z + 0.0365], [W - 0.4, 0, 0], [0, H - 0.1, 0], { pic: inner(R.pic(W - 0.4, H - 0.1, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = "center"; g.textBaseline = "middle"; const t = ["¡BIENVENIDOS A PUERTO COLIBRÍ!", "CARIBE MEXICANO", "WELCOME"], f = h * 0.7; g.font = `800 ${f}px ${SANS}`; const sp = g as unknown as { letterSpacing: string }; if ("letterSpacing" in g) sp.letterSpacing = `${(h * 0.07).toFixed(1)}px`; const L = t.map((q) => g.measureText(q).width), gap = (w - L.reduce((a, b) => a + b, 0)) / 3; let x = gap / 2; t.forEach((q, i) => { g.fillStyle = i ? "#173b3a" : "#c02a1c"; g.fillText(q, x + L[i] / 2, h * 0.54); x += L[i] + gap; if (i < 2) { g.fillStyle = "#c98a3a"; g.beginPath(); g.arc(x - gap / 2, h * 0.52, h * 0.09, 0, 7); g.fill(); } }); }, 200)), lm: 0.5, noCast: true, tint: [0.17, 0.17, 0.17] }); for (const X of [-8.5, -3, 3, 8.5]) k.tube("steel", [[X, y + H, z], [X, vault(z) - 0.02, z]], 0.008, 6, { tint: BRONZE, lm: 1 });
 }
 
 // ---------------------------------------------------------------------------------------------- the birds
@@ -429,17 +480,28 @@ function* welcome(R: RoomSet): Generator<void, void> {
 function bird(k: Kit, x: number, y: number, z: number, a: number, up: number, s: number, C: { back: RGB; belly: RGB; throat: RGB; wing: RGB }, beat: number, far: boolean) {
   k.at(x, y, z, a, () => { const c = Math.cos(up), sn = Math.sin(up), F = ([p, q, r]: V3): V3 => [p * s, (q * c + r * sn) * s, (r * c - q * sn) * s], n = 10, prof: [number, number, number][] = [[-0.17, 0.004, 0], [-0.12, 0.02, 0.0], [-0.06, 0.036, 0.004], [0.0, 0.042, 0.008], [0.05, 0.036, 0.018], [0.085, 0.025, 0.034], [0.11, 0.029, 0.045], [0.135, 0.022, 0.046], [0.15, 0.006, 0.043]], ring = (from: number, to: number, m: number) => prof.map(([r, R, q]): V3[] => Array.from({ length: m + 1 }, (_, i) => { const t = from + ((to - from) * i) / m; return F([Math.sin(t) * R, q + Math.cos(t) * R, r]); }));
     // (back and belly in two colours)
-    k.grid("gloss", ring(-1.75, 1.75, n).map((r) => r.reverse()), { tint: C.back, lm: 8, flip: true }); k.grid("gloss", ring(1.75, P * 2 - 1.75, 7).map((r) => r.reverse()), { tint: C.belly, lm: 6, flip: true }); k.grid("gloss", [3, 4, 5, 6, 7].map((j) => { const [r, R, q] = prof[j]; return [2.3, 2.8, 3.14, 3.5, 4.0].map((t) => F([Math.sin(t) * (R + 0.002), q + Math.cos(t) * (R + 0.002), r + 0.004])); }).map((r) => r.reverse()), { tint: C.throat, lm: 3, flip: true });
-    k.tube("brass", [F([0, 0.044, 0.145]), F([0, 0.04, 0.205]), F([0, 0.034, 0.262])], (t) => (0.0042 - 0.0028 * t) * s, 5, { tint: BRASS, lm: 1 }); const two = (rows: V3[][], tint: RGB, lm = 5) => { k.grid("gloss", rows.map((r) => r.map(F)), { tint, lm }); k.grid("gloss", rows.map((r) => r.map(([p, q, t]): V3 => F([p, q - 0.004, t])).reverse()), { tint: mul(tint, 1.35), lm }); };
+    k.grid("gloss", ring(-1.75, 1.75, n).map((r) => r.reverse()), { tint: C.back, lm: 8 });
+    k.grid("gloss", ring(1.75, P * 2 - 1.75, 7).map((r) => r.reverse()), { tint: C.belly, lm: 6 });
+    k.grid("gloss", [3, 4, 5, 6, 7].map((j) => { const [r, R, q] = prof[j]; return [2.3, 2.8, 3.14, 3.5, 4.0].map((t) => F([Math.sin(t) * (R + 0.002), q + Math.cos(t) * (R + 0.002), r + 0.004])); }).map((r) => r.reverse()), { tint: C.throat, lm: 3 });
+    k.tube("brass", [F([0, 0.044, 0.145]), F([0, 0.04, 0.205]), F([0, 0.034, 0.262])], (t) => (0.0042 - 0.0028 * t) * s, 5, { tint: BRASS, lm: 1 });
+    // The top runs from tail edge to leading edge. Face the two skins away from each other.
+    const two = (rows: V3[][], tint: RGB, lm = 5, shade?: number[]) => {
+      k.grid("gloss", rows.map(r => r.map(F)), { tint, lm, shade, flip: true });
+      k.grid("gloss", rows.map(r => r.map(([p, q, t]): V3 => F([p, q - 0.004, t]))), { tint: mul(tint, 1.35), lm, shade });
+    };
     for (const e of [-1, 0, 1]) two([[[-0.012 + e * 0.012, 0.004, -0.14], [0.012 + e * 0.012, 0.004, -0.14]], [[-0.016 + e * 0.05, -0.008, -0.25], [0.012 + e * 0.05, -0.008, -0.262]]].reverse().map((r) => r as V3[]), e ? C.back : C.belly, 3);
-    for (const e of [-1, 1]) { const W = [0, 0.33, 0.68, 1].map((t): [V3, V3] => { const X = e * (0.03 + t * 0.2), Y = 0.03 + Math.sin(beat) * t * 0.2 + t * t * 0.02, lead = 0.055 + t * 0.03, tail = lead - 0.1 * (1 - t * 0.78) - 0.012; return [[X * Math.cos(beat * 0.5), Y, tail - t * 0.05], [X * Math.cos(beat * 0.5), Y + 0.004, lead - t * 0.03]]; }), A = W.map((q) => q[0]), B = W.map((q) => q[1]); two(e > 0 ? [B, A].map((r) => r.slice()) .reverse().map((r) => r) : [B.slice().reverse(), A.slice().reverse()].reverse(), C.wing, 6); }
+    for (const e of [-1, 1]) { const W = [0, 0.33, 0.68, 1].map((t): [V3, V3] => { const X = e * (0.03 + t * 0.2), Y = 0.03 + Math.sin(beat) * t * 0.2 + t * t * 0.02, lead = 0.055 + t * 0.03, tail = lead - 0.1 * (1 - t * 0.78) - 0.012; return [[X * Math.cos(beat * 0.5), Y, tail - t * 0.05], [X * Math.cos(beat * 0.5), Y + 0.004, lead - t * 0.03]]; }), A = W.map((q) => q[0]), B = W.map((q) => q[1]); two(e > 0 ? [A, B] : [A.reverse(), B.reverse()], C.wing, 6,
+        e > 0 ? [0.74, 1.14, 0.82, 0.38] : [0.38, 0.82, 1.14, 0.74]); }
     for (const e of [-1, 1]) if (!far) { const p = F([e * 0.021, 0.056, 0.128]); soft(k, "gloss", p[0], p[1] - 0.004 * s, p[2], 0.009 * s, 0.009 * s, 0.009 * s, { tint: [0.02, 0.02, 0.02], lm: 1, e: 1, seg: 6, rows: 4 }); } }); k.tube("steel", [[x, y + 0.03 * s, z], [x, vault(z) - 0.02, z]], 0.0022, 4, { tint: [0.5, 0.5, 0.48], lm: 0.3 });
   clampWire(k, x, z);
 }
 /** The flock: it comes in over the door, turns once under the vault and goes out towards the planes. */
 function* flock(R: RoomSet): Generator<void, void> {
-  const k = R.k, r = rng(77), T: RGB[] = [[0.018, 0.026, 0.026], [0.014, 0.022, 0.026], [0.026, 0.024, 0.02], [0.016, 0.026, 0.02], [0.02, 0.02, 0.024], [0.03, 0.024, 0.018], [0.014, 0.018, 0.02]], TH: RGB[] = [[0.10, 0.012, 0.02], [0.03, 0.05, 0.05], [0.02, 0.05, 0.04], [0.06, 0.04, 0.012]], line = curve([[-4.2, 4.5, 9.4], [0.4, 3.95, 6.6], [4.6, 4.7, 4.6], [2.8, 6.1, 1.6], [-2.4, 6.3, 1.0], [-5.6, 6.2, 3.6], [-3.6, 6.2, 6.6], [1.2, 6.3, 6.4], [6.4, 6.2, 2.6], [11.5, 5.9, -1.6], [16.5, 5.3, -6.2]], 12), N = 46;
-  yield; for (let i = 0; i < N; i++) { if (i % 4 === 3) yield; const q = ((i + 0.5) / N) * (line.length - 2), j = Math.floor(q), f = q - j, A = line[j], B = line[j + 1], a = Math.atan2(B[0] - A[0], B[2] - A[2]), L = Math.hypot(B[0] - A[0], B[2] - A[2]), sp = 0.75 + 0.4 * Math.sin((i / N) * P), x = A[0] + (B[0] - A[0]) * f + (r() - 0.5) * 1.5 * sp, z = A[2] + (B[2] - A[2]) * f + (r() - 0.5) * 1.5 * sp, y = Math.min(vault(z) - 0.7, A[1] + (B[1] - A[1]) * f + (r() - 0.5) * 0.9), t = T[Math.floor(r() * 7)]; k.with({ pc: i % 6 === 5 }, () => bird(k, x, y, z, a + (r() - 0.5) * 0.5, Math.atan2(B[1] - A[1], L) + (r() - 0.35) * 0.5, 1.25 + r() * 0.5, { back: t, belly: [0.034, 0.032, 0.03], throat: TH[Math.floor(r() * 4)], wing: mul(t, 1.25 + r() * 0.4) }, 0.2 + r() * 1.1 - (i % 4 === 0 ? 0.9 : 0), i > 30)); }
+  const k = R.k, r = rng(77);
+  const T = ["#198c82", "#2375a3", "#ba7435", "#3d9361", "#584d98", "#bb5439", "#126776"].map(hex);
+  const TH = ["#ec3d4b", "#32d7de", "#7ee384", "#ffba32"].map(hex);
+  const line = curve([[-4.2, 4.5, 9.4], [0.4, 3.95, 6.6], [4.6, 4.7, 4.6], [2.8, 6.1, 1.6], [-2.4, 6.3, 1.0], [-5.6, 6.2, 3.6], [-3.6, 6.2, 6.6], [1.2, 6.3, 6.4], [6.4, 6.2, 2.6], [11.5, 5.9, -1.6], [16.5, 5.3, -6.2]], 12), N = 46;
+  yield; for (let i = 0; i < N; i++) { if (i % 4 === 3) yield; const q = ((i + 0.5) / N) * (line.length - 2), j = Math.floor(q), f = q - j, A = line[j], B = line[j + 1], a = Math.atan2(B[0] - A[0], B[2] - A[2]), L = Math.hypot(B[0] - A[0], B[2] - A[2]), sp = 0.75 + 0.4 * Math.sin((i / N) * P), x = A[0] + (B[0] - A[0]) * f + (r() - 0.5) * 1.5 * sp, z = A[2] + (B[2] - A[2]) * f + (r() - 0.5) * 1.5 * sp, y = Math.min(vault(z) - 0.7, A[1] + (B[1] - A[1]) * f + (r() - 0.5) * 0.9), t = T[Math.floor(r() * 7)]; k.with({ pc: i % 6 === 5 }, () => bird(k, x, y, z, a + (r() - 0.5) * 0.5, Math.atan2(B[1] - A[1], L) + (r() - 0.35) * 0.5, 1.25 + r() * 0.5, { back: t, belly: hex("#f1e0ac"), throat: TH[Math.floor(r() * 4)], wing: mul(t, 1.25 + r() * 0.4) }, 0.2 + r() * 1.1 - (i % 4 === 0 ? 0.9 : 0), i > 30)); }
 }
 
 // ---------------------------------------------------------------------------------------------- outside

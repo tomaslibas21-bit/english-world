@@ -99,14 +99,16 @@ export function pushchair(R: RoomSet, x: number, z: number, rot: number, tint: R
   const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)); R.solids.push([x - 0.27 * c - 0.5 * s, z - 0.27 * s - 0.5 * c, x + 0.27 * c + 0.5 * s, z + 0.27 * s + 0.5 * c]); }
 /** A bench without a back for the middle of a room: a thick board of oak whose edge is worn pale, on legs of steel; `pads`: how many cushions still lie on it. 1.5 by 0.46; seat at 0.45. */
 export function midBench(R: RoomSet, x: number, z: number, rot: number, w: number, o: { wood: RGB; pad: RGB; pads?: number[] }) { const k = R.k, D = 0.46; k.at(x, 0, z, rot, () => { k.box("oak", 0, 0.375, 0, w, 0.045, D, { tint: o.wood, lm: 12, bevel: 0.009, skip: "" }); for (const s of [-1, 1]) veil(k, "oak", s > 0 ? [-w / 2 + 0.02, 0.38, D / 2 + 0.0008] : [w / 2 - 0.02, 0.38, -D / 2 - 0.0008], [s * (w - 0.04), 0, 0], [0, 0.034, 0], 14, 1, o.wood, (u) => mixc(ONE, [1.28, 1.26, 1.2], 0.9 * Math.sin(u * PI) ** 0.5 * (0.6 + 0.4 * Math.sin(u * 31))), { lm: 8 }); for (const s of [-1, 1]) { const X = s * (w / 2 - 0.2); rod(k, "steel", [[X, 0.375, -0.17], [X, 0.02, -0.19], [X, 0.012, 0], [X, 0.02, 0.19], [X, 0.375, 0.17]], 0.014, { tint: [0.2, 0.21, 0.22], lm: 3, seg: 8, steps: 4 }); } k.box("steel", 0, 0.33, 0, w - 0.4, 0.045, 0.03, { tint: [0.2, 0.21, 0.22], lm: 3, skip: "t" }); for (const [i, X] of (o.pads ?? [-0.36, 0.36]).entries()) k.at(X, 0, 0.01 * (i ? 1 : -1), 0.035 - i * 0.06, () => soft(k, "weave", 0, 0.418, 0, 0.44, 0.05, 0.42, { tint: mul(o.pad, i ? 0.94 : 1.03), lm: 10, e: 0.24, ev: 0.6, puff: 0.006, seg: 26, rows: 6 })); }); const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)); R.solids.push([x - (w / 2) * c - (D / 2) * s, z - (w / 2) * s - (D / 2) * c, x + (w / 2) * c + (D / 2) * s, z + (w / 2) * s + (D / 2) * c]); }
-/** A curtain as clinics have them: cloth below, a strip of white net above so that air and light get over it, on little rings; from x, z along +x of `rot`, `w` wide; hem at 0.14. */
-export function wardCurtain(k: Kit, x: number, z: number, rot: number, w: number, top: number, tint: RGB, seed = 1, folds = Math.round(w / 0.14)) {
+/** A curtain as clinics have them: cloth below, a strip of white net above so that air and light get over it, on little rings; from x, z along +x of `rot`, `w` wide; hem at 0.14. `span` is the width of fabric when pulled flat. */
+export function wardCurtain(k: Kit, x: number, z: number, rot: number, w: number, top: number, tint: RGB, seed = 1, folds = Math.round(w / 0.14), span = 0) {
   const n = folds * 4, r = rng(seed * 97), net = top - 0.36;
-  const depth = Array.from({ length: n + 1 }, (_, i) => Math.sin(i * PI / 2) * (0.04 + r() * 0.018));
+  // Each quarter fold takes up w / n along the rail. Gather the remaining length in depth.
+  const amplitude = span > w ? Math.sqrt(span * span - w * w) / n : 0.049;
+  const depth = Array.from({ length: n + 1 }, (_, i) => Math.sin(i * PI / 2) * (amplitude + (r() - 0.5) * 0.018));
   const pt = (i: number, y: number): V3 => {
     const fall = i === 0 || i === n ? 0 : 1 - y / top, a = i / n;
     return [w * a + fall * Math.sin(i * 0.6 + seed) * 0.016, y + fall * Math.sin(i * 0.7 + seed) * 0.014,
-      depth[i] * (1 + 0.28 * fall) + fall * Math.sin(9 * a + seed + y) * 0.026];
+      depth[i] * (1 + (span > w ? 0.04 : 0.28) * fall) + fall * Math.sin(9 * a + seed + y) * 0.026];
   };
   k.at(x, 0, z, rot, () => {
     const band = (ys: number[], c: RGB) => {
