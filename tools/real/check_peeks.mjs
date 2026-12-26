@@ -61,3 +61,20 @@ await waitFor(() => !pending.loading);
 assert.equal(PEEK.b.value[1].w, 1);
 pending.dispose();
 console.log("Another room loaded after a lost request");
+
+// The pier picture is still in memory when the walk turns back along the beach.
+const walk = town(), pier = HOUSES.findIndex(q => q.room === "the-pier");
+const step = (x, dt = 1) => walk.update(dt, new THREE.Vector3(x, 1.65, -56));
+for (let i = 0; i < 7; i++) {
+  step(22);
+  await waitFor(() => !walk.loading);
+}
+assert.equal(PEEK.c.value[pier].w, 1);
+step(51);
+step(50, .12);
+assert.ok(PEEK.c.value[pier].w < 1);
+step(49);
+step(48);
+assert.equal(PEEK.c.value[pier].w, 1, "cancelled replacement left the pier faded out");
+walk.dispose();
+console.log("Turning back restored the pier");

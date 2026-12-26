@@ -36,7 +36,7 @@ export class Peeks {
   update(dt: number, eye: THREE.Vector3) {
     for (const i of this.held) if (i >= 0) { const c = PEEK.c.value[i]; if (i === this.leaves) c.w = Math.max(0, c.w - dt * 2.5); else if (c.w < 1) c.w = Math.min(1, c.w + dt * 1.4); }
     if (this.busy || (this.wait -= dt) > 0) return; this.wait = 0.5; const far = (i: number) => { const b = HOUSES[i].b; return Math.hypot(Math.max(0, Math.abs(eye.x - b.x) - b.w / 2), Math.max(0, Math.abs(eye.z - b.z) - b.d / 2)); };
-    let best = -1, near = 62; HOUSES.forEach((_, i) => { if (this.held.includes(i) || this.bad.has(i)) return; const f = far(i); if (f < near) { near = f; best = i; } }); if (best < 0) return;
+    let best = -1, near = 62; HOUSES.forEach((_, i) => { if (this.held.includes(i) || this.bad.has(i)) return; const f = far(i); if (f < near) { near = f; best = i; } }); if (best < 0) { this.leaves = -1; return; }
     const n = this.size[2]; let k = this.held.length; if (k >= n) { let most = near + 8; k = -1; this.held.forEach((i, j) => { const f = far(i); if (f > most) { most = f; k = j; } }); if (k < 0) { this.leaves = -1; return; } if (PEEK.c.value[this.held[k]].w > 0) { this.leaves = this.held[k]; this.wait = 0.1; return; } } this.leaves = -1; void this.fetch(best, k);
   }
   private async fetch(i: number, k: number) {
