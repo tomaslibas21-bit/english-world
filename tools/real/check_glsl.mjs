@@ -12,6 +12,21 @@ let ramps = 0, samples = 0, bad = 0;
 for (const at of dirs) for (const file of fs.readdirSync(path.join(root, at), { recursive: true })) {
   if (!file.endsWith(".ts") || /^(cast|folk|person|rigo|sample)\b/.test(file)) continue; // handled by the people team, or only used by tools
   const lines = fs.readFileSync(path.join(root, at, file), "utf8").split("\n"), own = at === dirs[0] ? "" : "Maple Harbor's ";
+  if (file === "rooms/grime.ts") {
+    const width = lines.findIndex(line => line.includes("fwidth(q)"));
+    if (width < 0 || lines.findIndex(line => line.includes("discard;")) < width) {
+      console.error(own + file, "measure the marks before cutting away walls"); bad++;
+    }
+  }
+  if (file === "surf/water.ts") {
+    // sunlight samples the ripple map and flash uses neighbouring normals.
+    // The hull and board cuts each landed twice when two fixes were joined.
+    const cuts = lines.filter(line => line.includes("discard;"));
+    const last = Math.max(...lines.map((line, i) => /\b(sunlight|flash)\(/.test(line) ? i : -1));
+    if (cuts.length !== 2 || last < 0 || lines.indexOf(cuts[0]) < last) {
+      console.error(own + file, "check hull and board cuts after the water gradients"); bad++;
+    }
+  }
   for (const [i, line] of lines.entries()) {
     // A Gaussian accepts signed distances. pow(x, 2.) is undefined for the negative half.
     if (/exp\(\s*-pow\(\s*\(/.test(line) && /,\s*(?:vec3\()?2\.0*\)\)/.test(line)) {

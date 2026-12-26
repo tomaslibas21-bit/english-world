@@ -38,23 +38,44 @@ const PAGES: Record<string, { lang: string; title: string; description: string; 
   },
 };
 
-// Keep each edition's scene pictures and the shared skies in scenes/road.
-// Leave the Spanish source references out of both builds.
-// A build without the world styles (the regular game) leaves out the realistic look's files too.
-function editionPictures(edition: string) {
-  let out = "", styles = false;
+// Vite copies all of public, including the other town and every trial style.
+function editionFiles(edition: string) {
+  let out = "", styles = false, voices = "";
   return {
-    name: "edition-pictures",
+    name: "edition-files",
     apply: "build" as const,
     configResolved(c: { root: string; build: { outDir: string }; env: Record<string, unknown> }) {
       out = path.resolve(c.root, c.build.outDir);
       styles = c.env.VITE_WORLD_STYLES === "1";
+      voices = edition === "es" ? "audio-es" : (c.env.VITE_VOICES || "v2") === "v2" ? "audio-v2" : "audio";
     },
     closeBundle() {
       const remove = (file: string) => rmSync(file, { recursive: true, force: true });
       remove(path.join(out, edition === "es" ? "scenes-es/ref" : "scenes-es"));
       if (!styles) remove(path.join(out, "real"));
-      if (edition !== "es") return;
+      for (const dir of ["audio", "audio-v2", "audio-es"]) if (dir !== voices) remove(path.join(out, dir));
+      // townSounds.ts and soundscape.ts: the Spanish room loops, pool calls and
+      // Lotería takes, and the English Go Fish set. The cinema also uses ball splashes.
+      const sounds = path.join(out, "sfx");
+      const other = edition === "es"
+        ? /^(card-shuffle|card-slide-\d+|card-flip-\d+|pair-chime|bloop|win-jingle)\.mp3$/
+        : /^(birds|(?:arcade|cafe|pool)-ambience-loop|gym-music-loop|plaza-night|room-cantina|open-sea|pool-call-\w+|card-shuffle-1|(?:card-deal|loteria-bean|crowd-whoo)-\d+)\.mp3$/;
+      if (existsSync(sounds)) for (const name of readdirSync(sounds)) {
+        if (other.test(name)) remove(path.join(sounds, name));
+      }
+      if (edition !== "es") {
+        remove(path.join(out, "loteria"));
+        const ads = path.join(out, "ads/pictures");
+        if (existsSync(ads)) for (const name of readdirSync(ads)) {
+          if (name.startsWith("pc-ad-")) remove(path.join(ads, name));
+        }
+        // The cover, lighthouse and mailbox are shared. These stickers belong to Puerto Colibrí.
+        for (const id of ["colectivo", "elotes", "hammock", "kiosco", "lancha", "palapa", "palm", "papel", "pinata", "temple"]) {
+          remove(path.join(out, "photowalk", id + ".webp"));
+        }
+        return;
+      }
+      remove(path.join(out, "title"));
       const scenes = path.join(out, "scenes");
       if (existsSync(scenes)) for (const entry of readdirSync(scenes)) {
         if (entry !== "road") remove(path.join(scenes, entry));
@@ -85,7 +106,7 @@ export default defineConfig({
     editionOverlay(EDITION, PAGE, LEARNER),
     loadingScreen(PAGE?.loading ?? "Kraunamas „English World“", EDITION === "es" ? PUERTO_COLIBRI : MAPLE_HARBOR),
     react(),
-    editionPictures(EDITION),
+    editionFiles(EDITION),
     realFiles(EDITION),
     townCollisionAsset(EDITION, LEARNER),
     fleetPackAsset(EDITION, LEARNER),

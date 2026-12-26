@@ -18,7 +18,7 @@ const KINDS: Record<string, { def: Def; shine: number; alb: string; rough: strin
   cemento: { def: { surf: "concreto", special: "floor", rough: 0.62, env: 1.5 }, shine: 1.2, alb: `{ vec2 q = vW.xz, w = q + (vec2(mn(q * 1.3), mn(q * 1.3 + 17.)) - .5) * 1.2; float c1 = mn(w * .42 + 3.) * .5 + mn(w * 1.1 + 5.) * .3 + mn(w * 2.9 + 9.) * .2, c2 = mn(w * 5.7 + 2.) * .6 + mn(q * 14.) * .4, g = mn(q * 47.) * .5 + mn(q * 101.) * .5;
     alb = mix(alb, vec3(dot(alb, vec3(.33))), .4) * mix(vec3(.94, .93, .90), vec3(1.10, .97, .81), smoothstep(.32, .68, c1)) * (.70 + .36 * c1 + .24 * c2 + .09 * g);
     alb *= 1. - .26 * smoothstep(.60, .78, mn(w * .75 + 23.) * .6 + mn(w * 3.1 + 7.) * .4); alb = mix(alb, alb * vec3(1.16, 1.14, 1.12), .6 * smoothstep(.58, .74, mn(w * .6 + 41.) * .55 + mn(w * 2.3 + 1.) * .45));
-    vec2 cl = floor(q * .62), fc = (fract(q * .62) - vec2(mh(cl + 2.), mh(cl + 8.))) / .62; float R = length(fc), an = atan(fc.y, fc.x); alb *= 1. - .055 * smoothstep(.35, .9, mn(vec2(R * 34., an * 1.2 + mh(cl) * 9.))) * smoothstep(-1.1,-.5,-R);
+    vec2 cl = floor(q*.62), fc= (fract(q * .62) - vec2(mh(cl + 2.), mh(cl + 8.))) / .62; float R=length(fc), an=R>0.?atan(fc.y,fc.x):0.; alb *= 1. - .055 * smoothstep(.35, .9, mn(vec2(R * 34., an * 1.2 + mh(cl) * 9.))) * smoothstep(-1.1,-.5,-R);
     vec2 r2 = mat2(.82, .57, -.57, .82) * q; alb *= 1. + .10 * smoothstep(.86, .93, mn(r2 * vec2(2.1, 88.))) - .10 * smoothstep(.87, .93, mn(r2.yx * vec2(1.6, 71.) + 9.)); }`,
     rough: `{ vec2 q = vW.xz; roughnessFactor = clamp(.17 + .30 * mn(q * .9 + 3.) * mn(q * 3.7 + 8.) + .07 * mn(q * 21.) + (roughnessFactor - .3) * .35, .13, .7); }` },
   // clay tiles waxed for thirty years: the wax has pooled in some and gone from others, so each mirrors differently

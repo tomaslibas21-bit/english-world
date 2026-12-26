@@ -40,8 +40,8 @@ const TOWNS = {
     about: "Maple Harbor is a game for learning English, for people who speak Lithuanian: a small harbour town in New England on a dry afternoon at the start of fall, that one walks through as in an open-world adventure game. One lands at the airport, talks with officers, café owners and neighbours in English, and does errands for them. There are small games too, such as billiards and a shift as a barista. This page shows the town in its new, realistic look.",
     sent: "page-sent-en.json", store: "english-world", voices: "audio-v2",
     mark: "assets/mh-fleet.bin", scenes: "scenes",
-    /** never asked for here: Puerto Colibrí's advertisements, its photo walk's things, its phrases. (Its lotería is: the look calls the card table on the square in, cards and all, as soon as one is near.) */ leave: /^ads\/|^photowalk\/(?!(cover|lighthouse|mailbox)\.)|^assets\/phrase-game\.pc-/,
-    start: { ...before, code: [...code, "chase"], both: ["assets/mh-fleet.bin", ...before.both], then: { ...after, code: [...after.code, "world"], both: [...after.both, "sfx/birds.mp3"] } } /* (measured on 26 December at 1:20 and 2:05) */,
+    /** never asked for here: Puerto Colibrí's advertisements, its photo walk's things, its phrases. Maple Harbor has a farmers' market instead of the card table. */ leave: /^ads\/|^photowalk\/(?!(cover|lighthouse|mailbox)\.)|^assets\/phrase-game\.pc-/,
+    start: { ...before, code: [...code, "chase"], both: ["assets/mh-fleet.bin", ...before.both], then: { ...after, code: [...after.code, "world"] } } /* (measured on 26 December at 1:20 and 2:05) */,
     say: {
       target: "en", off3d: "Šioje naršyklėje dabar išjungta 3D grafika, todėl miestelis negali pasileisti. Visiškai uždaryk naršyklę ir atidaryk ją iš naujo – dažniausiai to pakanka. Lengvas režimas veikia ir be jos.",
       link: "Ši nuoroda veda į kursą, iš šio puslapio ji neveikia.", mic: "Mikrofonas čia išjungtas. Kad galėtum kalbėti, atidaryk šį puslapį naršyklėje ir leisk naudoti mikrofoną („Allow“).", again: "Paspausk dar kartą, jei tikrai to nori.",
