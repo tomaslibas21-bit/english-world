@@ -1,4 +1,4 @@
-no new light
+New light needed — west (Puerto Colibrí, Información Turística).
 
 # Puerto Colibrí · Av. Juárez and the market · eyes-es-4
 
@@ -24,3 +24,11 @@ The unmodified pavement test found zero object or route conflicts among 1,026 ob
 | Lucía | 8.1 | A clear approach with distinct displays and readable lettering. A little softness on the smallest words. |
 
 The initial marks use the approach, door and close views. I am checking the remaining angles and the computer renders while working down this list.
+
+## Repairs and proof
+
+### 1. Información Turística
+
+In `src/game/real/town/west.ts` I put the five hoops and the four bikes side by side on the existing lawn at the office's east end, next to the bench. I kept the offer board by the bikes and set both map posts on the 55 cm strip of pavement beyond the porch. The door, seats, people and routes are unchanged. A trial on the porch put pedestrians within 5 cm of a bike and 2.2 cm of a pillar on the rebuilt map. I discarded that placement.
+
+The eight tyre bottoms measure 0.14015 m over grass at 0.140 m, between z −17.54 and −16.38. The original bottom points were 13 cm above the road. `npx tsx tools/real/check_avenue.ts` now counts zero pieces at pavement height over the road, down from 13. `check_pavements.mjs` still reports zero conflicts on the existing routes. The west street furnishings in `buildWest` still have 19,701 pieces and 128,451 triangles. I will refresh the shared Spanish walking map once all the standing objects are in place.
