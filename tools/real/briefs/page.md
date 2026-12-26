@@ -1,5 +1,7 @@
 # The private page: the whole game in the new look, for the owner's phone and computers
 
+(Puerto Colibrí's. Maple Harbor gets one of its own, made with the same tools: see "Maple Harbor's page" below.)
+
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
 see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
 it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
@@ -13,14 +15,17 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
        node tools/real/pack_game.mjs ../pgw/built ../pgw/o --sent=tools/real/page-sent.json
 
    The second one writes the page (`o/`), its list (`o.json`) and says which files have to be sent and which removed. "new folders without a rule of their own" and "START names a file
-   that isn't there" want a look into `RULES` and `START` in `pack_game.mjs`.
+   that isn't there" want a look into `RULES` in `pack_game.mjs` and `START` in `page-editions.mjs`.
+   (Files of the game that are all called `mode.ts` or `scene.ts` carry their folder's name in the page, `road-mode.js`, so that a new one moves no other.)
    `START` is what comes down behind the title page, in two parts: first what the flight waits for, then (`then`) what the airport and the first talk need; `who`: their own figure (1 MB), as soon as it is known which. When
    the start of the game has changed: empty that list in a copy of the page (`const START = {}` in its `index.html`), play up to the airport with little reading (`--read=2 --whole --steps=title,flight,airport`, on the Mac: with a
    real graphics card it takes a minute) and see in `requests.json` what is asked for before the flight begins and what after it (last done on 25 December at 22:58). What isn't in the list comes all the same, only later.
 2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
    `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
    that wait for each other say so).
-   A bad line: `page-serve.mjs … --drop=2` breaks it twice for every packed file and picture; the game must start all the same. A browser without 3D: `page-play.mjs … --nogl --steps=title,nogl`.
+   A bad line: `page-serve.mjs … --drop=2` breaks it twice for every packed file and picture; the game must start all the same. A slow one: `--line=60`, 60 KB a second for
+   all files together. (The game gives up what has come to a standstill, `src/game/real/line.ts`: a room after 50 seconds without a byte, the start after two minutes. It can't see the bytes of a pack, so the page's helper tells it of them:
+   `window.__arrived`, put there by `page.config.mjs`.) A browser without 3D: `page-play.mjs … --nogl --steps=title,nogl`.
    A sharp screen (`--dpr=2`, the large waiting pictures) and a phone's size in the cloud: there the browser gives a framed page only a half or a third of its place, so serve it with `--plain` and open
    `http://127.0.0.1:5432/_f/v1/`. Without a graphics card one doesn't get past the flight in useful time: the airport and what follows need the Mac.
    On the owner's Mac only while nobody sits at it, at low priority (`~/claude-work/_light/pgw/quiet.sh COMMAND`; `looks.sh` waits for that by itself).
@@ -33,6 +38,23 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
 
 What the page has now is tagged `page-live` (on the Mac in `~/claude-work/_light/pagewt`, in the cloud in the common repository; not on the remote). The page as it was sent lies on the Mac in
 `~/claude-work/_light/pgw/o`, and `WHAT-THE-PAGE-HAS.txt` beside it says what went into it. The next page is made from there, or from a newer state whose light fits its shapes. Move the tag along.
+
+## Maple Harbor's page
+
+The same tools with `EDITION=en` in front make the page of the English town (none is up yet). All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
+talks, what is never asked for, `START`, the page's own lines (Lithuanian there), and how the names of what it keeps in the browser begin (`english-world`, `puerto-colibri`; each page has an address of its own besides, so neither can read
+the other's progress). `pack_game.mjs` stops when a folder holds the other town. `page-serve.mjs` and `page-play.mjs` need no switch: the test reads the language from the page and answers in English there.
+
+    EDITION=en npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built-en --emptyOutDir
+    EDITION=en node tools/real/pack_game.mjs ../pgw/built-en ../pgw/o-en --sent=tools/real/page-sent-en.json
+    (both in one, on the Mac: EDITION=en ./new.sh COMMIT in ~/claude-work/_light/pgw)
+
+- Its own pictures, light and places (`public/real-en`) are laid over `public/real` by the build itself (`tools/real/maple/files.mjs`); its own shapes are made in the workers too, so whoever changes `worker` in `page.config.mjs` keeps what
+  `vite.config.ts` gives it (without that the town came out half Mexican, and no error said so: look at the picture of the flight).
+- `page-sent-en.json` doesn't exist before the first version is up. Until then everything has to be sent, in several calls (the packer lists them).
+- Voices as in Puerto Colibrí's page: both lists of recordings are empty, so the device's own voice reads and nobody is asked for a recording. The strip that sends in mistakes stays away (its server can't be reached from a page).
+- Left out, because the English game never asks for it: the advertisements, ten of the photo walk's stickers, Puerto Colibrí's phrases. (The lotería's cards stay: the look calls the card table on the square in as soon as one is near.) Two of the twelve things of the English photo walk (lighthouse, mailbox) have a sticker in `public/photowalk`;
+  for the others the album asks in vain and shows its icon, as the game does everywhere.
 
 ## What the host allows (measured 24 December)
 

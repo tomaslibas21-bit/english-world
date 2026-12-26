@@ -2,6 +2,7 @@
 // the woman and as the man:   GAME_PORT=5403 node tools/real/shader_list.mjs public/real --route [--only=phone|pc]
 //   --route: and those of the first minutes after it (route.mjs; the development server: the programs are the same). Without it: [--after=SECONDS after the flight has begun], any server
 //   → shaders.bin, shaders-s.bin: src/game/real/shaders/make.ts makes them behind the title page.   --check: only says how many of a start's programs aren't on the lists there
+//   Maple Harbor: the same with its own game server and public/real-en as the folder (its files stand over the shared ones)
 // After any change of a shader, before a version goes out. A list that is out of date only costs time: what isn't on it is made at the start, as without it.
 import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib"; import { open } from "./browser.mjs"; import { ROUTE, go } from "./route.mjs";
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), out = process.argv[2] ?? "public/real", only = arg("only"), after = +(arg("after") ?? 22), check = process.argv.includes("--check"), route = process.argv.includes("--route");
@@ -24,7 +25,7 @@ const hook = () => {
 };
 async function record(phone, who) {
   const { page: p, close } = await open("about:blank", phone ? { width: 430, height: 932, dpr: 3, mobile: true, ready: null } : { width: 1440, height: 810, ready: null }); await p.addInitScript(hook);
-  await p.goto(`http://localhost:${process.env.GAME_PORT ?? 5413}/?style=cinematic`, { waitUntil: "commit" }); await p.waitForTimeout(5000); await p.locator("input").first().fill("Laura"); await p.getByText(who, { exact: true }).first().click(); if (phone) await p.getByText("3D town", { exact: true }).first().click(); await p.waitForTimeout(1500);
+  await p.goto(`http://localhost:${process.env.GAME_PORT ?? 5413}/?style=cinematic`, { waitUntil: "commit" }); await p.waitForTimeout(5000); await p.locator("input").first().fill("Laura"); await p.getByText(who === "Woman" ? /^(Woman|Moteris)$/ : /^(Man|Vyras)$/).first().click(); if (phone) await p.getByText(/^3D (town|miestas)$/).first().click(); await p.waitForTimeout(1500);
   const t0 = await p.evaluate(() => performance.now()); await p.locator("button.ts-go").click(); await p.waitForFunction(() => document.querySelector(".real-veil") && !document.documentElement.classList.contains("real-wait"), null, { timeout: 200000 }); const t1 = await p.evaluate(() => performance.now()); if (route) { await p.waitForFunction(() => window.__ew?.game?.zone?.id === "airport" && window.__ew.game.rig.mode === "follow", null, { timeout: 60000 }); await go(p, ROUTE); } else await p.waitForTimeout(after * 1000);
   const L = await p.evaluate(() => window.__made); await close(); console.log(`${phone ? "phone" : "computer"}, ${who}: ${L.length} programs, ${L.filter((o) => o.t < t1).length} before the flight (${((t1 - t0) / 1000).toFixed(1)} s); drawn with ${L.filter((o) => o.n).length} of them, in ${new Set(L.flatMap((o) => o.s)).size} ways`); return L.map((o) => ({ ...o, early: o.t < t1 }));
 }
