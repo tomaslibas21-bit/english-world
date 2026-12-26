@@ -8,6 +8,7 @@ import { Gait as Steer } from "../movement";
 import { STEPS_UP, rising, type Rise } from "./climb";
 import { gaits, makeRun, type Gait } from "./hero-run";
 import { TOLD, fits, take, type Take } from "./hero-take";
+import { twist } from "./hands";
 import { SEASON } from "./hero-season";
 import { atOnce } from "./turns";
 
@@ -705,7 +706,18 @@ export class Mover {
       this.lead(1, a, f, n, V(-0.75, -0.8, -0.25), w); take(1, p === "take" ? "open" : "flat"); this.holding = w; this.nodTo = 0.16 * w * ss(1.5, 0.9, t); }
     if (p === "chin") { // (whoever reads or can't decide: the left arm lies across, the right elbow on it)
       const c = J[S3], z = this.deep(c.y - 0.06), lo = c.y - (M ? 0.050 : 0.055), H = J[HEAD]; this.lead(0, this.on(S2, -0.070, lo + br, z + 0.050), V(-0.95, 0.06, -0.22), V(0.10, 0.10, -1), V(0.9, -0.45, 0.1), w); this.lead(1, this.on(HEAD, -0.052, H.y - (M ? 0.128 : 0.112), H.z + (M ? 0.098 : 0.090)), V(0.36, 0.93, -0.02), V(0.55, -0.10, -0.83), V(-0.90, 0.05, -0.45), w); take(0, "tuck"); take(1, "chin"); this.nodTo = 0.03 * w; }
-    if (p === "back") { const y = J[PEL].y + 0.010, z = J[PEL].z - (M ? 0.165 : 0.150); this.lead(0, this.on(PEL, 0.045, y, z), V(-0.90, -0.40, 0.02), V(0.05, 0.10, -1), V(0.9, 0.1, -0.75), w); this.lead(1, this.on(PEL, -0.030, y + 0.004, z - 0.052), V(0.93, -0.30, 0.10), V(-0.10, 0.10, 1), V(-0.9, 0.1, -0.75), w); take(0, "tuck"); take(1, "grip"); }
+    if (p === "back") { // shoulders back and down, the right hand in the left palm
+      const y = J[PEL].y + 0.030, z = J[PEL].z - (M ? 0.152 : 0.162);
+      for (const s of both) {
+        const g = s ? -1 : 1, o = s * SIDE;
+        this.add(CLA + o, 0, g * 0.12 * w, -g * 0.065 * w); this.fk(CLA + o, HAND + o);
+        this.lead(s, this.on(PEL, g * (M ? 0.073 : 0.058), y + s * 0.005, z - s * (M ? 0.041 : 0.035)), this.way(PEL, -g * 0.82, -0.58, s ? 0.015 : 0.08), this.way(PEL, 0, 0.10, -1), V(g, 0.1, -0.68), w);
+        // The forearm turns with the hand. On the way round the arm swings clear of the hip.
+        const q = twist(this.G[LOW + o], this.G[HAND + o], this.rest[HAND + o].clone().normalize(), 0.65, Q());
+        this.L[LOW + o].multiply(q); this.L[HAND + o].premultiply(q.invert()); this.fk(LOW + o, HAND + o);
+        this.swing(s, V(0.13, 0, g * 0.38).multiplyScalar(Math.sin(Math.PI * w))); take(s, s ? "loose" : "soft");
+      }
+    }
     if (p === "rest" && this.desk) { const a = V().copy(this.desk).sub(this.was).applyAxisAngle(Y, -this.wasH), sh = this.P[UP + SIDE], far = (this.rest[LOW + SIDE].length() + this.rest[HAND + SIDE].length()) * 0.93; a.y += 0.030 + 0.05 * Math.sin(w * Math.PI); a.z -= 0.06; const d = a.clone().sub(sh), l = d.length(); if (l > far) a.copy(sh).addScaledVector(d, far / l); this.lead(1, a, V(0.30, -0.10, 1), V(0.05, -1, -0.06), V(-0.85, -0.55, -0.35), w); take(1, "flat"); }
     if (p === "shade") { const H = J[HEAD]; this.lead(1, this.on(HEAD, -0.130, H.y + (M ? 0.085 : 0.078), H.z + 0.088), V(0.90, 0.16, 0.36), V(0.10, -0.96, 0.10), V(-1, -0.35, 0.35), w); take(1, "flat"); }
     if (p === "clasp") { const c = J[PEL], y = J[S1].y - 0.070, z = this.deep(c.y) + 0.052; this.lead(0, this.on(PEL, 0.052, y, z + 0.012), V(-0.62, -0.72, 0.26), V(-0.35, 0.1, -0.92), V(0.95, -0.2, -0.45), w); this.lead(1, this.on(PEL, -0.030, y + 0.018, z + 0.045), V(0.70, -0.62, 0.20), V(0.20, 0.12, -0.96), V(-0.95, -0.2, -0.45), w); take(0, "soft"); take(1, "soft"); }
