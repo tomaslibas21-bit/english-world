@@ -66,6 +66,7 @@ export class TalkCam {
   }
   hold(cam: THREE.PerspectiveCamera) { cam.position.copy(this.last.p); cam.quaternion.copy(this.last.q); cam.fov = this.shown; }
   /** The talk is over: true if the camera must not glide back, for it stands on the other side or far to one side. */
+  /** The talk's own camera is on (not yet while one sees the learner sitting down). */ get rolling() { return this.on; }
   end(): boolean { const cut = this.on && (this.kind === "mine" || this.kind === "mineClose" || this.kind === "both" || this.kind === "hands"); this.on = false; return cut; }
   /** One set-up: where the camera is (`p`), what it looks at (`at`), how wide it is (degrees). `me`, `him`: their eyes; `aspect`: of the part of the picture that is free. */
   private set(k: Kind, me: THREE.Vector3, him: THREE.Vector3, aspect: number, h: 1 | -1): number {

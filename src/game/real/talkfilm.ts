@@ -1,6 +1,6 @@
 // Talks as film: a test (26 Dec 2026), off unless chosen. `?talk=film` in the address switches it on and is remembered,
-// `?talk=figure` switches it off again. Itzel has two short clips (Don Rigo and Camila come next), both made from one and the same picture
-// of her in this look's own talk, drawn like a character of a big game's cutscene: in one they listen, in the other they speak (tools/real/talk_clips.py cuts them out and packs
+// `?talk=figure` switches it off again. Itzel, Don Rigo and Camila have two short clips each, both made from one and the same picture
+// of them in this look's own talk: in one they listen, in the other they speak (tools/real/talk_clips.py cuts them out and packs
 // them: colours above, how solid each dot is below). In a talk the clip stands where the figure's head and body are, as large as they
 // are, in the finished picture; whatever stands before them hides it. From the learner's side of the talk only: where one looks over
 // their shoulder at the learner, and everywhere outside a talk, one sees the figure.
@@ -22,8 +22,10 @@ const KEEP = "real-talkfilm";
 export const FILMED: boolean = (() => { if (typeof location === "undefined") return false; const q = new URLSearchParams(location.search).get("talk"); try { if (q === "film" || q === "figure") localStorage.setItem(KEEP, q); return (q ?? localStorage.getItem(KEEP)) === "film"; } catch { return q === "film"; } })();
 
 /** Who has clips. `m`: how much one dot of the clip is (m); `cut`: above this height (m) the figure is hidden while the clip is seen, below it the figure stays; `up`: how much higher the clip's eyes are than the figure's (m); `fade`: over how much of its height the clip's lower end goes over into the figure; `legs`: whose legs are seen below it: how far the figure is turned from the camera (as in the picture the clips began with), how much narrower it stands and how far to the side of the clip's eyes (m). */
-const WHO: Record<string, { file: string; m: number; cut: number; up?: number; fade?: number; legs?: { turn: number; wide: number; aside: number }; /** made to be seen out of the learner's own eyes (talkcam.ts, `face`) */ face?: true }> = {
+const WHO: Record<string, { file: string; m: number; cut: number; up?: number; fade?: number; legs?: { turn: number; wide: number; aside: number }; /** what stands farther before their eyes than this (m) covers them: more than a belly and knees reach, where the figure's legs go on below them */ near?: number; /** made to be seen out of the learner's own eyes (talkcam.ts, `face`) */ face?: true }> = {
   priya: { file: "itzel", m: 0.000718, cut: 0.93, up: -0.046, face: true },
+  vinnie: { file: "rigo", m: 0.000931, cut: 0.88, up: -0.012, fade: 0.02, legs: { turn: 0, wide: 1, aside: -0.05 }, near: 0.34, face: true },
+  emma: { file: "camila", m: 0.000741, cut: 0.62, up: -0.037, face: true },
 };
 /** Who stands as in their film outside the talk, too, arms hanging: the talk begins, and nothing of them changes. */
 export const stands = (id: string): boolean => FILMED && !!WHO[id]?.face;
@@ -119,30 +121,30 @@ const still = () => (import.meta.env.DEV ? (window as unknown as { __still?: str
 
 const VERT = "attribute vec4 from; uniform float uFlip; varying vec2 vU; varying vec4 vT; varying vec3 vW; void main(){ vU = position.xy + .5; vT = from; vec4 w = modelMatrix * vec4(uFlip > .5 ? -position.x : position.x, position.yz, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
 /** Both clips, one going over into the other, and how far the upright plane is in which they stand: a counter or a table hides them as it would hide the figure. */
-const LOOK = `uniform sampler2D tA, tB; uniform float uMix, uShow, uFade; uniform vec3 uAt, uTo; varying vec2 vU; varying vec4 vT; varying vec3 vW;
+const LOOK = `uniform sampler2D tA, tB; uniform float uMix, uShow, uFade, uNear; uniform vec3 uAt, uTo; varying vec2 vU; varying vec4 vT; varying vec3 vW;
   vec4 clip(sampler2D t, vec2 q){ q = clamp(q, vec2(.001), vec2(.999)); vec3 k = texture2D(t, vec2(q.x, 1. - q.y * .6666667), -.6).rgb; float a = texture2D(t, vec2(q.x, (1. - q.y) * .3333333), -.6).g; return vec4(k, clamp((a - .04) / .92, 0., 1.)); }
   vec4 both(){ vec4 a = clip(tA, vT.xy); if (uMix > 0.) { vec4 b = clip(tB, vT.zw); float s = mix(a.a, b.a, uMix); a = vec4(mix(a.rgb * a.a, b.rgb * b.a, uMix) / max(s, 1e-4), s); } a.a *= uShow * smoothstep(0., uFade, vU.y) * smoothstep(0., .02, 1. - vU.y); return a; }
   float upright(){ vec3 w = vW - cameraPosition, f = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); return dot(uAt - cameraPosition, uTo) / dot(w, uTo) * dot(w, f); }`;
 /** Computers: onto the page, over the finished picture (stage.ts, LAST). What stands before them covers them, with a smooth edge, and as softly as it is blurred there. */
 const PC = `uniform sampler2D uZ, uB; uniform vec4 uQ; uniform vec2 uPage, uJ; ${LOOK}
   float far(vec2 s){ float d = textureLod(uZ, s, 0.).r * 2. - 1.; return 2. * uQ.x * uQ.y / (uQ.y + uQ.x - d * (uQ.y - uQ.x)); }
-  void main(){ vec4 c = both(); if (c.a < .004) discard; vec2 s = gl_FragCoord.xy / uPage + uJ, p = 1. / vec2(textureSize(uZ, 0)); float here = upright() - .12, hid = 0., z = 1e3; for (int i = 0; i < 9; i++) { float r = sqrt((float(i) + .5) / 9.) * 1.1, g = float(i) * 2.39996, q = far(s + vec2(cos(g), sin(g)) * r * p); hid += step(q, here) / 9.; z = min(z, q); }
-    if (uQ.w > 0.) { vec2 e = .8 / vec2(textureSize(uB, 0)); float over = (texture2D(uB, s + e).a + texture2D(uB, s - e).a + texture2D(uB, s + vec2(e.x, -e.y)).a + texture2D(uB, s + vec2(-e.x, e.y)).a) * .25, k = clamp((uQ.z - z) / z, 0., 1.); hid = z < here ? mix(max(hid, over), clamp(over / max(k * k, .05), 0., 1.), smoothstep(.25, .5, k)) : over; }
+  void main(){ vec4 c = both(); if (c.a < .004) discard; vec2 s = gl_FragCoord.xy / uPage + uJ, p = 1. / vec2(textureSize(uZ, 0)); float here = upright() - uNear, hid = 0., z = 1e3; for (int i = 0; i < 9; i++) { float r = sqrt((float(i) + .5) / 9.) * 1.1, g = float(i) * 2.39996, q = far(s + vec2(cos(g), sin(g)) * r * p); hid += step(q, here) / 9.; z = min(z, q); }
+    if (uQ.w > 0.) { vec2 e = .8 / vec2(textureSize(uB, 0)); float over = (texture2D(uB, s + e).a + texture2D(uB, s - e).a + texture2D(uB, s + vec2(e.x, -e.y)).a + texture2D(uB, s + vec2(-e.x, e.y)).a) * .25, k = clamp((uQ.z - z) / z, 0., 1.); if (z < here && k > .25) { /* (a stalk far out of focus: what is to be seen through it, a table before them or they themselves?) */ float n = 0., t = 0.; for (int i = 0; i < 8; i++) { float g = float(i) * .785398, q = far(s + vec2(cos(g), sin(g)) * vec2(uPage.y / uPage.x, 1.) * .016); if (q > z * 1.3) { n += 1.; t += step(q, here); } } hid = mix(max(hid, over), max(clamp(over / max(k * k, .05), 0., 1.), n > 0. ? t / n : 0.), smoothstep(.25, .5, k)); } else hid = max(z < here ? hid : 0., over); }
     gl_FragColor = vec4(c.rgb + (fract(sin(dot(gl_FragCoord.xy + uJ * 9e3, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .012 /* (the film's grain, as everywhere) */, c.a * (1. - hid)); }`;
 /** Phones: in the picture itself, with the depth of the plane they stand in. */
 const PHONE = `uniform vec4 uQ; ${LOOK}
-  void main(){ vec4 c = both(); if (c.a < .004) discard; float z = upright() - .12; gl_FragDepth = clamp(((uQ.y + uQ.x) / (uQ.y - uQ.x) - 2. * uQ.x * uQ.y / ((uQ.y - uQ.x) * z)) * .5 + .5, 0., 1.); gl_FragColor = c; }`;
+  void main(){ vec4 c = both(); if (c.a < .004) discard; float z = upright() - uNear; gl_FragDepth = clamp(((uQ.y + uQ.x) / (uQ.y - uQ.x) - 2. * uQ.x * uQ.y / ((uQ.y - uQ.x) * z)) * .5 + .5, 0., 1.); gl_FragColor = c; }`;
 
 /** What is needed to hide the upper part of a figure: the height it is cut at, and what of it is left out altogether. */
-interface Half { plane: THREE.Plane; off: THREE.Object3D[]; masks: number[]; own: boolean }
+interface Half { plane: THREE.Plane; /** the same for bare skin: where the figure's legs go on below the film, its own hands don't hang beside those of the film */ bare: THREE.Plane; off: THREE.Object3D[]; masks: number[]; own: boolean }
 /** Whom one sees as film: their figure, and where its eyes are. */
 export interface Filmed { id: string; root: THREE.Object3D; eyes: THREE.Vector3 }
 export class TalkFilm {
-  private pairs = new Map<string, Pair | null>(); private card: THREE.Mesh; private u: Record<string, THREE.IUniform>; private who: string | null = null; private show = 0; private at = new THREE.Vector3(); private since = 0; private hidden = new Map<THREE.Object3D, Half>(); private gone = false;
+  private pairs = new Map<string, Pair | null>(); private card: THREE.Mesh; private u: Record<string, THREE.IUniform>; private who: string | null = null; private show = 0; private at = new THREE.Vector3(); private since = 0; private hidden = new Map<THREE.Object3D, Half>(); private gone = false; private rolled = false;
   constructor(private r: THREE.WebGLRenderer, private tier: Tier, private base: string) {
-    r.localClippingEnabled = true; const pc = tier === "pc"; this.u = { tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uShow: { value: 0 }, uFlip: { value: 0 }, uFade: { value: 0.035 }, uAt: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3(0, 0, 1) }, uQ: { value: new THREE.Vector4() }, ...(pc ? { uZ: { value: null }, uB: { value: null }, uPage: { value: new THREE.Vector2(1, 1) }, uJ: { value: new THREE.Vector2() } } : {}) };
+    r.localClippingEnabled = true; const pc = tier === "pc"; this.u = { tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uShow: { value: 0 }, uFlip: { value: 0 }, uFade: { value: 0.035 }, uNear: { value: 0.12 }, uAt: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3(0, 0, 1) }, uQ: { value: new THREE.Vector4() }, ...(pc ? { uZ: { value: null }, uB: { value: null }, uPage: { value: new THREE.Vector2(1, 1) }, uJ: { value: new THREE.Vector2() } } : {}) };
     const m = new THREE.ShaderMaterial({ name: "talk-film", uniforms: this.u, vertexShader: VERT, fragmentShader: pc ? PC : PHONE, transparent: true, depthTest: !pc, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), g = new THREE.PlaneGeometry(1, 1, NODES[0] - 1, NODES[1] - 1); for (const k of ["normal", "uv"]) g.deleteAttribute(k); g.setAttribute("from", new THREE.BufferAttribute(new Float32Array(NODES[0] * NODES[1] * 4), 4)); g.userData.bent = true; this.card = new THREE.Mesh(g, m); this.card.name = "talk-film"; this.card.frustumCulled = false; this.card.matrixAutoUpdate = false; this.card.renderOrder = 50; this.card.visible = false; if (pc) { this.card.layers.set(FINE_LAYER); LAST.add(this.card); }
-    if (import.meta.env.DEV) Object.assign(window, { __reel: () => { const p = this.pair; return { who: this.who, show: this.show, now: p?.now.kind, t: p?.now.t, m: p?.next ? p.m : 0, log: p?.log }; }, __exact: async () => { const p = this.pair; if (p && this.show > 0) await p.exact(); } });
+    if (import.meta.env.DEV) Object.assign(window, { __reel: () => { const p = this.pair; return { who: this.who, show: this.show, at: this.at.toArray(), now: p?.now.kind, t: p?.now.t, m: p?.next ? p.m : 0, log: p?.log }; }, __exact: async () => { const p = this.pair; if (p && this.show > 0) await p.exact(); } });
   }
   private stills = new Map<string, Still | null>();
   /** (while developing) */
@@ -160,12 +162,12 @@ export class TalkFilm {
   }
   /** The figure can be cut off at a height from now on. (Whatever can't be cut, single hairs above all, is left out while the film is seen.) */
   private cuts(root: THREE.Object3D) {
-    let h = this.hidden.get(root) ?? (root.userData.half as Half | undefined); if (h) { this.hidden.set(root, h); return; } h = root.userData.half = { plane: new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4), off: [], masks: [], own: root.matrixAutoUpdate }; const O = h;
-    root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const L = Array.isArray(m.material) ? m.material : [m.material]; if (/hair|brow|lash|beard|eye|teeth|tongue|glass|under/.test(m.name) || L.some((q) => (q as THREE.ShaderMaterial).isShaderMaterial)) { O.off.push(m); O.masks.push(m.layers.mask); } else for (const q of L) if (!q.clippingPlanes) { q.clippingPlanes = [O.plane]; q.needsUpdate = true; } }); this.hidden.set(root, h);
+    let h = this.hidden.get(root) ?? (root.userData.half as Half | undefined); if (h) { this.hidden.set(root, h); return; } h = root.userData.half = { plane: new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4), bare: new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4), off: [], masks: [], own: root.matrixAutoUpdate }; const O = h;
+    root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const L = Array.isArray(m.material) ? m.material : [m.material]; if (/hair|brow|lash|beard|eye|teeth|tongue|glass|under/.test(m.name) || L.some((q) => (q as THREE.ShaderMaterial).isShaderMaterial)) { O.off.push(m); O.masks.push(m.layers.mask); } else for (const q of L) if (!q.clippingPlanes) { q.clippingPlanes = [/skin/.test(m.name) ? O.bare : O.plane]; q.needsUpdate = true; } }); this.hidden.set(root, h);
   }
   /** While the film is seen (`W`), only the lower part of the figure is there; and where its legs go on from the film's, they stand as in the picture the clips were made from. */
   private half(g: THREE.Object3D, h: Half, W: (typeof WHO)[string] | null, cam?: THREE.Camera, flip = false) {
-    h.plane.constant = W ? W.cut + g.position.y : 1e4; h.off.forEach((o, i) => { o.layers.mask = W ? 0 : h.masks[i]; }); const L = W?.legs; if (!L || !cam) { if (g.matrixAutoUpdate !== h.own) { g.matrixAutoUpdate = h.own; g.updateMatrix(); } return; }
+    h.plane.constant = W ? W.cut + g.position.y : 1e4; h.bare.constant = W?.legs ? -1e4 : h.plane.constant; h.off.forEach((o, i) => { o.layers.mask = W ? 0 : h.masks[i]; }); const L = W?.legs; if (!L || !cam) { if (g.matrixAutoUpdate !== h.own) { g.matrixAutoUpdate = h.own; g.updateMatrix(); } return; }
     const s = flip ? -1 : 1, x = AX.setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize(), e = AY.setFromMatrixPosition(cam.matrixWorld).sub(this.at); g.matrixAutoUpdate = false; g.matrix.compose(MID.set(this.at.x, g.position.y, this.at.z).addScaledVector(x, L.aside * s), Q.setFromAxisAngle(UP, Math.atan2(e.x, e.z) - L.turn * s), AZ.set(L.wide * s, 1, 1));
   }
   /** Where the eyes of whoever one talks with are, for the camera: the figure sways a little, the film has its own small movements and stands still. (`eyes` is changed.) */
@@ -175,14 +177,14 @@ export class TalkFilm {
     const id = who && this.has(who.id) ? who.id : null; if (id) this.near(id); const c = useStore.getState().conv;
     if (id !== this.who && (id || this.show <= 0)) { this.pair?.end(); this.who = id; this.show = 0; } const p = this.pair, W = this.who ? WHO[this.who] : null; if (!W || !p) { this.card.visible = false; return; }
     // (from their own side of the talk one sees the figure's shoulder)
-    const seen = !!id && (shots.kind !== "mine" && shots.kind !== "mineClose"); shots.flat = !!id; shots.face = !!id && !!WHO[id].face; if (id) { p.begin(); p.update(dt, c.active && c.speaking !== null && c.npcId === id, shots.cues.him || heard()); }
-    this.show = shots.cut ? +seen : clamp(this.show + (seen ? dt : -dt) / IN, 0, 1);
+    const on = shots.rolling, seen = !!id && on && shots.kind !== "mine" && shots.kind !== "mineClose", cut = shots.cut || (on && !this.rolled && shots.sits); /* (as long as the learner sits down, seen from the side, the figure is there; then the picture changes) */ this.rolled = on; shots.flat = !!id; shots.face = !!id && !!WHO[id].face; if (id) { p.begin(); p.update(dt, c.active && c.speaking !== null && c.npcId === id, shots.cues.him || heard()); }
+    this.show = cut ? +seen : clamp(this.show + (seen ? dt : -dt) / IN, 0, 1);
     const S1 = still(), P1 = S1 && S1 !== "figure" && S1 !== "none" ? this.one(S1) : null; if (S1 && who) who.root.visible = S1 === "figure" || (!P1 && S1 !== "none");
     const whole = this.show >= 1 && !S1; if (who && id) this.cuts(who.root); for (const [g, h] of this.hidden) this.half(g, h, whole && g === who?.root ? W : null, cam, shots.hand < 0);
-    const o = this.card; o.visible = this.show > 0 && (!S1 || !!P1); if (!o.visible) { if (!id) { p.end(); this.who = null; } return; } if (o.parent !== scene) scene.add(o);
+    const o = this.card; o.visible = (this.show > 0 || (!!id && !on)) /* (drawn unseen beforehand: the card needs a few pictures until it has everything) */ && (!S1 || !!P1); if (!o.visible) { if (!id) { p.end(); this.who = null; } return; } if (o.parent !== scene) scene.add(o);
     // the card: as if it had been filmed from here, its eyes where theirs are
     const S = P1?.size ?? p.size, m = P1?.m ?? W.m, flip = shots.hand < 0 && !P1, x = AX.setFromMatrixColumn(cam.matrixWorld, 0), y = AY.setFromMatrixColumn(cam.matrixWorld, 1), z = AZ.setFromMatrixColumn(cam.matrixWorld, 2), e = P1?.eye ?? p.eye, ex = flip ? S[0] - e[0] : e[0]; MID.copy(this.at).addScaledVector(x, (S[0] / 2 - ex) * m).addScaledVector(y, (e[1] - S[1] / 2) * m + ((P1 ?? W).up ?? 0));
-    o.matrix.makeBasis(x.clone().multiplyScalar(S[0] * m), y.clone().multiplyScalar(S[1] * m), z).setPosition(MID); o.updateMatrixWorld(true); const u = this.u; u.uShow.value = smooth(this.show); u.uFlip.value = +flip; u.uFade.value = W.fade ?? 0.035; (u.uAt.value as THREE.Vector3).copy(this.at); (u.uTo.value as THREE.Vector3).setFromMatrixPosition(cam.matrixWorld).sub(this.at).setY(0).normalize(); if (this.tier !== "pc") (u.uQ.value as THREE.Vector4).set(cam.near, cam.far, 0, 0); p.dress(u, this.card.geometry); if (P1?.tex) { u.tA.value = u.tB.value = P1.tex; u.uMix.value = 0; }
+    o.matrix.makeBasis(x.clone().multiplyScalar(S[0] * m), y.clone().multiplyScalar(S[1] * m), z).setPosition(MID); o.updateMatrixWorld(true); const u = this.u; u.uShow.value = smooth(this.show); u.uFlip.value = +flip; u.uFade.value = W.fade ?? 0.035; u.uNear.value = W.near ?? 0.12; (u.uAt.value as THREE.Vector3).copy(this.at); (u.uTo.value as THREE.Vector3).setFromMatrixPosition(cam.matrixWorld).sub(this.at).setY(0).normalize(); if (this.tier !== "pc") (u.uQ.value as THREE.Vector4).set(cam.near, cam.far, 0, 0); p.dress(u, this.card.geometry); if (P1?.tex) { u.tA.value = u.tB.value = P1.tex; u.uMix.value = 0; }
   }
   /** The room is left, the talk broken off. */
   leave() { this.pair?.end(); this.who = null; this.show = this.since = 0; this.card.visible = false; this.card.removeFromParent(); for (const [g, h] of this.hidden) this.half(g, h, null); this.hidden.clear(); }
