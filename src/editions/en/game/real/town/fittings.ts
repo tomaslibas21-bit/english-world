@@ -25,7 +25,7 @@ export function acUnit(k:Kit,x:number,y:number,kind?:0|1|2|3,opening=0) {
       const folds=(h:number):V3[]=>Array.from({length:15},(_,i)=>[a+l*i/14,y+h,i%2?-.021:-.039]);
       const shade=Array.from({length:15},(_,i)=>i%2?1:.47);
       k.grid("steel",[folds(.018),folds(.355)],{tint:c,lm:2,shade});
-      for(const h of [0,.355]) k.box("steel",a+l/2,y+h,-.023,l,h?.034:.024,.062,{...f(c,2),skip:"new"});
+      for(const h of [0,.355]) k.box("steel",a+l/2,y+h,-.023,l,h?.028:.024,.062,{...f(c,2),skip:"new"});
     }
   }
   for(const s of [-1,1]) {
