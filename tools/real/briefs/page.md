@@ -41,8 +41,12 @@ What the page has now is tagged `page-live`, Maple Harbor's `page-live-en` (on t
 
 ## Maple Harbor's page
 
-Address: https://claude.ai/artifact/WZev3YBqRDVw5Vg7wn2GWR (slug `ef682ffc-b51d-46c6-bc0d-4b94bd669c7e`), created on 26 December at 03:25. Its first whole version is `1798248429-8843` (03:27): 462 files, 149 MB, from 01d4f2d87. As
-with the other one: only Tomas can open it, and nobody but him changes who may see it.
+Address: https://claude.ai/artifact/WZev3YBqRDVw5Vg7wn2GWR (slug `ef682ffc-b51d-46c6-bc0d-4b94bd669c7e`), created on 26 December at 03:25. As with the other one: only Tomas can
+open it, and nobody but him changes who may see it. Its versions (the first three steps of its history are incomplete):
+
+- 26 December, 04:40, `1798252841-ad36`, from 185d77323, 461 files, 149 MB: fall trees made anew (small leaves in open sprays, whole limbs in one colour, white pines with needles); every room's windows show the town's own
+  streets and the harbor; round spots of sun under the trees; the small things one is given are lettered in English; turning the view no longer marks the words over the picture.
+- 26 December, 03:27, `1798248429-8843`, from 01d4f2d87, 462 files: the first one.
 
 The same tools with `EDITION=en` in front make it. All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
 talks, what is never asked for, `START`, the page's own lines (Lithuanian there), and how the names of what it keeps in the browser begin (`english-world`, `puerto-colibri`; each page has an address of its own besides, so neither can read
