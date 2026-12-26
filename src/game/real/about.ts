@@ -30,6 +30,8 @@ const BLOSSOMS: [number, number, number][] = [[126.02, 1.62, 4.2], [126.05, 2.25
 /** What stands and drives on the town's streets, and who stands about there: everybody walks round all of it (town/solid.ts). */
 export type Things = Pick<Feet, "parked" | "cars" | "people">;
 export interface About {
+  /** Loose posts that stop the walker. Keep the stonework in west/ends.ts separate. */
+  posts: { x: number; z: number; r: number }[];
   /** the floor out of doors, and what is in the way there */ ground: Ground; things: Things; bird: ReturnType<typeof makeColibri>; /** the bay's boats */ fleet: Fleet; /** what is there from the first: birds, turnouts, streets, boats (their shaders haven't been asked for yet) */ still: THREE.Object3D[];
   /** settles when everybody is there, with their shaders, and those who can sit in a car */ folk: Promise<{ folk: Folk; riders: Crowd }>;
   /** … and the small life, too */ whole: Promise<void>;
@@ -42,10 +44,11 @@ export interface About {
 /** `gone`: is it still wanted? */
 export async function makeAbout(r: THREE.WebGLRenderer, tier: Tier, world: THREE.Scene, stage: Stage, gone?: () => boolean): Promise<About> {
   let over = false; const off = () => over || !!gone?.(), pc = tier === "pc", at = `${import.meta.env.BASE_URL}real/`, s = pc ? "" : "-s", cam = new THREE.PerspectiveCamera(), go = <T,>(w: Generator<void, T>) => bits(w, off), rest = async () => { await breath(); if (off()) throw new Unwanted(); }, { group } = stage;
+  const posts = POSTS.map(([x, z]) => ({ x, z, r: 0.17 }));
   SIZES.mirador ??= { A: MIRADOR.b + 0.02, B: MIRADOR.a, roof: 1.8 }; const things: Things = {
     parked: () => [{ x: MIRADOR.x, z: MIRADOR.z, rot: 0, model: "mirador" } as Car, ...stage.cars.list.filter((_, i) => i < stage.parked && !stage.cars.away(i))],
     cars: () => (stage.traffic.light.length ? [...stage.traffic.at, ...stage.traffic.light] : stage.traffic.at),
-    people: () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...POSTS.map(([x, z]) => ({ x, z, r: 0.17 })), ...stage.people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))] };
+    people: () => [{ x: HOME.x, z: HOME.z, r: 0.3 }, ...posts, ...stage.people.at.map((p) => ({ x: p.x, z: p.z, r: 0.28 }))] };
   await go(townMap()); const ground = townGround(() => [...things.parked(), ...things.cars()], things.people, () => stage.view), game: About["game"] = { cars: () => [], leads: () => [], sea: () => null }; let folk: Folk | null = null, crew: Crowd | null = null, cars: Promise<FullGarage> | null = null;
   const bird = makeColibri(tier, BLOSSOMS), still: THREE.Object3D[] = [makeSeabirds(9, new THREE.Vector3(60, 0, -66), stage.time), bird.root]; await rest(); still.push(await go(turnouts(stage)), await go(buildExits(stage.look, stage.lawn))); const fleet = new Fleet(tier, groundY); still.push(fleet.boats.group); group.add(...still);
   const come = async () => {
@@ -53,7 +56,7 @@ export async function makeAbout(r: THREE.WebGLRenderer, tier: Tier, world: THREE
     for (const g of [f.group, c.group]) { await warm(r, pc, g, world, cam); await rest(); } group.add(f.group, c.group); stage.moving.add(f.shade); stage.people.at = f.at; return { folk: f, riders: c };
   }, there = come(); there.catch(() => {}); // (whoever waits for them hears of it)
   const life = async () => { await there; const m = await import("./life/life"); await rest(); await (stage.life = m.makeLife({ renderer: r, tier, stage, at, field: stage.field, folk: () => folk, ground: (x, z) => ground.height(x, z), cars: () => game.cars(), leads: () => game.leads(), sea: () => game.sea() })).ready; }, whole = life(); whole.catch(() => {});
-  return { ground, things, bird, fleet, still, folk: there, whole, game, boats: () => go(fleet.made(harbour())),
+  return { posts, ground, things, bird, fleet, still, folk: there, whole, game, boats: () => go(fleet.made(harbour())),
     async busy() { const f = (await there).folk; for (const o of f.people) if (o.busy && !o.life) { o.pose(null, 0); await rest(); } await warm(r, pc, f.group, world, cam); },
     garage: () => (cars ??= loadGarage(tier, at, { field: stage.field })), dispose() { over = true; crew?.dispose(); folk?.dispose(); fleet.boats.dispose(); void cars?.then((g) => g.dispose(), () => {}); } };
 }

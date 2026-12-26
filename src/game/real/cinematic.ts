@@ -157,6 +157,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   }, anew = () => all(begin(r, new THREE.Scene(), tier, cancelled)), ahead = begun(r);
   const { world, stage, rigo, hero, wet, about, film, done } = await (ahead ? all(ahead).catch((e) => { if (cancelled()) throw e; console.warn("begun behind the title page", e); return anew(); }) : anew());
   const source = T.boards(), boards = new Boards(stage.group, stage.look, source);
+  about.posts.push(...boards.posts);
   const bird = about.bird; stage.group.add(rigo.root, hero.root); const drive = new Drive(r, world, stage, hero, rigo, about.garage, T.drive()); if (T.flight() === null) drive.cars();
   const solid = about.ground, follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), off = [0, 0], live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
   feet.ground = solid; Object.assign(feet, about.things);

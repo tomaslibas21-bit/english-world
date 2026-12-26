@@ -25,6 +25,8 @@ for (const tier of ["phone", "pc"] as const) {
   const parent = new THREE.Group(), source = { notice: texture, spots, ad: (id: string) => ads.find(b => b.spot.id === id)?.mesh, reading: () => reading };
   for (const zone of ["town", "sunny-cup", "museum"]) {
     const boards = new Boards(parent, look, source, zone);
+    assert.deepEqual(POSTS, initial, "West builds stone bollards from this list");
+    assert.equal(boards.posts.length > 0, zone === "town");
     let triangles = 0;
     parent.traverse(o => { if (o instanceof THREE.Mesh) triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
     console.log(tier, zone, triangles, "triangles");

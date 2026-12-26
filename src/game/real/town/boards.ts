@@ -8,7 +8,6 @@ import { BOARD } from "../../noticeboard/prop";
 import { Kit, type RGB } from "../kit";
 import { materials, paneMaterial, type Look } from "../materials";
 import { fieldOf, type Field } from "../person";
-import { POSTS } from "../west/where";
 import { groundY } from "./ground";
 
 const puerto = EDITION.id === "es";
@@ -234,7 +233,7 @@ class Print {
 
 export class Boards {
   private group = new THREE.Group();
-  private posts: [number, number][] = [];
+  readonly posts: { x: number; z: number; r: number }[] = [];
   private prints: Print[] = [];
   private pages = new Map<string, ReturnType<typeof sheet>>();
   private light?: THREE.Texture;
@@ -310,7 +309,6 @@ export class Boards {
       });
     }
     parent.add(this.group);
-    POSTS.push(...this.posts);
   }
 
   // The same round obstacles as the town's other loose posts (about.ts).
@@ -318,7 +316,7 @@ export class Boards {
     const count = Math.ceil(width / 0.32);
     for (let i = 0; i <= count; i++) {
       const u = width * (i / count - 0.5);
-      this.posts.push([x + u * Math.cos(yaw), z - u * Math.sin(yaw)]);
+      this.posts.push({ x: x + u * Math.cos(yaw), z: z - u * Math.sin(yaw), r: 0.17 });
     }
   }
 
@@ -359,10 +357,6 @@ export class Boards {
 
   dispose() {
     this.group.removeFromParent();
-    for (const p of this.posts) {
-      const i = POSTS.indexOf(p);
-      if (i >= 0) POSTS.splice(i, 1);
-    }
     for (const p of this.prints) p.dispose();
     this.light?.dispose();
     const seen = new Set<THREE.Material>();
