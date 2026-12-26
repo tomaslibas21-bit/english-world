@@ -8,13 +8,15 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 **Market · the dairy case.** From the aisle and from arm’s length the milk was grey and the handles disappeared. The six existing glass doors had 7% opacity against dark uprights. In `maple/r-market-shelves.ts` I used the 17% pane, silver edges, pale pulls and cooler highlights on the jugs. I drew a perforated liner on the existing back to catch the light beneath each shelf. Same lamps, cartons, jugs and doors. Looking down the aisle, the pale handles and cool door edges now stand out. In the 552 × 220 crop at pixel (138, 172) of the phone view, the share of pixels under grey level 24/255 fell from 45.1% to 3.0%. The computer close-up shows the cap colours, jugs and their handles through the glazing.
 
-**Trattoria · the wine rack.** Five rows of labels looked detached behind the host. At (−6.92, 3.17) it was hard to follow the shoulders up to the corks. The median centre sample in the computer light map was 33/255 on the glass and 65/255 on the printed labels (RGB weighted 3:6:1, before the room shader). I used a pale pine backing and oak returns in `rooms/trattoria.ts` and lifted the colour of the 60 bottles inside that recess. The display in the kitchen keeps its original finish.
+**Trattoria · the wine rack.** Five rows of labels looked detached behind the host. At (−6.92, 3.17) it was hard to follow the shoulders up to the corks. The median centre sample in the computer light map was 33/255 on the glass and 65/255 on the printed labels (RGB weighted 3:6:1, before the room shader). I used a pale pine backing and oak returns in `rooms/trattoria.ts` and lifted the colour of the 60 bottles inside that recess. The display in the kitchen keeps its original finish. In the 390 × 350 crop at (204, 44) in the phone rack view, pixels under grey level 24/255 fell from 81.5% to 26.6%. Now one can follow the glass to the neck on all five shelves.
 
 **The Pier · bird outside the window.** From (−6.70, −1.57) the cormorant’s head and neck made a black streak across the water. In the actual west panorama it is upright on a nearby piling. The 30 m projection let the ground projection put the head much farther away than the neck. In `rooms/pier.ts` I set the west distance to 6.6 m, just beyond the farthest corner of the windows (6.42 m from the projection centre). Two points on the bird, (591, 246) and (585, 286) in a 750 × 500 preview of that panorama, projected 135 pixels apart horizontally in the phone view. The same calculation gives 6 pixels now. I checked the other water views for foreground birds. I left the distant views on those sides alone.
 
 **Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost. From the till the two runs are continuous. In the 243 × 55 crop at (455, 192) beside the cashier, mean grey rose from 52 to 80 out of 255. On computer at (115, 238), 830 × 122, it rose from 64 to 83. The recessed chips now have legible names in the conversation with Marcus.
 
 **Sunny Cup · hidden Wi-Fi password.** From both the door and the follow camera a pendant clipped the end of `sunnycup22`. In `src/content/situations/s72-cafe.ts` the guest is told the password is on the board and asked to spell it. I kept its spelling and the network name and enlarged the password in `rooms/cafe.ts`. On the sampled lines the shade starts at 80% of the card on the walk in and 87% at the door. The final digit now fits within 72.8%. The far end carries a signal symbol.
+
+**Market · lettuce.** The centres in the produce stand at (−6.99, 2.50) had black patches. In `maple/r-market-produce.ts` I gave the closed heart the same minimum room light as the bread, varied the greens and shaded the ribs. The first repeat showed green hearts. It also exposed one extra leaf back in the numerical check, so I kept the minimum on the closed part only and restored two-sided leaves. The final support and face list matches the baseline line for line, with no unsupported parts and 23 possible back faces. The starred mark is for the first repeat, before that last leaf adjustment.
 
 **Trattoria · name over the pass.** From (−0.45, 4.75) the pendant stem crossed the end of Trattoria. In `maple/r-trattoria.ts` I kept both lines to the left and painted an olive sprig at the right. From the follow camera, rays to the board first met the stem at 80.5% of its width. The name used to reach 95.25% and now stops at 75.15%. It still clears the lights from the doorway.
 
@@ -43,6 +45,7 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 - `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/market_shelves.ts` failed before and now reports zero omitted printed faces out of 1,719 including the liner. It also checks the phone triangle cost after the room detail pass.
 - `check_room.ts` found no unsupported pieces. It reported 23, 42, 45 and 21 possible back faces respectively, including from inside furniture. I used player views to judge them.
 - Follow-up checks keep the same lens and position. I limited the extra cast to Marcus on the phone at the market and left out bystanders for the other repeats. Scores in the After column refer to the room surfaces. An em dash means there is no separate follow-up score for that view.
+- Across the seven game files, the combined source grew by 2,973 bytes, or about 1.2 KB gzipped. Even counting the existing curve module in full adds only about 2 KB gzipped. No new asset downloads, shader changes or reductions in resolution.
 
 ## Marks out of ten
 
@@ -59,14 +62,14 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 | PC shelves (-1.56, 2.88) | 6.7 | 8.3 | All positions filled but recessed bags and rice fronts turn black. |
 | PC milk (0.04, -6.14) | 6.3 | 8.1 | Caps and handles nearly vanish. Grey milk by the cheese. |
 | PC door (0, 6.42) | 8.1 | — | Self-Checkout reads fully. A column overlaps Wine at this angle. |
-| PC produce (-6.99, 2.5) | 6.7 | — | Good produce labels, but black and jagged lettuce centres. |
+| PC produce (-6.99, 2.5) | 6.7 | 7.9* | Good produce labels, but black and jagged lettuce centres. |
 
 ### trattoria
 
 | View and eye or learner (x, z) | Before | After | First impression |
 | --- | ---: | ---: | --- |
-| Phone rack (-6.92, 3.17) | 5.3 | — | The white labels float in a black recess. Neck and foil disappear. |
-| Phone name (0, 5.42) | 8 | — | The pass and name read from spawn, just left of the stem. |
+| Phone rack (-6.92, 3.17) | 5.3 | 8.4 | The white labels float in a black recess. Neck and foil disappear. |
+| Phone name (0, 5.42) | 8 | 8.6 | The pass and name read from spawn, just left of the stem. |
 | Phone walk (-0.45, 4.75) | 6.8 | — | Pendant stem through the end of Trattoria on the walk in. |
 | Phone table (1.17, 1.86) | 8.2 | — | Checks drape round the chairs. Cutlery is fine but the glass is faint. |
 | Phone desk (-4.61, 4.95) | 6.3 | — | Desk book and lamp well placed. The rack behind them loses bottle outlines. |
