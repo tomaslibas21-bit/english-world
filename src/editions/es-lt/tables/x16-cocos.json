@@ -77,7 +77,7 @@
       "nat": "Iš viso {$price}."
     },
     "¿Con | cuánto | paga?␟With | how-much | you-pay?␟How much are you paying with?": {
-      "gloss": "— | Kiek | mokate?",
+      "gloss": "Su | kiek | mokate?",
       "nat": "Kiek duosite?"
     },
     "Falta | un poco. | Son | {$price}.␟It-is-short | a-little. | They-are | {$price}.␟That's a little short. It's {$price}.": {
