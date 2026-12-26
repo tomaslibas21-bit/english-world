@@ -37,7 +37,7 @@ export class Pace {
     const g = (this.fit = guess(this.card, nav.deviceMemory ?? 0, nav.hardwareConcurrency ?? 0)), late = Date.now() - (k.when ?? 0) > 7200000; /* (a good computer that was busy with something else last time isn't a weak one: it begins one step lower at most, two if that was just now) */
     this.at = this.choice ? AT[this.choice] : same && k.step !== undefined && STEPS[k.step] ? Math.max(k.step, g - (late ? 1 : 2)) : g; this.set(this.at);
   }
-  private set(k: number) { this.at = k; const n = PACE.n + 1; Object.assign(PACE, STEPS[k]); PACE.n = n; this.slow = this.easy = 0; this.quiet = performance.now() + 4000; }
+  private set(k: number) { this.at = k; const n = PACE.n + 1; Object.assign(PACE, STEPS[k]); PACE.n = n; if ((window.devicePixelRatio || 1) >= 1.5) PACE.scale = Math.min(PACE.scale, k === TOP ? 0.87 : k === TOP - 1 ? 0.78 : 1); /* (on a screen with fine points nobody sees that they weren't all drawn, and the card has a quarter less to do) */ this.slow = this.easy = 0; this.quiet = performance.now() + 4000; }
   private keep() { write({ card: this.card, step: this.at, when: Date.now(), ...(this.choice ? { choice: this.choice } : {}) }); }
   /** The learner's own choice (null: by itself again). */
   choose(c: Name | null) { this.choice = c; this.top = TOP; this.set(c ? AT[c] : this.at < AT.light ? AT.light : this.at); this.keep(); }
