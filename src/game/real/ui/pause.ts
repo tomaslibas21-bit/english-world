@@ -6,7 +6,7 @@ const CSS = `
 .real-pause { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #0b0907; opacity: 0; transition: opacity .4s ease; }
 .real-pause.door { position: fixed; z-index: 41; }
 .real-pause.on { opacity: 1; }
-.real-pause i { position: absolute; inset: -48px; background: center / cover no-repeat; filter: blur(16px) brightness(.6); }
+.real-pause img { position: absolute; left: -48px; top: -48px; width: calc(100% + 96px); height: calc(100% + 96px); max-width: none; object-fit: cover; filter: blur(16px) brightness(.6); }
 .real-pause u { position: absolute; left: 50%; bottom: 24%; width: 150px; height: 3px; margin-left: -75px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .24); }
 .real-pause u::after { content: ""; position: absolute; inset: 0 62% 0 0; border-radius: 3px; background: #fff; animation: real-pause 1.4s ease-in-out infinite alternate; }
 @keyframes real-pause { to { transform: translateX(163%); } }
@@ -19,8 +19,8 @@ export class Pause {
   constructor(private readonly canvas: HTMLElement, private readonly at: string) {}
   private show(place: string, door: boolean) {
     if (!document.getElementById("real-pause-style")) { const s = document.createElement("style"); s.id = "real-pause-style"; s.textContent = CSS; document.head.append(s); }
-    const el = document.createElement("div"), i = document.createElement("i"); el.className = "real-pause" + (door ? " door" : ""); el.setAttribute("aria-hidden", "true"); if ((PLACES as string[]).includes(place)) i.style.backgroundImage = `url("${this.at}places/${place}.webp")`;
-    el.append(i, document.createElement("u")); all.add(el); if (door) document.body.append(el); else this.canvas.after(el); void el.offsetWidth; el.classList.add("on"); return el;
+    const el = document.createElement("div"); el.className = "real-pause" + (door ? " door" : ""); el.setAttribute("aria-hidden", "true"); if ((PLACES as string[]).includes(place)) { const i = document.createElement("img"); i.alt = ""; i.src = `${this.at}places/${place}.webp`; el.append(i); }
+    el.append(document.createElement("u")); all.add(el); if (door) document.body.append(el); else this.canvas.after(el); void el.offsetWidth; el.classList.add("on"); return el;
   }
   /** Before the game's own dark behind a door, for as long as it is `dark` or until the function this gives back is called. */
   door(place: string, dark: () => boolean) {
