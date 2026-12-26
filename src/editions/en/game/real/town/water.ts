@@ -382,7 +382,10 @@ export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Textur
     draw(camera);
   };
   s.onAfterRender = () => q.setDrawRange(0, Infinity); // the swimming mesh borrows this sheet
-  s.position.y = LEVEL; s.frustumCulled = false; s.name = sea.name; s.receiveShadow = true; s.renderOrder = 2; g.add(s); const under = new THREE.Mesh(new THREE.PlaneGeometry(1500, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.014, 0.052, 0.059) })); under.position.set(30, -1.6, -526); under.name = "real-deep"; g.add(under);
+  s.position.y = LEVEL; s.frustumCulled = false; s.name = sea.name; s.receiveShadow = true; s.renderOrder = 2; g.add(s);
+  // Keep the deep floor inside sheet() on both tiers. An overhang
+  // projects as a black rectangle beyond the hazy sea from above.
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(1440, 824).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.014, 0.052, 0.059) })); under.position.set(20, -1.6, -488); under.name = "real-deep"; g.add(under);
   // the sea floor past the beach's own shape, for whoever looks into the water from low down
   { const f = new THREE.BufferGeometry(), v: number[] = [], w: number[] = [], k: number[] = []; ([[-79.9, -0.94], [-85, -1.2], [-91, -1.5], [-97, -1.59]] as const).forEach(([z, y], j) => { for (const x of [-420, 420]) { v.push(x, y, z); w.push(0, 1, 0); } if (j) k.push(j * 2 - 2, j * 2 - 1, j * 2, j * 2 - 1, j * 2 + 1, j * 2); }); f.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); f.setAttribute("normal", new THREE.Float32BufferAttribute(w, 3)); f.setIndex(k);
     const m = new THREE.Mesh(f, looseMaterial({ tier }, { color: new THREE.Color(0.251, 0.223, 0.184), roughness: 0.9, envMapIntensity: 0.12 }, undefined, "seafloor")); m.name = "real-seafloor"; m.receiveShadow = true; g.add(m); }

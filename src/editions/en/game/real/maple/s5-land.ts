@@ -110,7 +110,7 @@ export function* inAutumn(land:Planted,tier:Tier):Generator<void,Planted> {
   yield; park(groups);
   borders(groups,pc); yield;
   copse(groups,pc); yield;
-  verges(groups,pc); yield;
+  verges(groups,pc,land.beds); yield;
   pond(groups,pc);
   for(const [name,q] of groups) {
     if(!q.big) continue;
