@@ -19,12 +19,12 @@ const skin = (points: Profile) => {
 export class CocoProps {
   readonly root = new THREE.Group();
   private fruit = new THREE.Group(); private lid = new THREE.Group();
-  private blade = new THREE.Group(); private straw = new THREE.Group();
+  private blade = new THREE.Group(); private straw = new THREE.Group(); private cup: THREE.Mesh;
   private wet = new THREE.Group(); private bits: THREE.Mesh[] = [];
   private shadow: THREE.Mesh; private lidShadow: THREE.Mesh;
   private bin: { dispose(): void }[] = [];
 
-  constructor(tier: Tier, readonly hasStraw: boolean) {
+  constructor(tier: Tier) {
     this.root.name = "cocos"; this.root.add(this.fruit, this.lid, this.blade, this.straw); this.fruit.add(this.wet);
     const keep = <T extends { dispose(): void }>(x: T) => { this.bin.push(x); return x; };
     const add = (o: THREE.Group, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
@@ -74,8 +74,8 @@ export class CocoProps {
     // A butcher's block on a stand between him and the tray. Its left end stops short of his knuckles.
     add(this.root, new RoundedBoxGeometry(0.717, 0.085, 0.244, 1, 0.009), wood, 0.087, BOARD - 0.0425, 0.331);
     for (const x of [-0.176, 0.36]) add(this.root, new THREE.BoxGeometry(0.068, BOARD - 0.085, 0.135), end, x, (BOARD - 0.085) / 2, 0.335);
-    if (hasStraw) {
-      add(this.root, lathe([[0.025, 0], [0.026, 0.062], [0.023, 0.064], [0.020, 0.061], [0.018, 0.012]], 12), steel, 0.397, BOARD, 0.339);
+    {
+      this.cup = add(this.root, lathe([[0.025, 0], [0.026, 0.062], [0.023, 0.064], [0.020, 0.061], [0.018, 0.012]], 12), steel, 0.397, BOARD, 0.339);
       const pink = mat("#eb2861", 0.34);
       add(this.straw, lathe([[0.005, 0], [0.005, 0.176], [0.004, 0.176], [0.004, 0.164]], 8), pink);
       for (const y of [0.145, 0.153]) add(this.straw, lathe([[0.0052, y], [0.0052, y + 0.004]], 8), white);
@@ -88,6 +88,14 @@ export class CocoProps {
     const disk = () => add(this.root, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade);
     this.shadow = disk(); this.lidShadow = disk();
     for (let i = 0; i < 9; i++) this.bits.push(add(this.root, new THREE.OctahedronGeometry(1), [green, fibre, water][i % 3]));
+  }
+
+  // The town's shader watcher restores the masks together when all the materials are ready.
+  get ready() { return this.shadow.layers.mask !== 0; }
+
+  show(straw: boolean) {
+    this.straw.visible = this.cup.visible = straw;
+    this.root.visible = true;
   }
 
   update(m: Polo) {

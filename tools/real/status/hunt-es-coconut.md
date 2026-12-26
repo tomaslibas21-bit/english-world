@@ -104,3 +104,17 @@ sometimes kept only the last sentence (“¡Ya puede tomar!”), losing Pancho's
 `ui/look.css` now puts the line being spoken first in the folded preview. Checked the
 count at impact, the straw line and the name. Pressing Show full text restored all five
 parts of the turn in their original order. No lesson text or controls changed.
+
+On both screens the first picture of the show had gripping hands with nothing in
+them. The meshes projected inside the shot but the renderer drew zero of them.
+`shaders/warm.ts` sets the layer masks of newly attached objects to zero until the
+whole set is ready. The second picture then showed all the tools.
+
+In `cinematic.ts`, `town/cocos.ts` and `town/coco-props.ts` prepare them out of sight
+when the conversation starts. Wait for the masks before changing hands or lens.
+Show only the ordered pieces and hide everything as soon as the cue stops. Release
+the set on leaving, including leaving before paying. Tested a cold set and a warm
+one in the game. With a small order and no straw, zero pieces drew while ordering
+and 14 drew in the very first working picture, including blade and husk. A separate
+check of the four orders covered the unready case, normal stop and disposal. The
+new leftmost extent is −0.360, still inside −0.515. TypeScript was clean.

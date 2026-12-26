@@ -9,15 +9,26 @@ import { Polo, type Cue } from "./polo";
 type Frame = Pick<TalkLayout, "width" | "height" | "picture"> & Partial<Pick<TalkLayout, "obstacles">>;
 
 export class Cocos {
-  private polo: Polo; private props: CocoProps;
+  private polo!: Polo; private cue!: Cue; private props: CocoProps;
   private hidden: THREE.Mesh[] = [];
   private wide?: Frame; private box?: Frame["picture"]; private width = 0; private height = 0;
 
-  constructor(readonly one: One, public cue: Cue, tier: Tier) {
-    this.polo = new Polo(one, cue.large); this.props = new CocoProps(tier, cue.straw);
+  constructor(readonly one: One, tier: Tier) {
+    // Let the town prepare the materials during the order, before he picks up the blade.
+    this.props = new CocoProps(tier); this.props.root.visible = false;
+    one.root.add(this.props.root);
+  }
+
+  show(cue: Cue) {
+    if (!this.props.ready) return false;
+    this.cue = cue;
+    if (this.props.root.visible) return true;
+    const one = this.one;
+    this.polo = new Polo(one, cue.large); this.props.show(cue.straw);
     document.documentElement.setAttribute("data-cocos", "");
-    one.root.add(this.props.root); one.s.act = this.act;
+    one.s.act = this.act;
     for (const h of one.life!.things) if (h.m.visible) this.hidden.push(h.m);
+    return true;
   }
 
   private act = (o: One, dt: number) => {
@@ -74,9 +85,13 @@ export class Cocos {
     cam.setViewOffset(w, h, (w - b.x0 - b.x1) / 2, (h - b.y0 - b.y1) / 2, w, h);
   }
 
-  dispose() {
+  stop() {
+    if (!this.props.root.visible) return;
+    this.props.root.visible = false; this.box = this.wide = undefined;
     this.one.s.act = undefined; for (const m of this.hidden) m.visible = true;
     document.documentElement.removeAttribute("data-cocos");
-    this.props.dispose();
+    this.hidden.length = 0;
   }
+
+  dispose() { this.stop(); this.props.dispose(); }
 }
