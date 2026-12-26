@@ -123,3 +123,7 @@ Leo's second kite is a dragon, not the fish in Puerto Colibrí. Without a separa
 ## Two hats on a windy day
 
 The desktop view of i_wind a showed one hat on the ground and a second one on the man's head. Two of the three older walkers have straw hats built in (tools/real/folk_people.py). In strangers.ts I used the third, Frank, when a hat blows off. The phone close-up shows him bareheaded with the hat lying ahead of him. Checked the young man losing his cap too. His usual figure is already bareheaded.
+
+## A glint left behind
+
+Street adds a glint after the dropped thing. If we first see the group when the thing has already gone to a hand, the glint is first. Leave a lone child alone. The same guard preserves the single glove in the fallback test. That was the one failure in 38 tests, and all five stranger tests now pass. The 60 Spanish casts on each of the two settings also passed the handover and removal checks.

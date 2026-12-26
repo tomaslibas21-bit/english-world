@@ -78,6 +78,9 @@ export class Belongings {
     if (!id || !item || (id !== "chair_fan" && id !== "kite" && !isFind(id) && !isWare(id))) return false;
     const drop = id === "glove" || id === "wallet" || id === "keys" || id === "sunglasses";
     if (!d) {
+      // A drop consists of an item and its glint. With only one child left
+      // we might be arriving after pickup. Never turn the glint into a glove.
+      if (drop && s.things.children.length < 2) return false;
       this.displays.set(s, d = { source: item, pieces: [] });
       if (id === "kite") { this.piece(d, "sail", kind); this.piece(d, "thread"); }
       else if (id === "bike") {
