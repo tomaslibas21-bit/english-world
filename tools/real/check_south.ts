@@ -5,8 +5,8 @@ import { buildTown } from "../../src/game/real/town/build";
 import { SIGNS } from "../../src/game/real/town/parts";
 
 const town = buildTown(), a = new Vector3(), b = new Vector3(), c = new Vector3(), hit = new Vector3();
-const boards = SIGNS.filter(s => s.p[2] > 33.5 && /^(Andén [12]$|PARADA · Ruta 7|TACOS$|Pastor |Bistec |Suadero |Gringa |Recargas$|Tortillas$|Copias$|Pan dulce$)/.test(s.text));
-if (boards.length !== 14) throw Error(`Expected four platform faces, one stop, four shop notices and five menu lines, got ${boards.length}`);
+const boards = SIGNS.filter(s => s.p[2] > 33.5 && /^(Andén [12]$|PARADA · Ruta 7|TACOS$|Pastor |Bistec |Suadero |Gringa |Recargas$|Tortillas$|Copias$|Pan dulce$|Vivero Flor de Mayo$)/.test(s.text));
+if (boards.length !== 15) throw Error(`Expected four platform faces, one stop, four shop notices, five menu lines and the nursery name, got ${boards.length}`);
 const pieces = town.south.pieces.filter(p => !p.o.gone).map(p => ({ p, box: new Box3().setFromArray(p.pos) }));
 for (const s of boards) {
   const centre = new Vector3(...s.p), side = Math.cos(s.rot), stop = s.text.startsWith("PARADA");
