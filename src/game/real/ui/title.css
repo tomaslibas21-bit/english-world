@@ -8,7 +8,7 @@ html[data-title] .stage { background: none; }
 [data-look="film"] .ts { background: none; }
 [data-look="film"] .ts::before { /* (the shade the welcome stands in) */
   content: ""; position: fixed; inset: 0; pointer-events: none;
-  background: linear-gradient(95deg, rgba(6, 15, 19, 0.64), rgba(6, 15, 19, 0.42) 32%, rgba(6, 15, 19, 0.03) 62%, rgba(6, 15, 19, 0)), linear-gradient(to top, rgba(6, 15, 19, 0.4), rgba(6, 15, 19, 0) 36%);
+  background: linear-gradient(95deg, rgba(6, 15, 19, 0.74), rgba(6, 15, 19, 0.71) 45%, rgba(6, 15, 19, 0.14) 76%, rgba(6, 15, 19, 0)), linear-gradient(to top, rgba(6, 15, 19, 0.4), rgba(6, 15, 19, 0) 36%);
 }
 [data-look="film"] .ts-in { position: relative; }
 [data-look="film"] .ts-placewrap { gap: 2px; }
@@ -53,7 +53,7 @@ html[data-title] .stage { background: none; }
 [data-look="film"] .ts-perks li { padding: 0; border: 0; background: none; box-shadow: none; font-weight: 700; font-size: 0.92em; color: #f3ecde; text-shadow: 0 1px 10px #000b; }
 
 @media (max-width: 940px) {
-  [data-look="film"] .ts::before { background: linear-gradient(rgba(6, 15, 19, 0.5), rgba(6, 15, 19, 0.34) 40%, rgba(6, 15, 19, 0.6)); }
+  [data-look="film"] .ts::before { background: rgba(6, 15, 19, 0.71); }
 }
 @media (max-width: 560px) {
   [data-look="film"] .ts-title { font-size: 2.6em; }
