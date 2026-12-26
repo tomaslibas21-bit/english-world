@@ -154,6 +154,8 @@ no new light
 
 - **Maple lobby.** Ended the boards where their caps start, 9 mm lower. Twelve fewer contacts.
 
+- **Town Maps.** Stepped the side plinths down 4 mm where differently lit caps overlapped on the corner. Both hits gone. A test on every house had changed three unrelated light rectangles, so this is local.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
