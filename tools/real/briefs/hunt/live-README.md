@@ -10,7 +10,8 @@ head of every tool you use. `tools/real/WORKING.md` explains the look in more de
 ## Your machine
 
     cd /workspace/english-world && git fetch origin mh/live && git worktree add -B hunt/live-NAME /workspace/live FETCH_HEAD
-    cd /workspace/live && ln -s /workspace/english-world/node_modules node_modules          # (npm i --no-save playwright-core@1.66.1 if it is missing)
+    (cd /workspace/english-world && npm i --no-save --no-audit --no-fund playwright-core@1.66.1 esbuild@0.28.2)
+    cd /workspace/live && ln -s /workspace/english-world/node_modules node_modules
     export CHROME=/usr/bin/chromium BROWSERS=2 REAL_EDITION=en REAL_PORT=5211 GAME_PORT=5311
     nohup node node_modules/vite/bin/vite.js --config tools/real/sample.config.ts > /tmp/look.log 2>&1 &     # the look's own pages: streets and rooms, without the game
     VITE_WORLD_STYLES=1 nohup npx vite --port 5311 --strictPort > /tmp/game.log 2>&1 &                       # the game: http://localhost:5311/?style=cinematic
