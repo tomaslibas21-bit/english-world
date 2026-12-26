@@ -124,6 +124,8 @@ no new light
 
 - **Both bus fleets.** The black arch was exactly on the enamel. Brought the whole wheel including its lip out 11 mm. Cleared 28 hits per town.
 
+- **Fruit crates.** The end grain and sloping side shared a 6 mm strip at every corner. Trimmed the ends by 6 mm each side. Moving the boards lengthways instead had brought them too close to the fruit stand.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
