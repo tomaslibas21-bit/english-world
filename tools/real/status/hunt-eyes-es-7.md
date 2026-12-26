@@ -1,14 +1,14 @@
-no new light
+New light needed — Puerto Colibrí town south (Ruta 7 shelter by the gym).
 
 # Puerto Colibrí · southern streets · eyes-es-7
 
 I took the fifty minutes in the order over the longer round sheet. Start `edb71bce7`, Spanish cinematic exteriors. The rooms have their own rounds. I counted the playground by No. 31 and the domino tables across from the terminal as the southern park. The named PARK in `world/layout.ts` is at z −50 to −14. I included its pond and paths for comparison and kept changes within z 14 to 85. There was no tomas.md in the branch.
 
-## Findings before edits
+## Findings and repairs
 
 I sent rays to the words from eye height, over 11 columns and three rows of each sign. These counts are blocked samples, not a percentage of the letters.
 
-- **Ruta 7 by the gym.** The text faces +z, away from the road at z 38. Even looking towards it from behind at eye height, the roof masks 33/33. Its wooden seat also ends 30 cm short of either rear post and 6 cm in front of the glass, with nothing under it.
+- **Ruta 7 by the gym.** The text faces +z, away from the road at z 38. Even looking towards it from behind at eye height, the roof masks 33/33. Its wooden seat also ends 30 cm short of either rear post and 6 cm in front of the glass, with nothing under it. `town/props.ts` now faces the board toward the street and rests it on the roof. Two steel feet reach from pavement to seat at 44 cm. Square uprights pay for them. From (−10, 1.65, 40) all 33 rays now reach the printed face.
 - **Station.** The post crosses both directions of both Andén signs. 3/33 blocked on each street side and 9/33 at each exit. The two wooden backs also share 2.584 m × 3.4 cm on the underside. `check_back.ts 400000 20` caught the underside of a platform beam at (50, 3.2, 46.6). Its normal points up.
 - **Las Palmas.** Six blocked points on Recargas, three on Tortillas and nine each on Pan dulce and Copias. The pipe and raised trim stand in front. Above the shop and beside the washing, I counted 11 steel unit fronts on seven mountings. In `town/south.ts`, the balcony loop calls `acUnit`, then calls `drip` on odd floors. That function calls `cooler`, itself another `acUnit`, just 3 cm lower. This happens at (floor, bay from zero) (1,1), (1,4), (3,0) and (3,3). Measuring outward facing rectangles in `buildTown().south` gives 91 × 59 cm of steel lying exactly on steel at (−80.09, 5.675, 45.58) and 77.2 × 50.2 cm at (−96.31, 5.625, 45.61).
 - **Taquería.** A canopy pole crosses TACOS and each of the four prices, three samples each. The counter sign and chrome lip share a 2.384 m × 3 cm strip at (80.8, 1.055, 49.66).
@@ -21,7 +21,11 @@ I sent rays to the words from eye height, over 11 columns and three rows of each
 | Place | Before | What gives it away |
 | --- | ---: | --- |
 | Las Palmas | 6.7 | Clear house name and convincing laundry. Bare wooden entrance without a pull, rows of blocky packets, cropped signs and doubled grilles above. |
-| No. 12 | 7.3 | The wall, shutters, number and tree shade read well. At arm's length the wood panels have no means of opening the door. |
+| No. 12 | 6.7 | The yellow bike has no visible spokes. The wall, shutters, number and tree shade read well. At arm's length the wood panels have no means of opening the door. |
+| No. 24 | 5.9 | The blue awning bracket goes through a lit lantern at the door. Two dive tanks run into the window box. The barbecue corner works. |
+| Gym and bus stop | 5.3 | Solid view through the glass. Blank stop on approach, floating seat, four unsupported hubs and Jale on doors with nothing to pull. |
+| La Buchaca | 6.4 | Grilles, flowers and the painted base sit well. The tournament paper bridges the jamb, the soft drink ad runs under the AC brackets and the half doors hang in midair. |
+| Terminal | 5.6 | Strong arch and clock at street scale, then pillars through the destination boards, bare Jale doors and sky through steelwork underneath. |
 
 ## Checks
 
