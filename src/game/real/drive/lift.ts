@@ -6,6 +6,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROAD_EDGES } from "../../../content/road";
+import { THROUGH_LANES, trafficPose, type ThroughLane } from "../../world/trafficRoad";
+import { ROADS } from "../far/plan";
 import type { RoadMode } from "../../road/mode";
 import { useRoad } from "../../road/store";
 import type { Driver } from "../cars/riders";
@@ -36,7 +38,8 @@ export const gravelOf = (stage: Stage) => { const m = materials({ ...stage.look,
 
 export class LiftFilm {
   /** what the camera is sharp on (m), 0: everything */ focus = 0; aperture = 0; /** both sit in the taxi, the learner at the wheel */ aboard = false; /** where the learner stands, which way they look */ readonly at = new THREE.Vector3(); face = 0; /** Don Rigo's eyes, while he stands there */ readonly eyes = new THREE.Vector3();
-  private id = ""; private t = 0; private left = 0; private phase = ""; private said = 0; private shot: Shot | null = null; private shotT = 0; private n = { x: 0, z: 1 }; private o = new THREE.Vector3(); private seat = 0; private led: Led = { x: 0, z: 0, h: 0, v: 0, a: 0, blink: 0, doors: [0, 0] }; private dust = 0; private card = 1; private side = { x0: 0, x1: 1 }; private look = 0; private stood = false;
+  private lane?: ThroughLane;
+  private t = 0; private left = 0; private phase = ""; private said = 0; private shot: Shot | null = null; private shotT = 0; private n = { x: 0, z: 1 }; private o = new THREE.Vector3(); private seat = 0; private led: Led = { x: 0, z: 0, h: 0, v: 0, a: 0, blink: 0, doors: [0, 0] }; private dust = 0; private card = 1; private side = { x0: 0, x1: 1 }; private look = 0; private stood = false;
   constructor(private talk: () => TaxiTalk | null, private fleet: () => Fleet | null, private effects: () => Effects | null, private hero: Hero, private rigo: Rigo, private driver: Driver, private mode: () => RoadMode | undefined, private stage: Stage) {}
   /** the game's lift, while there is one and it is not yet the desert that is drawn */
   private get lift() { const m = this.mode(); return m && !m["run"] ? m["lift"] : undefined; }
@@ -53,7 +56,19 @@ export class LiftFilm {
   /** first of all in a picture: where everybody is */
   begin(dt: number) {
     const L = this.lift, F = this.fleet(), m = this.mode();
-    if (!L) { if (this.phase) { this.phase = ""; this.shot = null; this.aboard = false; this.focus = 0; this.driver.leave(); if (m?.["run"]) this.end(); else if (!this.left) this.off(); } if (this.left > 0 && this.drive(dt) > 130) this.end(); if (F) F.led = this.left > 0 ? this.led : null; return; }
+    if (!L) {
+      if (this.phase) {
+        // Town frames can stop for the whole run. On return the mode
+        // has already cleared its run and put a drivable cab in town.
+        const tookLift = this.aboard && m?.["returnedTaxi"];
+        this.phase = ""; this.shot = null; this.aboard = false; this.focus = 0; this.driver.leave();
+        if (m?.["run"] || tookLift) this.end();
+        else if (!this.left) this.off();
+      }
+      if (this.left > 0 && this.drive(dt) > 130) this.end();
+      if (F) F.led = this.left > 0 ? this.led : null;
+      return;
+    }
     const now = m!["phase"] as string; if (!this.phase) this.start(L.edge.exit.id); this.t += dt;
     if (now !== this.phase) { this.phase = now; if (now === "depart") this.off(); if (now === "briefing" || now === "loading" || now === "unavailable") { if (!this.aboard) { this.aboard = true; this.seat = 0; } } }
     // ---- the taxi
@@ -64,11 +79,36 @@ export class LiftFilm {
     this.spot(ME[0], ME[1], this.at); this.spot(HIM[0], HIM[1], B); this.face = this.t < OUT || this.left > 0 ? Math.atan2(q.x - this.at.x, q.z - this.at.z) : Math.atan2(B.x - this.at.x, B.z - this.at.z);
   }
   private start(id: string) {
-    const e = ROAD_EDGES.find((x) => x.id === id)!, [a, r] = STOPS[id] ?? [3, 4.6]; this.n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }; if (this.left > 0) this.end(); this.o.set(e.x + this.n.x * a - this.n.z * r, 0, e.z + this.n.z * a + this.n.x * r); this.id = id; this.t = this.said = this.seat = 0; this.shot = null; this.aboard = false; this.phase = "-"; this.led.doors[0] = this.led.doors[1] = 0; this.talk()?.hide(); this.spot(ME[0], ME[1], this.at); this.face = Math.atan2(-this.n.x, -this.n.z) + 0.6; this.stood = false;
+    const e = ROAD_EDGES.find((x) => x.id === id)!, [a, r] = STOPS[id] ?? [3, 4.6]; this.n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }; if (this.left > 0) this.end(); this.o.set(e.x + this.n.x * a - this.n.z * r, 0, e.z + this.n.z * a + this.n.x * r); this.lane = THROUGH_LANES.find(l => l.street === e.street && l.dir === this.n.x); this.t = this.said = this.seat = 0; this.shot = null; this.aboard = false; this.phase = "-"; this.led.doors[0] = this.led.doors[1] = 0; this.talk()?.hide(); this.spot(ME[0], ME[1], this.at); this.face = Math.atan2(-this.n.x, -this.n.z) + 0.6; this.stood = false;
   }
   /** he drives off */
   private off() { this.left = 1e-3; this.aboard = false; this.shot = null; this.led.v = 0; }
-  private drive(dt: number): number { const q = this.led; this.left += dt; const t = this.left, u = Math.max(0, t - 0.25), k = CRUISE / PULL, s = u < k ? (PULL * u * u) / 2 : CRUISE * (u - k / 2); q.v = Math.min(CRUISE, PULL * u); q.a = u > 0 && u < k ? PULL : 0; q.blink = t < 1.6 ? 1 : 0; q.doors[0] = q.doors[1] = 0; this.spot(s, -1.9 * ss(0.5, 14, s), A); q.x = A.x; q.z = A.z; q.h = Math.atan2(this.n.x, this.n.z) + 0.17 * Math.sin(Math.PI * ss(0.5, 14, s)); this.puff(dt, Math.min(5, q.v + 2) * ss(6, 1, s)); return s; }
+  /** Pull out of the turnout into the same lane as outbound traffic.
+   * Beyond the crest a straight course would take the taxi off the road. */
+  private outbound(s: number, at: THREE.Vector3) {
+    const k = ss(0.5, 14, s);
+    at.set(this.o.x + this.n.x * s, 0, this.o.z + this.n.z * s);
+    if (this.lane) at.z += (trafficPose(this.lane, at.x).z - at.z) * k;
+    else {
+      // Center Street has no through traffic. Stay right of its yellow line.
+      const p = ROADS.find(r => r.id === "sur")!.p, i = p.findIndex(([_, z]) => z >= at.z);
+      let x = 0;
+      if (i > 0) {
+        const [x0, z0] = p[i - 1], [x1, z1] = p[i];
+        x = x0 + (x1 - x0) * (at.z - z0) / (z1 - z0);
+      }
+      at.x += (x - 2 - at.x) * k;
+    }
+  }
+  private drive(dt: number): number {
+    const q = this.led; this.left += dt;
+    const t = this.left, u = Math.max(0, t - 0.25), k = CRUISE / PULL, s = u < k ? (PULL * u * u) / 2 : CRUISE * (u - k / 2);
+    q.v = Math.min(CRUISE, PULL * u); q.a = u > 0 && u < k ? PULL : 0; q.blink = t < 1.6 ? 1 : 0;
+    q.doors[0] = q.doors[1] = 0;
+    this.outbound(s, A); this.outbound(s + 0.15, B);
+    q.x = A.x; q.z = A.z; q.h = Math.atan2(B.x - A.x, B.z - A.z);
+    this.puff(dt, Math.min(5, q.v + 2) * ss(6, 1, s)); return s;
+  }
   private end() { this.left = 0; const T = this.talk(); if (T) { T.guest?.leave(); T.show(); } }
   private puff(dt: number, v: number) { const S = this.effects()?.spray, q = this.led; if (!S || v < 1 || dt <= 0 || (this.dust -= dt * v) > 0) return; this.dust = 0.55; for (const w of [-0.75, 0.75]) S.cloud("dust", q.x - this.n.x * 1.3 - this.n.z * w, ground(q.x, q.z) + 0.1, q.z - this.n.z * 1.3 + this.n.x * w, this.n.x * v * 0.12 + (Math.random() - 0.5) * 0.5, 0.35, this.n.z * v * 0.12 + (Math.random() - 0.5) * 0.5, 0.55 + 0.05 * v, 0.2 + 0.05 * v); }
   /** once the taxi has its place: he at the wheel, beside it, or in it next to the learner */
