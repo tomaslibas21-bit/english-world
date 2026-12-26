@@ -17,5 +17,7 @@
 button.btn[data-phrase-save]:active { transform: none; filter: brightness(.97); }
 .btn[data-phrase-save]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .phrase-save-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; }
+/* (above the reach of a sentence's own asterisk, which goes 38 px past its last word: styles.css .nat-star) */
+.phrase-save-row > .btn[data-phrase-save] { position: relative; z-index: 1; }
 .ended-phrase:has(> [data-phrase-save]) { column-gap: 6px; }
 .ended-phrase > div:first-child { flex: 1; }

@@ -44,7 +44,7 @@
   inset: 0 auto auto 0;
   display: grid;
   padding: 7px 12px;
-  max-width: min(60vw, 220px);
+  max-width: min(60vw, 290px); /* (beside its buttons "¡Atrás!" broke in the middle of the word) */
   border-radius: 12px;
   background: #fff8de;
   color: #143638;
