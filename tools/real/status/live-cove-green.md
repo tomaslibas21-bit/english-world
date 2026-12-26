@@ -13,11 +13,13 @@ Built on the requested mh/live checkout at 818e6b94. Only the cove's loose kit a
 
 | Near detail | Before | With planting and wildlife | Added | Budget |
 | --- | ---: | ---: | ---: | ---: |
-| Desktop | 125,944 | 173,000 | 47,056 | 60,000 |
-| Phone | 83,188 | 100,196 | 17,008 | 20,000 |
+| Desktop | 125,944 | 173,100 | 47,156 | 60,000 |
+| Phone | 83,188 | 100,334 | 17,146 | 20,000 |
 
 I summed the draw ranges of all meshes from `makeCove`, excluding alternate levels of detail. Checked the added vertices against the trail segments and cave centres. The nearest new details were over 1.30 m and 2.47 m away respectively. No new freestanding obstacles inside the ring. All buffer attributes were finite and matched their vertex counts.
 
 Reviewed the five named views at desktop and phone proportions, including the gate lettering and tread heights. The first pass showed dark outlines in distant grass. The new leaf sheet keeps partial coverage separate from colour and clumps now have smaller surrounding shoots. The flight check stepped the clock at 60 Hz with the learner far away, near, then far again. The gull stayed away during the approach and returned to the starting position.
 
-Still checking the final leaf edges, timings and production build. TypeScript passed before the leaf adjustment. The first real test run had 43 passes and one 60-second timeout in the town-collision check during two software renders. Rerunning without competing renders.
+The real suite passed all 44 tests in 12 files with the renderers idle. With two simultaneous software renders the first run timed out on the 60-second town-collision test.
+
+The 40 ms limit remains a concern on this CPU. I profiled each generator step with the game's `bits` scheduler in Chromium. With both additions bypassed, I also saw steps over 40 ms in the original rock construction and the final `View` index. I kept the two call sites small and left that code alone. Planting writes to shared buffers in small batches. The bench, procedural sheets, spray, birds and ledge searches yield separately. Final checks on the latest cuts, desktop and phone frames and production output are in progress.

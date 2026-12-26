@@ -89,6 +89,7 @@ function* perch(group: THREE.Group,mats: Mats,look: Look,x: number,y: number,z: 
   const small=id===0, k=new Kit();
   yield* k.during({noCast:true},bird(k,small,look.tier==="phone"));
   const body=yield* k.making(mats);
+  yield;
   body.name=small ? "cove-wren" : "cove-gull-"+id;
   const joints: Record<string,THREE.Object3D>={};
   for (const o of body.children) joints[o.name.split("#")[1]]=o;
@@ -98,8 +99,13 @@ function* perch(group: THREE.Group,mats: Mats,look: Look,x: number,y: number,z: 
   // Climb out toward the open water, circle offshore while the walker stays, then
   // brake into the original perch. All displacements are relative to the ledge.
   const path = (...points: V3[]) => new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-  const out=path([0,0,0],[2,1.87,-1.23],[5,4.36,-6.8],[5,6.6,-14],[0,6.92,-21],[-7,7,-24]);
-  const home=path([-7,7,-24],[-14,7,-21],[-12,8,-11],[-5,7.88,-4],[-1.42,3.54,.72],[0,0,0]);
+  // The bird beside the low beach must clear the boulders above the main cave.
+  const climb=id===3 ? 1.65 : 0;
+  const out=path([0,0,0],[2,1.87+.65*climb,-1.23],[5,4.36+climb,-6.8],
+    [5,6.6+.5*climb,-14],[0,6.92,-21],[-7,7,-24]);
+  // The western bird starts low, behind a shelf twelve metres above the water.
+  // Bank inside that shelf on the way back and gain height before crossing the rocks.
+  const home=path([-7,7,-24],[-11.5,10,-21],[-9,10.5,-11],[-5,7.88,-4],[-1.42,3.54,.72],[0,0,0]);
   const pos=new THREE.Vector3(), pace=new THREE.Vector3();
   let launch=Infinity, returning=Infinity, last=-1;
   function pose(clock: number, distance: number) {
@@ -144,6 +150,7 @@ function* perch(group: THREE.Group,mats: Mats,look: Look,x: number,y: number,z: 
     joints.legs.position.set(0,.16,.002); joints.legs.rotation.x=1.31*open;
     if (!small) {
       joints.fold.scale.setScalar(Math.max(.0001,1-ease(open,.03,.49)));
+      joints.fold.position.y=.246*(1-joints.fold.scale.y);
       for (const s of [-1,1]) {
         const wing=s>0 ? joints.right : joints.left;
         wing.position.set(.079*s,.268,.058);
@@ -217,10 +224,10 @@ MORE.coveSpray = {
           float h = (up-4.91*t)*t;
           float diameter = spray.w*(1.+t*1.1);
           vMist = strong * smoothstep(.05,.4,t) * (1.-smoothstep(.72,2.4,t));
-          vMist *= mix(.74,.115,smoothstep(.04,.31,spray.w));
+          vMist *= mix(.78,.21,smoothstep(.05,.36,spray.w));
           vec2 offset = uv-.5;
           transformed.xy -= offset*.1;
-          transformed += vec3(t*drift.x+.61*t*t,h,1.34*t);
+          transformed += vec3(t*drift.x+.61*t*t,h,.17*t+.34*t*t);
           transformed += (vec3(offset*vec2(1.,1.4),0.)*mat3(viewMatrix))*diameter;
           if (vMist < .002) transformed.y = -10.;`);
       sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", `
@@ -233,12 +240,14 @@ MORE.coveSpray = {
 };
 function* spray(group: THREE.Group,mats: Mats,phone: boolean) {
   const k=new Kit(), r=rng(70231), p: number[]=[], wind: number[]=[];
-  for (const [x,z,speed] of [[-150.44,-73.85,13.8],[-154.1,-74.08,16.3],[-161.75,-74.69,17.1]]) {
+  // Follow the seaward lip of each shelf. Starting farther inland hides the fan
+  // behind the vertical face until only the last few drops clear it.
+  for (const [x,z,speed] of [[-150.44,-73.85,13.8],[-154.1,-75.52,16.3],[-161.75,-76.82,17.1]]) {
     const front=z*.62+bend(x,z)-Math.PI/2;
-    for (let i=0; i<(phone ? 59 : 144); i++) {
-      const px=x+(r()-.5)*2.1, pz=z+(r()-.5)*1.12;
-      const d=i%3 ? .025+.065*r() : .28+.52*r();
-      const v=speed*(.48+r()*.59), dx=r()*4.6-2.3, delay=.38*r();
+    for (let i=0; i<(phone ? 90 : 172); i++) {
+      const px=x+(r()-.5)*2.1, pz=z+(r()-.5)*.81;
+      const d=i%3 ? .042+.091*r() : .37+.63*r();
+      const v=speed*(.57+r()*.5), dx=r()*4.6-2.3, delay=.38*r();
       k.rect("coveSpray",[px-.05,.05,pz],[.1,0,0],[0,.1,0],{pic:[0,0,1,1],noCast:true});
       for (let j=0; j<4; j++) { p.push(front,x,v,d); wind.push(dx,delay); }
       if (i%32===31) yield;
@@ -258,8 +267,10 @@ export function* coveLife(group: THREE.Group, k: Kit, mats: Mats, look: Look) {
   yield* paintCove(mats);
   const homes: [number,number][] = [[-135.46,-58.56],[-135.67,-65.89],[-140.33,-54.39]];
   const rock=yield* ledges(k,homes);
+  yield;
   for (let i=0; i<homes.length; i++) yield* perch(group,mats,look,homes[i][0],rock[i],homes[i][1],i+1);
   const [cap]=yield* ledges(k,[[-119.5,-52.17]],true);
+  yield;
   yield* perch(group,mats,look,-119.5,cap,-52.17,0);
   yield* bees(group,mats,look);
   yield* spray(group,mats,look.tier==="phone");

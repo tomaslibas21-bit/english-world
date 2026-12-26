@@ -35,19 +35,26 @@ function stair(k: Kit) {
 }
 
 // A pair of trestles, salt-grey feet, rubbed seat and round coach bolts.
-function seat(k: Kit) {
-  k.at(-117.5, Y, -45.5, -3 * Math.PI / 4, () => {
+function* seat(k: Kit) {
+  const at = (fn: () => void) => k.at(-117.5, Y, -45.5, -3 * Math.PI / 4, fn);
+  at(() => {
     for (const side of [-.68, .68]) {
       for (const z of [-.18, .18]) k.box("wood", side, -.05, z, .097, .416, .1, { tint: grey, bevel: .008 });
       k.box("wood", side, .326, 0, .11, .083, .525, { tint: grey, bevel: .007, skip: "" });
       k.tube("steel", [[side, .34, -.19], [side, .412, -.273], [side, .91, -.377]], .041, 6, { tint: iron });
     }
     k.box("wood", 0, .218, -.18, 1.31, .092, .064, { tint: mul(grey, .72), skip: "" });
+  });
+  yield;
+  at(() => {
     for (let i = 0; i < 4; i++) {
       const z = .183 - i * .122;
       k.box("wood", 0, .406, z, 1.83, .052, .111, { tint: mul(cedar, .98 + i * .073), bevel: .007, skip: "" });
       for (const x of [-.68, .68]) k.lathe("steel", x, .458, z, [[.013, 0], [.01, .005], [0, .006]], 6, { tint: iron, noCast: true });
     }
+  });
+  yield;
+  at(() => {
     for (let i = 0; i < 3; i++) {
       const z = -.252 - i * .029, y = .538 + i * .136;
       k.box("wood", 0, y, z, 1.82, .12, .041, { tint: mul(cedar, 1.14 - i * .11), bevel: .008, skip: "" });
@@ -75,6 +82,7 @@ export function* paintCove(mats: (name: string) => THREE.Material) {
   const c = document.createElement("canvas");
   c.width = 752; c.height = 288;
   const g = c.getContext("2d")!, r = rng(527);
+  yield;
   g.fillStyle = "#183d36"; g.fillRect(0, 0, 752, 288);
   g.fillStyle = g.strokeStyle = "#fff1cd"; g.lineWidth = 5;
   g.beginPath(); g.roundRect(15, 15, 722, 258, 22); g.stroke();
@@ -246,7 +254,8 @@ MORE.coveLeaf = {
 function* sheet(mats: (name: string) => THREE.Material) {
   const page = document.createElement("canvas");
   page.width = page.height = 1024;
-  const g = page.getContext("2d")!;
+  const g = page.getContext("2d", { willReadFrequently:true })!;
+  yield;
   for (let id = 0; id < 14; id++) {
     g.save();
     g.translate(128 + id%4*256, 251 + (id>>2)*256);
@@ -340,11 +349,11 @@ function drawSprig(g: CanvasRenderingContext2D, id: number) {
         if (berry && i%4 === 1) for (let q=0; q<6; q++)
           oval(x+16*r()-8,y+18*r()-9,4,4,0,pick(["#959486","#b3af95","#747766"]));
       }
-      if (rose) for (let i=0; i<2; i++) {
+      if (rose && j !== 1) for (let i=0; i<(j ? 1 : 2); i++) {
         const x = dx + (i ? 14 : -18), y = dy - (i ? 18 : 28);
         line(dx,dy,x,y,3,"#514f22");
-        oval(x,y,12,11,0,i ? "#af2213" : "#d23b1c");
-        oval(x-2,y-2,8,7,0,"#ec5421"); oval(x-4,y-5,3,2,0,"#fad16f");
+        oval(x,y,10,9,.17,i ? "#a81e13" : "#bd3518");
+        oval(x-2,y-2,7,6,.17,"#d44921"); oval(x-4,y-4,2,1.5,0,"#f89d66");
         for (let q=-1;q<2;q++) line(x,y-8,x+6*q,y-15+Math.abs(q)*3,3,"#452c1b");
       }
     }
@@ -403,35 +412,64 @@ function drawSprig(g: CanvasRenderingContext2D, id: number) {
   }
 }
 
-function fan(k: Kit, id: number, x: number, y: number, z: number, a: number,
-  width: number, height: number, lean: number, light: number, curved = false, cast = false) {
-  const c = Math.cos(a), s = Math.sin(a), u = (id%4)*.25, v = .75 - (id>>2)*.25;
-  const row = (t: number) => [-.5,.5].map((e): V3 => {
-    const d = lean * (curved ? (.46*t+.54*t*t) : t);
-    return [x+c*width*e-s*d, y+height*t, z-s*width*e-c*d];
-  });
-  const rows = curved ? [row(0),row(.54),row(1)] : [row(0),row(1)];
-  const cols = rows.flatMap((_,i) => new Array(6).fill(light*(.43+.75*i/(rows.length-1))));
-  k.grid("coveLeaf", rows, { pic: [u+.002,v+.004,u+.248,v+.248], cols, noCast: !cast, fine: !cast });
+// Add the little grids straight into one Kit piece per patch, in world space.
+// Building and discarding a separate set of arrays for every shoot stalled the
+// walk in from town. Each patch has at most about 240 vertices.
+class Sprigs {
+  private patches = new Map<number, Piece>();
+  constructor(readonly k: Kit) {}
+
+  fan(id: number, x: number, y: number, z: number, a: number,
+    width: number, height: number, lean: number, light: number, curved = false, cast = false) {
+    // Only the blueberry crowns on the outer crags need to stay visible from afar.
+    const fine = !cast || x > -140;
+    const cell = Math.floor(x/4)*100 + Math.floor(z/4);
+    const key = 4*cell + Number(cast)*2 + Number(fine);
+    let p = this.patches.get(key);
+    if (!p || p.pos.length >= 720) {
+      p = { mat:"coveLeaf", pos:[], nor:[], uv:[], st:[], idx:[], w:width, h:Math.abs(height),
+        o:{ cols:[], fine, noCast:!cast }, x:0, y:0, pw:0, ph:0 };
+      this.k.pieces.push(p);
+      this.patches.set(key,p);
+    }
+
+    const c = Math.cos(a), s = Math.sin(a), u = id%4*.25+.002, v = .754-(id>>2)*.25;
+    const dx = c*width*.5, dz = -s*width*.5;
+    const rows = curved ? 2 : 1;
+    for (let i=0; i<=rows; i++) {
+      const t = i/rows, d = lean*(curved ? (.46*t+.54*t*t) : t);
+      const ox = x-s*d, oy = y+height*t, oz = z-c*d;
+      // Normal from the chord between neighbouring rows of the bent stem.
+      const slope = lean*(curved ? .73+.27*i : 1), len = Math.hypot(slope,height);
+      const nx = s*height/len, ny = slope/len, nz = c*height/len;
+      const g = light*(.43+.75*t), n = p.pos.length/3;
+      p.pos.push(ox-dx,oy,oz-dz, ox+dx,oy,oz+dz);
+      p.nor.push(nx,ny,nz, nx,ny,nz);
+      p.uv.push(u,v+.244*t, u+.246,v+.244*t);
+      p.st.push(0,t, 1,t);
+      p.o.cols!.push(g,g,g, g,g,g);
+      if (i<rows) p.idx.push(n,n+1,n+2, n+1,n+3,n+2);
+    }
+  }
 }
 
 // Fescue low on the open turf, long and full of seed under the wall. Keep the centre
 // of the ring open. On the sheltered side the blades spring out of the masonry's foot.
-function* grasses(k: Kit, phone: boolean) {
+function* grasses(sprigs: Sprigs, phone: boolean) {
   const r = rng(3377), fringe = rng(916);
   function tuft(x: number, z: number, h: number, seed: boolean) {
     const a = r()*6.28, tint = .68 + .41*r();
     for (let i = 0; i < (phone ? 2 : 3); i++) {
       const id = i === 2 && seed ? SEED : i === 1 && h < .16 && r()<.44 ? CLOVER : r()<.31 ? STRAW : SEDGE;
       const size = id === CLOVER ? .075 : id === SEED ? h*1.72 : h*(.76+r()*.52);
-      fan(k,id,x,Y-.019,z,a+2.18*i,h*(1.15+.68*r()),size,h*(.18+.48*r()),tint);
+      sprigs.fan(id,x,Y-.019,z,a+2.18*i,h*(1.15+.68*r()),size,h*(.18+.48*r()),tint);
     }
-    if (phone && seed) fan(k,SEED,x,Y-.016,z,a+1,h,h*1.62,h*.44,tint);
+    if (phone && seed) sprigs.fan(SEED,x,Y-.016,z,a+1,h,h*1.62,h*.44,tint);
     // Small shoots spring up around last year's stem. These soften the bare bottoms of the tufts.
     for (let j=0; j<(phone ? 1 : 4); j++) {
       const q = a+2.4*j, d = h*(.33+fringe()*.98), u = x+Math.sin(q)*d, v = z+Math.cos(q)*d;
       if (!clear(u,v,.17)) continue;
-      fan(k,fringe()<.76 ? SEDGE : STRAW,u,Y-.016,v,q,.19+fringe()*.104,.063+fringe()*h*.56,.08,tint*1.12);
+      sprigs.fan(fringe()<.76 ? SEDGE : STRAW,u,Y-.016,v,q,.19+fringe()*.104,.063+fringe()*h*.56,.08,tint*1.12);
     }
   }
   for (let i = 0; i < (phone ? 1570 : 3020); i++) {
@@ -460,8 +498,9 @@ function* grasses(k: Kit, phone: boolean) {
 // or a pair of feet on either mesh. Only test faces in the same piece as the point.
 export function* ledges(k: Kit, at: [number, number][], wall = false) {
   const heights = at.map(() => Y);
-  let work = 0;
+  let work = 0, scanned = 0;
   for (const p of k.pieces) {
+    if (++scanned%1024===0) yield;
     if (p.mat !== (wall ? "slatecut" : "slaterock") || p.o.noCast) continue;
     const q = p.pos;
     let x0=Infinity, x1=-Infinity, z0=Infinity, z1=-Infinity;
@@ -481,17 +520,18 @@ export function* ledges(k: Kit, at: [number, number][], wall = false) {
         if (l>=0 && m>=0 && l+m<=1) heights[j]=Math.max(heights[j],q[a+1]*(1-l-m)+q[b+1]*l+q[c+1]*m);
       }
       work += p.idx.length;
-      if (work>10000) { work=0; yield; }
+      if (work>6000) { work=0; yield; }
     }
-    if (work>10000) { work=0; yield; }
+    if (work>6000) { work=0; yield; }
   }
   return heights;
 }
 
 // Where the flowers come above the blades. The first clumps are also visited by bees.
-export const asters = [[-117.95,-50.72,.59], [-113.21,-55.47,.66], [-123.9,-58.63,.57], [-130.75,-57.94,.53]];
+export const asters = [[-117.95,-50.72,.59], [-113.51,-56.59,.66], [-123.9,-58.63,.57], [-130.75,-57.94,.53]];
 
-function* border(k: Kit, phone: boolean) {
+function* border(sprigs: Sprigs, phone: boolean) {
+  const k = sprigs.k;
   const r = rng(3911);
   // Upright flower stems in drifts, not beds. Keep the low points of the wall visible.
   for (const [cx,cz,h] of [...asters, [-118.86,-53.3,.57], [-114.18,-62.12,.69],
@@ -502,9 +542,12 @@ function* border(k: Kit, phone: boolean) {
       const a = j*2.39996, d = j===0 ? 0 : r()**.65, x = cx+Math.cos(a)*d*.89, z = cz+Math.sin(a)*d*.66;
       const size = h*(1.09-.29*d)*(.67+.54*r()), w = size*(.41+.34*r());
       if (!clear(x,z,Math.max(w*.65,.31))) continue;
+      // The boulders on the town side reach well inside the edge. Stems rooted behind
+      // those boulders showed just their flowers sticking out of the faces.
+      if (x > -113.54 && (z > -56.52 || z < -61.54)) continue;
       const id = !j ? ASTER : x-cx+r()*.67>.45 ? ROD : r()<.67 ? ASTER : LILAC;
-      fan(k,id,x,Y-.027,z,r()*6.28,w,size,size*(.023+.32*d),.97+r()*.52,!phone);
-      if (j%2 === 0) fan(k,SEDGE,x,Y-.021,z,a,.37,size*.63,.12,.94);
+      sprigs.fan(id,x,Y-.027,z,r()*6.28,w,j ? size : h,size*(.023+.32*d),.88+r()*.46,!phone);
+      if (j%2 === 0) sprigs.fan(SEDGE,x,Y-.021,z,a,.37,size*.63,.12,.94);
     }
     yield;
   }
@@ -518,7 +561,7 @@ function* border(k: Kit, phone: boolean) {
       const h = .32+.31*r();
       for (let i=0; i<(phone ? 7 : 12); i++) {
         const a = 2.4*i+rot, rad = Math.sqrt(r());
-        fan(k,FERN,x,Y-.028,z,a,.12+r()*.13,h*(1.1-.63*rad),rad*h,.83+.51*r(),true);
+        sprigs.fan(FERN,x,Y-.028,z,a,.12+r()*.13,h*(1.1-.63*rad),rad*h,.83+.51*r(),true);
       }
       yield;
     }
@@ -529,9 +572,10 @@ function* border(k: Kit, phone: boolean) {
   function bush(x: number, y: number, z: number, h: number, plant: number) {
     const n = phone ? 14 : 31;
     for (let i=0; i<n; i++) {
-      const a=i*2.39996+r()*.63, d=Math.sqrt(r()), lean=h*d*.47;
+      const a=i*2.39996+r()*.63, d=Math.sqrt(r()), lean=h*d*.53;
       const u = x-Math.sin(a)*lean*.52, v = z-Math.cos(a)*lean*.52;
-      fan(k,plant,u,y-h*.09,v,a,h*(.42+.26*r()),h*(.89+.44*r()-.39*d*d),lean,.79+.48*r(),!phone,true);
+      const sprig = plant===ROSE && i%4===0 ? BAY : plant;
+      sprigs.fan(sprig,u,y-h*.09,v,a,h*(.42+.28*r()),h*(.91+.42*r()-.58*d*d),lean,.77+.43*r(),!phone,true);
     }
   }
   for (const [x,z,h] of [[-114.4,-43.74,.81],[-116.3,-43.59,.66],[-118.55,-43.49,.77],
@@ -569,7 +613,8 @@ function* border(k: Kit, phone: boolean) {
 
 // Virginia creeper clings to the east return and fans over the upper blocks on both
 // faces. It starts to turn at the tips. Leave the slot in the arch completely open.
-function* creeper(k: Kit, phone: boolean) {
+function* creeper(sprigs: Sprigs, phone: boolean) {
+  const k = sprigs.k;
   const r = rng(8086);
   function runner(x: number, y: number, z: number, rot: number, route: [number,number][], width: number) {
     k.at(x,y,z,rot, () => {
@@ -582,7 +627,9 @@ function* creeper(k: Kit, phone: boolean) {
           const t = (i+r())/n, side = i%2 ? 1 : -1;
           const size = (.22+.19*r())*(phone ? 1.12 : 1);
           const a = u+t*dx+side*r()*width, b = v+t*dy+.06*r();
-          fan(k, b>3.1 && r()<.86 ? VINE : VINE+1, a,b,.062+r()*.117,side*r()*.45,
+          const leaf = b>3.1 && r()<.86 ? VINE : VINE+1;
+          const root = k.place([a,b,.062+r()*.117]);
+          sprigs.fan(leaf, ...root.p,root.rot+side*r()*.45,
             size, -size, -.07*r(), .87+.32*r(), !phone, true);
         }
       }
@@ -608,44 +655,18 @@ function* creeper(k: Kit, phone: boolean) {
   yield;
 }
 
-// Hundreds of little blades share each patch. Keep their colours, normals and UVs,
-// but hand Kit a short list to sort into meshes. Even a tall spray is porous to
-// the following camera. Keep the distant blueberry crowns on the outer crags.
-function* plants(k: Kit, phone: boolean) {
-  const patches = new Map<string, Piece>();
-  for (const grow of [grasses(k,phone), border(k,phone), creeper(k,phone)]) {
-    let start = k.pieces.length;
-    for (const _ of grow) {
-      for (const p of k.pieces.splice(start)) {
-        if (p.mat !== "coveLeaf") { k.pieces.push(p); continue; }
-        const x=p.pos[0], z=p.pos[2], fine=!!p.o.noCast || x>-140;
-        const id = Math.floor(x/4)+","+Math.floor(z/4)+":"+Number(p.o.noCast)+":"+Number(fine);
-        const patch = patches.get(id);
-        if (!patch || patch.pos.length >= 720) {
-          p.wide=undefined; // a collection of separate grids, no longer a single grid
-          p.o.fine=fine;
-          k.pieces.push(p);
-          patches.set(id,p);
-        } else {
-          const offset = patch.pos.length/3;
-          for (const i of p.idx) patch.idx.push(i+offset);
-          patch.pos.push(...p.pos); patch.nor.push(...p.nor);
-          patch.uv.push(...p.uv); patch.st.push(...p.st); patch.o.cols!.push(...p.o.cols!);
-        }
-      }
-      start=k.pieces.length;
-      yield;
-    }
-  }
-}
-
 export function* coveGreen(k: Kit, phone: boolean) {
   lichen();
   yield* turf(k);
   yield* flakes(k, phone);
-  yield* plants(k, phone);
+  const sprigs = new Sprigs(k);
+  yield* grasses(sprigs, phone);
+  yield* border(sprigs, phone);
+  yield* creeper(sprigs, phone);
   stair(k);
   yield;
-  seat(k); notice(k);
+  yield* seat(k);
+  yield;
+  notice(k);
   yield;
 }
