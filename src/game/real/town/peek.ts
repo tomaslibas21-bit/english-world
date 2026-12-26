@@ -41,11 +41,14 @@ export class Peeks {
   private async fetch(i: number, k: number) {
     this.busy = true; const { room } = HOUSES[i], [w, h, n] = this.size, pc = this.tier === "pc", r = this.r; try {
       const [t, z] = await pictures(`${this.base}rooms/${room}-in${pc ? "" : "-s"}.webp`, pc ? 2 : 1);
+      // A picture can finish decoding after the town has closed. The next town
+      // already uses the same window uniforms.
+      if (!this.street) { t.dispose(); z?.dispose(); return; }
       if (!this.rt) { this.rt = new THREE.WebGLArrayRenderTarget(w, h, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); PEEK.map.value = this.rt.texture; }
       const old = this.held[k]; if (old !== undefined) { PEEK.b.value[old].w = 0; PEEK.c.value[old].w = 0; }
       const to = r.getRenderTarget(), tone = r.toneMapping, auto = r.autoClear, en = r.shadowMap.enabled; r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.shadowMap.enabled = false; const U = this.m.uniforms; U.lit.value = LIT[room] ?? 1; U.t.value = t; U.z.value = z ?? null; U.two.value = z ? 1 : 0; r.setRenderTarget(this.rt, k); r.render(this.sc, this.cam); r.setRenderTarget(to); r.toneMapping = tone; r.autoClear = auto; r.shadowMap.enabled = en; t.dispose(); z?.dispose(); U.t.value = U.z.value = null;
       PEEK.b.value[i].w = k + 1; PEEK.c.value[i].w = 0; this.held[k] = i;
-    } catch { this.bad.add(i); } this.busy = false;
+    } catch { this.bad.add(i); } finally { this.busy = false; }
   }
-  dispose() { this.street?.dispose(); this.street = null; PEEK.street.value = null; this.rt?.dispose(); this.m.dispose(); PEEK.map.value = null; }
+  dispose() { this.street?.dispose(); this.street = null; PEEK.street.value = null; this.rt?.dispose(); (this.sc.children[0] as THREE.Mesh).geometry.dispose(); this.m.dispose(); PEEK.map.value = null; }
 }

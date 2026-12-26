@@ -6,8 +6,12 @@ Checked the joins at 86227a8c and b36f432e against origin/realistic-sample (edb7
 
 ## Repaired
 
+- When a window finished decoding after the town closed, it could draw on a disposed renderer, allocate another array and replace the next town’s shared window texture. The street sheet already checked for this, the nearby room pictures did not. In src/game/real/town/peek.ts discard late textures, always clear the busy flag and dispose the copy plane with the town. With a held decoder and a counting renderer, tools/real/check_peeks.mjs drew twice instead of once in both editions before the fix. Now the next town keeps its own texture and layer numbers. Run as in the header with both VITE_EDITION values. Full worktree type check clean.
+
 - Both towns showed old rooms through shop windows before the nearest full pictures arrived. The sheets in public/real and public/real-en still came from 86227a8c and 8c00bd57. In each edition 25 local phone pictures changed afterward. The library in Maple Harbor even changed its ceiling. Repacked both rooms/street.webp files from the current pictures, including the shared town hall fallback. No new requests. Spanish grew by 150 bytes to 54,278, English by 1,072 to 55,914. Added a comparison to tools/real/street_rooms.mjs. With sharp 0.34.5, running `node tools/real/street_rooms.mjs --check` and the same with `EDITION=en` returned 1 for both old sheets and 0 after packing. Run without --check after the next room pictures are packed, then check again with the same encoder.
 
 ## Sound
 
-- The shipped maps now pass check_pavements.mjs. No object or path conflicts in 1,026 objects in Puerto Colibrí and 1,242 in Maple Harbor. Each has 64 route checks across phone and computer, with and without parked cars. The salon passage clears both ways in both towns. The two pots, scooter and bench reported on the old map no longer fail.
+- Both fresh (--fresh) and shipped maps now pass check_pavements.mjs. No object or path conflicts in 1,026 objects in Puerto Colibrí and 1,242 in Maple Harbor. Each has 64 route checks across phone and computer, with and without parked cars. The salon passage clears both ways in both towns. The two pots, scooter and bench reported on the old map no longer fail.
+
+- VITE_EDITION=es and en with npx tsx --import ./tools/edition-hook.mjs on reach.ts, flood.ts and run_rooms.ts. All 26 layouts passed reach in each run, no one-way cells and no through-wall, outside or shove counts over 905,983 indoor frames combined. The flood and sprint tools use the recorded library plan. These checks cover routing, not limbs or individual chair clearances.
