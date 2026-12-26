@@ -190,6 +190,8 @@ no new light
 
 - **Bank floor.** The two halves of adjacent compass points overlapped at the centre. Stepped one colour 0.4 mm within the inlay’s existing 0.8 mm layers to keep it under the brass centre. Cleared nine hits across both floors.
 
+- **Café.** Lowered the edge strip by 4 mm so the brass moulding covers it. Removed the last three pairs on each side.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
