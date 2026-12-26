@@ -2738,7 +2738,8 @@ export class Game implements GameApi {
       const state = useStore.getState();
       if (repeat || state.hud.panel || state.conv.active || this.session?.active || this.flight) return;
       this.cancelManualPath();
-      this.placeOnFoot(BOARD.read.x, BOARD.read.z, BOARD.read.rot);
+      const { read } = this.cinematic?.notice ?? BOARD;
+      this.placeOnFoot(read.x, read.z, read.rot);
       this.noticeboard.open();
       state.setHud({ panel: "noticeboard" });
     }
@@ -4069,6 +4070,7 @@ export class Game implements GameApi {
     const done = () => { patience(); lift(veil); };
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       signal, renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
+      boards: () => ({ notice: this.town.noticeboard.mesh.material.map! }),
       old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("photowalk") || this.modes.owns("friend-meeting") || (this.modes.owns("road") && !this.road?.["mode"]?.["run"])), pool: () => null, drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, road: this.road!, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => null,
       flight: () => this.flight ? this.flight.t : null,
@@ -5365,7 +5367,8 @@ export class Game implements GameApi {
   private updateHud() {
     const st = useStore.getState();
     const p = this.player.root.position;
-    const boardDistance = Math.hypot(p.x - BOARD.read.x, p.z - BOARD.read.z);
+    const board = this.cinematic?.notice ?? BOARD;
+    const boardDistance = Math.hypot(p.x - board.read.x, p.z - board.read.z);
     this.noticeboard?.setNearby(this.zone.id === "town" && !this.flight && !this.modes.active && boardDistance < 16);
     if (this.barista?.offering) {
       this.nearest = null;
@@ -5418,8 +5421,8 @@ export class Game implements GameApi {
           bd = ad.distance;
           best = { kind: "ad", id: ad.id, label: "Skaityti", prompt: { kind: "read", label: "Skaityti", adSpotId: ad.id } };
         }
-        if (!this.cinematic /* (nor the notice board: nothing to read where one sees nothing) */ && this.zone.id === "town" && boardDistance < 1.8 && boardDistance < bd
-          && (p.x - BOARD.x) * BOARD.front.x + (p.z - BOARD.z) * BOARD.front.z > 0) {
+        if (this.zone.id === "town" && boardDistance < 1.8 && boardDistance < bd
+          && (p.x - board.x) * board.front.x + (p.z - board.z) * board.front.z > 0) {
           bd = boardDistance;
           const label = "Skaityti dienos frazę";
           best = { kind: "noticeboard", id: "noticeboard", label, prompt: { label, touchLabel: "Skaityti", kind: "read" } };
