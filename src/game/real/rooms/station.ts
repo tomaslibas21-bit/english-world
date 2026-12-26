@@ -204,19 +204,19 @@ function* taquilla(R: RoomSet): Generator<void, void> {
   // The middle window faces Raúl. Keep the oak out of the line of sight.
   yield; const booths = [-7.98, -6, -4.02];
   for (const X of booths) {
-    const hw = X === -6 ? 0.96 : 0.94, ring = 0.17, cy = 1.62, n = 48;
+    const hw = X === -6 ? 0.96 : 0.94, ring = 0.17, cy = 1.62, n = 48, cx = X === -6 ? X - 0.58 : X; // (cx: his own window has its hole at the side, or the brass stood before his face in the talk)
     // The enamel at the bottom and the small clear gap at the speak hole give the glass away.
     for (const y of [1.357, 1.377]) k.rect("lacquer", [X - hw, y, zs + 0.001], [hw * 2, 0, 0], [0, 0.007, 0], { tint: [0.62, 0.8, 0.75], lm: 2, noCast: true });
     for (const s of [-1, 1]) k.box("brushed", X + s * (hw - 0.006), 1.3, zs, 0.013, y1 - 1.3, 0.018, { tint: BRASS, lm: 4, skip: "tb" });
-    k.poly(X === -6 ? "pane-clean" : "pane", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-hw, y0 + 0.2], [hw, y0 + 0.2], [hw, y1], [-hw, y1]], [Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { noCast: true, lm: 0.4 }); k.box("brass", X, y0 + 0.19, zs, hw * 2, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" });
+    k.poly(X === -6 ? "pane-clean" : "pane", [X, 0, zs], [1, 0, 0], [0, 1, 0], [[-hw, y0 + 0.2], [hw, y0 + 0.2], [hw, y1], [-hw, y1]], [Array.from({ length: n }, (_, i): [number, number] => [cx - X + Math.cos((i / n) * P * 2) * ring, cy + Math.sin((i / n) * P * 2) * ring])], { noCast: true, lm: 0.4 }); k.box("brass", X, y0 + 0.19, zs, hw * 2, 0.016, 0.02, { tint: BRASS, lm: 2, skip: "ew" });
     k.grid("brass", [[-0.004, -0.009], [0.014, -0.009], [0.019, 0.004], [0.018, 0.01], [0.015, 0.012], [-0.005, 0.012], [-0.007, 0.008], [-0.007, -0.007], [-0.004, -0.009]].map(([dr, depth]) =>
       Array.from({ length: n + 1 }, (_, i): V3 => {
         const a = i / n * P * 2;
-        return [X + Math.cos(a) * (ring + dr), cy + Math.sin(a) * (ring + dr), zs + depth];
+        return [cx + Math.cos(a) * (ring + dr), cy + Math.sin(a) * (ring + dr), zs + depth];
       })), { tint: BRASS, lm: 6, cols: Array(9 * (n + 1) * 3).fill(1) });
     for (let j = 0; j < 8; j++) {
       const t = (j + 0.5) * P / 4;
-      soft(k, "brass", X + Math.cos(t) * 0.176, cy + Math.sin(t) * 0.176 - 0.005, zs + 0.012, 0.01, 0.01, 0.006, { tint: mul(BRASS, 0.57), lm: 2, e: 1, seg: 10, rows: 6 });
+      soft(k, "brass", cx + Math.cos(t) * 0.176, cy + Math.sin(t) * 0.176 - 0.005, zs + 0.012, 0.01, 0.01, 0.006, { tint: mul(BRASS, 0.57), lm: 2, e: 1, seg: 10, rows: 6 });
     }
   }
   yield; for (const [i, X] of booths.entries()) change(R, X, T, zs, i);
