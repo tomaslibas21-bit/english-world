@@ -13,7 +13,7 @@ import { TILE, knitSheet, type Knit } from "./knit";
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, n4 = (x: number) => x.toFixed(4), lin = (hex: string): [number, number, number] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, v3 = (v: number[]) => `vec3(${v.map(n4).join(", ")})`;
 /** the fabrics by the numbers the shared code knows them by (what is next to the skin, what lies over a thigh): wool where linen was, denim where chino was; the zip is new */
 const WOOL = F.linen, JEANS = F.chino, TEE = F.rib, ZIP = 15;
-const COLOR = { woman: { wool: "#cbb897", jeans: "#435a75" }, man: { wool: "#3b4c39", jeans: "#262f41", tee: "#f4f2ec", zip: "#a99c82" } };
+const COLOR = { woman: { wool: "#cbb897", jeans: "#435a75" }, man: { wool: "#3e4b3c", jeans: "#262f41", tee: "#f4f2ec", zip: "#a99c82" } };
 /** measures of the two (m, at rest, on their soles): elbow, which way upper arm and forearm point (left side), knee, where the knit ends and how high its ribbing is at hem and cuff, how far the T-shirt or the neck's band reaches down */
 const BODY = {
   man: { elbow: [0.261, 1.198, 0.008], up: [0.2166, -0.9756, -0.0368], fore: [-0.1350, -0.9391, 0.3177], knee: 0.552, hem: 0.948, belly: 1.14, rib: 0.047, cuff: 0.055, neck: 1.592, neckline: [-0.010, -0.048, -0.006], zc: 0.024, shoulder: 1.463, hip: 1.014, wide: 0.18 },
