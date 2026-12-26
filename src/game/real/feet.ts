@@ -4,7 +4,7 @@
 // deep sea and the hotel's pool, west of the town, and in every other style.
 import * as THREE from "three";
 import { Hop } from "../movement";
-import { floorY } from "../water";
+import { floorY, SHORE } from "../water";
 import type { NavGrid } from "../nav";
 import { planDrop, planRise, rising, type Rise } from "./climb";
 import { Brake, PULL, STEP, WIDE, FACE, keepOff, leap, level, onStairs, shove, turnTo, wallAhead, type Ground } from "./play";
@@ -52,9 +52,9 @@ class LifeHop extends Hop {
 export class Feet {
   readonly hop: LifeHop; /** the town's ground, once it is built; whether they are out in the town, whether this look draws where they are */ ground: Ground | null = null; out = false; life = false; /** what else is in the way there: cars that stand, cars that drive, people */ parked: () => Car[] = () => []; cars: () => Car[] = () => []; people: () => { x: number; z: number; r: number }[] = () => []; private p = new THREE.Vector3(); private y = 0; private from = 0; private dir = 0; private speed = 0; /** how fast they really went; which way the figure faces; a wall they run at brakes them */ private real = 0; private facing = 0; readonly brake = new Brake(); get stopped() { return this.brake.now; } private face: { d: number; x: number; z: number } | null = null; private o = { x: 0, z: 0 };
   constructor() { this.hop = new LifeHop(() => this.life, () => leap(isWest(this.p.x, this.p.z) ? LEAPS : this.out && this.ground ? this.ground : NOWHERE, this.p.x, this.p.z, street(this.p.x, this.p.z) + this.hop.y, this.dir, this.speed).up, () => { const g = this.out ? this.ground : null, p = this.p; if (!g || !this.here(p.x, p.z)) return null; const s = street(p.x, p.z); if (Math.abs((g.floor?.(p.x, p.z) ?? 99) - s - this.hop.y) > 0.2) return null; /* (in the sea the game's floor is not this town's) */ const r = this.local(planRise(g, p.x, p.z, s + this.hop.y, this.real > 0.4 ? this.dir : this.facing, this.real)); if (r) this.hop.low = this.hop.y; return r; }); }
-  /** Hand off to the seabed before the last 30 cm of the sand map become a wall.
-   * In a trough of the swell the player can still be wading there. Keep the pier. */
-  here(x: number, z: number) { return this.out && !!this.ground && x > -109.5 && x < 181 && (z > -79.4 || (z > -88 && x > -42 && x < -18)) && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 1.3 && x < c + 1.3 && z > b - 1.3 && z < d + 1.3); } // (as far as one can wade, and El Muelle's deck to its end)
+  /** At the wading limit the game owns the seabed, island and its rocks, even in a
+   * trough where one is not yet swimming. Keep the boards of the pier to their end. */
+  here(x: number, z: number) { return this.out && !!this.ground && x > -109.5 && x < 181 && (z > SHORE.limit || (z > -88 && x > -42 && x < -18)) && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 1.3 && x < c + 1.3 && z > b - 1.3 && z < d + 1.3); } // (as far as one can wade, and El Muelle's deck to its end)
   /** The game saves x and z, but the jump starts at street level. Find the standing
    * surface again before either the first move or a jump from rest at the new place. */
   private arrive(x: number, z: number, dir: number) {
@@ -109,7 +109,7 @@ export class Feet {
     const W = townWays(), cost = (x: number, z: number) => { const i = nav.idx(x, z); return i < 0 ? 9 : nav.cost[i]; }, others = [...(nav.dynamicObstacles?.() ?? [])].map((o) => ({ ...o, s: Math.sin(o.heading), c: Math.cos(o.heading) }));
     const clear = (a: [number, number], b: [number, number], most: number) => {
       const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 0.12)); if (d > 45) return 1e9; let y = W.floor(...a), sum = 0; if (y === null) return 1e9;
-      for (let i = 1; i < n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n, f = W.floor(x, z), end = Math.min(i, n - i) * 0.12 < 0.6; if (f === null || Math.abs(f - y) > 0.3 || (sum += (cost(x, z) * d) / n) > most || (!end && W.room(x, z, f, 0.3) < 0.42)) return 1e9; y = f; if (!end) for (const o of others) { const X = x - o.x, Z = z - o.z; if (Math.abs(X) < 4 && Math.abs(Z) < 4 && Math.max(Math.abs(X * o.s + Z * o.c) - o.hl, Math.abs(X * o.c - Z * o.s) - o.hw) < 0.55) return 1e9; } }
+      for (let i = 1; i < n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n, f = W.floor(x, z), end = Math.min(i, n - i) * 0.12 < 0.6; if (f === null || Math.abs(f - y) > 0.3 || (sum += (cost(x, z) * d) / n) > most || W.room(x, z, f, STEP) < (end ? 0.34 : 0.46)) return 1e9; y = f; if (!end) for (const o of others) { const X = x - o.x, Z = z - o.z; if (Math.abs(X) < 4 && Math.abs(Z) < 4 && Math.max(Math.abs(X * o.s + Z * o.c) - o.hl, Math.abs(X * o.c - Z * o.s) - o.hw) < 0.55) return 1e9; } }
       return sum;
     };
     // (what each piece costs as it is; then from each corner to the furthest one that can be had straight for no more)
@@ -124,11 +124,50 @@ export class Feet {
     const m = townWays().m, w = m.w, h = m.h, foot = new Uint8Array(w * h), room = (i: number) => (m.high[i] === NO ? 0 : Math.min(m.wall[i], m.low[i])), cell = (x: number, z: number) => Math.floor((z - m.z0) / CELL) * w + Math.floor((x - m.x0) / CELL), st = [cell(0, -8)];
     // (all that is reached on foot from the main street)
     foot[st[0]] = 1; while (st.length) { const i = st.pop()!, j = i % w; for (const d of [-1, 1, -w, w]) { const q = i + d; if (q < 0 || q >= w * h || foot[q] || (d === -1 && !j) || (d === 1 && j === w - 1) || room(q) < 31 || Math.abs(m.high[q] - m.high[i]) > 30) continue; foot[q] = 1; st.push(q); } }
-    const ours = (x: number, z: number) => x > -109 && x < 181 && z > -70 && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 2 && x < c + 2 && z > b - 2 && z < d + 2), B = nav.blocked, C = nav.cols; for (let i = 0; i < B.length; i++) { const [x, z] = nav.center(i); if (ours(x, z)) B[i] = foot[cell(x, z)] ? 0 : 1; }
+    const ours = (x: number, z: number) => x > -109 && x < 181 && z > -70 && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 2 && x < c + 2 && z > b - 2 && z < d + 2);
+    // keepOff() steers a running learner 46 cm away from walls. Leave that space at turns.
+    const B = nav.blocked, C = nav.cols;
+    for (let i = 0; i < B.length; i++) {
+      const [x, z] = nav.center(i);
+      if (!ours(x, z)) continue;
+      const q = cell(x, z);
+      B[i] = foot[q] && room(q) >= 46 ? 0 : 1;
+    }
     // a fence between two open places: the one nearer to it is closed, or the way would lead through it
     for (let i = 0; i < B.length; i++) for (const d of [1, C]) { const q = i + d; if (B[i] || q >= B.length || B[q] || (d === 1 && q % C === 0)) continue; const [x, z] = nav.center(i), [X, Z] = nav.center(q); if (!ours(x, z) || !ours(X, Z)) continue; for (let t = 1; t < 10; t++) if (!foot[cell(x + ((X - x) * t) / 10, z + ((Z - z) * t) / 10)]) { B[room(cell(x, z)) < room(cell(X, Z)) ? i : q] = 1; break; } }
     // (not close along a house's front, past its door, unless one wants to go in: whoever walks up to a door goes in)
     for (const d of doors) for (let i = 0; i < B.length; i++) { const [x, z] = nav.center(i); if (Math.abs(x - d.x) < 1.9 && Math.abs(z - d.z) < 1.9 && Math.hypot(x - d.x, z - d.z) < 1.9) nav.cost[i] = Math.max(nav.cost[i], 8); }
+    // Check shortcuts *before* NavGrid drops the intermediate corners. A post between two
+    // metre-grid centres can otherwise disappear from the path before straight() sees it.
+    const blocked = nav.blockedLine;
+    nav.blockedLine = (ax, az, bx, bz) => {
+      if (blocked?.(ax, az, bx, bz)) return true;
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2));
+      for (let i = 1; i < n; i++) {
+        const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+        if (ours(x, z) && room(cell(x, z)) < 45) return true;
+      }
+      return false;
+    };
+    // A diagonal can graze an obstacle even with both neighbouring cells free.
+    // Remember such edges once, rather than sampling again at each search.
+    const edges = new Uint8Array(B.length), step = nav.blockedStep;
+    // Index offset, forward direction and reverse direction in NavGrid.path (E, S, SE, SW).
+    const directions = [[1, 0, 1], [C, 2, 3], [C + 1, 4, 7], [C - 1, 6, 5]];
+    for (let i = 0; i < B.length; i++) {
+      if (B[i]) continue;
+      const [x, z] = nav.center(i);
+      if (!ours(x, z)) continue;
+      for (const [d, a, b] of directions) {
+        const j = i + d;
+        if (j >= B.length || B[j]) continue;
+        const [X, Z] = nav.center(j);
+        if (Math.abs(X - x) > nav.cell || !ours(X, Z) || !nav.blockedLine(x, z, X, Z)) continue;
+        edges[i] |= 1 << a;
+        edges[j] |= 1 << b;
+      }
+    }
+    nav.blockedStep = (i, d) => !!(edges[i] & (1 << d)) || !!step?.(i, d);
     const path = nav.path.bind(nav); nav.path = (...a) => { const L = path(...a); return L && this.ground ? this.straight(L, nav) : L; };
     const own = nav.dynamicObstacles; nav.dynamicObstacles = () => [...(own?.() ?? []), ...(this.ground ? [...this.standing().filter((p) => !doors.some((d) => Math.hypot(p.x - d.x, p.z - d.z) < 3)).map((p) => ({ x: p.x, z: p.z, heading: 0, hl: 0, hw: 0 })), ...this.parked().map((c) => ({ x: c.x, z: c.z, heading: c.rot + Math.PI / 2, hl: 2.1, hw: 0.9 }))] : [])];
   }
