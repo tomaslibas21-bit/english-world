@@ -11,11 +11,12 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 - **Hotel lounge and lift sofas** · In `src/game/real/rooms/hotel.ts` I retired the two books and posy sharing the drinks tray, and the cup inside the hat, using `putAway`. Their old light coordinates remain allocated. Downward rays from 54 cm through all three drink centres hit gloss and oak with no linen. The ray at (7.62, 2.78) hits only the hat's tule weave, with no cup.
 - **Hotel easel** · The thin board in `hotel.ts` now has an oak back and three cut edges sharing its front's light. The short ray from (2.75, 1, 7) that passed through the centre now hits oak. `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_hotel.ts` checks this and all four table rays.
 - **Museum audio guides** · In `museum.ts` I printed a unit number and charge bars onto each of the seven existing screen rectangles on the rack. The room's picture sheet still ends at row 3,887 of 4,096. No new faces.
-- **Hotel register and entrance** · The five blank key cards now borrow the hotel's sunset artwork, and the freestanding green book has its own catalogue jacket and a closed page edge. `hotel.ts` reuses `jacket` from `libros.ts`. The table check still passes, the digest is unchanged and the two triangle totals are now 165,508 and 265,199.
+- **Hotel register and entrance** · The five blank key cards now borrow the hotel's sunset artwork, and the freestanding green book has its own catalogue jacket and a closed page edge. `hotel.ts` reuses `jacket` from `libros.ts`. The table check still passes, the digest is unchanged and the bird title reads “Aves de la selva” at the entrance.
 - **Visitor book and leaflet fan** · In `src/game/real/rooms/visitor.ts` I kept both page curves, printed the guest book on them and filled the fore edges down to their cover at 14 mm. I added a nib and trim to the pen and the destinations to all five leaflets. The room now uses the same `curves` pass as the hotel to discard degenerate triangles at closed ends. The fixed digest matched on both tiers and counts fell to 108,928 and 192,407 before the lens and socket work.
 - **Visitor pendant** · In `visitor.ts` I extended the brass sockets on the 1.75 enamel and 1.25 wicker shades down over the top 10 mm of the bulb, using their existing light. The fixed-only support tool omits loose pieces. Running its same 3 cm test over both arrays drops the visitor count from one to zero.
 - **Visitor binoculars** · In `visitor.ts` I capped both ends of each barrel with dark glass, a rubber rim and the step from body to eyepiece. The four lenses and collars take the light of the counter. Both tiers build with finite attributes, unchanged light coordinates and fewer triangles than before.
 - **Library trolley, table and children's corner** · The uppermost flat books in reach now carry the same jackets as the new arrivals. The two nearly identical houses on the children's table are now a house and a sailboat, next to the bird. `biblioteca.ts` reuses existing top faces. The laptop check still passes, the sheet fits at 2,359 rows, and neither triangle total nor the fixed digest changed.
+- **Hotel card reader** · The phone view lost the entire keypad because all twelve keys were marked computer only in the generic reader. In `hotel.ts` I kept these particular keys on both tiers and put a card symbol on the blank screens of the reader and the unit behind it. The hotel still saves 684 triangles on phone and 1,336 on computer.
 
 ## First look
 
@@ -91,15 +92,26 @@ At eye height 1.65 m, from (−3.3, 1.45) towards (−5.7, 0.58, 2.4), the drink
 
 From (−0.48, 1.65, −2.25) both edges of the book show air underneath. From (0.72, 1.65, −2.18) the background shows through the lenses. The rubber tubes end without caps or glass. `check_room.ts` found one unsupported piece. The large pendant over the model at (−2, 1.5) has its bulb top at 2.76875 m and its socket bottom at 2.81 m. The 1.1-size counter shades do not have this gap.
 
+## Second look
+
+I repeated the affected angles with the original field of view, baked light and size. For small objects I removed the crowd from the repeat shots. The library comparison keeps the people to check their hands.
+
+- Library desk **8.5** on the phone. The lid now hides the hands from the visitor. A second view at (4.57, 1.65, 3.79) shows both hands above the printed keys on the librarian's side.
+- Museum entrance **8** and guides **8** on both tiers. The black hole is gone. From (5.05, 1.65, 3.04) all seven lines fit, with the original date and story intact. I could read all numbers 01–07. The price card **8.5** and Chac mool **8** still read as before.
+- Hotel phone lounge **8**, lift sofas **8**, entrance **8**, easel **8**, register **7.5**, bird book **8**. Three cups stand clear, the hat has an uninterrupted crown, and the back of the sign is solid even at (2.98, 1.65, 7.81). The schedule still fits.
+- Visitor phone book **8**, map and binoculars **8**, model **8**, desk **7.5**, entrance **7.5**. The cut edges sit on the cover, each leaflet has a destination, and the lenses catch a blue reflection. From (−0.44, 1.65, 1.82) looking up, the bulb is attached.
+
 ## Checks
 
 All four passed `check_ways.ts` under `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs`. For the hotel I also sampled Mark, Lucy and Pili with `check_folk.ts hotel --moments=24`. The largest counted contact was 2.8 mm for Mark's drink. I stopped that longer run after those three to prioritise the room pictures.
 
 I measured fixed vertices, indices, light coordinates and packed rectangles together with the plan, extra solids, interior walls, guests, lamps and windows. Counts include the room's wear marks and loose objects. The digest is the first 20 hexadecimal digits of SHA-256 over those arrays before the display pass.
 
-| Room | Initial digest | Phone triangles | Computer triangles |
+| Room | Digest before and after | Phone before → after | Computer before → after |
 | --- | --- | ---: | ---: |
-| hotel | 3500f0eaddfbc2906211 | 166,312 | 266,535 |
-| visitor-center | a2616aabe0823568f396 | 115,250 | 204,864 |
-| museum | c234a9bdb36a4fea48bc | 107,971 | 165,922 |
-| library | 0d2d2a53576d09485702 | 59,910 | 105,814 |
+| hotel | 3500f0eaddfbc2906211 | 166,312 → 165,628 | 266,535 → 265,199 |
+| visitor-center | a2616aabe0823568f396 | 115,250 → 109,244 | 204,864 → 192,919 |
+| museum | c234a9bdb36a4fea48bc | 107,971 → 107,971 | 165,922 → 165,922 |
+| library | 0d2d2a53576d09485702 | 59,910 → 59,910 | 105,814 → 105,814 |
+
+Both builds of all four rooms produced finite attributes. Totals here are for the rooms alone. The most crowded frames in the initial walk included the hotel entrance at 426,297 triangles on phone and 1,015,044 on computer, below the 515,000 and 1,600,000 limits.

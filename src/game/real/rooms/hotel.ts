@@ -2,7 +2,7 @@
 // the desk, arches to the pool on the west side, and behind reception the sea itself in hand-glazed tiles, from foam to deep blue. Colours:
 // lime white, honey wood, that blue. Fernanda is at the desk; keys 207, 305, 412 and 518 hang behind her, the lifts are on the right, as she says.
 import { curves } from "./curves";
-import { label, lay, putAway, topOf } from "./mostrador";
+import { cover, label, lay, putAway, topOf } from "./mostrador";
 import { jacket } from "./libros";
 import type { Spot } from "../folk";
 import { leaves } from "./boughs";
@@ -54,6 +54,22 @@ function dominoes(k: Kit, x: number, y: number, z: number) { const t = (a: numbe
 
 /** Towels rolled up, `n` of them side by side and on each other, in a basket of palm. */
 function towels(k: Kit, x: number, z: number) { k.lathe("tule", x, 0, z, [[0, 0], [0.26, 0], [0.31, 0.14], [0.33, 0.4], [0.32, 0.42], [0.3, 0.4], [0.28, 0.14], [0.2, 0.1]], 24, { tint: [1, 0.94, 0.82], lm: 8 }); const C = [WHITE, hex("#8fb0b8"), WHITE, LINEN, SEA, WHITE, WHITE, hex("#8fb0b8"), LINEN]; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 0.075 * Math.sqrt(i) : 0; k.lathe("wool", x + Math.cos(a) * r, 0.2 + (i % 3) * 0.035, z + Math.sin(a) * r, [[0.058, 0], [0.06, 0.3], [0.05, 0.315], [0.03, 0.31], [0.026, 0.3], [0, 0.3]], 12, { tint: C[i], lm: 4 }); } }
+/** A card in front of the wireless reader, visible even at phone size. */
+const payment: Draw = (g, w, h) => {
+  g.fillStyle = "#123e4b"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#fff3d4"; g.fillRect(w * 0.1, h * 0.34, w * 0.42, h * 0.38);
+  g.fillStyle = "#175460"; g.fillRect(w * 0.1, h * 0.42, w * 0.42, h * 0.08);
+  g.strokeStyle = "#8ff3c3"; g.lineWidth = h * 0.07; g.lineCap = "round";
+  for (const r of [0.22, 0.4, 0.58]) {
+    g.beginPath(); g.arc(w * 0.48, h / 2, h * r, -0.75, 0.75); g.stroke();
+  }
+};
+function reader(R: RoomSet, start: number) {
+  for (const p of R.k.pieces.slice(start)) {
+    if (p.mat === "rubber") p.o.pc = false;
+    if (p.mat === "glow" && p.h < 0.05) cover(p, R.pic(0.056, 0.042, payment, 1800, "pago"), "pic-lit");
+  }
+}
 /** What makes a house by the sea out of the hall: flowers one walks up to, the day's plans by hand, towels, sandals, the maid's cart, a corner to rest. */
 function* lived(R: RoomSet): Generator<void, void> {
   const k = R.k;
@@ -79,7 +95,8 @@ function* lived(R: RoomSet): Generator<void, void> {
     });
     k.grid("pic", [[[-0.31, 0.58, 0.066], [0.31, 0.58, 0.066]], [[-0.31, 0.55 + 0.9, 0.066 - 0.122], [0.31, 0.55 + 0.9, 0.066 - 0.122]]], { pic: R.pic(0.62, 0.88, (g, w, h) => { g.fillStyle = "#23302f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(230,235,230,.03)"; g.beginPath(); g.ellipse(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, w * 0.3, h * 0.05, i, 0, 7); g.fill(); } g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = "#f2c97a"; fit(g, "Hoy", w / 2, h * 0.12, w * 0.6, h * 0.15, SCRIPT); g.textAlign = "left"; [["8:00", "yoga en la playa", "#f3efe2"], ["10:30", "cenote y bicicletas", "#f3efe2"], ["15:00", "cocina con Lupita", "#f3efe2"], ["18:10", "puesta de sol", "#f0a58a"], ["20:00", "cena y música", "#f3efe2"]].forEach(([a, b, c], i) => { const y = h * (0.29 + i * 0.125); g.fillStyle = "#8fc4bb"; fit(g, a, w * 0.07, y, w * 0.24, h * 0.062, HAND); g.fillStyle = c; fit(g, b, w * 0.31, y, w * 0.63, h * 0.066, HAND); }); g.strokeStyle = "rgba(243,239,226,.7)"; g.lineWidth = h * 0.005; g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(w * (0.12 + i * 0.0255), h * (0.93 + Math.sin(i * 0.8) * 0.009)); g.stroke(); }, 380), lm: 10, noCast: true }); k.box("paper", 0.2, 0.55, 0.095, 0.06, 0.02, 0.02, { tint: WHITE, lm: 1 }); }); R.solids.push([2.35, 6.0, 3.15, 6.85]);
   // at the desk: the card reader, key cards in their sleeves, a pad of maps with a round drawn on it, a dish of sweets
-  yield; cardReader(k, 1.22, 1.08, -4.3, 0.15);
+  yield; const startReader = k.pieces.length;
+  cardReader(k, 1.22, 1.08, -4.3, 0.15); reader(R, startReader);
   const key = R.pic(0.055, 0.088, (g, w, h) => {
     evening(g, w, h);
     g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#153f53";
@@ -151,7 +168,10 @@ export const hotel: RoomSpec = {
     // ---- the desk: fluted, a top of pale stone, a line of brass at its foot
     yield; const Zf = -4.0, Zb = -5.2, top = 1.08; k.box("marble", 0, top - 0.055, (Zf + Zb) / 2 + 0.02, 7.16, 0.055, 1.28, { tint: STONE, lm: 24, bevel: 0.012, skip: "" }); k.box("oak", 0, 0.1, Zb + 0.6, 6.92, top - 0.155, 1.1, { tint: mul(OAK, 0.75), lm: 7, skip: "tb" }); k.box("brass", 0, 0, Zb + 0.6, 6.86, 0.1, 1.08, { tint: mul(BRASS, 0.8), lm: 5, skip: "tb" });
     yield; flutes(k, [-3.5, 0.1, Zf - 0.045], [7, 0, 0], [0, top - 0.155, 0], { mat: "oak", tint: mul(OAK, 1.12), pitch: 0.07, d: 0.035, lm: 13 }); for (const s of [-1, 1]) flutes(k, [s * 3.465, 0.1, s < 0 ? Zb + 0.02 : Zf - 0.02], [0, 0, s < 0 ? 1.16 : -1.16], [0, top - 0.155, 0], { mat: "oak", tint: mul(OAK, 1.12), pitch: 0.07, d: 0.035, lm: 12 });
-    yield; const card = R.pic(0.21, 0.297, form("Hoja de registro", 4, { band: "#2c6e8c" }), 420), scr = R.pic(0.52, 0.3, program(3, { bar: "#2c6e8c", title: "Hotel Mar Azul" }), 340); yield; monitor(k, -0.78, top, -4.72, P + 0.25, { pic: scr }); yield; keys(k, -0.42, top, -4.98, P + 0.1); yield; monitor(k, 3.02, top, -4.75, P - 0.2, { pic: scr }); yield; keys(k, 2.62, top, -5.0, P); yield; till(k, 0.95, top, -4.72, P); yield; papers(k, 0.28, top, -4.42, 0.06, 4, { pic: card }); yield; pens(k, 0.55, top, -4.34, BRASS); yield; papers(k, 2.02, top, -4.45, -0.1, 3, { pic: card, seed: 3 }); yield; bell(k, 1.5, top, -4.28);
+    yield; const card = R.pic(0.21, 0.297, form("Hoja de registro", 4, { band: "#2c6e8c" }), 420), scr = R.pic(0.52, 0.3, program(3, { bar: "#2c6e8c", title: "Hotel Mar Azul" }), 340); yield; monitor(k, -0.78, top, -4.72, P + 0.25, { pic: scr }); yield; keys(k, -0.42, top, -4.98, P + 0.1); yield; monitor(k, 3.02, top, -4.75, P - 0.2, { pic: scr }); yield; keys(k, 2.62, top, -5.0, P); yield;
+    const startTill = k.pieces.length;
+    till(k, 0.95, top, -4.72, P); reader(R, startTill);
+    yield; papers(k, 0.28, top, -4.42, 0.06, 4, { pic: card }); yield; pens(k, 0.55, top, -4.34, BRASS); yield; papers(k, 2.02, top, -4.45, -0.1, 3, { pic: card, seed: 3 }); yield; bell(k, 1.5, top, -4.28);
     yield; vase(k, -2.72, top, -4.6, 0.34, SEA, 1, "gloss"); yield; plumes(k, -2.72, top + 0.33, -4.6, 0.62, 13, hex("#dcc59a"), 3, { spread: 0.55 }); k.lathe("clay", -1.95, top, -4.5, [[0.06, 0], [0.13, 0.03], [0.17, 0.075], [0.16, 0.078], [0.07, 0.022], [0, 0.02]], 26, { tint: STONE, lm: 11 }); for (let i = 0; i < 7; i++) soft(k, "clay", -1.95 + Math.cos(i * 2.4) * 0.055 * Math.sqrt(i / 3), top + 0.024 + (i > 4 ? 0.024 : 0), -4.5 + Math.sin(i * 2.4) * 0.055 * Math.sqrt(i / 3), 0.055, 0.036, 0.045, { tint: [hex("#f1e2cc"), hex("#e3b79a"), hex("#d9d2c4")][i % 3], lm: 3, e: 0.9, seg: 10, rows: 6 });
     yield; for (const x of [-3.05, 3.05]) trap(R, x, 2.3, -4.6, { r: 0.33, h: 0.9, power: 11 });
     yield; suitcase(k, 2.75, -2.45, 0.35, SEA, { h: 0.6, pull: true }); yield; backpack(k, 3.42, -2.45, -0.5, hex("#8a6a4a")); R.solids.push([2.5, -2.65, 3.65, -2.25]);
