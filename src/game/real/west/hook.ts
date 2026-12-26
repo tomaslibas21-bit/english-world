@@ -18,6 +18,7 @@ export class Out {
   west: Cove | null = null; /** it could not be made: the game's own look is drawn out there */ failed = false; readonly high = 0; private going: Promise<void> | null = null; private come: Arrival | null = null; private x = 0; private gone = false; private retry = 0;
   private awaySince: number | null = null;
   private widened = false;
+  private life = new AbortController();
   constructor(private h: Host) {}
   /** Every frame: the learner is at `x`, `z`. */
   near(x: number, z: number) {
@@ -36,11 +37,13 @@ export class Out {
   is(x: number, z: number): boolean | null { if (!isWest(x, z)) return false; if (this.west) return true; if (this.failed) return false; void this.call(); return null; }
   call(): Promise<void> {
     if (this.failed && performance.now() >= this.retry) { this.failed = false; this.going = null; }
-    return (this.going ??= this.make().catch((e) => { this.failed = true; this.retry = performance.now() + 15000; console.warn("the cove", e); }));
+    return (this.going ??= this.make().catch((e) => { if (this.gone) return; this.failed = true; this.retry = performance.now() + 15000; console.warn("the cove", e); }));
   }
   private async make() {
-    const { r, tier, stage, world, cam } = this.h, { makeCove } = await import("./cove"); if (this.gone) return;
-    const w = await bits(makeCove(stage.look)); if (this.gone) { w.dispose(); return; } const come = new Arrival(w.group);
+    const { r, tier, stage, world, cam } = this.h, { makeCove, beside } = await import("./cove"); if (this.gone) return;
+    const built = await beside(tier === "phone", this.life.signal);
+    if (this.gone) return;
+    const w = await bits(makeCove(stage.look, built), () => this.gone); if (this.gone) { w.dispose(); return; } const come = new Arrival(w.group);
     try { await warm(r, tier === "pc", w.group, world, cam); } catch (e) { w.dispose(); throw e; } if (this.gone) { w.dispose(); return; }
     stage.group.add(w.group); w.group.updateMatrixWorld(true); this.west = w; w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < EDGE);
     // The far shadow belongs to the stage. These same stones cast it on every visit.
@@ -68,5 +71,5 @@ export class Out {
     this.west?.dispose();
     this.west = this.come = this.going = this.awaySince = null;
   }
-  dispose() { this.gone = true; this.release(); }
+  dispose() { this.gone = true; this.life.abort(); this.release(); }
 }
