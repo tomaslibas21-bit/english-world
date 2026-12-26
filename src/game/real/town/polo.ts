@@ -64,6 +64,8 @@ export class Polo {
         if (since >= 0) { this.since = since; this.hit++; }
         const down = ss(width, 0, Math.abs(since));
         this.knife.lerp(V3(-0.246, cut + EDGE, Z), ss(0.35, 1, down));
+        // Draw the wrist out a little on the way down so the point clears his chin in the picture.
+        this.knife.x -= 0.040 * Math.sin(Math.PI * down);
         angle *= 1 - down; lean += 0.09 * down;
       }
       this.open = this.hit === 3;

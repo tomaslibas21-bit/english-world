@@ -88,7 +88,7 @@ Repeated large with straw from a fresh page at 390×640. The count was 4.77 s,
 with contacts at 0.62, 1.91 and 4.10 s. The tools disappeared for the pulp question
 and the right keepsake appeared in hand.
 
-* At 50 Hz the projected extents of the large order were −0.360 to 0.410 across,
+* At 50 Hz the projected extents of the large order were −0.394 to 0.410 across,
   −0.368 to 0.421 up (offset divided by depth), inside ±0.515 and ±0.465.
   Props peaked at 1,386 triangles with straw and 1,210 without. Highest observed
   town draws during testing were 394,634 on phone and 1,522,360 on computer.
@@ -108,3 +108,12 @@ keepsake. After payment the game awarded the chosen coconut, as specified by
 Both the normal and early paid exits still flashed the cart rail or pavement
 in the one frame before the close-up became drawable. In `cinematic.ts` hold
 the previous camera unchanged through that wait. Then cut straight to the hand.
+
+## Between the cuts
+
+Checking each stroke more closely, the tip passed across the chin in projection
+four times in 80 samples 10 ms apart around the third cut. In `town/polo.ts` the
+wrist now draws 4 cm farther out at mid-stroke. Projecting 8,728 head vertices
+against the outline every 5 ms gave no overlap and 4.4 px minimum clearance
+at 390×640. The new guard in `check_cocos.ts` failed before and passes now.
+Reach and hand clearances stayed the same.

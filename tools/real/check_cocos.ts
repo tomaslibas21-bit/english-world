@@ -26,10 +26,9 @@ for (const large of [false, true]) {
       for (let i = 0; i <= 60 * Math.max(2, speechDuration + 0.7); i++) {
         pose(phase, i / 60); frames++;
         assert.ok(V3(1, 0, 0).applyQuaternion(m.turn).x > 0 && Math.abs(V3(1, 0, 0).applyQuaternion(m.turn).z) < 1e-6);
-        if (phase === "show" || phase === "machete") {
-          const tip = V3(0.406, 0.031, 0).applyQuaternion(m.turn).add(m.knife);
-          assert.ok(tip.x < -0.10, "Keep the raised point to the side of his face");
-        }
+        const tip = V3(0.406, 0.031, 0).applyQuaternion(m.turn).add(m.knife);
+        if (phase === "show" || phase === "machete") assert.ok(tip.x < -0.10, "Keep the raised point to the side of his face");
+        if (phase === "chops" && tip.y > 1.54) assert.ok(tip.x < -0.06, "Clear the chin on the way down and back");
         const inverse = m.turn.clone().invert();
         for (const s of [0, 1]) {
           const h = p.hands[s]!, b = HAND + s * SIDE;
