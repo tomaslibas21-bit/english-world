@@ -16,6 +16,10 @@ A sweep with the two sets of bones, both hulls, 21 steering settings, lateral lo
 
 The feet were aimed at estimated heights and the same pose was used in shoes and in swimwear. hero-swim.ts lowers the whole skeleton by 18 mm for him and 13 mm for her after posing. It now tells crew.ts how much to allow for while seated. I put the soles on the measured deck, opened the stance and used the solved knee to put the free hand down. In the first bench test his trunks floated 33 mm above the low seat. Adjusting the pad under the hip joints brought this to 3 mm, with both bare soles on the planks to within 1 mm.
 
+## Vanishing on the lancha
+
+In a close view looking back from the bow at the new seat, the engine and grip were visible but both people disappeared. The renderer tested a 1.6 m sphere about the middle of the boat while the seat was 2.35 m aft. I applied crew.ts's existing swimming bounds while aboard too. Leaving the boat restores the walking bounds. Repeated the same front and reverse close-ups of both hands on the tiller at both locks and both people stayed in frame.
+
 ## Which way to look
 
 In the bay a positive steer turns the bow to the right (rides/drive.ts subtracts yaw from heading), but the head followed the tiller to the left. On the run positive lateral velocity also turns the bow right (sea/boat.ts), yet the outboard went the other way from the bay. In real/sea/run.ts I made the steering signal agree with the bay. In real/sea/crew.ts the eyes lead the bow a little and the gaze starts fresh on boarding. With both rigs and hulls at full lock for 38 frames at 30 Hz, head yaw was +13 to +14° left and −10 to −12° right, within 1° of straight at rest. Type check passed. The game's movement and cameras stay as they were.
