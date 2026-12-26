@@ -14,4 +14,6 @@ The phone game at (34.65, −22.55, 1.57) reports noticeboard and Skaityti. Its 
 
 At 428×926 I read the daily phrase in full, pressed E, got its matching translation and closed with Escape. An independent street encounter could temporarily cover it, but E still worked. I saw the original cart without a false prompt, the café ad and the shelter ad. A branch crossed the billboard headline. The close camera now uses the town's foliage cutout. The museum fallback was clear when reading, but the baked screen moulding showed through while walking. The case now uses a depth bias for that last 23 cm without moving the paper or editing the room.
 
+The station platform looks onto the side of the longer coach. Its read view is from inside the bus. The fallback City buses print was there but dark. I added a small strip light to the frame. The two glowing door boxes and Town Hall had readable words. I extended the leaf cutout to keep flowers and luggage out of the lower corners.
+
 The production build passed before these last two corrections. I am repeating the checks. The full desktop game timed out on startup while sharing software rendering, so I am also using 1280×720 and 428×926 room views on the phone tier. The additional ad tests had three timeouts and I interrupted the long print-test worker so the required checks could run.

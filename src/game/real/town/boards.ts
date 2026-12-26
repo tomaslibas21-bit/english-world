@@ -105,8 +105,10 @@ function casework(k: Kit, spot: AdSpot) {
     }
   } else if (spot.kind === "bus-back") {
     // The longer coach has its rear advertising panel on the inside, across the aisle.
-    k.box("plain", -0.05, -1.42, -0.105, 2.5, 2.48, 0.1, { tint: [0.83, 0.76, 0.59] });
-    k.box("plain", -0.05, -1.42, -0.05, 2.5, 0.45, 0.02, { tint: [0.06, 0.19, 0.13] });
+    k.box("plain", -0.05, -1.49, -0.105, 2.5, 2.55, 0.1, { tint: [0.83, 0.76, 0.59] });
+    k.box("plain", -0.05, -1.49, -0.05, 2.5, 0.52, 0.02, { tint: [0.06, 0.19, 0.13] });
+    k.box("steel", 0, 0.98, 0.018, 1.56, 0.059, 0.113, { tint: iron });
+    k.box("glow", 0, 0.96, 0.04, 1.42, 0.021, 0.074, { tint: [1.32, 1.17, 0.94], noCast: true });
   } else {
     // Stand-offs run through the window trim to the casing or wall behind it.
     const back = (offsets[spot.id]?.[2] ?? 0) + (spot.lightbox || spot.kind === "window" ? 0.37 : 0.26);
@@ -212,6 +214,12 @@ class Print {
   constructor(readonly spot: AdSpot, look: Look) {
     this.fallback = townPrint(spot);
     this.mesh = sheet(look, this.fallback, ...spot.size, spot.lightbox);
+    // The field outside the station is almost black inside the coach. Pick up
+    // the little strip lamp above its rear panel, including the ink colour.
+    if (spot.kind === "bus-back") {
+      this.mesh.material.emissive.setRGB(0.17, 0.15, 0.13);
+      this.mesh.material.emissiveMap = this.fallback;
+    }
     this.mesh.name = "real-ad:" + spot.id;
   }
 
@@ -338,7 +346,8 @@ export class Boards {
     // print. This clears autumn leaves without cutting away the road below them.
     const billboard = this.last === "main-street-billboard";
     if (k > 0.5) {
-      SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, billboard ? 5.4 * k : 0);
+      const clear = billboard || this.last.endsWith("-lightbox") || this.last === "town-hall-door";
+      SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, clear ? Math.hypot(width, height) * 0.64 * k : 0);
       SEE.b.value.copy(page.position);
     }
     // Clear the near side of a porch or a glazed screen in the narrower views.
