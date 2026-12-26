@@ -12,6 +12,11 @@ export const PLACES = {
   "sea": [[10, 1.8, -62], [60, 1.6, -80], 60], "lighthouse": [[84, 1.8, -66], [104, 7, -88], 58], "south": [[36, 1.8, 43], [-6, 2.8, 50], 55], "station": [[60, 1.7, 44], [45, 3.2, 56], 58],
   "sophie": [[-40, 1.7, 43], [-54, 3, 52], 58], "las-palmas": [[-72, 1.8, 43], [-86, 4.5, 54], 60], "side-street": [[-70.4, 1.8, 20], [-66, 2.4, 0], 58], "clinic": [[88, 1.7, 14], [98, 3, 21], 58],
 };
+/** What only the live English game has: Slate Cove, the surf school, the lighthouse's island, the street past the cove (the page needs &cove=1&exits=1 for them: heavy_places.mjs live). */
+export const LIVE = {
+  "cove-hotel": [[-100, 1.7, -45], [-120, 2.4, -53], 60], "cove-ring": [[-121.4, 1.75, -48.6], [-129, 2.4, -53.5], 62], "cove-stair": [[-126, 5.3, -56.2], [-92, 3, -44], 60], "cove-mouths": [[-125, 1.75, -59.5], [-130, 2, -66], 62],
+  "surf-school": [[-100, 1.7, -66], [-70, 1.8, -76], 60], "jetty": [[93, 2.5, -83.1], [107, 4, -87], 60], "keeper": [[106.5, 2.45, -82.6], [111, 2.4, -87], 60], "harbor-bend": [[-98, 1.7, -55], [-124, 2.2, -59], 60],
+};
 if (process.argv[1]?.endsWith("town_shots.mjs")) {
   fs.mkdirSync(out, { recursive: true }); const folk = process.argv.find((a) => a.startsWith("--folk="))?.slice(7) ?? "1";
   const { page, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?who=none&folk=${folk}${has("phone") ? "&tier=phone" : ""}`, { width: 1280, height: 720, wait: 400000 }); await page.waitForTimeout(2500);

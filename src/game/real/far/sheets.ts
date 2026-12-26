@@ -1,6 +1,7 @@
 // The surfaces of the outer neighbourhoods: walls, roofs, windows, doors, shop fronts, painted names, hotel balconies, each one
 // layer of a pile of pictures drawn when the place loads (nothing to download). One pile for everything, so a whole quarter
 // is one drawing. All names are invented.
+import { EDITION } from "../../../edition";
 import * as THREE from "three";
 import { loose } from "../squeeze";
 import { rng } from "../kit";
@@ -67,9 +68,11 @@ export const LAYER: Record<string, number> = Object.fromEntries(LAYERS.map(([n],
 export const SPAN = LAYERS.map(([, s]) => s || 1);
 export const WINDOWS = ["win0", "win1", "win2", "win3", "win4", "win5"].map((n) => LAYER[n]);
 
+/** What nobody sees in the English town (its houses, far/houses.ts, have no roof tiles, no open shops, no hotel bays, no Spanish names) isn't painted there. The layers keep their numbers: they stand in the shader. */
+const UNSEEN = EDITION.id === "en" ? /^(tiles|thatch|win[24]|gate|roll|shop\d|sign\d|bay\d|washing)$/ : null;
 /** (one layer after the other: turns.ts) */
 export function* paintSheets(tier: Tier, aniso: number): Generator<void, THREE.DataArrayTexture> {
   const S = tier === "pc" ? 512 : 256, n = LAYERS.length, d = new Uint8Array(S * S * 4 * n), c = document.createElement("canvas"), o = document.createElement("canvas"); c.width = c.height = N; o.width = o.height = S; const x = c.getContext("2d", { willReadFrequently: S === N })!, y = o.getContext("2d", { willReadFrequently: true })!;
-  for (const [i, [, , f]] of LAYERS.entries()) { x.save(); f(x); x.restore(); const from = S === N ? x : y; if (S !== N) { y.clearRect(0, 0, S, S); y.drawImage(c, 0, 0, S, S); } const p = from.getImageData(0, 0, S, S).data; for (let j = 0; j < S; j++) d.set(p.subarray(j * S * 4, (j + 1) * S * 4), (i * S + (S - 1 - j)) * S * 4); yield; } // (v goes up)
+  for (const [i, [name, , f]] of LAYERS.entries()) { if (UNSEEN?.test(name)) continue; x.save(); f(x); x.restore(); const from = S === N ? x : y; if (S !== N) { y.clearRect(0, 0, S, S); y.drawImage(c, 0, 0, S, S); } const p = from.getImageData(0, 0, S, S).data; for (let j = 0; j < S; j++) d.set(p.subarray(j * S * 4, (j + 1) * S * 4), (i * S + (S - 1 - j)) * S * 4); yield; } // (v goes up)
   const t = new THREE.DataArrayTexture(d, S, S, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as unknown as Uint8Array; t.onUpdate = null; }; return loose(9, t), t;
 }

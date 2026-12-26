@@ -2,6 +2,7 @@
 // The film itself stays as it is, pixel by pixel; round it are its deep frame, a velvet curtain that opens and closes, the light of the
 // projector in the dust, seats and people, and the only light there is comes from the film: what it shows colours the hall.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
 import { frameSeconds } from "../turns";
 import { HALL, type HallFrame } from "../../cinema/hall";
 import { filmRect, type FilmRect } from "../../cinema/program";
@@ -75,7 +76,7 @@ export class Hall {
   /** A lamp's shade of milk glass, open above: brightest where the bulb sits, darker towards its rims and sides. */
   private shade() { const g = new THREE.LatheGeometry([[0.018, 0], [0.044, 0.016], [0.062, 0.05], [0.067, 0.09], [0.061, 0.14], [0.066, 0.175], [0.080, 0.20]].map(([a, b]) => new THREE.Vector2(a, b)), this.pc ? 28 : 14), p = g.getAttribute("position"), c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const y = p.getY(i), side = Math.abs(p.getX(i)) / 0.08, v = (0.34 + 0.75 * Math.exp(-(((y - 0.075) / 0.06) ** 2))) * (1 - 0.45 * side * side); c.set([v, v * (0.93 + 0.07 * v), v * (0.82 + 0.16 * v)], i * 3); } g.setAttribute("color", new THREE.BufferAttribute(c, 3)); return g; }
   private milk = new THREE.MeshBasicMaterial({ color: "#000000", side: THREE.DoubleSide, vertexColors: true });
-  private exit = (() => { const c = document.createElement("canvas"); c.width = 256; c.height = 92; const g = c.getContext("2d")!; g.fillStyle = "#0b5a38"; g.fillRect(0, 0, 256, 92); g.fillStyle = "#dff6e2"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 54px Arial, sans-serif"; g.fillText("SALIDA", 128, 49); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.55, 0.55, 0.55) }); })();
+  private exit = (() => { const c = document.createElement("canvas"); c.width = 256; c.height = 92; const g = c.getContext("2d")!; g.fillStyle = "#0b5a38"; g.fillRect(0, 0, 256, 92); g.fillStyle = "#dff6e2"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 54px Arial, sans-serif"; g.fillText(EDITION.id === "en" ? "EXIT" : "SALIDA", 128, 49); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.55, 0.55, 0.55) }); })();
   /** Who whispers to whom, and when somebody laughs (seconds of the film): a look to the side now and then, shoulders that shake. */
   private lively(t: number) {
     const P = this.folk?.people; if (!P) return; const with_: [number, number][] = [[6, 7], [0, 1]]; for (const [n, [a, b]] of with_.entries()) { const u = (t + 9 * n) % 23, A = P[a], B = P[b]; if (!A || !B) continue; A.passes = u > 6 && u < 9.2 ? { x: B.x, z: B.z - 0.25 } : null; B.passes = u > 7.1 && u < 10.4 ? { x: A.x, z: A.z - 0.25 } : null; }
