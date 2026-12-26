@@ -433,3 +433,6 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
   [data-look="film"] .objective-notes > :is(.phone-ring[data-call], .coach) { width: var(--note-width); flex-shrink: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   [data-look="film"] .coach-row { flex-wrap: wrap; }
 }
+
+[data-look="film"] .map-pin-count { font-size: 15px; }
+[data-look="film"] .map-member small { font-size: max(15px, calc(14px * var(--scale))); }
