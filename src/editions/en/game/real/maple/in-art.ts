@@ -43,7 +43,9 @@ export function coastChart(title="Maple Harbor"): Draw {
     for (let i=0;i<650;i++){
       const x=rand()*1000,y=rand()*670;
       if (y<302+72*Math.cos(x*.023)||x<390&&y>456||x>760&&y>394)continue;
-      g.font="10px Georgia, serif";g.fillStyle="#354952";g.fillText(String(1+Math.floor(rand()*7+(y-243)*.016)),x,y);
+      const depth=1+Math.floor(rand()*7+(y-243)*.016);
+      if(x<10||x>986||y>660)continue;
+      g.font="10px Georgia, serif";g.fillStyle="#354952";g.fillText(String(depth),x,y);
     }
     for (let j=0;j<10;j++) {
       const x=439+j*34,y=288+28*j+34*Math.sin(j*.73);
