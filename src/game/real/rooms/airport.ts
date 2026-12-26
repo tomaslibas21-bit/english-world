@@ -256,7 +256,7 @@ function floorImages(scene: Scene, group: Group) {
   if (!mesh) return;
   const pos = mesh.geometry.getAttribute("position") as BufferAttribute;
   pos.setUsage(DynamicDrawUsage);
-  const feet = [];
+  const feet: { x: number; z: number; r: number; h: number }[] = [];
   for (let i = 0; i < pos.count; i += 4) {
     const length = (j: number) => Math.hypot(pos.getX(i) - pos.getX(i + j), pos.getZ(i) - pos.getZ(i + j));
     feet.push({ x: (pos.getX(i) + pos.getX(i + 3)) / 2, z: (pos.getZ(i) + pos.getZ(i + 3)) / 2, r: length(1) / 2, h: length(2) });
