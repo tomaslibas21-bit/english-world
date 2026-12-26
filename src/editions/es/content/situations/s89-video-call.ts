@@ -876,7 +876,7 @@ export const videoCall: SituationDef = {
     open: [
       t("¡Hola | a todos! | ¿Me | escuchan | bien?", "Hi | everyone! | Me | do you hear | well?", "Hi, everyone! Can you all hear me okay?", { flags: { 3: F_USTEDES }, spain: t("¡Hola | a todos! | ¿Me | oís | bien?", "Hi | everyone! | Me | do you (all) hear | well?", "Hi, everyone! Can you all hear me okay?", { flags: { 3: F_VOS } }) }),
       t("¡Buenos días, | equipo! | ¿Todos | me | escuchan?", "Good morning, | team! | All of you | me | hear?", "Morning, team! Can everyone hear me?",
-        { flags: { 4: "escuchan: plural, agreeing with todos (all of you)." }, spain: t("¡Buenos días, | equipo! | ¿Me | oís | todos?", "Good morning, | team! | Me | do you (all) hear | everyone?", "Morning, team! Can everyone hear me?", { flags: { 3: F_VOS } }) }),
+        { flags: { 4: "escuchan: plural, agreeing with todos (all of you)." }, spain: t("¡Buenos días, | equipo! | ¿Me | oís | todos?", "Good morning, | team! | Me | do-you-hear | all-of-you?", "Morning, team! Can everyone hear me?", { flags: { 3: F_VOS } }) }),
       t("¡Hola! | ¿Me | escuchan? | ¿Me | ven?", "Hi! | Me | do you hear? | Me | do you see?", "Hi! Can you hear me? Can you see me?", { flags: { 2: F_USTEDES }, spain: t("¡Hola! | ¿Me | oís? | ¿Me | veis?", "Hi! | Me | do you (all) hear? | Me | do you (all) see?", "Hi! Can you hear me? Can you see me?", { flags: { 2: F_VOS } }) }),
     ],
     greet_back: [
@@ -1000,10 +1000,10 @@ export const videoCall: SituationDef = {
     ],
     screen_share: [
       t("Bueno, | empecemos. | Les | comparto | mi | pantalla.", "Okay, | let's start. | (With) you | I-share | my | screen.", "Okay, let's get started. I'm going to share my screen.",
-        { flags: { 2: "les: (with) you all (ustedes)." }, spain: t("Bueno, | empezamos. | Os | comparto | mi | pantalla.", "Well, | let's start. | (To) you (all) | I share | my | screen.", "Okay, let's get started. I'm going to share my screen.", { flags: { 2: "os: (with) you all (vosotros)." } }) }),
+        { flags: { 2: "les: (with) you all (ustedes)." }, spain: t("Bueno, | empezamos. | Os | comparto | mi | pantalla.", "Well, | let's start. | (With) you (all) | I share | my | screen.", "Okay, let's get started. I'm going to share my screen.", { flags: { 2: "os: (with) you all (vosotros)." } }) }),
     ],
     screen_q: [
-      t("¿Todos | ven | mi | pantalla?", "All of you | see | my | screen?", "Can everyone see my screen?", { flags: { 1: F_USTEDES }, spain: t("¿Veis | todos | mi | pantalla?", "Do you see | everyone | my | screen?", "Can everyone see my screen?", { flags: { 0: F_VOS } }) }),
+      t("¿Todos | ven | mi | pantalla?", "All of you | see | my | screen?", "Can everyone see my screen?", { flags: { 1: F_USTEDES }, spain: t("¿Veis | todos | mi | pantalla?", "Do-you-see | all-of-you | my | screen?", "Can everyone see my screen?", { flags: { 0: F_VOS } }) }),
       t("¿Ya | la | ven?", "Now | it | do you see?", "Can you all see it?", { flags: { 1: "la: it, la pantalla (the screen)." }, spain: t("¿Ya | la | veis?", "Now | it | do you (all) see?", "Can you all see it?", { flags: { 1: "la: it, la pantalla (the screen)." } }) }),
     ],
     screen_retry: [
@@ -1142,10 +1142,10 @@ export const videoCall: SituationDef = {
     ],
     when_ok: [
       t("¡Perfecto, | gracias!", "Perfect, | thanks!", "Perfect, thanks!"),
-      t("Perfecto. | Me | vas | avisando.", "Perfect. | Me | you-go | letting know.", "Okay, great. Just keep me posted.", { flags: { 2: F_KEEP_POSTED } }),
+      t("Perfecto. | Me | vas | avisando.", "Perfect. | Me | you-keep | informing.", "Okay, great. Just keep me posted.", { flags: { 2: F_KEEP_POSTED } }),
     ],
     when_unsure: [
-      t("No hay problema. | Me | vas | avisando.", "No problem. | Me | you-go | letting know.", "That's okay. Just keep me posted.", { flags: { 2: F_KEEP_POSTED } }),
+      t("No hay problema. | Me | vas | avisando.", "No problem. | Me | you-keep | informing.", "That's okay. Just keep me posted.", { flags: { 2: F_KEEP_POSTED } }),
     ],
     send_yes: [
       t("¡Gracias!", "Thanks!", "Thanks!"),
@@ -1286,7 +1286,7 @@ export const videoCall: SituationDef = {
       lt: "Say whether you can hear Sofía",
       items: [
         { id: "h_yes", s: t("Sí, | te | escucho | bien.", "Yes, | you | I-hear | well.", "Yes, I can hear you fine.", { spain: t("Sí, | te | oigo | bien.", "Yes, | you | I-hear | well.", "Yes, I can hear you fine.") }),
-          noteSpain: "Oír: to hear (te oigo); Spain keeps escuchar for listening on purpose." },
+          noteSpain: "Oír means to hear (te oigo). In Spain escuchar usually means to listen, but it can also mean to hear." },
         { id: "h_loud", s: t("¡Sí, | fuerte y claro!", "Yes, | loud and clear!", "Yes, loud and clear!") },
         { id: "h_morning", s: t("¡Buenos días, | Sofía! | Sí, | te | escuchamos.", "Good morning, | Sofía! | Yes, | you | we-hear.", "Morning, Sofía! Yes, we can hear you.",
           { spain: t("¡Buenos días, | Sofía! | Sí, | te | oímos.", "Good morning, | Sofía! | Yes, | you | we-hear.", "Morning, Sofía! Yes, we can hear you.") }) },
@@ -1318,7 +1318,7 @@ export const videoCall: SituationDef = {
       items: [
         { id: "m_on_mute", s: t("¡Pablo, | estás | en silencio!", "Pablo, | you're | on mute!", "Pablo, you're on mute!") },
         { id: "m_cant_hear", s: t("Pablo, | no te escuchamos.", "Pablo, | we can't hear you.", "Pablo, we can't hear you.", { spain: t("Pablo, | no te oímos.", "Pablo, | we can't hear you.", "Pablo, we can't hear you.") }) },
-        { id: "m_click", s: t("¡Dale | clic | al | micrófono!", "Give it | a click | on the | microphone!", "Click the microphone button!", { spain: t("¡Dale | al | micrófono!", "Hit | on the | microphone!", "Click the mic!") }),
+        { id: "m_click", s: t("¡Dale | clic | al | micrófono!", "Give it | a click | on the | microphone!", "Click the microphone button!", { spain: t("¡Dale | al | micrófono!", "Click | on the | microphone!", "Click the mic!") }),
           note: "Mexicans also say “Pícale al micrófono”." },
         { id: "m_think", s: t("Creo | que | estás | en silencio.", "I-think | that | you're | on mute.", "I think you're muted.") },
         { id: "m_unmute", s: t("Pablo, | activa | tu | micrófono.", "Pablo, | turn on | your | microphone.", "Pablo, you need to unmute."),
@@ -1339,7 +1339,7 @@ export const videoCall: SituationDef = {
       items: [
         { id: "s_yes", s: t("Sí, | ya | la | veo.", "Yes, | now | it | I-see.", "Yes, I can see it.", { flags: { 2: "la: it, la pantalla (the screen)." } }) },
         { id: "s_yes_we", s: t("Sí, | vemos | tu | pantalla.", "Yes, | we-see | your | screen.", "Yes, we can see your screen.") },
-        { id: "s_face", s: t("No, | solo | te | veo | a ti.", "No, | only | you | I-see | you (again).", "No, I can only see you.",
+        { id: "s_face", s: t("No, | solo | te | veo | a ti.", "No, | only | you | I-see | (you).", "No, I can only see you.",
           { flags: { 4: "a ti: you again, for emphasis; English says it once." } }) },
         { id: "s_loading", s: t("Todavía | está | cargando.", "Still | it's | loading.", "It's still loading.") },
         { id: "s_small", s: t("Se ve | un | poco | chiquito.", "It looks | a | little | small.", "It's a bit small.", { spain: t("Se ve | un | poco | pequeño.", "It looks | a | bit | small.", "It's a bit small.") }) },
@@ -1387,7 +1387,7 @@ export const videoCall: SituationDef = {
           { flags: { 2: "Spanish uses the present here: ya casi termino = I'm almost done." } }) },
         { id: "u_ready", s: t("Voy | a | terminar | {X.the} | para | el | viernes.", "I'm going | to | finish | {X.the} | by | — | Friday.", "I'll finish {X.the} by Friday.",
           { flags: { 5: F_EL_DAY } }) },
-        { id: "u_behind", s: t("Voy | un | poco | {m:atrasado|f:atrasada} | con | {X.the}.", "I'm going | a | little | behind | with | {X.the}.", "I'm a bit behind with {X.the}.",
+        { id: "u_behind", s: t("Voy | un | poco | {m:atrasado|f:atrasada} | con | {X.the}.", "I'm-running | a | little | behind | with | {X.the}.", "I'm a bit behind with {X.the}.",
           { flags: { 0: "ir + adjective: how you're doing on something (voy atrasado = I'm behind)." } }) },
         { id: "u_track", s: t("Todo | va | bien.", "Everything | is going | well.", "Everything's on track.") },
       ],
@@ -1521,8 +1521,8 @@ export const videoCall: SituationDef = {
     "se está cortando": { reason: "lexical_expression", split: "se → itself + está → is + cortando → cutting: the phone and video phrase = it's cutting out (you're breaking up).", minimal: "Three words." },
     "fuerte y claro": { reason: "lexical_expression", split: "fuerte → loud + y → and + claro → clear: the fixed reply loud and clear.", minimal: "Three words." },
     "el tuyo": { reason: "lexical_expression", split: "el → the + tuyo → yours: Spanish puts an article before the possessive pronoun; English says yours.", minimal: "Two words." },
-    "lo mejor": { reason: "lexical_expression", split: "lo → it (neuter article) + mejor → better: the neuter lo makes a noun of it; = the best.", minimal: "Two words." },
-    "a ti": { reason: "lexical_expression", split: "a → to + ti → you: it repeats te (you) for emphasis; English has no second word.", minimal: "Two words." },
+    "lo mejor": { reason: "lexical_expression", split: "lo → the (neuter article) + mejor → better: the neuter lo makes a noun of it; = the best.", minimal: "Two words." },
+    "a ti": { reason: "lexical_expression", split: "a → (direct object marker) + ti → you. The phrase a ti repeats te for emphasis and needs no second pronoun in English.", minimal: "Two words." },
   },
 
   // -------------------------------------------------------------------------

@@ -31,7 +31,7 @@ const photoWalk: SituationDef = {
     "nos vemos": { reason: "lexical_expression", split: "The unit matches the supplied gloss in this line.", minimal: "Keep the supplied gloss together." },
     "a ver": { reason: "lexical_expression", split: "The unit matches the supplied gloss in this line.", minimal: "Keep the supplied gloss together." },
     "has encontrado": { reason: "grammatical_fusion", split: "The unit matches the supplied gloss in this line.", minimal: "Keep the supplied gloss together." },
-    "van a encantar": { reason: "grammatical_fusion", split: "Ir a plus an infinitive marks the future. Lithuanian uses the future ending of patiks.", minimal: "Keep the auxiliary and infinitive together." },
+    "van a encantar": { reason: "grammatical_fusion", split: "Ir a plus an infinitive marks the future. With gustar the English meaning is “will like”.", minimal: "Keep the auxiliary and infinitive together." },
     "que te diviertas": { reason: "lexical_expression", split: "Que plus the subjunctive makes a wish here.", minimal: "Keep the whole wish together." },
     "cómo vas": { reason: "lexical_expression", split: "Cómo vas asks how someone is getting on.", minimal: "Keep the whole question together." },
     "de nada": { reason: "lexical_expression", split: "The unit matches the supplied gloss in this line.", minimal: "Keep the supplied gloss together." },

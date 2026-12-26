@@ -195,7 +195,7 @@ export const aluxNikte: SituationDef = {
     // the answer, when the learner doesn't know it (the pun explained)
     ans_platano: [t("¡Era | el | plátano! | “Plata | no es”... | ¡plátano | es!", "It-was | the | banana! | “Silver | it isn't”... | banana | it-is!",
       "It was the banana! “Plata no es”… say it fast: “plátano es”!", { flags: { 5: "The pun: “plata no es” (it isn't silver) sounds just like “plátano es” (it's a banana)." } })],
-    ans_aguacate: [t("¡Era | el | aguacate! | Agua... | cate: | ¡aguacate!", "It-was | the | avocado! | Water... | + cate = avocado: | avocado!",
+    ans_aguacate: [t("¡Era | el | aguacate! | Agua... | cate: | ¡aguacate!", "It-was | the | avocado! | Agua (water)... | cate: | aguacate (avocado)!",
       "It was the avocado! Agua… cate: aguacate!", { flags: { 5: "The pun: “agua” (water) + “cate” make “aguacate” (avocado)." } })],
     ans_pera: [t("¡Era | la | pera! | “Espera”... | ¡es | pera!", "It-was | the | pear! | “Wait”... | it's | pear!",
       "It was the pear! “Espera”… “es pera”: it's a pear!", { flags: { 3: "The pun: “espera” (wait) sounds just like “es pera” (it's a pear)." } })],

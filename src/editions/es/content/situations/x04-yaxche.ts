@@ -122,7 +122,7 @@ export const yaxche: SituationDef = {
     home: [t("Aquí | ya | no | eres | visitante: | esta | tierra | también | es | tu | casa.", "Here | already | not | you-are | visitor: | this | land | also | is | your | home.",
       "You are no longer a visitor here: this land is your home too.")],
     home_again: [t("Esta | tierra | también | es | tu | casa.", "This | land | also | is | your | home.", "This land is your home too.")],
-    thanks_back: [t("Gracias | a | ti, | por | escuchar.", "Thanks | to | you, | for | listening.", "Thank you, for listening.")],
+    thanks_back: [t("Gracias | a | ti, | por | escuchar.", "Thanks | to | you, | for | listening.", "Thank you for listening.")],
     like_back: [t("Y | esta | tierra | te | quiere | a | ti.", "And | this | land | you | loves | (to) | you.", "And this land loves you.")],
     slow: [t("No | tengas | prisa: | los | árboles | crecemos | despacio | y | llegamos | al | cielo.",
       "Not | have | hurry: | the | trees | we-grow | slowly | and | we-reach | to-the | sky.", "Don't hurry: we trees grow slowly, and we reach the sky.",

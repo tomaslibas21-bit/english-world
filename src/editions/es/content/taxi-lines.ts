@@ -14,7 +14,7 @@ const PLACE_NAME = LEX("These words identify one place.", "Keep the full name to
 
 const F_SEGUNDA = "la segunda: the second (street); Spanish leaves out calle, as English leaves out street.";
 const F_PRIMERA = "la primera: the first (street); calle can be left out once it is clear.";
-const F_PASARSE = "pasarse: to go past, to overshoot (pasamos + nos).";
+const F_PASARSE = "pasarse: to go past, to overshoot (nos + pasamos).";
 const F_VAYA = "Que le vaya bien: “may it go well for you”, an everyday goodbye.";
 const F_PESOS = "Mexican prices are in pesos; the sign is $ too.";
 
@@ -27,7 +27,7 @@ export const TAXI_MERGES: Record<string, MergeRecord> = {
   "al lado de": LEX("al → to the + lado → side + de → of; = next to.", "Three words."),
   "hacia atrás": LEX("hacia → toward + atrás → behind; = backward.", "Two words."),
   "un poco": LEX("un → a + poco → little: the degree adverb = a little, a bit.", "Two words."),
-  "a dónde": LEX("A marks the destination. Lithuanian kur covers both words."),
+  "a dónde": LEX("A marks the destination. English where to covers both words."),
   "por ahí": LEX("Por marks the route. Por ahí means that way."),
   "por dónde": LEX("Por marks the route. Por dónde means which way."),
   "nos pasamos": LEX("Pasarse means to go too far. Nos is part of that verb construction."),

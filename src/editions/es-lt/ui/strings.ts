@@ -16,7 +16,7 @@ export const STRINGS: Record<string, string> = {
   "Sklandus sustojimas prie durų": "Sklandus sustojimas prie durų",
   "Kelionė be susidūrimų": "Kelionė be susidūrimų",
   "Amerikietiškas tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais).": "Meksikietiškas ispanų tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais).",
-  "Anglų kalba atpažįstama šiame įrenginyje – garsas niekur nesiunčiamas ir veikia be interneto.": "Ispanų kalba atpažįstama šiame įrenginyje – garsas niekur nesiunčiamas ir veikia be interneto.",
+  "Anglų kalba atpažįstama šiame įrenginyje – garsas niekur nesiunčiamas ir veikia be interneto.": "Ispanų kalba atpažįstama šiame įrenginyje net ir be interneto – garsas niekur nesiunčiamas.",
   "English World – „{title}“ ({en}) · {when}": "Puerto Colibrí – „{title}“ ({en}) · {when}",
   "Kad atpažinimas vyktų šiame įrenginyje, Chrome turi atsisiųsti anglų kalbą.": "Kad atpažinimas vyktų šiame įrenginyje, Chrome turi atsisiųsti ispanų kalbą.",
   "Kalbėk angliškai su miestelio žmonėmis – kavinėje, taksi, oro uoste ar pas gydytoją. Kiekviename pokalbyje matysi, ką daryti ir ką pasakyti.": "Kalbėk ispaniškai su miestelio žmonėmis – kavinėje, taksi, oro uoste ar pas gydytoją. Kiekviename pokalbyje matysi, ką daryti ir ką pasakyti.",

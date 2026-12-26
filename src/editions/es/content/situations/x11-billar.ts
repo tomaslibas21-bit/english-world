@@ -53,7 +53,7 @@ const billar: SituationDef = {
   merges: {
     "que le vaya bien": {"reason": "lexical_expression", "split": "A farewell wishing the other person well.", "minimal": "The complete expression or fused form."},
     "echamos una partida": {"reason": "lexical_expression", "split": "Echar una partida means to play a game; Lithuanian sužaidžiame carries the whole expression.", "minimal": "The complete expression or fused form."},
-    "un poquito": {"reason": "grammatical_fusion", "split": "The diminutive quantity is one Lithuanian word, truputį.", "minimal": "The complete expression or fused form."},
+    "un poquito": {"reason": "grammatical_fusion", "split": "The diminutive here means “a little bit”.", "minimal": "The complete expression or fused form."},
     "la esquina": { reason: "grammatical_fusion", split: "The definite article and noun identify the corner that the next unit locates.", minimal: "Keep the supplied gloss together." },
     "del fondo": { reason: "grammatical_fusion", split: "The contracted de + el and the noun locate the far end together.", minimal: "Keep the supplied gloss together." },
     "de allá": { reason: "grammatical_fusion", split: "The preposition and demonstrative adverb give the far end of the table.", minimal: "Keep the supplied gloss together." },
@@ -118,7 +118,7 @@ const billar: SituationDef = {
     my_years: [t("Desde | chavo. | Mi | papá | tenía | esta | cantina.", "Since | kid. | My | dad | had | this | cantina.", "Since I was a kid. My dad had this cantina.", { flags: { 1: "chavo: a kid, a young guy (Mexico)." }, neutral: t("Desde | niño. | Mi | papá | tenía | esta | cantina.", "Since | child. | My | dad | had | this | cantina.", "Since I was a kid. My dad had this cantina.") })],
     every_night: [t("Todas | las | noches. | ¡A veces | hasta | muy | tarde!", "All | the | nights. | Sometimes | until | very | late!", "Every night. Sometimes till very late!")],
     lets_play: [t("Ándele, | usted | rompe. | ¡Suerte!", "Go-on, | you | break. | Luck!", "Go on, you break. Good luck!", { flags: { 0: "ándele: “go on”, ándale said to someone you call usted (Mexico).", 2: "romper: to break, the first shot of a game of pool." }, neutral: t("Bueno, | usted | rompe. | ¡Suerte!", "Well, | you | break. | Luck!", "OK, you break. Good luck!", { flags: { 2: "romper: to break, the first shot of a game of pool." } }) })],
-    bye: [t("¡Que le vaya bien!", "Have a good day!", "Take care!", { flags: { 0: "Literally “may it go well for you”, a farewell." } })],
+    bye: [t("¡Que le vaya bien!", "May it go well for you!", "Take care!", { flags: { 0: "Literally “may it go well for you”, a farewell." } })],
   },
   hints: {
     play: { lt: "Answer Don Memo", items: [

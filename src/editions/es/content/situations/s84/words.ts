@@ -40,7 +40,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Mi | abuela | ya | se sabe | el | menú. | Yo | sigo | en | las | bebidas.", "My | grandmother | already | she-knows-by-heart | the | menu. | I | am-still | on | the | drinks.", "My grandma already knows the menu by heart. I'm still on the drinks."),
   ],
   pc_abuela_cook_beat: [
-    t("Mi | abuela | dice | que | cocina | mejor | que | yo. | Tiene razón. | No le digas.", "My | grandmother | she-says | that | she-cooks | better | than | I. | She's-right. | don’t-tell-her.", "My grandma says she cooks better than I do. She's right. Don't tell her."),
+    t("Mi | abuela | dice | que | cocina | mejor | que | yo. | Tiene razón. | No le digas.", "My | grandmother | she-says | that | she-cooks | better | than | I. | She's-right. | Don’t-tell-her.", "My grandma says she cooks better than I do. She's right. Don't tell her."),
   ],
   pc_abuela_quick_beat: [
     t("Mi | abuela | siempre | pide | las | dos | cosas. | Luego | me organiza | el | día.", "My | grandmother | always | she-asks-for | the | two | things. | Then | she-plans-for-me | the | day.", "My grandma always wants both. Then she plans my day for me."),
@@ -145,7 +145,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Va. | Yo | hago | el | café. | Tú | solo | tienes que | venir.", "Okay. | I | make | the | coffee. | You | only | have-to | come.", "Deal. I'll make the coffee. All you have to do is show up.", { spain: t("Vale. | Yo | hago | el | café. | Tú | solo | tienes que | venir.", "Okay. | I | make | the | coffee. | You | only | have-to | come.", "Deal. I'll make the coffee. All you have to do is show up."), neutral: t("De acuerdo. | Yo | hago | el | café. | Tú | solo | tienes que | venir.", "Agreed. | I | make | the | coffee. | You | only | have-to | come.", "Deal. I'll make the coffee. All you have to do is show up.") }),
   ],
   pc_light_time_both: [
-    t("¿Paseo | y | luego | desayuno? | Sí que | te gusta | hacer | planes.", "Walk | and | then | breakfast? | really | you-like | making | plans.", "A walk and then breakfast? You really like making plans."),
+    t("¿Paseo | y | luego | desayuno? | Sí que | te gusta | hacer | planes.", "Walk | and | then | breakfast? | Really | you-like | making | plans.", "A walk and then breakfast? You really like making plans."),
   ],
   pc_light_cenote: [
     t("Cenote. | Ahí | sí | se me olvida | ver | la | hora.", "Cenote. | There | indeed | I-forget | to-check | the | time.", "A cenote. That's one place I forget to check the time."),
@@ -154,7 +154,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Cine. | Si | la | película | es | mala, | nos queda | la | plática.", "Movies. | If | the | movie | is | bad, | we-have-left | the | chat.", "A movie. If it's bad, we can still talk afterward.", { spain: t("Cine. | Si | la | película | es | mala, | nos queda | la | charla.", "Movies. | If | the | movie | is | bad, | we-have-left | the | chat.", "A movie. If it's bad, we can still talk afterward."), neutral: t("Cine. | Si | la | película | es | mala, | nos queda | la | conversación.", "Movies. | If | the | movie | is | bad, | we-have-left | the | conversation.", "A movie. If it's bad, we can still talk afterward.") }),
   ],
   pc_light_place_both: [
-    t("Las | dos | cosas. | Vamos a necesitar | un | día | sin | reloj.", "The | two | things. | we’re-going-to-need | a | day | without | a-watch.", "Both. We'll need a day when we don't check the time."),
+    t("Las | dos | cosas. | Vamos a necesitar | un | día | sin | reloj.", "The | two | things. | We’re-going-to-need | a | day | without | a-watch.", "Both. We'll need a day when we don't check the time."),
   ],
   pc_light_serenade: [
     t("Entonces | tengo que | buscar | a | alguien | que | sí | cante.", "Then | I-have-to | look-for | — | someone | who | indeed | sings.", "Then I've gotta find someone who can actually sing."),
@@ -168,7 +168,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   // mishap_salsa
   pc_salsa_open: [
     t("La | salsa | habanera | no pica | tanto... | Ay, | pásame | el | agua.", "The | salsa | habanero | doesn’t-burn | that-much... | Oh, | pass-me | the | water.", "The habanero salsa isn't that hot... Oh, pass me the water."),
-    t("¡Aguas! | Sí | pica. | ¿Me pasas | el | agua?", "Watch-out! | indeed | it-burns. | Will-you-pass-me | the | water?", "Watch out! It is hot. Can you pass me the water?", { spain: t("¡Cuidado! | Sí que | pica. | ¿Me pasas | el | agua?", "Watch-out! | indeed | it-burns. | Will-you-pass-me | the | water?", "Watch out! It is hot. Can you pass me the water?"), neutral: t("¡Cuidado! | Sí | pica. | ¿Me pasas | el | agua?", "Watch-out! | indeed | it-burns. | Will-you-pass-me | the | water?", "Watch out! It is hot. Can you pass me the water?") }),
+    t("¡Aguas! | Sí | pica. | ¿Me pasas | el | agua?", "Watch-out! | Indeed | it-burns. | Will-you-pass-me | the | water?", "Watch out! It is hot. Can you pass me the water?", { spain: t("¡Cuidado! | Sí que | pica. | ¿Me pasas | el | agua?", "Watch-out! | Indeed | it-burns. | Will-you-pass-me | the | water?", "Watch out! It is hot. Can you pass me the water?"), neutral: t("¡Cuidado! | Sí | pica. | ¿Me pasas | el | agua?", "Watch-out! | Indeed | it-burns. | Will-you-pass-me | the | water?", "Watch out! It is hot. Can you pass me the water?") }),
   ],
   pc_salsa_cover: [
     t("¿Me crees | si | te digo | que | son | lágrimas | de felicidad?", "Do-you-believe-me | if | I-tell-you | that | they-are | tears | of-happiness?", "Would you believe me if I told you these were tears of joy?"),
@@ -239,7 +239,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Sí. | Que | estaría | a gusto | contigo | hasta | en | la | fila | del banco.", "Yes. | That | I-would-be | comfortable | with-you | even | in | the | line | of-the-bank.", "Right. I'd have a good time with you even in line at the bank.", { spain: t("Sí. | Que | estaría | a gusto | contigo | hasta | en | la | cola | del banco.", "Yes. | That | I-would-be | comfortable | with-you | even | in | the | line | of-the-bank.", "Right. I'd have a good time with you even in line at the bank.") }),
   ],
   pc_abuela_later: [
-    t("Está bien. | Espero | a que | no suene | nada.", "All-right. | I'll-wait | until | won’t-ring | nothing.", "All right. I'll wait until nothing's ringing."),
+    t("Está bien. | Espero | a que | no suene | nada.", "All-right. | I'll-wait | until | (not) rings | nothing.", "All right. I'll wait until nothing's ringing."),
   ],
   // awkward_pause
   pc_pause_open: [
@@ -297,7 +297,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Yo, | tres. | La última | ya | fue | por | gusto.", "I, | three. | The-last-one | already | it-was | for | pleasure.", "Three for me. The last time was just because I wanted to.", { spain: t("Yo, | tres. | La última | ha sido | porque sí.", "I, | three. | The-last-one | it-has-been | just-because.", "Three for me. The last time was just because I wanted to.") }),
   ],
   pc_sp_profile_number: [
-    t("¿Nada | más? | Te sale | bien | hacerte | {m:el interesante|f:la interesante}.", "Nothing | more? | it-comes-to-you | well | to-make-yourself | the-interesting-one.", "That's all? You're good at keeping me guessing."),
+    t("¿Nada | más? | Te sale | bien | hacerte | {m:el interesante|f:la interesante}.", "Nothing | more? | It-comes-to-you | well | to-make-yourself | the-interesting-one.", "That's all? You're good at keeping me guessing."),
   ],
   pc_sp_profile_often: [
     t("Bien. | Yo | también | quería | ver | si | me | ibas a gustar | tanto | en persona.", "Good. | I | also | wanted | to-see | if | to-me | you-were-going-to-be-pleasing | so-much | in-person.", "Good. I wanted to see if I'd like you this much in person, too."),
@@ -319,7 +319,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Yo | también. | Lo raro | sería | que | me | diera igual.", "I | too. | The-strange-thing | would-be | if | to-me | it-wouldn’t-matter.", "Me too. It would be weird if I didn't care."),
   ],
   pc_sp_say_pass: [
-    t("Está bien. | No hay | prisa.", "All-right. | there-isn’t | hurry.", "That's okay. There's no rush."),
+    t("Está bien. | No hay | prisa.", "All-right. | There-isn’t | hurry.", "That's okay. There's no rush."),
   ],
   // looking_for
   pc_intent_ask: [
@@ -338,7 +338,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Gracias | por | decirlo. | Yo | sí | busco | algo | que | pueda | durar.", "Thanks | for | saying-it. | I | indeed | look-for | something | that | can | last.", "Thanks for saying so. I'm looking for something that could last."),
   ],
   pc_intent_unsure: [
-    t("Está bien. | Me basta | con que | me digas | la | verdad.", "All-right. | it’s-enough-for-me | that | you-tell-me | the | truth.", "That's fine. Just tell me the truth and we're good."),
+    t("Está bien. | Me basta | con que | me digas | la | verdad.", "All-right. | It’s-enough-for-me | that | you-tell-me | the | truth.", "That's fine. Just tell me the truth and we're good."),
   ],
   // dessert
   pc_dessert_offer: [
@@ -349,7 +349,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Dos | cucharas. | Qué | buena | excusa | para | acercarme | un poquito.", "Two | spoons. | What | good | excuse | to | come-closer | a-little.", "Two spoons. That's a good excuse to sit a little closer."),
   ],
   pc_dessert_own: [
-    t("Está bien. | Sabes | defender | tu | postre. | Eso | me gusta.", "All-right. | you-know-how | to-defend | your | dessert. | That | I-like.", "All right. You know how to defend your dessert. I like that."),
+    t("Está bien. | Sabes | defender | tu | postre. | Eso | me gusta.", "All-right. | You-know-how | to-defend | your | dessert. | That | I-like.", "All right. You know how to defend your dessert. I like that."),
   ],
   pc_dessert_full: [
     t("Está bien. | Yo | tampoco | tengo prisa. | Qué | a gusto | se está | aquí.", "All-right. | I | neither | am-in-a-hurry. | How | comfortable | it-is | here.", "Sure. I'm in no rush either. It's so nice here."),
@@ -383,7 +383,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Salió | el | sol.", "Came-up | the | sun.", "It came up tails.", { spain: t("Ha salido | el | sol.", "Has-come-up | the | sun.", "It came up tails.") }),
   ],
   pc_check_coin_win: [
-    t("Ganaste. | Me toca | pagar | a mí. | Sí | me acuerdo.", "You-won. | it's-my-turn | to-pay | for-me. | Indeed | I-remember.", "You won. I pay. See? I remember the rule.", { spain: t("Has ganado. | Me toca | pagar | a mí. | Sí | me acuerdo.", "You’ve-won. | it's-my-turn | to-pay | for-me. | Indeed | I-remember.", "You won. I pay. See? I remember the rule.") }),
+    t("Ganaste. | Me toca | pagar | a mí. | Sí | me acuerdo.", "You-won. | It's-my-turn | to-pay | (me, emphatic). | Indeed | I-remember.", "You won. I pay. See? I remember the rule.", { spain: t("Has ganado. | Me toca | pagar | a mí. | Sí | me acuerdo.", "You’ve-won. | It's-my-turn | to-pay | (me, emphatic). | Indeed | I-remember.", "You won. I pay. See? I remember the rule.") }),
   ],
   pc_check_coin_lose: [
     t("Gané. | Te toca | pagar | a ti. | Ahora | sí | entendí | el | juego.", "I-won. | It's-your-turn | to-pay | you-yourself. | Now | indeed | I-understood | the | game.", "I won. You pay. Now I've got the game figured out.", { spain: t("He ganado. | Te toca | pagar | a ti. | Ahora | sí | entiendo | el | juego.", "I’ve-won. | It's-your-turn | to-pay | you-yourself. | Now | indeed | I-understand | the | game.", "I won. You pay. Now I've got the game figured out.") }),
@@ -402,7 +402,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Un | préstamo. | Ya | tengo | excusa | para | volver a | verte.", "A | loan. | Already | I-have | an-excuse | for | again | seeing-you.", "A loan. Now I've got an excuse to see you again."),
   ],
   pc_out_walk: [
-    t("Todavía | me falta | una | historia. | Me | la | invento | en | el | camino.", "Still | I-am-missing | a | story. | For-myself | it | I-make-up | on | the | way.", "I've got one more story. I'll make it up on the way."),
+    t("Todavía | me falta | una | historia. | Me | la | invento | en | el | camino.", "Still | I-am-missing | a | story. | For-myself | it | I-make-up | on | the | way.", "I'm still one story short. I'll make it up on the way."),
   ],
   pc_out_fine: [
     t("Está bien. | Aquí | podemos | despedirnos | sin | prisa.", "All-right. | Here | we-can | say-goodbye | without | hurry.", "All right. We can take our time saying goodbye here."),
@@ -424,13 +424,13 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Perfecto. | Bailamos | o | miramos, | tú | decides.", "Perfect. | We-dance | or | we-watch, | you | decide.", "Perfect. We can dance or just watch. Your call."),
   ],
   pc_end_asked: [
-    t("Sí. | Me ganaste | por poquito.", "Yes. | you-beat-me | by-a-little.", "Yes. You just beat me to it.", { spain: t("Sí. | Me | has ganado | por poco.", "Yes. | Me | you’ve-beaten | by-a-little.", "Yes. You just beat me to it.") }),
+    t("Sí. | Me ganaste | por poquito.", "Yes. | You-beat-me | by-a-little.", "Yes. You just beat me to it.", { spain: t("Sí. | Me | has ganado | por poco.", "Yes. | Me | you’ve-beaten | by-a-little.", "Yes. You just beat me to it.") }),
   ],
   pc_end_thanks: [
     t("Gracias | a ti. | Me alegra | que | hayamos cenado | juntos.", "Thanks | to-you. | I’m-glad | that | we’ve-had-dinner | together.", "Thank you. I'm glad we had dinner together."),
   ],
   pc_end_coffee_yes: [
-    t("Me gusta. | Por ahí | podemos | empezar.", "I-like-it. | from-there | we-can | start.", "I like that. We can start there."),
+    t("Me gusta. | Por ahí | podemos | empezar.", "I-like-it. | From-there | we-can | start.", "I like that. We can start there."),
   ],
   pc_end_coffee_later: [
     t("Claro. | Tómate | tu | tiempo.", "Of-course. | Take-for-yourself | your | time.", "Of course. Take your time."),

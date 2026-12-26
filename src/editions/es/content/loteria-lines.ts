@@ -15,9 +15,9 @@ export const LOTERIA_MERGES: Record<string, MergeRecord> = {
   "pa'l": LEX("Spoken contraction of para el: to the.", "One spoken word."),
 };
 
-const F_DIM = "-ito makes a word small and fond: diablo → diablito.";
-const F_DIM_CAP = "-ito makes a word small and fond: gorro → gorrito.";
-const F_DIM_JUG = "-ito makes a word small and fond: cántaro → cantarito.";
+const F_DIM = "-ito is a diminutive that can also express affection: diablo → diablito.";
+const F_DIM_CAP = "-ito is a diminutive that can also express affection: gorro → gorrito.";
+const F_DIM_JUG = "-ito is a diminutive that can also express affection: cántaro → cantarito.";
 
 const card = (es: string, gloss: string, nat: string, flags?: Record<number, string>): SentSrc[] =>
   [t(es, gloss, nat, flags ? { flags } : {})];
@@ -82,15 +82,15 @@ export const LOTERIA_CARD_LINES: Record<string, SentSrc[]> = {
 
 /** lt_v_<id>: Don Beto's verse before the name (traditional; 26 and 38 are ours). */
 export const LOTERIA_VERSE_LINES: Record<string, SentSrc[]> = {
-  lt_v_gallo: [t("El | que | le | cantó | a | San | Pedro.", "The-one | that | for-him | sang | to | Saint | Peter.", "The one that crowed for Saint Peter.",
+  lt_v_gallo: [t("El | que | le | cantó | a | San | Pedro.", "The-one | that | for-him | crowed | to | Saint | Peter.", "The one that crowed for Saint Peter.",
     { flags: { 5: "San Pedro: Saint Peter; in the Bible story the rooster crows for him." } })],
   lt_v_diablito: [t("Pórtate | bien, | cuatito, | si no | te | lleva | el | coloradito.", "Behave | well, | buddy, | otherwise | you | he-takes | the | little-red-one.", "Behave, buddy, or the little red one will take you.",
     { flags: { 2: "cuatito: “buddy” (Mexico, from cuate)." } })],
   lt_v_paraguas: [t("Para | el | sol | y | para | el | agua.", "For | the | sun | and | for | the | water.", "For the sun and for the rain.",
     { flags: { 6: "A pun: para + aguas, “for waters”, makes paraguas." } })],
   lt_v_sirena: [t("Con | los | cantos | de | sirena, | no te vayas a marear.", "With | the | songs | of | mermaid, | do not get dizzy.", "Don't let the mermaid's songs make you dizzy.", { flags: { 5: "No vayas a plus an infinitive can express a warning: make sure you do not." } })],
-  lt_v_escalera: [t("Súbeme | paso a pasito, | no quieras | pegar brinquitos.", "Take-me-up | step by step, | do not want | to hop.", "Take me up step by little step, no hopping.",
-    { flags: { 4: "pegar brinquitos: to hop about (Mexico, spoken)." } })],
+  lt_v_escalera: [t("Súbeme | paso a pasito, | no quieras | pegar brinquitos.", "Climb-me | step by step, | do not want | to hop.", "Climb me one little step at a time, no hopping.",
+    { flags: { 3: "pegar brinquitos: to hop about (Mexico, spoken)." } })],
   lt_v_gorrito: [t("Ponle | su | gorrito | al | nene, | no se nos vaya a resfriar.", "Put-on-him | his | little-cap | to-the | baby, | may he not catch cold on us.", "Put the baby's little cap on, so he doesn't catch a cold.", { flags: { 5: "No se nos vaya a resfriar expresses concern that the baby might catch cold. Nos marks the people affected." } })],
   lt_v_muerte: [t("La | muerte, | tilica | y | flaca.", "The | death, | skinny | and | thin.", "Death, all skin and bones.",
     { flags: { 2: "tilica: very thin (Mexico, spoken)." } })],
@@ -117,7 +117,7 @@ export const LOTERIA_VERSE_LINES: Record<string, SentSrc[]> = {
   lt_v_calavera: [t("Al pasar | por | el | panteón, | me encontré | un | calaverón.", "On passing | by | the | cemetery, | I found | a | big-skull.", "Passing by the cemetery, I came across a big skull.",
     { flags: { 3: "panteón: a cemetery (Mexico).", 6: "-ón makes a word big: calavera → calaverón." } })],
   lt_v_venado: [t("Saltando | va | buscando, | pero | no ve | nada | el | venado.", "Leaping | it-goes | looking, | but | does not see | nothing | the | deer.", "It goes leaping and looking, but the deer sees nothing.",
-    { flags: { 5: "A pun: ve nada, “sees nothing”, sounds like venado." } })],
+    { flags: { 5: "A pun: ve nada in no ve nada (“sees nothing”) sounds like venado." } })],
   lt_v_sol: [t("La | cobija | de | los | pobres.", "The | blanket | of | the | poor.", "The poor man’s blanket.",
     { flags: { 1: "cobija: a blanket (Mexico; also manta)." } })],
   lt_v_corona: [t("El | sombrero | de | los | reyes.", "The | hat | of | the | kings.", "The kings' hat.")],
@@ -150,13 +150,13 @@ export const LOTERIA_LINES: Record<string, SentSrc[]> = {
   lt_t_suerte: [t("¡Suerte!", "Luck!", "Good luck!")],
   lt_t_tiene: [t("¡Esa | la | tiene | usted! | Mire.", "That-one | it | have | you! | Look.", "You've got that one! Look.")],
   lt_t_casi: [t("¡Ya | casi, | ya | casi!", "Already | almost, | already | almost!", "Almost there, almost!")],
-  lt_t_falta: [t("¡Ay, | me | falta | una!", "Oh, | to-me | it-lacks | one!", "Oh, I just need one more!")],
+  lt_t_falta: [t("¡Ay, | me | falta | una!", "Oh, | to-me | is-missing | one!", "Oh, I just need one more!")],
   lt_t_nada: [t("Yo | todavía | no tengo | nada.", "I | still | do not have | nothing.", "I don't have anything yet.",
     { flags: { 2: "no … nada: Spanish doubles the negative; English says not … anything." } })],
   lt_t_bonita: [t("¡Ay, | qué | bonita | carta!", "Oh, | what | pretty | card!", "Oh, what a pretty card!", { neutral: t("¡Qué | bonita | carta!", "What | pretty | card!", "What a pretty card!") })],
   lt_t_esquites: [t("¿Ya | probó | los | esquites? | ¡Están | riquísimos!", "Already | you-tried | the | corn-cups? | They-are | super-tasty!", "Have you tried the corn cups yet? They're delicious!",
     { flags: { 3: "esquites: corn kernels in a cup with lime, chili and mayonnaise, a street snack (Mexico).", 5: "-ísimo means “very”: rico → riquísimo." } })],
-  lt_t_grite: [t("¡Ándele, | grite | «¡Lotería!»!", "Come-on, | shout | “Lotería!”!", "Go on, shout “Lotería!”!",
+  lt_t_grite: [t("¡Ándele, | grite | «¡Lotería!»!", "Come-on, | shout | “Lotería!”", "Go on, shout “Lotería!”",
     { flags: { 0: "ándele: “go on, come on” (Mexico), to usted." } })],
   lt_t_felicidades: [t("¡Felicidades! | ¡Qué | suerte | tiene!", "Congratulations! | What | luck | you-have!", "Congratulations! You're so lucky!")],
   lt_t_gane: [t("¡Lotería! | ¡Gané!", "Lotería! | I-won!", "Lotería! I won!")],

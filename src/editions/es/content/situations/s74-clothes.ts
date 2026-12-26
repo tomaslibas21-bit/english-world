@@ -916,7 +916,7 @@ export const clothes: SituationDef = {
     ],
     greet_back: [
       t("¡Ah, | qué | gusto | {m:verlo|f:verla} | otra vez!", "Oh, | what a | pleasure | to see you | again!", "Oh, nice to see you again!",
-        { spain: t("¡Ah, | qué | alegría | verte | otra vez!", "Oh, | how | nice | to see you | again!", "Oh, so nice to see you again!") }),
+        { spain: t("¡Ah, | qué | alegría | verte | otra vez!", "Oh, | what | joy | to see you | again!", "Oh, so nice to see you again!") }),
       t("¡Hola | otra vez!", "Hello | again!", "Oh, hi again!"),
     ],
     greet_howareyou: [
@@ -1164,14 +1164,14 @@ export const clothes: SituationDef = {
     let_me_know_pl: [t("¡Me | avisa | cómo | le | quedan!", "Me | you-tell | how | (on) you | they-fit!", "Let me know how they fit!",
         { spain: t("¡Ya | me | dices | qué tal | te | quedan!", "(Then) | me | you-tell | how | (on) you | they-fit!", "Let me know how they fit!") })],
     ask_fit: [
-      t("¿Qué tal | le | quedó?", "How | (on) you | did it fit?", "So, how does it fit?",
-        { spain: t("¿Qué tal | te | queda?", "How | (on) you | did it fit?", "So, how does it fit?") }),
+      t("¿Qué tal | le | quedó?", "How | (on) you | does-it-fit?", "So, how does it fit?",
+        { spain: t("¿Qué tal | te | queda?", "How | (on) you | does-it-fit?", "So, how does it fit?") }),
       t("¿Cómo | le | queda?", "How | (on) you | does it fit?", "How does it fit?",
         { spain: t("¿Cómo | te | queda?", "How | (on) you | does it fit?", "How does it fit?") }),
     ],
     ask_fit_pl: [
-      t("¿Qué tal | le | quedaron?", "How | (on) you | did they fit?", "So, how do they fit?",
-        { spain: t("¿Qué tal | te | quedan?", "How | (on) you | did they fit?", "So, how do they fit?") }),
+      t("¿Qué tal | le | quedaron?", "How | (on) you | do-they-fit?", "So, how do they fit?",
+        { spain: t("¿Qué tal | te | quedan?", "How | (on) you | do-they-fit?", "So, how do they fit?") }),
       t("¿Cómo | le | quedan?", "How | (on) you | do they fit?", "How do they fit?",
         { spain: t("¿Cómo | te | quedan?", "How | (on) you | do they fit?", "How do they fit?") }),
     ],

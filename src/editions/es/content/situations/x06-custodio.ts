@@ -94,7 +94,7 @@ export const custodio: SituationDef = {
     no_q: [t("Muy | bien. | Adelante, | entonces.", "Very | well. | Go ahead, | then.", "All right. Go ahead, then.")],
     enjoy: [t("Disfrute | su | visita.", "Enjoy | your | visit.", "Enjoy your visit.")],
     welcome: [t("Para | servirle.", "For | to-serve-you.", "At your service.")],
-    bye: [t("¡Que | le | vaya | bien!", "That | (to) you | it-goes | well!", "Take care!")],
+    bye: [t("¡Que | le | vaya | bien!", "May | (for) you | it-go | well!", "Take care!")],
   },
 
   hints: {

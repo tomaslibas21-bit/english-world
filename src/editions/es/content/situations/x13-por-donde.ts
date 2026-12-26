@@ -44,7 +44,7 @@ const askTheWay: SituationDef = {
   hints: ASK_WAY_HINTS,
   merges: {
     "que le vaya bien": {"reason": "lexical_expression", "split": "A farewell wishing the other person well.", "minimal": "The complete expression or fused form."},
-    "por dónde": {"reason": "grammatical_fusion", "split": "The two-word question means which way, Lithuanian kur.", "minimal": "The complete expression or fused form."},
+    "por dónde": {"reason": "grammatical_fusion", "split": "The two-word question means which way, Lithuanian kuriuo keliu.", "minimal": "The complete expression or fused form."},
     "café la ceiba": {"reason": "lexical_expression", "split": "Café La Ceiba is one place name.", "minimal": "The complete expression or fused form."},
     "no tiene pérdida": {"reason": "lexical_expression", "split": "This reassurance means you cannot miss it.", "minimal": "The complete expression or fused form."},
     "no tiene pierde": {"reason": "lexical_expression", "split": "This Mexican reassurance means you cannot miss it.", "minimal": "The complete expression or fused form."},
