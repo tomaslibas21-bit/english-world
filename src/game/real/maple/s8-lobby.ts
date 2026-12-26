@@ -26,7 +26,7 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
   k.box("wood",0,.943,-D+.054,W,.077,.11,{tint:wood,lm:2,skip:"n"});
   if(transit) {
     for(const s of [-1,1]) {
-      const t=s*W*.283;
+      const t=s*W*(kind==="airport"?.41:.283); // (clear of the lettering)
       k.tube("lampBrass",[[t,H,-1.47],[t,2.52,-1.47]],.016,6,{lm:1,tint:brass});
       k.lathe("lampBrass",t,2.415,-1.47,[[.237,0],[.226,.06],[.063,.11],[.036,.15],[0,.16]],10,{lm:2,tint:brass});
       k.lathe("milk",t,2.415,-1.47,[[0,-.114],[.152,-.082],[.222,-.016],[.237,0]],10,{lm:2,tint:[1.49,1.14,.72]});

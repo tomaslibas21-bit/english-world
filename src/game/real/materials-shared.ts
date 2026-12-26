@@ -198,6 +198,8 @@ const groundGlsl = (surf: string, road: boolean, pc: boolean) => { const s = STO
       float cut = smoothstep(.15,.55,bank) * (1.-.33*smoothstep(.04,.18,abs(mod(p.x+35.,70.)-35.)/25.));
       alb *= 1. - (.09+.21*cut)*roadbed*(.7+.6*grit); gTx.a *= 1.-.18*roadbed*cut;
       float edge = smoothstep(4.09,4.96,d+.5*(bank-.5)+.22*(grit-.5));
+      // (none across the mouths of the streets that come in, nor where the bend by the airport leaves)
+      edge *= smoothstep(4.9,7.2,min(abs(p.x),abs(abs(p.x)-70.))) * (p.y < -8. ? smoothstep(6.3,8.6,abs(p.x-109.1)) : 1.);
       alb = mix(alb, vec3(.41,.305,.189)*(.7+.5*grit), edge*(.34+.42*bank));
       // A section dug up for a pipe and filled again with a different batch.
       vec2 fillEdge = abs(vec2(p.x+.072*p.y-32.3,p.y+9.3))-vec2(.73,2.77);

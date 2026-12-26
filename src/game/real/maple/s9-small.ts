@@ -131,7 +131,7 @@ export function photoSmall(look: Look) {
     }
   };
   instances("hydrant", plugs, (k) => k.at(0, -WALK_Y, 0, 0, () => hydrant(k, 0, 0)), 30);
-  instances("umbrella", shades.map(([x, , z]) => [x, groundY(x, z), z]), parasol, 58);
+  instances("umbrella", shades.map(([x, , z]) => [x, groundY(x, z), z]), parasol, 260); // (as far as one sees the beach: they stood there all at once)
   instances("pumpkin", gourds, (k) => pumpkin(k, 0, 0, 1, 0), 24);
   instances("asters", pots, asters, 18);
   // Town materials normally receive vertices in town coordinates. Include the

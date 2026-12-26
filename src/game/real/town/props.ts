@@ -179,10 +179,11 @@ export function buildProps(K: Kits) {
   // ---- the malecón and the beach
   // The planter, benches and lemonade cart are built with the pier in beach.ts.
   // the welcome by the airport, the park's low wall and pond
-  K.east.at(127.2,Y,-21.6,-1.15,()=>{
-    for (const s of [-2, 2]) K.east.box("wood",s,0,0,.16,3.62,.16,{tint:C.darkwood,lm:5});
+  // (before the trees, so that whoever comes along the avenue or flies in can read it)
+  K.east.at(123.35,Y,-17.08,-.21,()=>{
+    for (const s of [-2, 2]) K.east.box("wood",s,-1.05,0,.16,3.62,.16,{tint:C.darkwood,lm:5});
     for(const [angle,text,sub] of [[0,"Welcome","to Maple Harbor, Maine"],[Math.PI,"Maple Harbor Airport","Arrivals  •  Departures"]] as const)
-      K.east.at(0,0,0,angle,()=>board(K.east,0,1.78,4.4,1.6,
+      K.east.at(0,0,0,angle,()=>board(K.east,0,.72,4.4,1.6,
         {text,sub,font:"serif",bg:"#243d35",fg:"#f6f1e7",edge:"#d5c293"},.148));
   });
   { const q=K.east;
