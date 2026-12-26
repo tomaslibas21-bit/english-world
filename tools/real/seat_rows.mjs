@@ -1,5 +1,5 @@
 // The last steps, sitting down and getting up again, through Inside at 30 Hz, one picture every 0.2 s.
-// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide] [--skin] [--panel]
+// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide] [--skin] [--panel] [--move]
 import fs from "node:fs";
 import { open, save } from "./browser.mjs";
 const [out, room, ...flags] = process.argv.slice(2);
@@ -17,7 +17,7 @@ try {
     for (const key of arg("key") ? [arg("key")] : keys) for (const tall of flags.includes("--wide") ? [false] : [false, true]) {
       const dir = `${out}/${key}-${who}-${tall ? "tall" : "wide"}`;
       fs.mkdirSync(dir, { recursive: true });
-      console.log(dir, await page.evaluate(async ({ key, tier, tall, panel }) => {
+      console.log(dir, await page.evaluate(async ({ key, tier, tall, panel, move }) => {
         const { room: R, renderer: r, me: h, THREE: T } = S;
         const I = new Inside(r, tier, "/real/", h, R.field, { value: 0 });
         Object.assign(I, { room: R, cast: S.talkers, folk: S.folk });
@@ -50,6 +50,8 @@ try {
           r.render = draw ? render : () => {};
           r.info.reset(); I.time.value += 1 / 30; h.pose = null;
           if (reading && i > 84) me.rotation.y = point.rot;
+          const previous = I.chair, lastEye = I.cam.position.clone();
+          if (move && i === 94) me.position.z += 0.045;
           if (reading && on) I.play({ id: "reading", now: { chair: +key } }, S.cam, actors, null, null, size, 1 / 30, false);
           else I.draw(R.id, me, rig, actors, on ? { id: key, free } : null, guide, null, null, size, 1 / 30, i === -12, 0.1);
           r.render = render;
@@ -60,6 +62,10 @@ try {
               if (X < 10 || X > right - 10 || Y < 10 || Y > bottom - 10) throw Error(`under the panel at ${i} (${X}, ${Y})`);
             }
           }
+          if (previous && !I.chair && (previous.cut || move)) {
+            if (!I.melt.last || lastEye.distanceTo(I.cam.position) > 0.01) throw Error("wrong last frame before the cut");
+          }
+          if (move && i === 94 && I.chair) throw Error("held the walking controls");
           window.measure?.(i, I.chair);
           if (i === 84 && (!I.chair || I.chair.time !== I.chair.total || (reading && !I.scene.on))) throw Error("not seated");
           if (i === 162 && (I.chair || h.move.chair)) throw Error("not free");
@@ -72,7 +78,7 @@ try {
         };
         for (let i = -12; i <= 0; i++) frame(i, false);
         return [R.id, S.lit, R.group.children.filter(o => o.name.includes("#seat-")).length];
-      }, { key, tier, tall, panel: flags.includes("--panel") }));
+      }, { key, tier, tall, panel: flags.includes("--panel"), move: flags.includes("--move") }));
       if (flags.includes("--skin") && !tall) await page.evaluate(contacts);
       let peak = 0, moving = 0, outside = 0;
       for (let i = 0; i <= 162; i += 6) {

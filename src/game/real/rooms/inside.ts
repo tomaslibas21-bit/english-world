@@ -199,7 +199,7 @@ export class Inside {
     // Keep the first chair when the other person at the table speaks.
     const c = chat && R.spec.chairs?.[chat.id];
     let melt = false;
-    if (this.chair && (fresh || (!c && (chat || this.ring || go > 0.1 || up > 0.02)))) {
+    if (this.chair && (fresh || (!c && (chat || this.ring || up > 0.02)))) {
       this.letGo(); this.talk = 0; this.film.end();
     }
     if (c && !this.chair) {
@@ -209,7 +209,6 @@ export class Inside {
     const seat = this.chair;
     if (seat && !melt) {
       seat.step(h, dt, !!c); this.speed = seat.speed; this.turn = seat.spin;
-      if (!c && !seat.time) { melt = seat.cut; this.letGo(); this.talk = 0; }
     }
     const who = chat ? actors.find((a) => a.id === chat.id) : undefined; { const A = this.eyes, M = h.move; M.open = false; M.desk = who || h.pose || this.speed > 0.05 ? null : deskAt(this.desks, v, f); M.glance = A.update(dt, v, h.height * 0.93, f, this.speed, !who && !this.ring && !this.back && !h.pose, () => this.around(v, actors), R.ground.free); if (!who) M.mood.greet = A.nod; }
     for (const a of actors) { const s = this.stand.get(a.id), one = s && this.folk?.people.find((p) => p.s === s); if (!one || !s) continue; if (this.cast?.get(a.id)) { one.x = 1e4; continue; } one.x = a.ch.root.position.x; one.z = a.ch.root.position.z; one.rot = a.ch.root.rotation.y; const speaks = (a.ch.talking ?? 0) > 0; if (s.seat === undefined) s.move = speaks ? "talkA" : (standIn(a.id).move ?? "wait"); }
@@ -230,6 +229,12 @@ export class Inside {
     // (in a talk the camera opens for the face it looks at, as somebody who films would: by a window hardly, behind a counter under a dark shelf by half)
     if (who && this.meter) { const F = this.film.sharp, mine = Math.hypot(F.x - v.x, F.z - v.z) < 0.6, l = mine ? this.meter.at(v.x, v.z, his.x - v.x, his.z - v.z) : this.meter.at(his.x, his.z, v.x - his.x, v.z - his.z) * R.open; this.eye += (Math.min(1.9, Math.max(1, (0.2 / Math.max(l, 0.01)) ** 0.6)) - this.eye) * (fresh || this.film.cut ? 1 : 1 - Math.exp(-dt * 3)); if (import.meta.env.DEV) Object.assign(window, { __eye: [l, this.eye], __hero: h, __him: this.cast?.get(who.id) }); } const ev = R.exposure * (1 + (this.eye - 1) * k); r.toneMappingExposure = adapted(ev, R.white);
     withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = k > 0.05 && who ? cam.position.distanceTo(this.film.sharp) - 0.06 : 0; film.aperture = 0.0105 * k * this.film.open; if (this.rung) { film.focus = this.rung.focus; film.aperture = this.rung.aperture; } film.extra = who ? null : guide; film.render(R.scene, cam, target); } else { /* (whoever stands before the lens in a talk is out of focus: soft.ts) */ const F = who && k > 0.05 && !target ? cam.position.distanceTo(this.film.sharp) - 0.06 : 0, o = F ? this.cast?.get(who!.id) : null, mine = F ? Soft.circle(h.head, cam, F, 0.0105 * k * this.film.open) : 0, their = o ? Soft.circle(his, cam, F, 0.0105 * k * this.film.open) : 0, soft = F && (this.soft ??= new Soft(r)).apart(their > mine ? o!.root : h.root, R.scene, cam, size, Math.max(mine, their)); r.setRenderTarget(target); r.render(R.scene, cam); if (soft) this.soft!.over(); if (!who) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }, ev, 0.3);
+    // Keep the seat camera through the last step. The walking camera
+    // may already be across the room. Movement can take over at once.
+    if (seat && !c && (!seat.time || go > 0.1)) {
+      melt = seat.cut || go > 0.1 || h.root.position.distanceTo(this.was) > 0.04;
+      this.letGo(); this.talk = 0;
+    }
     if (melt && !target) { this.melt.keep(r.domElement); this.melt.go(true); }
     return true;
   }

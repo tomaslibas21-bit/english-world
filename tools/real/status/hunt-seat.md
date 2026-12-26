@@ -93,3 +93,7 @@ The first office film showed the arm of Sofía / Kate's chair meeting the edge o
 ### A shoe and sweater against the chair
 
 In Maple Harbor the right shoe crossed a chair leg by 13 mm during the diagonal pull, despite the knee and ankle clearing. The woman's thick sleeve was 15 mm into a rail when seated. I measured forearm, shoe and fingertip vertices with the two learners at Kate's and Paul's chairs. In `hero-move.ts` I brought her elbows in and hands farther along the thighs, and lifted the hand approaching from that side. In `rooms/seat.ts` the first toe waits for the leg to pass. In the first rerun, zero sleeve contacts, a brief 3 mm overlap with the shoe and 5 mm with one fingertip. I gave these another 5 cm sideways at the start of the step and a higher arc on the partial grip. In both sets of 60 Hz runs minimum leg clearance by the glass went from 27 to 68 mm, and the other chairs still pass. Type check clean.
+
+### Last picture of a long return
+
+At Kate's table, the last walking step of the return is 1.7 m from the game's position. I found that `rooms/inside.ts` had already changed to the walking camera by the time it captured that step for the fade. It now renders through the last step before releasing the chair. A walking input partway through standing can take control immediately with the same short melt. Leaving without movement plays the full reverse. `seat_rows.mjs` now checks that the camera is still there at the cut, with `--move` to try an early exit. TypeScript clean.
