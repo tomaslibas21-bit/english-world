@@ -14,10 +14,6 @@ The full B1 computer view also shows the fault. I compared the actual transforme
 
 The full B1 and B2 phone pictures now show the headlight, mudguard, wheel and floorboard clear of the leaves. B8, looking out towards the bandstand, shows the entire footboard and both wheels. A dark blotch on the salmon wall of Correos just behind the right-hand mirror is now easier to see. It already shows through the foliage in both original B1 pictures. Check the wall again with new centre light.
 
-**Flowers in the bank steps.** At B6, B7 and B11 the old west bed at (6.30, −0.10) extends from x 5.305 to 7.295 and z −0.765 to 0.565. The rim top is below both treads. The landing covers much of the soil and foliage comes out of the steps and through the plinth. The path along the front must stay free.
-
-In `src/game/real/plants.ts` I made this the one raised street bed. I kept the six-value bed format shared with the other edition. An optional `rise` on this bed lifts the kerb and soil in `green/grass.ts`, defaulting to zero everywhere else. I kept the pink hibiscus, ixora and fern and trimmed their spread to fit behind the column. The new bed is at (6.60, 0.02), 0.24 m up. With its lip it spans x 5.735…7.465, z −0.315…0.355. The flat top runs from x 5.70 to the ramp edge at 7.85 and z −0.386 to the wall at 0.50. `check_post_bed.ts` now tests that fit. The near foliage and rim test against the column goes from 44 touching triangles on phone and 81 on computer to zero on both. B6 and B11 now show the whole planter rim. Instance counts by species agree with the baseline on both tiers. This static test does not simulate gusts of wind.
-
 **Bread at the east edge of the plaza.** From beside the stall (S5, S9) two baskets and their price tags disappear into a church buttress. The church starts at x 47 with trim out to 46.82. The last roll reaches x 47.874. I took the bread stand whose anchor is exactly on z −36 as a whole, including the back edge of its own cloth. I left the church alone.
 
 In `src/game/real/town/props.ts` the stall stays at (46, −36). I kept its west posts, serving edge (z −35.25), height (0.85 m) and west end (x 44.10), trimming only the east end of the cloth table and canopy. All six trays remain in two rows, 0.64 m apart with 0.62 m rims. Previously those rims also crossed each other. The east rope now drops close to its pole. In `town/centre.ts` I aligned the same three prices to the trays and brought the carton under the cover. The last roll ends at x 46.439. Even the tie weight ends by x 46.714. Both phone and computer S5 and S9 now show a gap before the wall.
@@ -26,16 +22,25 @@ In `src/game/real/town/props.ts` the stall stays at (46, −36). I kept its west
 
 In `town/props.ts` I put just this bin on the landing at (19.90, 0.04), with its iron ring seated 8 mm into the surface. Its back reaches z −0.25, leaving 18 cm before the plinth. B10 shows separate silhouettes. The side lane is clear.
 
+**Flowers in the bank steps.** At B6, B7 and B11 the old west bed at (6.30, −0.10) extends from x 5.305 to 7.295 and z −0.765 to 0.565. The rim top is below both treads. The landing covers much of the soil and foliage comes out of the steps and through the plinth. The path along the front must stay free.
+
+In `src/game/real/plants.ts` I made this the one raised street bed. I kept the six-value bed format shared with the other edition. An optional `rise` on this bed lifts the kerb and soil in `green/grass.ts`, defaulting to zero everywhere else. I kept the pink hibiscus, ixora and fern and trimmed their spread to fit behind the column. The new bed is at (6.60, 0.02), 0.24 m up. With its lip it spans x 5.735…7.465, z −0.315…0.355. The flat top runs from x 5.70 to the ramp edge at 7.85 and z −0.386 to the wall at 0.50. `check_post_bed.ts` now tests that fit. The near foliage and rim test against the column goes from 44 touching triangles on phone and 81 on computer to zero on both. B6 and B11 now show the whole planter rim. Instance counts by species agree with the baseline on both tiers. This static test does not simulate gusts of wind.
+
 **Ramp at the bank.** At B6 and B9 the ironwork has air under both ends. The outside rail ends at x 7.82, just off the slope. The bottom of the steel is at y 0.249 and 0.395. The sidewalk is at about 0.15 and the lower step there is 0.27. Each rail has its own pair of uprights in the same space. The first safety strips are nearly buried, since the slope starts 4 mm above the base height used for the stripes.
 
 In `town/centre.ts` I took the two posts down to the actual surfaces (y 0.150 and 0.268) and joined the lower rail to them, saving a second pair of uprights. The strips now follow the surface with 3 mm exposed at the centre of each strip. B9 shows both feet seated, with the same ramp surface and approach.
+
+**ATM at the bank.** At B5 on phone the second line of the screen looked like a gold streak. Two labels in `town/centre.ts` were each painted into 34×20 pixels. I combined the same words on one 31×31.5 cm panel. The existing `town/signs.ts` painter divides the instruction into “Inserte” and “su tarjeta”. The words now leave space before the border.
+
+I used the game's `makeSigns` in Chromium with the town's signs including the airport and inspected the old and new panels at the apparent size in B5. On phone the new panel has 56×57 pixels and the prompt's font grows from 3.72 to 6.56 pixels on the sheet. On computer it has 117×119 pixels and the font grows from 8.19 to 13.69. None of the other 372 signs lost resolution. This removes one loose quad. The comparison covers the painted panel before scene lighting.
 
 ## Checks after the fixed repairs
 
 - `npx tsx tools/real/check_centre.ts` failed on the original ramp, bin and bread and passed on the repaired geometry. The figures above come from the vertices of the built pieces. I compared the fixed meshes before and after. The changes are confined to these three clusters. The centre has 342,853 triangles in place of 343,329, saving 448 in the stall and 28 in the rail. No shader changes or new textures.
 - I ran `bash tools/real/heavy.sh npx tsx tools/real/walkmap.ts` and included the generated `town/ways.json`. Packing and read-back passed. A second call to `shapes()` matched the generated map signature `1378848:1140077779`. Comparing decoded heights including the 5 cm subcells, obstacles and jump data against the branch base, 297 of 1,343,023 cells differ. All are close to the bread stand (241), rail (11) or bin (45). The file shrank by 12 bytes, or 14 gzipped. Regenerate once after merging other geometry work.
 - I sampled the old and new maps every 5 cm using `Ways.floor` and `Ways.room` at a 30 cm step. Minimum clearance and floor continuity agree on all nine paths. The ramp at x 8.5 from z −3 to −0.05 rises from 0.15 to 0.39 m with minimum clearance 0.308 m. The crossing past the scooter from x 17 to 27 at z −1.66 has 0.401 m. The bread approach at x 45.5 to z −34.1 has 0.407 m, the crossing at z −34 has 0.327 m. The bank, office, post and police entrances and the crossing at z −21 all give at least 0.50 m. The palm at (21.5, −2.3) and low headboard at z −34.55 already restrict a straight line closer to them.
-- Please rebake both centre light sheets. Recheck the salmon wall at B1/B2, the paving under the scooter and the reddish cast on the ramp at B6. The old light can land on the wrong faces until then. No light files included.
+- The five changed runtime files together grow by 809 bytes as source, or 284 bytes gzipped together. There are no added assets. The final `bash tools/real/heavy.sh npx tsc --noEmit -p .` passed with no diagnostics.
+- Please rebake both centre light sheets. Recheck the salmon wall at B1/B2, the paving under the scooter the reddish cast on the ramp at B6 and the dark patch now visible behind the smaller planter at B7. The old light can land on the wrong faces until then. No light files included.
 
 ## Measurements on the unchanged streets
 
@@ -46,7 +51,7 @@ In `town/centre.ts` I took the two posts down to the actual surfaces (y 0.150 an
 
 I compared the 56 main positions and eight close checks on both tiers. For joints and intersections I drew `buildTown().centre` with the tier's light sheet brightness and a depth test, initially 480×270 phone and 800×450 computer. These quick views omit actors, leaf textures, lettering, surface textures and effects. The return pass used 640×360 and 800×450.
 
-Software Chromium took over ten minutes for the first full phone frame. I inspected the full sample on phone for B1–8 and P1–8 (`town_at`, 640×360) and on computer for B1 (`S.shot`, 960×540 with film). I repeated B1, B2 and B8 in the full phone sample with film and ambient life off. B6 also shows the raised bed and rail. That session loaded before the last trim to the fern and hibiscus. I verified the final leaves against the column on the meshes. The highest frame counts I saw were 483,603 phone and 1,035,723 computer. These counts cover just the sample. I did not finish a second full computer frame or the over-the-shoulder run with the learner in view. The complete comparison uses the mesh views, including the close and shoulder camera positions. Each row gives the marks in camera order.
+Software Chromium took over ten minutes for the first full phone frame. I inspected the full sample on phone for B1–8 and P1–8 (`town_at`, 640×360) and on computer for B1 (`S.shot`, 960×540 with film). I repeated B1, B2 and B8 in the full phone sample with film and ambient life off. B6 and B7 also show the raised bed and rail. That session loaded before the last trim to the fern and hibiscus. I verified the final leaves against the column on the meshes. The highest frame counts I saw were 483,603 phone and 1,035,723 computer. These counts cover just the sample. I did not finish a second full computer frame or the over-the-shoulder run with the learner in view. The complete comparison uses the mesh views, including the close and shoulder camera positions. Each row gives the marks in camera order.
 
 - B · 4, 4, 7, 8, 7, 6, 6, 5. The wheel disappears from both sides. Strong arcade, hard-to-read ATM prompt, unsupported rail and a bush growing out of the steps.
 - S · 8, 8, 7, 7.5, 4, 8, 7.5, 8. Separate price cards, good cloth folds. At the bread stand the last two baskets run into a church buttress. S9 confirms it up close.
@@ -61,7 +66,7 @@ Software Chromium took over ten minutes for the first full phone frame. I inspec
 
 I repeated all 64 viewpoints with the same simple lighting on both sets of meshes, adding the near leaf cards of the two beds and a box outline for the soil and kerb. This isolates geometry while the old baked light is out of register. On each tier 33 views were identical and 31 had changed pixels. The office stayed identical throughout the comparison. C7, Q2 and L5 show the stall in the distance. P4 shows the space between the planter and the bicycle. These are geometry marks pending the new bake.
 
-- B · 8, 8, 8, 8, 7, 8, 8, 8. B9–12 · 8, 8, 8, 8. The wheel, column bases and step edges separate. The ATM prompt remains small.
+- B · 8, 8, 8, 8, 7.5, 8, 8, 8. B9–12 · 8, 8, 8, 8. The wheel, column bases and step edges separate. B5 is still small but the instruction is legible on the repainted panel.
 - S · 8, 8, 8, 8, 8, 8, 7.5, 8, 8. The right baskets are visible at last. The textile display has regular spacing.
 - P · 8, 8.5, 8, 8, 8, 8, 8, 8, 8. Bicycle and post box both read clearly.
 - O · 8, 8, 7.5, 8, 8, 7.5, 7.5, 8. The repeating bays are unchanged.
@@ -71,7 +76,7 @@ I repeated all 64 viewpoints with the same simple lighting on both sets of meshe
 
 ## Open
 
-- B5. On phone at 640×360 the instruction under Bienvenido looks like a gold line. The key block is difficult to see. The sign above the machine identifies it, but the small screen falls short at this distance.
+- The ATM keypad is hard to distinguish at B5. I left the physical machine alone.
 - The front sign on the bread stall, like the other market signs, hangs 1.72 m above the walking surface. The map accounts for it. It is low for a tall learner, but there is room to see the goods from z −34.1. I preserved that height and the serving line. The central bench masks the bandstand steps head on. The paths around it are open and seats stay where they are.
 - Confirmation of contact shadows and any remaining blotches needs the fresh bake. The quick mesh views cannot judge moving hands or flicker over time.
 
