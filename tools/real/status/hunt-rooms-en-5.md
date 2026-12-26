@@ -20,6 +20,10 @@ The glowing script was legible even from the door, but the bottom half was almos
 
 The English check_ways.ts run returned ok on all four rooms. The repeat office support test returned zero detached pieces. Back-face rays now also see through some petal cutouts from behind, as expected for one-sided prints on the outside of a flower.
 
+### Maple Harbor Police · lobby
+
+The police-door.jpg target shows honey-coloured boards under the navy counter. I used the existing English floorboards finish and wood tint in rooms/police.ts. The grain, joints and wear continue under the mat and chairs. The route wear stays in place. The floor keeps light density 24. Before and after hashes agree on the packed light coordinates, geometry, lamps and blockers. The filtered type check was clean. No new police light.
+
 ## First checks
 
 - Brightline. The long planter at (−2.55, −4.1) uses four batches of four round heads. In maple/r-office.ts, border draws 51 little flowers per head but leaves only five on the phone. Their grids run from centre to edge without the outward flip used by the tabletop hydrangeas in in-garden.ts. The office partitions in rooms/linea.ts use pane-clean (7% opacity). The office support pass found no detached pieces within its 3 cm tolerance.
