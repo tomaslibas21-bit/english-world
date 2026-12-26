@@ -90,6 +90,12 @@ export function* curves(k: Kit, phone: boolean, room?: "office" | "market"): Gen
     const q = thinner(p), n = q.wide!, m = q.pos.length / 3 / n;
     // Keep the full arc on broad leaves and on the palm by the meeting table.
     if (office && q.mat === "leafy2" && n === 2 && m === 3 && q.pos[0] > -6.4) strips(q, 1, 2);
+    // Spend the office phone budget on the chairs. On the coffee bar the
+    // warming cups are only 8 cm wide, their handles less than a centimetre.
+    if (office && q.mat === "gloss" && q.pos[0] > 8.9 && q.pos[1] > 1.4 && q.pos[2] > 4.9) {
+      if (q.ring && n === 13 && m === 9) strips(q, 2, 1);
+      if (n === 6 && m === 5) strips(q, 1, 2);
+    }
     // Small wheels at floor level, well below the eye.
     if (office && q.mat === "rubber" && q.ring && n === 13 && m === 4 && q.pos[1] < 0.1) strips(q, 2, 1);
     fan(q);
