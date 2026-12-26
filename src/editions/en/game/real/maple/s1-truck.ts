@@ -114,7 +114,7 @@ export function lobsterTruck(k:Kit) {
     k.box("rubber",.061,.257,0,3.714,.13,1.085,seal);
     k.box("steel",-.404,1.05,.272,2.787,1.072,.996,enamel);
     k.box("steel",-1.324,1.05,-.494,.947,1.07,.552,enamel);
-    k.box("steel",.935,1.05,-.494,.17,1.07,.552,enamel);
+    k.box("steel",.945,1.05,-.494,.17,1.07,.552,enamel);
     k.box("steel",-.403,2.083,0,2.788,.414,1.54,enamel);
     k.box("steel",-.412,2.48,0,2.858,.139,1.616,{...trim,bevel:.051});
     k.box("chrome",-.556,2.619,0,.582,.165,.556,{...plate,bevel:.035});

@@ -148,6 +148,8 @@ no new light
 
 - **Plinths at long range.** Kept the bevel shoulders and reveal exactly where they are and set the wide trim face back 5 mm. There is now 10 mm to the plinth. Moving the shoulders too changed 44 packed rectangles in a trial. Verified identical packing in all ten districts with the face-only change.
 
+- **Food truck.** Moved the steel panel 10 mm sideways, clear of the chrome. Both contacts at eye level disappeared.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
