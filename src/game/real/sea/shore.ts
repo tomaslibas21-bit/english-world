@@ -205,6 +205,11 @@ export class Shore {
   }
   /** what they swim in goes into this water, too (hero-swim.ts) */
   soak(parts: readonly THREE.Mesh[]) { for (const o of parts) this.wet.take(o.material as THREE.Material); }
+  /** The extra splash on each side of the bow for a right answer, in the sheet's coordinates. */
+  fan(x: number, z: number, heading: number) {
+    this.b.set(x, this.water.at(x, z).y + 0.05, z);
+    for (const s of [-1, 1]) this.spray.burst(this.b, this.c.set(5 * s * Math.cos(heading), 3.8, -5 * s * Math.sin(heading)), 32, { spread: 0.26, size: 0.027, life: 0.65, box: 0.22 });
+  }
   drops(dt: number, cam: THREE.PerspectiveCamera, h: number) { this.spray.update(dt, cam, h, 0); }
   get light() { return { water: this.water.uniforms, spray: this.spray.uniforms, cube: this.cube }; }
 
