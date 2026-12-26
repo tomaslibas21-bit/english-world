@@ -21,7 +21,10 @@ function lighter() {
   const r = g.renderer, render = r.render;
   r.render = function (...args) {
     const result = render.apply(this, args);
-    if (window.truckLap) window.truckLap.largestPass = Math.max(window.truckLap.largestPass ?? 0, r.info.render.triangles);
+    if (window.truckLap) {
+      const field = args[1].isPerspectiveCamera ? "largestView" : "largestOtherPass";
+      window.truckLap[field] = Math.max(window.truckLap[field] ?? 0, r.info.render.triangles);
+    }
     return result;
   };
 }
@@ -29,7 +32,7 @@ function begin(phone) {
   const d = window.__drive, g = window.__ew.game, a = window.__ads;
   if (!a?.truckNow()) throw Error("No Spanish truck");
   const step = window.STEP;
-  let i = 0;
+  let i = 0, rear;
   const stats = window.truckLap = { frames: 0, calls: 0, driver: 0, turn: 0, roll: 0, travel: 0, error: 0, tremble: 0 };
   window.STEP = n => {
     for (let j = 0; j < n; j++, i++) {
@@ -52,7 +55,14 @@ function begin(phone) {
         if (!l?.shown) throw Error("missing at " + i);
         const b = l.stance, p = m.position;
         stats.error = Math.max(stats.error, Math.abs(b.heading - m.rotation.y), Math.hypot(p.x - b.at.x, p.z - b.at.z));
-        stats.travel += l.going.v / 20;
+        // The mean of the two rear tyres follows the centreline even in a bend. Their local axes are opposite.
+        const wheel = n => l.car.wheels[n].children[0].children[0].rotation.x;
+        const angles = [wheel(2), wheel(3)];
+        if (rear) {
+          const arc = n => Math.atan2(Math.sin(angles[n] - rear[n]), Math.cos(angles[n] - rear[n]));
+          stats.travel += (arc(0) - arc(1)) * l.W.r / 2;
+        }
+        rear = angles;
         stats.roll = Math.max(stats.roll, Math.abs(b.body.roll));
         stats.turn = Math.max(stats.turn, Math.abs(l.going.steer));
         stats.frames++;
@@ -69,7 +79,7 @@ function begin(phone) {
 }
 function finish() {
   const l = window.truckLap;
-  if (l.frames < 949 || l.shown || l.error > 1e-5 || l.driver < 1 || !l.tremble || !l.roll || !l.turn)
+  if (l.frames < 949 || Math.abs(l.travel - 246.74) > 0.3 || l.shown || l.error > 1e-5 || l.driver < 1 || !l.tremble || !l.roll || !l.turn)
     throw Error("Incomplete round " + JSON.stringify(l));
   return l;
 }
