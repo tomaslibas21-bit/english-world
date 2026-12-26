@@ -1,5 +1,9 @@
 // BannerPlane flies the route and AdBoard paints the headline. Only the things seen and heard on that pass belong here.
 import * as THREE from "three";
+import { TOWN_SUN as SUN } from "../light";
+import type { Hero } from "../hero";
+import { castWalker } from "../play";
+import { LEVEL, SAND, SWELL } from "../town/swell";
 import { Kit } from "../kit";
 import { looseMaterial, materials, type Look } from "../materials";
 import { Drone } from "../sound/plane";
@@ -76,6 +80,7 @@ function rope() {
 }
 
 export class BeachPlane {
+  readonly shadow: ReturnType<typeof shade>;
   private drone = new Drone();
   private root = new THREE.Group();
   private plane: ReturnType<typeof aeroplane>;
@@ -90,6 +95,7 @@ export class BeachPlane {
   private was = new THREE.Vector3();
 
   constructor(private stage: Stage, tow: Tow) {
+    this.shadow = shade(stage, tow);
     this.plane = aeroplane(stage.look);
     this.cloth = sail(stage.look, tow);
     this.pole = spar(stage.look, tow.size[1]);
@@ -139,11 +145,13 @@ export class BeachPlane {
     this.first += dt;
     const alpha = smoothstep(this.first, 0, 0.38) * smoothstep(position.x, -155, -141) * (1 - smoothstep(position.x, 150, 165));
     this.root.traverse(o => { if (o instanceof THREE.Mesh) o.material.opacity = alpha; });
+    this.shadow.move(position, alpha);
     this.drone.pass(position, cam, audible ? alpha : 0);
     this.line.material.opacity = alpha * Math.max(0.4, Math.min(1, 31 / cam.position.distanceTo(position)));
   }
 
   dispose() {
+    this.shadow.dispose();
     this.drone.stop();
     this.root.removeFromParent();
     this.root.traverse(o => {
@@ -152,4 +160,102 @@ export class BeachPlane {
     this.plane.disc.material.map?.dispose();
     // The atlas belongs to TownAds, including between passes.
   }
+}
+
+// The flight lane is far offshore. Move its moving-shadow pass inshore so the wingtip
+// crosses the wet sand. Keep the town's sun slope, including when climbing over The Pier.
+const beachOffset = 38;
+function silhouette(tow: Tow) {
+  const { position, banner, size: [w, h] } = tow;
+  const dx = banner.position.x - position.x, dy = banner.position.y - position.y;
+  const shape = (points: [number, number][], height = 0) => new THREE.Shape(points.map(([x, z]) =>
+    new THREE.Vector2(x - height * SUN.x / SUN.y, z - height * SUN.z / SUN.y)));
+  return [
+    shape([[-2.35, -0.07], [0, -0.49], [1.64, -0.38], [2, 0], [1.64, 0.38], [0, 0.49], [-2.35, 0.07]]),
+    shape([[-0.45, -2.2], [-0.23, -4.25], [0.71, -4.32], [1, -2.2], [1, 2.2], [0.71, 4.32], [-0.23, 4.25], [-0.45, 2.2]], 0.8),
+    shape([[-2.31, 0], [-2.18, -1.45], [-1.64, -1.45], [-1.5, 0], [-1.64, 1.45], [-2.18, 1.45]], 0.22),
+    new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+      const y = dy + j * h / 2;
+      return new THREE.Vector2(dx + i * w / 2 - y * SUN.x / SUN.y, -y * SUN.z / SUN.y);
+    })),
+  ];
+}
+
+function shade(stage: Stage, tow: Tow) {
+  const outline = silhouette(tow);
+  const geometry = new THREE.ShapeGeometry(outline).rotateX(Math.PI / 2);
+  const land = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ colorWrite: false }));
+  stage.moving.add(land);
+
+  // The learner's own shadow camera sees only a few metres. Flatten the same outline into
+  // its near plane, sliding each point along a sun ray so it lands on exactly the same spot.
+  const close = land.clone(), point = new THREE.Vector3(), origin = new THREE.Vector3();
+  const screen = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0).addScaledVector(SUN, -SUN.x), SUN,
+    new THREE.Vector3(0, 0, 1).addScaledVector(SUN, -SUN.z));
+  close.matrixAutoUpdate = false;
+  close.frustumCulled = false;
+
+  // The bay has its own transparent shader. Lay the same outline over the moving surface,
+  // letting the shadow on the bottom take over in ankle-deep water.
+  const c = document.createElement("canvas"); c.width = 480; c.height = 288;
+  const g = c.getContext("2d")!;
+  g.scale(24, 24); g.translate(16, 6);
+  for (const shape of outline) {
+    g.beginPath();
+    for (const p of shape.getPoints()) g.lineTo(p.x, p.y);
+    g.fill();
+  }
+  const map = new THREE.CanvasTexture(c);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { mask: { value: map }, time: stage.time, opacity: { value: 1 } },
+    transparent: true, depthWrite: false,
+    vertexShader: `
+      uniform float time;
+      varying vec2 vUv;
+      varying float wet;
+      ${SAND}
+      ${SWELL}
+      void main() {
+        vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
+        p.y = ${LEVEL} + swell(p.xz, time);
+        wet = smoothstep(.015, .42, p.y - sandAt(p.z));
+        vUv = uv;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p + vec3(0., .026, 0.), 1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D mask;
+      uniform float opacity;
+      varying vec2 vUv;
+      varying float wet;
+      void main() {
+        gl_FragColor = vec4(0., 0., 0., texture2D(mask, vUv).a * opacity * wet);
+      }`,
+  });
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(20, 12, 50, 36).rotateX(-Math.PI / 2).translate(-6, 0, 0), material);
+  sea.renderOrder = 3;
+  stage.group.add(sea);
+  return {
+    move(at: THREE.Vector3, alpha: number) {
+      origin.copy(at).addScaledVector(SUN, -at.y / SUN.y);
+      origin.z += beachOffset;
+      land.position.copy(origin).addScaledVector(SUN, 6);
+      land.scale.setScalar(alpha);
+      sea.position.copy(origin);
+      material.uniforms.opacity.value = alpha * (stage.tier === "pc" ? 0.42 : 0.23);
+    },
+    walker(r: THREE.WebGLRenderer, hero: Hero) {
+      const root = hero.root;
+      root.getWorldPosition(point).sub(origin);
+      if (point.x < -18 || point.x > 5 || Math.abs(point.z) > 8) return castWalker(r, hero);
+      const along = point.dot(SUN) + SUN.y + 1.65;
+      screen.setPosition(point.copy(origin).addScaledVector(SUN, along));
+      close.matrix.copy(root.matrixWorld).invert().multiply(screen).scale(land.scale);
+      root.add(close);
+      try { castWalker(r, hero); } finally { close.removeFromParent(); }
+    },
+    dispose() {
+      land.removeFromParent(); land.material.dispose(); geometry.dispose();
+      sea.removeFromParent(); sea.geometry.dispose(); material.dispose(); map.dispose();
+    },
+  };
 }

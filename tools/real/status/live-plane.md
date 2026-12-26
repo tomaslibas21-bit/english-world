@@ -25,3 +25,13 @@ small Doppler shift. It follows the world bus, ambience switch and volume.
 An offline Chromium render at full volume, 36 m in from the flight path,
 measured −42 dBFS per side on centre and −52/−65 dBFS 100 m to the west,
 swapped to the east, silent at 150 m and after stop. Type check passed.
+
+Shadow assumption: the game keeps both tow and aircraft at z = −101. The
+town's sun would put their shadow still farther out to sea. To meet the
+shoreline requirement I offset just the shadow by 38 m towards the beach
+and retain the town's light direction and the game's changes of altitude.
+A simple outline enters the moving shadow map for sand and people and
+the learner's smaller map only when near. The bay has its own surface
+following the same swell, fading in the shallows. Highest added cost in
+the two-tier pass check was 6,794 visible triangles plus 17 for each
+shadow map and four line segments. Type check passed.
