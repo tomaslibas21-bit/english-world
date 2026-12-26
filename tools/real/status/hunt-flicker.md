@@ -210,6 +210,8 @@ no new light
 
 - **Palmas.** Stacked the keys at 4 mm intervals, their actual thickness. The overlap on the table is gone.
 
+- **Gyms.** Stepped the paint marks by 4 mm so overlapping strokes stay in order. One pair gone per edition.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
