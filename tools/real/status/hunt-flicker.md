@@ -60,6 +60,8 @@ no new light
 
 - **Bollards.** At a distance the rings around the posts were only 1.45 mm from the steel. Set their radius to 80 mm, 5 mm clear in `town/lived.ts`, just under the packing threshold. 251 Spanish and 226 English hits gone.
 
+- **Shelter.** Green, yellow and black surfaces on the same six posts competed at a distance. In `town/south.ts` set their radii to 58, 67.5 and 70.5 mm. The last bands are drawn only up to 60 m. All 900 pairs removed.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
