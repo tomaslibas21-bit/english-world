@@ -34,7 +34,7 @@ export class Ears {
     }
     if (first) this.town.want();
     if (room?.id !== this.room?.id) { const was = this.room; if (was) { was.leave(); this.store.drop(...was.names.filter((n) => !TOWN.has(n))); } this.room = room ? new Room(D, room.id, room.w, room.d, room.h, room.guests) : null; if (was && !room) D.room(0, 0, 1); }
-    const cave = F.where === "cave"; if (cave !== this.in) { this.in = cave; D.room(cave ? 2.6 : 0, 0.5, cave ? 0 : 1); }
+    const cave = F.where === "cave"; if (cave !== this.in) { this.in = cave; if (cave) D.hush(); D.room(cave ? 2.6 : 0, 0.5, cave ? 0 : 1); }
     if (F.down) { this.feet.update(F.dt, { down: (s) => F.down![s] }, F); if (!cave) this.others.update(F.dt, F.people, (x, z) => { const g = room ? F.ground : this.under(x, z); this.ready(g); return g; }); }
     if (!cave) this.town.update({ t, dt: F.dt, sea: F.sea, people: room ? [] : F.people, cars: F.cars, radio: F.radio, indoors: !!room, clock: F.clock, drive: F.drive }); this.town.hands();
     if (this.room && room) this.room.update(t, room.counter, room.exit, F.radio); else if (!cave) { const open = F.under ? 0.22 : 1; if (open !== this.open) { this.open = open; D.door(open, 0.12); } }

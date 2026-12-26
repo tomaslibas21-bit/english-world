@@ -14,4 +14,8 @@ In Chromium I checked 91 positions for the learner and for a moving passerby, in
 
 The station rings at `STATION_PHONE` (−5.2, 8.15). The espresso hiss comes from the wand in `rooms/airport.ts` (10.9, −12.72). Both use the existing room acoustics and existing synthesized sounds. Town Hall is unchanged. Ten simulated minutes gave seven rings (at least 76.6 seconds apart in that run) and 25 hisses. Separate 38-second Chromium renders confirmed both sounds reached the mixer.
 
-Remaining at this checkpoint are the local surroundings and final mix and runtime checks.
+## Shore
+
+The arch, grass, rocks, two cave mouths, surf hut, boards, breakers, tower, mast, lamp and buoy have local sources. The cove gulls use the town's gull calls. I put the halyard just seaward of the keeper's house as described in `maple/s2-island.ts`. I used the town's existing radio, heard in patches through the surf. The local banks are generated on approach and released with a margin on departure. Everything goes through the same world bus the game silences for voices and the microphone.
+
+Chromium's 72-second renders exercised the new sources at both mouths, the arch and rocks, the school and the island. Both audio configurations played all 95 learner steps recorded on the 58-second in-game walk to the arch. The first pass measured a high peak from the older hotel paving sound. Final level checks and build verification follow.
