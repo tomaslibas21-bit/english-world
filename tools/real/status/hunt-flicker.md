@@ -110,6 +110,8 @@ no new light
 
 - **Clinic.** Dropped the rim and light fittings 4–6 mm, inset the overlapping grid edge and gave the streaks on the wall three depths. The 30 Spanish and eight English hits disappeared.
 
+- **Market.** Closed 12 Spanish shelf post overlaps by seating the posts 6 mm deeper. Six other pairs remain here at this stage.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
