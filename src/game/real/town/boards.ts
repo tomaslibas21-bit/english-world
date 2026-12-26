@@ -61,9 +61,10 @@ function noticeFrame(k: Kit, w: number, h: number, floor: number) {
 function stand(k: Kit, w: number, h: number, floor: number, big: boolean) {
   const b = big ? 0.235 : 0.125, top = h / 2, span = w * 0.35;
   for (const s of sides) {
-    const x = s * span;
-    k.box("wood", x, floor - 0.11, -b, b, top - floor + 0.11, b, { tint: puerto ? honey : [0.76, 0.61, 0.42], bevel: 0.012 });
-    k.box("steel", x, floor - 0.04, -b, b + 0.026, b * 1.65, b + 0.026, { tint: [0.16, 0.16, 0.15], bevel: 0.009 });
+    // The desert sign straddles the verge and the lower road.
+    const x = s * span, foot = floor - (big && puerto ? 0.15 : 0);
+    k.box("wood", x, foot - 0.11, -b, b, top - foot + 0.11, b, { tint: puerto ? honey : [0.76, 0.61, 0.42], bevel: 0.012 });
+    k.box("steel", x, foot - 0.04, -b, b + 0.026, b * 1.65, b + 0.026, { tint: [0.16, 0.16, 0.15], bevel: 0.009 });
     k.box("wood", 0, s * top - 0.06, -b / 2, w + b, 0.12, b, { tint: honey, bevel: 0.009 });
     if (!big) continue;
     k.tube("steel", [[-x, -top, -0.375], [x, top, -0.375]], 0.035, 5, { tint: iron });
@@ -175,11 +176,12 @@ function sheet(look: Look, map: THREE.Texture, w: number, h: number, lit = false
 // sconce and bench, and the piers framing the station and town hall. Never move a game mesh.
 const offsets: Record<string, [right: number, up: number, out: number]> = puerto ? {
   "trattoria-wall": [-0.15, -0.13, 0],
+  "pool-hall-wall": [0, 0, -0.008],
   "terminal-lightbox": [-0.08, 0, 0.035],
   "ceiba-stop": [0, 0, -0.32],
   "terminal-coach-back": [-0.12, -0.075, -0.08],
   "mercado-poster": [0, -0.25, 0.25],
-  "library-door": [0.35, 0.145, -0.013],
+  "library-door": [0.28, 0.126, -0.019],
   "karaoke-booth": [-0.12, -0.21, 0.06],
   "cinema-entrance": [0.02, 0.18, 0.14],
 } : {
@@ -281,7 +283,12 @@ export class Boards {
       const k = new Kit();
       k.at(X, Y, Z, facing, () => {
         if (spot.stand) stand(k, w, h, groundY(X, Z) - Y, spot.kind === "billboard" && spot.size[0] > 5);
-        if (spot.kind !== "wall" && !(puerto && spot.kind === "bus-back")) casework(k, spot);
+        if (puerto && spot.kind === "bus-back") {
+          // A flat plate on the coach's curved back, held off the window by two rails.
+          k.box("steel", 0, -h / 2, -0.005, w, h, 0.016, { tint: iron });
+          k.box("steel", 0, -0.69, -0.02, w * 0.88, 0.05, 0.04, { tint: iron });
+          k.box("steel", 0, 0.34, -0.04, w * 0.88, 0.05, 0.08, { tint: iron });
+        } else if (spot.kind !== "wall") casework(k, spot);
       });
       const frame = k.build(n => n === "pane" ? glass : mats(n === "steel" && !look.surfaces.paint ? "plain" : n), 2048, 0, look.tier === "phone");
       const print = new Print(spot, loose);
@@ -351,7 +358,9 @@ export class Boards {
     cam.quaternion.slerp(page.quaternion, k);
     cam.fov = THREE.MathUtils.lerp(cam.fov, THREE.MathUtils.radToDeg(2 * Math.atan(span / (2 * reach))), k);
     // Keep nearby people, porch columns and the station's glazed screen out of the close-up.
-    const clear = this.last === "pool-hall-wall" || this.last === "library-door" ? 0.006 : this.last === "cinema-entrance" || this.last === "karaoke-booth" ? 0.12 : width > 5 ? 6 : 0.8;
+    // Look right up to the plaster behind the cantina cooler and the library awning brace.
+    const flush = puerto && (this.last === "pool-hall-wall" || this.last === "library-door");
+    const clear = flush ? 0.0005 : this.last === "cinema-entrance" || this.last === "karaoke-booth" ? 0.12 : width > 5 ? 6 : 0.8;
     cam.near = THREE.MathUtils.lerp(cam.near, reach - clear, k * k);
     return k > 0.5;
   }

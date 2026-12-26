@@ -27,3 +27,7 @@ The shared implementation was appending collision points to west/where.POSTS. In
 ## Second fit pass
 
 Testing the print and outer rim against nearby kit triangles showed a downpipe crossing the market's back and the museum shelf reaching the print edge. The market moves 25 cm out and 25 down, the museum 2 cm right, 18 up and 14 out. The same test now clears both volumes. Narrowed the library frame under the awning. Still checking its brace and the cantina air conditioner. TypeScript and check_es_boards pass. Current totals 3,220 / 3,604 outdoors, 170 / 218 per room.
+
+## Reading through fittings
+
+Local Chromium renders with real canvases, board materials and neighboring kit triangles at 428×926 and 1280×720 showed the air conditioner brackets across words. The cantina ink now sits 5 mm off the plaster. At rest the close view clips just in front of this paint and the library poster. The cooler and brace still stand in front of them in the street. The library frame sits within the corner and clear of the cloth, although the thin awning fixing meets the print. In the repeated renders the words are legible, with a tiny mark left by the fixing. I also fastened the coach sheet to its curved back with two rails and lengthened the roadside feet over the drop to the asphalt. No new fixed geometry. Both checks passed (3,250 / 3,634 street triangles). These isolated renders use simple surroundings and light, with full-game checks still underway.
