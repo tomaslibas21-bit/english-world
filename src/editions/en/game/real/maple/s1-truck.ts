@@ -56,7 +56,7 @@ function cab(k:Kit) {
     k.box("chrome",-.821*s,.268,-.045,.698,.055,.225,plate);
     for(const i of [-1,1]) k.box("steel",(-.821+i*.228)*s,.298,-.136,.055,.097,.083,seal);
     k.box("chrome",-.151*s,1.091,.011,.147,.029,.035,plate);
-    for(const i of [-1,1]) k.box("steel",i*.428,1.186,.003,.012,.791,.006,seal);
+    for(const i of [-1,1]) k.box("steel",i*.428,1.186,.009,.012,.791,.006,seal);
   });
   k.at(2.199,0,0,Math.PI/2,()=>{
     k.box("rubber",0,1.194,-.225,1.396,.799,.018,seal);
