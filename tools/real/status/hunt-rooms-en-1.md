@@ -6,12 +6,14 @@ I followed the 50-minute order for the four English interiors at `origin/realist
 
 ## Repairs
 
-- **Gas & Go lacked its lesson cashier.** The first phone sample showed a cashier with a Paco badge. The shared plan lists only `tienda`, but `src/game/world/interiors.ts` and `src/content/situations/s71b-gas.ts` use `dot`. In play `Game.ts` passes the real actors to `rooms/inside.ts`. Both its stand-in loop and `rooms/talkers.ts` hide anyone missing from that list. With Dot present, neither can show the plan’s Paco and the plan lacks Dot. In English `rooms/room.ts` I now copy just the gas-station entry with `dot` at this till. I loaded the two `PLANS` exports separately with esbuild. The English one now lists Dot and the shared one still lists Paco. Both keep (−3, −3.8) facing the same mark (−3, −1.7). `tools/real/check_goods.mjs` now also checks this ID. No change to a character, the lesson or the light.
+- **Gas & Go lacked its lesson cashier.** The first phone sample showed a cashier with a Paco badge. The shared plan lists only `tienda`, but `src/game/world/interiors.ts` and `src/content/situations/s71b-gas.ts` use `dot`. In play `Game.ts` passes the real actors to `rooms/inside.ts`. Both its stand-in loop and `rooms/talkers.ts` hide anyone missing from that list. With Dot present, neither can show the plan’s Paco and the plan lacks Dot. In English `rooms/room.ts` I now copy just the gas-station entry with `dot` at this till. I loaded the two `PLANS` exports separately with esbuild. The English one now lists Dot and the shared one still lists Paco. Both keep (−3, −3.8) facing the same mark (−3, −1.7). `tools/real/check_goods.mjs` now also checks this ID. The repeat phone sample now shows the existing female stand-in under Pay Here. The portrait approach shows her face above the learner's shoulder. I checked the plan and views, not a complete purchase. No change to a character, the lesson or the light.
 - **The airport plants came into the lens at the split for arrivals.** Walk north from the compass to (0.14, 5.17), yaw π, pitch 0.12. Seed heads from the round bed loom into the right edge. The taller divider and both bench beds had the same problem. In `rooms/airport.ts` I opted those four beds into shorter grass in `maple/r-airport.ts`. Stems and blades grow to 55% of their old height with the same width, spread, number and distribution. The carousel and outdoor planting stay as they were. `tools/real/check_reeds.ts` failed in all eight bed/tier combinations at the 1.65 m eye line, then passed all eight. The entrance now peaks at 1.152 m and the divider at 1.294 m on both. Arrivals and departures peak at 1.237 and 1.231 m on computer and 1.174 and 1.183 m on phone. Geometry stays at 383,216 triangles on computer and 183,112 on phone.
 - **The clinic entrance did not lead to an exam bay.** At eye height (0.1, 1.65, 1.2) the steel track strikes through the clinic name on both tiers. The English room missed the first round’s changes to the common hook shape. In `rooms/clinic.ts` I hung a return along the couch and two pleated panels on the front rail, which now meets all 18 hooks 41 cm above the cloth. The clinic name and Exam Room 1 face forwards on the track, 6 cm in front of the metal. The front opening measures 3.55 m, with a metre to spare to the right of the talk mark. Number 1 is beside the entrance and its strip now ends at the exact mark. `check_ways` passed again. In the camera sweep, neither tier looked outside the room in 9,100 frames each.
 - **Other clinic contacts and letters.** The computer close-up shows daylight under one side of the level bolster and its other edge inside the incline. The bolster now follows the paper's slope. In the view back from the doctor, the reader’s bench and the play table occupied the same space, including 20 mm of solid oak in common. The table now rests on the bench between the pads at the same centre (−2.6, 0.3), with the drawing and crayons on top. The exit text broke up into dots, so it too uses a continuous sign face. Same file and light pass. Fixed geometry counts fell from 192,712 to 192,490 on computer and 117,346 to 117,228 on phone.
 
 - **Baggage claim advertised a departing flight.** From behind the arrivals benches the carousel read “Flights 223 & 482”. The departures board, gate sign and `s64c-gate.ts` put 223 on its way to Boston. The arrivals board and `s65b-baggage.ts` put the missing bag on 482 from New York. Both faces of the sign in `rooms/airport.ts` now use “Flight 482 from New York”. Gate 8 and the boarding pass still say Boston 223.
+
+- **A wooden block crossed the reader's shoe.** The closer look from (−4.1, 1.65, 0.18) caught an overlap the ordinary contact summary missed. I used the skinned vertices from a temporary copy of `check_folk.ts clinic --who=6 --feet --moments=6`, testing the lowest 16 cm in the rotated axes of the 88 mm cube. At (−3.2, 0.95), 9 phone and 40 computer vertices fell inside by up to 32 and 36 mm respectively. I moved just this loose block on the rug to (−3.54, 0.92) in `rooms/clinic.ts`. Zero penetrations with at least 176 mm of clearance on both tiers over six poses. The reader and bench stay put. Same clinic light pass.
 
 ## Left for others
 
@@ -54,12 +56,12 @@ The marks on each line are for the same view. A dash means no capture or no vali
 | --- | ---: | ---: | ---: | --- |
 | door | 8.0 | 8.0 | — | Clear coffee and payment signs above the open aisle. |
 | shelf | — | — | — | Invalid camera inside the ATM. Taken again from the open aisle in pack. |
-| pack | 8.0 | 8.3 | — | Print and coloured bands on all three levels. A few dark gaps. |
+| pack | 8.0 | 8.3 | 8 | Print and coloured bands on all three levels. A few dark gaps. Print on all three rows, also on the repeat visit. |
 | in | 8.0 | — | — | Cartons are still legible behind the shoulder. |
 | walk | 8.0 | — | — | The hand truck clears the walk to the till. |
 | snack | 7.7 | — | — | A shopper covers part of the price strip. |
-| till | 4.0 | — | — | The sample shows Paco. The actual lesson needs Dot here. |
-| talk | 4.0 | — | — | The two IDs do not match at the handover. |
+| till | 4.0 | — | 8 | The sample shows Paco. The actual lesson needs Dot here. The register now has the stand-in for Dot. |
+| talk | 4.0 | — | 7.8 | The two IDs do not match at the handover. The cashier is visible over the learner’s shoulder. |
 | exit | 7.8 | — | — | An unobstructed door, a bare shelf end. |
 | cool | 7.6 | — | — | Repetitive bottles, but the glass strips and the water price read. |
 
@@ -67,19 +69,19 @@ The marks on each line are for the same view. A dash means no capture or no vali
 
 | View | Phone | Computer | After | What stands out |
 | --- | ---: | ---: | ---: | --- |
-| door | 7.6 | 7.6 | — | Baggage and check-in signs are easy to find. Dark stems rise into the gap. |
-| in | 7.6 | 7.6 | — | Compass inlay and signs carry the route in portrait. Thin plumes are jagged. |
-| fork | 4.7 | 4.5 | — | Magnified seed heads enter from the lower right at the fork towards arrivals. |
-| bed | 5.2 | — | — | A few spires loom over the asters in the round bed. |
-| reeds | 5.5 | — | — | Dark, spindly tufts reach through the top of the divider. |
-| seat | 5.0 | — | — | Plumes break up heads over the benches. The sign lists departing Flight 223. |
+| door | 7.6 | 7.6 | 8.3 | Baggage and check-in signs are easy to find. Dark stems rise into the gap. The opening and both boards are easy to see over the flowers. |
+| in | 7.6 | 7.6 | 8 | Compass inlay and signs carry the route in portrait. Thin plumes are jagged. The entrance tufts sit below the slats and counters. |
+| fork | 4.7 | 4.5 | 8.1 | Magnified seed heads enter from the lower right at the fork towards arrivals. Two tips graze the bottom edge. The aisle stays clear. |
+| bed | 5.2 | — | 7.9 | A few spires loom over the asters in the round bed. Full-width tufts now sit among the flowers. |
+| reeds | 5.5 | — | 7.8 | Dark, spindly tufts reach through the top of the divider. Short tufts clear the top rail. There are gaps between plants. |
+| seat | 5.0 | — | 7.9 | Plumes break up heads over the benches. The sign lists departing Flight 223. The belt is easy to see over the grasses. The board now gives the arriving flight. |
 | customs | 8.0 | — | — | Clear floor, good glazing and directional sunlight on the counters. |
 | bags | 8.0 | — | — | Tags, pen and papers on the desk. Hands on the counter. |
 | talk | 7.5 | — | — | Face clear, hands and arms bright in the sun, bare backdrop. |
 | gate | 8.0 | — | — | Gate 8, Boston 223, group sign and lane agree. |
 | exit | 8.0 | — | — | Exit and taxi signs line up well at the return split. |
-| right | 7.7 | — | — | The long divider frames the check-in desk. Clear floor ahead. |
-| claim | — | — | — | Close view of the carousel sign. |
+| right | 7.7 | — | 8 | The long divider frames the check-in desk. Clear floor ahead. The grass sits below the slats. Check-in is visible over the learner. |
+| claim | — | — | 8.4 | Close view of the carousel sign. Both lines fit with the luggage icon. The flight and city read clearly. |
 
 ### Harbor Family Clinic
 
@@ -95,7 +97,7 @@ The marks on each line are for the same view. A dash means no capture or no vali
 | exit | 5.7 | 5.7 | 8 | The play tabletop grows through the bench. The exit greeting breaks up. The greeting is legible above the door and the bench has one top. |
 | kids | 7.8 | 8.0 | — | The other low table at the window clears both seated patients. |
 | seats | 7.6 | 7.9 | — | The second exam door is well marked. The flower heads look dark. |
-| play | — | — | 7.5 | Close view from the play mat. Paper, crayons and pad edges are separate. A block looks close to a shoe. |
+| play | — | — | 7.5 | Close view from the play mat. Paper, crayons and pad edges are separate. The closer view revealed a block inside a shoe, now moved. |
 | mark | — | — | 8 | Looking at Carter from the end of the stripe. Face and clipboard fill the opening. The sign by the desk is visible. |
 
 ### Car rental
