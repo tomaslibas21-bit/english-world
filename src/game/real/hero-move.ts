@@ -652,6 +652,11 @@ export class Mover {
   on(b: number, x: number, y: number, z: number) { return V(x, y, z).sub(this.J[b]).applyQuaternion(this.G[b]).add(this.P[b]); }
   /** a direction of the resting body as that bone has it now */
   private way(b: number, x: number, y: number, z: number) { return V(x, y, z).applyQuaternion(this.G[b]); }
+  /** Turn the forearm with the hand, keeping the pose of the palm. The watch rides on the forearm. */
+  private turnForearm(s: number, share = 0.65) {
+    const o = s * SIDE, q = twist(this.G[LOW + o], this.G[HAND + o], this.rest[HAND + o].clone().normalize(), share, Q());
+    this.L[LOW + o].multiply(q); this.L[HAND + o].premultiply(q.invert()); this.fk(LOW + o, HAND + o);
+  }
   /** Aim the right elbow in the finished pose. reach() carries the pole along from the hanging arm. */
   private elbowAt(hand: V3, pole: V3) {
     const shoulder = this.P[UP + SIDE];
@@ -718,7 +723,7 @@ export class Mover {
     if (p === "hair") { // up beside the face, back over the ear, down through the hair
       const u = clamp(t / 2.7, 0, 1), s = 1, g = -1, H = J[HEAD], P = [V(g * 0.150, H.y - 0.40, H.z + 0.210), V(g * 0.105, H.y + 0.030, H.z + 0.125), V(g * 0.122, H.y + 0.020, H.z + 0.075), V(g * 0.150, H.y - 0.045, H.z + 0.040), V(g * 0.155, H.y - 0.20, H.z + 0.120), V(g * 0.165, H.y - 0.42, H.z + 0.200)], q = clamp((u - 0.03) / 0.92, 0, 0.9999) * 5, i = Math.floor(q), e = q - i, a = V(), up = ss(0, 1.1, q) * ss(5, 3.6, q), c = (k: number) => P[clamp(k, 0, 5)]; /* (one smooth line through them all, outside the hair) */ for (const [k, m] of [[i - 1, (-e + 2 * e * e - e * e * e) / 2], [i, (2 - 5 * e * e + 3 * e * e * e) / 2], [i + 1, (e + 4 * e * e - 3 * e * e * e) / 2], [i + 2, (e * e * e - e * e) / 2]] as const) a.addScaledVector(c(k), m);
       this.lead(s, this.on(mix(0, 1, up) > 0.5 ? HEAD : S3, a.x + g * 0.052, a.y - 0.085, a.z + 0.002).lerp(this.on(up > 0.5 ? S3 : HEAD, a.x + g * 0.052, a.y - 0.085, a.z + 0.002), 0.5 - Math.abs(up - 0.5)), V(-g * mix(0.30, 0.42, up), mix(0.55, 0.86, up), mix(0.55, -0.26, up)), V(-g * 0.86, mix(-0.25, 0, up), -0.20), V(g * 0.50, -1, 0.20), w); take(s, "soft"); this.tip = -0.10 * w * up; }
-    if (p === "watch") { const y = J[S3].y - 0.045; this.lead(0, this.on(S3, 0.075, y, this.deep(y) + 0.150), V(-0.96, 0.10, 0.18), V(-0.05, -0.75, -0.55), V(0.9, -0.55, 0.15), w); take(0, "loose"); this.nodTo = 0.34 * w; }
+    if (p === "watch") { const y = J[S3].y - 0.045; this.lead(0, this.on(S3, 0.075, y, this.deep(y) + 0.150), V(-0.96, -0.15, 0.21), V(0.12, -0.94, 0.35), V(0.9, -0.55, 0.15), w); this.turnForearm(0, 1); take(0, "loose"); this.nodTo = 0.34 * w; }
     if (p === "cup") { const sip = ss(0.72, 0.80, frac(t / 9)) * ss(0.97, 0.89, frac(t / 9)), a = this.on(S3, -0.115, J[S3].y - 0.010 + br, this.deep(J[S3].y) + 0.165), m = this.on(HEAD, -0.070, J[HEAD].y - 0.038, J[HEAD].z + 0.150); this.lead(1, a.lerp(m, sip), V(0.30, 0.10 + 0.15 * sip, 0.92 - 0.55 * sip), V(0.95, 0.0, -0.25 - 0.3 * sip), V(-0.75, -0.7, -0.2), w); take(1, "grip"); this.holding = w; this.nodTo = -0.10 * sip * w; }
     if (p === "phone") {
       const hand = this.on(S3, -0.045, J[S3].y + 0.074 + br, this.deep(J[S3].y) + 0.215);
@@ -744,14 +749,14 @@ export class Mover {
         const g = s ? -1 : 1, o = s * SIDE;
         this.add(CLA + o, 0, g * 0.12 * w, -g * 0.065 * w); this.fk(CLA + o, HAND + o);
         this.lead(s, this.on(PEL, g * (M ? 0.073 : 0.058), y + s * 0.005, z - s * (M ? 0.041 : 0.035)), this.way(PEL, -g * 0.82, -0.58, s ? 0.015 : 0.08), this.way(PEL, 0, 0.10, -1), V(g, 0.1, -0.68), w);
-        // The forearm turns with the hand. On the way round the arm swings clear of the hip.
-        const q = twist(this.G[LOW + o], this.G[HAND + o], this.rest[HAND + o].clone().normalize(), 0.65, Q());
-        this.L[LOW + o].multiply(q); this.L[HAND + o].premultiply(q.invert()); this.fk(LOW + o, HAND + o);
+        this.turnForearm(s); // on the way round the arm swings clear of the hip
         this.swing(s, V(0.13, 0, g * 0.38).multiplyScalar(Math.sin(Math.PI * w))); take(s, s ? "loose" : "soft");
       }
     }
-    if (p === "rest" && (this.desk || this.act?.p === "rest")) { if (this.desk) this.lastDesk.copy(this.desk).sub(this.was).applyAxisAngle(Y, -this.wasH); const a = this.lastDesk.clone(), sh = this.P[UP + SIDE], far = (this.rest[LOW + SIDE].length() + this.rest[HAND + SIDE].length()) * 0.93; a.y += 0.030 + 0.05 * Math.sin(w * Math.PI); a.z -= 0.06; const d = a.clone().sub(sh), l = d.length(); if (l > far) a.copy(sh).addScaledVector(d, far / l); this.lead(1, a, V(0.30, -0.10, 1), V(0.05, -1, -0.06), V(-0.85, -0.55, -0.35), w); take(1, "flat"); }
-    if (p === "shade") { const H = J[HEAD]; this.lead(1, this.on(HEAD, -0.130, H.y + (M ? 0.085 : 0.078), H.z + 0.088), V(0.90, 0.16, 0.36), V(0.10, -0.96, 0.10), V(-1, -0.35, 0.35), w); take(1, "flat"); }
+    if (p === "rest" && (this.desk || this.act?.p === "rest")) { if (this.desk) this.lastDesk.copy(this.desk).sub(this.was).applyAxisAngle(Y, -this.wasH); const a = this.lastDesk.clone(), sh = this.P[UP + SIDE], far = (this.rest[LOW + SIDE].length() + this.rest[HAND + SIDE].length()) * 0.93; a.y += 0.030 + 0.05 * Math.sin(w * Math.PI); a.z -= 0.06; const d = a.clone().sub(sh), l = d.length(); if (l > far) a.copy(sh).addScaledVector(d, far / l); this.lead(1, a, V(0.30, -0.10, 1), V(0.05, -1, -0.06), V(-0.85, -0.55, -0.35), w); this.turnForearm(1); take(1, "flat"); }
+    if (p === "shade") {
+      const H = J[HEAD], hand = this.on(HEAD, -0.130, H.y + (M ? 0.085 : 0.078), H.z + (M ? 0.150 : 0.132));
+      this.lead(1, hand, this.way(HEAD, 0.94, 0.20, 0.28), this.way(HEAD, 0.10, -0.96, 0.10), this.elbowAt(hand, this.way(HEAD, -1, -0.4, -0.08)), w); this.turnForearm(1, 0.85); take(1, "flat"); }
     if (p === "heart") { const y = J[S3].y - 0.005 + br; this.lead(1, this.on(S3, -0.050, y - 0.030, this.deep(y) + 0.050), V(0.80, 0.52, 0.05), V(0.05, 0.05, -1), V(-0.75, -0.75, -0.15), w); take(1, "soft"); }
     if (p === "sit" || p === "stool") for (const s of both) { const g = s ? -1 : 1, hp = this.P[THIGH + s * SIDE], kn = this.P[CALF + s * SIDE], a = hp.clone().lerp(kn, M ? 0.74 : 0.60); a.y += (M ? 0.108 : 0.092); a.x += g * (M ? 0.004 : -0.030); a.z -= 0.055; this.lead(s, a, V(-g * (M ? 0.28 : 0.55), -0.10, 0.92), V(-g * 0.10, -1, 0.05), V(g * 0.9, -0.2, -0.75), w * this.sat); free[s] = Math.min(free[s], 1 - w * this.sat); this.shape[s] = "soft"; }
   }

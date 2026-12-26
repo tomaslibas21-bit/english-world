@@ -9,11 +9,13 @@ for (const who of ["man", "woman"]) {
   const m = await mover(who), root = new THREE.Object3D(), tick = () => m.update(1 / 60, root, 0, 0);
   m.busy = true; // only the poses asked for here
   for (let i = 0; i < 60; i++) tick();
-  for (const pose of ["back", "hip", "cross", "hold", "clasp", "chin", "phone"] as Pose[]) {
+  for (const pose of ["back", "hip", "cross", "hold", "clasp", "chin", "phone", "watch", "shade", "rest"] as Pose[]) {
+    m.desk = pose === "rest" ? new THREE.Vector3(-0.2, 1.05, 0.42) : null;
     m.pose = pose;
     let bend = 0, forward = -1, step = 0;
     for (let i = 0; i < 640; i++) {
-      if (i === 600) m.pose = null;
+      if (pose === "shade" && (i === 90 || i === 300)) m.glance = { p: new THREE.Vector3(i === 90 ? -4 : 4, 1.85, 5), kind: "far" };
+      if (i === 600) { m.pose = null; m.glance = null; }
       const from = [m.P[HAND].clone(), m.P[HAND + SIDE].clone()];
       tick();
       if (pose === "chin" && i >= 45 && i < 600) {
@@ -40,6 +42,16 @@ for (const who of ["man", "woman"]) {
         if (i < 45 || i >= 600) continue;
         const hand = m.palms[s].f.clone().applyQuaternion(m.G[h]), palm = m.palms[s].n.clone().applyQuaternion(m.G[h]);
         bend = Math.max(bend, hand.angleTo(wrist.clone().sub(m.P[LOW + s * SIDE])) * 180 / Math.PI);
+        if (pose === "watch" && who === "man" && s === 0 && i < 145) {
+          const dial = m.palms[0].n.clone().negate().applyQuaternion(m.G[LOW]);
+          const eyes = m.P[HEAD].clone().sub(wrist).add(new THREE.Vector3(0, 0.05, 0.056));
+          assert.ok(dial.angleTo(eyes) < Math.PI / 3, "the wearer should see the dial");
+        }
+        if ((pose === "shade" || pose === "rest") && s === 1) {
+          const q = m.L[h], axis = m.rest[h].clone().normalize();
+          const roll = 2 * Math.atan2(Math.abs(q.x * axis.x + q.y * axis.y + q.z * axis.z), Math.abs(q.w));
+          assert.ok(roll < 1, who + " twisting the wrist in " + pose);
+        }
         if (pose === "phone" && s === 1) {
           // The screen faces out from this palm. A video call looks over the left shoulder.
           const view = m.P[HEAD].clone().add(new THREE.Vector3(0.23, 0.155, -0.02)).sub(wrist).addScaledVector(hand, -0.12);
