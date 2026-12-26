@@ -4,6 +4,23 @@ no new light
 
 Spanish game at `origin/realistic-sample` (`44a57e0fd`). I count the things a player can distinguish or use. Parts of one object, such as a car's doors and tyres or a character's limbs, go together. I exclude non-scene uses of `.add` such as vectors, sets and CSS classes. Paths start at `src/game/` unless stated. The other four orders are recorded here and left to their owners.
 
+### Travel and street signs
+
+| What | Where and when | Seen | Evidence |
+| --- | --- | --- | --- |
+| Boat diamonds | on foot within 60 m, including the lanchas on the sand | now | rides/Rides.updateBoatMarkers → real/drive/marks.ts. See repair below |
+| Motorboats, propellers, water mask | pier and beach | yes | real/sea/shore.ts Fleet follows Rides, sea/boats.ts masks water |
+| Other lanchas | beached and offshore | yes | Fleet.of, sea/harbour.ts, positions from the actual ride list |
+| Sailing, spray, wake | aboard | yes | sea/shore.ts sail and film |
+| Bay boundary | afloat | partial | real/town/shore.ts has a line of fishing floats. These do not trace the game's three-sided rides/Rides.buoys boundary |
+| Parked vehicle keys | walk up to an available parked car | yes | Rides.updateParkingKeys offers all within 15 m, real/drive/marks.ts shows nearest inside 5.5 m and restores the list |
+| Convertibles | three starting cars | yes | real/cars/fleet.ts, real/drive/index.ts. The Drive prompt also works on these, keys are for parked models |
+| Taxi job | start, decision, drop-off | yes | real/drive/marks.ts draws the ring, turning lane and stopBay |
+| Taxi passenger | on a job | yes | real/cars/guest.ts and drive |
+| Skid marks and spray | slide, sand, water | yes | real/drive/effects.ts |
+| Parked car bodies | on the street | yes | real/cars/garage.ts and fleet |
+| Road exit | leave town | yes | real/drive/lift.ts and desert |
+
 ### Things said or done during a conversation
 
 I checked Spanish situation calls to `c.event` against `session.ts`, `Game.onSessionEvent`, `convEvents.ts` and `kit/modes.ts`. Yes includes shared UI or sound. A script event with no visible effect in either style is marked separately. The recordings were unavailable.
@@ -54,3 +71,7 @@ I checked Spanish situation calls to `c.event` against `session.ts`, `Game.onSes
 | serve | s72 order, s77 haircut, s35 workout | neither | No event-driven object |
 | text-message | p29 landlord | neither | No handler here. The scheduled text system is separate |
 | meeting-outcome | p27 ends | neither | No direct event display, distinct from the physical meeting |
+
+## Brought back
+
+**Which boat can I take?** At (12, −64) in the unstyled game, `rides.marks` had seven instances and one draw. Near (15.7, −68.5) the Sail button and diamonds were visible together. The look took `parkingKeys` and the taxi objects but left `marks` in the old scene. Added the game's instanced mesh to the same extra pass in `real/drive/marks.ts` in Spanish. Its positions, bob, range, visibility and mounting rules stay with Rides. No new geometry, material, shader or asset. `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_missing.ts` failed before and now passes for seven, hidden and zero markers, including cleanup. Also passed with `en` for the unchanged path.
