@@ -204,6 +204,8 @@ no new light
 
 - **Pharmacy stock.** Layered the fallen packs, inset the tray bottoms and sides, and reduced the largest turns of rectangular packages on crowded shelves. At the English display lowered the brass seats and strip light and gave the coloured trim 6 mm at each end. All 27 remaining pairs cleared.
 
+- **Gas stations.** Offset the steel counter 6 mm along each axis on the worktop. Stepped the wall rails 6 mm back from the door. Widening the top or shortening all the rails had changed packing. These moves kept the original widths. Both clear.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
