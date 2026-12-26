@@ -1,0 +1,12 @@
+no new light
+
+# Flicker, second round
+
+## Repairs
+
+- **Palacio Municipal, Puerto Colibrí.** Walking past the arcade made a rust-red stripe flash on the cream sides of the piers. The front already stands 5 mm proud. It was the six ends of the plinth that shared 48 × 800 mm each with the lining of an arch, from local z −13 to +35 mm. In `src/game/real/street.ts` (`facade`) the back edge of each such return now turns 10 mm into the wall. This also covers doors with raised surrounds. The front seam, the untrimmed openings, triangle count and light rectangles stay put.
+- Replayed `tools/real/town_at.mjs --phone --size=540x304` on 799e83f93 and after the edit. At 26° from (85.55,1.52,46.6) towards (87.36,.58,49) and 25° from (89.67,1.43,46.73) towards (88.64,.58,49.12), move the camera +1 cm in x and keep the target fixed. In the 36 × 120 crop at (260,88), pixels above 10% grey in the absolute difference went from **115 and 629 to 0 and 0**. Both red streaks disappeared. Identical counts of drawn triangles in each corresponding shot. Packed all five Spanish districts and 26 rooms before and after, identical hashes of triangle counts and packed rectangles in every one.
+
+## Reading of the brief
+
+The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

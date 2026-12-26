@@ -54,7 +54,11 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
       if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" }), dripNose(k, h.x, h.y - 0.122, h.w + 0.44, 0.128, h.surround);
     }
     // (where the plinth stops at an opening its end is closed: one saw into the house there)
-    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2, 0, q < 0 ? 0.05 : -E], [0, 0, (q < 0 ? -1 : 1) * (0.05 + E)], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true });
+    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) {
+      // Keep the front edge flush. Tuck the back of the return into the wall where it would share 48 mm with the arch or door lining.
+      const tuck = h.surround ? 0.01 : 0;
+      k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2 + (q > 0 ? tuck : 0), 0, q < 0 ? 0.05 : -E], [-tuck, 0, q * (0.05 + E)], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true, flat: { at: [0, 1], w: 0.05 + E } });
+    }
     if (h.kind === "arcade" || h.kind === "open") continue;
     if (h.y < 0.05) k.box("stone", h.x, -0.02, (0.06 - dd) / 2, h.w - 0.004, 0.04, dd + 0.06, { lm: 5, skip: "bn", bevel: 0.008 }); // a threshold
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;
