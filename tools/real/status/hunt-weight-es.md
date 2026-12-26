@@ -122,3 +122,33 @@ All 46 sources started by the first sample had ended by talk 50. DOM nodes staye
 The control reached taxi, photo walk, lotería, swimming pool, surf, cenote tour, barista, arcade, billiards and gym. I checked the active mode on entry and requested exit. This tests resource lifetime across changes of mode, without completing their challenges. In the first pass the cabinet road game rejected a direct start and sea and glyph did not show an active game within eight seconds. I changed the probe to use the cabinet's Play action, wait for the slower transitions and support a list such as `--games=road,sea,glyph,karaoke`.
 
 At the first return to town after all 26 attempts, 25 rooms had opened. The library timed out. Its base room requires `LIBRARY_ENABLED` in `world/interiors.ts`, set by the book source configuration. The build had no book or radio configuration. Its realistic room was included in the separate 26-builder sweep. I added a check for an unavailable room to avoid waiting on a nonexistent scene. The quick cinematic fallback still had no usable first scene after more than 15 minutes on this CPU. I stopped that attempt and kept the control results separate. No live cinematic retention conclusion follows from them.
+
+The second lap also opened 25 of 26, with just the library unavailable. The focused run confirmed sea, the first glyph in the grotto and the road cabinet. It confirmed the library was absent from this build and karaoke reported music unavailable. Thus 13 activities reached their active state. Library reading and karaoke remain untested.
+
+| Back in town | Geometries | Textures | Programs | JS MiB | Backing MiB | Listeners | Active sources | DOM nodes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Lap 1 | 763 | 215 | 111 | 84.2 | 135.1 | 447 | 1 | 847 |
+| Lap 2 | 766 | 216 | 111 | 84.7 | 135.1 | 480 | 24 | 847 |
+
+The second return had 23 more sounds in flight and 33 more listeners. Each source carries a one-shot ended listener in the probe. In the last room before each return (town hall), listeners were 453 both times, sounds zero, heap 82.1 then 82.5 MiB. The small residual increases in geometry and textures need a longer idle comparison. No unbounded growth demonstrated. This was an accelerated sequence of entries and exits, not a continuous hour of rendered play.
+
+## One hour of numerical walking
+
+`VITE_EDITION=es tools/real/heavy.sh node --import tsx --import ./tools/edition-hook.mjs tools/real/walk_profile.mjs --view`. 216,000 frames at 60 Hz, six-second walks from the 24 standard positions, 4,392 m travelled between resets, 179,725 camera collision triangles and 2,808,875 hidden boxes out of 5.4 million. Upright phone aspect. This used the actual Walk, Follow, View and street map with the new house rejection, before any changes to map or camera allocations. It omits animation, moving people, traffic, rendering and audio. For the whole loop with those included the browser probe has a separate `--walk=1` option, which did not clear loading here.
+
+Inspector self time at 2 ms sampling and estimated allocation bytes per frame at 128 KiB sampling, including objects collected during the run. The percentages use all samples. The rows exclude tester, runtime and transpiler functions. “–” means below the printed allocation list. Elapsed time in the loop was 342 s. The sampler attributed 15.35 GB of cumulative allocations including temporary objects. This number is highly sensitive to the test runner. For example, the generated function naming helper for the map alone took 12.72% of samples. Garbage collection took 4.15%.
+
+| Function | Self % | ms/frame | Bytes/frame | What to look at |
+| --- | ---: | ---: | ---: | --- |
+| View.hit | 27.33 | .442 | 88 | Triangle intersections, reuses grid and visit stamps |
+| View.aside | 8.45 | .137 | 21589 | Destructuring each post in an inner loop |
+| Ways.floor | 6.89 | .111 | 28426 | Neighbour sampling closure and number boxing |
+| View.free | 3.61 | .058 | 5291 | Five pairs of lens offsets and iterations |
+| squares.behind | 3.18 | .051 | – | Box centre and corners, reuses buffer |
+| Follow.update | 3.13 | .051 | 2440 | Camera easing and ray probes, vectors mainly reused |
+| Ways.room | 1.62 | .026 | 5350 | Local function closing over step height |
+| townGround.free | .93 | .015 | 1102 | Up to eight floor samples, reuses low point |
+| Walk.step | .90 | .014 | 478 | Collision and movement, transient values |
+| planDrop | .52 | .008 | 980 | Step and landing probes |
+
+Keep the camera obstruction and feet tests every frame. A stale hit for two pictures can put a wall between the learner and the camera. `stage.ts` still advances life, offshore motion and traffic, and checks detail, stands, litter, plants and cars when looking the other way. Candidates for a three-frame rotation are distant static stand and litter visibility, with a conservative margin and an immediate refresh on a turn, sprint or teleport. I left that unproved change out. Door hints already run only once in twenty frames. The phone skips moving shade refresh when redrawing the sun.
