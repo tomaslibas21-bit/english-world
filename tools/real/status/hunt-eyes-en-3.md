@@ -125,3 +125,4 @@ I added office and police to the existing English doors.ts test, plus two 5 cm s
 ## More repairs
 - Newsstand · town/centre.ts. Kept two copies of each of the 12 covers but broke up the mechanical diagonal pattern. I counted neighbouring pairs in the built SIGNS array. All 21 horizontal pairs are distinct now, up from 12, with the same 24 slots and artwork.
 - Police foundation · town/buildings.ts. Four Mexican red-paint flake decals at z .063 hung 2 cm ahead of the .043 granite face defined in maple/house.ts. Removed just those four. Checked the generated YEARS list for flake vertices at that plane. None remain. No change to leaf shadows or walls.
+- Farm Fresh · town/produce.ts. The exposed husks were flat colours from root to tip. Added a darker throat and a brighter turning edge on the existing vertices. The box at (47, −35.6) now has 72 shaded blades. No additional vertices, changed seed sequence or new texture.
