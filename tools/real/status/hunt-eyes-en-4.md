@@ -56,9 +56,10 @@ I also inspected 54 close projections of the actual Kit geometry, plus eight rec
 | Lucia's Trattoria | 8 → 8 | `lucia`, `pizza`, `pasta`, `gingham`, `scooter`. A pleated café curtain hangs under the brass rod, lamps clear the folds, and the menu board leaves a direct route through the tables. |
 | Snip & Style | 8 → 8 | `salon`, `cut`, `style`, `snip`, `bottle`. The paired towel stacks and bottle groups frame the two service cards without covering the words. |
 
-
 ## Remaining checks
 
-The first porch layout cleared the doors and all other objects. A wider test then found three close passes on walking routes, at the sign, the porch side table and the western bike. I am checking a second placement against the full map.
+**Open on this branch.** The rental equipment is clear of the street, but pedestrians cut close on the porch. `EDITION=en node tools/real/check_pavements.mjs` checked 1,240 objects and 64 routes on both tiers with and without parked cars. Zero object overlaps, both directions through the salon passage clear. Three passes fell below the 36 cm margin, at the rental sign (31.7 cm), the porch side table (24.3 cm) and the western bike (20.5 cm). The door and player checks above still pass. The Visitor Center mark covers the street view only.
+
+A second placement of the bikes and sign passed the full map readback and all door checks. It still left a 26.5 cm pass by the western bike, so I left that layout and its map out at cutoff. The pushed geometry and walking map are the first matching pair. I kept all routes and occupied seats in place. Two runs of `npx tsc --noEmit -p .` produced no diagnostics during the hunt. The final sweater offset was checked separately against the cloth geometry.
 
 The lawn still has a visible line where the path meets the brick. I kept its walkable edge and softened the planting inside it. The original lighting still belongs to the old geometry. Check `grass`, `stool`, `hoops` and `wool` again after the new light. The PC startup time left room for four original street frames and no full lit PC replay. The camera walk and close geometry checks fell short of eight fully lit views per place and tier. No changes to the learner, cast, conversations, parking plan or the other edition.
