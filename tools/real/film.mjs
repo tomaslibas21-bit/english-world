@@ -6,8 +6,8 @@ import { execFileSync } from "node:child_process";
 import { open } from "./browser.mjs";
 const [out, steps, ...flags] = process.argv.slice(2), has = (f) => flags.includes("--" + f), [w, h] = (flags.find((f) => f.startsWith("--size="))?.slice(7) ?? "1280x720").split("x").map(Number);
 const { page: p, close } = await open(`http://localhost:${process.env.GAME_PORT ?? 5311}/?style=cinematic`, { width: w, height: h, ready: null });
-await p.waitForTimeout(3000); if (await p.locator("input").count()) { await p.locator("input").first().fill("Tomas"); await p.getByText(has("woman") ? "Woman" : "Man", { exact: true }).first().click().catch(() => {}); } await p.locator("button.ts-go").click({ timeout: 20000 }).catch(() => {});
-await p.waitForFunction(() => !!window.__ew?.game?.scene?.children?.length, null, { timeout: 190000 }); await p.waitForTimeout(2500); await p.evaluate(() => window.__ew.game.endFlight?.()).catch(() => {}); await p.waitForTimeout(1500); await p.getByText("OK", { exact: true }).first().click({ timeout: 1500 }).catch(() => {}); await p.evaluate(() => window.__ew.game.exitInterior()).catch(() => {});
+await p.waitForTimeout(3000); if (await p.locator("input").count()) { await p.locator("input").first().fill("Tomas"); await p.getByText(has("woman") ? /^(Woman|Moteris)$/ : /^(Man|Vyras)$/).first().click().catch(() => {}); } await p.locator("button.ts-go").click({ timeout: 20000 }).catch(() => {});
+await p.waitForFunction(() => !!window.__ew?.game?.scene?.children?.length, null, { timeout: 190000 }); await p.waitForTimeout(2500); await p.evaluate(() => window.__ew.game.endFlight?.()).catch(() => {}); await p.waitForTimeout(1500); await p.getByText(/^(OK|Gerai)$/).first().click({ timeout: 1500 }).catch(() => {}); await p.evaluate(() => window.__ew.game.exitInterior()).catch(() => {});
 for (let i = 0; i < 80; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => !!window.__ew.game.cinematic)) break; } await p.waitForTimeout(3000);
 const g = (f, x) => p.evaluate(f, x).catch((e) => console.log(String(e).slice(0, 200)));
 for (const [what, a, b = 1] of JSON.parse(steps)) {

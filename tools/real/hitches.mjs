@@ -14,7 +14,7 @@ await p.addInitScript((dump) => {
   window.__lost = []; addEventListener("webglcontextlost", (e) => { if (e.target.width > 8) window.__lost.push([performance.now(), window.__what]); }, true); let was = 0; const G = (window.__gaps = []), f = (t) => { if (was && t - was > 25) G.push([was, t, window.__what]); was = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
 }, dump);
 if (!has("warm")) await cold(p);
-await p.goto(`http://localhost:${process.env.GAME_PORT ?? 5403}/?style=cinematic`, { waitUntil: "commit" }); await p.waitForTimeout(6000); await p.locator("input").first().fill("Laura"); await p.getByText("Woman", { exact: true }).first().click(); if (phone) await p.getByText("3D town", { exact: true }).first().click(); await p.waitForTimeout(read * 1000);
+await p.goto(`http://localhost:${process.env.GAME_PORT ?? 5403}/?style=cinematic`, { waitUntil: "commit" }); await p.waitForTimeout(6000); await p.locator("input").first().fill("Laura"); await p.getByText("Woman", { exact: true }).first().click(); if (phone) await p.getByText(/^3D (town|miestas)$/).first().click(); await p.waitForTimeout(read * 1000);
 const t0 = Date.now(); await p.locator("button.ts-go").click(); await p.waitForFunction(() => document.querySelector(".real-veil") && !document.documentElement.classList.contains("real-wait"), null, { timeout: 200000 }); console.log(`flight after ${((Date.now() - t0) / 1000).toFixed(1)} s; ${JSON.stringify(await p.evaluate(() => window.__prewarmed ?? null))} made before`);
 const say = (w) => p.evaluate((w) => { window.__what = w; }, w); await say("flight"); await p.waitForFunction(() => window.__ew?.game?.zone?.id === "airport" && window.__ew.game.rig.mode === "follow", null, { timeout: 60000 });
 await go(p, steps, say);
