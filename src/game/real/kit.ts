@@ -251,7 +251,14 @@ export class Kit {
   *packing(S = 2048, from = 1.7): Generator<void, { scale: number; used: number }> {
     const pad = 2, few = (l: number) => (this.edge && l > 0.5 ? 4 : 3), order = this.pieces.map((_, i) => i);
     for (let k = from; ; k *= 0.96) {
-      yield; for (const p of this.pieces) { const d = (p.o.lm ?? 8) * k; p.pw = Math.max(few(p.h), Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(few(p.w), Math.min(S - 8, Math.ceil(p.h * d) + 1)); }
+      // Each rectangle needs its own right and bottom padding. Skip sorting a scale that cannot fit even without gaps between rows.
+      yield; let area = 0, count = 0;
+      for (const p of this.pieces) {
+        const d = (p.o.lm ?? 8) * k; p.pw = Math.max(few(p.h), Math.min(S - 8, Math.ceil(p.w * d) + 1)); p.ph = Math.max(few(p.w), Math.min(S - 8, Math.ceil(p.h * d) + 1));
+        area += (p.pw + pad) * (p.ph + pad); if (area > (S - pad) ** 2) break;
+        if (++count % 2048 === 0) yield;
+      }
+      if (area > (S - pad) ** 2) continue;
       yield; order.sort((a, b) => this.pieces[b].ph - this.pieces[a].ph || this.pieces[b].pw - this.pieces[a].pw || a - b);
       yield; let x = pad, y = pad, row = 0, ok = true;
       for (const i of order) {

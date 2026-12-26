@@ -50,7 +50,7 @@ function skin(R: RoomSet, kind: number, version: number) {
 interface Fruit { x: number; z: number; r: number }
 
 /** Push neighbours apart, leaving the space for the price stick. */
-function fill(n: number, size: number, random: () => number) {
+function* fill(n: number, size: number, random: () => number) {
   const all: Fruit[] = Array.from({ length: n }, () => ({
     x: (random() - 0.5) * 0.67, z: (random() - 0.5) * 0.4, r: size * (0.84 + 0.28 * random()),
   }));
@@ -63,6 +63,7 @@ function fill(n: number, size: number, random: () => number) {
     b.x -= dx * f * (1 - share); b.z -= dz * f * (1 - share);
   }
   for (let step = 0; step < 92; step++) {
+    if (!(step % 16)) yield;
     for (let i = 0; i < n; i++) {
       const fruit = all[i];
       for (let j = 0; j < i; j++) separate(fruit, all[j], 0.5);
@@ -105,11 +106,11 @@ function rest(points: Mesh, floor: Mesh, side: number) {
   return high;
 }
 
-export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number) {
+export function* harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number) {
   const kind = kinds.indexOf(crop);
   const k = R.k, random = rng(528 + kind * 532);
   const size = [0.05, 0.045, 0.032, 0.047, 0.05, 0.054][kind];
-  const all = fill(Math.round(0.091 / (size * size)), size, random);
+  const all = yield* fill(Math.round(0.091 / (size * size)), size, random);
   const floor = Array.from({ length: 8 }, (_, j) => Array.from({ length: 12 }, (_, i): V3 => {
     const u = i / 11 * 2 - 1, v = 1 - 2 * j / 7;
     const mound = (1 - u * u) * (1 - v * v);
@@ -117,7 +118,9 @@ export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number)
   }));
   const meshes: (Fruit & { rows: Mesh; height: number })[] = [];
   const draw: ((phone: boolean) => void)[] = [];
-  k.at(x, y, z, 0, () => {
+  // The six piles used to occupy one turn. Restore the transform before pausing between fruit.
+  const here = (f: () => void) => k.at(x, y, z, 0, f);
+  {
     // A darker layer below the fruit, with the shade of each piece in the hollows.
     const bottom = R.pic(0.742, 0.482, (g, w, h) => {
       g.scale(w / 0.742, h / 0.482); g.translate(0.371, 0.241);
@@ -136,7 +139,7 @@ export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number)
         g.fillStyle = grad; g.fillRect(x - r * 1.4, z - r * 1.4, 2.8 * r, 2.8 * r);
       }
     }, 560);
-    k.grid("pic", floor, { pic: bottom, lm: 8, cols: Array(12 * 8 * 3).fill(1) });
+    here(() => k.grid("pic", floor, { pic: bottom, lm: 8, cols: Array(12 * 8 * 3).fill(1) }));
     // Roll the upper layer into hollows between neighbours before testing the actual skins.
     function settle(x: number, z: number, r: number) {
       let best = Infinity, u = x, v = z;
@@ -295,14 +298,14 @@ export function harvest(R: RoomSet, crop: Crop, x: number, y: number, z: number)
         k.tube("corona", [crown(0, tip - 0.06, 0), crown(0.045, tip + (kind === 1 ? 0.29 : 0.033), 0)], t => (0.0039 - t * 0.001), 5, { tint: hex(kind === 1 ? "#4c6622" : "#71512c"), lm: 2 });
       }
     }
-    for (const f of all) one(f, false);
+    for (const f of all) { here(() => one(f, false)); yield; }
     for (let i = 0; i < all.length * 0.26; i++) {
       const x = (random() - 0.5) * 0.58, z = (random() - 0.5) * 0.315, r = size * (0.86 + random() * 0.19);
-      if (Math.hypot(x - 0.2, z + 0.126) > r + 0.02) settle(x, z, r);
+      if (Math.hypot(x - 0.2, z + 0.126) > r + 0.02) { here(() => settle(x, z, r)); yield; }
     }
-  });
-  return (phone: boolean) => k.at(x, y, z, 0, () => {
-    for (const shape of draw) shape(phone);
+  }
+  return function* (phone: boolean) {
+    for (const shape of draw) { here(() => shape(phone)); yield; }
     draw.length = 0;
-  });
+  };
 }
