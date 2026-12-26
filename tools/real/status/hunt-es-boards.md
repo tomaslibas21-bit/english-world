@@ -23,3 +23,7 @@ Run `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_
 ## The posts must not grow stones
 
 The shared implementation was appending collision points to west/where.POSTS. In this revision west/ruins.ts calls buildEnds, which builds a physical stone bollard for **every** entry. The check failed while the street boards were live, with extra entries starting at (43.9004, −28.6015). real/about.ts now keeps the walker's list per town instance, cinematic.ts adds the board supports there and boards.ts never writes to the stone layout. The same check now passes with the boards present and after disposal. The four original stone positions are unchanged.
+
+## Second fit pass
+
+Testing the print and outer rim against nearby kit triangles showed a downpipe crossing the market's back and the museum shelf reaching the print edge. The market moves 25 cm out and 25 down, the museum 2 cm right, 18 up and 14 out. The same test now clears both volumes. Narrowed the library frame under the awning. Still checking its brace and the cantina air conditioner. TypeScript and check_es_boards pass. Current totals 3,220 / 3,604 outdoors, 170 / 218 per room.
