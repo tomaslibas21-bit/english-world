@@ -123,7 +123,7 @@ function stack(k:Kit,x:number,z:number){
     for(const s of [-1,1]) {
       const x=1.54*s;
       k.lathe("trim",x,0,.461,[[.069,0],[.107,.046],[.107,.272],[.062,.36],[0,.389]],10,{tint:hex(s>0?P.barn:"#c57428"),lm:3});
-      k.lathe("trim",x,.115,.461,[[.109,0],[.109,.102]],10,{tint:white,lm:3});
+      k.lathe("trim",x,.115,.461,[[.115,0],[.115,.102]],10,{tint:white,lm:3});
       k.tube("wood",[[x,.345,.461],[x,.561,.461]],.022,6,{tint:wood,lm:1});
     }
   });

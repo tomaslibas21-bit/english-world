@@ -100,6 +100,8 @@ no new light
 
 - **Maple displays.** Bands and tags sat almost flat on glass and cloth in `town/beach.ts`, `maple/display.ts` and `s4-apartments.ts`. Moved wraps out 4 mm and tags 6 mm. Cleared 788 beach, 629 display and 306 apartment hits.
 
+- **Pier and boatyard.** Repeated bands had a 1.9 mm gap. Increased the radius by 6 mm in `s2-pier.ts` and `s4-boatyard.ts`. Removed 254 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
