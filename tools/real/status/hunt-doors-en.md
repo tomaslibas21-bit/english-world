@@ -24,6 +24,8 @@ The English builder rejected a missing light map but accepted a null people fiel
 
 In Maple Harbor's `rooms/room.ts`, a lit room now releases the other pictures on failure and falls back to the original view until the background retry succeeds. Only a URL that failed all three attempts gets a fresh query on the next build. Using Chromium with a corrupt HTTP 200 response for the light map, the field and the front window in turn, the original code failed only the light and retried the same broken URL. Now each failed explicitly. With good bytes on request four, all three rebuilt with a light and field. That standalone WebGL probe logged a graphics warning, so I checked the returned resources separately from picture quality.
 
+I also ran `tools/real/maple/door_loading.mjs` on the sample server with all three files broken together. The real `Inside` builder failed the first visit, kept the game view while retrying, recovered a lit town hall, and retained that very same room on immediate return. Each bad file got four requests including the successful one. No additional image request on return.
+
 ## Two empty places where the game offered a talk
 
 The pool hall had Memo instead of Tina and the gas station had tienda instead of Dot in the cinematic plans. `Game.spawnNpcs` uses the English speakers. `Inside.draw` and `Talkers.update` hide anyone without a corresponding actor. Neither actual speaker had a body in the room. In Maple Harbor's `rooms/room.ts` I corrected both keys, dropped the unused airport customs actor and put Marco and Nora in their actual places before computing desks and camera obstacles. The shared floor plan stays untouched.
