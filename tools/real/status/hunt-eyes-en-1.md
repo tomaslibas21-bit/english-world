@@ -1,11 +1,31 @@
-no new light
+New light needed for Maple Harbor east (airport forecourt and taxi rank, both tiers, brightness and colour).
 
 # Maple Harbor · eyes-en-1
 
 I used the 50 minutes in the assignment over the general round time. The limits x 100–175, z −30–5 apply to the exterior, including the fare board at z 4.92. I left the terminal interior and neighbouring lots to their own passes. Base `edb71bce7` from `origin/realistic-sample`. The English sample uses `REAL_EDITION=en` as well as `VITE_EDITION=en`. Paths for town art below start at `src/editions/en/game/real/`.
 
-## First measurements
+## Repairs
 
-**Airport directions.** Coming up the road, the centre of each word is 4.131 m above town zero. The low glass on the pendants starts at 3.222 m, 3.2 m in front of the lettering. I built the real terminal and cast rays from x 119 through 131 at eye heights 1.65 and 2.2 m to a grid across each word. Lamps intercepted 157 of 1,404 rays for Arrivals and 139 of 2,106 for Departures. Straight on for Arrivals coincides with the middle of the road, so that line is counted once. At (123, 1.65, −8) on the phone only the A and s are left either side of the glass. The second approach to reproduce is from (123, 1.65, −3.85) to (133.9, 4.131, −0.95).
+**Airport directions.** Coming up the road the glass left just the ends of Arrivals visible. To the right, a post and shade together left only De. The signs were at y 4.131 m. The low glass started at 3.222 m, 3.2 m in front of them. I checked the lamps alone from the road, from the taxi side and from straight ahead. They intercepted 157 of 1,404 rays for Arrivals and 139 of 2,106 for Departures. Arrivals is already straight ahead from the road.
 
-The English walking map matched 1,056,698 triangles at the start. Type check clean. The four destinations on the Harbor Cab board match the English s66 fares in cents (2450, 1850, 2175, 2050).
+In `maple/s3-terminal.ts` I shortened all five pendants and hung them on the high side of the roof. Their glass now starts at 4.402 m, 77 mm above the lettering panels. Both boards sit over the sliding entrance, one on each half, clear of the posts on the two walks. The door, posts and roof stay put. In the lobby visible through that glass, the centre bar bisected Baggage. I lined up the word space with the bar in `maple/s8-lobby.ts`.
+
+Repeat with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/airport.ts`. This check includes the posts and beam. From x 119 through 131 at z −8 and −3.85, heights 1.65 and 2.2, it casts a 9 × 3 grid per word at each step. Arrivals went from 157 blocked to 0 out of 1,404, Departures from 244 to 0 out of 1,404. Type check clean.
+
+## Walk in progress
+
+The English walking map matched 1,056,698 triangles at the start. The four destinations on the Harbor Cab board match the English s66 fares in cents (2450, 1850, 2175, 2050).
+
+Airport, both tiers. The same camera names are used with `tools/real/town_at.mjs`.
+
+| View | Eye → aim, field of view | Before | After | What stands out |
+|---|---|---:|---:|---|
+| A1 | 123, 1.65, -8 → 134, 4.13, -8, 35° | 3.5 | — | Only the ends of Arrivals show around the shade. |
+| A2 | 123, 1.65, -3.85 → 134, 4.13, -0.95, 35° | 3.5 | — | The right shade and column leave only De on the taxi approach. |
+| A3 | 122.2, 2.1, -7.2 → 134, 3.8, -6.8, 50° | 6.1 | — | A stem cuts Arrivals even at shoulder height. |
+| A4 | 128.1, 1.65, -6.8 → 134, 2.6, -7.8, 58° | 7.7 | — | Readable at the kerb, but the ATM looks like an empty box. |
+| A5 | 131.8, 1.65, -8 → 134, 1.9, -8, 68° | 7.4 | — | The door seam cuts the middle of Baggage at eye height. |
+| A6 | 132.2, 1.65, -5.45 → 133.42, 1.28, -5.55, 61° | 5.4 | — | Completely blank ATM screen and a solid black ledge. |
+| A7 | 131.7, 1.65, -3.75 → 133.25, 0.78, -3.12, 62° | 7.7 | — | Convincing bench, plain cases without much detail. |
+| A8 | 132.25, 1.65, -12.1 → 133.28, 0.88, -13.8, 61° | 4.8 | — | Tray edges flash through each other. A flower tub occupies the front cart. |
+| A9 | 131, 1.65, -17.8 → 133.3, 1.95, -8, 60° | 5.5 | — | A shelf sticks out past the hydrangea with the cart hidden inside it. |

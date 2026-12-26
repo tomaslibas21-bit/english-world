@@ -35,10 +35,10 @@ function dropOff(k:Kit) {
     k.box("trim",x,top-.355,z,.465,.115,.465,{lm:3,tint:white});
     k.box("trim",x,top-.287,z,.537,.047,.481,{lm:3,tint:white,skip:""});
   }
-  // Brass pendants on rigid stems. Keep the signs visible past the shades.
+  // Hang from the high side of the roof. The lowest glass clears the sign tops.
   const brass=hex("#b58950");
   for(const x of [15.8,19,22,25,28.2]) {
-    const h=3.12, z=3.3;
+    const h=4.3, z=2.2;
     k.lathe("lampBrass",x,h,z,[[.326,.115],[.343,.138],[.341,.165],[.287,.18],[.266,.214],[.077,.272],[.07,.35],[.029,.365],[.022,at(z)-h]],20,{tint:brass,lm:3});
     k.lathe("milk",x,h,z,[[0,-.048],[.155,-.031],[.261,.031],[.315,.096],[.326,.115]],20,{lm:2,tint:[1.15,.88,.53],noCast:true});
   }
@@ -76,7 +76,8 @@ export function terminal(k:Kit,b:Lot) {
   k.box("trim",22,5.448,.065,44,.134,.13,{tint:hex(P.white),lm:5,skip:"n"});
   nameBoard(k,b.name!);
   dropOff(k);
-  for(const [x,text,w] of [[22,"Arrivals",1.767],[29.05,"Departures",2.032]] as const) {
+  // One board over each half of the entrance, between the canopy posts.
+  for(const [x,text,w] of [[b.door-1.1,"Arrivals",1.767],[b.door+1.1,"Departures",2.032]] as const) {
     k.box("trim",x,3.745,.046,w,.473,.094,{tint:hex(P.navy),lm:4,skip:"n"});
     SIGNS.push({...k.place([x,3.981,.1]),w:w-.247,h:.388,text,bg:P.navy,fg:P.white,edge:P.navy,font:"serif"});
     for(const t of [-1,1]) k.box("lampBrass",x+t*(w/2-.063),3.962,.097,.022,.03,.01,{tint:hex(P.brass),lm:1,fine:true});

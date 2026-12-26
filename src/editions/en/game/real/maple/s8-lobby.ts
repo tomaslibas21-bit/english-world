@@ -77,8 +77,8 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
       if(i%4) k.box("trim",x,y-.144,-D+.143,.091,.164,.021,{lm:1,tint:i%2?trim:accent});
     }
   } else if(kind==="airport") {
-    // Identify the desk from the pavement without inventing a timetable.
-    k.at(.35,2.013,-D,0,()=>sign(k,0,0,3.376,.568,"Baggage Claim",P.navy,P.white));
+    // Put the space between the words behind the centre bar of the doors.
+    k.at(-.22,2.013,-D,0,()=>sign(k,0,0,3.376,.568,"Baggage Claim",P.navy,P.white));
   } else {
     k.box("trim",0,1.48,-D+.058,.226,.754,.076,{lm:2,tint:accent,skip:"n"});
     k.box("trim",0,1.747,-D+.061,.757,.22,.076,{lm:2,tint:accent,skip:"n"});
