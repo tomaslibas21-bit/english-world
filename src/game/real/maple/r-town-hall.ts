@@ -1,6 +1,8 @@
 // The same maple die appears on the wall and on the passport paper.
 import { rng } from "../kit";
-import { fit, SANS, SERIF } from "../rooms/letters";
+import { fit, HAND, SANS, SERIF } from "../rooms/letters";
+import { EW, LOTS, NS } from "../town/plan";
+import { outside } from "./in-coast";
 import { hex, type Draw, type RoomSet, type V3 } from "../rooms/set";
 import { board } from "../rooms/shapes";
 import { shade } from "../rooms/years";
@@ -264,3 +266,209 @@ export function passport(R: RoomSet) {
     k.box("wool", 0, .062, 0, .286, .008, .198, { tint: hex("#182239"), lm: 13, bevel: .003 });
   });
 }
+
+// The surveyor's print uses the street plan so that the hall really is across
+// Oak Avenue from the clinic, two blocks east of Center Street.
+export const survey: Draw = (g, w, h) => {
+  g.scale(w / 1500, h / 980);
+  const x = (n: number) => 578 + n * 4.85, y = (n: number) => 501 + n * 4.85;
+  const r = rng(539), ink = "#473629", road = "#fff2cf";
+  g.fillStyle = "#e3d2ad"; g.fillRect(0, 0, 1500, 980);
+  g.fillStyle = "#84a6ac"; g.fillRect(0, 0, 1500, y(-71));
+  for (let i = 0; i < 250; i++) {
+    g.fillStyle = i % 2 ? "#52656940" : "#f7edd137"; g.fillRect(r() * 1500, r() * 146, 10 + r() * 66, 2);
+  }
+  g.fillStyle = "#867250"; g.fillRect(x(-31), y(-82), 14, 86);
+  for (const [a, b, d, e] of [[11, -47, 33, 30], [-62, 18, 30, 11], [8, 18, 30, 11]]) {
+    g.fillStyle = "#a9af86"; g.fillRect(x(a), y(b), d * 4.85, e * 4.85);
+    for (let i = 0; i < d * e / 6; i++) {
+      g.fillStyle = i % 3 ? "#55693355" : "#c0ad5b77";
+      g.beginPath(); g.arc(x(a + r() * d), y(b + r() * e), 3 + 9 * r(), 0, P * 2); g.fill();
+    }
+  }
+  for (let i = 0; i < 1500; i += 50) {
+    g.fillStyle = "#503e2828"; g.fillRect(i, 0, 1, 980); g.fillRect(0, i, 1500, 1);
+  }
+  for (const edge of [2, 0]) {
+    g.fillStyle = edge ? "#6f5842" : road;
+    for (const [z, d, a, b] of EW) g.fillRect(x(a) - edge, y(z - d / 2) - edge, (b - a) * 4.85 + 2 * edge, d * 4.85 + 2 * edge);
+    for (const [a, d, u, v] of NS) g.fillRect(x(a - d / 2) - edge, y(u) - edge, d * 4.85 + 2 * edge, (v - u) * 4.85 + 2 * edge);
+  }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = ink;
+  const horizontal = ["Harbor Road", "Main Street", "Oak Avenue", "Station Road"];
+  for (const [i, [z]] of EW.entries()) fit(g, horizontal[i], x(-35), y(z) + 1, 254, 24, SERIF, "700");
+  for (const [i, [a]] of NS.entries()) {
+    g.save(); g.translate(x(a), y(15)); g.rotate(-P / 2);
+    fit(g, ["West Street", "Center Street", "East Street"][i], 0, 2, 155, 21, SERIF, "700"); g.restore();
+  }
+  const names: Record<string, string> = {
+    terminal: "Airport", museum: "Museum", hotel: "Hotel", station: "Station", police: "Police",
+    house3: "Library", house4: "Town Hall", clinic: "Clinic", pier: "Pier", market: "Market",
+  };
+  for (const lot of LOTS) {
+    const a = x(lot.x), b = y(lot.z), d = lot.w * 4.85, e = lot.d * 4.85;
+    g.fillStyle = lot.id === "house4" ? "#953c2d" : names[lot.id] ? "#456159" : "#bb8657";
+    g.fillRect(a - d / 2, b - e / 2, d, e);
+    g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(a - d / 2, b - e / 2, d, e);
+    if (!names[lot.id]) continue;
+    if (lot.id === "house4") {
+      g.fillStyle = RED; g.fillRect(a + 1, b + 22, 3, 29);
+      fit(g, names[lot.id], a, b + 62, 121, 26, SERIF, "bold");
+    } else {
+      g.fillStyle = road; fit(g, names[lot.id], a, b + 2, d * .92, 23, SERIF, "700");
+    }
+  }
+  g.fillStyle = road; g.fillRect(43, 41, 301, 121);
+  g.strokeStyle = ink; g.strokeRect(51, 49, 285, 105);
+  g.fillStyle = ink;
+  fit(g, "Maple Harbor", 193, 91, 260, 42, SERIF, "700");
+  fit(g, "STREET PLAN", 193, 132, 235, 21, SANS, "800");
+  g.save(); g.translate(1357, 793);
+  for (let i = 0; i < 8; i++) {
+    const d = i % 2 ? 36 : 70;
+    g.rotate(P / 4); g.fillStyle = ink;
+    g.beginPath(); g.moveTo(-11, 0); g.lineTo(0, -d); g.lineTo(11, 0); g.fill();
+    g.fillStyle = road; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -d + 4); g.lineTo(9, 0); g.fill();
+  }
+  g.fillStyle = ink; fit(g, "N", 0, -88, 46, 28, SERIF, "bold"); g.restore();
+  for (const m of [12, 21]) {
+    g.lineWidth = m === 12 ? 6 : 2; g.strokeStyle = ink; g.strokeRect(m, m, 1500 - m * 2, 980 - m * 2);
+  }
+};
+
+// Two silver prints. Use the same houses and boats as the window views.
+export function photograph(water: boolean): Draw {
+  return (g, w, h) => {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const t = c.getContext("2d")!, r = rng(water ? 34 : 51);
+    outside(t, w, h, water ? 23 : 46, water);
+    const film = t.getImageData(0, 0, w, h);
+    for (let i = 0; i < film.data.length; i += 4) {
+      const px = i / 4, u = (px % w) / w - .5, v = Math.floor(px / w) / h - .5;
+      const gray = film.data[i] * .28 + film.data[i + 1] * .57 + film.data[i + 2] * .15;
+      const tone = (gray * 1.94 - 33) * (1 - .66 * (u * u + v * v)) + 21 * r();
+      film.data[i] = tone + 14; film.data[i + 1] = tone * .93 + 11; film.data[i + 2] = tone * .78 + 12;
+    }
+    t.putImageData(film, 0, 0);
+    g.drawImage(c, 0, 0);
+  };
+}
+
+export const schoolDial: Draw = (g, w, h) => {
+  g.fillStyle = "#f4e7c8"; g.fillRect(0, 0, w, h);
+  g.translate(w / 2, h / 2);
+  g.scale(w / 400, h / 400);
+  g.fillStyle = "#231e19"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (let n = 1; n <= 60; n++) {
+    g.save(); g.rotate(n * P / 30);
+    g.fillRect(-2, -188, n % 5 ? 2 : 5, n % 5 ? 8 : 16);
+    g.restore();
+    if (!(n % 5)) fit(g, String(n / 5), 138 * Math.sin(n * P / 30), 3 - 138 * Math.cos(n * P / 30), 73, 52, SERIF, "700");
+  }
+  // 3:42, as on the clock at Harbor Bank.
+  for (const [pos, len, d] of [[3.7 / 12, 101, 9], [42 / 60, 164, 6]]) {
+    g.save(); g.rotate(pos * 2 * P); g.beginPath();
+    g.moveTo(0, -len); g.lineTo(d, -len * .71); g.lineTo(d * .5, 28);
+    g.lineTo(-d * .5, 28); g.lineTo(-d, -len * .71); g.fill(); g.restore();
+  }
+  g.beginPath(); g.arc(0, 0, 11, 0, 2 * P); g.fill();
+};
+
+export const agenda: Draw = (g, w, h) => {
+  g.scale(w / 610, h / 810);
+  g.fillStyle = "#fff8e4"; g.fillRect(0, 0, 610, 810);
+  g.lineWidth = 2; g.strokeStyle = "#aa804e"; g.strokeRect(21, 21, 568, 768);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  maple(g, 305, 83, 37, GREEN, "#eadab2");
+  g.fillStyle = GREEN;
+  fit(g, "MAPLE HARBOR", 305, 147, 450, 29, SERIF, "700");
+  fit(g, "Town Meeting", 305, 222, 508, 78, SERIF, "700");
+  g.fillStyle = RED;
+  fit(g, "Tuesday at 7 PM  ·  Town Hall", 305, 300, 505, 35, SANS, "800");
+  g.fillStyle = GREEN; g.fillRect(56, 346, 498, 3);
+  fit(g, "AGENDA", 305, 396, 420, 32, SERIF, "700");
+  g.textAlign = "left";
+  for (const [i, topic] of ["Approval of minutes", "Repairs to the pier", "Oak Avenue crosswalk", "Library hours", "Public comment"].entries()) {
+    g.fillStyle = RED; fit(g, String(i + 1), 75, 462 + i * 50, 29, 29, SANS, "800");
+    g.fillStyle = "#252623"; fit(g, topic, 120, 462 + i * 50, 409, 32, SANS, "700");
+  }
+  g.textAlign = "center";
+  g.fillStyle = GREEN; g.fillRect(56, 703, 498, 2);
+  fit(g, "Everyone is welcome", 305, 749, 420, 29, SERIF, "700");
+};
+
+export function flyer(books: boolean): Draw {
+  return (g, w, h) => {
+    g.scale(w / 410, h / 530);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = books ? "#ecba65" : "#bcd9d6"; g.fillRect(0, 0, 410, 530);
+    g.fillStyle = books ? "#6d2d23" : "#153b50";
+    fit(g, books ? "BOOK SALE" : "CLEANUP DAY", 205, 91, 369, 61, SERIF, "bold");
+    fit(g, books ? "Maple Harbor Library" : "Meet at the pier", 205, 151, 360, 32, SANS, "800");
+    if (books) {
+      for (let j = 0; j < 4; j++) {
+        const x = 70 + 18 * Math.sin(2 * j), y = 320 - j * 42;
+        g.fillStyle = [RED, GREEN, "#2c4363", "#724125"][j]; g.fillRect(x, y, 258, 40);
+        g.fillStyle = "#f4e3bb"; g.fillRect(x + 27, y + 6, 231, 28);
+        g.fillStyle = GOLD; g.fillRect(x + 11, y + 3, 5, 34);
+      }
+    } else {
+      g.save(); g.translate(-45, -1); g.scale(1, .8); harbor(g); g.restore();
+    }
+    g.fillStyle = books ? "#6d2d23" : "#153b50";
+    fit(g, books ? "Saturday at 10 AM" : "Sunday at 9 AM", 205, 421, 344, 36, SANS, "800");
+    fit(g, books ? "All proceeds benefit the library" : "Gloves and bags provided", 205, 475, 355, 26, SANS, "700");
+  };
+}
+
+export const cork: Draw = (g, w, h) => {
+  const r = rng(156);
+  g.fillStyle = "#986c46"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 25000; i++) {
+    g.fillStyle = i % 2 ? "#e4c28c57" : "#57351966";
+    g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+  }
+  for (let i = 0; i < 220; i++) {
+    g.fillStyle = "#34190780"; g.fillRect(w * r(), h * r(), 2.2, 2.2);
+  }
+};
+
+// The public works register is open to a list of street repairs.
+export function registerPage(right: boolean): Draw {
+  return (g, w, h) => {
+    g.scale(w / 460, h / 630);
+    const bg = g.createLinearGradient(right ? 0 : 460, 0, right ? 460 : 0, 0);
+    bg.addColorStop(0, "#bda97c"); bg.addColorStop(.15, "#ede2c6"); bg.addColorStop(1, "#f5ebd2");
+    g.fillStyle = bg; g.fillRect(0, 0, 460, 630);
+    g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = GREEN;
+    fit(g, right ? "Street repairs" : "Public Works", 230, 46, 360, 37, SERIF, "bold");
+    g.fillStyle = "#53858195";
+    for (let i = 0; i <= 16; i++) g.fillRect(30, 86 + i * 32, 400, 1.65);
+    g.fillStyle = "#af514885";
+    for (const x of [30, 91, 96, 266, 430]) g.fillRect(x, 86, 1.75, 512);
+    for (const [i, title] of ["No.", "Street", "Work"].entries()) {
+      g.fillStyle = GREEN; fit(g, title, [60, 178, 347][i], 104, 120, 19, SANS, "800");
+    }
+    const names = ["Oak Avenue", "Harbor Road", "East Street", "Main Street", "West Street"];
+    for (let i = 0; i < (right ? 6 : 15); i++) {
+      const n = (right ? 27 : 12) + i;
+      for (const [j, entry] of [String(n), names[n * 3 % 5], ["Curb", "Sidewalk", "Drain", "Paving"][n % 4]].entries()) {
+        g.fillStyle = "#384758"; fit(g, entry, [59, 178, 347][j] + Math.sin(n) * 4, 137 + 32 * i, 153, 23, HAND);
+      }
+    }
+  };
+}
+
+export const request: Draw = (g, w, h) => {
+  g.scale(w / 330, h / 420);
+  g.fillStyle = "#f4eddc"; g.fillRect(0, 0, 330, 420);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  maple(g, 165, 34, 21, GREEN, "#eadab2");
+  g.fillStyle = GREEN; fit(g, "Public records request", 165, 79, 284, 28, SERIF, "700");
+  g.textAlign = "left";
+  for (const [i, field] of ["Name", "Address", "Records requested", "", "Signature"].entries()) {
+    fit(g, field, 24, 126 + 58 * i, 280, 17, SANS, "700");
+    g.fillRect(24, 157 + 58 * i, 282, 1.6);
+  }
+};

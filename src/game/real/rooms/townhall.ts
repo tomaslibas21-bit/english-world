@@ -1,10 +1,12 @@
 // Maple Harbor Town Hall. The public counter is the one box in passportRoom.
 import { HARBOR as C, brassSconce, milkPendant, sash } from "../maple/in-parts";
-import { colors, passport, townSeal } from "../maple/r-town-hall";
-import { table } from "./furniture";
-import { coffers } from "./office";
+import { coastMap } from "../maple/in-art";
+import { agenda, colors, cork, flyer, openBook, passport, photograph, registerPage, request, schoolDial, survey, townSeal } from "../maple/r-town-hall";
+import { framed, table } from "./furniture";
+import { plaque, SERIF } from "./letters";
+import { coffers, papers, pens } from "./office";
 import { ceiling, floor, line, THICK, wall } from "./parts";
-import { hex, type RoomSet, type RoomSpec, type V3 } from "./set";
+import { hex, type Draw, type RoomSet, type RoomSpec, type V3 } from "./set";
 import { turned } from "./shapes";
 import { dish } from "./shapes2";
 import { onFloor, roundShade, shade } from "./years";
@@ -55,10 +57,106 @@ export const townHall: RoomSpec = {
       yield; standard(R, side);
     }
     yield; bench(R);
-    yield; table(k, 4.02, .93, -PI / 2, 2.24, .76, OAK, { h: .79, turned: true, legs: TRIM });
-    R.solids.push([3.64, -.19, 4.4, 2.05]);
+    yield; displays(R);
+    yield; bulletin(R);
+    yield; records(R);
   },
 };
+
+function displays(R: RoomSet) {
+  const { k } = R;
+  R.wall("left", () => {
+    framed(k, 2.45, 2.18, 2.46, 1.61, R.pic(2.46, 1.61, survey, 607), TRIM, { f: .055, mount: .057, gloss: true });
+    for (const x of [.66, 4.22]) brassSconce(R, x, 2.36, .86);
+  });
+  R.wall("front", () => {
+    coastMap(R, 1.04, 1.93, 1.28);
+    for (const [i, x] of [7.56, 8.36].entries()) {
+      framed(k, x, 1.93, .61, .49, R.pic(.61, .49, photograph(i === 0), 850), TRIM, { f: .026, mount: .047, gloss: true });
+    }
+    framed(k, 4.5, 2.98, .46, .18, R.pic(.46, .18, plaque("EXIT", "#f7edd1", "#962f26", { size: .75, worn: 0 }), 550), TRIM, { f: .016 });
+  });
+  R.wall("right", () => {
+    // The oak case and the opening for the brass pendulum under the octagonal head.
+    const x = 6.215, y = 2.51;
+    const wood = { tint: TRIM, lm: 9, bevel: .009, skip: "n" };
+    k.box("oak", x, 1.54, .058, .462, .944, .116, wood);
+    k.box("oak", x, 1.52, .072, .539, .056, .161, wood);
+    k.box("oak", x, 1.48, .069, .484, .041, .135, wood);
+    k.box("lacquer", x, 1.604, .115, .37, .702, .009, { tint: hex("#231f1a"), lm: 8 });
+    k.box("brass", x, 1.826, .13, .021, .44, .016, { tint: C.brass, lm: 5, skip: "" });
+    dish(k, "brass", x, 1.82, .12, [[.127, 0], [.127, .02], [.113, .032], [.097, .035], [.06, .048], [0, .051]],
+      32, { tint: C.brass, lm: 9, flip: true });
+    k.rect("pane-clean", [x - .189, 1.596, .178], [.378, 0, 0], [0, .62, 0], { noCast: true, lm: .5 });
+    for (const s of [-1, 1]) k.box("oak", x + s * .208, 1.575, .145, .053, .682, .079, wood);
+    k.box("oak", x, 1.567, .145, .46, .048, .079, wood);
+    const rim = (r: number, z: number) => Array.from({ length: 9 }, (_, i): V3 => {
+      const a = i * PI / 4 + PI / 8;
+      return [x + r * Math.cos(a), y + r * Math.sin(a), z];
+    });
+    k.grid("oak", [rim(.432, 0), rim(.432, .148), rim(.412, .164), rim(.41, .18), rim(.391, .197), rim(.31, .197)],
+      { tint: C.walnut, lm: 11 });
+    dish(k, "brass", x, y, .19, [[.332, 0], [.328, .016], [.313, .021], [.305, .008]], 48,
+      { tint: C.brass, lm: 7, flip: true });
+    k.poly("pic-gloss", [x, y, .201], [1, 0, 0], [0, 1, 0], Array.from({ length: 48 }, (_, i) =>
+      [.31 * Math.cos(i * PI / 24), .31 * Math.sin(i * PI / 24)]), [], { pic: R.pic(.62, .62, schoolDial, 620), lm: 12 });
+  });
+}
+
+// A cut and tacked sheet curls a little at the free lower corners.
+function bulletin(R: RoomSet) {
+  R.wall("right", k => {
+    const x = 4.19;
+    framed(k, x, 2.016, 2.48, 1.33, R.pic(2.48, 1.33, cork, 305), TRIM, { f: .054 });
+    const sign = plaque("PUBLIC NOTICES", "#1a4136", "#f7de99", { font: SERIF, size: .67, worn: .08 });
+    framed(k, x, 2.88, 2.488, .25, R.pic(2.488, .25, sign, 320), TRIM, { f: .05 });
+    const pin = (u: number, y: number, w: number, h: number, tilt: number, draw: Draw) => {
+      const row = (v: number) => [-.5, -.43, 0, .4, .5].map((a): V3 => [
+        x + u + a * w - v * tilt, y + v * h + a * tilt, .023 + (v > -.4 ? 0 : (v + .4) ** 2 * a ** 2 * 8),
+      ]);
+      const sheet = [-.5, -.46, -.39, .5].map(row);
+      k.grid("pic", sheet, { pic: R.pic(w, h, draw, 720), lm: 15 });
+      k.grid("plaster", sheet, { tint: C.cream, lm: 5, flip: true, noCast: true });
+      for (const s of [-1, 1]) {
+        dish(k, "lacquer", x + u + s * (w / 2 - .042) - tilt * .45, y + h / 2 - .046 + s * tilt * .44, .012,
+          [[.006, 0], [.006, .015], [.015, .02], [.012, .032], [0, .036]], 10, { tint: C.madder, lm: 4, flip: true });
+      }
+    };
+    pin(0, 2.02, .86, 1.14, 0, agenda);
+    pin(-.826, 2.185, .585, .765, -.035, flyer(true));
+    pin(.83, 2.185, .576, .754, .044, flyer(false));
+    pin(-.824, 1.594, .54, .222, .009, plaque("Library books\nDonations welcome", "#d9e3cb", "#223831", { size: .4 }));
+    pin(.823, 1.6, .535, .236, -.015, plaque("Volunteers\nWelcome", "#f7deab", "#432721", { size: .45 }));
+  });
+}
+
+function records(R: RoomSet) {
+  const { k } = R;
+  table(k, 4.02, .93, -PI / 2, 2.24, .76, OAK, { h: .79, turned: true, legs: TRIM });
+  R.solids.push([3.64, -.19, 4.4, 2.05]);
+  k.at(4.02, .79, .93, -PI / 2, () => {
+    shade(k, 0, 0, .05, .72, .465);
+    k.at(0, 0, .05, -.062, () => openBook(R, [registerPage(false), registerPage(true)], .022, 880), .63);
+    k.at(-.83, 0, -.152, 0, () => lamp(R), .84);
+    shade(k, -.696, 0, .137, .227, .304);
+    papers(k, -.696, 0, .137, .118, 7, { pic: R.pic(.21, .29, agenda, 1400), h: .29 });
+    pens(k, -.47, 0, -.19, C.fir, 2);
+    // Cloth boards and bands of gilt across the spines.
+    shade(k, .779, 0, -.142, .435, .33);
+    for (const [j, title] of ["Vital Records", "Town Meeting Minutes", "Building Permits"].entries()) {
+      k.at(.779, j * .061, -.142, (j - 1) * .043, () => {
+        const cloth = [C.madder, C.navy, C.fir][j];
+        k.box("plaster", 0, .006, -.004, .41, .049, .288, { tint: C.cream, lm: 5 });
+        for (const y of [0, .055]) k.box("leather", 0, y, 0, .43, .006, .31, { tint: cloth, lm: 6, bevel: .002, skip: "" });
+        k.box("leather", 0, 0, .15, .434, .061, .016, { tint: cloth, lm: 7, bevel: .006, skip: "" });
+        for (const x of [-.189, -.17, .17, .189]) k.box("brass", x, .002, .154, .006, .057, .013, { tint: C.brass, lm: 4 });
+        k.rect("pic", [-.153, .01, .16], [.306, 0, 0], [0, .041, 0], { lm: 6,
+          pic: R.pic(.306, .041, plaque(title, "#392722", "#f4d885", { font: SERIF, size: .64, worn: 0 }), 1500) });
+      });
+    }
+    papers(k, .69, 0, .19, -.061, 9, { pic: R.pic(.233, .29, request, 1100), w: .233, h: .29 });
+  });
+}
 
 function medallion(R: RoomSet) {
   R.wall("back", (k, length) => {

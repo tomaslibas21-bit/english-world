@@ -1,9 +1,11 @@
 needs new light: town-hall
 
-The 9 × 7 m room now has a cinematic entry, paneled doors, four six-over-six windows, green beadboard, worn oak boards, a coffered tin ceiling, a waiting bench and a records table. The three-panel counter and brass desk lamp stand on the original approach. The open passport is centered at (0, −1.3) on a sloped stand with a ribbon, printed pages, an Open passport card, hand stamp and ink pad. A gilt seal on green and two flags frame it. The plan, passport prompt and game code are unchanged.
+The cinematic registry now includes the 9 × 7 m Town Hall. Its open passport faces the door on a sloped stand centered at (0, −1.3). The brass-framed card sits above the right page, clear of the learner's shoulder. The ink pad and hand stamp sit to the right. The original desk box, spawn, exit, prompt and saved stamps are unchanged.
 
-I used the supplied mh/live checkout (818e6b94) and 50-minute order. That branch has no other townhall.ts to consult. I followed the Maple Harbor library, bank and post office. I took the north-facing porch and Tuesday 7 PM meeting from the street, and the 1890s date as a style cue. No clerk is needed.
+Four six-over-six windows light green beadboard and worn oak boards. There are two flags, a gilt maple seal, an octagonal pendulum clock, a framed street plan drawn from the actual lots, a harbor chart and two sepia prints. The waiting bench faces the agenda and register table. The table, bench and flag stands have their own solids.
 
-Plan and fit checks agree on both sets of walls (0.00 m² invisible or walk-through). check_room reports zero unsupported or back-facing pieces. TypeScript passed. Checked raw PC and phone views from the door and (0, 1.6, 0.1). Raised and offset the card to clear the book and the reader's shoulder, and pulled the pad into frame. The clock, notice board, maps, photographs and registers are next.
+I used mh/live (818e6b94) and the 50-minute order. That branch has no other townhall.ts to consult. I followed the Maple Harbor library, bank and post office. I took the north-facing porch and Tuesday 7 PM meeting from the street, and the 1890s date as a style cue. No clerk is needed.
 
-The game requires its own baked map to show this room. Without it createRoom requests the game's fallback. The room count in tests/real-rooms.test.ts is also fixed at 25, outside this order.
+plan_room matches. fit_room --list reports 0.00 m² invisible or walk-through and no empty walls in both plans. check_room reports zero unsupported or back-facing pieces. Checked the passport at the door, at (0, 1.6, 0.1) and over the shoulder in portrait. Window views and the light map are still due. The game falls back to the simple room without the map.
+
+The unmodified real suite passed 43/44. tests/real-rooms.test.ts:76 requires exactly 25 entries in ROOMS, outside this order's files. In an isolated copy with that count set to 26, all six lifecycle tests passed, including ten circuits of all doors. Final renders, passport interaction check and build are in progress.
