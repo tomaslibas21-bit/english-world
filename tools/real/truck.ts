@@ -7,7 +7,7 @@ import { TRAFFIC_LANES, TRAFFIC_PLACEMENTS } from "../../src/game/world/layout";
 import { Passing } from "../../src/game/real/drive/passing";
 import { Truck } from "../../src/game/real/drive/truck";
 import { parkedCars } from "../../src/game/real/drive/fleet";
-import { PALMS, TREES } from "../../src/game/real/green/where";
+import { trunks } from "../../src/game/real/green/trunks";
 import { LAMPS } from "../../src/game/real/town/plan";
 
 function size(model: string) {
@@ -23,7 +23,7 @@ function gap(a: Box, b: Box) {
   return Math.max(...[a.h, b.h, a.h + Math.PI / 2, b.h + Math.PI / 2].map(h => along(h) - half(a, h) - half(b, h)));
 }
 const parked = parkedCars().map(c => ({ ...c, ...size(c.model), h: c.rot + Math.PI / 2 }));
-const trunks = [...PALMS, ...TREES, ...LAMPS].map(([x, z]) => ({ x, z, h: 0, hl: 0.35, hw: 0.35 }));
+const posts = [...trunks(), ...LAMPS.map(([x, z]) => [x, z, 0.35])].map(([x, z, r]) => ({ x, z, h: 0, hl: r, hw: r }));
 const moving = TRAFFIC_PLACEMENTS.map(({ model, kind }, i) => {
   const lane = TRAFFIC_LANES[i % TRAFFIC_LANES.length];
   return { ...size(model ?? kind), x: 0, z: lane.z, h: lane.dir * Math.PI / 2, dir: lane.dir };
@@ -40,7 +40,7 @@ for (; source.update(t, true); t += 1 / 100) {
   if (truck.pose?.x !== x || truck.pose.z !== z || truck.pose.h !== h || truck.fade <= 0) throw Error("lost the truck");
   distance += truck.speed * 0.01;
   for (const b of parked) if (Math.hypot(b.x - x, b.z - z) < 10) check(b.model + " " + b.x + "," + b.z, a, b);
-  for (const b of trunks) if (Math.hypot(b.x - x, b.z - z) < 8) check("tree or post", a, b);
+  for (const b of posts) if (Math.hypot(b.x - x, b.z - z) < 8) check("tree or post", a, b);
   if (Math.round(t * 100) % 5 === 0) round.push(a);
 }
 source.dispose();
@@ -54,6 +54,11 @@ for (const [k, d] of nearest) {
   console.log(k, d.toFixed(3));
   if (d < 0.1) throw Error("not enough room by " + k);
 }
+
+// Begin on Center with someone waiting in the junction. There is time for them to drive on, without reversing.
+const waiting = new Passing(-1.4, -6.5, 0);
+waiting.step(0.05, { x: 2.1, z: 5.4, h: Math.PI, calling: false }, -1.4, -6.5, 1, 0, 2.25);
+if (waiting.x < -1.4 || waiting.x > -0.8) throw Error("jumped at the start of the round");
 
 // Slide the start of each lane's journey past a whole lap, including a stationary vehicle.
 for (const b of moving) {

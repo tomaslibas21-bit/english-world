@@ -34,7 +34,8 @@ export class Passing {
     if (near) {
       // Decide just once which driver gets there first. Whoever waits rolls up to the line and brakes.
       const seconds = Math.max(dt, left / 5.2);
-      if (!this.cross) this.first = u + seconds * this.v > 0 || (!this.fresh && u > -stop);
+      // Even at the first sight of the truck, a driver past the line clears the crossing when there is time.
+      if (!this.cross) this.first = u + seconds * this.v > 0 || (u > -stop && (!this.fresh || left >= 6));
       // A round can start mid-bend, away from the learner. Put a car already there on the nearer side of the gap.
       if (this.fresh && left < 6 && Math.abs(u) < stop) {
         this.x = mid + dir * (this.first ? stop : -stop);
