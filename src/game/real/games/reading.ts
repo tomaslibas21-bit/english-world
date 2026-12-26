@@ -2,6 +2,7 @@
 // turns a page now and then and looks up for a moment. The game (library/readingSeat.ts) says which chair; its reader and its
 // sound stay its own.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
 import { LIBRARY_CHAIRS } from "../../world/libraryRoom";
 import { BALL, CLA, FOOT, HEAD, NECK, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, drift, frame, near, ss, turn, type Puppet, type V } from "../cars/puppet";
 import { SERIF } from "../rooms/letters";
@@ -17,7 +18,12 @@ import type { Lens, Scene, Stage } from "./types";
 export interface ReadingView { chair: number }
 const W = 0.142, H = 0.212, THICK = 0.011, va = V3(), vb = V3(), qa = Q4(), qb = Q4();
 /** A page of text as one sees it from an arm's length; what it says is nobody's book. */
-const PAGES = [
+const PAGES = EDITION.id === "en" ? [
+  "The morning the ship came in, nobody expected any news. Still, everyone went down to the dock, coffee in hand. The water was like glass. We could hear the oars from far away.",
+  "Grandma looked out at the water. As a little girl, she told me, she used to sit in that very spot and watch the ships go by. A voyage begins long before the first wave, she said.",
+  "That afternoon I took Grandma’s map out of the drawer. A blue line ran from our town across the sea to an island with no name.",
+  "I traced the line with my finger. On the far side of the island, where the paper had worn thin along the fold, I found a red dot. Beside it was a date.",
+] : [
   "La mañana en que llegó el barco, nadie esperaba noticias. Sin embargo, todos bajaron al muelle con el café todavía en la mano. El mar estaba quieto como un espejo y se oían los remos desde lejos.",
   "La abuela miró el agua. Me contó que, de niña, se sentaba en ese mismo sitio a ver pasar los barcos. Entonces dijo que un viaje empieza mucho antes de la primera ola.",
   "Esa tarde saqué del cajón el mapa de la abuela. Había una raya azul que salía de nuestro pueblo y cruzaba el mar hasta una isla sin nombre.",
@@ -25,7 +31,7 @@ const PAGES = [
 ];
 const page = (n: number) => (g: CanvasRenderingContext2D, w: number, h: number) => {
   g.fillStyle = "#f3ead6"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a332b"; g.textBaseline = "middle"; const m = w * 0.12, px = h * 0.05, wide = w - 2 * m; let y = h * 0.12;
-  if (n === 3) { g.textAlign = "center"; g.font = `${px * 1.35}px ${SERIF}`; g.fillText("Capítulo cinco", w / 2, h * 0.15); y = h * 0.27; }
+  if (n === 3) { g.textAlign = "center"; g.font = `${px * 1.35}px ${SERIF}`; g.fillText(EDITION.id === "en" ? "Chapter Five" : "Capítulo cinco", w / 2, h * 0.15); y = h * 0.27; }
   g.textAlign = "left"; g.font = `${px}px ${SERIF}`; let line = "";
   for (const word of PAGES[n - 1].split(" ")) { const next = line ? line + " " + word : word; if (g.measureText(next).width > wide) { g.fillText(line, m, y); y += h * 0.067; line = word; } else line = next; }
   g.fillText(line, m, y);
