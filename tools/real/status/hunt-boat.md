@@ -22,6 +22,10 @@ The grasp centre alone cannot tell whether the rubber shows through a finger. In
 
 The feet were aimed at estimated heights and the same pose was used in shoes and in swimwear. hero-swim.ts lowers the whole skeleton by 18 mm for him and 13 mm for her after posing. It now tells crew.ts how much to allow for while seated. I put the soles on the measured deck, opened the stance and used the solved knee to put the free hand down. In the first bench test his trunks floated 33 mm above the low seat. Adjusting the pad under the hip joints brought this to 3 mm, with both bare soles on the planks to within 1 mm.
 
+## Street clothes on the bench
+
+The first contact check in swimwear missed what happens after they dry out. I measured the visible triangles, omitting the hidden street clothes when bathing. On the computer his summer shorts sank 2 mm into the motorboat seat, whereas the autumn trousers in Maple Harbor hung 12–16 mm above the seats. On the right the knuckles could sink 24 mm into the leg of the trousers. I adjusted the hip and palm heights in sea/crew.ts for the cut of each outfit and how far the knees open on the higher thwart. The free hand now turns a little over the knee as the shoulder moves. In the loaded sweep his worst free wrist bend went from 43° to 27°, hers from 31° to 23°. Checking points of the fingers against the surface of the bare knee led me to relax the fingers too. That brought their closest vertical gap from as much as 14 mm inside to within 1 mm inside or 8 mm above in the coarse starting mesh.
+
 ## Vanishing on the lancha
 
 In a close view looking back from the bow at the new seat, the engine and grip were visible but both people disappeared. The renderer tested a 1.6 m sphere about the middle of the boat while the seat was 2.35 m aft. I applied crew.ts's existing swimming bounds while aboard too. Leaving the boat restores the walking bounds. Repeated the same front and reverse close-ups of the hand on the tiller at both locks and both people stayed in frame.

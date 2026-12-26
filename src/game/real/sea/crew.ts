@@ -4,6 +4,7 @@
 // (cars/puppet.ts), and one pose goes over into the next.
 import * as THREE from "three";
 import type { Hero } from "../hero";
+import { SEASON } from "../hero-season";
 import { fingersOf } from "../cars/fingers";
 import { BALL, CALF, CLA, FOOT, HAND, HEAD, LOW, NECK, Puppet, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, drift, frame, near, ss, turn, type V } from "../cars/puppet";
 import { Strokes, blank, wiping, type N3, type Pose } from "../hero-swim-move";
@@ -48,8 +49,11 @@ export function makeSeafarer(hero: Hero): Seafarer {
       look = near(look, -h.steer * 0.22 + 0.035 * drift(time * 0.6, 2), dt, 4);
       // Sit across the bench, shoulders further round than the hips. Brace against the turn.
       const bare = hero.root.userData.bareLift ?? 0, high = s.y - h.floor > 0.31;
-      const pad = man ? (bare ? 0.071 : 0.089) : 0.087;
-      now.hip = [s.x + (man ? 0 : 0.035), s.y + pad + (high ? 0.009 : 0), s.z + 0.015];
+      // From the sitting surface of the clothes to the hip joints. The
+      // higher thwart opens the knees a little, changing what rests on it.
+      const pad = man ? (bare ? 0.071 : SEASON ? 0.079 : 0.093) : (bare || SEASON ? 0.088 : 0.085);
+      const rise = man && !bare ? (SEASON ? 0.005 : 0.001) : 0.006;
+      now.hip = [s.x + (man ? 0 : 0.035), s.y + pad + (high ? rise : 0), s.z + 0.015];
       now.body = [-0.08 + give, man ? 0.41 : 0.48, 0];
       now.bend = [0.19 + 0.045 * sp + push - 0.9 * give + 0.28 * settle, man ? 0.48 : 0.44, roll - 0.17 * h.steer];
       now.head = [0.02, 0.02, 0];
@@ -63,9 +67,10 @@ export function makeSeafarer(hero: Hero): Seafarer {
       }
       // Rest the other hand over the right knee.
       const right = p.hands[1]!, knee = p.P[CALF + SIDE];
-      right.turn(v1.set(0.35, -0.24, 1), v2.set(0.08, -1, 0), q3);
-      v1.copy(knee).add(v3.set(-0.02, (man ? 0.072 : 0.077) * K + (high ? 0.007 : 0), -0.015)).addScaledVector(v4.copy(right.along).applyQuaternion(q3), -right.deep);
-      p.limb(UP + SIDE, v1, v2.set(-0.74, -0.85, -0.58), q3, 0.9); right.lay(REST, OPEN, 0.35);
+      right.turn(v1.set(0.42 - 0.09 * h.steer, -0.16 - 0.07 * h.steer, 1), v2.set(0.08, -1, 0), q3);
+      const cap = man ? (bare ? 0.069 : 0.095) : (!bare && SEASON ? 0.096 : 0.079);
+      v1.copy(knee).add(v3.set(-0.02, cap * K + (high ? 0.007 : 0), -0.015)).addScaledVector(v4.copy(right.along).applyQuaternion(q3), -right.deep);
+      p.limb(UP + SIDE, v1, v2.set(-0.74, -0.85, -0.58), q3, 0.9); right.lay(REST, OPEN, 0.28);
 
       // Incline the hand about the tiller, keeping the thumb towards the bow.
       const left = p.hands[0]!, d = h.along;
