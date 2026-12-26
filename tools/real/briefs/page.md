@@ -1,0 +1,100 @@
+# The private page: the whole game in the new look, for the owner's phone and computers
+
+(Puerto Colibrí's. Maple Harbor has one of its own, made with the same tools: see "Maple Harbor's page" below.)
+
+Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
+see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
+it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
+Its version now: `1798264577-11cb`, 26 December, 07:56, from 954ec13e6, 480 files: fourteen of the people one talks to have photographed heads, hair and clothes, with softer necks and collars; pictures are packed before the drawing begins,
+so nobody waits for them; less work in a busy street; fewer white grains behind blurred hair. The townspeople travel four to a pack now (`x/people/folk-pc-N`, `folk-phone-N`): there would have been 530 files. (Before it: `1798259209-4cc8`,
+26 December, 06:26, from 704223668.)
+
+## Bringing it up to date
+
+1. The newest state of the branch in a working copy of its own (on the Mac: `~/claude-work/_light/pagewt`, all of it at once: `~/claude-work/_light/pgw/new.sh`). The sparse checkout there needs
+   `public/audio-es`, `public/scenes-es`, `public/scenes` and `public/ads`.
+
+       npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built --emptyOutDir
+       node tools/real/pack_game.mjs ../pgw/built ../pgw/o --sent=tools/real/page-sent.json
+
+   The second one writes the page (`o/`), its list (`o.json`) and says which files have to be sent and which removed. "new folders without a rule of their own" and "START names a file
+   that isn't there" want a look into `RULES` in `pack_game.mjs` and `START` in `page-editions.mjs`.
+   (Files of the game that are all called `mode.ts` or `scene.ts` carry their folder's name in the page, `road-mode.js`, so that a new one moves no other.)
+   `START` is what comes down behind the title page, in two parts: first what the flight waits for, then (`then`) what the airport and the first talk need; `who`: their own figure (1 MB), as soon as it is known which. When
+   the start of the game has changed: empty that list in a copy of the page (`const START = {}` in its `index.html`), play up to the airport with little reading (`--read=2 --whole --steps=title,flight,airport`, on the Mac: with a
+   real graphics card it takes a minute) and see in `requests.json` what is asked for before the flight begins and what after it (last done on 25 December at 22:58). What isn't in the list comes all the same, only later.
+2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
+   `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
+   that wait for each other say so).
+   A bad line: `page-serve.mjs … --drop=2` breaks it twice for every packed file and picture; the game must start all the same. A slow one: `--line=60`, 60 KB a second for
+   all files together. (The game gives up what has come to a standstill, `src/game/real/line.ts`: a room after 50 seconds without a byte, the start after two minutes. It can't see the bytes of a pack, so the page's helper tells it of them:
+   `window.__arrived`, put there by `page.config.mjs`.) A browser without 3D: `page-play.mjs … --nogl --steps=title,nogl`.
+   A sharp screen (`--dpr=2`, the large waiting pictures) and a phone's size in the cloud: there the browser gives a framed page only a half or a third of its place, so serve it with `--plain` and open
+   `http://127.0.0.1:5432/_f/v1/`. Without a graphics card one doesn't get past the flight in useful time: the airport and what follows need the Mac.
+   On the owner's Mac only while nobody sits at it, at low priority (`~/claude-work/_light/pgw/quiet.sh COMMAND`; `looks.sh` waits for that by itself).
+   Times only count with the page in front: in a tab behind another one timers run once a second, and the start takes two to five times as long (pictures taken of such a tab are grey meanwhile).
+   Once with `--window` too: only a browser with a real window has Chrome's watchdog, which ends the graphics process when it hangs for too long. After three times within a few minutes Chrome switches graphics
+   off until it is restarted (the page then says "The game could not load" and, since 25 December, what helps: quit the browser and open it again; `#check` shows "GL_RENDERER = Disabled"). That happened in the Mac's own Chrome on 24 December at 19:46, 19:47 and 19:49.
+3. Send only what has changed, all in one call if it fits: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`. (`list_files` gives the
+   page's own files with their checksums: the first 16 signs of each are those in `o.json`.)
+4. Copy the list that was sent (`o-es.json`, `o-en.json`) to `tools/real/page-sent.json` or `page-sent-en.json` and share it.
+
+What the page has now is tagged `page-live`, Maple Harbor's `page-live-en` (on the Mac in `~/claude-work/_light/pagewt`, in the cloud in the common repository; not on the remote). The page as it was sent lies on the Mac in
+`~/claude-work/_light/pgw/o-es` and `o-en` (or is built again there in a minute: `./new.sh es page-live`), and `WHAT-THE-PAGE-HAS.txt` beside it says what went into it. The next page is made from there, or from a newer state whose light fits its shapes. Move the tag along.
+
+## Maple Harbor's page
+
+Address: https://claude.ai/artifact/WZev3YBqRDVw5Vg7wn2GWR (slug `ef682ffc-b51d-46c6-bc0d-4b94bd669c7e`), created on 26 December at 03:25. As with the other one: only Tomas can
+open it, and nobody but him changes who may see it. Its versions (the first three steps of its history are incomplete; `1798261116-d1cc` is the one before it with files nobody asks for yet):
+
+- 26 December, 08:13, `1798265627-fa7a`, from 7f8777dc4 of `mh/live`, 449 files: fourteen of the people one talks to have photographed heads, hair and clothes, with softer necks and collars; English on everything the new look paints
+  (arcade machines, the reading seat's book, the café's cups, surfboards, boats, the meeting's screen); the townspeople travel four to a pack.
+- 26 December, 07:39, `1798263554-6654`, from e7bd33a5e of `mh/live`, 468 files: the learner in autumn clothes (knit, jeans, boots), fewer white grains behind blurred hair; Harbor Market's lettered cash machine and its light; the
+  library's name outside; new lists of the graphics card's programs; the page says why books and songs don't come whenever one asks for them, and a line of a talk ends before the game would ask for a tap.
+- 26 December, 06:59, `1798261181-a79a`, from **2065fbdcd of `mh/live`**, 468 files, 157 MB: the real live game in the new look, with what only that one has (Go Fish, surfing, the lighthouse island and its keeper, more people to talk to, its advertisements, library and radio).
+- 26 December, 06:26, `1798259196-1921`, from 704223668, 461 files: the arcade's machines and its list of games are in English; nobody runs into furniture that isn't drawn or walks through what is; printed goods keep their labels in
+  every room; two of the four arrivals at the airport come from abroad; slower computers draw fewer points and get a sharp picture all the same.
+- 26 December, 04:40, `1798252841-ad36`, from 185d77323, 461 files, 149 MB: fall trees made anew (small leaves in open sprays, whole limbs in one colour, white pines with needles); every room's windows show the town's own
+  streets and the harbor; round spots of sun under the trees; the small things one is given are lettered in English; turning the view no longer marks the words over the picture.
+- 26 December, 03:27, `1798248429-8843`, from 01d4f2d87, 462 files: the first one.
+
+**From now on this page is built from the branch `mh/live`** (the live game's own line, with the look brought in; it shares no history with this branch): on the Mac `./new.sh en origin/mh/live` in `~/claude-work/_light/pgw`. The page's tools stand there too, with
+what the live game needs: songs, books and their pictures live on the course's site, which a page can't reach, so its helper answers for them at once and says why; the strip for mistakes is an empty one. `page-sent-en.json` and this text are written on both branches.
+The live game's advertisements (`assets/ads-mh.js`) bring 100 internal notes along like Puerto Colibrí's: `pack_game.mjs` there takes them out, too ("100 notes on the ads left out" must stand in what it says).
+
+The same tools with `EDITION=en` in front make it. All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
+talks, what is never asked for, `START`, the page's own lines (Lithuanian there), and how the names of what it keeps in the browser begin (`english-world`, `puerto-colibri`; each page has an address of its own besides, so neither can read
+the other's progress). `pack_game.mjs` stops when a folder holds the other town. `page-serve.mjs` and `page-play.mjs` need no switch: the test reads the language from the page and answers in English there.
+
+    EDITION=en npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built-en --emptyOutDir
+    EDITION=en node tools/real/pack_game.mjs ../pgw/built-en ../pgw/o-en --sent=tools/real/page-sent-en.json
+    (both in one, on the Mac, in ~/claude-work/_light/pgw: ./new.sh en origin/mh/live; ./new.sh es COMMIT for Puerto Colibrí)
+
+- Its own pictures, light and places (`public/real-en`) are laid over `public/real` by the build itself (`tools/real/maple/files.mjs`); its own shapes are made in the workers too, so whoever changes `worker` in `page.config.mjs` keeps what
+  `vite.config.ts` gives it (without that the town came out half Mexican, and no error said so: look at the picture of the flight).
+- `page-sent-en.json` is what it has now. (A whole new page goes up in several calls: the first one creates it, the others add to it. The first may not bring the microphone's permission along, the host refuses all of it then:
+  `declare_capabilities` with `{"speech": {}}` at the end, which is what Puerto Colibrí's has.)
+- Voices as in Puerto Colibrí's page: both lists of recordings are empty, so the device's own voice reads and nobody is asked for a recording. The strip that sends in mistakes stays away (its server can't be reached from a page).
+- Left out, because the English game never asks for it: the advertisements, ten of the photo walk's stickers, Puerto Colibrí's phrases. (The lotería's cards are still in it, 1.8 MB, but nobody asks for them any more: Maple Harbor's square has had no card table since 4ba616ec6. `leave` in `page-editions.mjs` can name them, too.) Two of the twelve things of the English photo walk (lighthouse, mailbox) have a sticker in `public/photowalk`;
+  for the others the album asks in vain and shows its icon, as the game does everywhere.
+
+## What the host allows (measured 24 December)
+
+- A version holds at most 512 files, one call 256 (removed ones count), 64 MiB, 32 MiB a file. Hence the packs (`x/*.json`) and the code in fewer,
+  larger files (`plan` in `page.config.mjs`); on 25 December, at noon, 494 were used.
+- Served as they are: html js css json webp png svg mp3 wav woff2 ttf. Not: bin, glb. Base64 in json costs its full third on the way (the host's gzip doesn't shrink it), so what the first minute needs
+  stays webp, mp3 or woff2 where it can.
+- Every version has an address of its own: nothing old stays in a browser's store, and names need no hash.
+- What is unpacked goes half a minute after its last use (`tidy` in `page-shim.js`), the unpacking worker when it is idle: the page holds what the plain build holds, no more. The makers' notes on the ads are left out
+  on the way (`ads` in `pack_game.mjs`).
+- A file that doesn't come (the line gone for a moment, the host busy) is asked for again for up to a minute, more and more seldom: `PATIENCE` in `page-shim.js`, as long as the game itself waits
+  (`bePatient(60000)` in `src/main.tsx`; change both together). One that isn't there (404) is not.
+- Refused: other hosts, `fetch("data:…")`, `?name=value` in the address, question windows, downloads. The microphone: only with the `speech` capability (declared): the host asks once,
+  on yes the page loads anew; never inside the Claude apps. Without it the game offers to type.
+- The recorded voices can't come along: the device's own voice reads; where there is none, a line stays as long as it takes to read.
+
+## For everybody whose files end up there
+
+Ask for every file by its usual name, `.bin` too: the page answers for it, no `.json` version is needed.
+`page-shim.js` answers for packed files when they are asked for with `fetch` (page or worker), as a picture (`img.src`) or by a `<style>` the game writes. A sound in an `<audio>` element, a picture in a
+style sheet file or in an element's own `style` doesn't pass through it: such files need the rule `""` (stay a file of their own) in `pack_game.mjs`.
