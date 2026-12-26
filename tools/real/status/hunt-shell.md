@@ -38,6 +38,8 @@ The short test in tools/real/check_shell.mjs now also checks the live reduced-mo
 
 - **Fallback initials clipped in the phone.** With portraits unavailable and 200% type the text ran 10 px past the 34 px directory circle and 6 px past the 38 px thread circle. I bounded only the single initial and its line height in src/game/real/ui/look.css. With the portrait request withheld again there was no vertical overflow in either circle in the Lithuanian phone scan.
 
+- **The running tip covered the folded task in landscape.** At 844×390 and 200% in both Lithuanian runs, tapping the middle of the task hit the coach icon. In src/game/real/ui/look.css I let a long guide explanation scroll before it reaches that top row. Rechecked at ordinary, 130% and double type in Maple Harbor. With double type the task ends at y=52, the guide starts at y=62, and both guide actions and the task hit their own centers. The last 44 px of the explanation are available by scrolling.
+
 ## Still open or not established
 
 - I sampled the cinematic guide paths every 0.1 m from AIRPORT_EXIT with buildTown, townWalkingNav and Feet.roads, including the basin exclusion. All 24 Maple Harbor and 25 Puerto Colibrí door approaches returned paths ending on their outX/outZ to 0.01 m. However 120 of 34,160 floor samples in Maple Harbor and 125 of 35,139 in Puerto Colibrí had under 0.27 m room. The hotel and pharmacy paths came down to 0.05 m at (-39.70, -17.90). Six samples on the house path in each game and 13 on the Puerto Colibrí town hall path had no floor reading. This static scan omits walkers and moving traffic and does not simulate sliding. It flags places for the movement owner to check in feet.ts and town/solid.ts. I did not change navigation or verify every arrow on foot.

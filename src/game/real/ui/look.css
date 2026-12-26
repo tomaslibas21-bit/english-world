@@ -458,3 +458,7 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 }
 /* A missing portrait leaves a single initial in the 34 or 38 px disc. */
 [data-look="film"] .phone-ring-avatar.text-face { font-size: min(1em, 24px); line-height: 1; }
+/* A guide can grow up into the task in landscape. Let its explanation scroll first. */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .coach:not(.coach-compact) .coach-text { max-height: max(72px, calc(100dvh - 182px)); overflow-y: auto; overscroll-behavior: contain; }
+}
