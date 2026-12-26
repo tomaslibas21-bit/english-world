@@ -58,6 +58,7 @@ Cruiser · cars/pictures.ts. Kept the door paint in the existing 512 × 96 patch
 - Check contact shadows again under the new light, particularly where metal meets brick. The lamp shadow on the police door and the glass at the office merit another look after baking.
 - Corn tips and hydrangea petals still have angular edges at arm's length. I kept the original triangles. The small town line on the patrol car is easier to read when close. An existing bench breaks the view from the food truck to the stairs. It is an occupied place and both approaches remain open.
 - The tree occupies most of m7. It is a useful check of bark at eye height but a poor overview of the stand. I used m1, m2 and m8 to judge the stalls.
+- At the early cutoff I had reviewed 12 phone repeats and one desktop repeat. The main changes have matching phone frames. The last door adjustment has the geometry and light checks above only. The new bank, police and post office door close-ups and the remaining desktop repeats had not finished. I left these views without new scores.
 
 ## What held up
 
@@ -79,9 +80,11 @@ I added office and police to the English doors.ts test, plus two 5 cm sweeps acr
 
 The 49 initial frames peaked at 316,689 phone triangles and 707,895 desktop triangles. The 12 repeat phone views peaked at 421,356 in o1. The repeat phone captures have fewer settling frames so counts are not directly comparable. The fixed geometry comparisons above isolate the actual changes.
 
+The full `npx tsc --noEmit -p . | grep -v audio` run after all edits printed nothing, with status 0 from tsc. `git diff --check edb71bce7` was clean. The desktop repeat o7 drew 655,254 triangles, down from 655,318. The English `walk_town.ts 300 7` run completed all 44 stair and platform routes with zero failures. I stopped it during the random walks at the early cutoff. There is no result for that part.
+
 ## Marks by view
 
-I inspected 49 initial frames, 36 phone and 13 desktop. I repeated 12 views at the same camera positions. Each line starts with the original mark. A second mark means I inspected that camera again.
+I inspected 49 initial frames, 36 phone and 13 desktop. I repeated 13 views at the same camera positions. Each line starts with the original mark. A second mark means I inspected that camera again.
 
 ### Main Street and the office
 
@@ -91,7 +94,7 @@ I inspected 49 initial frames, 36 phone and 13 desktop. I repeated 12 views at t
 - o4 · 6.1 · The teal bike outside Brightline has the same bucket, visible behind the people at the window. **After 7.8** · Shorter, narrower load above the teal mudguard. There is a gap to the rack and glass, the cane is dark in shade.
 - o5 · 7.6 · The plant inside the side window is soft at arm's length.
 - o6 · 5.5 · From the other lane the same conspicuous yellow stripes run curb to curb. **After 8.0** · From the other lane the white wedges turn the right way, the asphalt blends down to the bricks.
-- o7 · 5.5 · Looking west, the hump's alternating paint is more prominent than the crossing ahead.
+- o7 · 5.5 · Looking west, the hump's alternating paint is more prominent than the crossing ahead. **After 8.2** · The westward view now leads to the distant crossing. The low slope and white paint remain visible in tree shade.
 - o8 · 7.8 · Crisp office name and reflection. The street tree hides the end of the rack.
 
 ### Square and bandstand
