@@ -86,7 +86,7 @@ function landings(k:Kit) {
 function appleBox(k:Kit,x:number,y:number,z:number,seed:number,full=true) {
   const r=rng(seed),wood=hex("#936740");
   k.at(x,y,z,seed%2?.058:-.037,()=>{
-    for(const s of [-1,1]) for(const q of [-1,1]) k.box("wood",s*.315,0,q*.205,.043,.375,.047,{lm:2,tint:wood,skip:"b"});
+    for(const s of [-1,1]) for(const q of [-1,1]) k.box("wood",s*.309,0,q*.195,.043,.375,.047,{lm:2,tint:wood,skip:"b"});
     k.box("wood",0,0,0,.68,.039,.461,{lm:3,tint:mul(wood,.79)});
     for(let i=0;i<3;i++) for(const s of [-1,1]){
       k.box("wood",0,.02+i*.119,s*.244,.723,.108,.028,{lm:4,tint:mul(wood,.73+.33*r()),skip:""});

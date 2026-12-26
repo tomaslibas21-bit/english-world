@@ -256,6 +256,8 @@ no new light
 
 - **Boatyard.** Brought the glass 6 mm forward and extended the dark cap 5 mm at each end. All 11 contacts cleared.
 
+- **Maple apartments.** Set legs 6 and 10 mm inside the edge. Cleared both sets of contacts.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
