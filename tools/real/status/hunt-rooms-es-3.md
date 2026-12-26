@@ -9,6 +9,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 - **Library loan desk** · Both arms went through the lid. In `src/game/real/rooms/biblioteca.ts` I turned just this loose laptop toward the seated librarian and slid it 3 cm closer to put the keys under her fingertips. I printed keys and a working page on both laptops. The person, chair and desk stay put. In the seated frame the far keys and screen were at 620 and 495 mm. They are now at 650 and 675 mm, in that order. The other desk stays at 619 and 679 mm. The new `tools/real/check_library_laptops.ts` fails before and passes after. I also probed 12 phone typing poses with the mesh from `check_folk.ts`, comparing arm triangle edges to the lid plane inside its 30 × 19 cm bounds. Each pose went from 79 crossing triangles to zero. The furthest reach was 636 mm, the lowest fingertips 565–627 mm ahead of the chair, inside the new 550–650 mm key area. The ordinary depth test alone missed this thin plane.
 - **Museum entrance** · In `src/game/real/rooms/museum.ts` I removed the clear from `story`. The draw trace now shows a cream fill followed immediately by the original seven lines of dark text, with no erasure. The other headings still draw on their own empty areas of the sheet.
 - **Hotel lounge and lift sofas** · In `src/game/real/rooms/hotel.ts` I retired the two books and posy sharing the drinks tray, and the cup inside the hat, using `putAway`. Their old light coordinates remain allocated. Downward rays from 54 cm through all three drink centres hit gloss and oak with no linen. The ray at (7.62, 2.78) hits only the hat's tule weave, with no cup.
+- **Hotel pool window** · Looking over the towels, upright rails became diagonal streaks and a round lifebuoy was almost flat. The west panorama eye is at world x = −99.2 (hotel centre −87, half-width 11, offset 1.2). The far railing and ring are near x = −111.4 in `town/props.ts`. I tested the same window with the existing projection at 45, 12, 6 and 3.5 m. At 12 the ring is round, the far rails are upright and the pool stays in view. Shorter settings pull the deck across the scene. I changed only `views.left` in `hotel.ts`. The near fence still stretches on the ground part of the panorama.
 - **Hotel easel** · The thin board in `hotel.ts` now has an oak back and three cut edges sharing its front's light. The short ray from (2.75, 1, 7) that passed through the centre now hits oak. `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_hotel.ts` checks this and all four table rays.
 - **Museum audio guides** · In `museum.ts` I printed a unit number and charge bars onto each of the seven existing screen rectangles on the rack. The room's picture sheet still ends at row 3,887 of 4,096. No new faces.
 - **Hotel register and entrance** · The five blank key cards now borrow the hotel's sunset artwork, and the freestanding green book has its own catalogue jacket and a closed page edge. `hotel.ts` reuses `jacket` from `libros.ts`. The table check still passes, the digest is unchanged and the bird title reads “Aves de la selva” at the entrance.
@@ -20,7 +21,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 
 ## First look
 
-I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples. Library computer renders are still in progress.
+I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples. I reviewed all 82 originals. I worked on rooms with completed captures while the other desktop views rendered separately.
 
 
 ### Biblioteca · 4/10
@@ -40,15 +41,15 @@ I chose ten views per room on each tier, eleven in the museum to include both sp
 
 At (3.43, 1.65, 2.53) looking at (3.65, 1.06, 4.1), the staff member sits at z = 4.5 but the desk laptop at z = 3.9 faces −Z. Its screen stands between her and the keys. The study-table laptop has the same yaw and a reader on the opposite side, so its direction is correct.
 
-### Museo de la Costa · 5/10
+### Museo de la Costa Maya · 5/10
 
 | View | /10 | What gives it away |
 | --- | ---: | --- |
 | Door | 4 | The cream sign by the stele has a pitch-black rectangle inside its frame. |
 | Guides | 5.5 | Seven identical glowing white screens. The headphones give the rack its only clue. |
-| Arturo | 7 | Strong light on one side of his face. |
+| Don Arturo | 7 | Strong light on one side of his face. |
 | Desk | 7.5 | The till and staff are distinct. The edge of the desk hides part of the top in portrait. |
-| Talk | 7.5 | Ben is clear. The learner covers some of the desk price sign. |
+| Talk | 7.5 | Iván is clear. The learner covers some of the desk price sign. |
 | Ticket | 7.5 | Cinema sign is distinct. A hard stack of strips sits behind it. |
 | Jade | 7.5 | Dark joins in the mask. The glass edge crosses the caption from this angle. |
 | Chac | 8 | Stone and lettering read. Soft detail around the nose. |
@@ -96,9 +97,9 @@ From (−0.48, 1.65, −2.25) both edges of the book show air underneath. From (
 
 I repeated the affected angles with the original field of view, baked light and size. For small objects I removed the crowd from the repeat shots. The library comparison keeps the people to check their hands.
 
-- Library desk **8.5** on the phone. The lid now hides the hands from the visitor. A second view at (4.57, 1.65, 3.79) shows both hands above the printed keys on the librarian's side.
+- Library desk **8.5** on the phone. Study table **8**, cart **8**, children's corner **8**, chair **7.5**, field guide **8.5**, door **8**. The bird book and the three different drawings are visible. The lid now hides the hands from the visitor. A second view at (4.57, 1.65, 3.79) shows both hands above the printed keys on the librarian's side.
 - Museum entrance **8** and guides **8** on both tiers. The black hole is gone. From (5.05, 1.65, 3.04) all seven lines fit, with the original date and story intact. I could read all numbers 01–07. The price card **8.5** and Chac mool **8** still read as before.
-- Hotel phone lounge **8**, lift sofas **8**, entrance **8**, easel **8**, register **7.5**, bird book **8**. Three cups stand clear, the hat has an uninterrupted crown, and the back of the sign is solid even at (2.98, 1.65, 7.81). The schedule still fits.
+- Hotel phone lounge **8**, lift sofas **8**, entrance **8**, easel **8**, register **7.5**, bird book **8**. Three cups stand clear, the hat has an uninterrupted crown, and the back of the sign is solid even at (2.98, 1.65, 7.81). The schedule still fits. Payment **8** now has twelve keys and a card symbol. Pool window **7.5** at 12 m.
 - Visitor phone book **8**, map and binoculars **8**, model **8**, desk **7.5**, entrance **7.5**. The cut edges sit on the cover, each leaflet has a destination, and the lenses catch a blue reflection. From (−0.44, 1.65, 1.82) looking up, the bulb is attached.
 
 ## Checks
