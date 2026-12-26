@@ -7,6 +7,7 @@ export const GAMES: Record<PlayId, { room: string; make: (s: Stage) => Promise<S
   karaoke: { room: "sunny-cup", make: async (s) => (await import("./karaoke")).karaokeScene(s) as Scene },
   billiards: { room: "pool-hall", make: async (s) => (await import("./billiards")).billiardsScene(s) as Scene },
   arcade: { room: "pool-hall", make: async (s) => (await import("./arcade")).arcadeScene(s) as Scene },
+  gofish: { room: "dans-house", make: async (s) => (await import("./gofish")).goFishScene(s) as Scene },
   gym: { room: "gym", make: async (s) => (await import("./gym")).gymScene(s) as Scene },
   reading: { room: "library", make: async (s) => (await import("./reading")).readingScene(s) as Scene },
 };
