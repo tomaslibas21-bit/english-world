@@ -130,6 +130,8 @@ no new light
 
 - **Seen through the window.** Brought bottle labels and the steel shelf tickets forward 10 mm. Removed 32 and 18 Spanish street pairs.
 
+- **East.** Moved the paired fuel pump screens out another 6 mm from their dark backing. Eighteen fewer hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
