@@ -10,12 +10,14 @@ import { isWare, wareShape } from "./wares";
 import { findShape, glimmer, isFind } from "./finds";
 
 interface Piece { mesh: THREE.Mesh; shade: THREE.Mesh }
-interface Display { pieces: Piece[]; star?: THREE.Sprite }
+interface Display { line?: THREE.Line; pieces: Piece[]; star?: THREE.Sprite }
 
 export class Belongings {
   private displays = new Map<Stranger, Display>();
   private shapes = new Map<string, THREE.BufferGeometry>();
   private light?: THREE.SpriteMaterial;
+  private string = new THREE.LineBasicMaterial({ color: "#64442d" });
+  private hand = new THREE.Vector3();
   private mat: THREE.Material;
   private plain = new THREE.MeshBasicMaterial();
   constructor(private T: Street) {
@@ -48,6 +50,12 @@ export class Belongings {
       this.displays.set(s, d = { pieces: [] });
       this.piece(d, id === "fruit" ? "torn" : id, kind);
       if (id === "fruit") for (let i = 1; i < s.things.children.length; i++) this.piece(d, id, kind);
+      if (id === "kite") {
+        const g = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(39), 3));
+        d.line = new THREE.Line(g, this.string);
+        d.line.frustumCulled = false;
+        this.T.group.add(d.line);
+      }
       if (drop) {
         d.star = new THREE.Sprite(this.light ??= glimmer());
         this.T.group.add(d.star);
@@ -73,6 +81,22 @@ export class Belongings {
         star.position.copy(p); star.position.y += 0.135;
         star.scale.setScalar(0.16 + 0.18 * flash!.scale.x);
       }
+    } else if (id === "kite") {
+      // Before the learner helps it repeatedly loses the breeze. Afterward
+      // let it climb to the height the game gives it.
+      const t = s.seconds ?? 0, helped = Math.min(1, Math.max(0, (s.helpedFor ?? -1) / 2));
+      const at = s.person.root.position, yaw = Math.atan2(me.x - at.x, me.z - at.z);
+      const lift = 1.65 + 0.42 * Math.sin(2.4*t - 1.73);
+      p.set(at.x - Math.cos(yaw) * 1.04, this.T.floor(at.x,at.z) + lift, at.z + Math.sin(yaw) * 1.04);
+      p.lerp(item.position, helped);
+      mesh.rotation.set(item.rotation.x, yaw, item.rotation.z, "YXZ");
+      const pts = d.line!.geometry.attributes.position;
+      o.bones[36].getWorldPosition(this.hand);
+      for (let i = 0; i <= 12; i++) {
+        const u = i/12, sag = (0.075 + 0.016 * Math.sin(t*4 + u*6)) * Math.sin(Math.PI*u);
+        pts.setXYZ(i, this.hand.x + u*(p.x-this.hand.x), this.hand.y + u*(p.y-this.hand.y) - sag, this.hand.z + u*(p.z-this.hand.z));
+      }
+      pts.needsUpdate = true;
     } else if (id === "bread_bag") {
       const { position: at, rotation: facing } = s.person.root;
       mesh.visible = !s.leaving;
@@ -111,6 +135,7 @@ export class Belongings {
   clearAbsent(here: readonly Stranger[]) {
     for (const [s, d] of this.displays) if (!here.includes(s)) {
       d.star?.removeFromParent();
+      d.line?.removeFromParent(); d.line?.geometry.dispose();
       for (const { mesh, shade } of d.pieces) { mesh.removeFromParent(); shade.removeFromParent(); }
       this.displays.delete(s);
     }
@@ -121,6 +146,6 @@ export class Belongings {
     for (const shape of this.shapes.values()) shape.dispose();
     this.shapes.clear();
     this.light?.map?.dispose(); this.light?.dispose();
-    this.mat.dispose(); this.plain.dispose();
+    this.string.dispose(); this.mat.dispose(); this.plain.dispose();
   }
 }

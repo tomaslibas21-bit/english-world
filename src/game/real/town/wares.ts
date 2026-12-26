@@ -122,7 +122,32 @@ function seat(s: Shapes) {
   for (let i = 0; i < 3; i++) s.box(0,0.588 + i * 0.099,-0.165 - 0.015 * i,1.56,0.086,0.036,oak,0.6,0,[-0.15,0,0]);
 }
 
-const makers: Record<string, (s: Shapes, kind?: string) => void> = { bread_bag: seat, easel, cart, skateboard, fish_bucket: bucket };
+function kite(s: Shapes, kind?: string) {
+  const dragon = kind === "dragon", cloth = dragon ? hex("#26955e") : hex("#e5322d");
+  // The two wings pitch back from the spine. A dragon has pointed wing tips.
+  for (const sign of [-1, 1]) {
+    const tip: N3 = [sign * (dragon ? 0.57 : 0.41), dragon ? 0.32 : 0.12, -0.085];
+    const waist: N3 = dragon ? [sign * 0.32, -0.084, -0.04] : tip;
+    s.grid([[[0,0.51,0],[0,0.12,0.052]], [tip,waist]], cloth);
+    s.grid([[[0,0.12,0.052],[0,-0.51,0]], [waist,waist]], sign > 0 ? mul(cloth,0.62) : cloth);
+    bar(s,[0,0.12,0.054],tip,0.008,oak);
+    if (dragon) {
+      s.grid([[waist,tip],[[sign * 0.51,-0.152,-0.08],tip]], gold);
+      s.box(sign * 0.056,0.301,0.038,0.065,0.035,0.008,gold,0.5,0,[0,0,sign * 0.3]);
+      s.box(sign * 0.056,0.301,0.045,0.011,0.038,0.009,DARK);
+    }
+  }
+  bar(s,[0,-0.52,0.047],[0,0.52,0.047],0.007,white);
+  const tail = (i: number): N3 => [0.102 * Math.sin(i*1.52),-0.51-i*0.164,0];
+  s.tube([tail(0),tail(1),tail(2),tail(3),tail(4)],0.009,cloth,0.7,5,0,10);
+  for (let i=1;i<=4;i++) {
+    const [x,y] = tail(i);
+    s.grid([[[x-0.083,y-0.045,0],[x-0.083,y+0.045,0]],[[x,y+0.005,0],[x,y-0.005,0]],
+      [[x+0.083,y-0.045,0],[x+0.083,y+0.045,0]]],i%2 ? gold : white);
+  }
+}
+
+const makers: Record<string, (s: Shapes, kind?: string) => void> = { kite, bread_bag: seat, easel, cart, skateboard, fish_bucket: bucket };
 export function isWare(id: string) { return id === "bike" || Object.hasOwn(makers, id); }
 export function wareShape(id: string, kind?: string) {
   if (id === "bike") {

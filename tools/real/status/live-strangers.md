@@ -56,3 +56,16 @@ A thank-you gift disappears on handover. I used the light town figures
 exceed 20,000. The visiting dogs use at most the 3,530-triangle coat plus
 a 312-triangle lead and collar. The guitar itself is 4,032 on desktop and
 2,672 on phone. The existing hand props I checked were at most 1,734.
+
+## Kite and first pictures
+
+Leo's diamond and dragon kites dip on a bowed string and climb when
+the learner helps. The original game keeps its own flight and timing.
+
+The 12 real test files passed (44 tests). In the running game on a phone
+I could see the guitar, the brown dog on its lead and the lighthouse from
+the requested crossing at yaw −2.43. A low bollard hid part of the legs
+at this angle. The town sight map records trunks and tall posts. Short
+street fixtures can still obscure the lower part of a person. I used the
+sidewalk at (11, −16) facing north for the cart, where I could see the
+baker, hooks, pretzels and striped awning. The right edge cropped one wheel.
