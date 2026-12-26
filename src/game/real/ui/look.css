@@ -462,3 +462,4 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 @media (max-height: 520px) and (orientation: landscape) {
   [data-look="film"] .coach:not(.coach-compact) .coach-text { max-height: max(72px, calc(100dvh - 182px)); overflow-y: auto; overscroll-behavior: contain; }
 }
+[data-look="film"] :is(.passport-layer, .overlay[data-pad-phase="phonebooth"]) > button[data-pad-back] { min-width: 44px; min-height: 44px; padding: 6px 12px; color: var(--ink); background: var(--panel-solid); border: 1px solid var(--control-edge); border-radius: 12px; }
