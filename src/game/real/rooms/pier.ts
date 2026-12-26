@@ -95,8 +95,9 @@ function* roof(R: RoomSet): Generator<void, void> {
   // (each side of the roof: its lower edge, its upper edge)
   yield; const S: [V3, V3, V3, V3][] = [[C.br, C.bl, B, A], [C.fl, C.fr, A, B], [C.bl, C.fl, A, A], [C.fr, C.br, B, B]]; for (const [i, [p, q, r, s]] of S.entries()) { const n = 9, straw = rng(73 + i); k.grid("palma", Array.from({ length: n + 1 }, (_, j) => { const t = j / n, a = mix(p, r, t), b = mix(q, s, t); return Array.from({ length: 13 }, (_, m) => mix(a, b, m / 12)); }), { tint: mul(reed, 0.95 + (i % 2) * 0.05), lm: 8, rot: true, flip: true,
       uvs: Array.from({ length: 130 }, (_, v) => {
-        const u = v % 13, t = Math.floor(v / 13);
-        return [t * 0.96 + straw() * 0.25, u * 1.46 + i * 0.57 + straw() * 0.29];
+        // The fibres run downhill. Measure across the slope in metres so they do not bunch up at the ridge.
+        const u = (v % 13) / 12, t = Math.floor(v / 13) / n, a = mix(p, r, t), b = mix(q, s, t);
+        return [(u - 0.5) * Math.hypot(b[0] - a[0], b[2] - a[2]) + straw() * 0.16, (1 - t) * 7.6 + i * 0.57 + straw() * 0.13];
       }).flat(), shade: Array.from({ length: 130 }, () => 0.44 + straw() * 0.91) });
     // The ends of palm bundles hang out from under the battens.
     for (let j = 1; j < 7; j++) {
@@ -106,7 +107,7 @@ function* roof(R: RoomSet): Generator<void, void> {
         tip[1] -= 0.024 + straw() ** 2 * 0.146;
         return [root, tip];
       });
-      k.grid("palma", [edge.map(e => e[1]), edge.map(e => e[0])], { tint: mul(reed, 0.42 + straw() * 0.57), lm: 4, flip: true, rot: true, off: [j * 0.42, 0] });
+      k.grid("palma", [edge.map(e => e[1]), edge.map(e => e[0])], { tint: mul(reed, 0.42 + straw() * 0.57), lm: 4, flip: true, off: [j * 0.42, 0] });
     }
     const down = (v: V3, o: number): V3 => [v[0], v[1] - o, v[2]], N = i < 2 ? 15 : 11; for (let m = 0; m <= N; m++) { const u = m / N, a = mix(p, q, u), top = i < 2 ? mix(r, s, u) : r; if (m === 0 || m === N) continue; let e = top; if (i < 2) { const X = a[0], inX = Math.max(-RX, Math.min(RX, X)); e = Math.abs(X) > RX ? mix(p[0] * X > 0 ? p : q, X > 0 ? B : A, (hw - Math.abs(X)) / (hw - RX)) : [inX, RIDGE, 0]; } else { const zz = a[2], t = 1 - Math.abs(zz) / hd; e = mix(zz * p[2] > 0 ? p : q, r, t); } k.tube("oak", [down(a, 0.06), down(mix(a, e, 0.5), 0.075), down(e, 0.06)], 0.05, 8, { tint: mul(hex("#69513a"), 0.85 + (m % 3) * 0.1), lm: 5, rot: true, off: [m, i] }); }
     for (let j = 1; j < 7; j++) { const t = j / 7, a = mix(p, r, t), b = mix(q, s, t); k.tube("oak", [down(a, 0.012), down(b, 0.012)], 0.019, 6, { tint: hex("#5c381f"), lm: 3, rot: true, pc: j % 2 === 0 }); } }
