@@ -14,17 +14,17 @@ const oak = (t:number)=>oval(t)*(.72+.23*Math.sin(t*31)+.17*t);
 const bark: RGB=[.22,.16,.095];
 
 const branch = (species:"sugar"|"oak"|"birch"): Draw => t=>{
-  const r=t.r, small=species==="birch", n=small?14:11;
+  const r=t.r, small=species==="birch", n=small?16:15;
   t.stem([[0,0,0],[.021,.39,0],[-.03,.82,.02]],.014,.003,bark);
   for(let i=0;i<n;i++) {
     const dir=i%2?-1:1, d=(i+.5)/n, x=dir*(.15+.18*Math.sin(d*Math.PI)), y=.26+.55*d;
     const a: V3=[.022-.041*d,y*.73,0], b: V3=[x,y,(r()-.5)*.24];
     t.stem([a,[x*.55,y*.86,b[2]*.4],b],.006,.002,bark);
-    for(let j=0;j<7;j++) {
-      const along=.13+.87*j/6, angle=dir*(j%2?1.77:.14)+(r()-.5)*1.13;
+    for(let j=0;j<9;j++) {
+      const along=.13+.87*j/8, angle=dir*(j%2?1.77:.14)+(r()-.5)*1.13;
       const at: V3=[x*along,a[1]+(y-a[1])*along,b[2]*along+r()*.042], v=.48+r()*.45, warm=r();
       const f=small?oval:species==="oak"?oak:maple;
-      const L=(small?.107:.148)*(.72+.5*r());
+      const L=(small?.088:.112)*(.72+.5*r());
       const tone=(v-.32)*1.27;
       t.leaf(at,angle,r()-.45,r()*1.7-.85,{L,W:L*(small?.39:species==="oak"?.36:.53),f,c:[tone*(.78+.54*warm),tone*(1.35-.8*warm),tone*.79],c2:[.69,.55,.31],fold:.19,arch:.124,rows:small?8:16,cols:4});
     }

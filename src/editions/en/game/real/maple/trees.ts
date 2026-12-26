@@ -1,6 +1,6 @@
 // The same growth, bark, wind and distant photographs as green/trees.
 // The sun is in the south-west. Exposed tips turn before leaves near the trunk.
-import { grow, leaves, wood, type Kind, type Tree } from "@/game/real/green/trees";
+import { finer, grow, leaves, wood, type Kind, type Tree } from "@/game/real/green/trees";
 import { shape, type Shape } from "@/game/real/green/shape";
 import type { Place, Sort } from "@/game/real/green/sorts";
 import { rng, type RGB } from "@/game/real/kit";
@@ -10,6 +10,18 @@ import { sprigs } from "./twigs";
 const shoreline = (species:Species,z:number) => species==="pine" && z< -59.5;
 const groupName = (species:Species,mood:Season,z:number) =>
   species+"-"+mood+(shoreline(species,z)?"-shore":"");
+
+// From summer green to the last week on the branch.
+const ramps: Record<Species,RGB[]> = {
+  maple:[[.05,.104,.024],[.088,.142,.026],[.23,.196,.028],[.42,.205,.024],[.43,.104,.018],[.315,.036,.016]],
+  birch:[[.066,.122,.028],[.112,.156,.03],[.24,.214,.032],[.41,.292,.034],[.5,.322,.034],[.45,.25,.03]],
+  oak:[[.046,.094,.022],[.076,.12,.024],[.158,.138,.026],[.27,.142,.026],[.29,.094,.022],[.205,.058,.02]],
+  pine:[[.042,.103,.071]],
+};
+function colour(ramp: RGB[], t: number): RGB {
+  const f=Math.max(0,Math.min(.9999,t))*(ramp.length-1), i=Math.floor(f), a=ramp[i], b=ramp[i+1], m=f-i;
+  return [a[0]+(b[0]-a[0])*m,a[1]+(b[1]-a[1])*m,a[2]+(b[2]-a[2])*m];
+}
 
 function crown(species: Species, mood: Season, seed: number) {
   const pine=species==="pine", birch=species==="birch", oak=species==="oak", r=rng(seed*93+106);
@@ -27,15 +39,16 @@ function crown(species: Species, mood: Season, seed: number) {
     },
     leaf:()=>[sprigs[species==="maple"?"sugar":species],[1,1,1]],
   };
-  const t = grow("mango",seed,kind);
+  // Twice as many twigs at three quarters of the size: from the street one of the old ones read as a single leaf a metre wide.
+  const t = finer(grow("mango",seed,kind),seed);
+  const ramp = ramps[species], ripe = mood==="green"?.08:mood==="turning"?.5:.86;
   for (const q of t.cards) {
-    const [u,v,w]=q.at, sun=(-.66*u+.50*w)/x+.68*(v-y)/h, a=r(), b=r();
-    const turn=(mood==="green"?.05:mood==="turning"?.475:.82)+sun*.33+q.open*.11-.11;
-    const c: RGB=pine?[.042,.103,.071] : a>turn
-      ? [.068+b*.094,.118+b*.099,.024+b*.016]
-      : a>turn-.175 ? [.3+b*.18,.164+b*.104,.028] : oak||birch
-        ? [.34+b*.31,.096+b*.21,.025] : [.242+b*.218,.026+b*b*.071,.018];
-    q.c = c;
+    const [u,v,w]=q.at, high=(v-y)/h, sun=(-.66*u+.5*w)/x;
+    if (pine) { const b=.86+.3*r(); q.c=[.042*b,.103*b,.071*b]; continue; }
+    // A limb turns as a whole. Its neighbour may be a week behind, but no twig stands alone in its colour.
+    const limb = Math.sin(u*1.45+seed)*Math.sin(w*1.6+seed*1.7)+.7*Math.sin(v*1.9+u*.8+seed*2.3);
+    const turn = ripe+.25*sun+.15*high+.22*(q.open-.72)+.13*limb+(r()-.5)*.13;
+    const b=.88+.26*r(), c=colour(ramp,turn); q.c=[c[0]*b,c[1]*b,c[2]*b];
   }
   return t;
 }
@@ -57,12 +70,12 @@ export function deciduous(pc: boolean, add: (name:string,sort: Sort)=>void) {
     const tree=()=>t??=crown(species,mood,seed);
     add(name,{places,big:true,bark:species==="birch"?"smooth":"ridged",
       lods:[
-        ()=>({leaf:leaves(tree(),pc?1.28:3.75,pc),wood:wood(tree(),pc?.014:.022,pc?12:9)}),
-        ()=>({leaf:leaves(tree(),pc?3.5:7,false,1,1.04),wood:wood(tree(),pc?.034:.055,pc?8:6)})],
+        ()=>({leaf:leaves(tree(),pc?1.28:7.5,pc),wood:wood(tree(),pc?.014:.022,pc?12:9)}),
+        ()=>({leaf:leaves(tree(),pc?2.4:14,false,1,1.04),wood:wood(tree(),pc?.034:.055,pc?8:6)})],
       reach:pc?[22,57]:[10,27],
       picture:()=>({leaf:leaves(tree(),2.3,false),wood:wood(tree(),.019,9)}),
-      solid:()=>join(leaves(tree(),11,false,.54),wood(tree(),.052,6)),
-      shade:()=>({leaf:leaves(tree(),pc?3:9,false,.71),wood:wood(tree(),.031,6)}),
+      solid:()=>join(leaves(tree(),22,false,.54),wood(tree(),.052,6)),
+      shade:()=>({leaf:leaves(tree(),pc?4:18,false,.71),wood:wood(tree(),.031,6)}),
     });
   }
   for(const [x,z,species,s,mood] of trees) {
