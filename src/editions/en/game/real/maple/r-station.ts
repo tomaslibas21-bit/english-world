@@ -406,7 +406,7 @@ export function publication(index:number):Draw {
     ["Orchard suppers","Apple season","Pie from scratch"],
     ["The back roads","Fall color","Into the woods"],
     ["Old houses","On the Cape","Front doors"],
-    ["The pennant","Extra innings","Fenway in fall"],
+    ["The pennant","Extra innings","The fall pennant race"],
     ["Beacon trail","Lights of Maine","The outer islands"],
   ][title][issue];
   return (g,w,h)=>{
