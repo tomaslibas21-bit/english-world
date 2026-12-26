@@ -44,8 +44,27 @@ function chowder(k: Kit) {
 /** Swings, a slide and a seesaw; x to 5 m, z to 5 m. */
 function playground(k: Kit) {
   const B = hex("#2f6fb0"), R = hex("#c8321f"), Y = hex("#f0b82c"); for (const s of [0, 2.9]) for (const d of [-0.9, 0.9]) k.tube("steel", [[s, 0, d], [s + (s ? -0.15 : 0.15), 2.3, 0]], 0.035, 8, { tint: B, lm: 2 }); k.tube("steel", [[0.1, 2.3, 0], [2.8, 2.3, 0]], 0.04, 8, { tint: B, lm: 2 }); for (const [x, a] of [[0.95, 0.12], [1.95, -0.05]]) { for (const s of [-0.21, 0.21]) k.tube("wire", [[x + s, 2.28, 0], [x + s, 0.48, a * 1.8]], 0.007, 4, { tint: ZINC, lm: 0.6 }); k.box("rubber", x, 0.45, a * 1.8, 0.46, 0.03, 0.2, { tint: BLACK, lm: 2, skip: "" }); }
-  k.at(4.6, 0, -0.6, 0, () => { for (const x of [-0.27, 0.27]) for (const z of [-0.3, 0.3]) k.tube("steel", [[x, 0, z], [x, z < 0 ? 2.35 : 2.35, z]], 0.025, 7, { tint: R, lm: 2 }); k.box("steel", 0, 1.5, 0, 0.6, 0.04, 0.66, { tint: Y, lm: 3, skip: "" }); for (let i = 1; i < 6; i++) k.tube("steel", [[-0.27, i * 0.27, -0.42 - (5 - i) * 0.09], [0.27, i * 0.27, -0.42 - (5 - i) * 0.09]], 0.014, 5, { tint: R, lm: 1 }); for (const x of [-0.27, 0.27]) k.tube("steel", [[x, 0, -0.9], [x, 1.55, -0.35]], 0.018, 6, { tint: R, lm: 1 }); const rows = [0, 0.15, 0.4, 0.7, 0.9, 1].map((t): V3[] => { const z = 0.33 + t * 2.3, y = 1.52 - 1.24 * Math.min(1, t * 1.08); return [[-0.27, y + 0.16, z], [-0.25, y, z], [0.25, y, z], [0.27, y + 0.16, z]]; }); k.grid("gloss", rows, { tint: Y, lm: 5, flip: true }); k.grid("gloss", rows.map((r) => r.map(([a, b, c]): V3 => [a * 1.02, b - 0.02, c])), { tint: mul(Y, 0.8), lm: 3, noCast: true }); k.tube("steel", [[0, 0, 2.3], [0, 0.3, 2.3]], 0.03, 6, { tint: R, lm: 1 }); const roof = (y: number, w: number): V3[] => [[-w, y, w], [w, y, w], [w, y, -w], [-w, y, -w], [-w, y, w]]; k.grid("gloss", [roof(2.32, 0.44), roof(2.75, 0.01)], { tint: B, lm: 3 }); k.grid("gloss", [roof(2.31, 0.44), roof(2.74, 0.01)], { tint: mul(B, 0.7), lm: 2, flip: true, noCast: true }); });
-  k.at(1.6, 0, 3.0, 0.25, () => { k.tube("steel", [[0, 0, 0], [0, 0.5, 0]], 0.05, 8, { tint: B, lm: 2 }); k.tube("wood", [[-1.5, 0.28, 0], [1.5, 0.76, 0]], 0.055, 8, { tint: R, lm: 3 }); for (const s of [-1, 1]) { const y = 0.52 + s * 0.2; k.box("wood", s * 1.3, y + 0.05, 0, 0.32, 0.035, 0.26, { tint: Y, lm: 2, skip: "" }); k.tube("steel", [[s * 1.0, y, -0.14], [s * 1.0, y + 0.27, -0.14], [s * 1.0, y + 0.27, 0.14], [s * 1.0, y, 0.14]], 0.012, 5, { tint: ZINC, lm: 1 }); } });
+  k.at(4.6, 0, -0.6, 0, () => {
+    // Cut each post to the slope above it. The roof and the chute each have two skins.
+    const post = (x: number, z: number, r: number, n: number, top: (x: number, z: number) => number) => {
+      const ring = Array.from({ length: n + 1 }, (_, i) => {
+        const a = i * 2 * Math.PI / n;
+        return [x + r * Math.sin(a), z - r * Math.cos(a)];
+      });
+      k.grid("steel", [ring.map(([u, v]): V3 => [u, 0, v]), ring.map(([u, v]): V3 => [u, top(u, v), v])], { tint: R, lm: 2, flip: true });
+    };
+    for (const x of [-0.27, 0.27]) for (const z of [-0.3, 0.3]) post(x, z, 0.025, 7, (u, v) => 2.755 - Math.max(Math.abs(u), Math.abs(v)));
+    k.box("steel", 0, 1.5, 0, 0.6, 0.04, 0.66, { tint: Y, lm: 3, skip: "" });
+    for (let i = 1; i < 6; i++) {
+      const y = i * 0.27, z = -0.9 + 0.6 * y / 1.52;
+      k.tube("steel", [[-0.27, y, z], [0.27, y, z]], 0.014, 5, { tint: R, lm: 1 });
+    }
+    for (const x of [-0.27, 0.27]) k.tube("steel", [[x, 0, -0.9], [x, 1.52, -0.3]], 0.018, 6, { tint: R, lm: 1 });
+    const chute = (z: number) => 1.52 - 1.24 * Math.min(1, (z - 0.33) / 2.3 * 1.08);
+    const rows = [0, 0.15, 0.4, 0.7, 0.9, 1].map((t): V3[] => { const z = 0.33 + t * 2.3, y = chute(z); return [[-0.27, y + 0.16, z], [-0.25, y, z], [0.25, y, z], [0.27, y + 0.16, z]]; }); k.grid("gloss", rows, { tint: Y, lm: 5, flip: true }); k.grid("gloss", rows.map((r) => r.map(([a, b, c]): V3 => [a * 1.02, b - 0.02, c])), { tint: mul(Y, 0.8), lm: 3, noCast: true });
+    post(0, 2.3, 0.03, 6, (_, z) => chute(z) - 0.01);
+    const roof = (y: number, w: number): V3[] => [[-w, y, w], [w, y, w], [w, y, -w], [-w, y, -w], [-w, y, w]]; k.grid("gloss", [roof(2.32, 0.44), roof(2.75, 0.01)], { tint: B, lm: 3 }); k.grid("gloss", [roof(2.31, 0.44), roof(2.74, 0.01)], { tint: mul(B, 0.7), lm: 2, flip: true, noCast: true }); });
+  k.at(1.6, 0, 3.0, 0.25, () => { k.tube("steel", [[0, 0, 0], [0, 0.5, 0]], 0.05, 8, { tint: B, lm: 2 }); k.tube("wood", [[-1.5, 0.28, 0], [1.5, 0.76, 0]], 0.055, 8, { tint: R, lm: 3 }); for (const s of [-1, 1]) { const y = 0.52 + s * 0.2; k.box("wood", s * 1.3, y + 0.05, 0, 0.32, 0.035, 0.26, { tint: Y, lm: 2, skip: "" }); k.tube("steel", [[s, 0.52 + s * 0.16, -0.03], [s, y + 0.27, -0.14], [s, y + 0.27, 0.14], [s, 0.52 + s * 0.16, 0.03]], 0.012, 5, { tint: ZINC, lm: 1 }); } });
 }
 /** A goal without a net, as on every village's pitch: 5 m wide, the mouth to +z. */
 const goal = (k: Kit) => { k.tube("steel", [[-2.5, 0, 0], [-2.5, 2.1, 0], [2.5, 2.1, 0], [2.5, 0, 0]], 0.05, 8, { tint: [0.8, 0.8, 0.77], lm: 2 }); for (const s of [-1, 1]) k.tube("steel", [[s * 2.5, 2.1, 0], [s * 2.5, 1.95, -0.7], [s * 2.5, 0, -1.4]], 0.025, 6, { tint: [0.7, 0.7, 0.68], lm: 1 }); k.tube("steel", [[-2.5, 0.03, -1.4], [2.5, 0.03, -1.4]], 0.025, 6, { tint: [0.7, 0.7, 0.68], lm: 1 }); const r = rng(3); for (let i = 0; i <= 25; i++) { const x = -2.5 + i * 0.2; k.tube("wire", [[x, 2.08, 0], [x, 1.93 - r() * 0.04, -0.7], [x, 0.03, -1.4]], 0.004, 3, { tint: [0.75, 0.75, 0.72], lm: 0.4, noCast: true }); } for (let i = 0; i < 12; i++) { const t = i / 11, z = t < 0.3 ? -0.7 * (t / 0.3) : -0.7 - 0.7 * ((t - 0.3) / 0.7), y = t < 0.3 ? 2.08 - 0.15 * (t / 0.3) : 1.93 - 1.9 * ((t - 0.3) / 0.7); k.tube("wire", [[-2.5, y, z], [0, y - 0.03, z], [2.5, y, z]], 0.004, 3, { tint: [0.75, 0.75, 0.72], lm: 0.4, noCast: true }); } };
