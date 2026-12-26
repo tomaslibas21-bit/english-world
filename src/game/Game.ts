@@ -144,6 +144,7 @@ import { NPCS, type Look } from "../content/npcs";
 import { LOCATIONS, placeLt } from "../content/locations";
 import { SITUATIONS, SITUATION_BY_ID, loadSituation, prefetchSituations } from "../content/situations/catalog";
 import { whenLoaded } from "./prefetch";
+import { EXPECTED } from "../content/wander";
 import type { SituationDef, SituationMeta } from "../content/types";
 import { picturesOn, useStore, type HudState, type Toast } from "../state/store";
 import { sceneDuringLine, sceneFor } from "../ui/scenes";
@@ -1410,6 +1411,7 @@ export class Game implements GameApi {
       this.moveVel.set(0, 0, 0);
       this.nearest = null;
       if (!reuseTownActors) this.spawnNpcs();
+      if (via === "in" && indoor && !wild) { const visit = this.zoneRevision; setTimeout(() => { const q = useStore.getState(); if (!this.disposed && this.zoneRevision === visit && !this.session?.active && !this.modes.active && !q.hud.panel && !document.hidden) this.whoIsHere(); }, 2200); }
       // lighting & atmosphere
       this.sky.visible = !indoor;
       this.ambient.group.visible = !indoor;
@@ -2173,10 +2175,10 @@ export class Game implements GameApi {
 
   /** A passer-by's kind of line said by someone in the town: a bubble with its meaning, their mouth moving, and their
    *  voice where the passers-by's voices have the line recorded. */
-  private saysAloud(line: { en: string; lt: string }, female: boolean, ch: GameCharacter, own: string | null = null) {
+  private saysAloud(line: { en: string; lt: string }, female: boolean, ch: GameCharacter | undefined, own: string | null = null) {
     // (their own voice, if they have one and it has this line; else a passer-by's)
     const voice = own && audio.hasClip(own, 1, line.en) ? own : ambientVoice(female ? "f" : "m");
-    const playback = speakTownLine({ actor: ch, id: own ?? voice, scope: "town" }, voice, female, line.en,
+    const playback = speakTownLine(ch && { actor: ch, id: own ?? voice, scope: "town" }, voice, female, line.en,
       estimatedSpeech(line.en), undefined, this.greeting ??= new ActorTalk());
     if (playback) showTownCaption(line, playback);
     else useStore.getState().toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, phrase: line });
@@ -2188,6 +2190,20 @@ export class Game implements GameApi {
     const s = this.staff[i], line = s && STAFF_LINES[s.says];
     if (!line || this.session?.active) return;
     this.saysAloud(line, s.female, s.ch);
+  }
+
+  /** Somebody in a room who has no talk of their own (the realistic look has more of them than the game): the first time in a room they say where the talking is, then a passer-by's kind of line. */
+  private strangerSays(female: boolean) {
+    if (this.session?.active) return; const key = `room:${this.zone.id}`, here = this.toldBy.has(key) ? undefined : STAFF_LINES[key]; this.toldBy.add(key);
+    this.saysAloud(here ?? AMBIENT_LINES[Math.floor(Math.random() * AMBIENT_LINES.length)], female, undefined);
+  }
+  private toldBy = new Set<string>();
+  /** One has walked into a place that the next task doesn't lead to: who is waiting here, or whom one can talk to, in one line. Not for those one has talked to already. */
+  private whoIsHere() {
+    const st = useStore.getState(), pr = st.progress, zone = this.zone.id; if (this.currentObjective()?.location === zone) return;
+    const at = (s: SituationMeta) => { const i = ORDERED_ROUTE.findIndex((x) => x.id === s.id); return i < 0 ? 999 : i; }, best = this.npcs.map((n) => ({ id: n.id, sit: this.pickSituation(n.id) })).filter((x): x is { id: string; sit: SituationMeta } => !!x.sit && x.sit.location === zone && !sitProgress(pr, x.sit.id).completions).sort((a, b) => at(a.sit) - at(b.sit))[0]; if (!best) return;
+    const name = NPCS[best.id]?.name ?? "", date = best.sit.id === "s84-date";
+    st.toast({ kind: "info", sitId: best.sit.id, ms: 7000, title: date ? L("Tavo pasimatymas jau laukia") : EXPECTED.has(best.sit.id) ? L("{name} tavęs laukia", { name }) : L("Čia gali pasikalbėti. Prieik prie: {name}", { name }), body: date ? L("{name} sėdi prie vidurinio staliuko. Prieik ir pasisveikink.", { name }) : best.sit.goal });
   }
 
   /** Into a convertible or the boat: whatever the player was doing on foot stops there. */
@@ -2777,7 +2793,7 @@ export class Game implements GameApi {
         this.walkTo(vendor.approach.x, vendor.approach.z, { kind: "npc", id: vendor.id });
       } else this.talkTo(n.id);
     }
-    else if (n.kind === "staff") this.staffSays(+n.id);
+    else if (n.kind === "staff") { if (n.id === "f" || n.id === "m") this.strangerSays(n.id === "f"); else this.staffSays(+n.id); }
     else if (n.kind === "glyph") this.openGlyph(n.id);
     else if (n.kind === "tree") this.talkToTree();
     else if (n.kind === "library" && !repeat) this.libraryAction(n.id);
@@ -5674,6 +5690,8 @@ export class Game implements GameApi {
         const q = x.ch.root.position, d = Math.hypot(q.x - p.x, q.z - p.z);
         if (d < TALK_RANGE && d < bd) { bd = d; best = { kind: "staff", id: String(i), label: L("Pasisveikinti") }; }
       });
+      // (whoever else the realistic look has in this room; not over the heads of those with a talk of their own)
+      if (!best && this.zone.interior) for (const x of this.cinematic?.others(this.zone.id) ?? []) { const d = Math.hypot(x.x - p.x, x.z - p.z); if (d < 1.7 && d < bd && Math.abs(angleDiff(Math.atan2(x.x - p.x, x.z - p.z), this.player.root.rotation.y)) < 1.1) { bd = d; best = { kind: "staff", id: x.female ? "f" : "m", label: L("Pasisveikinti") }; } }
       // a convertible or the boat within a step (a boat from the water too), a pier's boards beside a swimmer
       if (!this.zone.interior && !this.hop.air && this.diveK < 0.3) {
         const r = this.rides.near(p.x, p.z);

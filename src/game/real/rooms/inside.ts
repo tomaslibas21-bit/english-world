@@ -55,11 +55,14 @@ export class Meter {
 export const DOORS = LOTS.flatMap((b) => { const loc = BUILDINGS.find((q) => q.id === b.id)?.loc; if (!loc || !hasRoom(loc)) return []; const n = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[b.face], r = [-n[1], n[0]], ns = Math.abs(n[1]) > 0.5, o = b.door - (ns ? b.w : b.d) / 2, d = (ns ? b.d : b.w) / 2 + 0.8; return [{ id: loc, x: b.x + n[0] * d - r[0] * o, z: b.z + n[1] * d - r[1] * o }]; });
 const v = new THREE.Vector3(), eyes = new THREE.Vector3(), his = new THREE.Vector3(), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), smooth = (t: number) => t * t * (3 - 2 * t);
 
+const HER = new Set("ana sophie pili ines lucy maggie rosa dot queta mrs_lee tona renata".split(" "));
 export class Inside {
   private boards?: Boards;
   room: RoomStage | null = null; private folk: Folk | null = null; private cast: Talkers | null = null; private pads: Pads | null = null; private stand = new Map<string, Spot>(); private asked = new Set<string>(); private inn = false; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private gone = false; private blocked = new Set<string>(); private meter: Meter | null = null; private eye = 1; /** the camera of a talk */ private film = new TalkCam(); /** what the learner does in it */ private acts = new Acts(); private top = (x: number, z: number) => this.room?.block.top(x, z) ?? null;
   private chair: Seat | null = null;
   private melt = new Melt();
+  /** Whoever is in the room besides those the game itself knows (they have a talk of their own): one can say hello to them. */
+  others(): { x: number; z: number; female: boolean }[] { const known = new Set(this.stand.values()); return (this.folk?.people ?? []).filter((p) => p.x < 1e3 && !known.has(p.s)).map((p) => ({ x: p.x, z: p.z, female: HER.has(p.s.who) })); }
   private aroundChair(actors: Actor[]) {
     return [...actors.map(a => a.ch.root.position), ...(this.folk?.people ?? [])];
   }
