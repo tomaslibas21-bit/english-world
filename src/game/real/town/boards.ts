@@ -178,7 +178,7 @@ function sheet(look: Look, map: THREE.Texture, w: number, h: number, lit = false
 // sconce and bench, and the piers framing the station and town hall. Never move a game mesh.
 const offsets: Record<string, [right: number, up: number, out: number]> = puerto ? {
   "trattoria-wall": [-0.15, -0.13, 0],
-  "pool-hall-wall": [0, 0, -0.008],
+  "pool-hall-wall": [0, 0.36, -0.008],
   "terminal-lightbox": [-0.08, 0, 0.035],
   "ceiba-stop": [0, 0, -0.32],
   "terminal-coach-back": [-0.12, -0.075, -0.08],

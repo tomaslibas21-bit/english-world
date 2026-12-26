@@ -41,3 +41,7 @@ I also checked all 14 close-ups on both screen shapes in isolation. Nearest trun
 ## Text size and shared camera
 
 The framing change passed the check across 462 eligible ad/spot pairs at 390×844. The lightbox and cenote minimum glosses are now 16.23 and 16.48 px even at 1280×720. The check in tools/real also guards the margins, trees, parked cars, walk-up points and room light channel. I fetched hunt/live-boards again at 10:02:56 (00187b5de), ported the named scene lookup, motion preferences, camera guards and sight-line cutout. The Spanish game clears nearest when the ad card opens, so I ask TownAds.prompt for the target then. Both Spanish rooms need their own near clearance because of foliage. I kept our own mounts and did not add the other branch’s extra museum shader. TypeScript passed. In the Spanish suites 135 tests passed and five hit their hard-coded 20/30 s timeouts.
+
+## The other paint on the cantina
+
+In the full phone run the restaurant had the game's picture and copy. At the cantina the existing Refrescos sign reached into the lower edge as the view settled. props.ts puts that separate sign at 2.2 m with height 1.7 m, outside the kit geometry used for the earlier fit test. Raising the live mural 36 cm clears the old sign by 5.2 cm (bottom 3.102 m, other top 3.05 m). Rechecking in play.
