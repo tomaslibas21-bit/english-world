@@ -240,7 +240,7 @@ function shop(k: Kit, b: Lot, o: { f: RGB; base: string; sign: { bg: string; fg:
       }
       ledge(a, 2.46, 1.15, 2.8, 0.065, 0.06, WHITE);
     }
-    for (let j = -2; j <= 2; j++) ledge(x + j * 0.39, 3.92, 0.04, 0.22, 3.66 - 0.35 * Math.abs(j), 0.23, j % 2 ? trim : WHITE);
+    for (let j = -2; j <= 2; j++) ledge(x + j * 0.39, 3.92, 0.048, 0.22, 3.66 - 0.35 * Math.abs(j), 0.23, j % 2 ? trim : WHITE);
     ledge(x, 5.96, 0.05, W - 0.25, 0.11, 0.15, WHITE);
   }
   k.at(0, H, 0, 0, () => { const r = rng(o.seed), a = 2 + r() * 3; tank(k, a, 0, -b.d * 0.6); if (r() < 0.6) tank(k, a + 1.4 + r(), 0, -b.d * 0.6); });
@@ -263,7 +263,7 @@ function letterBox(k: Kit, x: number, z: number) {
     // the slot, its frame and the hood that keeps the rain out
     k.box("gloss", 0, 1.012, F, 0.38, 0.078, 0.012, { tint: P, lm: 2, bevel: 0.004, skip: "n" }); k.box("rubber", 0, 1.03, F + 0.002, 0.31, 0.03, 0.013, { tint: [0.012, 0.012, 0.014], lm: 1, skip: "" }); const hood = [[1.034, 0.05], [1.056, 0.044], [1.076, 0.026], [1.084, 0.004]].map(([y, d]): V3[] => [[-0.18, y, F + d], [0.18, y, F + d]]); k.grid("gloss", hood, { tint: P, lm: 2 }); k.grid("gloss", hood.map((r) => r.map(([a, b, c]): V3 => [a, b - 0.003, c - 0.002])), { tint: D, lm: 1, flip: true, noCast: true });
     // the door: a dark gap round it, two hinges, a lock, the plate with the times
-    k.box("rubber", 0, 0.168, F - 0.004, 0.412, 0.654, 0.008, { tint: mul(P, 0.12), lm: 2, skip: "n" }); k.box("gloss", 0, 0.174, F, 0.4, 0.642, 0.014, { tint: mul(P, 0.96), lm: 5, bevel: 0.005, skip: "n" }); for (const y of [0.27, 0.66]) k.tube("steel", [[-0.206, y, F + 0.013], [-0.206, y + 0.075, F + 0.013]], 0.0085, 7, { tint: D, lm: 1, fine: true });
+    k.box("rubber", 0, 0.168, F - 0.004, 0.412, 0.654, 0.008, { tint: mul(P, 0.12), lm: 2, skip: "n" }); k.box("gloss", 0, 0.174, F, 0.39, 0.642, 0.014, { tint: mul(P, 0.96), lm: 5, bevel: 0.005, skip: "n" }); for (const y of [0.27, 0.66]) k.tube("steel", [[-0.206, y, F + 0.013], [-0.206, y + 0.075, F + 0.013]], 0.0085, 7, { tint: D, lm: 1, fine: true });
     k.box("chrome", 0.158, 0.5, F + 0.014, 0.034, 0.05, 0.006, { tint: [0.6, 0.6, 0.6], lm: 1, bevel: 0.002, fine: true }); k.box("rubber", 0.158, 0.518, F + 0.0175, 0.005, 0.016, 0.004, { tint: [0.02, 0.02, 0.02], lm: 0.5, fine: true, noCast: true }); k.box("steel", 0, 0.614, F + 0.014, 0.232, 0.132, 0.003, { tint: C.iron, lm: 1, fine: true }); const q = k.place([0, 0.68, F + 0.0185]); SIGNS.push({ text: "12:00", sub: "Recolección", bg: "#f6eedb", fg: "#7a1c4a", edge: "#fff", p: q.p, rot: q.rot, w: 0.224, h: 0.124 });
   });
 }

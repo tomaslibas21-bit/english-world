@@ -266,6 +266,8 @@ no new light
 
 - **Beach.** Recessed pier support sides 5 mm. Brought board stripes and wall paint forward. Seated the plaster at each outside corner 4 mm inside the skirting, preserving the original lengths after a shorter trial changed the pack. Both street runs clear.
 
+- **Shop ledges.** Pulled the verticals through the cornice by 8 mm and inset the enamel edge by 5 mm. Thirteen distant pairs gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
