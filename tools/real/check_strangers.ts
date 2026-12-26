@@ -26,3 +26,4 @@ for (const [id, kind] of [["bike"], ["bike","small"], ["bike","fallen"], ["bike"
 check(chair(), "seat");
 for (const id of ["map","tablet","cake_box","kite","sail","thread","chair_fan","net","water_jug","watering_can","microphone","bracelet","fruit_cup"]) check(handShape(id),id,false,true);
 check(handShape("sail","fish"),"fish kite",false,true);
+for (const kind of ["red","dragon"]) check(wareShape("kite",kind),kind+" kite",false,true);

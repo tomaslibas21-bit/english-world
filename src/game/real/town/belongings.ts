@@ -1,7 +1,7 @@
 // The game still owns its props, tests their bounds and decides when to pick them
 // up. Keep our meshes separate so none of that depends on which look is showing.
 import * as THREE from "three";
-import { EDITION } from "../../edition";
+import { EDITION } from "../../../edition";
 import type { Stranger } from "../../street/world";
 import { floorY } from "../../water";
 import type { One } from "../folk";
@@ -30,7 +30,8 @@ export class Belongings {
     const key = id + " " + (kind ?? "");
     let shape = this.shapes.get(key);
     if (!shape) {
-      shape = id === "seat" ? chair() : inHand(id) ? handShape(id, kind) : isWare(id) ? wareShape(id, kind) : findShape(id, kind);
+      if (id === "sail" && EDITION.id === "en") shape = wareShape("kite", kind);
+      else shape = id === "seat" ? chair() : inHand(id) ? handShape(id, kind) : isWare(id) ? wareShape(id, kind) : findShape(id, kind);
       this.shapes.set(key, shape);
     }
     return shape;

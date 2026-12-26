@@ -115,3 +115,7 @@ Fetched hunt/live-strangers again at 10:06 UTC, from e3f2b6321 to 686423c81. Too
 ## Two sound bikes where the riders ask for a repair
 
 The first two cyclists described a loose chain and a flat tyre, but both bikes had taut chains and round tyres. Took the opt-in dropped chain in life/wheel-shapes.ts and the two damaged shapes in town/wares.ts from 686423c81. In belongings.ts the small bike stays upright by the boy with the jammed pedal. The boy who fell in Maple Harbor has the fallen one. The geometry check now covers all of these. The loose chain brings that bike to 5,760 triangles. The flat tyre lowers the front by 41 mm. The small, fallen and flat bikes still use 5,580 each, with their lowest point on the ground.
+
+## The other kite
+
+Leo's second kite is a dragon, not the fish in Puerto Colibrí. Without a separate shape it got a second red diamond. Kept the Maple Harbor sails from 686423c81 in town/wares.ts and chose them in belongings.ts. The geometry check counted 172 and 224 triangles. The first run exposed a wrong relative path to edition.ts in the preceding bike commit. Corrected that import and repeated all 120 Spanish and 120 English calls successfully. This includes both sets of kites and all the cyclists.
