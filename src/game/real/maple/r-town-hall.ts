@@ -268,7 +268,7 @@ export function passport(R: RoomSet) {
 }
 
 // The surveyor's print uses the street plan so that the hall really is across
-// Oak Avenue from the clinic, two blocks east of Center Street.
+// Oak Avenue from the clinic, just east of East Street.
 export const survey: Draw = (g, w, h) => {
   g.scale(w / 1500, h / 980);
   const x = (n: number) => 578 + n * 4.85, y = (n: number) => 501 + n * 4.85;
@@ -289,11 +289,14 @@ export const survey: Draw = (g, w, h) => {
   for (let i = 0; i < 1500; i += 50) {
     g.fillStyle = "#503e2828"; g.fillRect(i, 0, 1, 980); g.fillRect(0, i, 1500, 1);
   }
+  g.save();
+  g.beginPath(); g.rect(12, 12, 1476, 956); g.clip();
   for (const edge of [2, 0]) {
     g.fillStyle = edge ? "#6f5842" : road;
     for (const [z, d, a, b] of EW) g.fillRect(x(a) - edge, y(z - d / 2) - edge, (b - a) * 4.85 + 2 * edge, d * 4.85 + 2 * edge);
     for (const [a, d, u, v] of NS) g.fillRect(x(a - d / 2) - edge, y(u) - edge, d * 4.85 + 2 * edge, (v - u) * 4.85 + 2 * edge);
   }
+  g.restore();
   g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = ink;
   const horizontal = ["Harbor Road", "Main Street", "Oak Avenue", "Station Road"];
   for (const [i, [z]] of EW.entries()) fit(g, horizontal[i], x(-35), y(z) + 1, 254, 24, SERIF, "700");

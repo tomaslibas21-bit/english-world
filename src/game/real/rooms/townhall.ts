@@ -1,8 +1,10 @@
 // Maple Harbor Town Hall. The public counter is the one box in passportRoom.
 import { HARBOR as C, brassSconce, milkPendant, sash } from "../maple/in-parts";
 import { coastMap } from "../maple/in-art";
+import { radiator } from "../maple/in-furniture";
 import { agenda, colors, cork, flyer, openBook, passport, photograph, registerPage, request, schoolDial, survey, townSeal } from "../maple/r-town-hall";
-import { framed, table } from "./furniture";
+import { framed, pot, table } from "./furniture";
+import { snake } from "./greens";
 import { plaque, SERIF } from "./letters";
 import { coffers, papers, pens } from "./office";
 import { ceiling, floor, line, THICK, wall } from "./parts";
@@ -31,10 +33,23 @@ export const townHall: RoomSpec = {
       yield; wall(R, side, holes, finish);
       for (const q of windows) {
         sash(R, side, q, { pairs: 1, casing: TRIM, tint: C.cream, sill: .12 });
-        R.wall(side, k => {
+        yield; R.wall(side, k => {
+          const x = q.x + q.w / 2;
           // Both sashes bear on the meeting rail.
-          k.box("lacquer", q.x + q.w / 2, q.y + q.h / 2 - .013, -.196, q.w, .016, .106,
+          k.box("lacquer", x, q.y + q.h / 2 - .013, -.196, q.w, .016, .106,
             { tint: C.cream, lm: 8, skip: "" });
+          if (side === "back") {
+            const sections = 15, end = sections * .073 / 2;
+            radiator(k, x, 0, sections);
+            // Hexagonal plugs at the exposed ends of both pipes.
+            for (const a of [x - end, x + end + .043]) for (const y of [.137, .685]) {
+              turned(k, "brass", [a - .015, y, .145], [a + .015, y, .145],
+                [[0, 0], [.037, 0], [.042, .16], [.042, .84], [.037, 1], [0, 1]], 6, { tint: C.brass, lm: 5 });
+            }
+            const u = x < R.w / 2 ? x - .26 : x + .19;
+            pot(k, u, .015, .118, .186, hex("#a75738"), { y: q.y + .005 });
+            snake(k, u, q.y + .168, .015, u < R.w / 2 ? .49 : .43, Math.round(u * 7), { tint: hex("#5c7139") });
+          }
         });
       }
       R.wall(side, (k, length) => {
@@ -43,7 +58,7 @@ export const townHall: RoomSpec = {
       });
     }
     yield; floor(R, "floorboards", { tint: hex("#856445") });
-    onFloor(k, "path", 0, 1.21, 2.35, 4.02, .014, .88);
+    onFloor(k, "path", 0, 1.21, 4.08, 2.35, PI / 2 + .014, 1);
     onFloor(k, "scuffs", -.17, -.08, 1.66, 1.02, .16, .83);
     yield; ceiling(R, { mat: "pressedTin", tint: C.chalk });
     coffers(R, 3, 3, { tint: C.cream, w: .2, h: .18 });
@@ -109,7 +124,7 @@ function bulletin(R: RoomSet) {
     const x = 4.19;
     framed(k, x, 2.016, 2.48, 1.33, R.pic(2.48, 1.33, cork, 305), TRIM, { f: .054 });
     const sign = plaque("PUBLIC NOTICES", "#1a4136", "#f7de99", { font: SERIF, size: .67, worn: .08 });
-    framed(k, x, 2.88, 2.488, .25, R.pic(2.488, .25, sign, 320), TRIM, { f: .05 });
+    framed(k, x, 2.91, 2.488, .25, R.pic(2.488, .25, sign, 320), TRIM, { f: .05 });
     const pin = (u: number, y: number, w: number, h: number, tilt: number, draw: Draw) => {
       const row = (v: number) => [-.5, -.43, 0, .4, .5].map((a): V3 => [
         x + u + a * w - v * tilt, y + v * h + a * tilt, .023 + (v > -.4 ? 0 : (v + .4) ** 2 * a ** 2 * 8),
@@ -187,14 +202,16 @@ function standard(R: RoomSet, side: number) {
     k.tube("brass", [[0, 2.89, 0], [0, 2.89, .091]], .01, 8, brass);
     turned(k, "brass", [-.166, 2.89, .091], [.166, 2.89, .091],
       [[0, 0], [.02, .041], [.012, .08], [.012, .92], [.02, .959], [0, 1]], 12, brass);
+    const folds: number[] = [];
     const rows = Array.from({ length: 25 }, (_, i) => Array.from({ length: 49 }, (_, j): V3 => {
       const u = j / 48, v = 1 - i / 24, fold = Math.sin(20 * u + side * (.4 + v * 1.2) + .46 * Math.sin(v * 7));
+      folds.push(fold);
       const offset = (u - .5) * (.265 + .466 * Math.sin(v * 1.53)) + side * .03 * Math.sin(4 * v);
       return [offset, 2.891 - v * (2.31 + .11 * (u - .5) + .034 * fold), .091 + (.009 + .081 * v) * fold + .092 * v];
     }));
     const pic = R.pic(.76, 1.7, colors(side > 0), 492);
-    k.grid("pic", rows, { pic, lm: 14 });
-    k.grid("pic", rows, { pic, lm: 8, flip: true, noCast: true });
+    k.grid("pic", rows, { pic, lm: 14, shade: folds.map(f => 1 - .10 * (1 - f) ** 2) });
+    k.grid("pic", rows, { pic, lm: 8, shade: folds.map(f => 1 - .10 * (1 + f) ** 2), flip: true, noCast: true });
   });
   R.solids.push([x - .325, z - .19, x + .325, z + .265]);
 }
