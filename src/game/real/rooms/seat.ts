@@ -1,0 +1,176 @@
+// A chair in a room. The game keeps the walking spot. Only the picture takes the
+// last few steps, draws out the chair and sits, or does the same in reverse.
+import * as THREE from "three";
+import { NavGrid } from "../../nav";
+import { Colliders } from "../../world/util";
+import type { RoomStage } from "./room";
+import type { Clear } from "../talkcam";
+import type { Hero } from "../hero";
+
+export type Chair = [number, number, number, number];
+type Point = { x: number; z: number };
+type Place = Pick<RoomStage, "plan" | "block" | "group"> & { set: { solids: number[][] } };
+const walk = 1.38, lower = 0.85, settle = 1.07, across = 0.97;
+const unit = (q: number) => Math.min(1, Math.max(0, q));
+const ease = (q: number) => { const t = unit(q); return t * t * (3 - 2 * t); };
+const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+/** Keep only the end of a long way. Never join its ends with a straight line. */
+function trim(path: THREE.Vector3[], left: number) {
+  for (let i = path.length - 1; i > 0; i--) {
+    const d = path[i].distanceTo(path[i - 1]);
+    if (left < d) { path[i - 1].lerp(path[i], 1 - left / d); path.splice(0, i - 1); return true; }
+    left -= d;
+  }
+  return false;
+}
+
+export class Seat {
+  readonly path: THREE.Vector3[];
+  readonly cut: boolean;
+  readonly side: number;
+  readonly total: number;
+  private approach: number;
+  private pull: number;
+  private parts: THREE.Object3D[];
+  private forward: THREE.Vector3;
+  private right: THREE.Vector3;
+  private origin: THREE.Vector3;
+  private start: number;
+  private last = new THREE.Vector3();
+  private heading: number;
+  time = 0;
+  speed = 0;
+  spin = 0;
+
+  private at(x: number, z: number, out = new THREE.Vector3()) {
+    return out.copy(this.origin).addScaledVector(this.right, x).addScaledVector(this.forward, z);
+  }
+
+  constructor(room: Place, readonly chair: Chair, from: Point, facing: number, people: Point[], readonly reading = false) {
+    const [x, z, a] = chair, P = room.plan;
+    this.origin = new THREE.Vector3(x, 0, z);
+    this.forward = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+    this.right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+    this.parts = room.group.children.filter(o => o.name.endsWith("#seat-" + x));
+    // The top as built, including its rim. The gap must fit the step in
+    // front of the cushion and the forward lean on the way down.
+    let gap = 0.18;
+    while (gap < 1 && room.block.top(x + this.forward.x * gap, z + this.forward.z * gap) === null) gap += 0.025;
+    this.pull = reading ? 0 : Math.max(0.65, 0.99 - gap);
+
+    const col = new Colliders();
+    for (const b of [...P.boxes, ...room.set.solids]) {
+      const [l, f, r, k] = b as number[];
+      col.addBox((l + r) / 2, (f + k) / 2, r - l, k - f);
+    }
+    for (const [u, v, r] of P.rounds) if (!reading || u !== x || v !== z) col.addCircle(u, v, r);
+    // The date chair is drawn only by the cinematic room.
+    if (!reading) col.addCircle(x, z, 0.28);
+    for (const p of people) if (p.x < 1e3) col.addCircle(p.x, p.z, 0.31);
+    const nav = new NavGrid(x - 3.5, z - 3.5, x + 3.5, z + 3.5, 0.05, col, 0.31);
+    const routes = (reading ? [0] : [-1, 1]).map(side => {
+      let goal = reading ? this.at(0, 1.29) : this.at(side * 0.67, -0.19);
+      // A pot behind the office chair can leave only the forward half of the side open.
+      if (!reading && !nav.free(nav.idx(goal.x, goal.z))) goal = this.at(side * 0.71, -0.07);
+      const clear = nav.free(nav.idx(goal.x, goal.z));
+      const way = clear && nav.free(nav.idx(from.x, from.z)) ? nav.path(from.x, from.z, goal.x, goal.z) : null;
+      const path = way?.map(([u, v]) => new THREE.Vector3(u, 0, v)) ?? [goal];
+      const length = path.reduce((s, p, i) => s + (i ? p.distanceTo(path[i - 1]) : 0), 0);
+      return { side, path, length, cost: way ? length : (clear ? 20 : 100) + Math.hypot(goal.x - from.x, goal.z - from.z) };
+    });
+    const best = routes.sort((a, b) => a.cost - b.cost)[0];
+    this.path = best.path;
+    this.side = best.side;
+    const left = (2.43 - settle - across) * walk;
+    this.cut = best.path.length === 1 || trim(this.path, left);
+    this.approach = Math.min(left, best.length) / walk;
+    this.total = this.approach + across + settle;
+    this.last.copy(this.path[0]);
+    this.heading = this.start = this.cut ? this.direction(0) : facing;
+  }
+
+  private walkTo(d: number, out: THREE.Vector3) {
+    const p = this.path;
+    for (let i = 1; i < p.length; i++) {
+      const l = p[i].distanceTo(p[i - 1]);
+      if (l > d) return out.copy(p[i - 1]).lerp(p[i], d / l);
+      d -= l;
+    }
+    return out.copy(p[p.length - 1]);
+  }
+
+  private direction(t: number) {
+    const d = Math.max(0, t * walk - 0.08), a = this.walkTo(d, new THREE.Vector3()), b = this.walkTo(d + 0.2, new THREE.Vector3());
+    return a.distanceTo(b) < 0.02 ? this.chair[2] + (this.reading ? Math.PI : -this.side * 1.35) : Math.atan2(b.x - a.x, b.z - a.z);
+  }
+
+  /** One clock also drives the sit in hero-move. Turning back halfway is safe. */
+  step(h: Hero, dt: number, inwards: boolean) {
+    this.time = Math.max(0, Math.min(this.total, this.time + (inwards ? dt : -dt)));
+    const t = this.time - this.approach, s = this.side, a = this.chair[2], p = h.root.position;
+    const down = unit((t - across) / lower), slide = ease((t - across - 0.78) / (settle - 0.78));
+    const out = this.pull * ease((t - 0.11) / 0.45) * (1 - slide);
+    const face = this.direction(Math.min(this.time, this.approach));
+    let f = this.start + turn(this.start, face) * ease(this.time / 0.32);
+    if (t <= 0) this.walkTo(this.time * walk, p);
+    else if (this.reading) {
+      this.at(0, 1.29 - 0.59 * ease(t / 0.61) - 0.2 * slide, p);
+      f += turn(f, a) * ease((t - 0.16) / 0.78);
+    } else {
+      const u = ease((t - 0.26) / 0.69);
+      this.at(0, 0.4 - this.pull + this.pull * slide, p).lerp(this.path[this.path.length - 1], 1 - u);
+      const toward = a - s * 1.65;
+      f += turn(f, toward) * ease(t / 0.36);
+      f += turn(f, a) * ease((t - 0.48) / 0.49);
+    }
+    this.speed = t >= across ? 0 : this.last.distanceTo(p) / Math.max(dt, 0.001);
+    this.spin = turn(this.heading, f) / Math.max(dt, 0.001);
+    this.heading = h.root.rotation.y = f;
+    this.last.copy(p);
+    for (const o of this.parts) { o.position.copy(this.forward).multiplyScalar(-out); o.updateMatrix(); }
+    h.air = null;
+    h.pose = down > 0 ? "sit" : null;
+    h.seat = this.chair[3];
+    // Step across the open space one foot at a time. Both heels must clear
+    // the front legs before the chair can join the table.
+    const feet = [1, -1].map(g => {
+      const first = g !== s, u = ease((t - (first ? 0.28 : 0.55)) / 0.42);
+      const x = s * (first ? 0.59 : 0.75) * (1 - u) + g * 0.112 * u;
+      const around = first ? 0.11 * Math.sin(Math.PI * u) : 0;
+      const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.pull * slide + around;
+      return this.at(x, z).setY(0.074 * Math.sin(Math.PI * u));
+    });
+    h.move.chair = { down, feet, plant: this.reading ? 0 : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease(t / 0.17) * (1 - ease((t - 0.46) / 0.23)),
+      rail: this.at(s * 0.247, 0.075 - out).setY(h.seat + 0.255) };
+  }
+
+  private eye = new THREE.Vector3();
+  /** Stay on the free side for the whole turn. Cut between set-ups instead of
+   * flying from the walking camera through the learner or across a guest. */
+  view(cam: THREE.PerspectiveCamera, h: Hero, aspect: number, clear: Clear) {
+    const target = h.root.position.clone().addScaledVector(this.forward, -0.4 * (h.move.chair?.down ?? 0));
+    target.y = 1.0 - 0.21 * (h.move.chair?.down ?? 0);
+    const eye = this.eye, side = this.side || 1;
+    if (eye.y === 0 || !clear(target, eye)) {
+      for (const sign of [side, -side]) {
+        for (const [x, z] of [[2.55, -0.86], [2.4, -0.36], [2.1, 0.26], [1.8, -0.6]]) {
+          this.at(sign * x, this.reading ? 1.6 : z, eye).y = 1.82;
+          if (clear(target, eye) && clear(h.head, eye)) break;
+          eye.y = 0;
+        }
+        if (eye.y) break;
+      }
+      if (!eye.y) this.at(0, this.reading ? 2.4 : -1.05, eye).y = 2.35;
+    }
+    cam.position.copy(eye);
+    cam.lookAt(target);
+    cam.fov = 360 / Math.PI * Math.atan(Math.max(1.16, 0.64 / aspect) / eye.distanceTo(target));
+  }
+
+  release(h: Hero) {
+    for (const o of this.parts) { o.position.setScalar(0); o.updateMatrix(); }
+    h.pose = null;
+    h.move.leaveChair();
+  }
+}

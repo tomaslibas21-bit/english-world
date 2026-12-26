@@ -47,3 +47,9 @@ rides and minigame poses such as lotería aren't room conversations.
   chairs for Kate → Paul → Kate. The two jumps were 2 m each and are now
   both zero. The active speaker still directs the gaze and the talk camera.
   Type check clean.
+
+## Through the table on the way down and up
+
+Before, the standing root went straight to (0, −2.93) at the pier, 17 cm into the round top. The hips were down at .85 s while the root was still moving at 1.1 s. The office start was among the legs. In rooms/inside.ts and rooms/seat.ts the actual plan, obstacles and other people now decide which side to approach. For a long route melt.ts cuts to the last steps. The learner reaches for the rail, opens a gap, turns, sits and slides in. Reverse the same path to leave. Both editions of rooms/pier.ts and rooms/linea.ts name just the existing chair pieces so they move together. No new geometry.
+
+In hero-move.ts the existing sit and hand controls now also carry the feet with the chair. A planted foot in the first attempt let the shin cut 77 mm through a moving leg. tools/real/check_seat.ts now gives at least 17 mm clearance for that joint model and 17 mm to the table. Checked forward and back at 60 Hz with both learners in es and en, including a person on the usual side. Table times 2.10–2.36 s, peak walk 1.50 m/s. TypeScript clean. Render review and connecting the separate reading scene are next.

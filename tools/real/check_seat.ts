@@ -1,0 +1,88 @@
+// Follow the learner's joints past each table and chair, in and out, without a browser.
+// VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_seat.ts  (also en)
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { mover } from "./gait";
+import { CALF, FOOT, HAND, PEL, S1, SIDE, THIGH } from "../../src/game/real/hero-move";
+import type { Hero } from "../../src/game/real/hero";
+import { ROOMS } from "../../src/game/real/rooms";
+import { Block } from "../../src/game/real/rooms/block";
+import { Seat, type Chair } from "../../src/game/real/rooms/seat";
+import { fill, RoomSet } from "../../src/game/real/rooms/set";
+import type { Plan } from "../../src/game/real/rooms/room";
+import plans from "../../src/game/real/rooms/plans.json";
+import { LIBRARY_CHAIRS } from "../../src/game/world/libraryRoom";
+
+const Y = new THREE.Vector3(0, 1, 0), dt = 1 / 60;
+for (const [id, load] of Object.entries(ROOMS)) {
+  const spec = await load(), reading = id === "library";
+  if (!spec.chairs && !reading) continue;
+  const plan = (plans as unknown as Record<string, Plan>)[id], set = new RoomSet(spec, plan.w, plan.d);
+  fill(spec, set);
+  const block = new Block(plan.w, plan.d);
+  for (const _ of block.fill(set.k.pieces, plan.npcs)) { /* all */ }
+  const people = [...plan.npcs, ...spec.people ?? []];
+  const chairs: Record<string, Chair> = spec.chairs ?? Object.fromEntries(LIBRARY_CHAIRS.map((c, i) => [i, [c.x, c.z, c.rot, 0.46]]));
+  for (const [key, c] of Object.entries(chairs)) {
+    const n = plan.npcs.find(n => n.npc === key);
+    const [x, z] = spec.stands?.[key] ?? (n ? [n.ax!, n.az!] : [LIBRARY_CHAIRS[+key].approach.x, LIBRARY_CHAIRS[+key].approach.z]);
+    const f = n ? Math.atan2(n.x - x, n.z - z) : c[2] + Math.PI;
+    const group = new THREE.Group(), part = new THREE.Group(); part.name = "#seat-" + c[0]; group.add(part);
+    const place = { block, group, set, plan };
+    const distant = new Seat(place, c, plan.spawn, plan.spawn.rot, people, reading);
+    assert(distant.cut && distant.total < 2.45, key + " long approach");
+    if (!reading) {
+      assert(set.k.pieces.some(p => p.o.part === "seat-" + c[0]), key + " chair");
+      const side = new Seat(place, c, { x, z }, f, people);
+      const other = new Seat(place, c, { x, z }, f, [...people, side.path.at(-1)!]);
+      assert.equal(other.side, -side.side, key + " side taken");
+    }
+    for (const who of ["man", "woman"]) {
+      const m = await mover(who), root = new THREE.Group(), hero = { root, move: m } as Hero;
+      root.position.set(x, 0, z); root.rotation.y = f;
+      m.ground = () => 0;
+      for (let i = 0; i < 50; i++) m.update(dt, root, 0, 0);
+      const seat = new Seat(place, c, root.position, f, people, reading);
+      let table = 10, leg = 10, rail = 10, speed = 0, spin = 0, pull = 0, error = 0;
+      const at = (i: number) => m.P[i].clone().applyAxisAngle(Y, root.rotation.y).add(root.position);
+      const local = (v: THREE.Vector3) => v.clone().sub(part.position).sub(new THREE.Vector3(c[0], 0, c[1])).applyAxisAngle(Y, -c[2]);
+      for (const enter of [true, false]) for (let i = 0; i < Math.ceil(seat.total / dt) + 10; i++) {
+        seat.step(hero, dt, enter);
+        m.pose = hero.pose; m.seat = hero.seat; m.chat = enter;
+        m.update(dt, root, seat.speed, seat.spin);
+        speed = Math.max(speed, seat.speed); spin = Math.max(spin, Math.abs(seat.spin)); pull = Math.max(pull, part.position.length());
+        const hips = at(PEL);
+        if (enter && seat.time === seat.total) {
+          const p = local(hips);
+          error = Math.max(error, Math.hypot(p.x, p.z - (reading ? 0.1 : 0)));
+        }
+        if (reading) continue;
+        const edge = (p: THREE.Vector3) => id === "the-pier" ? Math.hypot(p.x, p.z + 3.5) - 0.74 : Math.hypot(Math.max(0, Math.abs(p.x - 8.6) - 1.25), Math.max(0, Math.abs(p.z + 5.7) - 0.5));
+        for (const [j, r] of [[PEL, 0.14], [S1, 0.14], [THIGH, 0.095], [CALF, 0.072], [HAND, 0.04]]) {
+          for (const o of j < THIGH && j !== HAND ? [0] : [0, SIDE]) {
+            const p = at(j + o), dy = Math.max(0, Math.abs(p.y - 0.75) - 0.025);
+            table = Math.min(table, Math.hypot(dy, edge(p)) - r);
+          }
+        }
+        for (const o of [0, SIDE]) {
+          const ankle = local(at(FOOT + o)), knee = local(at(CALF + o)), hand = local(at(HAND + o));
+          for (const s of [-1, 1]) {
+            for (const y of [0.12, 0.24, 0.36, 0.44]) {
+              const p = ankle.clone().lerp(knee, (y - ankle.y) / (knee.y - ankle.y));
+              const d = Math.hypot(p.x - s * 0.21, p.z - 0.19) - 0.08;
+              leg = Math.min(leg, d);
+            }
+            rail = Math.min(rail, Math.hypot(hand.x - s * 0.25, hand.y - 0.735, hand.z - 0.085) - 0.055);
+          }
+        }
+      }
+      console.log(key, who, seat.side, seat.cut ? "cut" : "walk", seat.total.toFixed(2), "s, m/s, rad/s", speed.toFixed(2), spin.toFixed(2), "mm pull, seat error, table, leg, rail", ...[pull, error, table, leg, rail].map(v => Math.round(v * 1000)));
+      assert(!seat.cut && seat.total <= 2.5 && speed < 1.6 && error < 0.03);
+      assert(Math.min(table, leg, rail) >= 0);
+      assert(Math.hypot(root.position.x - x, root.position.z - z) < 1e-5);
+      assert(part.position.length() < 1e-6);
+      seat.release(hero);
+      assert(!hero.pose && !m.chair);
+    }
+  }
+}
