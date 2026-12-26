@@ -1,5 +1,6 @@
 // What stands on the counter of Café La Ceiba during a shift: the tray with its handles, cups of five kinds, what is poured
 // into them and from what, ice, pastries, a paper bag, the little screen of the till. The words on them are the game's own.
+import { EDITION } from "../../../edition";
 import { anew } from "../thrift";
 import * as THREE from "three";
 import { hex, mul, type RGB } from "../rooms/set";
@@ -11,6 +12,8 @@ import { V3 } from "../cars/puppet";
 import type { Handle } from "./hands";
 import type { Things, Kit, V3 as P3 } from "./things";
 
+/** the café, as it stands on its cups */
+const HOUSE = EDITION.id === "en" ? "Sunny Cup" : "La Ceiba";
 const STONE = hex("#ddd2c0"), SAGE = hex("#a7b596"), CLAY = hex("#8f4a2c"), OAK: RGB = [0.56, 0.36, 0.19], STEEL: RGB = [0.70, 0.70, 0.71], KRAFT = hex("#c79a68"), INK = hex("#2b2622"), PELTRE = hex("#1d4d73");
 export type Kind = "cup" | "clay" | "glass" | "paper" | "clear";
 type Prof = [number, number][];
@@ -80,7 +83,7 @@ export class Drink {
 /** Everything that stands ready, made once. */
 export function baristaThings(T: Things, words: { milk: Record<string, string> }) {
   const word = (s: string, ink = "#3a2a20", back = "#f3eadb") => (g: CanvasRenderingContext2D, w: number, h: number) => { g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = h * 0.03; g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86); g.fillStyle = ink; g.textAlign = "center"; g.textBaseline = "middle"; let p = h * 0.56; do { g.font = `800 ${p}px 'Nunito', Arial, sans-serif`; p -= 1; } while (g.measureText(s).width > w - h * 0.4 && p > 8); g.fillText(s, w / 2, h * 0.53); };
-  const badge = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#c79a68"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText("La Ceiba", w / 2, h * 0.52); }, 3200), white = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#f4efe4"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText("La Ceiba", w / 2, h * 0.52); }, 3200);
+  const badge = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#c79a68"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText(HOUSE, w / 2, h * 0.52); }, 3200), white = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#f4efe4"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText(HOUSE, w / 2, h * 0.52); }, 3200);
   /** a picture bent round a cup, towards those who work here (-z) */
   const wrap = (k: Kit, pic: [number, number, number, number], r0: number, r1: number, y0: number, y1: number, a: number) => k.grid("pic", [0, 1].map((v): P3[] => Array.from({ length: 9 }, (_, i): P3 => { const f = -Math.PI / 2 - a / 2 + (i / 8) * a, r = r0 + (r1 - r0) * v + 0.0006; return [Math.cos(f) * r, y0 + (y1 - y0) * v, Math.sin(f) * r]; })), { pic, noCast: true });
   // ---- what is baked: each with its own picture from above, crust, sugar and glaze as they come out of the oven

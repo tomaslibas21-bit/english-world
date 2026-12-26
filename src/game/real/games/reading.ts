@@ -1,6 +1,7 @@
 // The reading seat of the library: the learner leans back in one of the two armchairs, headphones on, an open book in both hands,
 // turns a page now and then and looks up for a moment. The game (library/readingSeat.ts) says which chair; its reader and its
 // sound stay its own.
+import { EDITION } from "../../../edition";
 import * as THREE from "three";
 import { LIBRARY_CHAIRS } from "../../world/libraryRoom";
 import { BALL, CLA, FOOT, HEAD, NECK, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, drift, frame, near, ss, turn, type Puppet, type V } from "../cars/puppet";
@@ -16,8 +17,13 @@ import type { Lens, Scene, Stage } from "./types";
 /** What the game tells: which chair. */
 export interface ReadingView { chair: number }
 const W = 0.142, H = 0.212, THICK = 0.011, va = V3(), vb = V3(), qa = Q4(), qb = Q4();
-/** A page of text as one sees it from an arm's length; what it says is nobody's book. */
-const PAGES = [
+/** A page of text as one sees it from an arm's length; what it says is nobody's book, in the language of the town. */
+const EN = EDITION.id === "en", PAGES = EN ? [
+  "On the morning the boat came in, nobody was waiting for news. Still, everyone walked down to the dock with a cup of coffee in their hands. The sea was as flat as a mirror, and you could hear the oars from far away.",
+  "My grandmother looked at the water. She told me that as a girl she used to sit in that same spot and watch the boats go by. Then she said that a trip begins long before the first wave.",
+  "That afternoon I took my grandmother’s map out of the drawer. There was a blue line that left our town and crossed the sea to an island without a name.",
+  "I followed the line with my finger. On the far side of the island, where the paper was almost see-through from being folded so often, I found a red dot and, next to it, a date.",
+] : [
   "La mañana en que llegó el barco, nadie esperaba noticias. Sin embargo, todos bajaron al muelle con el café todavía en la mano. El mar estaba quieto como un espejo y se oían los remos desde lejos.",
   "La abuela miró el agua. Me contó que, de niña, se sentaba en ese mismo sitio a ver pasar los barcos. Entonces dijo que un viaje empieza mucho antes de la primera ola.",
   "Esa tarde saqué del cajón el mapa de la abuela. Había una raya azul que salía de nuestro pueblo y cruzaba el mar hasta una isla sin nombre.",
@@ -25,7 +31,7 @@ const PAGES = [
 ];
 const page = (n: number) => (g: CanvasRenderingContext2D, w: number, h: number) => {
   g.fillStyle = "#f3ead6"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a332b"; g.textBaseline = "middle"; const m = w * 0.12, px = h * 0.05, wide = w - 2 * m; let y = h * 0.12;
-  if (n === 3) { g.textAlign = "center"; g.font = `${px * 1.35}px ${SERIF}`; g.fillText("Capítulo cinco", w / 2, h * 0.15); y = h * 0.27; }
+  if (n === 3) { g.textAlign = "center"; g.font = `${px * 1.35}px ${SERIF}`; g.fillText(EN ? "Chapter Five" : "Capítulo cinco", w / 2, h * 0.15); y = h * 0.27; }
   g.textAlign = "left"; g.font = `${px}px ${SERIF}`; let line = "";
   for (const word of PAGES[n - 1].split(" ")) { const next = line ? line + " " + word : word; if (g.measureText(next).width > wide) { g.fillText(line, m, y); y += h * 0.067; line = word; } else line = next; }
   g.fillText(line, m, y);
