@@ -20,7 +20,7 @@ export class Ears {
   /** nothing to be heard now (a talk, a page over the picture, another look): `null`. */
   hear(F: Frame | null, volume = 1) {
     const D = this.desk; if (!F) { if (!this.still) { this.still = true; D.hush(); this.town.rest(); } return; }
-    if (this.still) { this.still = false; this.volume = -1; } if (F.up) volume *= 1 / (1 + F.up / 18); if (Math.abs(volume - this.volume) > 0.01) { D.volume(volume, this.volume < 0 ? 0.9 : 0.3); this.volume = volume; }
+    if (this.still) { this.still = false; this.volume = -1; } if (F.up) volume *= 1 / (1 + F.up / 18);
     const t = this.ctx.currentTime, room = F.where === "room" ? F.room : null; Object.assign(D.ear, { x: F.x, z: F.z, rx: F.rx, rz: F.rz }); if (room) Object.assign(D.step, room.step); else Object.assign(D.step, D.ear);
     const first = !this.seen.size;
     this.ready(F.ground);
@@ -44,7 +44,9 @@ export class Ears {
         return g;
       });
     }
-    if (!cave) this.town.update({ t, dt: F.dt, sea: F.sea, people: room ? [] : F.people, cars: F.cars, radio: F.radio, indoors: !!room, clock: F.clock, drive: F.drive }); this.town.hands();
+    if (!cave) volume *= this.town.update({ t, dt: F.dt, sea: F.sea, people: room ? [] : F.people, cars: F.cars, radio: F.radio, indoors: !!room, clock: F.clock, drive: F.drive });
+    this.town.hands();
+    if (Math.abs(volume - this.volume) > 0.01) { D.volume(volume, this.volume < 0 ? 0.9 : 0.3); this.volume = volume; }
     if (this.room && room) this.room.update(t, room.counter, room.exit, F.radio); else if (!cave) { const open = F.under ? 0.22 : 1; if (open !== this.open) { this.open = open; D.door(open, 0.12); } }
   }
   /** what others walk on, in the street */ under: (x: number, z: number) => GroundKind = () => "paving";

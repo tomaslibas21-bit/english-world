@@ -121,7 +121,8 @@ export class Town {
     const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 1, nx = (-dz / d) * 2.4, nz = (dx / d) * 2.4; let k = 0; for (const s of [-1, 0, 1]) if (cut(e.x + nx * s * 0.4, e.z + nz * s * 0.4, x + nx * s, z + nz * s)) k += 1 / 3; if (this.seen.size > 400) this.seen.clear(); this.seen.set(key, k); return k;
   }
   private perch(from: readonly XZ[], reach: number): XZ | null { const e = this.desk.step, l = from.filter((p) => far(p, e) < reach); return l.length ? pick(l) : null; }
-  update(N: Now) {
+  /** Schedule the town and return the gain for the combined outdoor mix. */
+  update(N: Now): number {
     const D = this.desk, e = D.step, { t } = N, W = this.w, sea = Math.max(0, e.z - SHORE), beach = Math.max(0, 1 - sea / 60), S = { way: "street" as const };
     // Blend the open beach into the rockier water and the school's breaking wave.
     const cove = Math.max(0, Math.min(1, (-108 - e.x) / 11)) * Math.max(0, Math.min(1, (-36 - e.z) / 12));
@@ -168,7 +169,7 @@ export class Town {
         });
       }
     }
-    if (N.indoors) return;
+    if (N.indoors) return 1;
     // ---- birds: in the trees round about, and one answers the other
     this.reply = this.reply.filter((q) => { if (t < q.t) return true; D.shot(q.name, q.loud, { ...S, at: q.at, near: 7, far: 80 }); return false; });
     const bird = (name: string, loud: number, from: readonly XZ[], reach: number, answers: number) => { const at = this.perch(from, reach); if (!at) return; D.shot(name, loud - R() * 4, { ...S, at, near: 7, far: 80, rate: 0.95 + R() * 0.1 }); if (R() < answers) { const b = this.perch(from, reach * 1.4); if (b) this.reply.push({ t: t + 1 + R() * 2.2, name, at: b, loud: loud - 3 - R() * 4 }); } };
@@ -186,6 +187,9 @@ export class Town {
     if (W.door.due(t)) { const c = N.cars.filter((q) => q.v < 0.2 && far(q, e) < 40); D.store.want("carDoor"); if (c.length) D.shot("carDoor", -18, { ...S, at: pick(c), near: 6, far: 50 }); }
     // ---- the church: its hours by the learner's own clock, and one or two strokes at the quarters
     { const [h, m] = N.clock, id = `${h}:${m}`; if (id !== this.rang) { const first = !this.rang; this.rang = id; if (!first || m % 15 === 0) { const q = { ...S, at: CHURCH, near: 22, far: 260, rank: 0.9 }; if (m === 0) { const n = h % 12 || 12; for (let i = 0; i < n; i++) this.reply.push({ t: t + 2 + i * 2.3, name: "bell", at: CHURCH, loud: -9 }); } else if (m % 15 === 0) for (let i = 0; i < m / 15; i++) D.shot("chime", -13, { ...q, in: 1 + i * 1.5 }); } } }
+    // A heel can land on the crest of a wave. Leave up to 3 dB of headroom
+    // where the local sounds join the beach, fading it with the same distances.
+    return 1 - 0.3 * shelter;
   }
   /** What others have put into the town (noisy.ts): the three nearest that go round, and whoever calls. */
   private heard: (Noisy | null)[] = [null, null, null];
