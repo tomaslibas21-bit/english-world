@@ -16,11 +16,11 @@ const SANS = "Nunito, 'Arial Rounded MT Bold', Arial, sans-serif", HAND = "'Coli
 /** What stands there in Maple Harbor: the flight, the ninety days, the doctor and her pills are those of the game's own talks. */
 const EN: Record<string, string> = {
   "MÉXICO": "U.S.A.", ENTRADA: "ADMITTED", "PUERTO COLIBRÍ": "MAPLE HARBOR", "Puerto Colibrí": "Maple Harbor", "180": "90", "DÍAS": "DAYS",
-  "AEROCOLIBRÍ": "HARBOR AIR", "PASE DE ABORDAR": "BOARDING PASS", PCB: "MHB", MEX: "BOS", "PUERTA 4 · ASIENTO 12A": "GATE 8 · FLIGHT 223", "ABORDAJE 17:20": "BOARDING 7:30 AM", "12A": "223",
-  "EQUIPAJE · 1 PIEZA": "BAGGAGE · 1 PIECE", BOLETO: "TICKET", "ADMITE UNO": "ADMIT ONE", "Nº 0482": "No. 0482", "NOTA DE VENTA": "RECEIPT", "$ 184.00": "$ 18.40", "¡Gracias por su visita!": "Thank you! Come again!",
+  "AEROCOLIBRÍ": "HARBOR AIR", "PASE DE ABORDAR": "BOARDING PASS", PCB: "MHB", MEX: "BOS", "PUERTA 4 · ASIENTO 12A": "GATE 8 · FLIGHT 223", "ABORDAJE 17:20": "BOARDING 7:30 AM", "12A": "GROUP 3", "12": "412",
+  "EQUIPAJE · 1 PIEZA": "BAGGAGE · 1 PIECE", BOLETO: "TICKET", "ADMITE UNO": "ADMIT ONE", "Nº 0482": "No. 0482", "NOTA DE VENTA": "RECEIPT", TOTAL: "PAYMENT", "$ 184.00": "PAID", "¡Gracias por su visita!": "Thank you! Come again!",
   "Colibrí": "Maple", GRACIAS: "THANK YOU", "LÍNEA CLARA": "BRIGHTLINE", "Sofía Lara Cruz": "Let’s keep in touch", "Av. Colibrí 52 · Puerto Colibrí": "Main Street · Maple Harbor", PERSONAL: "STAFF",
-  "No olvidar:": "Don’t forget:", "mañana, 10:30": "tomorrow, 10:30", "¡con calma!": "no rush!",
-  "Dr. Ernesto Fuentes Rivas": "Dr. Carter", "RECETA MÉDICA": "PRESCRIPTION", "Paracetamol 500 mg": "Antibiotic, 500 mg", "1 tableta cada 8 horas,": "1 pill twice a day,", "por 3 días": "after meals", "Mucha agua y descanso": "Rest and lots of water",
+  "No olvidar:": "Don’t forget:", "mañana, 10:30": "Tomorrow, 10:30 a.m.", "¡con calma!": "No rush!",
+  "Dr. Ernesto Fuentes Rivas": "Dr. Carter", "RECETA MÉDICA": "PRESCRIPTION", "Paracetamol 500 mg": "Directions", "1 tableta cada 8 horas,": "1 pill twice a day,", "por 3 días": "after meals for five days", "Mucha agua y descanso": "Rest and lots of water",
 };
 const text = (g: G, t: string, x: number, y: number, w: number, h: number, c: string, font = SANS, wt = "800") => { g.fillStyle = c; g.textBaseline = "middle"; fit(g, EDITION.id === "es" ? t : EN[t] ?? t, x, y, w, h, font, wt); };
 const bars = (g: G, x: number, y: number, w: number, h: number) => { g.fillStyle = "#1c1c1e"; for (let i = 0, a = x; a < x + w; i++) { const b = 1 + ((i * 7) % 4); g.fillRect(a, y, b, h); a += b + 1 + ((i * 5) % 3); } };
