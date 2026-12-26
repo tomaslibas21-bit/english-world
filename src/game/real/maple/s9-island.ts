@@ -227,3 +227,121 @@ export function station(k: Kit, walls: Piece[], x: number, y: number, z: number,
     attach(k, q, rear, .5, .47);
   }
 }
+
+// Resting herring gulls. The birds in flight belong to life/flocks.
+// Work from the actual high point of each tipped block so the breast
+// settles on the stone, even on a side sloping towards the water.
+export function rockGulls(k: Kit) {
+  const rocks = k.pieces.filter(p => p.mat === "roca");
+  for (const [x, z, turn, glance] of [[99.4, -82.4, -1.03, -.46], [116.3, -85.3, .92, .48], [102.4, -96.9, 2.7, -.31]]) {
+    let rock: Piece | undefined, top = .8, pt = 0;
+    for (const p of rocks) {
+      for (let i = 0; i < p.pos.length; i += 3) {
+        if (p.pos[i + 1] > top && Math.hypot(p.pos[i] - x, p.pos[i + 2] - z) < .44) {
+          top = p.pos[i + 1];
+          pt = i;
+          rock = p;
+        }
+      }
+    }
+    if (!rock) continue;
+    const q = new Kit(), white = hex("#f5f2e7"), grey = hex("#828c9b"), black = hex("#232830");
+    q.at(rock.pos[pt], top - .039, rock.pos[pt + 2], turn, () => {
+      // Rounded chest, long back tapering to the fan of white tail feathers.
+      q.tube("trim", [[0, .138, -.297], [0, .106, -.087], [0, .115, .052], [0, .125, .134], [0, .139, .185]],
+        t => [0, .092, .127, .099, 0][Math.round(t * 4)], 10, { tint: white });
+      q.grid("buntingCloth", [[[-.081, .14, -.323], [.081, .14, -.323]],
+        [[-.076, .114, -.121], [.076, .114, -.121]]], { tint: white, flip: true });
+      for (const s of [-1, 1]) {
+        q.tube("trim", [[s * .047, .16, -.271], [s * .069, .159, -.149],
+          [s * .081, .159, -.037], [s * .078, .172, .065], [s * .075, .164, .108]],
+          t => [.019, .042, .057, .044, 0][Math.round(t * 4)], 7, { tint: grey });
+        q.tube("trim", [[s * .031, .181, -.346], [s * .049, .173, -.255], [s * .069, .166, -.169]],
+          t => .015 + .027 * t, 6, { tint: black });
+        for (const [a, b] of [[.046, -.31], [.073, -.262]]) {
+          q.lathe("trim", s * a, .184, b, [[0, 0], [.012, .007], [0, .014]], 5, { tint: white, fine: true });
+        }
+      }
+      q.at(0, .167, .116, glance, () => {
+        q.lathe("trim", 0, 0, .017, [[.079, 0], [.079, .044], [.088, .096], [.072, .148], [.038, .17], [0, .175]], 10,
+          { tint: white });
+        for (const s of [-1, 1]) {
+          q.lathe("gloss", s * .072, .096, .055, [[0, 0], [.011, .011], [0, .022]], 6, { tint: black });
+        }
+        q.tube("trim", [[0, .086, .088], [0, .082, .165], [0, .071, .19], [0, .054, .196]],
+          t => .023 * (1 - .97 * t * t), 6, { tint: hex("#edaa39") });
+        q.lathe("trim", 0, .059, .16, [[0, 0], [.012, .009], [0, .018]], 5, { tint: hex("#c84523"), fine: true });
+      });
+    });
+    attach(k, q, rock, rock.st[pt / 3 * 2], rock.st[pt / 3 * 2 + 1]);
+  }
+}
+
+// A rosette of broad leaves below loose sprays of lavender. Keep the
+// stalks and their branchlets flat so a clump can afford several sprays.
+function lavender(k: Kit, r: () => number) {
+  const leaf = hex("#60734b"), head = ["#8662aa", "#a38bbb", "#b8a1cd"].map(hex);
+  for (let j = 0; j < 11; j++) {
+    k.at(0, 0, 0, j * 2.4, () => {
+      const w = .013 + .019 * r(), l = .074 + .124 * r(), h = .07 + r() * .088;
+      k.grid("buntingCloth", [
+        [[-.004, 0, 0], [.004, 0, 0]],
+        [[-w, h * .79, l * .69], [w, h * .88, l * .69]],
+        [[-.006, h, l], [.006, h, l]],
+      ], { tint: mul(leaf, .85 + r() * .4), flip: true, noCast: true });
+    });
+  }
+  for (let j = 0; j < 8; j++) {
+    k.at(0, 0, 0, j * 2.4, () => {
+      const h = .23 + r() * .25, lean = .052 + j * .021;
+      k.grid("buntingCloth", [[[-.006, 0, 0], [.006, 0, 0]], [[-.003, h, lean], [.003, h, lean]]],
+        { tint: leaf, noCast: true });
+      for (let i = -1; i <= 1; i++) {
+        const a = i * .058, b = h - .036 * Math.abs(i), c = lean * b / h;
+        if (i) k.rect("buntingCloth", [0, b - .05, c - .02], [.005, 0, 0], [a, .05, .02], { tint: leaf, noCast: true });
+        k.grid("buntingCloth", [
+          [[a - .015, b - .011, c], [a + .016, b - .009, c]],
+          [[a - .026, b + .012, c - .01], [a + .021, b + .022, c + .012]],
+          [[a - .003, b + .033, c], [a + .004, b + .038, c]],
+        ], { tint: head[Math.floor(r() * 3)], shade: [.41, .5, 1, .84, 1.43, 1.31], noCast: true });
+      }
+    });
+  }
+}
+
+export function verge(k: Kit, turf: Piece) {
+  const r = rng(1871);
+  // This flat polygon's local axes run east and north. Clamp tips that
+  // spill over the lip to the last texel of grass.
+  const west = Math.min(...turf.pos.filter((_, i) => i % 3 === 0));
+  const south = Math.max(...turf.pos.filter((_, i) => i % 3 === 2));
+  function plant(q: Kit, x: number, z: number) {
+    const clamp = (t: number) => Math.min(1, Math.max(0, t));
+    attach(k, q, turf, clamp((x - west) / turf.w), clamp((south - z) / turf.h));
+  }
+  for (const [x, z] of [[96.1, -82.44], [100.56, -82.2], [103.85, -82.36],
+    [107.47, -82.56], [115.45, -85.8], [112.2, -94.91], [102.84, -96.55], [94.45, -91.7]]) {
+    const q = new Kit();
+    for (let j = -1; j <= 1; j++) {
+      q.at(x + j * .219, .696, z + .147 * r(), r() * tau, () => lavender(q, r), j ? .62 + .25 * r() : 1);
+    }
+    plant(q, x, z);
+  }
+  // Break the clean outline with short tufts between the larger beach grasses.
+  for (let i = 0; i < turf.pos.length; i += 3) {
+    const x = turf.pos[i], z = turf.pos[i + 2];
+    if ((x < 95.45 && z > -85.6) || r() < .34) continue;
+    const q = new Kit();
+    for (let j = 0; j < 14; j++) {
+      const a = r() * tau, h = .073 + .143 * r(), lean = .068 + .104 * r();
+      q.at(x + (r() - .5) * .54, .69, z + (r() - .5) * .34, a, () => {
+        q.grid("buntingCloth", [[[-.016, 0, 0], [.016, 0, 0]],
+          [[-.012, h * .74, lean * .34], [.012, h * .74, lean * .34]],
+          [[0, h, lean], [.002, h, lean]]],
+          { tint: mul(hex(j % 3 ? "#848039" : "#b39b5c"), .8 + .5 * r()),
+            shade: [.38, .42, .78, .88, 1.17, 1.23], pc: j > 6, fine: true, noCast: true });
+      });
+    }
+    plant(q, x, z);
+  }
+}

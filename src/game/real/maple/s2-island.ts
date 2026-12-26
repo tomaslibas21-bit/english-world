@@ -1,7 +1,7 @@
 import { rng, type Kit, type RGB, type V3 } from "@/game/real/kit";
 import { hex, mul } from "@/game/real/street";
 import { FARO, ISLE, ISLE_Y, JETTY, TURF_IN } from "@/game/real/town/rocks";
-import { fender, tideMark, weatherBoard } from "./s9-island";
+import { fender, rockGulls, tideMark, verge, weatherBoard } from "./s9-island";
 import { keeper } from "./s2-keeper";
 import { beachGrass } from "./s2-dunes";
 import { floats } from "./s2-pier";
@@ -12,7 +12,7 @@ import { PAINT as P } from "./house";
 // The lighthouse island: turf over the ledge (town/rocks.ts), the ways, the jetty on the town's side,
 // the keeper's house. Edge, height, house, bench and jetty are where the game has them (world/rides.ts).
 type P2=[number,number];
-const [X,Z]=FARO, Y=ISLE_Y, GREY:RGB=hex("#c4b29e"), white=hex(P.white), rope=hex("#dcc79f");
+const [X,Z]=FARO, Y=ISLE_Y, GREY:RGB=hex("#c4b29e"), rope=hex("#dcc79f");
 /** The edge drawn in by `d` metres; its corners rounded. */
 function inside(d:number):P2[] {
   const n=ISLE.length, p=ISLE.map((q,i):P2=>{
@@ -63,8 +63,11 @@ function jetty(k:Kit) {
 }
 
 export function island(k:Kit) {
+  rockGulls(k);
   // Turf that thins out towards the ledge: a darker, shorter ring where the salt reaches it.
-  flat(k,"grass",inside(TURF_IN-.12),Y-.016,2,[1.16,1.08,.74]); flat(k,"grass",inside(TURF_IN+.95),Y-.008,3.4,[.98,1.02,.86]);
+  flat(k,"grass",inside(TURF_IN-.12),Y-.016,2,[1.16,1.08,.74]);
+  verge(k,k.pieces[k.pieces.length-1]);
+  flat(k,"grass",inside(TURF_IN+.95),Y-.008,3.4,[.98,1.02,.86]);
   const j:P2=[101,-83.1], c:P2=[111.7,-88];
   way(k,[[JETTY[2]-.12,-83.15],[98,-83.02],j,[103.3,-84.62]],1.55,31,Y+.004);
   way(k,[[101.1,-83.18],[104.5,-83.35],[108.6,-83.62],[111.2,-83.72],[111.62,-84.4],[111.7,-85.95]],1.4,32,Y+.008);
@@ -82,6 +85,4 @@ export function island(k:Kit) {
       k.tube("drift",[[u,h,-.2],[u,h,end]],R,8,{tint:mul([.8,.68,.54],g),lm:1.5,rot:true,off:[q()*3,q()*3]});
       k.poly("drift",[u,h,end],[1,0,0],[0,1,0],Array.from({length:8},(_,a):P2=>[Math.cos(a*Math.PI/4)*R*1.01,Math.sin(a*Math.PI/4)*R*1.01]),[],{tint:mul([1.35,1.12,.82],g),lm:1.5,off:[q()*3,q()*3]});
     } for(const s of [-1.12,1.0]) k.box("drift",s,0,.03,.07,.95,.07,{lm:2,tint:GREY}); });
-  // The flag of the station on its white pole, seaward of the house.
-  void white;
 }
