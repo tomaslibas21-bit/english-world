@@ -106,16 +106,18 @@ function pasture(b:Build,pc:boolean) {
         const edge=(i:number)=>s*(1.93+(i===0?0:i===n?8.4:w*(i+.33*(r()-.5))));
         let u=edge(0);
         for(let i=0;i<n;i++) {
-          const v=edge(i+1),y=j*.202,h=j===3?.135+.083*r():.202,d=.303-j*.02+.026*r();
+          const v=edge(i+1),y=j*.202,h=j===3?.135+.083*r():.202,jitter=r(),back=.303-j*.02+.026*jitter;
+          // The next course must sit behind the 12 mm bevel. Keep the rear face in place.
+          const d=.314-j*.02+.004*jitter;
           const tone=.61+.34*r(),c:RGB=[tone*.98,tone,tone*1.065];
           const l=Math.min(u,v),a=Math.max(u,v),cut=.024+.046*r();
           const A:V3=[l,y,d],B:V3=[a,y,d],C:V3=[a-cut,y+h,d-.012],D:V3=[l+cut,y+h,d-.012];
           b.quad(A,B,C,D,"slab",c,[.56,.86]);
-          const E:V3=[a-cut,y+h,-d],F:V3=[l+cut,y+h,-d];
+          const E:V3=[a-cut,y+h,-back],F:V3=[l+cut,y+h,-back];
           b.quad(D,C,E,F,"slab",c);
           if(!i || i===n-1) {
-            b.quad(B,[a,y,-d],E,C,"slab",c,[.49,.72]);
-            b.quad([l,y,-d],A,D,F,"slab",c,[.49,.72]);
+            b.quad(B,[a,y,-back],E,C,"slab",c,[.49,.72]);
+            b.quad([l,y,-back],A,D,F,"slab",c,[.49,.72]);
           }
           u=v;
         }
