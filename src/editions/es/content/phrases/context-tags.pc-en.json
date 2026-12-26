@@ -630,6 +630,16 @@
     "pc-en:pair:0a27f0bac7d833100d20": {
       "needsContext": true,
       "kind": "lit"
+    },
+    "pc-en:pair:dca1f858677c1bc56aaa": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "that is, I mean"
+    },
+    "pc-en:pair:9ba255811ba546e76f22": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "here you are"
     }
   },
   "byPair": {
@@ -756,7 +766,9 @@
     "[\"de magna\",\"regular\"]": "pc-en:pair:ec69001cba7fed382a2d",
     "[\"de premium\",\"premium\"]": "pc-en:pair:5b7812302aa052a75f3a",
     "[\"de crédito\",\"credit\"]": "pc-en:pair:3b98042e1afc9824d00d",
-    "[\"de débito\",\"debit\"]": "pc-en:pair:0a27f0bac7d833100d20"
+    "[\"de débito\",\"debit\"]": "pc-en:pair:0a27f0bac7d833100d20",
+    "[\"o sea\",\"does that mean\"]": "pc-en:pair:dca1f858677c1bc56aaa",
+    "[\"aquí tiene\",\"here are\"]": "pc-en:pair:9ba255811ba546e76f22"
   },
   "byText": {
     "[\"Un cuarto.\",\"A quarter kilo.\"]": "pc-en:pair:683ab50e5f4a5b1394ee",

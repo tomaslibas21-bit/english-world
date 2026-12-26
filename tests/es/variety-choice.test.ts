@@ -59,10 +59,10 @@ describe("the first-start choice of Spanish", () => {
     }
   });
 
-  test("the course build (VITE_DEFAULT_VARIETY=neutral), no saved choice: shown with Latinoamérica neutro selected, until chosen", async () => {
+  test("the course build (VITE_DEFAULT_VARIETY=neutral), no saved choice: shown with Español latinoamericano neutro selected, until chosen", async () => {
     vi.stubEnv("VITE_DEFAULT_VARIETY", "neutral");
     const html = await render();
-    expect(selected(html)).toBe("Latinoamérica neutro");
+    expect(selected(html)).toBe("Español latinoamericano neutro");
     expect(html).toContain('<span class="ts-pill-short">Neutro</span>'); // a phone's equal thirds show the short name
     expect(await render()).not.toBe(""); // still there: nothing was chosen
     store.set(KEY, "neutral"); // the course's Settings, or a tap here
