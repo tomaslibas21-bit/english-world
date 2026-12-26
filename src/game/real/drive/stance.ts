@@ -18,6 +18,8 @@ export const coastRoad = (x: number, z: number) => x > 123 && z < -66.3 &&
 
 /** The ground under a wheel: the town's, with the topes on it and the beach going down under the sea. */
 export function ground(x: number, z: number): number {
+  // Both open intervals in the town's road test exclude the join at the hotel.
+  if (x === -94 && Math.abs(z + 55) < 4.5) return ROAD_Y;
   // groundY gives the height of the sand *under* this road.
   if (coastRoad(x, z)) return x <= 182 ? ROAD_Y : rise(x, z);
   let y = x > 182 || x < -186 || z > 98 ? rise(x, z) : x < -91 ? exitY(x, z) ?? (x < -146 && z > 24 ? Math.max(rise(x, z), land(x, z)) : land(x, z)) : groundY(x, z);

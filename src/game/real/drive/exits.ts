@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { THROUGH_LANES, trafficPose } from "../../world/trafficRoad";
 import { materials, type Look } from "../materials";
 import type { Lawn } from "../green/grass";
-import { groundY, onRoad } from "../town/ground";
+import { groundY, ROAD_Y } from "../town/ground";
 import { ROAD_EDGES } from "../../../content/road";
 import { WEST, base } from "../west/plan";
 
@@ -37,7 +37,12 @@ export function* buildExits(look: Look, lawn: Lawn): Generator<void, THREE.Group
     const rows = function* (row: (i: number) => [number, number, number][]) { const l: [number, number, number][][] = []; for (let i = 0; i < w.x.length; i++) { l.push(row(i)); if (i % 4 === 3) yield; } return l; };
     strip("asphalt", yield* rows((i) => Array.from({ length: 9 }, (_, j) => { const o = (j / 4 - 1) * w.half; return at(i, o + (j === 0 ? -rag(i, 1) * 0.4 : j === 8 ? rag(i, 2) * 0.4 : 0)); })), [0.98, 0.97, 0.96], 0.004);
     for (const s of [-1, 1]) strip("soil", yield* rows((i) => [0, 1, 2].map((j) => { const q = at(i, s * (w.half - 0.25 + j * 0.55 + (j ? rag(i, s) * j * 0.6 : 0))); return [q[0], q[1], q[2] - [0.012, 0.05, 0.215][j]] as [number, number, number]; })), [1.5, 1.35, 1.1], 0);
-    for (let i = 4, k = 0; i < w.x.length - 8; i += 7, k++) if (k % 2) { strip("mark", [0, 1, 2, 3].map((j) => [-0.07, 0.07].map((o) => at(i + j, o))), [0.78, 0.5, 0.09], 0.009); yield; }
+    for (let i = 2; i + 3 < w.x.length - 2; i += 7.5) { strip("mark", [0, 1, 2, 3].map((j) => [-0.07, 0.07].map((o) => at(Math.round(i) + j, o))), [0.78, 0.5, 0.09], 0.009); yield; }
+  }
+  // Oak's baked asphalt runs farther than its paint. Keep the 6 m rhythm
+  // from the last dash in town to the first one in far/plan.ts.
+  for (let x = EDGE - 1.7; x > -143; x -= 6) {
+    strip("mark", [x, x - 2.8].map((a) => [37.93, 38.07].map((z) => [a, z, ROAD_Y])), [0.78, 0.5, 0.09], 0.005);
   }
   // the tope at x 28, as the two on Juárez are (town/props.ts)
   { const x = 28, z0 = -59.1, z1 = -50.9, hump = (a: number, b: number, up: number, tint: [number, number, number]) => strip("concrete", [[-0.55, 0.021], [-0.3, 0.075], [0, 0.095], [0.3, 0.075], [0.55, 0.021]].map(([d, y]) => [[x + d, a, y + up], [x + d, b, y + up]] as [number, number, number][]), tint, 0); hump(z0, z1, 0, [0.8, 0.8, 0.78]); for (let i = 0; i < 9; i += 2) hump(z0 + (i * (z1 - z0)) / 9, z0 + ((i + 1) * (z1 - z0)) / 9, 0.005, [1.2, 0.8, 0.12]); }

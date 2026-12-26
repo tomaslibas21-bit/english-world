@@ -22,7 +22,7 @@ import { ground } from "./stance";
 import type { TaxiTalk } from "./talk";
 
 /** Where a pavement goes along, so no gravel; where the signs stand if not beside the end of the turnout (ahead of the stop, right of the middle). */
-const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2], "harbor-west": [-4.2, 6.9] }, /** how deep the gravel goes, if not 4.1 m */ DEEP: Record<string, number> = { "harbor-west": 1.4 };
+const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2], "harbor-west": [9, 6.3] }, /** how deep the gravel goes, if not 4.1 m */ DEEP: Record<string, number> = { "harbor-west": 1.4 };
 /** The taxi's way in and out: from so far back, in so many seconds; how fast it pulls away. */
 const FROM = 8.2, TIME = 1.9, PULL = 3, CRUISE = 11, OUT = TIME + 0.75;
 /** Where the learner and he stand, from the taxi's middle: ahead, to the right. */
@@ -102,13 +102,46 @@ export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
       const NU = 34, NW = 9, from = pos.length / 3; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NW; j++) { const u = -8.5 + (i / NU) * 17, D = DEEP[e.id] ?? 4.1, w = half - 0.75 + (j / NW) * D; at(u, w); pos.push(v.x, ground(v.x, v.z) + 0.012, v.z); uv.push(v.x, -v.z); const k = Math.min(ss(8.5, 4.5, Math.abs(u)), ss(half - 0.7, half + 0.1, w), ss(half + D - 0.75, half + D - 2.4, w)); col.push(1.5, 1.36, 1.12, k); }
       for (let i = 0; i < NU; i++) for (let j = 0; j < NW; j++) { const q = from + i * (NW + 1) + j; ix.push(q, q + NW + 1, q + 1, q + 1, q + NW + 1, q + NW + 2); } at(0, half + 1.1); beds.push([v.x, v.z, Math.abs(n.x) * 6.4 + Math.abs(n.z) * 1.9, Math.abs(n.z) * 6.4 + Math.abs(n.x) * 1.9, 0]);
     }
-    // the sign: a green board on two posts, as they stand at the edge of any town here
-    const [su, sw] = SIGNS[e.id] ?? [9, half + 2.4]; at(su, sw); const y = ground(v.x, v.z), turn = new THREE.Matrix4().makeRotationY(e.outward + Math.PI).setPosition(v.x, y, v.z), part = (w: number, h: number, d: number, x: number, yy: number, z: number, face: boolean) => { const b = new THREE.BoxGeometry(w, h, d), U = b.getAttribute("uv"); for (let i = 0; i < U.count; i++) if (face && i >= 16 && i < 20) U.setXY(i, U.getX(i), 0.125 + U.getY(i) * 0.875); else U.setXY(i, 0.1 + U.getX(i) * 0.8, 0.03 + U.getY(i) * 0.06); b.translate(x, yy, z).applyMatrix4(turn); boards.push(b); };
-    part(2.9, 0.98, 0.035, 0, 2.55, 0, true); for (const x of [-0.95, 0.95]) part(0.075, 3.05, 0.05, x, 1.5, -0.05, false); for (const h of [2.25, 2.85]) part(2.3, 0.05, 0.03, 0, h, -0.03, false); yield;
+    // Two faces of the same guide sign, with the posts between them.
+    const [su, sw] = SIGNS[e.id] ?? [9, half + 2.4];
+    at(su, sw);
+    const turn = new THREE.Matrix4().makeRotationY(e.outward + Math.PI).setPosition(v.x, ground(v.x, v.z), v.z);
+    const part = (b: THREE.BoxGeometry, board: boolean) => {
+      const uv = b.getAttribute("uv");
+      // BoxGeometry's last two faces are +Z (leaving) and -Z (returning).
+      for (let i = 0; i < uv.count; i++) {
+        if (board && i >= 16) uv.setY(i, (i < 20 ? 0.5625 : 0.0625) + uv.getY(i) * 0.4375);
+        else uv.setXY(i, 0.5, 0.03);
+      }
+      boards.push(b.applyMatrix4(turn));
+    };
+    part(new THREE.BoxGeometry(3.2, 1.05, 0.1).translate(0, 2.58, 0), true);
+    for (const x of [-1, 1]) part(new THREE.BoxGeometry(0.075, 2.45, 0.05).translate(x, 0.85, 0), false);
+    yield;
   }
   const N = new THREE.BufferGeometry(); N.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); N.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); N.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); N.setIndex(ix); N.computeVertexNormals(); { const q = N.getAttribute("normal"), I = N.index!; for (let i = 0; i < I.count; i += 3) if (q.getY(I.getX(i)) < 0) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); } N.computeVertexNormals(); }
   const bed = new THREE.Mesh(N, gravelOf(stage)); bed.receiveShadow = true; bed.name = "real-turnout"; stage.lawn.dig(beds);
-  const c = document.createElement("canvas"), pc = stage.tier === "pc", W = pc ? 1024 : 512, H = (W * 3) / 8, x = c.getContext("2d")!; c.width = W; c.height = H; const h = H * 0.875; x.fillStyle = "#8b8f90"; x.fillRect(0, 0, W, H); x.fillStyle = "#0d5a3c"; x.fillRect(0, 0, W, h); x.strokeStyle = "#e9efe8"; x.lineWidth = h * 0.035; x.beginPath(); x.roundRect(h * 0.06, h * 0.06, W - h * 0.12, h * 0.88, h * 0.1); x.stroke(); x.fillStyle = "#eef3ec"; x.textBaseline = "middle"; const words = ROAD_EDGES[0].label.split(" "), first = words.slice(0, -2).join(" "), rest = words.slice(-2).join(" "), line = (t: string, y: number, q: number) => { let s = q; do { x.font = `800 ${s}px Nunito, Arial, sans-serif`; s *= 0.96; } while (x.measureText(t).width > W * 0.66); x.fillText(t, W * 0.09, y); }; line(first || rest, h * 0.34, h * 0.34); if (first) line(rest, h * 0.7, h * 0.34);
-  { const X = W * 0.87, Y = h * 0.5, s = h * 0.2; x.beginPath(); x.moveTo(X, Y - s * 1.5); x.lineTo(X + s, Y - s * 0.35); x.lineTo(X + s * 0.38, Y - s * 0.35); x.lineTo(X + s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y - s * 0.35); x.lineTo(X - s, Y - s * 0.35); x.fill(); } for (let i = 0; i < 900; i++) { x.fillStyle = i % 3 ? "rgba(70,55,35,.05)" : "rgba(255,250,235,.05)"; const q = Math.sin(i * 12.9) * 43758.5, p = q - Math.floor(q), z = Math.sin(i * 78.2) * 43758.5; x.fillRect(p * W, (z - Math.floor(z)) * H, 1 + p * 3, 3 + p * H * 0.22); }
+  const c = document.createElement("canvas"), W = stage.tier === "pc" ? 1024 : 512, H = W * 3 / 8;
+  c.width = W; c.height = 2 * H;
+  const x = c.getContext("2d")!, h = H * 0.875;
+  x.fillStyle = "#8b8f90"; x.fillRect(0, 0, W, 2 * H);
+  for (const title of [ROAD_EDGES[0].label, "Maple Harbor"]) {
+    x.fillStyle = "#0d5a3c"; x.fillRect(0, 0, W, h);
+    x.strokeStyle = "#e9efe8"; x.lineWidth = h * 0.035;
+    x.beginPath(); x.roundRect(h * 0.06, h * 0.06, W - h * 0.12, h * 0.88, h * 0.1); x.stroke();
+    x.fillStyle = "#eef3ec"; x.textBaseline = "middle"; x.textAlign = "center";
+    x.font = `800 ${h * 0.43}px Nunito, Arial, sans-serif`;
+    x.fillText(title, W * 0.43, h * 0.52, W * 0.73);
+    const X = W * 0.87, Y = h * 0.5, s = h * 0.2;
+    x.beginPath(); x.moveTo(X, Y - s * 1.5); x.lineTo(X + s, Y - s * 0.35); x.lineTo(X + s * 0.38, Y - s * 0.35);
+    x.lineTo(X + s * 0.38, Y + s * 1.4); x.lineTo(X - s * 0.38, Y + s * 1.4);
+    x.lineTo(X - s * 0.38, Y - s * 0.35); x.lineTo(X - s, Y - s * 0.35); x.fill();
+    for (let i = 0; i < 900; i++) {
+      x.fillStyle = i % 3 ? "rgba(70,55,35,.05)" : "rgba(255,250,235,.05)";
+      const q = Math.sin(i * 12.9) * 43758.5, p = q - Math.floor(q), z = Math.sin(i * 78.2) * 43758.5;
+      x.fillRect(p * W, (z - Math.floor(z)) * H, 1 + p * 3, 3 + p * H * 0.22);
+    }
+    x.translate(0, H);
+  }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const signs = new THREE.Mesh(mergeGeometries(boards)!, looseMaterial(stage.look, { map, roughness: 0.45, metalness: 0.1, envMapIntensity: 0.8 }, undefined, "exit-sign")); signs.castShadow = signs.receiveShadow = true; signs.name = "real-exit-signs"; g.add(...cells(bed, 40), signs); return g;
 }
