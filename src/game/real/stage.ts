@@ -85,6 +85,7 @@ function brightness(t: THREE.Texture): (x: number, z: number) => number {
 /** `scene` gets the lights and the surroundings' picture; everything to look at is in the stage's group. (Bit by bit: it is made while somebody still fills in the title page, early.ts.) */
 export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tier: Tier, assets: StageAssets): Promise<Stage> {
   const gone = () => !!assets.gone?.(), rest = async () => { await breath(); if (gone()) throw new Unwanted(); }, go = <T,>(w: Generator<void, T>) => bitByBit(w, gone);
+  { const gl = renderer.getContext() as WebGL2RenderingContext; renderer.capabilities.maxTextures = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number; } /* (three only warns with this number, and counts the pictures of the bones, which belong to the other half of a program: for the new people it wrote a warning in every frame) */
   installFilm(); readyWalker(renderer); const shapes = THRIFT.on ? townFor(tier) : import("./town/shapes").then((m) => m.townShapes(tier, false)), around = THRIFT.on ? aroundFor(tier) : undefined; /* (the town itself, what grows in it and what lies round it: begun long ago, as a rule) */
   // If both the worker and its fallback fail while the pictures are loading, handle
   // the rejection now. The await below still passes the error to the game's fallback.
