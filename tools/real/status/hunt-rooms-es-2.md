@@ -6,15 +6,15 @@ New light needed — the-pier, trattoria.
 | --- | ---: | ---: | --- |
 | the-pier | 5.9 | 8.0 | Lobster feelers crossed the labels, grass showed below the windows, bands of surf repeated and the straw ran sideways. |
 | market | 7.0 | 8.1 | From spawn a green post hid the end of the market name, the spice sign led to bananas and the tile flowers split at the junctions. |
-| trattoria | 7.2 | pending | Plaster flecks hung in the doorway and against the pots in the host’s niche. |
+| trattoria | 7.2 | 7.7 | Plaster flecks hung in the doorway and against the pots in the host’s niche. |
 | sunny-cup | 7.3 | 8.2 | The first phone picture was over budget. Upper dishes hung in space and the blender lids looked suspended. |
 
 ## Repairs, worst first
 
 ### El Muelle
 
-1. **Reading the catch.** From (−0.65, 4.98) on computer and (−0.6, 5.43) on phone, feelers crossed Mero, Langosta and Camarón. Four tips passed 72, 202, 167 and 67 mm beyond the sloping front. In `rooms/marisco.ts` I bent them back along the sides of each lobster. The repeat crops show the cards clear. The final five-point curve clears the glass by 37 mm and the backs of the cards by 19.8 mm. The first six-point trial kept 48 extra triangles on phones. The final curve saves 48 on computer and matches the original phone count.
-2. **Sea.** From (−4, −4.5), the west bay (−7.9, 0.45) and behind Santiago, the beach extended beneath the restaurant. The shader included grass, sand and four repeating breakers. `rooms/room.ts` now selects the pier variant of `rooms/park.ts` at the existing near-sea distance (<4 m). All three sides share one water surface with shallow patches and waves that fade with distance. Water reaches the sill in the west bay. In two phone pictures 2.5 seconds apart, the crests move while the boats stay at anchor. Shader source goes from 7,378 to 6,161 characters on both tiers. The hotel still gets the original source.
+1. **Reading the catch.** From (−0.65, 4.98) on computer and (−0.6, 5.43) on phone, feelers crossed Mero, Langosta and Camarón. Four tips passed 72, 202, 167 and 67 mm beyond the sloping front. In `rooms/marisco.ts` I bent them back along the sides of each lobster. The repeat crops show the cards clear. I re-rendered both close positions on the phone tier after simplifying the curve. The room opened at the original 147,734 triangles. The final five-point curve clears the glass by 37 mm and the backs of the cards by 19.8 mm. The first six-point trial kept 48 extra triangles on phones. The final curve saves 48 on computer and matches the original phone count.
+2. **Sea.** From (−4, −4.5), the west bay (−7.9, 0.45) and behind Santiago, the beach extended beneath the restaurant. The shader included grass, sand and four repeating breakers. `rooms/room.ts` now selects the pier variant of `rooms/park.ts` at the existing near-sea distance (<4 m). All three sides share one water surface with shallow patches and waves that fade with distance. Water reaches the sill in the west bay. In two phone pictures about 2.5 seconds apart, the crests move while the boats stay at anchor. Shader source goes from 7,378 to 6,161 characters on both tiers. The hotel still gets the original source.
 3. **Straw and tiles.** The roof close-up from (−2.8, 2) showed a sideways comb. `rooms/pier.ts` measures across the taper and runs the fibres downhill. The repeat shows overlapping ends. On the teal front the joints were almost black. One of the 198 tilted squares had a corner 0.18 mm into the bed. The maximum tilt is now 0.9 mm per axis, leaving at least 5 − 2.4 − 1.8 = 0.8 mm. Kept the bevels and 4 mm joints, lightened the mortar and sampled one patch of the kitchen glaze per square. Colour varies within the tiles in the repeat crop. The joints still look dark in shade.
 
 ### Mercado Municipal
@@ -25,7 +25,7 @@ New light needed — the-pier, trattoria.
 
 ### La Cocina de Lucía
 
-The 3 cm support check found 21 disconnected pieces, including five plaster chips in the entrance and one in the pot niche. A seventh chip, outside that count, overlapped its lower edge behind the host. In `rooms/trattoria.ts` the five are now under a front window and the others stay below the niche. No plaster vertex remains in either opening. The same check now finds 15, all leaves in the yard beyond z = −11.
+The 3 cm support check found 21 disconnected pieces, including five plaster chips in the entrance and one in the pot niche. A seventh chip, outside that count, overlapped its lower edge behind the host. In `rooms/trattoria.ts` the five are now under a front window and the others stay below the niche. No plaster vertex remains in either opening. Repeated the computer views from the door, across the niche and back out to the street. The lower shelf and threshold are clear in the crops. The same check now finds 15, all leaves in the yard beyond z = −11.
 
 ### Café La Ceiba
 
