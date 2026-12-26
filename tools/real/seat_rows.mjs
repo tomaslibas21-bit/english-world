@@ -1,5 +1,5 @@
 // The last steps, sitting down and getting up again, through Inside at 30 Hz, one picture every 0.2 s.
-// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide] [--skin]
+// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide] [--skin] [--panel]
 import fs from "node:fs";
 import { open, save } from "./browser.mjs";
 const [out, room, ...flags] = process.argv.slice(2);
@@ -17,7 +17,7 @@ try {
     for (const key of arg("key") ? [arg("key")] : keys) for (const tall of flags.includes("--wide") ? [false] : [false, true]) {
       const dir = `${out}/${key}-${who}-${tall ? "tall" : "wide"}`;
       fs.mkdirSync(dir, { recursive: true });
-      console.log(dir, await page.evaluate(async ({ key, tier, tall }) => {
+      console.log(dir, await page.evaluate(async ({ key, tier, tall, panel }) => {
         const { room: R, renderer: r, me: h, THREE: T } = S;
         const I = new Inside(r, tier, "/real/", h, R.field, { value: 0 });
         Object.assign(I, { room: R, cast: S.talkers, folk: S.folk });
@@ -30,7 +30,11 @@ try {
         const point = reading ? (await import("/src/game/world/libraryRoom.ts")).LIBRARY_CHAIRS[+key] : null;
         const [x, z] = R.spec.stands?.[key] ?? (point ? [point.approach.x, point.approach.z] : [n.ax, n.az]);
         me.position.set(x, 0, z); me.rotation.y = point ? point.rot + Math.PI : Math.atan2(n.x - x, n.z - z);
-        const size = tall ? new T.Vector2(216, 384) : new T.Vector2(384, 216);
+        // Panel sizes from tests/es/talk-face.test.ts. Project the whole
+        // learner through the camera the game used for this frame.
+        const [width, height, right, bottom] = tall ? [390, 844, 390, 211] : [844, 390, 211, 390];
+        const free = panel ? { width, height, picture: { x0: 10, x1: right - 10, y0: 10, y1: bottom - 10 } } : null;
+        const size = panel ? new T.Vector2(width / 2, height / 2) : tall ? new T.Vector2(216, 384) : new T.Vector2(384, 216);
         const rig = { yaw: me.rotation.y, pitch: 0.1, mode: "talk" };
         r.setSize(size.x, size.y, false); S.cam.aspect = size.x / size.y; S.cam.updateProjectionMatrix();
         const render = r.render;
@@ -47,8 +51,15 @@ try {
           r.info.reset(); I.time.value += 1 / 30; h.pose = null;
           if (reading && i > 84) me.rotation.y = point.rot;
           if (reading && on) I.play({ id: "reading", now: { chair: +key } }, S.cam, actors, null, null, size, 1 / 30, false);
-          else I.draw(R.id, me, rig, actors, on ? { id: key, free: null } : null, guide, null, null, size, 1 / 30, i === -12, 0.1);
+          else I.draw(R.id, me, rig, actors, on ? { id: key, free } : null, guide, null, null, size, 1 / 30, i === -12, 0.1);
           r.render = render;
+          if (free && !reading && on && I.chair?.time > 0 && I.chair.time < I.chair.total) {
+            for (const p of [h.head.clone().add(new T.Vector3(0, 0.19, 0)), ...[12, 13, 20, 21].map(j => h.move.P[j].clone().applyMatrix4(h.root.matrixWorld).setY(0))]) {
+              p.project(I.cam);
+              const X = (1 + p.x) * width / 2, Y = (1 - p.y) * height / 2;
+              if (X < 10 || X > right - 10 || Y < 10 || Y > bottom - 10) throw Error(`under the panel at ${i} (${X}, ${Y})`);
+            }
+          }
           window.measure?.(i, I.chair);
           if (i === 84 && (!I.chair || I.chair.time !== I.chair.total || (reading && !I.scene.on))) throw Error("not seated");
           if (i === 162 && (I.chair || h.move.chair)) throw Error("not free");
@@ -59,7 +70,7 @@ try {
         };
         for (let i = -12; i <= 0; i++) frame(i, false);
         return [R.id, S.lit, R.group.children.filter(o => o.name.includes("#seat-")).length];
-      }, { key, tier, tall }));
+      }, { key, tier, tall, panel: flags.includes("--panel") }));
       if (flags.includes("--skin") && !tall) await page.evaluate(contacts);
       let peak = 0;
       for (let i = 0; i <= 162; i += 6) {

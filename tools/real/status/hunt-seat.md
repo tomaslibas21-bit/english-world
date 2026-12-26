@@ -71,3 +71,7 @@ The shoes were clear but the change to reading lowered the clothes 60–79 mm in
 ### What joint centres missed
 
 I added `--skin` to `seat_rows.mjs`. It checks skinned vertices of visible clothes and skin below the shoulders at 30 Hz against the hard surfaces and simple fits of the curved rails. This is a second test alongside joint spacing, not a triangle-by-triangle guarantee. At Camila's table his forearm crossed the rim by 14 mm. Both learners put fingers inside the arm of the chair, and the woman's shorts reached 15 mm into its board. In `rooms/seat.ts` the last slide takes .45 s, leaves 33 cm for arms at the pier and allows for the 45 mm pad. In `hero-move.ts` the fingers come down onto the rail from above. In the pier rerun the table, leg and board overlaps were gone, the last fingertip within 2 mm of the curved rail. I added a few more mm of lift for that contact. Both 60 Hz runs and type check clean.
+
+### The phone panel
+
+The conversation camera can crop a face shot and ease the picture aside for the text. Replaying that framing on the moving learner put feet as far as 280 CSS pixels below the open panel area on a 390 × 844 phone. In `rooms/inside.ts` I cut straight into the available rectangle during the movement and use its full height. With the four screen and panel sizes in `tests/es/talk-face.test.ts`, projecting the crown and two points per foot at 60 Hz now gives zero misses, either learner at either table. `seat_rows.mjs --panel` checks the same points with the real camera on portrait and landscape phones. TypeScript clean.
