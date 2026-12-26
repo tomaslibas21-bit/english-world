@@ -185,12 +185,47 @@ const PALE2 = 0;
 /** The hotel's pool with its deck, loungers and fence (x -111..-100.5, z -41..-24.5). */
 function pool(k: Kit) {
   for (const [x0, z0, x1, z1] of around(-111.4, -40.8, -100.6, -24.6)) k.rect("plaza", [x0, 0.149, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { tint: [0.98, 0.86, 0.71], lm: 7, off: [x0, -z1], noCast: true }); const W: RGB = hex("#f7f1e4"); /* (coping stones round the basin, rounded towards the water, a joint every 60 cm) */ { const [x0, z0, x1, z1] = BASIN, w = 0.34, o = 0.035, y = 0.128, h = 0.052, run = (a: P, b: P, side: number) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.6), along = Math.abs(b[0] - a[0]) > 0.1; { const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; /* (mortar in the joints: no black gaps) */ k.box("stone", along ? mx : mx + side * (w / 2 - o), y - 0.0075, along ? mz + side * (w / 2 - o) : mz, along ? L - 0.02 : w - 0.03, h, along ? w - 0.03 : L - 0.02, { lm: 6, tint: [W[0] * 0.86, W[1] * 0.84, W[2] * 0.8] }); } for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, l = L / n - 0.008, cx = a[0] + (b[0] - a[0]) * t, cz = a[1] + (b[1] - a[1]) * t, tone = 1.22 + ((i * 7 + (along ? 3 : 0)) % 5) * 0.022, c: RGB = [W[0] * tone, W[1] * tone, W[2] * tone]; k.box("stone", along ? cx : cx + side * (w / 2 - o), y, along ? cz + side * (w / 2 - o) : cz, along ? l : w, h, along ? w : l, { lm: 6, tint: c, bevel: 0.014 }); } }; run([x0 - w + o, z0], [x1 + w - o, z0], -1); run([x0 - w + o, z1], [x1 + w - o, z1], 1); run([x0, z0], [x0, z1], -1); run([x1, z0], [x1, z1], 1); } POOL.push([...BASIN]);
-  const fence = (a: P, b: P) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.16), at = (t: number, y: number): V3 => [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t]; for (const y of [0.3, 1.25]) k.tube("steel", [at(0, y), at(1, y)], 0.018, 5, { tint: W, lm: 1.5 }); for (let i = 0; i <= n; i++) k.tube("steel", [at(i / n, 0.15), at(i / n, 1.35)], i % 12 ? 0.008 : 0.03, 4, { tint: W, lm: 0.7, fine: i % 12 !== 0 }); }; fence([-111.5, -40.9], [-100.5, -40.9]); fence([-100.5, -40.9], [-100.5, -24.5]); fence([-100.5, -24.5], [-103.3, -24.5]); fence([-105.8, -24.5], [-111.5, -24.5]); fence([-111.5, -24.5], [-111.5, -40.9]);
+  // Each run owns its first corner. Only the run ending at the opening needs a last post.
+  const fence = (a: P, b: P, endPost = false) => {
+    const n = Math.round(Math.hypot(b[0]-a[0], b[1]-a[1]) / .16);
+    const at = (t: number, y: number): V3 => [a[0]+(b[0]-a[0])*t, y, a[1]+(b[1]-a[1])*t];
+    for (const y of [.3,1.25]) k.tube("steel", [at(0,y),at(1,y)], .018, 5, { tint: W, lm: 1.5 });
+    for (let i=0; i<n+(endPost ? 1 : 0); i++) {
+      const foot = at(i/n,.14);
+      if (i%12 === 0 || i === n) k.box("steel", ...foot, .046,1.21,.046, { tint: W, lm: 1 });
+      else k.tube("steel", [foot,at(i/n,1.35)], .008, 4, { tint: W, lm: .7, fine: true });
+    }
+  };
+  fence([-111.5, -40.9], [-100.5, -40.9]);
+  fence([-100.5, -40.9], [-100.5, -24.5]);
+  fence([-100.5, -24.5], [-103.3, -24.5], true);
+  fence([-105.8, -24.5], [-111.5, -24.5]);
+  fence([-111.5, -24.5], [-111.5, -40.9]);
   // loungers under two parasols at the north end, a small table between each two; towels on a stand
   { const r = rng(71), T = hex("#354b66"), S = hex("#f1e6cf"), K = hex("#658695"); for (const [x, c] of [[-110.2, T], [-107.6, T], [-105.6, K], [-103.0, K]] as [number, RGB][]) k.at(x, 0.15, -38.55, Math.PI, () => lounger(k, r, c)); for (const [x, c] of [[-108.9, T], [-104.3, K]] as [number, RGB][]) { parasol(k, x, -39.2, 0.15, 1.45, S, c, { h: 2.45, foot: true, tilt: 0.05 }); k.lathe("wood", x, 0.15, -38.35, [[0.13, 0], [0.13, 0.02], [0.025, 0.035], [0.025, 0.40], [0.20, 0.42], [0.215, 0.435], [0.205, 0.45], [0, 0.45]], 18, { tint: [1.25, 1.1, 0.9], lm: 2 }); k.with({ fine: true, pc: true, noCast: true }, () => { k.lathe("gloss", x - 0.06, 0.6, -38.33, [[0.028, 0], [0.036, 0.13], [0.032, 0.13], [0, 0.10]], 10, { tint: hex("#e0a030"), lm: 1 }); k.tube("gloss", [[x - 0.06, 0.70, -38.33], [x - 0.035, 0.80, -38.32]], 0.004, 4, { tint: hex("#e4572e"), lm: 0.3 }); k.lathe("gloss", x + 0.08, 0.6, -38.42, [[0.026, 0], [0.034, 0.12], [0.03, 0.12], [0, 0.09]], 10, { tint: hex("#b8dccf"), lm: 1 }); }); } }
   // a steel rail at the steps (on the side the game's camera does not look over), a ladder at the deep end, a lifebuoy on the fence with its line
   const round = (p: V3[]): V3[] => new CatmullRomCurve3(p.map((v) => new Vector3(...v)), false, "centripetal").getPoints(p.length * 4).map((v): V3 => [v.x, v.y, v.z]);
   for (const x of [-103.42]) { k.tube("chrome", round([[x, 0.15, -26.62], [x, 0.78, -26.66], [x, 0.99, -26.8], [x, 1.0, -26.98], [x, 0.86, -27.25], [x, 0.05, -28.4], [x, -0.52, -28.42]]), 0.021, 10, { lm: 1.5 }); k.lathe("chrome", x, 0.15, -26.62, [[0.05, 0], [0.05, 0.008], [0.024, 0.014]], 12, { lm: 0.6, fine: true }); }
   for (const z of [-35.65, -35.15]) { k.tube("chrome", round([[-109.42, 0.15, z], [-109.40, 0.72, z], [-109.28, 0.92, z], [-109.08, 0.94, z], [-108.94, 0.80, z], [-108.92, 0.3, z], [-108.92, -0.95, z]]), 0.020, 10, { lm: 1.5 }); k.lathe("chrome", -109.42, 0.15, z, [[0.05, 0], [0.05, 0.008], [0.024, 0.014]], 12, { lm: 0.6, fine: true }); } for (const y of [-0.12, -0.4, -0.68]) k.box("chrome", -108.92, y, -35.4, 0.09, 0.022, 0.48, { lm: 1, bevel: 0.006, skip: "" });
-  k.at(-111.42, 0.92, -31.6, Math.PI / 2, () => { const n = 28, C2 = (i: number, R: number, z: number): V3 => [Math.cos((i / n) * 6.2832) * R, Math.sin((i / n) * 6.2832) * R, z]; for (let q = 0; q < 4; q++) for (const [a, b, c] of [[0, 4, hex("#f3efe4")], [4, 7, hex("#c8321f")]] as [number, number, RGB][]) k.tube("gloss", Array.from({ length: b - a + 1 }, (_, i) => C2(q * 7 + a + i, 0.27, 0.075)), 0.058, 12, { tint: c, lm: 3 }); k.tube("wire", Array.from({ length: 33 }, (_, i): V3 => { const g = (i / 32) * 6.2832, d = 0.338 + 0.02 * Math.abs(Math.sin(g * 2)); return [Math.cos(g) * d, Math.sin(g) * d, 0.08]; }), 0.007, 4, { tint: [0.9, 0.86, 0.75], lm: 0.5, fine: true, pc: true }); for (const s of [-1, 1]) k.tube("steel", [[s * 0.09, 0.25, 0.0], [s * 0.09, 0.25, 0.14], [s * 0.09, 0.31, 0.145]], 0.007, 4, { lm: 0.4, tint: [0.7, 0.7, 0.7] }); });
+  k.at(-111.42, .92, -31.6, Math.PI/2, () => {
+    // All eight panels meet on radial planes, even at the wrap back to zero.
+    const section = (i: number) => {
+      const a = i%28 * Math.PI/14;
+      return Array.from({length:11}, (_,j): V3 => {
+        const b = j*Math.PI/5, r = .27 + .058*Math.cos(b);
+        return [r*Math.cos(a),r*Math.sin(a),.075-.058*Math.sin(b)];
+      });
+    };
+    for (let q=0; q<4; q++) {
+      k.grid("gloss", Array.from({length:5}, (_,i)=>section(7*q+i)), { tint: hex("#f3efe4"), lm: 3 });
+      k.grid("gloss", Array.from({length:4}, (_,i)=>section(7*q+4+i)), { tint: hex("#c8321f"), lm: 3 });
+    }
+    k.tube("wire", Array.from({length:33}, (_,i): V3 => {
+      const a = i*Math.PI/16, r = .321 + .031*Math.abs(Math.sin(a*2));
+      return [r*Math.cos(a),r*Math.sin(a),.08];
+    }), .007, 4, { tint: [.9,.86,.75], lm: .5, fine: true, pc: true });
+    // Take the weight on the inner lip, with the back of each hook on the top rail.
+    for (const x of [-.09,.09]) k.tube("steel", [[x,.33,-.08],[x,.182,-.042],[x,.182,.075],
+      [x,.184,.146],[x,.24,.15]], .01, 5, { lm: .4, tint: [.7,.7,.7] });
+  });
 }

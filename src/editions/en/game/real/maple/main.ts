@@ -85,7 +85,7 @@ export function shop(k: Kit,b: Lot) {
   if (rx) {
     bench(k,13.1,.62,0,0,hex(P.pine));
     bike(k,3,0,2.9,.05,"#3d5158",{lean:.1,load:"crate"});
-    pumpkin(k,.87,.94,1.16,0);
+    pumpkin(k,1.27,.85,1.16,.002);
   }
   blade(k,.33,4.14,rx?"Rx":salon?"Snip & Style":b.name!,rx?1.02:restaurant?1.72:1.45,paint);
 }

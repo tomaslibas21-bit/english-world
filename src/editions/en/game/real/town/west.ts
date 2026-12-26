@@ -45,9 +45,58 @@ export function buildWest(k: Kit) { hotel(k); museum(k); info(k); market(k); can
 
 // Keep the luggage trolley and the seats. People meet here.
 function hotel(k: Kit) {
-  wall(k,"hotel","front",()=>{
-    k.at(7.0, 0, 0.75, 0.25, () => { const B = hex("#b8923e"); k.box("cloth", 0, 0.16, 0, 1.1, 0.05, 0.62, { tint: hex("#7a1c26"), lm: 4, bevel: 0.01, skip: "" }); for (const [x, z] of [[-0.45, -0.22], [0.45, -0.22], [-0.45, 0.22], [0.45, 0.22]]) k.tube("rubber", [[x, 0.08, z - 0.02], [x, 0.08, z + 0.02]], 0.075, 10, { tint: [0.03, 0.03, 0.03], lm: 0.6 }); for (const z of [-0.27, 0.27]) k.tube("chrome", [[-0.5, 0.2, z], [-0.5, 1.45, z], [-0.42, 1.68, z], [-0.2, 1.8, z], [0.2, 1.8, z], [0.42, 1.68, z], [0.5, 1.45, z], [0.5, 0.2, z]], 0.018, 7, { tint: B, lm: 1 }); k.tube("chrome", [[0, 1.8, -0.27], [0, 1.8, 0.27]], 0.016, 6, { tint: B, lm: 1 }); k.box("gloss", -0.16, 0.21, 0, 0.62, 0.42, 0.26, { tint: hex("#7a4a28"), lm: 4, bevel: 0.03, skip: "" }); k.box("gloss", 0.33, 0.21, 0.02, 0.3, 0.62, 0.42, { tint: hex("#2f7f8a"), lm: 4, bevel: 0.05, skip: "" }); k.box("cloth", -0.14, 0.63, 0, 0.46, 0.24, 0.24, { tint: hex("#d8a03a"), lm: 3, bevel: 0.08, skip: "" }); });
-  });
+  wall(k,"hotel","front",()=>k.at(7,0,.75,.25,()=>{
+    const brass = hex("#c89d50"), leather = hex("#41241c"), dark = hex("#24232a");
+    k.box("chrome",0,.16,0,1.1,.017,.62,{tint:brass,lm:3,skip:"t"});
+    k.box("cloth",0,.177,0,1.1,.033,.62,{tint:hex("#72202a"),lm:4});
+    // The brick apron is 3 mm below the house frame. Seat the forks against the wheel faces.
+    for(const x of [-.45,.45]) for(const s of [-1,1]) {
+      const z = s*.22;
+      k.tube("rubber",[[x,.073,z-.02],[x,.073,z+.02]],.076,8,{tint:dark,lm:1});
+      for(const side of [-1,1]) k.poly("rubber",[x,.073,z+side*.02],[side,0,0],[0,1,0],
+        Array.from({length:8},(_,i)=>[.076*Math.cos(i*Math.PI/4),.076*Math.sin(i*Math.PI/4)]),[],{tint:dark,lm:1});
+      k.box("chrome",x,.056,z+s*.026,.035,.104,.012,{tint:brass,lm:1,skip:"t"});
+      k.rect("steel",[x-s*.01,.063,z+s*.033],[s*.02,0,0],[0,.02,0],{tint:GREY,lm:1});
+    }
+    for(const z of [-.27,.27]) k.tube("chrome",[[-.5,.21,z],[-.5,1.45,z],[-.42,1.68,z],[-.2,1.8,z],
+      [.2,1.8,z],[.42,1.68,z],[.5,1.45,z],[.5,.21,z]],.018,5,{tint:brass,lm:1});
+    k.tube("chrome",[[0,1.8,-.27],[0,1.8,.27]],.016,5,{tint:brass,lm:1});
+
+    // A leather trunk, its straps clear of the overnight bag.
+    k.box("gloss",-.16,.21,0,.62,.42,.26,{tint:hex("#895035"),lm:4,bevel:.025});
+    for(const x of [-.382,.062]) {
+      k.grid("rubber",[[.21,.133],[.606,.133],[.633,.106],[.633,-.106],[.606,-.133],[.21,-.133]]
+        .map(([y,z])=>[[x-.017,y,z],[x+.017,y,z]]),{tint:leather,lm:2});
+      k.rect("chrome",[x-.024,.486,.136],[.048,0,0],[0,.044,0],{tint:brass,lm:1});
+      k.rect("rubber",[x-.014,.496,.138],[.028,0,0],[0,.024,0],{tint:leather,lm:1});
+    }
+    k.tube("rubber",[[-.25,.48,.13],[-.225,.48,.165],[-.095,.48,.165],[-.07,.48,.13]],.014,4,{tint:leather,lm:1});
+    for(const x of [-.25,-.07]) k.rect("chrome",[x-.021,.46,.133],[.042,0,0],[0,.04,0],{tint:brass,lm:1});
+
+    // Ribbed carry-on with the handle up and a paper tag looped through it.
+    const teal = hex("#286474");
+    k.box("gloss",.325,.21,.012,.3,.62,.41,{tint:teal,lm:4,bevel:.037});
+    for(const x of [.237,.295,.353,.411]) k.grid("gloss",[.277,.753].map(y=>
+      [[x-.015,y,.217],[x,y,.228],[x+.015,y,.217]]),{tint:mul(teal,1.24),lm:2});
+    for(const x of [.249,.401]) k.tube("chrome",[[x,.83,-.12],[x,1.17,-.12]],.009,4,{lm:1});
+    k.box("rubber",.325,1.16,-.12,.182,.032,.031,{tint:dark,lm:1,skip:""});
+    k.tube("rubber",[[.389,1.174,-.11],[.393,1.092,-.087]],.003,3,{tint:leather,lm:1});
+    for(const flip of [true,false]) k.rect("trim",[.35,.999,-.078],[.057,-.009,0],[.014,.098,-.009],{tint:hex("#e7c999"),lm:1,flip});
+
+    // Mustard canvas pulled in at the zip. Two leather handles lie against the folds.
+    k.at(-.16,.63,0,0,()=>{
+      const profile: [number,number][] = [[-.096,0],[.096,0],[.116,.034],[.103,.144],[.05,.208],
+        [0,.222],[-.05,.208],[-.103,.144],[-.116,.034]];
+      const cloth = hex("#ce8832");
+      k.grid("cloth",[...profile,profile[0]].map(([z,y])=>[-1,0,1].map((s): V3=>
+        [s*(.196-.12*y),y*(s?.93:1),z*(s?.91:1)])),{tint:cloth,lm:3});
+      for(const side of [-1,1]) {
+        k.grid("cloth",[[.096,0],[.116,.034],[.103,.144],[.05,.208],[0,.222]].map(([z,y])=>
+          [-1,1].map((s): V3=>[side*(.196-.12*y),y*.93,s*z*.91])),{tint:mul(cloth,.83),flip:side>0,lm:2});
+        k.tube("rubber",[[-.104,.16,side*.08],[-.066,.303,side*.042],[.066,.303,side*.042],[.104,.16,side*.08]],.011,4,{tint:leather,lm:1});
+      }
+    });
+  }));
 }
 function museum(k: Kit) {
   wall(k,"museum","front",()=>{
