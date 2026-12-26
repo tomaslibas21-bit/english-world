@@ -64,6 +64,8 @@ no new light
 
 - **Lighthouse landing.** The rocks were 4 mm off the underlying block in `town/faro.ts`, less than a depth step across the water. Now 8 mm. Removed 199 pairs in each town.
 
+- **Street vendors.** Same chrome edge as the taco cart on the smaller carts. Brought these boards forward by 8 mm in `town/props.ts`. Nine more pairs gone. Repacked all ten districts after these six changes and the vent trial, identical to the originals.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
