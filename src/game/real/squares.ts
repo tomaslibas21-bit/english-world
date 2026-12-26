@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 export const SIDE = 12;
 /** `box`: six numbers a square (least x, y, z, most x, y, z); `at`: for each list of triangles and each square, where it begins and how long it is; `steps`: from how many metres on each shorter list is drawn (after them comes the one for the sun's own picture); `end`: nothing is seen from there on (fine things, measured over the ground). */
-export interface Squares { box: Float32Array; at: Uint32Array; steps: number[]; end: number; k: Uint8Array; /** what stood behind a house when it was last asked, and from where */ hid?: Uint8Array; when?: number }
+export interface Squares { box: Float32Array; at: Uint32Array; steps: number[]; end: number; k: Uint8Array; /** what stood behind a house when it was last asked, and from where */ hid?: Uint8Array; when?: number; /** several lists in one mesh (the parts of town, town/shapes.ts), each with the ball round it: its own numbers above are empty then */ parts?: { S: Squares; ball: [number, number, number, number] }[] }
 /** `on`: all of it, in full (for the sun's own pictures and the lights); how fast one goes by, and how far small things are drawn (pace.ts): town.ts `Detail` says so before each picture. */
 export const WHOLE = { on: true, hurry: 0, /** how large a point of the picture is, against an upright phone's */ dot: 1, reach: 1, eye: new THREE.Vector3(), /** (off only to compare: tools/real/same.mjs) */ hide: true, shade: true };
 
@@ -58,28 +58,33 @@ function teach(gl: WebGL2RenderingContext) {
 function choose(o: THREE.Mesh, S: Squares, cam: THREE.Camera, full: boolean, /** for the sun's own picture: with the list made for that */ shade = false) {
   M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   if (!known || !M.equals(was)) { known = true; was.copy(M); F.setFromProjectionMatrix(M, cam.coordinateSystem); F.planes.forEach((p, i) => { P[i * 4] = p.normal.x; P[i * 4 + 1] = p.normal.y; P[i * 4 + 2] = p.normal.z; P[i * 4 + 3] = p.constant; }); }
+  n = 0; let all = 0; if (!S.parts) all = pick(S, cam, full, shade); else for (const q of S.parts) { const b = q.ball; let out = false; for (let p = 0; p < 24 && !out; p += 4) out = P[p] * b[0] + P[p + 1] * b[1] + P[p + 2] * b[2] + P[p + 3] < -b[3]; if (!out) all += pick(q.S, cam, full, shade); }
+  // Three still calls drawElements for a count of zero. An empty range
+  // past the index has no intersection with the buffer, so it skips the call.
+  if (!n) { o.geometry.setDrawRange(o.geometry.index!.count + 1, 0); return; }
+  if (n === 1) { o.geometry.setDrawRange(starts[0], counts[0]); n = 0; } else { o.geometry.setDrawRange(0, all); const b = o.geometry.index!.array.BYTES_PER_ELEMENT; for (let i = 0; i < n; i++) starts[i] *= b; }
+}
+/** One list of squares; says how many numbers of triangles have come to what there is already. */
+function pick(S: Squares, cam: THREE.Camera, full: boolean, shade: boolean): number {
   const B = S.box, m = B.length / 6, wall = !full && WHOLE.hide && (cam as THREE.PerspectiveCamera).isPerspectiveCamera; E.copy(WHOLE.eye); let old = true, H = S.hid; if (wall) { L.setFromMatrixPosition(cam.matrixWorld); if (!L.equals(from)) { from.copy(L); stamp++; } H = S.hid ??= new Uint8Array(m); old = S.when === stamp; S.when = stamp; if (!old) H.fill(2); }
-  const fast = (1 + 0.9 * WHOLE.hurry) * WHOLE.dot, end = (S.end * WHOLE.reach) / (1 + 0.7 * WHOLE.hurry); n = 0; let all = 0; if (m > starts.length) { starts = new Int32Array(m * 2); counts = new Int32Array(m * 2); }
+  const fast = (1 + 0.9 * WHOLE.hurry) * WHOLE.dot, end = (S.end * WHOLE.reach) / (1 + 0.7 * WHOLE.hurry); let all = 0; if (n + m > starts.length) { const a = starts, b = counts; starts = new Int32Array((n + m) * 2); counts = new Int32Array((n + m) * 2); starts.set(a); counts.set(b); }
   for (let i = 0; i < m; i++) {
     const b = i * 6; let out = false; for (let p = 0; p < 24 && !out; p += 4) out = P[p] * B[P[p] > 0 ? b + 3 : b] + P[p + 1] * B[P[p + 1] > 0 ? b + 4 : b + 1] + P[p + 2] * B[P[p + 2] > 0 ? b + 5 : b + 2] + P[p + 3] < 0; if (out) continue;
     let k = shade ? S.steps.length + 1 : 0; if (!full) { const x = Math.max(B[b] - E.x, 0, E.x - B[b + 3]), y = Math.max(B[b + 1] - E.y, 0, E.y - B[b + 4]), z = Math.max(B[b + 2] - E.z, 0, E.z - B[b + 5]), l = x * x + z * z; if (Math.sqrt(l) >= end) continue; if (wall) { if (H![i] === 2) H![i] = behind(L, B, b) ? 1 : 0; if (H![i]) continue; } if (!shade) { const d = Math.sqrt(l + y * y) * fast; while (k < S.steps.length && d > S.steps[k] * (k < S.k[i] ? 0.95 : 1)) k++; S.k[i] = k; } }
     const a = (k * m + i) * 2, s = S.at[a], c = S.at[a + 1]; if (!c) continue; all += c; if (n && starts[n - 1] + counts[n - 1] === s) counts[n - 1] += c; else { starts[n] = s; counts[n++] = c; }
   }
-  // Three still calls drawElements for a count of zero. An empty range
-  // past the index has no intersection with the buffer, so it skips the call.
-  if (!n) { o.geometry.setDrawRange(o.geometry.index!.count + 1, 0); return; }
-  if (n === 1) { o.geometry.setDrawRange(starts[0], counts[0]); n = 0; } else { o.geometry.setDrawRange(0, all); const b = o.geometry.index!.array.BYTES_PER_ELEMENT; for (let i = 0; i < n; i++) starts[i] *= b; }
+  return all;
 }
 const OF = new WeakMap<THREE.Mesh, Squares>();
 /** the squares of a mesh, for whoever sends it to the page (town/shapes.ts) */
 export const squaresOf = (o: THREE.Mesh) => OF.get(o) ?? null;
 /** This mesh draws only what is wanted of its squares from now on. */
 export function squared(o: THREE.Mesh, S: Squares) {
-  OF.set(o, S);
+  OF.set(o, S); const steps = !!(S.parts ? S.parts[0].S : S).steps.length;
   const see = o.onBeforeRender, shade = o.onBeforeShadow, go = (r: THREE.WebGLRenderer, cam: THREE.Camera, full: boolean, shade = false) => { const gl = r.getContext() as WebGL2RenderingContext; if (!ready.has(gl)) teach(gl); choose(o, S, cam, full, shade); };
-  o.onBeforeRender = function (r, s, c, ...a) { see.call(this, r, s, c, ...a); go(r as THREE.WebGLRenderer, c, WHOLE.on, WHOLE.on && (c as THREE.OrthographicCamera).isOrthographicCamera && !!S.steps.length); }; /* (the whole town's shade in one picture, once or twice in a game: a point of it is 15 cm wide) */
+  o.onBeforeRender = function (r, s, c, ...a) { see.call(this, r, s, c, ...a); go(r as THREE.WebGLRenderer, c, WHOLE.on, WHOLE.on && (c as THREE.OrthographicCamera).isOrthographicCamera && steps); }; /* (the whole town's shade in one picture, once or twice in a game: a point of it is 15 cm wide) */
   /* (glass is drawn twice, its back first: so it is over only now) */ const late = o.onAfterRender, dusk = o.onAfterShadow; o.onAfterRender = function (...a) { n = 0; late.apply(this, a); }; o.onAfterShadow = function (...a) { n = 0; dusk.apply(this, a); };
-  o.onBeforeShadow = function (r, s, c, l, ...a) { shade.call(this, r, s, c, l, ...a); go(r as THREE.WebGLRenderer, l, WHOLE.on, WHOLE.shade && !!S.steps.length && !WHOLE.on); };
+  o.onBeforeShadow = function (r, s, c, l, ...a) { shade.call(this, r, s, c, l, ...a); go(r as THREE.WebGLRenderer, l, WHOLE.on, WHOLE.shade && steps && !WHOLE.on); };
 }
 /** A shape that lies all over town, made of single triangles, comes under the same rule: its triangles are put in order by squares of `side` metres (its points stay as they are). `steps` are not for it. */
 export function inSquares(o: THREE.Mesh, side: number, pad = 0.05): THREE.Mesh {

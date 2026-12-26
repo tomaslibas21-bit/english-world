@@ -1,6 +1,7 @@
 // The animals' shapes (public/real/life.bin, made by tools/real/life.py) and how many of a kind are drawn at once: each has bones of its own, all their
 // bones lie in one small picture that the shader reads, so a kind is one drawing for each fineness. Close up on computers hair stands on the skin (`fur`).
 import * as THREE from "three";
+import { bring } from "../bones";
 import { CLOUDS, CLOUD_GLSL, FAR, FAR_R, MOVES, farGlsl, type Tier } from "../materials";
 import { Pack, contactMaterial, contactShape, personMaterial, type Field, type PersonLook } from "../person";
 import { gone } from "../see";
@@ -98,7 +99,7 @@ export class Herd {
   draw() {
     const C = this.lods.map(() => 0); let row = 0, near = 0; const hair: Beast[] = [], F = this.fur; for (const b of this.all) { if (b.lod < 0 || row >= this.most) continue; this.data.set(b.M, row * this.wide * 4); const L = this.lods[b.lod], i = C[b.lod]++; this.place(b); L.mesh.setMatrixAt(i, this.m4); const at = row + 0.4 * gone(b.x, b.z); /* (a row, and behind the point how far it has gone out of the camera's way: see.ts) */ L.row.setXY(i, at, 0); L.tint.setXYZW(i, b.tint[0], b.tint[1], b.tint[2], b.tint[3]);
       if (F && b.lod === 0 && b.far < 4 && hair.length < 2) { hair.push(b); const n = b.far < 2.2 ? SHELLS : SHELLS - 5; for (let s = 1; s <= n; s++) { F.mesh.setMatrixAt(near, this.m4); F.row.setXY(near, at, s / n); F.tint.setXYZW(near, b.tint[0], b.tint[1], b.tint[2], b.tint[3]); near++; } } row++; }
-    if (row) this.tex.needsUpdate = true; for (const [L, n] of [...this.lods.map((L, i) => [L, C[i]] as const), ...(F ? [[F, near] as const] : [])]) { L.mesh.count = n; L.mesh.visible = n > 0; if (n) { L.mesh.instanceMatrix.needsUpdate = L.row.needsUpdate = L.tint.needsUpdate = true; } }
+    if (row) bring(this.tex); for (const [L, n] of [...this.lods.map((L, i) => [L, C[i]] as const), ...(F ? [[F, near] as const] : [])]) { L.mesh.count = n; L.mesh.visible = n > 0; if (n) { L.mesh.instanceMatrix.needsUpdate = L.row.needsUpdate = L.tint.needsUpdate = true; } }
   }
   private place(b: Beast) { const c = Math.cos(b.h) * b.size, s = Math.sin(b.h) * b.size; this.m4.set(c, 0, s, b.x, 0, b.size, 0, b.y, -s, 0, c, b.z, 0, 0, 0, 1); }
   dispose() { this.group.removeFromParent(); this.tex.dispose(); for (const L of [...this.lods, ...(this.fur ? [this.fur] : [])]) { L.mesh.geometry.dispose(); (L.mesh.material as THREE.Material).dispose(); L.mesh.dispose(); } }

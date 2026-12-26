@@ -22,13 +22,13 @@ export const AIRPORT_SIGNS: Sign[] = [
 /** The pictures of the town's light are written this much lighter than the rooms' (tools/real/light.py: 2.0736 squared), so that dark walls have finer steps. */
 const TOWN_LIGHT = 4.3;
 /** The town's shapes (shapes.ts) as meshes, each part of town with its own light. */
-export const townMeshes = (T: Town, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, clouds: THREE.Texture | null = null): THREE.Group => atOnce(townParts(T, look, lights, clouds));
+export const townMeshes = (T: Town, look: Look, lights: Partial<Record<Zone | "all", THREE.Texture | null>>, clouds: THREE.Texture | null = null): THREE.Group => atOnce(townParts(T, look, lights, clouds));
 /** (bit by bit) */
-export function* townParts(T: Town, look: Look, lights: Partial<Record<Zone, THREE.Texture | null>>, clouds: THREE.Texture | null = null): Generator<void, THREE.Group> {
+export function* townParts(T: Town, look: Look, lights: Partial<Record<Zone | "all", THREE.Texture | null>>, clouds: THREE.Texture | null = null): Generator<void, THREE.Group> {
   yield* mirrorMaps(); let n = 0; const g = new THREE.Group(); g.name = "real-town"; g.userData.stat = T.stat;
-  for (const z of ZONES) { const mats = materials({ ...look, lightMap: lights[z] ?? null, lightFine: TOWN_LIGHT }), glass = glassMaterial(look, clouds), pane = paneMaterial(look);
+  for (const z of [...ZONES, "all"] as const) { if (!T.lumps.some((l) => l.z === z)) continue; const mats = materials({ ...look, lightMap: lights[z] ?? null, lightFine: TOWN_LIGHT }), glass = glassMaterial(look, clouds), pane = paneMaterial(look);
     for (const l of T.lumps) { if (l.z !== z) continue; const G = new THREE.BufferGeometry(), [x, y, u, r] = l.ball; for (const [k, a, n, unit, half] of l.at) { if (k === "lot") byHouse(a as Float32Array); G.setAttribute(k, half ? new THREE.Float16BufferAttribute(a as Uint16Array, n, unit) : new THREE.BufferAttribute(a, n, unit)); } G.setIndex(new THREE.BufferAttribute(l.x, 1)); if (l.lists) G.userData.lists = l.lists; G.setDrawRange(...l.range); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, u), r);
-      const m = new THREE.Mesh(G, l.mat === "glass" ? glass : l.mat === "pane" ? pane : mats(l.mat)); m.name = l.name; m.castShadow = l.cast; m.receiveShadow = true; m.matrixAutoUpdate = false; if (l.fine) m.userData.fine = true; if (l.sq) { m.userData.squares = l.sq.box.length / 6; squared(m, l.sq); } g.add(m); if (++n % 30 === 0) yield; } }
+      const m = new THREE.Mesh(G, l.mat === "glass" ? glass : l.mat === "pane" ? pane : mats(l.mat)); m.name = l.name; m.castShadow = l.cast; m.receiveShadow = true; m.matrixAutoUpdate = false; if (l.fine) m.userData.fine = true; if (l.sq) { m.userData.squares = (l.sq.parts?.reduce((a, q) => a + q.S.box.length, 0) ?? l.sq.box.length) / 6; squared(m, l.sq); } g.add(m); if (++n % 30 === 0) yield; } }
   if (THRIFT.on) T.lumps = []; /* (the meshes have their numbers now, until the card has them: kept here as well they were 107 MB that nobody asks for again) */ return g;
 }
 /** Small parts only near the eye (they go out softly before they are left out: materials.ts FINE). */
