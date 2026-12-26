@@ -2,7 +2,7 @@
 import * as THREE from "three";
 
 /** how much more there is between the sides than was baked (1: as baked): in rooms, where light comes from everywhere; out of doors the open side of a street is three times as bright as the house as it is */
-const asked = +((import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("carve")) || 0), INSIDE = asked || 1.5, OUTSIDE = asked || 1;
+const asked = +((typeof location !== "undefined" && import.meta.env.DEV && new URLSearchParams(location.search).get("carve")) || 0), INSIDE = asked || 1.5, OUTSIDE = asked || 1;
 interface Pic { d: Uint8ClampedArray | Uint8Array; w: number; h: number }
 /** (whoever reads such a picture on the page asks here: it is no picture file any more but numbers, `drawImage` can't draw it) */
 export function pixels(t: THREE.Texture, w?: number, h?: number): Pic {
