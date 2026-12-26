@@ -83,7 +83,13 @@ export class Drink {
 /** Everything that stands ready, made once. */
 export function baristaThings(T: Things, words: { milk: Record<string, string> }) {
   const word = (s: string, ink = "#3a2a20", back = "#f3eadb") => (g: CanvasRenderingContext2D, w: number, h: number) => { g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = h * 0.03; g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86); g.fillStyle = ink; g.textAlign = "center"; g.textBaseline = "middle"; let p = h * 0.56; do { g.font = `800 ${p}px 'Nunito', Arial, sans-serif`; p -= 1; } while (g.measureText(s).width > w - h * 0.4 && p > 8); g.fillText(s, w / 2, h * 0.53); };
-  const badge = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#c79a68"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText(HOUSE, w / 2, h * 0.52); }, 3200), white = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#f4efe4"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText(HOUSE, w / 2, h * 0.52); }, 3200);
+  const logo = (paper: string) => T.pic(0.07, 0.05, (g, w, h) => {
+    g.fillStyle = paper; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `${h * 0.36}px 'Colibri Script', cursive`;
+    g.fillText(HOUSE, w / 2, h * 0.52, w * 0.84);
+  }, 3200);
+  const badge = logo("#c79a68"), white = logo("#f4efe4");
   /** a picture bent round a cup, towards those who work here (-z) */
   const wrap = (k: Kit, pic: [number, number, number, number], r0: number, r1: number, y0: number, y1: number, a: number) => k.grid("pic", [0, 1].map((v): P3[] => Array.from({ length: 9 }, (_, i): P3 => { const f = -Math.PI / 2 - a / 2 + (i / 8) * a, r = r0 + (r1 - r0) * v + 0.0006; return [Math.cos(f) * r, y0 + (y1 - y0) * v, Math.sin(f) * r]; })), { pic, noCast: true });
   // ---- what is baked: each with its own picture from above, crust, sugar and glaze as they come out of the oven

@@ -26,10 +26,12 @@ I used the supplied live launch setup with VITE_WORLD_STYLES=1, VITE_BOOK_REVIEW
 | --- | --- | --- |
 | Billiards | Still to check a full rack | Woman, solids. Reached Tina's win on the eight in the near left corner, 6 learner shots, 3 sunk, 8/8 calls understood. Rotated to 926 × 428 and back. Used the live ball and pocket buttons with debug aim and shot power. Check rendered poses. |
 | Arcade | Still to check the return | Pool prompt, play, score, return and exit worked. All five menu button centers reachable. Games started rose from 0 to 1. Returned to (3.94, 3.60) by Pool. Still to check the driving cabinet. |
-| Barista | Still to check a whole shift | Still to check a whole shift |
-| Karaoke | Still to check picker and stage | Still to check picker and stage |
-| Reading | Still to check the second chair | Changed from pool hall to library. Sit and read took chair 0. Closed Book FM with Back, then Stand up returned to (1.38, −0.37) with no active mode. |
+| Barista | The café prompt appeared at desktop size. Full shift still to check. | Used the café prompt and started with the live start action. Matched Rosa, Ben, Chloe and Aaron, including the $3.50 hot chocolate without milk. Check the last orders. |
+| Karaoke | No music available at (4.2, 2.8) in Sunny Cup. No song prompt. | Check with a catalog. |
+| Reading | At 1280 × 720 with the same touch profile, chair 1 opened from its prompt. Back and Stand up returned to (2.43, 0.43). Check the seated pose. | Changed from pool hall to library. Sit and read took chair 0. Closed Book FM with Back, then Stand up returned to (1.38, −0.37) with no active mode. |
 
 The chair could be tried with the requested flags. Book FM reported that books could not load, so I could not compare a selected title with the prop. The cinematic view receives only a chair index and shows generic English pages.
 
-The first npx vitest run tests/real- passed 40/44. The door loop and three whole-town comparisons timed out. Longer timeout rerun and build checks in progress.
+The first npx vitest run tests/real- passed 40/44. The door loop and three whole-town comparisons timed out. Longer timeout rerun in progress. TypeScript was clean and the world-styles build passed. A second Vite build after the reading fix also passed, skipping the public asset copy.
+
+In Chromium I ran baristaThings with the real geometry and picture packer, supplying a simple material. Both tiers made 37 objects, including all four food choices, with room left on the sheet. I inspected both sheets at full size. The Sunny Cup name ran into the edges on the brown and white badges. The last fix constrains both to 84% of their width.
