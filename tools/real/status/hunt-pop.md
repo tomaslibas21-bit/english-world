@@ -18,6 +18,8 @@ I started from `origin/realistic-sample` at 799e83f93. I used the requested 70 m
   - Rerunning the same sample on the Spanish phone gives 105.8 / 106.8 / 99.9 in the sun, 65.7 / 64.9 / 65.0 in sky light. Laurel and almond pictures are now within 2% of their middle version in sunlight. Palm and guayacán still differ by about 20 display values. This does not yet satisfy the per-kind colour test.
 - **Palm fronds change position.** For all 95 fronds in the four Mexican palm shapes I compared the ends of the ribs in `green/trees.ts` to the centre line of each simplified strip. The worst miss was 1.66 m on the phone and 1.84 m on the computer. Even the best of the four trees averaged over half a metre. The extra nuts, bark and leaflets take random numbers from the same sequence as the lengths and angles of the fronds.
 
+  - I gave the rib parameters their own sequence, matching the simplified strip. Detail still consumes the original numbers, keeping the same leaflet gaps. Testing `palm(seed, fine)` for seeds 0 to 3, centre of the last row of each strip against the last ring of the rib, the largest miss is now 0.003 m, the rib radius. The 12 leaf triangle counts are identical to the base. Hashes of the four `palm(seed, 0, .42)` shadow shapes match the originals. No rebake. The full game computer walk before the change showed two outlines on the palm above the white building in frames 5 and 6 on the wide avenue.
+
 ## Before counts
 
 `heavy_places.mjs avenue-east,avenue-centre,park,square`, Spanish phone, 430 × 932. In the order east, centre, square, park the visible triangles / calls were 156183 / 252, 101078 / 187, 225989 / 211 and 104375 / 164. Shade counted separately by that tool.
