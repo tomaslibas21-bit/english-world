@@ -118,7 +118,7 @@ function seaLight(tier: Tier) {
   uniform vec4 uBody, uEdge[3], uHit[4], uHull, uHullB;
   uniform vec2 uWin; uniform float uBelow;
   uniform float uTime;
-  ${pc ? `uniform vec4 uFloat[3], uFloatC[3];
+  ${pc ? `uniform vec4 uBuoy[3], uBuoyC[3];
   // How near the ray from \`a\` along \`d\` comes to a float's body (0: through its middle, 1: along its edge; 9: it lies behind), and where it meets it, seen from its middle.
   float floatAt(vec3 a, vec3 d, vec4 f, out vec3 m){
     vec3 e = vec3(1., 1.6, 1.) * f.w, o = (a - f.xyz - vec3(0., .2 * f.w, 0.)) / e, r = d / e;
@@ -186,7 +186,7 @@ function seaLight(tier: Tier) {
     // A float bobs: rings go out from it, the water stands up round it and lies dark under its belly.
     float under1 = 0., collar = 0.;
     ${pc ? `if (dist < 80.) for (int i = 0; i < 3; i++) {
-      vec4 f = uFloat[i];
+      vec4 f = uBuoy[i];
       vec2 ray = p - f.xz;
       float r = length(ray), q = r / max(.01, f.w) - 1.;
       if (f.w <= 0. || q > 6.) continue;
@@ -202,7 +202,7 @@ function seaLight(tier: Tier) {
       at.xy += sl * min(.014, deep * .05);
       light = getShadow(directionalShadowMap[0], sun.shadowMapSize, sun.shadowIntensity, sun.shadowBias, sun.shadowRadius, at);
     #endif
-    ${pc ? `if (dist < 80.) for (int i = 0; i < 3; i++) if (uFloat[i].w > 0.) { vec3 m; light *= .18 + .82 * smoothstep(.62, 1.25, floatAt(vec3(p.x + sl.x * .25, vW.y, p.y + sl.y * .25), ST_SUN, uFloat[i], m)); }` : ""}
+    ${pc ? `if (dist < 80.) for (int i = 0; i < 3; i++) if (uBuoy[i].w > 0.) { vec3 m; light *= .18 + .82 * smoothstep(.62, 1.25, floatAt(vec3(p.x + sl.x * .25, vW.y, p.y + sl.y * .25), ST_SUN, uBuoy[i], m)); }` : ""}
 
     // Where the wind has been, rough strips lie beside smooth ones.
     vec2 wind = vec2(.8336, .5524), alongWind = vec2(dot(p, wind), dot(p, vec2(-wind.y, wind.x)));
@@ -243,10 +243,10 @@ function seaLight(tier: Tier) {
     air = mix(air, mirror.rgb, mirror.a * (1. - .55 * smoothstep(25., 80., dist)));
     // (its picture in the water, broken by every wave: paint above, weed below)
     ${pc ? `if (dist < 80.) for (int i = 0; i < 3; i++) {
-      vec4 f = uFloat[i]; vec3 m;
+      vec4 f = uBuoy[i]; vec3 m;
       if (f.w <= 0.) continue;
       float a = 1. - smoothstep(.80, 1.12, floatAt(vec3(p.x, vW.y, p.y), normalize(R), f, m));
-      vec3 paint = mix(vec3(.05, .062, .022), uFloatC[i].rgb, smoothstep(-.12, .06, m.y));
+      vec3 paint = mix(vec3(.05, .062, .022), uBuoyC[i].rgb, smoothstep(-.12, .06, m.y));
       air = mix(air, paint * (.55 + 1.9 * max(0., dot(normalize(m * vec3(1., .62, 1.)), ST_SUN))), a);
     }` : ""}
     float F = .0204 + .9796 * pow(1. - nv, 5.);
@@ -366,7 +366,7 @@ export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Textur
   const sea = new THREE.MeshStandardMaterial({ envMap: sky, transparent: true, depthWrite: true, side: THREE.DoubleSide });
   sea.forceSinglePass = true; sea.name = "real-sea";
   sea.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, boats.uniforms, touch, { uRip: { value: wave }, uRock: { value: rip }, uTime: time }, pc ? { uFloat: { value: FLOATS.at }, uFloatC: { value: FLOATS.paint } } : {});
+    Object.assign(sh.uniforms, boats.uniforms, touch, { uRip: { value: wave }, uRock: { value: rip }, uTime: time }, pc ? { uBuoy: { value: FLOATS.at }, uBuoyC: { value: FLOATS.paint } } : {});
     sh.vertexShader = WATER_VERTEX;
     sh.fragmentShader = seaLight(tier);
   };
