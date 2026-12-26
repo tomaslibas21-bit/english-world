@@ -6,6 +6,8 @@ Checked the joins at 86227a8c and b36f432e against origin/realistic-sample (edb7
 
 ## Repaired
 
+- A slow replacement could make a distant shop window flicker. With six phone layers full near the pier, walk from x = 22 to 51 at z = −56. Hold the new request 0.8 seconds past fade-out. The old picture went from 0 back to 1, then dropped to 0 in a single frame on arrival. In src/game/real/town/peek.ts hold the layer at 0 until the copy completes or fails. Added this delay to tools/real/check_peeks.mjs. Both games now give 0 throughout the wait and release the layer on arrival. Type check clean.
+
 - Turning around during a window change could leave the old room at low detail. At z = −56 with six phone layers loaded at x = 22, moving to x = 51 then back through 50, 49 and 48 put the pier’s fade at 0 indefinitely, despite its layer still being held. In town/peek.ts clear the pending fade if there is no replacement in range. The last case in check_peeks.mjs now goes from full detail to partially faded and back to 1 in both editions.
 
 - A single hanging request for a nearby room kept Peeks.busy set indefinitely. All subsequent shopfronts on that walk stayed at preview detail. The fetch in src/game/real/town/peek.ts now uses line.ts’s existing fetchFile, with retries and its one minute of no progress on the line. The small sheet stays visible. Extended check_peeks.mjs with a request that never answers and a simulated clock. Before, loading was still true. After, the next room reached layer 1 in both editions.

@@ -76,5 +76,20 @@ assert.ok(PEEK.c.value[pier].w < 1);
 step(49);
 step(48);
 assert.equal(PEEK.c.value[pier].w, 1, "cancelled replacement left the pier faded out");
-walk.dispose();
 console.log("Turning back restored the pier");
+
+// On a slow connection the old layer must stay faded until the new one arrives.
+let deliver;
+globalThis.fetch = () => new Promise(resolve => { deliver = () => resolve(new Response(part)); });
+step(51);
+step(51, .5);
+assert.ok(deliver);
+assert.equal(PEEK.c.value[pier].w, 0);
+step(51, .8);
+assert.equal(PEEK.c.value[pier].w, 0, "the old picture came back while its replacement was loading");
+deliver();
+await waitFor(() => !walk.loading);
+assert.equal(PEEK.b.value[pier].w, 0);
+globalThis.fetch = respond;
+console.log("A slow replacement kept the old layer faded");
+walk.dispose();
