@@ -18,6 +18,12 @@ I sampled every 10 cm with `Colliders.resolve` at the walking radius of 38 cm. I
 
 Both simulations now make two attempts, retain fallback while pending and then use the room. Leaving during retry left no room or failure flag. An immediate revisit needed no third build. A persistent failure made only two attempts in the first 25 seconds. The six English `real-rooms` tests passed, including out-of-order doors, a late result after timeout, failed people and ten circuits of all rooms. These are controlled loads, not a radio test on a physical phone.
 
+## A broken picture could spoil the next visit
+
+The English builder rejected a missing light map but accepted a null people field or a null street view. The window shader sampled the null texture and the room stayed cached. The three image attempts also reused the identical URL even when its bytes were corrupt. All 226 requested room assets exist in the English or shared files, including the seven shared town-hall files. The raw sample can still omit lighting.
+
+In Maple Harbor's `rooms/room.ts`, a lit room now releases the other pictures on failure and falls back to the original view until the background retry succeeds. Only a URL that failed all three attempts gets a fresh query on the next build. Using Chromium with a corrupt HTTP 200 response for the light map, the field and the front window in turn, the original code failed only the light and retried the same broken URL. Now each failed explicitly. With good bytes on request four, all three rebuilt with a light and field. That standalone WebGL probe logged a graphics warning, so I checked the returned resources separately from picture quality.
+
 ## Two empty places where the game offered a talk
 
 The pool hall had Memo instead of Tina and the gas station had tienda instead of Dot in the cinematic plans. `Game.spawnNpcs` uses the English speakers. `Inside.draw` and `Talkers.update` hide anyone without a corresponding actor. Neither actual speaker had a body in the room. In Maple Harbor's `rooms/room.ts` I corrected both keys, dropped the unused airport customs actor and put Marco and Nora in their actual places before computing desks and camera obstacles. The shared floor plan stays untouched.

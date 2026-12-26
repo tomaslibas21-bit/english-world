@@ -70,7 +70,13 @@ export interface RoomStage {
   /** nobody asks its shapes for anything any more: they stay on the card only */ settle(): void; /** the room takes over from the town (its sun, its light on people), and hands back */ enter(f?: Field): void; leave(f?: Field): void;
   /** whoever stands about: they are walked round */ people: { at: { x: number; z: number }[] }; update(dt: number): void; dispose(): void;
 }
-const load = (url: string) => loadPicture(url).catch(() => null);
+// A broken response can be cached even when the image decoder rejected it.
+const missed = new Set<string>();
+async function load(url: string) {
+  const request = missed.has(url) ? url + (url.includes("?") ? "&" : "?") + "retry=" + Date.now() : url;
+  try { const t = await loadPicture(request); missed.delete(url); return t; }
+  catch { missed.add(url); return null; }
+}
 /* (The views: Maple Harbor's own streets, photographed there by tools/real/views.mjs. Where a wall stands right before the windows, from the far side of that house.) */
 
 const AXES: Record<Side, { n: [number, number, number]; r: [number, number, number] }> = { front: { n: [0, 0, 1], r: [-1, 0, 0] }, back: { n: [0, 0, -1], r: [1, 0, 0] }, left: { n: [-1, 0, 0], r: [0, 0, -1] }, right: { n: [1, 0, 0], r: [0, 0, 1] } };
@@ -161,8 +167,15 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   /* (in small steps: one may be walking up to the door) */ const pc = tier === "pc", P = PLANS[spec.id], set = await bits(putTogether(spec), off), S = spec.size ?? 1024, { k, h, w, d } = set, sides = (Object.keys(spec.views ?? { front: 14 }) as Side[]); await breath(); const pack = await bits(k.packing(S), off), names = new Set(k.pieces.map((p) => p.mat));
   if (set.detail) await bits(set.detail(!pc), off);
   for (const { p } of k.loose) names.add(p.mat);
-  const lit = async (u: string) => { const t = await load(u); if (t) return t; throw new Error("no light " + u); }; /* (a room without its light would be black: then the game's own is drawn) */ let [light, field, ...views] = await Promise.all([A.light ? lit(A.light) : null, A.field ? load(A.field) : null, ...sides.map((s) => load(A.view(s)))]); spec = { ...spec, trees: undefined, park: undefined, sea: undefined }; /* Maple Harbor windows */
-  if (off?.()) throw new Unwanted();
+  const urls = [A.light, A.field, ...sides.map(s => A.view(s))], pictures = await Promise.all(urls.map(url => url ? load(url) : null));
+  // Raw sample pages can work without pictures. Never keep a lit room with a missing window or light field.
+  const bad = A.light ? urls.findIndex((url, i) => url && !pictures[i]) : -1;
+  if (bad >= 0 || off?.()) {
+    for (const t of pictures) t?.dispose();
+    if (bad >= 0) throw new Error("no room picture " + urls[bad]);
+    throw new Unwanted();
+  }
+  let [light, field, ...views] = pictures; spec = { ...spec, trees: undefined, park: undefined, sea: undefined }; /* Maple Harbor windows */
   if (light) { light.channel = 1; light.flipY = false; light.anisotropy = 4; light.needsUpdate = true; } if (field) field = carved(field);
   const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0), deep: { value: new THREE.Vector2(middle(light), +(asked?.get("deep") ?? spec.deep ?? DEEP)) }, polish: +(asked?.get("polish") ?? spec.polish ?? 1) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sheetOnce(t); }; if (set.pics.length) await photosReady(A.view("back").replace(/rooms\/[^/]*$/, pc ? "photos.webp" : "photos-s.webp")); if (set.pics.length) { const { canvas, k: q } = await set.sheet(pc ? 4096 : 2048, breath), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } await breath(); if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
   await breath(); const none = document.createElement("canvas"); none.width = none.height = 4; const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, surfacesFor(names)), lightMap: light, lightScale: ROOM_LIGHT, time, paint: new THREE.CanvasTexture(none), paintAt: new THREE.Vector4(0, 0, 0, 0), palettes: spec.palettes, sheets, box, wear: roomWear(tier, P, set.solids, (spec.people ?? []).map((q) => ({ x: q.x, z: q.z }))) };
