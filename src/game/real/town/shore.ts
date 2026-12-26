@@ -1,6 +1,7 @@
 // What lies on the sand (footprints, the line of seaweed the tide leaves, shells, sticks) and what passes far out: sails, the ferry to the
 // island, fishermen's buoys. Loose things, without a light map; one draw call each.
 import * as THREE from "three";
+import { BAY, SHORE } from "../../water";
 import { still } from "../squeeze";
 import { rng, type RGB, type V3 } from "../kit";
 import { looseMaterial, type Tier } from "../materials";
@@ -84,6 +85,11 @@ function offing(tier: Tier, time: { value: number }): THREE.Group {
   { // the ferry: two hulls, a cabin in glass, a white wake
     const K = make(); for (const s of [-1, 1]) { const H = make(); hull(H, 26, 2.6, 2.2, PAL.white, PAL.teal); for (let i = 2; i < H.T.p.length; i += 3) H.T.p[i] += s * 3.1; K.T.p.push(...H.T.p); K.T.c.push(...H.T.c); } K.box(-1.5, 1.8, 0, 21, 0.7, 8.6, PAL.white); K.box(-2, 2.5, 0, 18, 1.5, 8.0, PAL.glass); K.box(-2, 4.0, 0, 18.6, 0.28, 8.5, PAL.white); K.box(3.6, 4.28, 0, 5, 1.4, 5.2, PAL.glass); K.box(3.6, 5.68, 0, 5.6, 0.22, 5.8, PAL.white); K.box(-6.5, 4.28, 0, 9.5, 0.9, 0.1, PAL.white); for (const x of [-10, -7, -4]) K.box(x, 4.28, 3.6, 0.1, 2.1, 0.1, PAL.mast); K.box(-7, 6.4, 0, 9, 0.12, 7.8, PAL.teal); K.box(4.2, 5.9, 0, 0.2, 2.4, 0.2, PAL.mast); const o = mesh(K.T); G.add(o);
     const W = make(); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const a = -13 - i * 5, b = a - 5, f = (x: number, e: number): V3 => [x, 0.12, s * (2.2 + (-13 - x) * 0.085 + e * (1.2 + (-13 - x) * 0.03))]; const q = 0.9 - i * 0.03; W.quad(f(a, 0), f(b, 0), f(b, 1), f(a, 1), [q, q, q]); } const wk = mesh(W.T); (wk.material as THREE.Material) = new THREE.MeshBasicMaterial({ color: "#dfeaea", transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); wk.renderOrder = 3; o.add(wk); move.push((t) => { const T = 150, u = (t + 40) % (2 * T), back = u > T, q = (back ? 2 * T - u : u) / T; o.position.set(-230 + q * 460, -0.1 + Math.sin(t * 0.9) * 0.1, -235 - q * 40); o.rotation.y = back ? Math.PI + 0.087 : 0.087; o.scale.setScalar(Math.min(1, Math.max(0.001, Math.min(q, 1 - q) * 14))); }); }
-  { const r = rng(9), at: V3[] = []; for (let i = 0; i < 16; i++) at.push([-70 + i * 14 + r() * 6, 0, -128 - r() * 14]); const o = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 10, 7), looseMaterial({ tier }, { color: "#e2572b", roughness: 0.45 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(); o.frustumCulled = false; G.add(o); move.push((t) => { at.forEach(([x, , z], i) => { M.makeTranslation(x, -0.1 + Math.sin(t * 1.3 + i * 1.7) * 0.07, z); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; }); }
+  { // The three edges where the game turns swimmers and boats back (Rides). Same spacing as its orange buoys.
+    const at: V3[] = [], nx = Math.round((BAY.x1 - BAY.x0) / 15), nz = Math.max(1, Math.round((SHORE.limit - 14 - BAY.z0) / 15));
+    for (let i = 0; i <= nx; i++) at.push([BAY.x0 + (BAY.x1 - BAY.x0) * i / nx, 0, BAY.z0]);
+    for (let i = 1; i <= nz; i++) for (const x of [BAY.x0, BAY.x1]) at.push([x, 0, BAY.z0 + (SHORE.limit - 14 - BAY.z0) * i / nz]);
+    const o = new THREE.InstancedMesh(new THREE.SphereGeometry(0.48, 8, 5).scale(1, 1.45, 1), looseMaterial({ tier }, { color: "#e2572b", roughness: 0.45 }, undefined, "offing-buoy"), at.length), M = new THREE.Matrix4(); o.frustumCulled = false; G.add(o); move.push((t) => { at.forEach(([x, , z], i) => { M.makeTranslation(x, 0.08 + Math.sin(t * 1.3 + i * 1.7) * 0.07, z); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; });
+  }
   const first = G.children[0] as THREE.Mesh; first.onBeforeRender = () => { for (const f of move) f(time.value); G.updateMatrixWorld(); }; for (const f of move) f(0); G.name = "real-offing"; return G;
 }
