@@ -42,7 +42,14 @@ export function sheet(k = 1): THREE.Texture {
   });
   word("busside","MAPLE HARBOR TRANSIT","#faf3df",78);
   word("taxi","Harbor Cab","#161915",154);
-  word("police","POLICE","#101923",96);
+  put("police",()=>{
+    // Navy on the white doors. Keep the town and the unit inside the handle at both ends.
+    x.fillStyle="#101e34"; x.textAlign="center";
+    x.font=`900 37px ${FONT}`; x.fillText("MAPLE HARBOR",211,33,296);
+    x.font=`900 70px ${FONT}`; x.fillText("POLICE",211,89,296);
+    x.fillStyle="#ac8038"; x.fillRect(373,9,6,78);
+    x.fillStyle="#101e34"; x.font=`900 68px ${FONT}`; x.fillText("07",429,73,81);
+  });
   word("routeside","HARBOR SHUTTLE","#1c3651",64);
   word("ambulance","AMBULANCE","#b3221c",54);
   word("bomberos","FIRE DEPT.","#f3efe2",54);
