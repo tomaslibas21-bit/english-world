@@ -45,6 +45,8 @@ no new light
 
 - **Castillo, both editions.** Walking towards the foot of the stairs, 17 courses on each side were all cut flat on the same sloping lid. Of 31,970 initially flagged pairs, 4,177 still had a view from outside the collision walls. `west/stone.ts` now supplies the original height to `west/castillo.ts`. The cut keeps those courses in order in a strip ±5 mm under the existing cap. The first attempt changed two packed widths and was discarded. Final ruins pack (3,305 pieces) exactly matches 799e83f93. No remaining stone hits.
 
+- **Mirador.** At the corners of the deck the ends of the handrails shared a top and the posts grazed the face of the beams. Raised the cross rail 4 mm and tucked the posts in 8 mm in `west/ends.ts`. All 32 hits removed. Rescanned with the town and far country joined in each edition. No remaining west hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
