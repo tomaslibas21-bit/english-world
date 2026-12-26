@@ -15,6 +15,8 @@ I took the 50 minutes in the order over the general 90. Starting point `edb71bce
 
 3. **Chela’s pumps, G2/G3/G11.** In `town/east.ts`, `town/parts.ts` and `town/signs.ts` the six panels now read $ 0.00 and 0.000 L with a keypad beside them. These show the reset state in s71b, not a live transaction. In the previous-sale variant Chela resets it in the same reply (s71b:361–373). One panel per grade and price on each side of the mast frees all six rectangles. The three prices still come from `FUEL`. Measured the faces 2 mm in front of the keys, still 22 faces at the pumps.
 
+4. **Shop front, G1/G4/G5/G6.** On the approach players lost parts of three offers to metal strips. In `town/east.ts` the offers now sit in individual panes, clear of the freezer. GAS LP sits on the bars of its own cage, 4 mm forward. HIELO covers one door only. $35 comes from the till inside (`rooms/tienda.ts`, “2 × Hielo|70”). `npx tsx tools/real/check_faro.ts` checks the four pane clearances, pump numbers and zeros, and the prices on both sides. Passed.
+
 ## First walk · before touching the scene
 
 - On phone at R4 and R5 the caps hang by themselves. In `town/plan.ts` the solid core used to hide things inside rental starts at z 2.1. The open bay goes to 3.1. The oil cans at z 2.83 are inside that core. The 6 m squares in `squares.ts` split the row at x 78.
