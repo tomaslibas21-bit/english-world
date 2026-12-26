@@ -93,7 +93,7 @@ and the right keepsake appeared in hand.
   Props peaked at 1,386 triangles with straw and 1,210 without. Highest observed
   town draws during testing were 424,723 on phone and 1,522,360 on computer.
 * The seven runtime files minified separately with esbuild and compressed together
-  with gzip -9 grew by 5,028 bytes against `origin/realistic-sample` (13,569 before
+  with gzip -9 grew by 5,124 bytes against `origin/realistic-sample` (13,761 before
   compression). No new assets, lights or shaders.
 * `npx tsc --noEmit -p .` passed. Seven tests first exceeded five seconds under load.
   All 17 passed twice with `npx vitest run --project es tests/es/cocos.test.ts --testTimeout=120000 --hookTimeout=120000`.
@@ -128,3 +128,10 @@ of taking four fifths of the screen. `town/cocos.ts` reads the new edge for the
 first frame before the observer catches up. At 844×390 the show now gets 244 px
 clear width. Checked the toss, count, straw, offer and translations at this width.
 The original panel returns for the final question.
+
+The next task's expanded card covered the top of the straw in the 390×640
+close-up. Its bottom edge reached y=304, below the tip at y=248. In `cinematic.ts`
+I shifted this shot right by 18% only when the card reaches into the straw's
+space on an upright screen. Tested the offset in the live game at 320×568,
+360×640 and 390×640. At 428×926 the card finished well above the straw and the
+centred shot stayed in place. The full type check passed again.
