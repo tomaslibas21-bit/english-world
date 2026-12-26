@@ -232,6 +232,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet stays dark, never a moment of the drawn look. But nobody is left in the dark: after eight seconds the game draws its own until ours is there. */
   let dark = 0, darkSeen = 0; const waiting = () => { const now = performance.now(); if (now - darkSeen > 600) dark = now; darkSeen = now; if (now - dark > 8000) return false; night(); return true; };
+  let swung = 0;
   let entered = false, shaded = false; // (whether Don Rigo has his own shade on the card: without it he isn't drawn at all)
   /** a frame in a room of ours */
   const indoors = (id: string): boolean => {
@@ -269,6 +270,8 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
       const way = done ? [4, 0] : [6, 5, 4, 3, 2, 1, 0]; hold(true); try { for (const [k, i] of way.entries()) { if (gone) break; flying((i / 8) * ARRIVAL_SECONDS, !i); step?.(0.6 + (0.4 * k) / way.length); await moment(); } } finally { hold(false); } mark("first pictures"); if (!gone) void behind().catch((e) => { if (!(e instanceof Unwanted)) console.warn("behind the flight", e); });
     },
     draw() {
+      // (in rooms and caves, too, the turn's limit is set anew with every step: the last one from the street, kept, made every turn in a room take a second and a half)
+      { const by = T.outside() ? null : T.gait(), now = performance.now(); if (by) { (mine = by).soft = 1; swing.set(by, frameSeconds(now - swung)); } swung = now; }
       beforePicture(); drew = null; names(T.people(), T.player().position); const call = T.call(); hero.pose = call?.kind ?? finder.hands(T.finder()) ?? null; { const now = performance.now(); const gone = frameSeconds(now - rang); phone.tick(gone, call); lips.tick(gone, hero); rang = now; rooms.ring = call ? (c, f, free) => phone.shoot(c, call, f, size, free) : null; } const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false; const air = T.flight(); filming(air !== null); if (air !== null) return flying(air); const cave = T.cave(); if (cave) { bather.idle(); const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const game = T.game(); if (game) { rooms.call(game.id); if (game.now) { entered = true; bather.dressed(); const ok = playing(game); if (ok) drew = rooms.cam; else last = 0; return ok; } } const place = T.place(); if (place) { entered = true; bather.dressed(); rooms.gait = T.gait(); const ok = indoors(place); if (ok) { drew = rooms.cam; feet.life = true; } else last = 0; return ok; } if (entered || rooms.inside) { entered = false; rooms.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const tour = T.outside() ? T.tour() : null; if (tour && !called) callShore(); if (tour?.bay) { const ok = drawTour(tour); if (ok && shore) drew = cam; return ok; } life?.rest();
