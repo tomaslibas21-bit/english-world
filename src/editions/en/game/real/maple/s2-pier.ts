@@ -16,7 +16,7 @@ export function floats(k:Kit,x:number,y:number,z:number,n:number){
     k.tube("rope",[[t-.029,y-drop,z+.145],[t-.016,y+.015,z+.097],[t+.014,y+.018,z+.097],[t+.029,y-drop,z+.145]],.011,5,{lm:1,tint:rope});
     k.lathe("trim",t,y-drop-.52,z+.145,[[.048,0],[.048,.095],[.103,.14],[.109,.319]],9,{tint:c,lm:3});
     k.lathe("trim",t,y-drop-.201,z+.145,[[.109,0],[.109,.103],[.068,.2],[0,.211]],9,{tint:white,lm:3});
-    k.lathe("trim",t,y-drop-.169,z+.145,[[.111,0],[.111,.03]],9,{tint:blue,lm:1});
+    k.lathe("trim",t,y-drop-.169,z+.145,[[.117,0],[.117,.03]],9,{tint:blue,lm:1});
   }
 }
 

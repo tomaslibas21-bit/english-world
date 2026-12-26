@@ -49,7 +49,7 @@ function flat(R: RoomSet, i: number, x: number, y: number, z: number, rot: numbe
         printFace(face, R.pic(.21, .3, jacket(issue), 1110, "cloth"+issue));
     }
     const spine = k.pieces.length;
-    k.box("lacquer", 0, 0, d/2 - .002, w, h, .004, { tint, lm: 5, skip: "tb" });
+    k.box("lacquer", 0, 0, d/2 + .002, w, h, .004, { tint, lm: 5, skip: "tb" });
     printFace(k.pieces[spine], R.pic(.2, .03, bookSpine(issue), 1360, "spine"+issue));
     k.box("plaster", 0, .0035, -.003, w - .012, h - .007, d - .012, { tint: [.86,.81,.69], lm: 5, skip: "tb" });
   });

@@ -86,7 +86,7 @@ function landings(k:Kit) {
 function appleBox(k:Kit,x:number,y:number,z:number,seed:number,full=true) {
   const r=rng(seed),wood=hex("#936740");
   k.at(x,y,z,seed%2?.058:-.037,()=>{
-    for(const s of [-1,1]) for(const q of [-1,1]) k.box("wood",s*.315,0,q*.205,.043,.375,.047,{lm:2,tint:wood,skip:"b"});
+    for(const s of [-1,1]) for(const q of [-1,1]) k.box("wood",s*.309,0,q*.195,.043,.375,.047,{lm:2,tint:wood,skip:"b"});
     k.box("wood",0,0,0,.68,.039,.461,{lm:3,tint:mul(wood,.79)});
     for(let i=0;i<3;i++) for(const s of [-1,1]){
       k.box("wood",0,.02+i*.119,s*.244,.723,.108,.028,{lm:4,tint:mul(wood,.73+.33*r()),skip:""});
@@ -122,7 +122,7 @@ function pantry(k:Kit,w:number,h:number) {
       const tint=hex(["#b66a24","#69272a","#636036"][a]);
       k.lathe("gloss",t,y,-.273,[[.061,0],[.066,.023],[.066,.155],[.054,.185]],7,{tint,lm:2});
       k.lathe("lampBrass",t,y+.184,-.273,[[.059,0],[.061,.026],[0,.026]],7,{tint:brass,lm:1});
-      k.lathe("trim",t,y+.035,-.273,[[.068,0],[.068,.086]],7,{lm:1,tint:hex("#e7d0ac"),fine:true});
+      k.lathe("trim",t,y+.035,-.273,[[.072,0],[.072,.086]],7,{lm:1,tint:hex("#e7d0ac"),fine:true});
     }
   }
 }

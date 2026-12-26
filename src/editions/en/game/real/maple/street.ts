@@ -62,7 +62,7 @@ export function mailbox(k:Kit,x:number,z:number,turn=0) {
       k.tube("steel",[[s*.279,.239,.265],...hood.map(([d,h]):V3=>[s*.279,h,d]),[s*.279,.239,-.265]],.013,5,{lm:1,tint:edge});
     }
     k.grid("steel",[[.265,.232],...hood,[-.265,.232]].map(([d,h])=>[[-.279,h,d],[.279,h,d]]),{lm:5,tint:blue});
-    k.box("steel",0,.224,0,.574,.035,.555,{lm:3,tint:blue,skip:""});
+    k.box("steel",0,.224,0,.574,.035,.543,{lm:3,tint:blue,skip:""});
     k.box("steel",0,.32,.271,.473,.489,.015,{tint:edge,lm:4,skip:"n"});
     k.box("steel",0,.328,.277,.455,.472,.018,{tint:blue,lm:4,skip:"n"});
     k.box("steel",0,.842,.267,.455,.066,.027,{tint:rub,lm:2,skip:"n"});
@@ -89,8 +89,8 @@ export function stopSign(k:Kit,x:number,z:number,turn=0) {
       Array.from({length:8},(_,i)=>[Math.cos((i+.5)*Math.PI/4)*r,Math.sin((i+.5)*Math.PI/4)*r]),[],{tint,lm:5});
     octagon(.029,.421,[.42,.438,.433],true);
     octagon(.031,.421,white);
-    octagon(.035,.393,hex(red));
-    SIGNS.push({...k.place([0,2.263,.043]),w:.621,h:.231,text:"STOP",bg:red,fg:"#ffffff",edge:red});
+    octagon(.041,.393,hex(red));
+    SIGNS.push({...k.place([0,2.263,.049]),w:.621,h:.231,text:"STOP",bg:red,fg:"#ffffff",edge:red});
   });
 }
 

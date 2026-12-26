@@ -41,7 +41,7 @@ export function rental(k:Kit,b:Lot) {
 
 function service(k:Kit) {
   const WHITE=hex(P.white);
-  for(const x of [10.198,15.002]) k.box("trim",x,0,.052,.204,3.02,.105,{tint:WHITE,lm:5,rot:true,skip:"n"});
+  for(const x of [10.19,15.01]) k.box("trim",x,0,.052,.204,3.02,.105,{tint:WHITE,lm:5,rot:true,skip:"n"});
   k.box("trim",12.6,3.02,.055,5.084,.188,.115,{tint:WHITE,lm:5,skip:"n"});
   roller(k, 12.6, 4.6, 3.0, { z: -0.4, open: 0.55, tint: hex("#c9cdc6") }); k.rect("concrete", [10.3, 0.003, 0], [4.6, 0, 0], [0, 0, -2.6], { tint: CEM, lm: 4, noCast: true }); k.rect("clapboard", [10.3, 0, -2.6], [4.6, 0, 0], [0, 3.0, 0], { tint: hex("#9caeaa"), lm: 4 }); for (const q of [0, 1]) k.rect("redbrick", q ? [14.9, 0, -2.6] : [10.3, 0, 0], [0, 0, q ? 2.6 : -2.6], [0, 3.0, 0], { tint: [1,1,1], lm: 3, flip: false }); k.rect("trim", [10.3, 3.0, -2.6], [4.6, 0, 0], [0, 0, 2.6], { tint: WHITE, lm: 2 }); k.box("gloss", 12.6, 2.95, -1.5, 1.2, 0.05, 0.12, { tint: [1.5, 1.55, 1.5], lm: 2, skip: "t" });
   k.box("steel",11.2,.003,-2,1.231,.051,.502,{tint:BLACK,lm:2,skip:"bt"});
@@ -104,8 +104,8 @@ function lobby(k:Kit) {
     for(const [i,t] of [P.navy,P.wine,P.green,P.blue,P.copper].entries()) {
       const x=(i-2)*.164;
       k.box("trim",x,.059,0,.144,.247,.097,{tint:hex(P.cream),lm:2});
-      k.box("trim",x,.06,.053,.144,.247,.011,{tint:hex(t),lm:2,skip:"n"});
-      for(const y of [.249,.278]) k.rect("trim",[x-.052,y,.061],[.104,0,0],[0,.011,0],{tint:hex(P.white),lm:1,fine:true,pc:true});
+      k.box("trim",x,.06,.055,.134,.247,.011,{tint:hex(t),lm:2,skip:"n"});
+      for(const y of [.249,.278]) k.rect("trim",[x-.052,y,.071],[.104,0,0],[0,.011,0],{tint:hex(P.white),lm:1,fine:true,pc:true});
     }
   });
   const x=9.343;

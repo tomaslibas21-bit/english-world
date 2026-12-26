@@ -110,7 +110,7 @@ function marketBay(k:Kit,x:number,w:number,entry:boolean) {
   k.rect("glass",[x+w/2-.112,3.151,-.188],[.224-w,0,0],[0,.916,0],{tint:[.039,.044,.038],lm:1,noCast:true});
   k.box("trim",x,3.073,-.114,w,.105,.21,{tint:pine,skip:"ew",lm:4});
   for(const a of [-1,1]) k.box("trim",x+w*a/6,3.178,-.138,.061,.892,.104,{tint:pine,lm:3,skip:"bt"});
-  k.box("hammered",x,top,.052,w+.36,.218,.2,{lm:5,skip:"n"});
+  k.box("hammered",x,top-.008,.052,w+.36,.218,.2,{lm:5,skip:"n"});
   if(entry) return;
   // The outside end of each bay has a tall pane above the fruit boxes.
   const side=x<9?-1:1, u=x+side*(w/2-1.024);

@@ -19,7 +19,7 @@ function lights(x:number,y:number,w:number,h:number,mx:number,shop=false,entry=f
     k.rect("glass",[-w/2,0,z],[w,0,0],[0,h,0],{lm:.5,noCast:true,tint:[1,entry?.39:.72,1]});
     // A broad reveal in the masonry. The thinner steel bars meet the glass at the back.
     for(const a of both) {
-      k.box("steel",a*(w/2-.022),0,z/2,.055,h,-z+.006,{tint:steel,lm:3,skip:a>0?"nbte":"nbtw"});
+      k.box("steel",a*(w/2-.022),0,z/2+.006,.055,h,-z+.006,{tint:steel,lm:3,skip:a>0?"nbte":"nbtw"});
       const v=a>0?h-.061:0;
       k.box("steel",0,v,z/2,w-.048,.061,.012-z,{tint:steel,lm:3,skip:"new"});
     }
@@ -29,13 +29,13 @@ function lights(x:number,y:number,w:number,h:number,mx:number,shop=false,entry=f
     }
     for(let i=1;i<my;i++) {
       const v=shop?h-.724:h*i/my,b=shop?.087:i===2?.058:.036;
-      k.box("steel",0,v,z+b*.57,w-.084,b,b*1.14,{tint:steel,lm:2,skip:"new",noCast:!shop});
+      k.box("steel",0,v,z+b*.57+.005,w-.084,b,b*1.14,{tint:steel,lm:2,skip:"new",noCast:!shop});
     }
     if(entry) {
       k.box("hammered",0,0,.012,w,.028,.386,{lm:4,skip:"nb"});
       for(const a of both) {
         const c=a*1.25;
-        k.box("steel",c,.057,z+.08,.087,2.324,.16,{tint:steel,lm:3,skip:"n"});
+        k.box("steel",c,.057,z+.08,.095,2.324,.16,{tint:steel,lm:3,skip:"n"});
         k.box("steel",a*.622,.049,z+.05,1.229,.234,.1,{tint:steel,lm:3,skip:"new"});
         k.box("lampBrass",a*.622,.088,z+.105,1.113,.154,.01,{tint:brass,lm:2,skip:"n"});
         const t=a*.121;

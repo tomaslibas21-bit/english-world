@@ -19,10 +19,10 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
   k.rect(mill?"redbrick":"trim",[-x,0,-D],[W,0,0],[0,H,0],{lm:5,tint:paint});
   for(const s of [-1,1]) {
     k.rect("trim",[s*x,0,-D],[0,0,D-.11],[0,H,0],{lm:4,tint:paint,flip:s<0});
-    k.box("trim",s*(x-.027),0,(-D-.13)/2,.049,.949,D-.13,{tint:accent,lm:3,skip:"bt"});
+    k.box("trim",s*(x-.027),0,(-D-.13)/2,.049,.94,D-.13,{tint:accent,lm:3,skip:"bt"});
     k.box("wood",s*(x-.047),.94,(-D-.13)/2,.09,.078,D-.13,{tint:wood,lm:2});
   }
-  k.box("trim",0,0,-D+.027,W,.943,.054,{tint:accent,lm:3,skip:"nbt"});
+  k.box("trim",0,0,-D+.027,W,.937,.054,{tint:accent,lm:3,skip:"nbt"});
   k.box("wood",0,.943,-D+.054,W,.077,.11,{tint:wood,lm:2,skip:"n"});
   if(transit) {
     for(const s of [-1,1]) {
@@ -88,7 +88,7 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
     for(let i=0;i<13;i++) {
       const x=(i%7-3)*.214,y=1.88-Math.floor(i/7)*.38;
       k.box("lampBrass",x,y,-D+.122,.04,.067,.067,{lm:1,tint:brass});
-      if(i%4) k.box("trim",x,y-.144,-D+.143,.091,.164,.021,{lm:1,tint:i%2?trim:accent});
+      if(i%4) k.box("trim",x,y-.144,-D+.135,.091,.164,.021,{lm:1,tint:i%2?trim:accent});
     }
   } else if(kind==="airport") {
     // Put the space between the words behind the centre bar of the doors.

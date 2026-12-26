@@ -39,7 +39,7 @@ function knitwear(k:Kit,i:number) {
     const color=(i+j+(s<0?2:0))%inks.length;
     k.at(s*.202,h+j*.083,0,.061*Math.sin(5*i+2*j+s),()=>{
       k.box("cloth",0,0,0,.361,.083,.301,{tint:color===2?pearl:hex(inks[color]),bevel:.018,lm:3,skip:"b"});
-      k.box("trim",.08,.017,.151,.064,.043,.004,{tint:pearl,pc:true,lm:1});
+      k.box("trim",.08,.017,.157,.064,.043,.004,{tint:pearl,pc:true,lm:1});
     });
   }
 }
@@ -58,7 +58,7 @@ function hairCare(k:Kit,i:number) {
     k.lathe("gloss",x,h,z,[[.041,0],[.044,.009],[.044,t-.043],[.022,t-.017],[.02,t],[0,t]],8,
       {tint:j===1?hex("#876038"):s>0?hex("#627f81"):pearl,lm:2});
     k.lathe("lampBrass",x,h+t,z,[[.019,0],[.021,.031],[0,.031]],6,{tint:metal,lm:1});
-    k.lathe("trim",x,h+.042,z,[[.045,0],[.045,.084]],8,{tint:s>0?pearl:hex("#273e43"),lm:1,fine:true});
+    k.lathe("trim",x,h+.042,z,[[.049,0],[.049,.084]],8,{tint:s>0?pearl:hex("#273e43"),lm:1,fine:true});
   }
   if(i===0||i===3) for(let j=0;j<3;j++)
     k.box("cloth",0,h+j*.115,0,.342,.115,.269,

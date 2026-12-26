@@ -45,7 +45,7 @@ export const tienda: RoomSpec = {
     yield; sash(R,"back",high,{pairs:2,lights:2}); yield; sash(R,"left",coffee,{pairs:1});
     yield; for(const s of ["left","right","back","front"] as const) R.wall(s,(k,len)=>{
       const rail=(x:number,b:number)=>k.box("oak",x,.912,.014,b,.049,.028,{tint:RED,bevel:.005,lm:6,skip:"n"});
-      if(s==="front") {rail(inn.x/2,inn.x);rail(len-inn.x/2,inn.x);} else rail(len/2,len);
+      if(s==="front") {rail(inn.x/2-.006,inn.x);rail(len-inn.x/2+.006,inn.x);} else rail(len/2,len);
     });
     yield; floor(R,"linoleum",{tint:hex("#9fa49d")}); yield; wornMat(k,.12,4.22,-.05,[.12,.1,.085]);
     yield; steelRoof(R,[-3.75,-1.25,1.25,3.75],{tint:C.chalk,steel:hex("#d2cdc4")});

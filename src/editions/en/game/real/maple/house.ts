@@ -57,17 +57,19 @@ export function front(k: Kit, W: number, H: number, holes: Opening[], o: Finish 
 
 /** A shadow line, bed mould, brackets and projecting cap. */
 export function cornice(k: Kit, w: number, h: number, paint: string = P.white, brackets = true) {
+  // The return overlaps the front at both corners. Step all its mouldings together.
+  if (Math.abs(Math.sin(k.place([0,0,0]).rot)) > .707) h -= .008;
   const c = hex(paint);
-  board(k,w/2,h-.32,.042,w+.168,.26,.084,c);
-  board(k,w/2,h-.34,.06,w+.24,.048,.12,mul(c,.88));
-  board(k,w/2,h-.136,.107,w+.428,.098,.214,c);
-  board(k,w/2,h-.042,.137,w+.548,.064,.274,c);
+  board(k,w/2,h-.32,.034,w+.168,.26,.084,c);
+  board(k,w/2,h-.34,.052,w+.24,.048,.12,mul(c,.88));
+  board(k,w/2,h-.136,.099,w+.428,.098,.214,c);
+  board(k,w/2,h-.042,.129,w+.548,.064,.274,c);
   if (brackets) {
     const n = Math.round((w-.6)/.78);
     for (let i=0;i<=n;i++) {
       const x = .3+i*(w-.6)/n;
-      board(k,x,h-.277,.129,.106,.141,.09,c,{fine:true,skip:"nt"});
-      board(k,x,h-.192,.18,.13,.056,.054,c,{fine:true,pc:true,skip:"nt"});
+      board(k,x,h-.277,.121,.106,.141,.09,c,{fine:true,skip:"nt"});
+      board(k,x,h-.192,.172,.13,.056,.054,c,{fine:true,pc:true,skip:"nt"});
     }
   }
 }
@@ -83,8 +85,8 @@ function bead(k: Kit, x: number, y: number, z: number, w: number, h: number, c: 
 }
 function casing(k: Kit, w: number, h: number, c: RGB, depth: number, sill: boolean) {
   for (const s of both) {
-    board(k,s*(w/2+.033),0,(.049-depth)/2,.136,h,depth+.049,c,{skip:"nbt",lm:5});
-    board(k,s*(w/2+.083),0,.058,.027,h,.018,mul(c,.91),{skip:"nbt",fine:true,pc:true});
+    board(k,s*(w/2+.033),0,(.049-depth)/2+.006,.136,h,depth+.049,c,{skip:"nbt",lm:5});
+    board(k,s*(w/2+.083),0,.064,.027,h,.018,mul(c,.91),{skip:"nbt",fine:true,pc:true});
   }
   board(k,0,h-.04,(.06-depth)/2,w+.21,.13,depth+.06,c,{lm:5});
   board(k,0,h+.09,.046,w+.28,.048,.113,c);
@@ -109,7 +111,7 @@ export function sash(x: number, y: number, w=1.12, h=1.76, panes: 2|6 = 6, shutt
     const dark = hex(shutters), a = Math.min(.51,w*.435);
     for (const s of both) {
       const u = s*(w/2+.12+a/2);
-      k.box("louver",u,.034,.051,a,h-.042,.072,{tint:dark,lm:4,skip:"n"});
+      k.box("louver",u,.034,.042,a,h-.042,.072,{tint:dark,lm:4,skip:"n"});
       for (const t of both) board(k,u+t*(a/2-.026),.034,.095,.052,h-.042,.034,dark,{skip:"nbt"});
       for (const v of [.034,h/2-.04,h-.088]) board(k,u,v,.095,a-.104,.08,.034,dark,{skip:"new"});
       for (const v of [.2,h-.23]) board(k,u-s*a*.43,v,.115,.086,.04,.019,hex(P.ink),{fine:true,pc:true});

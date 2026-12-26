@@ -46,15 +46,24 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     const r = ring(h), dd = h.kind === "arcade" ? 0.5 : D, closed = [...r.slice(1), r[0]];
     if (h.y > 0.05) closed.push(r[1]);
     { const face = h.surround ? 0.045 : 0, big2 = ring(big(h)), wide2 = [...big2.slice(1), big2[0]]; if (h.y > 0.05) wide2.push(big2[1]); k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, face - (h.surround ? 0.01 : E)])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true }); if (!h.surround) k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -E]), wide2.map(([a, b]): V3 => [a, b, 0])], { tint, lm: 3, flip: true, noCast: true, fine: true }); }
-    if (h.surround) { // a raised moulding round the opening, its two edges broken
+    if (h.surround) { // Keep the bevel shoulders at 35 mm, with the face 10 mm behind the plinth.
       const S = 0.14, e = 0.01, c = (x: number, y: number, s: number): [number, number] => { const cx = h.x, sy = h.arch ? h.y + h.h - h.arch : h.y + h.h; const dx = x - cx, top = y >= sy - 1e-3; return [x + Math.sign(dx) * s * (top && h.arch ? Math.abs(dx) / (h.w / 2) : 1), y + (top ? s * (h.arch ? Math.max(0.2, (y - sy) / h.arch) : 1) : 0)]; };
       const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), row = (s: number, z: number) => path.map(([a, b]): V3 => { const q = c(a, b, s); return [q[0], q[1], z]; });
-      k.grid("stucco", [row(e, 0.045), row(S - e, 0.045)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
-      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.045)], [row(S - e, 0.045), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
-      if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" }), dripNose(k, h.x, h.y - 0.122, h.w + 0.44, 0.128, h.surround);
+      k.grid("stucco", [row(e, 0.04), row(S - e, 0.04)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
+      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.04)], [row(S - e, 0.04), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
+      if (h.sill !== false && h.y > 0.3) {
+        // Clear the plaster below the window, and the paving too where an arcade has a raised floor.
+        const top = h.y + (h.kind === "arcade" ? 0.008 : 0.004);
+        k.box("stucco", h.x, top - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" });
+        dripNose(k, h.x, top - 0.122, h.w + 0.44, 0.128, h.surround);
+      }
     }
     // (where the plinth stops at an opening its end is closed: one saw into the house there)
-    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2, 0, q < 0 ? 0.05 : -E], [0, 0, (q < 0 ? -1 : 1) * (0.05 + E)], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true });
+    if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) {
+      // Keep the front edge flush. Tuck the back of the return into the wall where it would share 48 mm with the arch or door lining.
+      const tuck = h.surround ? 0.01 : 0;
+      k.rect(o.mat ?? "stucco", [h.x + (q * h.w) / 2 + (q > 0 ? tuck : 0), 0, q < 0 ? 0.05 : -E], [-tuck, 0, q * (0.05 + E)], [0, Math.min(low, h.h), 0], { tint: o.plinth[1], lm: 3, noCast: true, flat: { at: [0, 1], w: 0.05 + E } });
+    }
     if (h.kind === "arcade" || h.kind === "open") continue;
     if (h.y < 0.05) k.box("stone", h.x, -0.02, (0.06 - dd) / 2, h.w - 0.004, 0.04, dd + 0.06, { lm: 5, skip: "bn", bevel: 0.008 }); // a threshold
     const z = -dd + 0.02, f = h.frame ?? COLORS.teal, t = 0.07, wide = h.w - 0.02, hi = h.arch ? h.h - h.arch * 0.02 : h.h;

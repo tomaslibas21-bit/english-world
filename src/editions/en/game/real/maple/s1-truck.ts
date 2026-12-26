@@ -56,7 +56,7 @@ function cab(k:Kit) {
     k.box("chrome",-.821*s,.268,-.045,.698,.055,.225,plate);
     for(const i of [-1,1]) k.box("steel",(-.821+i*.228)*s,.298,-.136,.055,.097,.083,seal);
     k.box("chrome",-.151*s,1.091,.011,.147,.029,.035,plate);
-    for(const i of [-1,1]) k.box("steel",i*.428,1.186,.003,.012,.791,.006,seal);
+    for(const i of [-1,1]) k.box("steel",i*.428,1.186,.009,.012,.791,.006,seal);
   });
   k.at(2.199,0,0,Math.PI/2,()=>{
     k.box("rubber",0,1.194,-.225,1.396,.799,.018,seal);
@@ -114,7 +114,7 @@ export function lobsterTruck(k:Kit) {
     k.box("rubber",.061,.257,0,3.714,.13,1.085,seal);
     k.box("steel",-.404,1.05,.272,2.787,1.072,.996,enamel);
     k.box("steel",-1.324,1.05,-.494,.947,1.07,.552,enamel);
-    k.box("steel",.935,1.05,-.494,.17,1.07,.552,enamel);
+    k.box("steel",.945,1.05,-.494,.17,1.07,.552,enamel);
     k.box("steel",-.403,2.083,0,2.788,.414,1.54,enamel);
     k.box("steel",-.412,2.48,0,2.858,.139,1.616,{...trim,bevel:.051});
     k.box("chrome",-.556,2.619,0,.582,.165,.556,{...plate,bevel:.035});

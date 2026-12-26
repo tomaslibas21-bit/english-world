@@ -90,7 +90,7 @@ export const pharmacy: RoomSpec = {
       k.box("lacquer",cx,.638,F-.034,4.96,.102,.03,{tint:C.chalk,lm:10,bevel:.005,skip:"n"});
       for (const e of [-1,1]) {
         k.box("lacquer",cx+e*2.489,.1,cz-.01,.018,.91,.94,{tint:C.chalk,lm:10,skip:"bt"});
-        k.box("lacquer",cx+e*2.486,.74,cz-.01,.044,.18,.94,{tint:GREEN,lm:10,skip:"bt"});
+        k.box("lacquer",cx+e*2.486,.74,cz-.01,.044,.18,.952,{tint:GREEN,lm:10,skip:"bt"});
       }
       k.box("lacquer",cx,.74,F-.025,5.012,.18,.046,{tint:GREEN,lm:12,bevel:.004});
       for(const y of [.1,.944]) k.box("lacquer",cx,y,F-.026,5,.066,.044,{tint:C.chalk,lm:9,bevel:.004,skip:"n"});
@@ -149,15 +149,15 @@ export const pharmacy: RoomSpec = {
     R.solids.push([X - .55,Z - .45,X + .55,Z + .45]); }
     yield; chest(R,4.2,5.45,P,1.3,.7,.88,{glass:true,trim:GREEN,front:gilt("Ice Cream\nBlueberry  •  Vanilla  •  Maple")}); R.solids.push([3.5,5.05,4.9,5.85]);
     // ---- the glass case, its sign over it
-    yield; { const x = 2.55, z = -0.4, W = 1.78, D = 0.72; k.box("lacquer", x, 0.08, z, W, 0.42, D, { tint: C.chalk, lm: 9, bevel: 0.006 }); k.box("rubber", x, 0, z, W - 0.1, 0.08, D - 0.1, { tint: [0.03, 0.03, 0.03], lm: 3, skip: "tb" }); for (const s of [-1, 1]) for (const e of [-1, 1]) k.box("brass", x + s * (W / 2 - 0.012), 0.5, z + e * (D / 2 - 0.012), 0.018, 0.52, 0.018, { tint: BRASS, lm: 2, skip: "tb" }); for (const e of [-1, 1]) { k.box("brass", x, 1.0, z + e * (D / 2 - 0.012), W, 0.02, 0.018, { tint: BRASS, lm: 2, skip: "" }); k.box("brass", x + e * (W / 2 - 0.012), 1.0, z, 0.018, 0.02, D - 0.03, { tint: BRASS, lm: 2, skip: "ns" }); k.rect("pane-clean", [x - (e * W) / 2 + e * 0.01, 0.5, z + e * (D / 2 - 0.006)], [e * (W - 0.02), 0, 0], [0, 0.5, 0], { noCast: true, lm: 0.4 }); k.rect("pane-clean", [x + e * (W / 2 - 0.006), 0.5, z + (e * D) / 2 - e * 0.01], [0, 0, -e * (D - 0.02)], [0, 0.5, 0], { noCast: true, lm: 0.4 }); } k.rect("pane-clean", [x - W / 2, 1.02, z + D / 2], [W, 0, 0], [0, 0, -D], { noCast: true, lm: 0.4 }); for (const end of [-1,1]) {
-        k.box("brass",x+end*(W/2-.022),.753,z,.023,.017,D-.036,{tint:BRASS,lm:6,skip:""});
+    yield; { const x = 2.55, z = -0.4, W = 1.78, D = 0.72; k.box("lacquer", x, 0.08, z, W, 0.42, D, { tint: C.chalk, lm: 9, bevel: 0.006 }); k.box("rubber", x, 0, z, W - 0.1, 0.08, D - 0.1, { tint: [0.03, 0.03, 0.03], lm: 3, skip: "tb" }); for (const s of [-1, 1]) for (const e of [-1, 1]) k.box("brass", x + s * (W / 2 - 0.012), 0.5, z + e * (D / 2 - 0.012), 0.018, 0.52, 0.018, { tint: BRASS, lm: 2, skip: "tb" }); for (const e of [-1, 1]) { k.box("brass", x, 1.0, z + e * (D / 2 - 0.012), W, 0.02, 0.018, { tint: BRASS, lm: 2, skip: "" }); k.box("brass", x + e * (W / 2 - 0.012), 1.0, z, 0.018, 0.02, D - 0.03, { tint: BRASS, lm: 2, skip: "ns" }); k.rect("pane-clean", [x - (e * W) / 2 + e * 0.01, 0.5, z + e * (D / 2 - 0.006)], [e * (W - 0.02), 0, 0], [0, 0.5, 0], { noCast: true, lm: 0.4 }); k.rect("pane-clean", [x + e * (W / 2 - 0.006), 0.5, z + (e * D) / 2 - e * 0.01], [0, 0, -e * (D - 0.02)], [0, 0.5, 0], { noCast: true, lm: 0.4 }); } k.rect("pane-clean", [x - W / 2, 1.026, z + D / 2], [W, 0, 0], [0, 0, -D], { noCast: true, lm: 0.4 }); for (const end of [-1,1]) {
+        k.box("brass",x+end*(W/2-.022),.747,z,.023,.017,D-.036,{tint:BRASS,lm:6,skip:""});
         k.box("brass",x,.743,z+end*(D/2-.025),W-.055,.014,.013,{tint:BRASS,lm:5,skip:""});
       }
       k.rect("pane-clean", [x - W / 2 + 0.02, 0.77, z + D / 2 - 0.02], [W - 0.04, 0, 0], [0, 0, -D + 0.04], { noCast: true, lm: 0.4 });
       // The brass rails conceal the lights from above. Each strip shines down.
       for(const e of [-1,1]) {
         const rail=z+e*(D/2-.012);
-        k.rect("glow",[x-W/2+.03,.999,rail-.006],[W-.06,0,0],[0,0,.012],
+        k.rect("glow",[x-W/2+.03,.999,rail-.006],[W-.06,0,0],[0,0,.006],
           {tint:[4.6,4.1,3.3],lm:.3,noCast:true});
         for(const s of [-.5,0,.5]) R.lamp([x+s,.96,rail-e*.05],.6,[1,.88,.7],.025);
       }

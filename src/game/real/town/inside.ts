@@ -17,7 +17,7 @@ export function garage(k: Kit) {
   for (let i = 0; i < 13; i++) {
     const x = 10.77 + .134 * i, l = .32 - .016 * (i % 7);
     k.box("steel", x, 1.53 - l, -2.52, .022, l, .03, { tint: steel, lm: 1 });
-    k.box("steel", x, 1.5, -2.518, .064, i < 7 ? .052 : .124, .035, { tint: i < 7 ? steel : i % 2 ? gold : hex("#ba3921"), lm: 1 });
+    k.box("steel", x, 1.5, -2.513, .064, i < 7 ? .052 : .124, .035, { tint: i < 7 ? steel : i % 2 ? gold : hex("#ba3921"), lm: 1 });
   }
   for (const y of [1.01,1.52]) {
     k.box("wood", 13.77, y, -2.4, 1.86, .055, .4, { tint: pine, lm: 2 });
@@ -25,7 +25,7 @@ export function garage(k: Kit) {
       const x = 13 + i * .213, t = i < 3 ? gold : i < 6 ? oil : hex("#a04123");
       k.box("gloss", x, y + .055, -2.33, .164, .272, .129, { tint: t, lm: 1, bevel: .015, fine: true });
       k.box("steel", x + .036, y + .323, -2.33, .061, .041, .06, { tint: dark, lm: 1 });
-      k.rect("plain", [x - .066, y + .11, -2.263], [.132,0,0],[0,.124,0], { tint: cream, lm: 1 });
+      k.rect("plain", [x - .066, y + .11, -2.253], [.132,0,0],[0,.124,0], { tint: cream, lm: 1 });
     }
   }
   // Blue air line left on a hook, with its coupling hanging down.
@@ -71,11 +71,11 @@ export function drinks(k: Kit) {
     for(let i=0; i<6; i++){
       if (j === 1 && i === 4) continue;
       const x=-.33+i*.103, c = hex(["#ae261c","#df7d21","#418849","#692a16","#2460aa"][(j+Math.floor(i/2))%5]);
-      k.lathe("gloss",x,y+.025,.296,[[.038,0],[.038,.125],[.016,.156],[.016,.177],[0,.18]],8,{tint:mul(c,.77 + .32*r()),lm:.5,noCast:true});
-      k.lathe("gloss",x,y+.06,.296,[[.039,0],[.039,.061]],8,{tint:j%2?cream:mul(c,1.65),lm:.5,noCast:true});
-      k.rect("plain",[x-.022,y+.077,.336],[.044,0,0],[0,.024,0],{tint:j%2?mul(c,.83):cream,lm:.5});
+      k.lathe("gloss",x,y+.025,.296,[[.034,0],[.034,.125],[.016,.156],[.016,.177],[0,.18]],8,{tint:mul(c,.77 + .32*r()),lm:.5,noCast:true});
+      k.lathe("gloss",x,y+.06,.296,[[.044,0],[.044,.061]],8,{tint:j%2?cream:mul(c,1.65),lm:.5,noCast:true});
+      k.rect("plain",[x-.022,y+.077,.345],[.044,0,0],[0,.024,0],{tint:j%2?mul(c,.83):cream,lm:.5});
       k.box("steel",x,y+.2,.296,.032,.016,.034,{tint:j%2?c:cream,lm:.5});
-      k.rect("plain",[x-.03,y+.004,.374],[.059,0,0],[0,.014,0],{tint:cream,lm:.5});
+      k.rect("plain",[x-.03,y+.004,.384],[.059,0,0],[0,.014,0],{tint:cream,lm:.5});
     }
   }
   k.box("rubber",.35,.86,.37,.175,.614,.024,{tint:dark,lm:1});
