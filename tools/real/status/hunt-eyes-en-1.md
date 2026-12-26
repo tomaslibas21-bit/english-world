@@ -20,6 +20,10 @@ The phone repeat shows both words from A1, A3 and a step under the canopy. At A2
 
 In `town/east.ts` I parked two carts separately in the gap between the same tubs. Each has forks supporting the wheels, bars connecting the grip to the deck and a small hand luggage rack. The decks now have 29.8 cm between them. The closest low vertices are 21 cm outside both tub envelopes, with the wheels down at pavement height (0.152 m). The carts went from 1,848 to 1,212 triangles together. Type check clean.
 
+**Taxi rank.** The street lamp at (124, −0.4) crossed the T from beside the driver and the i from across the lane. In `town/plan.ts` I put the lamp at (125.95, 0.13) so its iron shaft holds the north edge of the sign, as in the taxi reference. In `street.ts` I removed the redundant thin post there. The board and driver stay put.
+
+I cast 101 rays across the middle of the painted face against the shelter, sign supports and street lamp. T3 went from 17 cuts to 0, T8 from 11 to 0, (121.9, 1.65, −1.2) from 9 to 0. From the terminal T1 stayed clear. The stand and lamp use 112 fewer triangles. The pavement check found no object or path conflicts. Type check clean.
+
 ## Walk in progress
 
 The English walking map matched 1,056,698 triangles at the start. The four destinations on the Harbor Cab board match the English s66 fares in cents (2450, 1850, 2175, 2050).

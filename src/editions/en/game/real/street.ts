@@ -36,9 +36,8 @@ export function buildAirport(k: Kit) {
   k.rect("soil",[129.3,.704,12.4],[3.8,0,0],[0,0,-6],{lm:4,noCast:true});
   // bollards, the stand's sign on its pole, street lamps
   for (const z of [-15.4, -14.4, -1.2, 1.6]) k.lathe("steel", 131, 0.15, z, [[0.085, 0], [0.085, 0.8], [0.075, 0.86], [0.045, 0.9], [0, 0.91]], 14, { tint: hex("#4c5a5e"), lm: 8 });
-  for (const z of [.13,1.77]) {
-    k.lathe("steel",125.95,.152,z,[[.096,0],[.096,.045],[.057,.115],[.041,.435],[.036,2.87],[.069,2.91],[.051,2.98],[0,3.015]],8,{tint:iron,lm:3});
-  }
+  // The street lamp in town/plan.ts doubles as the north post of the Taxi sign.
+  k.lathe("steel",125.95,.152,1.77,[[.096,0],[.096,.045],[.057,.115],[.041,.435],[.036,2.87],[.069,2.91],[.051,2.98],[0,3.015]],8,{tint:iron,lm:3});
   k.box("steel",125.95,2.32,.95,.128,.64,1.6,{tint:iron,lm:5,skip:"",bevel:.012});
   // A short cast standard under the rental canopy. Keep the iron foot
   // in its socket and the top of the globe below the low edge of the cloth.
