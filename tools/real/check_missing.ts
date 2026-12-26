@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { EDITION } from "../../src/edition";
+import { withGuide } from "../../src/game/real/guide";
 import { Marks } from "../../src/game/real/drive/marks";
 import type { DriveSource } from "../../src/game/real/drive/game";
 
@@ -20,3 +21,20 @@ for (const [visible, count] of [[true, 7], [false, 7], [true, 0]] as const) {
 }
 marks.dispose();
 console.log(EDITION.id, "boat marks OK");
+
+// A tap in a room and one on the pavement, both halfway through their fade.
+const tap = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 20), new THREE.MeshBasicMaterial({ opacity: 0.45 }));
+const material = tap.material;
+tap.position.set(17, 0.05, -25);
+guide.add(tap);
+for (const town of [false, true]) {
+  tap.name = town ? "town-tap" : "tap";
+  guide.position.y = town ? 0.16 : 0;
+  withGuide(guide, new THREE.Vector3(), new THREE.Vector3(), () => {
+    assert(tap.visible && tap.material === material && tap.material.opacity === 0.45);
+    const y = tap.getWorldPosition(new THREE.Vector3()).y;
+    assert(Math.abs(y - (town ? 0.202 : 0.05)) < 0.005);
+  });
+  assert.equal(tap.position.y, 0.05);
+}
+console.log("tap rings OK");

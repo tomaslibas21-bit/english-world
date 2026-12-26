@@ -2535,13 +2535,18 @@ export class Game implements GameApi {
     const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9, depthWrite: false });
     const m = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 20).rotateX(-Math.PI / 2), mat);
     m.position.set(x, 0.05, z);
-    this.scene.add(m);
+    // The cinematic picture draws the guide, not this scene. Keep the tap's own fade and scale.
+    if (EDITION.id === "es" && this.cinematic?.eye()) {
+      m.name = this.zone.interior ? "tap" : "town-tap";
+      m.position.y += this.wild?.floor(x, z) ?? 0;
+      this.guidance.group.add(m);
+    } else this.scene.add(m);
     const t0 = performance.now();
     const tick = () => {
       const k = (performance.now() - t0) / 600;
       m.scale.setScalar(1 + k * 1.5);
       mat.opacity = 0.9 * (1 - k);
-      if (k < 1) requestAnimationFrame(tick); else { this.scene.remove(m); m.geometry.dispose(); mat.dispose(); }
+      if (k < 1) requestAnimationFrame(tick); else { m.removeFromParent(); m.geometry.dispose(); mat.dispose(); }
     };
     tick();
   }
