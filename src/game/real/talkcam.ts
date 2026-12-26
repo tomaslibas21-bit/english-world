@@ -45,7 +45,7 @@ const WAYS = [[-1.25, 0.95, 0.16, 1.5], [-0.95, 1.30, 0.05, 1.9], [-1.45, 0.72, 
 export class TalkCam {
   readonly cues = new Cues(); /** the other one is made to be seen from near (passers-by are not) */ near = true; kind: Kind | "old" = "first"; /** which shoulder: 1 the learner's right, -1 the left */ hand: 1 | -1 = 1; /** the face the picture is about */ readonly sharp = new THREE.Vector3(); /** how much of the lens is open: less where two are to be seen */ open = 1;
   private whom = new THREE.Vector3(); private held = 0; private t = 0; private on = false; private from: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; t: number; T: number } | null = null; private last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 30 }; private talks = 0; /** how far behind, beside and above the learner a talk begins, and how long one sees both (s) */ private way = WAYS[0]; private nodded = 0; private nod = false; /** this picture is only a glance at the one who listens */ private brief = false; private line = -1; private base: Kind = "over"; private bad = 0; private check = 0; private free: Partial<Record<Kind, boolean>> = {}; private push = 0;
-  /** when one last saw the learner */ private saw = -99; /** they sit at a table: nothing is handed over */ sits = false; /** a cut, in this picture */ cut = false;
+  /** when one last saw the learner */ private saw = -99; /** they sit at a table: nothing is handed over */ sits = false; /** the speaker is on a large video screen */ screen = false; /** a cut, in this picture */ cut = false;
   /** Where it was last (the talk is over, the walking camera takes over). */
   /** The fallback and the shot across a table are taken by the caller. They need a way back too. */
   remember(cam: THREE.PerspectiveCamera) { this.last.p.copy(cam.position); this.last.q.copy(cam.quaternion); this.last.fov = cam.fov; }
@@ -70,6 +70,7 @@ export class TalkCam {
     else if (k === "mine") { p.copy(him).addScaledVector(D, back - 0.05 * push).addScaledVector(R, 0.53 - 0.07 * thin); p.y = Math.max(him.y + (me.y - him.y) * 0.35, me.y - 0.04) + 0.04; at.copy(me); want = tall(1.0, 1.0); aside = 0.05; }
     else if (k === "mineClose") { p.copy(him).addScaledVector(D, -d * 0.16 - 0.05 - 0.08 * push).addScaledVector(R, 0.42); p.y = him.y + (me.y - him.y) * 0.6 + 0.02; at.copy(me); want = tall(0.78, 0.72); aside = 0.07; }
     else { at.copy(me).lerp(him, 0.5); want = tall(1.22, d + 0.95); const l = clamp(want / (2 * Math.tan(15 / deg)), 1.55, 2.5); p.copy(at).addScaledVector(R, l).addScaledVector(D, -0.30); p.y = Math.max(me.y, him.y) - 0.02; at.y = (me.y + him.y) / 2; down = 0.60; /* (their hands are what one looks at: higher up than the words) */ }
+    if (this.screen && (k === "over" || k === "close")) { want = 2; down = 0.1; aside = 0; }
     const l = p.distanceTo(at), fov = clamp(2 * Math.atan(want / 2 / l) * deg, 9, 58), half = Math.tan(fov / 2 / deg) * l; side.subVectors(at, p).cross(UP).normalize(); at.addScaledVector(side, (k === "mine" || k === "mineClose" ? h : -h) * aside * half * 2 * Math.min(aspect, 1.8)); /* (room in the direction they look) */ at.y -= half * down; return fov;
   }
   /** Is this set-up free, for whom it shows? */

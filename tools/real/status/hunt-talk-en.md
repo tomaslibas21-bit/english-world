@@ -34,6 +34,10 @@ I used the 50 minutes and English edition in the assignment. Base `origin/realis
 
 11. **The lens moved through a passer-by even after selecting a clear view.** I stepped a person across the shoulder view at 0.8 m/s using `between` and tested visibility every 50 ms. The camera switched its choice to close but still glided through the obstruction, hiding the subject for 20 samples. `src/game/real/talkcam.ts` now cuts out of a view already known to be blocked. The same walk hid the face for seven samples, until the camera's next scheduled check (0.35 s). I left the check frequency alone. `tools/real/check_talk.mjs` covers this crossing, both phone turns and the handover examples.
 
+12. **The camera stayed on Paul or Kate when Sara spoke from home.** In `s34-meeting`, after the learner tells Sara she is muted, the session names her as the speaker. Only physical actors can trigger `aimTalk`. Projecting the existing screen from the two previous speakers' views put Sara's eyes above the picture in all 20 tests. At 390×844, y was −192 from Kate and −297 from Paul.
+
+   I marked her eyes on the existing wall screen in `src/editions/en/game/real/rooms/linea.ts` with an optional entry in `src/game/real/rooms/set.ts`. In `rooms/inside.ts` the learner and camera now look at the screen during her turn. `talkcam.ts` accounts for the size of the pictured face. Repeating the transitions at all ten sizes put her face inside the picture 20 times, 30.4–41.6% of the free height, with clear rays. The 390×844 eyes were at (195,101). TypeScript passed.
+
 ### Coverage so far
 
 - `VITE_EDITION=en node tools/real/check_talk.mjs` builds the room solids and street view without WebGL. I used the chair, stand or approach in the plan, or 1.55 m in front when there was no marker. Hana is outside the visitor center. I included both possible dinner partners separately. Sara is on the Brightline screen and the checkout machine speaks as `sco`. I didn't add bodies for either.

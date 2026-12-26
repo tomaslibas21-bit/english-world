@@ -38,7 +38,7 @@ const goals: Draw = (g, w, h) => { g.fillStyle = "#fbfbf8"; g.fillRect(0, 0, w, 
 // The learner stays in the same chair when Paul takes over from Kate.
 const meetingSeat: [number, number, number, number] = [7.6, -4.72, P + 0.15, 0.48];
 export const office: RoomSpec = {
-  id: "office", face: "n", h: 4.0, views: { front: 18, left: 16, back: 14 }, sea: { back: 14, left: 16 }, people, stands: { brooks: [-7.45, -3.9] }, chairs: { kate: meetingSeat, paul: meetingSeat }, day: 9, exposure: 5.85, size: 1536, outside: 1.4, deep: 0.05, polish: 0.93,
+  id: "office", face: "n", h: 4.0, views: { front: 18, left: 16, back: 14 }, sea: { back: 14, left: 16 }, people, stands: { brooks: [-7.45, -3.9] }, chairs: { kate: meetingSeat, paul: meetingSeat }, screens: { sara: [8.56, 2.58, -7.9365] }, day: 9, exposure: 5.85, size: 1536, outside: 1.4, deep: 0.05, polish: 0.93,
   *build(R) {
     const { k, w, d, h } = R, lamp = (p: V3, q: number) => R.lamp(p, q), IN = [-w / 2, -d / 2, w / 2, d / 2], FIN = 0.17, U = h - FIN;
     // ---- the shell
