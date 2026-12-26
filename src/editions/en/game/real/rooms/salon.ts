@@ -4,7 +4,7 @@ import { onTop } from "../maple/r1-surfaces";
 import { HARBOR as C, milkPendant, sash } from "../maple/in-parts";
 import { hydrangeas, asters } from "../maple/in-garden";
 import { shipPainting } from "../maple/in-art";
-import { oval, salonSigns, salonLabels, wildRose, products, salonTill, tipScreen, booking, wrappedBox, mapleLeaves, towelPile, shears, fallCover } from "../maple/r-salon";
+import { oval, salonSigns, salonLabels, wildRose, products, salonTill, tipScreen, booking, wrappedBox, towelPile, shears, fallCover } from "../maple/r-salon";
 import type { Spot } from "@/game/real/folk";
 import { blow, bulbs, cape, cat, clippings, combs, diary, hoodDryer, iron, polish, roundBrush, stylingChair, trolley, washUnit } from "@/game/real/rooms/beauty";
 import { leaves } from "@/game/real/rooms/boughs";
@@ -49,7 +49,6 @@ export const salon: RoomSpec = {
     yield; windowIn(R,"back",high,{frame:CREAM,sillTint:CREAM,panes:[3,1]});
     yield; R.wall("back",()=>{
       const {x,y,w,h}=high, trim={tint:C.cream,lm:8,bevel:.005,skip:"n"};
-      k.rect("pic-lit",[x,y,PANE+.005],[w,0,0],[0,h,0],{pic:R.pic(w,h,mapleLeaves,330),lm:.4,noCast:true});
       for(const X of [x-.032,x+w+.032])k.box("lacquer",X,y,.016,.083,h,.032,trim);
       k.box("lacquer",x+w/2,y+h,.021,w+.204,.096,.042,trim);
       k.box("lacquer",x+w/2,y-.042,.059,w+.245,.042,.118,trim);
