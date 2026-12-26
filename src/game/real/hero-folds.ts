@@ -15,14 +15,14 @@ const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max
 /** One fold: its cause (0 to 3), how it came about (pulled: a crest with a valley under it; pushed together: a sharp valley between two round crests), from where over where to where, half its width and its height (mm). */
 type Fold = [cause: 0 | 1 | 2 | 3, kind: "pull" | "push", from: P2, over: P2, to: P2, wide: number, high: number];
 /** Places round the trunk (in turns: 0 in front, 0.25 their left side, 0.5 behind) from how far out they are in front and behind (m). */
-const f = (x: number, y: number): P2 => [1.17 * x, y], b = (x: number, y: number): P2 => [0.5 - 1.17 * x, y];
+export const f = (x: number, y: number): P2 => [1.17 * x, y], b = (x: number, y: number): P2 => [0.5 - 1.17 * x, y];
 /** round a leg, from its front outwards, in metres on the cloth, for legs `r` thick */
-const leg = (r: number) => (m: number, y: number): P2 => [m / (TAU * r), y];
+export const leg = (r: number) => (m: number, y: number): P2 => [m / (TAU * r), y];
 
-interface Plan { /** the trunk's part and the leg's: from which height to which (m) */ trunk: P2; leg: P2; /** the middle of the trunk (z), how thick the leg is with its cloth */ zc: number; r: number; /** where hip, knee and ankle are at rest: how far out, how high, how far ahead */ axis: [number, number, number][]; T: Fold[]; L: Fold[] }
+export interface Plan { /** the trunk's part and the leg's: from which height to which (m) */ trunk: P2; leg: P2; /** the middle of the trunk (z), how thick the leg is with its cloth */ zc: number; r: number; /** where hip, knee and ankle are at rest: how far out, how high, how far ahead */ axis: [number, number, number][]; T: Fold[]; L: Fold[] }
 /* causes on the trunk: the left arm is back, it is forward, the shoulders are turned to their left against the hips, air. On the leg: the thigh comes up, it goes back, the knee bends, nothing of all that. */
 const l1 = leg(0.100), l2 = leg(0.090);
-const HER: Plan = {
+export const HER: Plan = {
   trunk: [1.08, 1.50], leg: [0.74, 1.05], zc: 0.040, r: 0.100, axis: [[0.096, 0.915, 0.016], [0.118, 0.512, 0.048], [0.128, 0.083, 0.020]],
   T: [
     [0, "pull", f(0.160, 1.340), f(0.126, 1.245), f(0.090, 1.100), 18, 15], [0, "pull", f(0.172, 1.310), f(0.156, 1.215), f(0.144, 1.085), 17, 13], [0, "push", b(0.146, 1.395), b(0.134, 1.318), b(0.144, 1.205), 14, 11], [0, "push", b(0.110, 1.380), b(0.096, 1.300), b(0.104, 1.180), 14, 8],
@@ -39,7 +39,7 @@ const HER: Plan = {
     [3, "push", l1(-0.085, 0.860), l1(-0.030, 0.872), l1(0.045, 0.905), 13, 7], [3, "push", l1(-0.225, 0.838), l1(-0.300, 0.822), l1(-0.380, 0.834), 12, 6], [3, "pull", l1(0.020, 0.850), l1(0.040, 0.800), l1(0.050, 0.752), 15, 5], [3, "pull", l1(0.135, 0.870), l1(0.140, 0.810), l1(0.135, 0.752), 15, 5], [3, "pull", l1(-0.245, 0.850), l1(-0.260, 0.800), l1(-0.255, 0.752), 15, 5], [3, "pull", l1(-0.385, 0.870), l1(-0.380, 0.810), l1(-0.372, 0.752), 15, 5],
   ],
 };
-const HIS: Plan = {
+export const HIS: Plan = {
   trunk: [0.92, 1.62], leg: [0.10, 1.08], zc: 0.028, r: 0.090, axis: [[0.112, 1.014, -0.005], [0.137, 0.552, 0.029], [0.175, 0.094, 0.010]],
   T: [
     [0, "pull", f(0.166, 1.432), f(0.130, 1.300), f(0.086, 1.080), 19, 16], [0, "pull", f(0.178, 1.400), f(0.160, 1.270), f(0.142, 1.040), 18, 14], [0, "pull", f(0.156, 1.440), f(0.100, 1.380), f(0.030, 1.345), 14, 8], [0, "push", b(0.156, 1.470), b(0.140, 1.385), b(0.152, 1.250), 15, 13], [0, "push", b(0.118, 1.462), b(0.098, 1.365), b(0.108, 1.225), 15, 9], [0, "pull", b(0.176, 1.330), b(0.150, 1.230), b(0.120, 1.100), 16, 8],
@@ -63,7 +63,7 @@ const waver = (x: number, y: number, z: number) => (Math.sin(x * 2.3 + y * 1.1 +
 
 /** where the two parts lie on the sheet (rows), and how it is read */
 interface Laid { w: number; h: number; rows: [number, number]; from: [number, number]; per: number }
-const lay = (P: Plan, pc: boolean): Laid => { const w = pc ? 512 : 256, per = w / 1.0, a = Math.ceil((P.trunk[1] - P.trunk[0]) * per), c = Math.ceil((P.leg[1] - P.leg[0]) * per); return { w, h: a + c + 6, rows: [a, c], from: [1, a + 5], per }; };
+export const lay = (P: Plan, pc: boolean): Laid => { const w = pc ? 512 : 256, per = w / 1.0, a = Math.ceil((P.trunk[1] - P.trunk[0]) * per), c = Math.ceil((P.leg[1] - P.leg[0]) * per); return { w, h: a + c + 6, rows: [a, c], from: [1, a + 5], per }; };
 function* sheetOf(P: Plan, pc: boolean): Generator<void, THREE.DataTexture> {
   const S = lay(P, pc), H = new Float32Array(S.w * S.h * 4);
   for (const [part, list] of [P.T, P.L].entries()) { const y0 = (part ? P.leg : P.trunk)[0], round = part ? TAU * P.r : 1, top = S.from[part] + S.rows[part]; for (const [k, [cause, kind, A, B, C, wide, high]] of list.entries()) {
@@ -79,20 +79,25 @@ function* sheetOf(P: Plan, pc: boolean): Generator<void, THREE.DataTexture> {
   const half = new Uint16Array(H.length); for (let i = 0; i < H.length; i++) { if (i % 50000 === 0) yield; if (H[i]) half[i] = THREE.DataUtils.toHalfFloat(H[i]); }
   const t = new THREE.DataTexture(half, S.w, S.h, THREE.RGBAFormat, THREE.HalfFloatType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
-export const foldSheet = (man: boolean, pc: boolean) => sheetOf(man ? HIS : HER, pc);
+/** `plan`: other clothes than the summer's (hero-season.ts) */
+export const foldSheet = (man: boolean, pc: boolean, plan = man ? HIS : HER) => sheetOf(plan, pc);
 
 // ---------------------------------------------------------------- in the shader
 const n4 = (x: number) => x.toFixed(4);
 export interface FoldCode { vert: string; move: string; /** after the bones, before the shirt is kept off the thighs */ lift: string; posed: string; late: string; frag: string; /** the relief of trunk and leg, to be put where each fabric is drawn */ trunk: string; leg: string; sleeve: string }
-export function foldCode(man: boolean, pc: boolean): FoldCode {
-  const P = man ? HIS : HER, S = lay(P, pc), row = (part: 0 | 1) => `(p.y - ${n4((part ? P.leg : P.trunk)[0])}) * ${n4(S.per / S.h)} + ${n4(S.from[part] / S.h)}`, mm = n4(S.per / S.h), [h, k, a] = P.axis, yard = (i: 0 | 2) => `mix(${n4(h[i])} + (${n4(h[1])} - p.y) * ${n4((k[i] - h[i]) / (h[1] - k[1]))}, ${n4(k[i])} + (${n4(k[1])} - p.y) * ${n4((a[i] - k[i]) / (k[1] - a[1]))}, step(p.y, ${n4(k[1])}))`;
+/** Reads the sheet in the shader: where a place on the body lies on it, and how high the cloth is there now. */
+export function foldRead(P: Plan, pc: boolean): string {
+  const S = lay(P, pc), row = (part: 0 | 1) => `(p.y - ${n4((part ? P.leg : P.trunk)[0])}) * ${n4(S.per / S.h)} + ${n4(S.from[part] / S.h)}`, mm = n4(S.per / S.h), [h, k, a] = P.axis, yard = (i: 0 | 2) => `mix(${n4(h[i])} + (${n4(h[1])} - p.y) * ${n4((k[i] - h[i]) / (h[1] - k[1]))}, ${n4(k[i])} + (${n4(k[1])} - p.y) * ${n4((a[i] - k[i]) / (k[1] - a[1]))}, step(p.y, ${n4(k[1])}))`;
   // (where a place on the body lies on the sheet: it wanders a little, on each side in its own way, or both legs would be each other's mirror; and how high the cloth is there now, in cm)
-  const READ = `uniform highp sampler2D uFold; uniform vec4 uArm; uniform vec4 uWaist;
+  return `uniform highp sampler2D uFold; uniform vec4 uArm; uniform vec4 uWaist;
     vec2 yard(vec3 p){ return vec2(abs(p.x) - (${yard(0)}), p.z - (${yard(2)})); }
     vec2 legAt(vec3 p){ float s = p.x > 0. ? 1. : -1.; vec2 r = yard(p); float a = atan(r.x, r.y); return vec2(a * .1591549 + .5 + .011 * sin(p.y * 21. + s * 1.7) + .006 * sin(p.y * 47. - s * 2.), ${row(1)} + (.0065 * sin(a * 2. + s * 2.1 + p.y * 9.) + .0030 * sin(a * 5. - s)) * ${mm}); }
     vec4 legNow(vec3 p){ vec4 l = p.x > 0. ? vec4(uLeg.x, uLeg.z, uLag.z, 0.) : vec4(uLeg.y, uLeg.w, uLag.w, 0.); l.w = 1. - .62 * max(l.x, max(l.y, l.z)); return l * smoothstep(.002, .016, abs(p.x)); }
     vec2 trunkAt(vec3 p){ float a = atan(p.x, p.z - ${n4(P.zc)}); return vec2(a * .1591549 + .5 + .0050 * sin(p.y * 19. + 1.) + .0028 * sin(p.y * 43. + 2.), ${row(0)} + .0060 * sin(a * 3. + p.y * 11.) * ${mm}); }
     float trunkNow(vec2 at){ return dot(texture2D(uFold, at), vec4(uArm.x, uArm.z, max(uWaist.x, 0.), uWaist.w)) + dot(texture2D(uFold, vec2(1. - at.x, at.y)), vec4(uArm.y, uArm.w, max(-uWaist.x, 0.), uWaist.w)); }`;
+}
+export function foldCode(man: boolean, pc: boolean): FoldCode {
+  const P = man ? HIS : HER, S = lay(P, pc), [h, k] = P.axis, READ = foldRead(P, pc);
   // (computers read the slope itself, from three places: near by, the corners of the sheet's own points would show)
   const tone = `{ float v_ = max(-h * k_, 0.); diffuseColor.rgb *= 1. + ${man ? ".06" : ".09"} * clamp(h * k_, 0., 1.3) - vec3(.50, .54, .55) * v_ / (v_ + ${man ? ".50" : ".28"}); }`;
   return {
