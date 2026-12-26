@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { fetchFile } from "../line";
 import type { Tier } from "../materials";
+import { fetchFile } from "../line";
 import { PEEKS } from "../rooms";
 import plans from "../rooms/plans.json";
 import { HOUSES, PEEK } from "./glass";
@@ -37,19 +38,24 @@ export class Peeks {
   update(dt: number, eye: THREE.Vector3) {
     for (const i of this.held) if (i >= 0) { const c = PEEK.c.value[i]; if (i === this.leaves) c.w = Math.max(0, c.w - dt * 2.5); else if (c.w < 1) c.w = Math.min(1, c.w + dt * 1.4); }
     if (this.busy || (this.wait -= dt) > 0) return; this.wait = 0.5; const far = (i: number) => { const b = HOUSES[i].b; return Math.hypot(Math.max(0, Math.abs(eye.x - b.x) - b.w / 2), Math.max(0, Math.abs(eye.z - b.z) - b.d / 2)); };
-    let best = -1, near = 62; HOUSES.forEach((_, i) => { if (this.held.includes(i) || this.bad.has(i)) return; const f = far(i); if (f < near) { near = f; best = i; } }); if (best < 0) return;
-    const n = this.size[2]; let k = this.held.length; if (k >= n) { let most = near + 8; k = -1; this.held.forEach((i, j) => { const f = far(i); if (f > most) { most = f; k = j; } }); if (k < 0) { this.leaves = -1; return; } if (PEEK.c.value[this.held[k]].w > 0) { this.leaves = this.held[k]; this.wait = 0.1; return; } } this.leaves = -1; void this.fetch(best, k);
+    let best = -1, near = 62; HOUSES.forEach((_, i) => { if (this.held.includes(i) || this.bad.has(i)) return; const f = far(i); if (f < near) { near = f; best = i; } }); if (best < 0) { this.leaves = -1; return; }
+    const n = this.size[2]; let k = this.held.length; if (k >= n) { let most = near + 8; k = -1; this.held.forEach((i, j) => { const f = far(i); if (f > most) { most = f; k = j; } }); if (k < 0) { this.leaves = -1; return; } if (PEEK.c.value[this.held[k]].w > 0) { this.leaves = this.held[k]; this.wait = 0.1; return; } }
+    // Keep the old layer dim until the copy finishes, even on a slow line.
+    this.leaves = this.held[k] ?? -1; void this.fetch(best, k);
   }
   private async fetch(i: number, k: number) {
     this.busy = true; const { room } = HOUSES[i], [w, h, n] = this.size, pc = this.tier === "pc", r = this.r; try {
       const [t, z] = await pictures(`${this.base}rooms/${room}-in${pc ? "" : "-s"}.webp`, pc ? 2 : 1);
       // A late picture must not put a discarded town back on the graphics card.
       if (!this.street) { t.dispose(); z?.dispose(); return; }
+      // A picture can finish decoding after the town has closed. The next town
+      // already uses the same window uniforms.
+      if (!this.street) { t.dispose(); z?.dispose(); return; }
       if (!this.rt) { this.rt = new THREE.WebGLArrayRenderTarget(w, h, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); PEEK.map.value = this.rt.texture; }
       const old = this.held[k]; if (old !== undefined) { PEEK.b.value[old].w = 0; PEEK.c.value[old].w = 0; }
       const to = r.getRenderTarget(), tone = r.toneMapping, auto = r.autoClear, en = r.shadowMap.enabled; r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.shadowMap.enabled = false; const U = this.m.uniforms; U.lit.value = LIT[room] ?? 1; U.t.value = t; U.z.value = z ?? null; U.two.value = z ? 1 : 0; r.setRenderTarget(this.rt, k); r.render(this.sc, this.cam); r.setRenderTarget(to); r.toneMapping = tone; r.autoClear = auto; r.shadowMap.enabled = en; t.dispose(); z?.dispose(); U.t.value = U.z.value = null;
       PEEK.b.value[i].w = k + 1; PEEK.c.value[i].w = 0; this.held[k] = i;
-    } catch { this.bad.add(i); } finally { this.busy = false; }
+    } catch { this.bad.add(i); } finally { finally { this.leaves = -1; this.busy = false; }
   }
-  dispose() { this.street?.dispose(); this.street = null; PEEK.street.value = null; this.rt?.dispose(); this.plane.dispose(); this.m.dispose(); PEEK.map.value = null; }
+  dispose() { this.street?.dispose(); this.street = null; PEEK.street.value = null; this.rt?.dispose(); (this.sc.children[0] as THREE.Mesh).geometry.dispose(); this.plane.dispose(); this.m.dispose(); PEEK.map.value = null; }
 }
