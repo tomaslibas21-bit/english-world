@@ -37,7 +37,7 @@ export const turnout = (x: number, z: number, by: number) => ROAD_EDGES.some((e)
 /** The old pasture (maple/s5-hills) closed Main Street with a gate.
  * Its wall is loose country scenery, in its own draw ranges on both
  * sides of z = 0. Keep the houses that share the same mesh. */
-export function clearExits(stage: Stage) {
+export function clearExits(stage: Stage, sight: THREE.Box2[]) {
   for (const o of stage.far.group.children) {
     if (!(o instanceof THREE.Mesh) || !o.name.startsWith("real-far-built@-1,")) continue;
     // In the game the squares are made by the worker, before the vertex
@@ -53,9 +53,12 @@ export function clearExits(stage: Stage) {
 
   // The copse, ferns and verge planting come after the gardener's outWest
   // check. Clear by the roots, including the instances for the sun.
+  const root = new THREE.Vector2();
   for (const kind of stage.plants["kinds"]) {
     const keep = kind.at.filter(({ m }) => {
       const x = m.elements[12], z = m.elements[14];
+      root.set(x, z);
+      if (kind.big && sight.some(box => box.containsPoint(root))) return false;
       return !(x < EDGE && outWest(x, z, kind.big ? 2 : 1)) && !turnout(x, z, 0.6);
     });
     if (keep.length === kind.at.length) continue;

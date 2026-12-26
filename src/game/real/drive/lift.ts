@@ -24,7 +24,7 @@ import { ground } from "./stance";
 import type { TaxiTalk } from "./talk";
 
 /** Where a pavement goes along, so no gravel; where the signs stand if not beside the end of the turnout (ahead of the stop, right of the middle). */
-const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2], "harbor-west": [9, 6.3] }, /** how deep the gravel goes, if not 4.1 m */ DEEP: Record<string, number> = { "harbor-west": 1.4 };
+const PAVED = new Set(["oak-east"]), SIGNS: Record<string, [number, number]> = { "oak-east": [5.2, 7.2], "harbor-west": [9, 5.9] }, /** how deep the gravel goes, if not 4.1 m */ DEEP: Record<string, number> = { "harbor-west": 1.4 };
 /** The taxi's way in and out: from so far back, in so many seconds; how fast it pulls away. */
 const FROM = 8.2, TIME = 1.9, PULL = 3, CRUISE = 11, OUT = TIME + 0.75;
 /** Where the learner and he stand, from the taxi's middle: ahead, to the right. */
@@ -135,7 +135,7 @@ export class LiftFilm {
 
 /** The turnouts, one at each way out: gravel beside the road (none where a pavement goes along), and the sign that says where it goes. (One after the other; about.ts puts them up.) */
 export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
-  clearExits(stage); yield;
+  const sight: THREE.Box2[] = [];
   const g = new THREE.Group(), pos: number[] = [], uv: number[] = [], col: number[] = [], ix: number[] = [], beds: [number, number, number, number, number][] = [], boards: THREE.BufferGeometry[] = [], v = new THREE.Vector3(); g.name = "real-turnouts";
   for (const e of ROAD_EDGES) {
     const [a, r] = STOPS[e.id] ?? [3, 4.6], n = { x: Math.sin(e.outward), z: Math.cos(e.outward) }, at = (u: number, w: number) => v.set(e.x + n.x * (a + u) - n.z * w, 0, e.z + n.z * (a + u) + n.x * w), half = e.width / 2;
@@ -146,6 +146,9 @@ export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
     // Two faces of the same guide sign, with the posts between them.
     const [su, sw] = SIGNS[e.id] ?? [9, half + 2.4];
     at(su, sw);
+    // Keep the board clear of trunks and low branches in either direction.
+    sight.push(new THREE.Box2().setFromCenterAndSize(new THREE.Vector2(v.x, v.z),
+      Math.abs(n.x) > 0.5 ? new THREE.Vector2(13, 5) : new THREE.Vector2(5, 13)));
     const turn = new THREE.Matrix4().makeRotationY(e.outward + Math.PI).setPosition(v.x, ground(v.x, v.z), v.z);
     const part = (b: THREE.BoxGeometry, board: boolean) => {
       const uv = b.getAttribute("uv");
@@ -157,9 +160,12 @@ export function* turnouts(stage: Stage): Generator<void, THREE.Group> {
       boards.push(b.applyMatrix4(turn));
     };
     part(new THREE.BoxGeometry(3.2, 1.05, 0.1).translate(0, 2.58, 0), true);
-    for (const x of [-1, 1]) part(new THREE.BoxGeometry(0.075, 2.45, 0.05).translate(x, 0.85, 0), false);
+    // The broken slate at the cove comes to within 1 m of the sign.
+    const span = e.id === "harbor-west" ? 0.7 : 1;
+    for (const x of [-span, span]) part(new THREE.BoxGeometry(0.075, 2.45, 0.05).translate(x, 0.85, 0), false);
     yield;
   }
+  clearExits(stage, sight); yield;
   const N = new THREE.BufferGeometry(); N.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); N.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); N.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); N.setIndex(ix); N.computeVertexNormals(); { const q = N.getAttribute("normal"), I = N.index!; for (let i = 0; i < I.count; i += 3) if (q.getY(I.getX(i)) < 0) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); } N.computeVertexNormals(); }
   const bed = new THREE.Mesh(N, gravelOf(stage)); bed.receiveShadow = true; bed.name = "real-turnout"; stage.lawn.dig(beds);
   const c = document.createElement("canvas"), W = stage.tier === "pc" ? 1024 : 512, H = W * 3 / 8;
