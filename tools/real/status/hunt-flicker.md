@@ -178,6 +178,8 @@ no new light
 
 - **La Cocina de Lucía.** Pulled the lower text forward 6 mm where two sheets of lettering overlapped. Cleared the remaining 1,136 cm² hit and its neighbour.
 
+- **Posted papers.** Separated the sheets and the tape holding them by 4 mm per column in `details.ts`. Cleared the last picture overlaps in the visitor centres.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
