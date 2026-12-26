@@ -3,9 +3,8 @@
 import * as THREE from "three";
 import { reducedMotion } from "../../quality";
 import type { Surf } from "../../surf/Surf";
-import { STEP_OFF, type Wave } from "../../surf/logic";
+import type { Wave } from "../../surf/logic";
 import { AHEAD, sstep, waveHeight, waveReach } from "../../surf/wave";
-import { SEA_LEVEL, swell as oldSwell } from "../../water";
 import type { Field } from "../person";
 import type { Tier } from "../materials";
 import { makeBoards, type Deck, type Kind } from "./boards";
@@ -53,9 +52,10 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
     }
   };
   const caps = new WeakMap<object, { cap: number; curl: number; ride: number; z: number; v: number; /** short correction for a jump in the rules' crest position */ back: number; rule: number }>(), softX = new Eased(), softZ = new Eased(), turnS = new Eased(), board = new Ride(), hers = new Ride(), me = new V3(), place = new V3(), place2 = new V3(), at = new V3(), at2 = new V3(), rot = new THREE.Euler(0, 0, 0, "YXZ"), rot2 = new THREE.Euler(0, 0, 0, "YXZ"), tail = new V3(), a = new V3(), b = new V3(), step = { left: new V3(), right: new V3(), blend: 0, kl: 0, kr: 0, go: 0, low: 0, arms: 0, free: 0 };
-  /* getting off: the board drifts away from under them to the side of the beach's far end, so that they step down on the side their chest looks to (and the camera stands); then it runs on by itself */ const off = { x: 0, run: 0, v: 0, t: 0, /** when the last foot left it, and from where */ upT: 0, from: new V3(), up: false, /** the rings of foam round where the two feet went in: how old, where */ ring: [0, 0], at: [new V3(), new V3()] };
+  // Once the rear foot leaves the deck its target must stop following the board.
+  const off = { from: new V3(), up: false, ring: [0, 0], at: [new V3(), new V3()] };
   const st = (): SurferState => ({ prone: 0, stance: 0, crouch: 0, pitch: 0, stroke: 0, wobble: 0, straddle: 0, swim: 0, flip: 0, lean: 0, duck: 0, popT: 9, boost: 0, skid: 0, rail: 0, walk: false, moveSpeed: 0, heading: 0, wet: 0, pose: "stand" }), s1 = st(), s2 = st();
-  const roar = new WaveSound(), camMe = new V3(), camP = new V3(), camL = new V3(), toP = new V3(), toL = new V3(), velP = new V3(), velL = new V3(), shake = new V3(); let fov = 50, cut = true, time = 0, wasLogic: object | null = null, ride = 0, up = false, up2 = false,  ebb = 0, land = 0, lane0 = 0, shX = 0, shZ = 0, yawS = 0, offS = 0, wasRec = false, strokes = 0, fallAt = -1, wasDuck = 0, wasPhase = "", glide = 0, tilt = { p: 0, r: 0, y: 0 }, tilt2 = { p: 0, r: 0, y: 0 }, sprayAcc = 0, open = 0, wasT = -1, wet = 0;
+  const roar = new WaveSound(), camMe = new V3(), camP = new V3(), camL = new V3(), toP = new V3(), toL = new V3(), velP = new V3(), velL = new V3(), shake = new V3(); let fov = 50, cut = true, time = 0, wasLogic: object | null = null, ride = 0, up = false, up2 = false,  ebb = 0, land = 0, shX = 0, shZ = 0, yawS = 0, offS = 0, wasRec = false, strokes = 0, fallAt = -1, wasDuck = 0, wasPhase = "", glide = 0, tilt = { p: 0, r: 0, y: 0 }, tilt2 = { p: 0, r: 0, y: 0 }, sprayAcc = 0, open = 0, wet = 0;
 
   /** A board lying on the water at (x, z), pointing `yaw`: how high, nose down, rolled. */
   const float = (x: number, z: number, yaw: number, len: number) => { const f = Math.sin(yaw), c = Math.cos(yaw), h = len * 0.3, n = water.at(x + f * h, z + c * h), t = water.at(x - f * h, z - c * h), m = water.at(x, z); return { y: (n.y + t.y + m.y) / 3, p: -Math.atan((n.y - t.y) / (2 * h)), r: Math.atan(m.dx * c - m.dz * f) }; };
@@ -100,18 +100,31 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
     update(dt, surf, cam, aspect, H) {
       // Keep the framing through tiny renders while the next picture is being prepared.
       if (H >= 96) portrait = aspect < 1 / 1.15;
-      const L = surf.logic!, V = surf.view, S = V.spot, P = V.player, sf = P.surf!, pp = place.copy(P.root.position), tall = portrait; if (L !== wasLogic) { wasLogic = L; cut = true; water.reset(); ride = 0; up = false; strokes = V.strokes; fallAt = -1; wet = 0; }
+      const L = surf.logic!, V = surf.view, S = V.spot, P = V.player, sf = P.surf!, pp = place.copy(P.root.position), tall = portrait;
+      if (L !== wasLogic) {
+        wasLogic = L; cut = true;
+        water.reset(); water.stream.set(0, 0); spray.reset();
+        caps.delete(V.demoWave);
+        ride = ebb = glide = wasDuck = open = sprayAcc = wet = 0;
+        up = up2 = wasRec = false; wasPhase = "";
+        handHeights.fill(0); strokes = V.strokes; fallAt = -1;
+      }
       if (!looked) { looked = true; const c = new THREE.CubeCamera(0.3, 700, cube), tone = r.toneMapping, t = r.getRenderTarget(); c.position.set(S.x, 1.3, S.z - 6); r.toneMapping = THREE.NoToneMapping; const hid = [water.mesh, spray.group, hero.root, coach.root, cb, leash.mesh, leash2.mesh].map((o) => [o, o.visible] as const); for (const [o] of hid) o.visible = false; T.scene.add(c); if (pc) c.update(r, T.scene); else glance(r, T.scene, c, FAR_OFF, 1); T.scene.remove(c); for (const [o, on] of hid) o.visible = on; r.toneMapping = tone; r.setRenderTarget(t); }
       if (!rack) { rack = boards.rack(S, T.ground); group.add(rack); }
       time += dt; const onBeach = L.phase === "intro" || L.phase === "board" || (L.phase === "over" && L.pose !== "walk"), demo = surf.demonstrating;
-      // (stepping off takes the rules half a second; seen, it takes a good one: the learner's next talk has begun by then)
-      if ((L.phase === "ride" && L.landing > 0) || (land > 0 && land < 1 && L.phase === "again")) { if (!land) lane0 = S.x - L.x; land = cut ? 1 : Math.min(1, land + dt / 1.45); } else if (L.phase !== "again") land = 0; if (L.phase === "again" && L.pose === "walk" && cut) land = 1; if (onBeach || L.phase === "wait" || L.phase === "catch") { off.x = off.run = off.v = off.t = 0; off.up = false; off.ring[0] = off.ring[1] = 0; } else if (dt > 0 && (land > 0 || (L as unknown as { glideT: number }).glideT > 0)) { off.t += dt; off.x = -1.46 * sstep(.02, .87, off.t) - (off.up ? .17 * sstep(0, 1.15, off.t - off.upT) : 0); /* (free of them it drifts on, clear of their hips) */ }
-      const stepping = !onBeach && land > 0 && land < 1, landing = stepping ? land : 0, settled = !stepping && L.landingWave !== null, pose = onBeach ? "walk" : stepping ? "stand" : L.pose;
+      // Surf.frame already brings the board to rest and the rider off to
+      // its side. Keep both feet on deck through the glide, and use the same
+      // half-second dismount and hold as the step sound and the next line.
+      const settled = L.landingWave !== null;
+      const landing = L.phase === "ride" ? L.landing : 0;
+      land = settled ? 1 : landing;
+      const stepping = landing > 0, pose = onBeach ? "walk" : L.pose;
+      if (!land) { off.up = false; off.ring.fill(0); }
       // (the rules start and stop at once; what has weight doesn't. All that is seen goes the same little way after them, so that everything keeps its place beside everything else)
       { const gx0 = P.root.position.x, gz0 = P.root.position.z; if (cut || dt === 0 || onBeach || demo || Math.abs(gx0 - softX.x) > 2.5 || Math.abs(gz0 - softZ.x) > 2.5) { softX.set(gx0); softZ.set(gz0); } else { softX.to(gx0, 11, dt); softZ.to(gz0, 11, dt); } shX = softX.x - gx0; shZ = softZ.x - gz0; }
-      const out = onBeach ? 0 : OUT - shZ, flat = settled ? 1 : sstep(0, 0.67, landing), release = settled ? 1 : sstep(0.34, 0.74, landing); /* (the board slides away under the foot that pushes off) */
+      const out = onBeach ? 0 : OUT - shZ, flat = sstep(0, .67, land);
       pp.z -= out; pp.x += shX; const d = L.d, gx = S.x - L.x + shX; if (L.phase !== wasPhase) { if (L.phase === "wait" && wasPhase === "again") { cut = true; water.reset(); } if (wasPhase === "board") cut = true; wasPhase = L.phase; }
-      ride = near(ride, pose === "stand" && !off.up ? 1 : 0, dt, off.up ? 9 : 5); /* (the camera stays with the learner, not with the board that runs on) */ me.set(up ? mix(pp.x, board.p.x, ride) : pp.x, 0, up ? mix(pp.z, board.p.z, ride) : pp.z); water.rider = gx; { const o = L.phase === "ride" ? L.opening : null, g = L.phase === "ride" ? L.clearedOpening : null; open = o ? near(open, 1, dt, 7) : 0; water.gate = o ? { x: S.x + shX - o.center, half: o.half, k: open } : null; water.gone = g ? { x: S.x + shX - g.center, half: g.half, k: Math.min(1, L.boostT / 0.3) } : null; } waves(surf, dt, gx, d); water.update(dt, me);
+      ride = near(ride, pose === "stand" && !off.up ? 1 : 0, dt, off.up ? 9 : 5); /* (the camera stays with the learner, not with the board that runs on) */ me.set(up ? mix(pp.x, board.p.x, ride) : pp.x, 0, up ? mix(pp.z, board.p.z, ride) : pp.z); water.rider = gx; { const o = L.phase === "ride" ? L.opening : null, g = L.phase === "ride" ? L.clearedOpening : null; open = o ? near(open, 1, dt, 7) : 0; water.gate = o ? { x: S.x + shX - o.center, half: o.half, k: open } : null; water.gone = g ? { x: S.x + shX - g.center, half: g.half, k: sstep(0, .13, L.boostT) } : null; } waves(surf, dt, gx, d); water.update(dt, me);
       wet = onBeach ? 0 : Math.min(1, wet + dt * (pose === "swim" || L.duckT > 0 ? 3 : 0.25)); boards.wet.value = onBeach ? 0 : 1;
       // ---- the learner's board
       // The three choices are set up on the teaching beach for the
@@ -127,39 +140,44 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
         if (bm) group.add(bm);
         kind = want;
       }
-      const old = L.board ? V.boards.get(L.board) : null, W0 = water.at(pp.x, pp.z), oldSea = SEA_LEVEL + oldSwell(pp.x, pp.z, wasT < 0 ? 0 : wasT); void oldSea; let thick = 0.09, gY = T.ground(pp.x, pp.z);
+      const old = L.board ? V.boards.get(L.board) : null, W0 = water.at(pp.x, pp.z);
+      let thick = .09;
       const dip = L.duckT > 0 ? Math.sin(Math.PI * clamp(1 - L.duckT, 0, 1)) : 0;
       if (bm && old) {
-        const D = bm.userData.deck as Deck, flatOn = !onBeach && (pose === "prone" || pose === "duck" || pose === "sit"); let yaw = onBeach ? Math.PI / 2 + 0.12 : old.rotation.y; if (flatOn) { /* (turned by hand and foot: it gathers way and comes to rest) */ const w = yaw + Math.round((yawS - yaw) / 6.28319) * 6.28319; if (cut || dt === 0) turnS.set(w); else turnS.to(w, 5.5, dt); yaw = yawS = turnS.x; } else { yawS = yaw; turnS.set(yaw); } let bx = old.position.x + shX + (onBeach ? 0.05 : 0), bz = old.position.z - out - (onBeach ? 1.15 : 0); thick = D.thick; if (pose === "stand") { bx = (land > 0 ? lane0 : S.x - L.x) + shX + off.x; bz = pp.z; } if (flatOn) { const w = pose === "sit" ? 0.2 : -0.35; offS = cut || dt === 0 ? w : near(offS, w, dt, 3.6); bx = pp.x + Math.sin(yaw) * offS; bz = pp.z + Math.cos(yaw) * offS; } if (off.t > 0 && !onBeach && !flatOn && pose !== "swim") { /* (pushed off by the foot that leaves last it runs on, slows down, and stops where its nose finds the sand) */ if (off.up && dt > 0) { const n = D.len * 0.5, nx = bm.position.x + Math.sin(bm.rotation.y) * n, nz = bm.position.z + Math.cos(bm.rotation.y) * n, deep = water.at(nx, nz).y - T.ground(nx, nz); off.v *= Math.exp(-dt * (0.95 + 7 * sstep(0.16, 0.05, deep))); off.run += off.v * dt; } if (settled && pose === "walk") { bx = pp.x + STEP_OFF + off.x; bz = pp.z; } yaw = mix(yaw, -0.16, release); bx += Math.sin(yaw) * off.run; bz += Math.cos(yaw) * off.run; }
-        else if (pose === "walk" && !onBeach && !cut && dt > 0) { bx = near(bm.position.x, bx, dt, 2.6); bz = near(bm.position.z, bz, dt, 2.6); yaw = near(bm.rotation.y, yaw, dt, 2.6); } if (pose === "swim") { /* (it shoots out from under them, away from where they fall) */ const k = sstep(0, 0.55, L.fallT); bx -= 2.5 * k; bz -= 0.5 * k; } const f = float(bx, bz, yaw, D.len); let y = f.y, p = f.p, q = f.r, quick = 14;
-        if (onBeach) { /* (on the sand in front of the two of them) */ } const riding = pose === "stand" && !settled; if (!riding) up = false;
-        if (riding) { /* (ride.ts) */ if (!up) { up = true; board.from(bm.position.x, tilt.y, bm.position.z, bm.rotation.y, tilt.p, tilt.r, bx, bz); } board.step(cut ? 0.3 : dt, { x: bx, z: bz, t: L.rideT, lean: L.lean, crouch: L.crouch, pitch: L.pitch, boost: L.boostT / 0.6, skid: L.skidT / 0.25, rail: L.rail, wobble: L.wobble, flat, yaw: mix(old.rotation.y, -0.16, release), spent: ebb, deck: D as Deck, at: water.at, time }); y = board.p.y; p = board.pitch; q = board.roll; if (landing > 0) y = Math.max(y, T.ground(bx, bz) + 0.02); }
+        const D = bm.userData.deck as Deck, flatOn = !onBeach && (pose === "prone" || pose === "duck" || pose === "sit"); let yaw = onBeach ? Math.PI / 2 + 0.12 : old.rotation.y; if (flatOn) { /* (turned by hand and foot: it gathers way and comes to rest) */ const w = yaw + Math.round((yawS - yaw) / 6.28319) * 6.28319; if (cut || dt === 0) turnS.set(w); else turnS.to(w, 5.5, dt); yaw = yawS = turnS.x; } else { yawS = yaw; turnS.set(yaw); } let bx = old.position.x + shX + (onBeach ? 0.05 : 0), bz = old.position.z - out - (onBeach ? 1.15 : 0); thick = D.thick;
+        if (flatOn) { const w = pose === "sit" ? 0.2 : -0.35; offS = cut || dt === 0 ? w : near(offS, w, dt, 3.6); bx = pp.x + Math.sin(yaw) * offS; bz = pp.z + Math.cos(yaw) * offS; }
+        // The live board already shoots clear of the swimmer. A second
+        // offset in the opposite direction sent it through their body.
+        const f = float(bx, bz, yaw, D.len); let y = f.y, p = f.p, q = f.r, quick = 14;
+        const riding = pose === "stand" && !settled; if (!riding) up = false;
+        if (riding) { /* (ride.ts) */ if (!up) { up = true; board.from(bm.position.x, tilt.y, bm.position.z, bm.rotation.y, tilt.p, tilt.r, bx, bz); } board.step(cut ? 0.3 : dt, { x: bx, z: bz, t: L.rideT, lean: L.lean, crouch: L.crouch, pitch: L.pitch, boost: L.boostT / 0.6, skid: L.skidT / 0.25, rail: L.rail, wobble: L.wobble, flat, yaw, spent: ebb, deck: D as Deck, at: water.at, time }); y = board.p.y; p = board.pitch; q = board.roll; if (landing > 0) y = Math.max(y, T.ground(bx, bz) + 0.02); }
         else if (pose === "prone" || pose === "duck") { y -= 0.05; p = f.p * 0.9 - 0.035; if (dip > 0) { y -= dip * 0.72; p += dip * 0.5 * (L.duckT > 0.5 ? 1 : -0.45); } }
         else if (pose === "sit") { y -= 0.075; p = f.p * 0.7 - 0.13; q *= 0.6; }
         else if (pose === "walk") { y = onBeach ? T.ground(bx, bz) + 0.03 : Math.max(T.ground(bx, bz) + 0.02, f.y - 0.05); p *= onBeach ? 0 : 0.8; q *= onBeach ? 0 : 0.8; }
         else { y -= 0.05; const k = sstep(0.05, 0.75, L.fallT), roll = old.rotation.z; q = mix(roll, q, k) + 1.1 * Math.sin(Math.PI * sstep(0, 0.6, L.fallT)); }
-        if (off.up && !onBeach) { const w = off.t - off.upT; q += 0.085 * Math.sin(4.3 * w) * Math.exp(-0.9 * w); p += 0.035 * Math.sin(3.1 * w + 0.7) * Math.exp(-0.9 * w); } /* (free of the weight it rocks) */
         if (!riding) q = clamp(q, -1.2, 1.2); const sn = cut || dt === 0 || riding; tilt.p = sn ? p : near(tilt.p, p, dt, quick); tilt.r = sn ? q : near(tilt.r, q, dt, quick); tilt.y = sn ? y : near(tilt.y, y, dt, quick * 1.4); if (riding) bm.position.copy(board.p).setY(y); else bm.position.set(bx, tilt.y, bz); bm.rotation.set(tilt.p, riding ? board.yaw : yaw, tilt.r, "YXZ"); bm.updateMatrixWorld(true);
       }
       // ---- the learner
-      Object.assign(s1, { prone: sf.prone, stance: stepping ? 1 - 0.85 * sstep(0.10, 0.74, land) : sf.stance, crouch: sf.crouch, pitch: sf.pitch, stroke: V.stroke, wobble: sf.wobble, straddle: sf.straddle, swim: P.swim ?? 0, flip: P.flip ?? 0, lean: L.lean, duck: dip, popT: V.popT, boost: L.boostT / 0.6, skid: L.skidT / 0.25, rail: L.rail, walk: pose === "walk", moveSpeed: 0, heading: surf.heading, wet, pose, water: W0.y, ride: up ? { turn: board.turning, speed: board.speed, fall: board.fall, t: L.rideT, lead: board.lead } : undefined, cuff: !!bm && !onBeach, fast: L.upOpen ? 1 : 0, easy: L.phase === "catch" && !L.upOpen }); if (s1.fast) glide = Math.max(glide, 0.3);
-      const floor = pose === "walk" || landing > 0; at.set(pp.x, floor ? gY : W0.y + (pp.y - (SEA_LEVEL + oldSwell(pp.x, pp.z, 0))), pp.z); rot.copy(P.root.rotation as THREE.Euler);
-      if (landing > 0 && bm) {
+      Object.assign(s1, { prone: sf.prone, stance: sf.stance, crouch: sf.crouch, pitch: sf.pitch, stroke: V.stroke, wobble: sf.wobble, straddle: sf.straddle, swim: P.swim ?? 0, flip: P.flip ?? 0, lean: L.lean, duck: dip, popT: V.popT, boost: L.boostT / 0.6, skid: L.skidT / 0.25, rail: L.rail, walk: pose === "walk", moveSpeed: 0, heading: surf.heading, wet, pose, water: W0.y, ride: up ? { turn: board.turning, speed: board.speed, fall: board.fall, t: L.rideT, lead: board.lead } : undefined, cuff: !!bm && !onBeach, fast: L.upOpen ? 1 : 0, easy: L.phase === "catch" && !L.upOpen }); if (s1.fast) glide = Math.max(glide, 0.3);
+      const afloat = pose === "swim" ? W0.y - 1.2 * P.height / 1.75 + .04 : W0.y;
+      at.set(pp.x, pose === "walk" || stepping ? T.ground(pp.x, pp.z) : afloat, pp.z);
+      rot.copy(P.root.rotation as THREE.Euler);
+      if (stepping && bm) {
         // The front foot clears the rail first. The board keeps going under the back foot.
-        const lead = sstep(.035, .35, landing), last = sstep(.126, .48, landing);
+        const lead = sstep(.18, .73, landing), last = sstep(.79, 1, landing);
         const plant = (o: THREE.Vector3, dz: number, sx: number, sz: number, k: number, up: number) => {
           a.set(0, thick, dz);
           bm!.localToWorld(a);
           const rear = o === step.left;
           if (rear && off.up) a.copy(off.from);
-          const x = lane0 + sx, z = S.z - out - L.shoreStop + sz;
+          const x = gx + sx, z = S.z - out - L.shoreStop + sz;
           const across = sstep(0, .78, k), down = sstep(rear ? .10 : .28, 1, k);
           o.set(mix(a.x, x, across), mix(a.y, T.ground(x, z), down) + up * Math.sin(Math.PI * sstep(0, .8, k)), mix(a.z, z, across));
         };
-        plant(step.right, .37, -.37, .17, lead, .076);
-        plant(step.left, -.2, -.70, -.16, last, .058);
+        plant(step.right, .37, -.70, .23, lead, .12);
+        plant(step.left, -.2, -.40, -.21, last, .09);
         if (last > 0 && !off.up) {
-          off.up = true; off.v = 1.38; off.run = 0; off.upT = off.t;
+          off.up = true;
           a.set(0, thick, -.2);
           bm.localToWorld(a);
           off.from.copy(a);
@@ -173,9 +191,9 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
           const w = o === step.right ? 0 : 1;
           off.ring[w] = 1e-3; off.at[w].copy(b);
         }
-        step.blend = sstep(0, .12, landing);
+        step.blend = sstep(0, .32, landing);
         step.kr = lead; step.kl = last;
-        step.go = sstep(.04, .46, landing);
+        step.go = sstep(.23, .86, landing);
         step.low = sstep(.21, .39, landing) * (1 - sstep(.49, .81, landing));
         step.arms = .78 * sstep(.04, .43, landing) + .22 * sstep(.54, .93, landing);
         step.free = sstep(.04, .23, landing) * sstep(.95, .55, landing);
@@ -190,7 +208,7 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       Object.assign(s2, { prone: cs.prone, stance: cs.stance, crouch: cs.crouch, stroke: cs.stroke, straddle: cs.straddle, popT: demo ? Math.max(0, V.demoT - 1.5) : 9, walk: onBeach, heading: c.root.rotation.y, wet: onBeach ? 0 : 0.7, water: f2.y, talk: (c as unknown as { mouthOpen?: number }).mouthOpen ?? 0, pose: onBeach ? "walk" : demo ? (surf.demoState === "paddle" ? "prone" : "stand") : "sit", lean: demo ? herLean * cs.stance : 0, ride: up2 ? { turn: hers.turning, speed: hers.speed, fall: hers.fall, t: herT, lead: hers.lead } : undefined, cuff: !onBeach });
       at2.set(cp.x, onBeach ? T.ground(cp.x, cp.z) : f2.y, cp.z); rot2.copy(c.root.rotation as THREE.Euler); coach.wind.set(up2 ? water.stream.x : 0.6, 0, up2 ? -1.6 : 0.3); coach.look = demo ? null : hero.head; coach.update(dt, s2, at2, rot2, onBeach ? null : cb, 0.09, cam, H);
       const tie = (l: typeof leash, o: THREE.Group | null, who: typeof hero, on: boolean, wy: number) => { l.mesh.visible = on && !!o; if (o && on) { tail.copy((o.userData.deck as { tail: THREE.Vector3 }).tail); o.localToWorld(tail); const w = water.at(tail.x, tail.z); void wy; l.update(dt, tail, who.ankle, w.y, { board: o, flow: water.stream, slope: w }); } }; tie(leash, bm, hero, !onBeach && pose !== "walk", W0.y); tie(leash2, cb, coach, !onBeach, f2.y);
-      splashes(surf, dt, pose, demo, landing); water.placeBoards(); wasT = time;
+      splashes(surf, dt, pose, demo, landing); water.placeBoards();
       spray.uniforms.uLens.value = up && !quiet && L.phase === "ride" ? L.rideT - .81 : -1;
       film(surf, dt, cam, aspect, tall, onBeach, demo, pose, flat); spray.update(dt, cam, H, 1); cut = false; { let best = 0, white = 0; for (const w of water.swells) { const k = Math.min(1, w.h / 1.2) * Math.exp(-Math.abs(w.z - me.z) / 9); if (k > best) { best = k; white = clamp((w.cap + 0.2) / 1.2, 0, 1); } } b.set(water.hero ? water.hero.curl - 2 : me.x, 0.8, water.hero?.z ?? me.z - 20).project(cam); if (dt > 0) roar.update(dt, onBeach ? 0.18 : Math.max(0.12, best), white, b.z < 1 ? clamp(b.x, -1, 1) : 0); }
     },
@@ -256,7 +274,7 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
   }
   /** Where the film's camera stands: from the game's own places, but lower and closer, as a cameraman in the water would. */
   function film(surf: Surf, dt: number, cam: THREE.PerspectiveCamera, aspect: number, tall: boolean, onBeach: boolean, demo: boolean, pose: string, flat: number) {
-    const L = surf.logic!, S = surf.view.spot, x = me.x, z = me.z, B = surf.beach, far = tall ? 1.35 : 1, C = surf.cam, wy = water.at(x, z).y; let rate = C.rate, lens = tall ? 62 : 50; const recovering = pose === "swim" && L.fallT >= 0 && L.fallT < 0.64, finalPaddles = L.phase === "catch" && (L.todo?.do !== "paddle" || (L.todo.left ?? 0) <= 2), landed = L.phase === "again" && pose === "walk", riding = L.phase === "ride" || (L.phase === "again" && land > 0 && land < 1);
+    const L = surf.logic!, S = surf.view.spot, x = me.x, z = me.z, B = surf.beach, far = tall ? 1.35 : 1, C = surf.cam, wy = water.at(x, z).y; let rate = C.rate, lens = tall ? 62 : 50; const recovering = pose === "swim" && L.fallT >= 0 && L.fallT < 0.64, finalPaddles = L.phase === "catch" && (L.todo?.do !== "paddle" || (L.todo.left ?? 0) <= 2), landed = L.phase === "again" && pose === "walk", riding = L.phase === "ride";
     if (onBeach) { const mx = tall ? S.x - 0.5 : S.x - 0.1; toP.set(mx + 0.2, 1.45, B.z - 4.9 * far); toL.set(mx, tall ? 0.98 : 1.12, B.z + 1.5); lens = tall ? 56 : 44; }
     else if (demo) { const h = cb.position, g = sstep(1.7, 3.4, surf.view.demoT); toP.set(h.x + mix(4.4, 3.7, g) * far, mix(0.75, 0.5, g) + 0.3 * Math.max(0, h.y), h.z + mix(2.6, 1.7, g) * far); toL.set(h.x - (tall ? 0.05 : 0.5), h.y + 0.75, h.z - 0.2); rate = tall ? 8 : 5.5; lens = tall ? 57 : 42; const k = 1 - sstep(5.6, 6.4, surf.view.demoT); if (k < 1) { toP.lerp(a.set(x - 1.2, 2.1, z + 4.9 * far), 1 - k); toL.lerp(b.set(x + 1.2, 0.6, z - 9), 1 - k); } }
     else if (riding || recovering) {

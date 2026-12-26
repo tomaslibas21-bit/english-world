@@ -46,3 +46,15 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
 The initial simultaneous game runs exceeded the capture tool’s 600 s
 wait for the renderer. Retrying with a longer allowance. Playback and
 project checks in progress.
+
+- The realistic board used to move sideways during the last 0.7 seconds
+  of gliding, before the step, then keep sliding into the next question.
+  It now takes its position from the live board, including the half-second
+  dismount, footfall, hold and release. A fall had an extra 2.5 m offset
+  that sent the board back across the swimmer. Removed that offset and
+  placed the swimmer at the realistic surface, scaled to their height.
+- Cleared residual spray, wave and camera state on re-entry. Matched the
+  foam opening after a successful turn to the live 0.13 s fade.
+- The initial TypeScript run passed. A temporary SurfPlay host using
+  the loaded x04-surf conversation has checked leaving just after the
+  paddle-out starts, including restoring the original player at the ring.
