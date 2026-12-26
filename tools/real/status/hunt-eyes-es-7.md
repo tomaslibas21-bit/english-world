@@ -1,4 +1,4 @@
-New light needed — Puerto Colibrí town south (Ruta 7 shelter by the gym, terminal, No. 24, Las Palmas, bikes at Nos. 12, 31 and 53).
+New light needed — Puerto Colibrí town south (Ruta 7 shelter by the gym, terminal, No. 24, Las Palmas, bikes at Nos. 12, 31 and 53, playground).
 
 # Puerto Colibrí · southern streets · eyes-es-7
 
@@ -14,7 +14,7 @@ I sent rays to the words from eye height, over 11 columns and three rows of each
 - **No. 24.** The blue awning's arms were at ±1.07 m from the door centre. The left went through the lantern at −1.05 and the right bracket crossed the blue number plate starting at +0.89. The two outer air cylinders were embedded in the flower box at x 9.78–11.28 in house coordinates. In `town/south.ts` I narrowed the awning and tucked the rack against the plinth. The brackets now span 0.8025–0.8775 on either side, with 1.25 cm to the frame and plaque. The last tank ends at x 9.518 at planter height, leaving 26.2 cm of air. All four cylinders, the number, planter, light and door remain.
 - **Las Palmas.** Six blocked points on Recargas, three on Tortillas and nine each on Pan dulce and Copias. The pipe and raised trim stand in front. Above the shop and beside the washing, I counted 11 steel unit fronts on seven mountings. In `town/south.ts`, the balcony loop calls `acUnit`, then calls `drip` on odd floors. That function calls `cooler`, itself another `acUnit`, just 3 cm lower. This happens at (floor, bay from zero) (1,1), (1,4), (3,0) and (3,3). Measuring outward facing rectangles in `buildTown().south` gives 91 × 59 cm of steel lying exactly on steel at (−80.09, 5.675, 45.58) and 77.2 × 50.2 cm at (−96.31, 5.625, 45.61). In `town/south.ts`, odd floors now request only the stain. I lowered the double fan below the next balcony, ended the top shop step at the face of the plinth and grouped the four notices on clear plaster. Rerunning the same build gave seven fronts on seven mountings with no duplicate pair, 107,296 triangles from 110,760. The two left papers now end at or before x 4.27, short of the drain at 4.4. The right pair start at or beyond x 9.0.
 - **Taquería.** A canopy pole crosses TACOS and each of the four prices, three samples each. The counter sign and chrome lip share a 2.384 m × 3 cm strip at (80.8, 1.055, 49.66).
-- **Playground.** The post at z 54.9 stops 5.3 cm below the slide. Both handles end at ±14 cm across a beam of radius 5.5 cm. The roof corners at the posts' outer edges are about 7.5 cm above the post tops. These gaps are smaller than `check_hang.ts` can see. It found no groups in the southern streets.
+- **Playground.** The post at z 54.9 stops 5.3 cm below the slide. Both handles end at ±14 cm across a beam of radius 5.5 cm. The roof corners at the posts' outer edges are about 7.5 cm above the post tops. These gaps are smaller than `check_hang.ts` can see. It found no groups in the southern streets. In `town/south.ts`, the foot now reaches 35.2 cm where the slide underside runs from 33.55 to 37.04 cm over its diameter. The four posts reach 2.434 m where the roof starts at 2.425 m. I replaced the unsupported loops with T handles anchored at the beam axis y = 0.52 ± 0.16. Same seats, top bars and footprint, 20 fewer triangles.
 
 ## First walk
 
@@ -28,6 +28,8 @@ I sent rays to the words from eye height, over 11 columns and three rows of each
 | Gym and bus stop | 5.3 | Solid view through the glass. Blank stop on approach, floating seat, four unsupported hubs and Jale on doors with nothing to pull. |
 | La Buchaca | 6.4 | Grilles, flowers and the painted base sit well. The tournament paper bridges the jamb, the soft drink ad runs under the AC brackets and the half doors hang in midair. |
 | Terminal | 5.6 | Strong arch and clock at street scale, then pillars through the destination boards, bare Jale doors and sky through steelwork underneath. |
+| Palacio and Tacos El Güero | 6.6 | The flag, arch, plaque, steam and sauces work. All three wooden doors lack pulls. The price list hides behind a pole and the chrome counter cuts the sign. |
+| Southern play area and green | 6.3 | The shadows under the swings read well. Air under the roof, at the end of the chute and below the grips. The cake advert goes over a window. |
 
 ## Checks
 
