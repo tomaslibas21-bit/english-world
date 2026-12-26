@@ -60,7 +60,6 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
     for(let n=-1;n<=1;n++) line(-.17+n*.039,-.24,-.17+n*.039,-.064);
     line(-.209,-.064,-.131,-.064); line(-.17,-.064,-.17,.23);
     line(.178,-.24,.178,.23); g.fillRect(.127,-.23,.048,.29);
-    fit(g,"2 blocks away",0,.43,.89,.118,SERIF,"700");
   } else if (i===3) {
     for (const s of [-1,1]) {
       g.beginPath(); g.moveTo(0,.084); g.quadraticCurveTo(.12*s,-.154,.35*s,-.095); g.stroke();
@@ -77,6 +76,7 @@ const tour = (t: string, c: string, i: number): Draw => (g,w,h)=>{
     g.fillStyle=c; g.beginPath(); g.arc(-.198,-.029,.018,0,Math.PI*2); g.fill();
   }
   g.restore(); g.fillStyle="#fff4da"; g.fillRect(0,.718*h,w,.282*h);
+  if(i===2) fit(g,"2 blocks away",w/2,h*.658,.89*w,.118*w,SERIF,"700");
   g.fillStyle=c; fit(g,"MAPLE HARBOR",w/2,h*.811,.87*w,h*.063,SERIF,"700");
 };
 
