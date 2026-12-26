@@ -9,13 +9,14 @@ import { touches } from "@/game/real/touch";
 import { View, type Sight } from "@/game/real/view";
 import { buildTown, openFar, openWest } from "@/game/real/town/build";
 import { ZONES, groundY, type Kits, type Zone } from "@/game/real/town/ground";
+import { joined } from "@/game/real/town/join";
 import { RIPPLES, written, type Written } from "@/game/real/town/lists";
 import { dressWindows } from "@/game/real/town/panes";
 import { POINTS, ripples } from "@/game/real/town/ripples";
 import { distantTrim } from "../maple/s8-distance";
 
 /** One mesh for a material in one part of town, split into squares for the camera. */
-export interface Lump { z: Zone; name: string; /** its material's name */ mat: string; /** name, numbers, how many a point, 0 to 1, half as long (16 bits) */ at: [string, THREE.TypedArray, number, boolean, boolean][]; x: THREE.TypedArray; lists?: [number, number][]; range: [number, number]; /** how large it is: middle and radius */ ball: [number, number, number, number]; cast: boolean; fine: boolean; sq: Squares | null }
+export interface Lump { /** (computers: all of them in one, join.ts) */ z: Zone | "all"; name: string; /** its material's name */ mat: string; /** name, numbers, how many a point, 0 to 1, half as long (16 bits) */ at: [string, THREE.TypedArray, number, boolean, boolean][]; x: THREE.TypedArray; lists?: [number, number][]; range: [number, number]; /** how large it is: middle and radius */ ball: [number, number, number, number]; cast: boolean; fine: boolean; sq: Squares | null }
 export interface Town { lumps: Lump[]; /** what the camera must not go through */ sight: Sight; /** where things stand on the ground, eight numbers each (touch.ts) */ stands: Float64Array; /** what the houses have written down for others */ lists: Written; stat: Record<string, unknown>; /** the pieces themselves, for the tools that work out the light (only on the page) */ kits?: Kits }
 
 /** `thrift`: as the game draws it (thrift.ts): short numbers, simpler lists for far away. */
@@ -43,7 +44,7 @@ function* shaping(tier: Tier, thrift: boolean, progress?: () => void): Generator
     stat[z] = [K[z].pieces.length, +packed[i].scale.toFixed(2), Math.round(q.children.reduce((a, o) => a + (o as THREE.Mesh).geometry.index!.count / 3, 0))]; for (const o of q.children.flatMap((o) => (phone && o.userData.fine && !o.userData.squares && (o as THREE.Mesh).geometry.index!.count > 21000 ? cells(o as THREE.Mesh, 22) : [o]))) { of.set(o, z); g.add(o); } if (thrift) K[z].pieces = []; progress?.(); /* (room for the next part) */ }
   dressWindows(g, view); RIPPLES.d = ripples(POINTS[tier]);
   for (const o of g.children as THREE.Mesh[]) { if (!(lumps.length % 16)) yield; const G = o.geometry; if (thrift) short(G); if (!G.boundingSphere) G.computeBoundingSphere(); const b = G.boundingSphere!, c = b.center; lumps.push({ z: of.get(o)!, name: o.name, mat: (o.material as THREE.Material).name, at: Object.entries(G.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized, !!(a as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute]), x: G.index!.array, lists: G.userData.lists, range: [G.drawRange.start, G.drawRange.count], ball: [c.x, c.y, c.z, b.radius], cast: o.castShadow, fine: !!o.userData.fine, sq: squaresOf(o) }); }
-  return { lumps, sight: view.sight, stands: Float64Array.from(stands.flat()), lists: written(), stat, kits: thrift ? undefined : K };
+  return { lumps: thrift && !phone ? yield* joined(lumps) : lumps, sight: view.sight, stands: Float64Array.from(stands.flat()), lists: written(), stat, kits: thrift ? undefined : K };
 }
 /** The memory that goes along with something when it is sent. */
 export function memory(t: object): ArrayBuffer[] { const l = new Set<ArrayBuffer>(), find = (v: unknown): void => { if (ArrayBuffer.isView(v)) l.add(v.buffer as ArrayBuffer); else if (v && typeof v === "object" && !(Array.isArray(v) && typeof v[0] === "number")) for (const q of Object.values(v)) find(q); }; find(t); return [...l]; }
