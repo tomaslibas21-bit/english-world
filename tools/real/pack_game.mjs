@@ -52,7 +52,7 @@ for (const p of all) {
   let to = rule[1]; if (typeof to === "function") to = to(rule[0].exec(p)); const size = fs.statSync(path.join(BUILT, p)).size;
   if (to === null) { left.push(p); continue; }
   if (to && /\.mp3$/.test(p) && size > 60e3) to = ""; // (long sounds: the host serves them as they are)
-  if (!to) { single++; if (p !== "index.html") put(p, /^assets\/ads-pc[^/]*\.js$/.test(p) ? ads(read(p)) : read(p)); continue; }
+  if (!to) { single++; if (p !== "index.html") put(p, /^assets\/ads-(pc|mh)[^/]*\.js$/.test(p) ? ads(read(p)) : read(p)); continue; }
   const max = rule[2] ?? 6 * MB; let n = 1, name = to; for (;;) { const q = packs.get(name); if (!q || (q.size + size <= max && q.files.length < 60)) break; name = `${to}-${++n}`; }
   const q = packs.get(name) ?? { size: 0, files: [] }; q.size += size; q.files.push(p); packs.set(name, q);
 }
