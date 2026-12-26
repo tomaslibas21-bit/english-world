@@ -15,3 +15,7 @@ Working from `mh/live` at `818e6b94`. I take a complete run to mean one successf
 ## Integration issue to check
 
 The live meeting registers as `lizzie-meeting` in `src/game/phone/meeting.ts`. The cinematic `outside` callback in `src/game/Game.ts` checks `friend-meeting`. The mode registry compares IDs literally. The callback is outside the files assigned here.
+
+## Framing and gestures
+
+I checked the three opening camera positions by projecting both heads into the space above the transcript. The nearest head could go outside the picture on a narrow phone, or above it when talking down to Bram. The camera now backs up and aims higher between speakers of very different heights. The narrow shot favours the space between the faces. Recognised English offers of ID, cash and card at the surf school and box office now cue the corresponding hand. A transfer to a stand-in without a hand rig or counter no longer leaves a floating duplicate. The first production build passed with a warning about the existing wheel-kit import.
