@@ -35,6 +35,8 @@ no new light
 
 - **Shelf ends.** The dark back and the pale uprights met at one end plane at the clothes shop, the two souvenir counters and both town halls. Inset the backs 6 mm each end in `threads.ts` and `visitor.ts`, also pulled the first clear of the wall moulding. In `townhall.ts` moved the posts out 6 mm instead to keep the packed width. Removed 25 pairs. No hits left in either clothes shop.
 
+- **Pharmacies.** Seen from above the top glass ran through the metal rails. Set it 6 mm above the rails in both `pharmacy.ts` files. Removed 24 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
