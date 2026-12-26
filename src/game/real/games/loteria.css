@@ -1,5 +1,5 @@
 /* The lotería's board and panel in the realistic look: a painted board with printed paper cards; the panels are the look's dark ones.
-   Order, words, sizes and touch areas are the game's own (ui/loteria.css). */
+   Keep the board inset in step with the winning outline (ui/loteria.css). */
 html[data-look="film"] :is(.loteria-play, .loteria-score) {
   --ink: #f8f1e3; --ink-soft: #dbd3c2; --ink-faint: #b3ac9c; --ink-muted: #dbd3c2; --panel: #141d20; --panel-solid: #141d20; --line: #34434a; --line-soft: #27343a; --control-edge: #7f8d8e;
   --accent: #7fdccb; --accent-strong: #a5e9dc; --accent-hi: #a5e9dc; --accent-ink: #06211e; --accent-soft: #1d3638; --accent-soft-2: #234648; --warm: #ff9f6e; --gold: #f6c86b; --gold-soft: #382d18; --good: #97e3a8; --bad: #ff9d8e;
@@ -13,6 +13,12 @@ html[data-look="film"] :is(.loteria-play, .loteria-score) {
 [data-look="film"] .loteria-play :is(.loteria-small-button, .loteria-stack, .loteria-mic, .loteria-read-chip),
 [data-look="film"] .loteria-play .loteria-replay .loteria-small-button { background: #1f2c31; color: var(--ink); border-color: #7f8d8e; }
 [data-look="film"] .loteria-play .loteria-stack:not(:disabled) { background: #f0d9a4; color: #2b1d05; border-color: #f0d9a4; }
+[data-look="film"] .loteria-play :is(.loteria-shout, .loteria-mic) { min-width: 44px; min-height: 44px; }
+/* On short screens the exit fits beside the caller, leaving the full height for the four rows. */
+@media (orientation: landscape) and (max-height: 380px) {
+  [data-look="film"] .loteria-play > .game-exit { right: calc(50% + max(8px, env(safe-area-inset-right))); }
+  [data-look="film"] .loteria-play .loteria-board-panel { height: 100%; }
+}
 [data-look="film"] .loteria-mic[data-listening="true"] { background: #1a3626; }
 [data-look="film"] .loteria-play .loteria-shout { border-color: #d0574f; color: #fff6e4; }
 [data-look="film"] .loteria-play .loteria-shout:disabled { opacity: 1; background: #2a2022; color: #b7a9a4; border-color: #4b3a3b; }
@@ -24,7 +30,7 @@ html[data-look="film"] :is(.loteria-play, .loteria-score) {
 
 /* the board: wood with a red lacquered edge, worn a little */
 [data-look="film"] .loteria-board {
-  border: 0; border-radius: 9px; padding: 8px; gap: 5px;
+  border: 0; border-radius: 9px;
   background: linear-gradient(160deg, #fff3 0, #fff0 22%, #0003 100%), repeating-linear-gradient(2deg, #0000 0 5px, #0001 6px 7px), #8d2028;
   box-shadow: inset 0 0 0 1px #d8706a55, inset 0 -2px 3px #0006, 0 3px 10px -3px #000a;
 }

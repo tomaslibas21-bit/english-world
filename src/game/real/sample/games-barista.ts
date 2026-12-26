@@ -1,16 +1,17 @@
 // The barista's shift for the page of the small games: the same moments as the game's, one after the other as asked.
 import * as THREE from "three";
-import { BARISTA_ORDERS } from "../../../content/barista";
+import { BARISTA_MENU, BARISTA_ORDERS } from "../../../content/barista";
 import { counterDetails, counterShot, fitCounterView, welcomeDetails, welcomeShot } from "../../barista/framing";
 import { BARISTA_MARKS as M, type BaristaView } from "../../barista/mode";
 import type { Inside } from "../rooms/inside";
 import type { Driver } from "./games";
 
-export function baristaDriver(rooms: Inside, _hero: { height: number }): Driver {
+export function baristaDriver(rooms: Inside, _hero: { height: number }): Driver & { menu: typeof BARISTA_MENU; orders: typeof BARISTA_ORDERS } {
   const V = (x: number, z: number) => new THREE.Vector3(x, 0, z), cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100), STAFF = new THREE.Vector3(-1.2, 0, -4.2), DOOR = V(0, 5.8), AISLE = [V(1.72, 4.18), V(1.68, 1.28), V(0.63, -0.95)], QUEUE = V(0.5, -1.15), LEAVE = [V(-2.96, -1.68), V(-3.3, 0.7), V(-1.9, 4.46), DOOR], TOWARD = () => Math.atan2(STAFF.x - M.seat.x, STAFF.z - M.seat.z);
   type P = BaristaView["people"][number]; const one = (id: string, at: THREE.Vector3, rot: number): P & { way: THREE.Vector3[] } => { const root = new THREE.Object3D(); root.position.copy(at); root.rotation.y = rot; return { id, ch: { root, talking: 0, mouthOpen: 0 } as unknown as P["ch"], way: [], rot, leaving: false }; };
   void rooms; const mia = one("mia", M.intro, 0.5); let customer = one(BARISTA_ORDERS[0].npc, M.seat, 1.95), queued: ReturnType<typeof one> | null = null, all = [mia, customer], step: BaristaView["step"] = "intro", index = 0, built: BaristaView["built"] = { extras: [] }, slide = 0, taken = false, price: number | null = null, sliding = -1, talk: P | null = null, t = 0;
   return {
+    menu: BARISTA_MENU, orders: BARISTA_ORDERS,
     get actors() { return [{ id: "mia", ch: mia.ch }]; },
     act(name, a, b) {
       if (name === "work") { step = "order"; customer.rot = TOWARD(); customer.ch.root.rotation.y = customer.rot; mia.rot = Math.atan2(STAFF.x - M.aside.x, STAFF.z - M.aside.z); mia.way.push(V(M.aside.x, M.intro.z), M.aside); }

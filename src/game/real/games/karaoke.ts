@@ -49,7 +49,11 @@ class Karaoke implements Scene<KaraokeView> {
   /** Their shade on the boards and on the painted board behind them. */
   shades() { const o = this.from ? this.s.hero.own : null; for (const f of this.shade) f.of(o, null); }
   enter() { if (!this.shade.length) { const a = fall(this.s.tier, [MARK.x + 0.15, STAGE.up + 0.016, MARK.z], [2.6, 2.6], 0.09), b = fall(this.s.tier, [STAGE.wall - 0.052, STAGE.up + 1.1, MARK.z], [2.2, 2.6], 0.09); b.mesh.rotation.z = Math.PI / 2; b.k.value = 0.5; a.k.value = 0.62; this.shade.push(a, b); this.set.add(a.mesh, b.mesh); } this.s.room.scene.add(this.set); this.mic.visible = false; this.halos.visible = this.pool.visible = true; }
-  leave() { if (!this.set.parent) return; this.down(); this.set.removeFromParent(); this.s.hero.say(null); for (const [o] of this.cheer) o.s.act = undefined; this.cheer.clear(); }
+  leave() { if (!this.set.parent) return; this.down(); this.set.removeFromParent(); this.s.hero.say(null); SINGER_NOW.t = SINGER_NOW.near = 0;
+    // Leaving during the applause skips the last pose that would give everyone their things back.
+    for (const [o] of this.cheer) { o.s.act = undefined; o.root.userData.since = o.root.userData.watch = 0; for (const h of o.life?.things ?? []) h.m.visible = true; }
+    this.cheer.clear();
+  }
   /** off the stage, back to where they stood */
   private down() { if (!this.from) return; const h = this.s.hero; towards(h.lamp, this.dark, 1); for (const f of this.shade) f.of(null, null); this.me.off(); h.ground = () => 0; h.things = true; h.look = null; h.root.position.copy(this.from.p); h.root.rotation.y = this.from.rot; this.from = null; this.mic.visible = false; this.says = false; h.say(null); }
   private go() { const h = this.s.hero; light(h.lamp); this.from = { p: h.root.position.clone(), rot: h.root.rotation.y }; h.pose = null; h.chat = false; h.things = false; this.up = 0.24; this.left = 0; h.ground = () => STAGE.up + 0.004; this.me.on(); this.me.body = (p, dt) => this.body(p, dt); this.mic.visible = true; }

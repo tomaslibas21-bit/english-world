@@ -1,5 +1,7 @@
 // What stands on the counter of Café La Ceiba during a shift: the tray with its handles, cups of five kinds, what is poured
 // into them and from what, ice, pastries, a paper bag, the little screen of the till. The words on them are the game's own.
+import { BARISTA_CHOCOLATE, BARISTA_MENU } from "../../../content/barista";
+import { EDITION } from "../../../edition";
 import { anew } from "../thrift";
 import * as THREE from "three";
 import { hex, mul, type RGB } from "../rooms/set";
@@ -28,7 +30,7 @@ const at = (p: Prof, h: number) => { for (let i = 1; i < p.length; i++) if (h <=
 export const round = (s: 0 | 1, y: number, r: number, slant = 0.05): Handle => ({ p: V3(0, y, 0), up: V3(0, 1, 0), palm: V3(s ? 1 : -1, 0, 0.35).normalize(), r, deep: 0.98, slant, off: 0.008, fat: 0.006 });
 
 // ---- the drinks: what one sees from above
-const BREW: Record<string, string> = { latte: "#3a1d10", cappuccino: "#3a1d10", americano: "#23100a", mocha: "#3b1d12", chocolate: "#5b2f1c", cafe_de_olla: "#3a170b", horchata: "#efe3cb" }, WITH: Record<string, string> = { latte: "#cfa67a", cappuccino: "#d4b18a", americano: "#a87850", mocha: "#a06c49", chocolate: "#6f3d26", cafe_de_olla: "#97623c", horchata: "#f1e7d3" }, FOAM: Record<string, string> = { whole: "#fbf1df", lactose_free: "#fbf3e4", oat: "#f7e9cd", almond: "#f8ecd4" };
+const BREW: Record<string, string> = { latte: "#3a1d10", cappuccino: "#3a1d10", americano: "#23100a", mocha: "#3b1d12", [BARISTA_CHOCOLATE]: "#5b2f1c", espresso: "#210e06", drip_coffee: "#301708", flat_white: "#351805", cafe_de_olla: "#3a170b", horchata: "#efe3cb" }, WITH: Record<string, string> = { latte: "#cfa67a", cappuccino: "#d4b18a", americano: "#a87850", mocha: "#a06c49", [BARISTA_CHOCOLATE]: "#6f3d26", espresso: "#91633c", drip_coffee: "#a87850", flat_white: "#cb996d", cafe_de_olla: "#97623c", horchata: "#f1e7d3" }, FOAM: Record<string, string> = { whole: "#fbf1df", lactose_free: "#fbf3e4", skim: "#fbf3e4", oat: "#f7e9cd", almond: "#f8ecd4" };
 /** `milk`: undefined or "none": as brewed. `part`: only what is mixed ("base"), only the picture of foam on it, the rest clear ("art"). */
 export function drinkTop(drink: string, milk: string | undefined, cold: boolean, size = 256, part: "all" | "base" | "art" = "all"): HTMLCanvasElement {
   const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d")!, R = random(drink.length * 7 + (milk?.length ?? 0)); x.scale(size / 256, size / 256); x.translate(128, 128); const m = milk && milk !== "none" ? milk : null, foam = FOAM[m ?? "whole"], base = m ? WITH[drink] : BREW[drink] ?? BREW.latte, full = (f: string | CanvasGradient) => { x.fillStyle = f; x.beginPath(); x.arc(0, 0, 130, 0, 7); x.fill(); };
@@ -40,7 +42,7 @@ export function drinkTop(drink: string, milk: string | undefined, cold: boolean,
     x.fillStyle = foam; x.strokeStyle = foam; x.lineCap = "round"; x.rotate(0.5); for (let i = 0; i < 7; i++) { const y = 62 - i * 20, w = 64 * Math.sin(0.55 + i * 0.36); x.lineWidth = 13.5 - i * 0.6; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(0, y + 6); x.bezierCurveTo(s * w * 0.5, y + 12, s * w * 1.05, y - 4, s * w * 0.92, y - 26); x.stroke(); } } x.beginPath(); x.moveTo(0, -84); x.bezierCurveTo(-30, -112, -32, -70, 0, -54); x.bezierCurveTo(32, -70, 30, -112, 0, -84); x.fill(); x.strokeStyle = base; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 84); x.lineTo(0, -92); x.stroke(); }
   else if (drink === "cappuccino" && m) { const g = x.createRadialGradient(-8, 6, 20, 0, 0, 104); g.addColorStop(0, foam); g.addColorStop(0.78, foam); g.addColorStop(1, "rgba(240,220,190,0)"); full(g); blot(420, "#5a2d14", 0.5, 0.5, 1.7, 78); blot(60, "#fffaf0", 0.5, 1, 4, 96); }
   else if (drink === "mocha" && m) { const g = x.createRadialGradient(0, 0, 10, 0, 0, 92); g.addColorStop(0, foam); g.addColorStop(0.7, foam); g.addColorStop(1, "rgba(240,220,190,0)"); full(g); x.strokeStyle = "#3a1a0e"; x.lineWidth = 6; x.lineCap = "round"; x.beginPath(); for (let i = 0; i < 9; i++) x.lineTo(i % 2 ? 62 : -62, -64 + i * 16); x.stroke(); }
-  else if (drink === "chocolate") { blot(50, "#a8714c", 0.3, 5, 16, 100); blot(70, "#d9b18a", 0.45, 1, 4, 116); blot(120, "#8a4a22", 0.55, 0.6, 1.6, 90); }
+  else if (drink === BARISTA_CHOCOLATE) { blot(50, "#a8714c", 0.3, 5, 16, 100); blot(70, "#d9b18a", 0.45, 1, 4, 116); blot(120, "#8a4a22", 0.55, 0.6, 1.6, 90); }
   else { blot(34, m ? foam : "#a8683a", m ? 0.2 : 0.26, 6, 26, 116); blot(60, "#c98a54", 0.35, 0.8, 3.2, 124); if (drink === "horchata") blot(170, "#9a5a2a", 0.6, 0.6, 1.9); }
   return c;
 }
@@ -80,7 +82,7 @@ export class Drink {
 /** Everything that stands ready, made once. */
 export function baristaThings(T: Things, words: { milk: Record<string, string> }) {
   const word = (s: string, ink = "#3a2a20", back = "#f3eadb") => (g: CanvasRenderingContext2D, w: number, h: number) => { g.fillStyle = back; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = h * 0.03; g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86); g.fillStyle = ink; g.textAlign = "center"; g.textBaseline = "middle"; let p = h * 0.56; do { g.font = `800 ${p}px 'Nunito', Arial, sans-serif`; p -= 1; } while (g.measureText(s).width > w - h * 0.4 && p > 8); g.fillText(s, w / 2, h * 0.53); };
-  const badge = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#c79a68"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText("La Ceiba", w / 2, h * 0.52); }, 3200), white = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#f4efe4"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText("La Ceiba", w / 2, h * 0.52); }, 3200);
+  const badge = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#c79a68"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText(EDITION.id === "en" ? "Sunny Cup" : "La Ceiba", w / 2, h * 0.52, w * 0.94); }, 3200), white = T.pic(0.07, 0.05, (g, w, h) => { g.fillStyle = "#f4efe4"; g.fillRect(0, 0, w, h); g.fillStyle = "#2f3b2c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * 0.36}px 'Colibri Script', cursive`; g.fillText(BARISTA_CHOCOLATE === "hot_chocolate" ? "Sunny Cup" : "La Ceiba", w / 2, h * 0.52, w * 0.94); }, 3200);
   /** a picture bent round a cup, towards those who work here (-z) */
   const wrap = (k: Kit, pic: [number, number, number, number], r0: number, r1: number, y0: number, y1: number, a: number) => k.grid("pic", [0, 1].map((v): P3[] => Array.from({ length: 9 }, (_, i): P3 => { const f = -Math.PI / 2 - a / 2 + (i / 8) * a, r = r0 + (r1 - r0) * v + 0.0006; return [Math.cos(f) * r, y0 + (y1 - y0) * v, Math.sin(f) * r]; })), { pic, noCast: true });
   // ---- what is baked: each with its own picture from above, crust, sugar and glaze as they come out of the oven
@@ -107,7 +109,35 @@ export function baristaThings(T: Things, words: { milk: Record<string, string> }
   const lid = T.make("lid", (k) => { k.lathe("gloss", 0, 0, 0, [[0.0438, -0.004], [0.0452, -0.002], [0.0450, 0.004], [0.0425, 0.0065], [0.0400, 0.0125], [0.0375, 0.0132], [0.0355, 0.0105], [0.001, 0.0102]], 32, { tint: INK }); k.box("gloss", 0, 0.0128, -0.0365, 0.013, 0.0012, 0.004, { tint: [0.005, 0.004, 0.004] }); }), dome = T.make("dome", (k) => { k.lathe("pane", 0, 0, 0, [[0.0468, 0], [0.0466, 0.006], [0.040, 0.024], [0.024, 0.036], [0.008, 0.039]], 30, { noCast: true }); k.lathe("gloss", 0, 0, 0, [[0.0472, -0.003], [0.0482, 0], [0.0470, 0.003]], 30, { tint: [0.86, 0.92, 0.9] }); rod(k, "lacquer", [[0.004, -0.10, 0.012], [0, 0.03, 0], [-0.012, 0.115, -0.022]], 0.0034, { tint: hex("#3f7f6e"), seg: 8 }); });
   /** more lids, one in the other, where the hand takes them; how high the top one lies */ const pile = T.make("lids", (k) => { for (let i = 0; i < 5; i++) k.lathe("gloss", 0, 0.004 + 0.0075 * i, 0, [[0.0438, -0.004], [0.0452, -0.002], [0.0450, 0.004], [0.0425, 0.0065], [0.0400, 0.0125], [0.0375, 0.0132], [0.0355, 0.0105], [0.001, 0.0102]], 24, { tint: INK }); });
   /** a paper napkin, folded once, on which pastries lie */ const napkin = T.make("napkin", (k) => { k.box("linen", 0, 0, 0, 0.125, 0.0016, 0.125, { tint: [0.93, 0.92, 0.89], bevel: 0.0006 }); k.box("linen", 0.002, 0.0016, -0.001, 0.120, 0.0012, 0.121, { tint: [0.97, 0.96, 0.93], bevel: 0.0005 }); k.box("linen", 0, 0.0029, 0.045, 0.118, 0.0002, 0.0022, { tint: SAGE, noCast: true }); });
-  const food: Record<string, THREE.Group> = { croissant: T.make("croissant", (k) => horn(k, 0, 0, 0, 1.1, 0.5)), donut: T.make("donut", (k) => ring(k, 0, 0, 0, 0, 1.1, 0)), concha: T.make("concha", (k) => shell(k, 0, 0, 0, 0, 1, 0.3)), cookie: T.make("cookie", (k) => biscuit(k, 0, 0, 0, 1.05)) };
+  // The tongs and the tray both look things up by the menu's own names. Make just the four on sale here.
+  const pastry: Record<string, (k: Kit) => void> = {
+    croissant: (k) => horn(k, 0, 0, 0, 1.1, 0.5), cookie: (k) => biscuit(k, 0, 0, 0, 1.05),
+    donut: (k) => ring(k, 0, 0, 0, 0, 1.1, 0), concha: (k) => shell(k, 0, 0, 0, 0, 1, 0.3),
+    blueberry_muffin(k) {
+      const berry = T.pic(0.10, 0.10, (g, w, h) => {
+        g.fillStyle = "#db9d56"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 10; i++) {
+          const a = i * 2.4, r = w * 0.38 * Math.sqrt((i + 0.5) / 10), x = w / 2 + r * Math.cos(a), y = h / 2 + r * Math.sin(a);
+          dab(g, x, y, w * 0.12, "rgba(89,40,52,1)", 0.9); g.fillStyle = "#373147"; g.beginPath(); g.arc(x, y, w * 0.045, 0, Math.PI * 2); g.fill();
+          dab(g, x - 2, y - 2, w * 0.035, "rgba(178,165,197,1)", 0.85);
+        }
+      });
+      k.lathe("linen", 0, 0, 0, [[0.029, 0], [0.037, 0.036]], 20, { tint: hex("#b4845e") });
+      laid(k, "pic", berry, [[0.001, 0.068], [0.015, 0.067], [0.032, 0.061], [0.043, 0.051], [0.045, 0.040], [0.036, 0.034]], 0.047, 20);
+    },
+    cinnamon_roll(k) {
+      const swirl = T.pic(0.12, 0.12, (g, w, h) => {
+        g.fillStyle = "#cb8046"; g.fillRect(0, 0, w, h); g.lineCap = "round";
+        for (const d of [0, 0.05]) {
+          g.strokeStyle = d ? "#f7e6bf" : "#753a20"; g.lineWidth = w * (d ? 0.034 : 0.055); g.beginPath();
+          for (let i = 0; i <= 160; i++) { const a = i * 0.12, r = w * (0.02 + i * 0.00225 + d); g.lineTo(w / 2 + Math.sin(a) * r, h / 2 + Math.cos(a) * r); }
+          g.stroke();
+        }
+      });
+      laid(k, "pic-gloss", swirl, [[0.001, 0.042], [0.032, 0.041], [0.049, 0.039], [0.054, 0.029], [0.052, 0.004], [0.044, 0]], 0.055, 20);
+    },
+  };
+  const food = Object.fromEntries(BARISTA_MENU.food.map((id) => [id, T.make(id, pastry[id])]));
   // ---- what one pours from: the grip at the right (-x), the spout at the left (+x)
   const spouted = (k: Kit, mat: string, prof: Prof, tint: RGB, out: number, wall = 0.003) => { const n = 34, inner = prof.slice().reverse().filter(([, h]) => h > wall * 2).map(([r, h]): [number, number] => [Math.max(0.002, r - wall), h]), all: Prof = [[prof[0][0] * 0.4, 0], ...prof, ...inner, [0.002, wall * 2]], top = prof[prof.length - 1][1]; k.grid(mat, all.map(([r, h]) => Array.from({ length: n + 1 }, (_, i): P3 => { const a = -(i / n) * Math.PI * 2, c = Math.cos(a), f = Math.max(0, c) ** 9 * Math.max(0, (h / top - 0.72) / 0.28) ** 1.4; return [c * (r + out * f), h + out * 0.35 * f, Math.sin(a) * r * (1 - 0.12 * f)]; })), { tint }); };
   const ear = (k: Kit, mat: string, tint: RGB, x: number, y0: number, y1: number, out: number, r: number) => rod(k, mat, curve([[-x, y1, 0], [-x - out * 0.8, y1 + 0.004, 0], [-x - out, y1 - 0.02, 0], [-x - out, y0 + 0.02, 0], [-x - out * 0.7, y0 - 0.002, 0], [-x, y0 + 0.004, 0]], 5), r, { tint, steps: 1, seg: 9 });
