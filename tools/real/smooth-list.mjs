@@ -1,21 +1,33 @@
 // Match the Profiler clock to picture marks from Tracing (both monotonic microseconds). Ordinary costs and every long picture.
-// node tools/real/smooth-list.mjs OUT.json [--detail] [--top] [--of=flight]
+// node tools/real/smooth-list.mjs OUT.json [--detail] [--top] [--of=flight] [--build=BUILD]
 import fs from "node:fs";
 const { profile: p, main } = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const only = process.argv.find(s => s.startsWith("--of="))?.slice(5);
 const marks = main.filter(m => m[0].startsWith("smooth:")), nodes = new Map(), parent = new Map();
 for (const n of p.nodes) { nodes.set(n.id, n.callFrame); for (const k of n.children ?? []) parent.set(k, n.id); }
 if (marks.length < 2) throw Error("No picture marks");
+// V8 calls Skeleton.update just "update". Identify it in the named build, including
+// the matrix multiplications it calls. Other transforms go to the matrix column.
+const build = process.argv.find(s => s.startsWith("--build="))?.slice(8);
+const skeleton = new Set();
+if (build) for (const file of fs.readdirSync(build + "/assets").filter(s => s.endsWith(".js"))) {
+  const code = fs.readFileSync(build + "/assets/" + file, "utf8");
+  const start = code.indexOf("var Skeleton = class Skeleton {");
+  if (start < 0) continue;
+  const line = code.slice(0,code.indexOf("\n\tupdate() {",start)).split("\n").length;
+  for (const [id,f] of nodes) if (f.functionName === "update" && f.url.endsWith("/" + file) && f.lineNumber === line) skeleton.add(id);
+}
 const names = new Map();
 function name(id) {
   if (names.has(id)) return names.get(id);
   const stack = [];
-  for (let k = id; k; k = parent.get(k)) stack.push(nodes.get(k).functionName);
+  for (let k = id; k; k = parent.get(k)) stack.push(skeleton.has(k) ? "Skeleton.update" : nodes.get(k).functionName);
   const f = stack[0], has = re => stack.some(x => re.test(x));
   const group = f === "(idle)" ? "idle" : f === "(garbage collector)" ? "GC" : f === "(program)" ? "browser"
     : has(/^(buffer(Sub)?Data|tex(Sub)?Image[23]D|texStorage[23]D|generateMipmap|compressedTex.*|uploadTexture|initTexture)$/) ? "upload"
     : has(/^(compile|linkProgram|compileShader|getProgramParameter|getShaderParameter|WebGLProgram|onFirstUse|getActiveAttrib|getActiveUniform|shaderSource|isReady)$/) ? "shader"
     : has(/^(parse|JSON.parse|JSONParse)$/) ? "parse"
+    : stack.includes("Skeleton.update") ? "bones"
     : has(/^(updateMatrixWorld|updateMatrix|updateWorldMatrix|compose|multiplyMatrices)$/) ? "matrix"
     : has(/^(pose|stroll|sample|stepped|planted|skeleton|updateSkeleton|computeBoneTexture|skin|skinning|deform|bones)$/) ? "bones"
     : has(/^(choose|behind|hidden|meets|sortHouses|projectObject|intersectsSphere|intersectsObject|intersectsBox|setFromProjectionMatrix)$/) ? "cull"
@@ -29,10 +41,10 @@ function name(id) {
 }
 const add = (o,k,v) => { o[k] = (o[k] ?? 0) + v; };
 const top = o => Object.entries(o).sort((a,b) => b[1] - a[1]);
-const frames = new Map(), paths = {};
+const frames = new Map(), paths = Object.create(null);
 let time = p.startTime, i = 0;
 for (let j = 0; j + 1 < marks.length; j++) {
-  const [,part,no] = marks[j][0].split(":"), a = marks[j][2], b = marks[j+1][2], groups = {}, leaves = {};
+  const [,part,no] = marks[j][0].split(":"), a = marks[j][2], b = marks[j+1][2], groups = {}, leaves = Object.create(null);
   let ms = 0;
   while (time < b && i < p.samples.length) {
     const end = time + p.timeDeltas[i], d = (Math.min(b,end) - Math.max(a,time)) / 1000;
