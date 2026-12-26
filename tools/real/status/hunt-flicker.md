@@ -80,6 +80,8 @@ no new light
 
 - **Cafés.** Seven sugar packets were sharing four places. Slid the last three 8 mm in `cafe.ts`. Removed 24 pairs each.
 
+- **Station ceiling.** The wood and plaster overlapped along the length of the hall. Lowered the thin oak strip 6 mm in `station.ts`. Removed 16 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
