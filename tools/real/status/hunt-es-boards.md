@@ -2,50 +2,34 @@ no new light
 
 # Puerto Colibrí • es-boards
 
-## Missing sheets
+## Read at a bare wall
 
-On realistic-sample 44a57e0fd, Game.startAds loads TownAds and the daily posting paints town.noticeboard. Game still offers Read. drawTown skips rendering that scene when cinematic.draw succeeds. Neither real/cinematic.ts nor real/rooms/inside.ts receives those canvases. This affects the 11 street ads, two indoor ads and the daily phrase. I count the fixed sheets with approaches in the Spanish AD_SPOTS, excluding the moving truck and radio.
+On realistic-sample 44a57e0fd, the prompt survives the switch to cinematic, but drawTown skips drawing the scene where TownAds and the daily posting paint their sheets. The look had neither canvas. I counted the 13 Spanish AD_SPOTS with approaches (11 outdoors and two indoors) plus the daily notice. The moving truck and radio have no fixed sheet.
 
-I fetched hunt/live-boards (0fc507f8d). Its base has a different Game, notice API, layout and ad kinds. I am taking the shared renderer and hooks across selectively, including the room hook in real/rooms/inside.ts. The Spanish game retains its own read point, prompts and boards. Offsets below refer to the look alone.
+Game.ts supplies the notice texture, spots and a lazy lookup for the named ad meshes. Observations use the camera that draws the scene. real/cinematic.ts and real/rooms/inside.ts give boards the lifetime of their street or room. real/town/boards.ts borrows the active texture and four print UVs without the frame swatches. It follows repaints and the larger reading atlas and never disposes the game’s textures. The phrase has limewashed posts and a palm roof. Cases use painted metal. Both murals let plaster show through.
 
-## Rendering the live sheets
+I fetched hunt/live-boards at 0fc507f8d and again after an hour at 00187b5de. Its mh/live base has a different notice API, layout and prompt handling. I adapted the shared renderer and hooks, including reduced motion and the sight-line cutout. Here the ad card clears the prompt, so TownAds.prompt supplies the target then. No new shader, art files or changes to game positions, fixed scenery, lighting or dialogue.
 
-Game.ts now supplies the original notice texture, AD_SPOTS and a lazy lookup for the ads, which load after play starts. Cinematic.ts and rooms/inside.ts give the boards the same lifetime as their street or room. real/town/boards.ts borrows the active atlas with the four print UVs (excluding frame swatches), so the larger reading atlas and late repaints follow the game. A Spanish sheet stays hidden until assigned. The shared renderer keeps the two towns' fittings separate. No game mesh, contents, fixed scenery or light file changed.
+## Reading around fittings
 
-In a local buildTown measurement, the restaurant cable reaches 0.64 m above the middle of a 1.48 m tall face and the market sill projects 0.11 m into the upper part of its poster. I lowered the prints 13 and 33 cm respectively. The cantina cooler reaches nearly 40 cm out from the intended paint. Still checking that wall, all mountings, lighting and both screen shapes in play.
+Checks against nearby kit triangles found a cable crossing the restaurant print, the market sill and pipe inside the case, a pot and curtain against the café case and a cabinet 6 cm in front of the museum print. The look alone now fits the same sizes and headings within 40 cm. The restaurant print goes 13 cm lower. The market case goes 25 cm out and 25 down. Both room cases sit clear on rails. The coach plate bridges the curved rear above the lamps and the desert sign’s feet reach the lower asphalt.
 
-## Mounts and regression check
+The cantina cooler reaches 49 cm off the original plane. Moving the ink in front would exceed the limit and detach it from the wall. The close camera clips just in front of the paint and library page, and past foliage in both rooms. In full play the separate Refrescos sign reached into the lower edge. Raising the mural 36 cm clears that sign by 5.2 cm (bottom 3.102 m, other top 3.05 m in props.ts). At (−6.9, 22, −1.105) the settled phone picture shows “Hielo para llevar”, translation and image clear of both obstacles.
 
-In the room kits the Café La Ceiba drapes come to 4 cm behind the sheet, closer than the 6.3 cm case depth, and a hanging pot reaches the top of the print. The museum's cabinet comes 6 cm in front of the original face. I moved the cases clear on rails, café 12 cm left, 21 down, 6 out, museum 9 right, 18 up, 14 out. The museum reading shot clears the plant and the café one clears the stage. Both wall ads use the game's transparent print and let a little of the stucco show through the ink. The cantina's close view looks just past the projecting cooler.
+## Small translations
 
-Run `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_es_boards.ts`. Using real AdBoard, BoardAtlas and makeNoticeboard with the repository's canvas stub, all 13 ads and one notice passed in both tiers. The check compares live textures and UVs before, during and after a larger atlas, repainting, visibility, sizes, 40 cm limit on ad positions, projection of all four corners at rest and cleanup. Street additions total 3,222 / 3,606 triangles, each room 170 / 218 (phone / PC). Projection checks don't establish occlusion or legibility in play.
+Uniform framing put the restaurant’s smallest gloss at 9.99 px and the cantina headline at 17.96 px on a 390×844 phone. At 1280×800 the terminal and cenote glosses fell to 15.75 and 15.99 px. Boards.focus now allows each mural its portrait width and gives those posters more height on wide displays. I projected layoutBoardPrint cap heights over all 462 eligible ad and spot pairs. All now meet PRINT_TARGETS and the mural gloss minimum in portrait. The two desktop minima are 18.03 and 18.31 px, still 16.23 and 16.48 at 1280×720.
 
-## The posts must not grow stones
+## Stones and light
 
-The shared implementation was appending collision points to west/where.POSTS. In this revision west/ruins.ts calls buildEnds, which builds a physical stone bollard for **every** entry. The check failed while the street boards were live, with extra entries starting at (43.9004, −28.6015). real/about.ts now keeps the walker's list per town instance, cinematic.ts adds the board supports there and boards.ts never writes to the stone layout. The same check now passes with the boards present and after disposal. The four original stone positions are unchanged.
+The shared implementation appended posts to west/where.POSTS. Here buildEnds builds a physical stone bollard for every entry. The check caught extra entries beginning at (43.9004, −28.6015). real/about.ts now keeps the walker’s list per town instance and cinematic.ts adds supports only there. The four original stone positions are unchanged during and after use.
 
-## Second fit pass
+The desert billboard sampled v = 0.500837, in the wrong half of the two-part light texture. The cenote lies beyond the field on x. boards.ts now clamps both coordinates before mapping to the upper tile. All prints stay in range.
 
-Testing the print and outer rim against nearby kit triangles showed a downpipe crossing the market's back and the museum shelf reaching the print edge. The market moves 25 cm out and 25 down, the museum 2 cm right, 18 up and 14 out. The same test now clears both volumes. Narrowed the library frame under the awning. Still checking its brace and the cantina air conditioner. TypeScript and check_es_boards pass. Current totals 3,220 / 3,604 outdoors, 170 / 218 per room.
+## Limits and checks
 
-## Reading through fittings
-
-Local Chromium renders with real canvases, board materials and neighboring kit triangles at 428×926 and 1280×720 showed the air conditioner brackets across words. The cantina ink now sits 5 mm off the plaster. At rest the close view clips just in front of this paint and the library poster. The cooler and brace still stand in front of them in the street. The library frame sits within the corner and clear of the cloth, although the thin awning fixing meets the print. In the repeated renders the words are legible, with a tiny mark left by the fixing. I also fastened the coach sheet to its curved back with two rails and lengthened the roadside feet over the drop to the asphalt. No new fixed geometry. Both checks passed (3,250 / 3,634 street triangles). These isolated renders use simple surroundings and light, with full-game checks still underway.
-
-## Playing the approaches
-
-I used play_at.mjs with the specified 8-second stops, longer startup waits and extra time to settle on this software renderer. Desktop reached the notice prompt but timed out taking the first picture. In a separate desktop run with WebGL drawing and shader warmup suppressed in the test browser, the real game at all 12 outdoor read points selected the right prompt, focused the right print with its four corners within view, and used the live reading texture on every ad. The full phone picture shows the actual notice and Read under the trees. An incidental Corn vendor card covered some of the phrase. Its X dismisses it, or opening Read hides the card. I left street conversation controls alone.
-
-I also checked all 14 close-ups on both screen shapes in isolation. Nearest trunk clearance from any sheet is 0.85 m and the nearest parked car centre is 7.49 m. Calculating letter heights from layoutBoardPrint for all matching ads showed the two murals just below phone targets and the lightbox and cenote just under 16 px on the 800-line desktop. Testing a framing correction now.
-
-## Text size and shared camera
-
-The framing change passed the check across 462 eligible ad/spot pairs at 390×844. The lightbox and cenote minimum glosses are now 16.23 and 16.48 px even at 1280×720. The check in tools/real also guards the margins, trees, parked cars, walk-up points and room light channel. I fetched hunt/live-boards again at 10:02:56 (00187b5de), ported the named scene lookup, motion preferences, camera guards and sight-line cutout. The Spanish game clears nearest when the ad card opens, so I ask TownAds.prompt for the target then. Both Spanish rooms need their own near clearance because of foliage. I kept our own mounts and did not add the other branch’s extra museum shader. TypeScript passed. In the Spanish suites 135 tests passed and five hit their hard-coded 20/30 s timeouts.
-
-## The other paint on the cantina
-
-In the full phone run the restaurant had the game's picture and copy. At the cantina the existing Refrescos sign reached into the lower edge as the view settled. props.ts puts that separate sign at 2.2 m with height 1.7 m, outside the kit geometry used for the earlier fit test. Raising the live mural 36 cm clears the old sign by 5.2 cm (bottom 3.102 m, other top 3.05 m). Rechecking in play.
-
-## Light at the town boundaries
-
-The new check failed on the desert billboard. Its corner sampled v = 0.500837, in the lower half of a two-part light texture. The cenote is also beyond the field on x. boards.ts now clamps the position to the town bounds before mapping to the upper tile, as road paint does. Every print on both tiers now stays in range. The full project type check is clean and a final incremental pass is queued behind the five slow tests.
+- The hardware remains visible from the street. The library case clears the shelf and awning cloth, though the thin brace meets the print and a pin-size mark can remain. A visiting corn vendor’s card partly covered the daily phrase on the phone. Its X dismisses it, or opening Read hides the card. I left conversation controls alone.
+- I inspected all 14 close-ups at 428×926 and 1280×720 in Chromium with game canvases and board materials, local kit geometry, simple surroundings and light. In full play_at runs on software rendering I got phone pictures at the notice and both murals. Desktop reached the notice prompt but timed out taking its first picture.
+- I also ran a diagnostic copy of play_at with WebGL draws and shader warmup suppressed in the test browser. I used 8-second stops at approach[1], yaw toward the original centre, extra settling time and waits for room readiness. During fitting, all 14 stops in both shapes had the right prompt, visible sheet, reading atlas for each ad and all four corners in view. Both indoor landscape checks used a resized phone browser because desktop sampled the rooms too early. In portrait 25 rays per print found no intervening opaque static mesh at rest. This excludes moving actors, instancing and HUD overlays.
+- `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_es_boards.ts` passed both tiers. Nearest trunk clearance 0.85 m, nearest parked car centre 7.49 m. Total additions 3,250 / 3,634 triangles outdoors and 170 / 218 per room (phone / PC), about 5.4 KB gzipped by separate esbuild transforms of the five runtime files.
+- `npx tsc --noEmit -p .` passed. Of 140 Spanish ad and noticeboard tests, 135 passed initially. Five hit their fixed 20/30 s limits. All five passed on a serial rerun with only their deadlines extended in a temporary Vitest config. No repository tests changed.
