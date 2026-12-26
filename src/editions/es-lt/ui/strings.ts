@@ -332,4 +332,19 @@ export const STRINGS: Record<string, string> = {
   // Brake button
   "DRIFT": "SLYSTI",
   "Driftas": "Slysti",
+  // Karaoke and radio
+  "Sek paryškintus žodžius ir dainuok kartu.": "Sekite paryškintus žodžius ir dainuokite kartu.",
+  "Tavo balsas lieka šiame įrenginyje. Jis neįrašomas ir niekur nesiunčiamas.": "Jūsų balsas lieka šiame įrenginyje. Jis neįrašomas ir niekur nesiunčiamas.",
+  "Girdžiu tave!": "Girdžiu Jus!",
+  "Gali toliau dainuoti be mikrofono.": "Galite dainuoti ir be mikrofono.",
+  "Klausykis ir pabandyk atspėti praleistą žodį.": "Klausykitės ir pabandykite atspėti praleistą žodį.",
+  "Čia rasi savo mėgstamas dainas.": "Čia rasite mėgstamas dainas.",
+  "Ruošiama tavo daina…": "Ruošiama Jūsų daina…",
+  "Išklausyk eilutę ir per pauzę ją pakartok.": "Išklausykite eilutę. Per pauzę ją pakartokite.",
+  "Plojimai tau!": "Plojimai Jums!",
+  "Paspausk bet kur, kad radijas grotų.": "Paspauskite bet kur, kad radijas grotų.",
+  "Radijas dabar nepasiekiamas. Pabandyk vėliau.": "Radijas dabar neveikia. Pabandykite vėliau.",
+  "Pridėta prie mėgstamų – rasi ir kurso „Dainose“.": "Pridėta prie mėgstamų. Rasite ir kurso skiltyje „Dainos“.",
+  "Paspausk širdelę prie dainos, kuri patinka": "Paspauskite širdelę prie patinkančios dainos.",
+  "Tavo mėgstamos dainos": "Jūsų mėgstamos dainos",
 };

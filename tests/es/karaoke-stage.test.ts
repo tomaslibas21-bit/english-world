@@ -33,7 +33,7 @@ describe("Café La Ceiba performance", () => {
     expect(html).toContain(lithuanian ? "Pradėti dainą" : "Start song");
     expect(KARAOKE_UI.enter).toBe(lithuanian ? "Dainuoti karaokę" : "Sing karaoke");
     expect(KARAOKE_UI.lyrics).toBe(lithuanian ? "Dainos tekstas" : "Lyrics");
-    expect(html).toContain(lithuanian ? "Sek paryškintus žodžius ir dainuok kartu." : "Follow the highlighted words and sing along.");
+    expect(html).toContain(lithuanian ? "Sekite paryškintus žodžius ir dainuokite kartu." : "Follow the highlighted words and sing along.");
     expect(html).not.toContain(KARAOKE_UI.echoHelp);
   });
 
@@ -56,7 +56,7 @@ describe("Café La Ceiba performance", () => {
     }));
     expect(html).toContain('value="word" selected=""');
     expect(html).toContain(lithuanian ? "Atspėti praleistą žodį" : "Fill in a word");
-    expect(html).toContain(lithuanian ? "Klausykis ir pabandyk atspėti praleistą žodį." : "Think of the missing word as you listen.");
+    expect(html).toContain(lithuanian ? "Klausykitės ir pabandykite atspėti praleistą žodį." : "Think of the missing word as you listen.");
     const speed = renderToStaticMarkup(createElement(KaraokeSpeed, {
       take: { status: "paused", song: null, timeline: null, held: false, issue: null, rate: 0.8, canSlow: true }, act() {},
     }));
