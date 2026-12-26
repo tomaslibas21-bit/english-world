@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import type { Hero } from "../hero";
 import { fingersOf } from "../cars/fingers";
-import { BALL, CALF, CLA, FOOT, HAND, HEAD, LOW, NECK, Puppet, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, drift, frame, mix, near, ss, turn, type V } from "../cars/puppet";
+import { BALL, CALF, CLA, FOOT, HAND, HEAD, LOW, NECK, Puppet, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, drift, frame, near, ss, turn, type V } from "../cars/puppet";
 import { Strokes, blank, wiping, type N3, type Pose } from "../hero-swim-move";
 import { LOOSE, OPEN, REST } from "../cars/seat";
 
@@ -16,11 +16,14 @@ export interface Seafarer { readonly hero: Hero; readonly puppet: Puppet; /** a 
 export function makeSeafarer(hero: Hero): Seafarer {
   const move = hero.move, J = move.J.map((j) => [j.x, j.y, j.z]), p = new Puppet(J.slice(0, 22), (move.parents as number[]).slice(0, 22)), skin = hero.root.getObjectByName("hero-skin") as THREE.SkinnedMesh, F = [0, 1].map((s) => fingersOf(skin, J, HAND + s * SIDE)); p.hands = F.map((f) => f.paw);
   const K = hero.height / 1.75, now = blank(), flow = new Strokes(hero.who, K), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3(), q1 = Q4(), q2 = Q4(), q3 = Q4(), m4 = new THREE.Matrix4(), one = V3(1, 1, 1), wind = V3();
-  let mode: "" | "swim" | "helm" = "", amount = 0, S: Swim | null = null, H: Helm | null = null, time = hero.who === "man" ? 1 : 4, lean = 0, roll = 0, push = 0, bounce = 0, vb = 0, look = 0, shallow = 0, grip: number[][] | undefined;
-  const torso = (P: Pose, rollK: number, look: number) => {
+  let mode: "" | "swim" | "helm" = "", amount = 0, S: Swim | null = null, H: Helm | null = null, time = hero.who === "man" ? 1 : 4, lean = 0, roll = 0, push = 0, give = 0, settle = 0, look = 0, shallow = 0, grip: number[][] | undefined;
+  const torso = (P: Pose, rollK: number, look: number, hull?: THREE.Euler) => {
     turn(P.body[0], P.body[1], P.body[2], q1); q1.multiply(q2.setFromAxisAngle(v1.set(0, 1, 0), -rollK)); p.sit(v1.set(...P.hip), q1); const [bx, by, bz] = P.bend; for (const i of [S1, S2, S3]) turn(bx / 3, by / 3, bz / 3, p.L[i]); p.L[NECK].identity(); p.L[HEAD].identity(); p.fk(0, 5);
     // the head looks where they go, as far as a neck lets it
-    turn(P.head[0], P.head[1] + look, 0, q2); if (P.head[2]) q2.premultiply(q3.setFromAxisAngle(v1.set(0, 0, 1), P.head[2])); q3.copy(p.G[S3]).invert().multiply(q2); const ang = 2 * Math.acos(Math.min(1, Math.abs(q3.w))), most = 1.25; if (ang > most) q3.slerp(Q0, 1 - most / ang); p.L[NECK].identity().slerp(q3, 0.45); p.L[HEAD].copy(q2.copy(p.L[NECK]).invert().multiply(q3)); p.fk(0, p.n - 1);
+    turn(P.head[0], P.head[1] + look, 0, q2); if (P.head[2]) q2.premultiply(q3.setFromAxisAngle(v1.set(0, 0, 1), P.head[2]));
+    // Invert most of the hull's pitch and roll (YXZ), leaving the heading alone.
+    if (hull) q2.premultiply(turn(-0.88 * hull.x, 0, -0.88 * hull.z, q3, "ZXY"));
+    q3.copy(p.G[S3]).invert().multiply(q2); const ang = 2 * Math.acos(Math.min(1, Math.abs(q3.w))), most = 1.25; if (ang > most) q3.slerp(Q0, 1 - most / ang); p.L[NECK].identity().slerp(q3, 0.45); p.L[HEAD].copy(q2.copy(p.L[NECK]).invert().multiply(q3)); p.fk(0, p.n - 1);
   };
   const put = (P: Pose, rollK: number, look: number) => {
     torso(P, rollK, look);
@@ -36,18 +39,22 @@ export function makeSeafarer(hero: Hero): Seafarer {
     } else if (mode === "helm" && H) {
       // A right turn (positive steer) takes the tiller to port, the eyes to starboard.
       const h = H, s = h.seat, man = hero.who === "man", sp = ss(1, 9, h.speed);
-      roll = near(roll, clamp(h.side * 0.008, -0.08, 0.08), dt, 4);
+      // Flex at the hips as the seat rises. The spine follows more slowly.
+      const hull = h.frame.rotation;
+      give = near(give, clamp(h.bump * 0.06 - hull.x * 0.24, -0.045, 0.075), dt, 14);
+      settle = near(settle, give, dt, 4);
+      roll = near(roll, clamp(h.side * 0.008 - hull.z * 0.28, -0.09, 0.09), dt, 4);
       push = near(push, clamp(-h.ahead * 0.012, -0.05, 0.08), dt, 4);
       look = near(look, -h.steer * 0.22 + 0.035 * drift(time * 0.6, 2), dt, 4);
       // Sit across the bench, shoulders further round than the hips. Brace against the turn.
       const bare = hero.root.userData.bareLift ?? 0, high = s.y - h.floor > 0.31;
       const pad = man ? (bare ? 0.071 : 0.089) : 0.087;
       now.hip = [s.x + (man ? 0 : 0.035), s.y + pad + (high ? 0.009 : 0), s.z + 0.015];
-      now.body = [-0.08, man ? 0.41 : 0.48, 0];
-      now.bend = [0.19 + 0.045 * sp + push, man ? 0.48 : 0.44, roll - 0.17 * h.steer];
+      now.body = [-0.08 + give, man ? 0.41 : 0.48, 0];
+      now.bend = [0.19 + 0.045 * sp + push - 0.9 * give + 0.28 * settle, man ? 0.48 : 0.44, roll - 0.17 * h.steer];
       now.head = [0.02, 0.02, 0];
       for (const i of [0, SIDE]) { p.L[CLA + i].identity(); p.L[BALL + i].identity(); }
-      torso(now, 0, look);
+      torso(now, 0, look, hull);
       // Flat on the boards, left foot forward and turned out.
       for (const i of [0, SIDE]) {
         const a = i ? -0.03 : man ? 0.68 : 0.58, foot = FOOT + i;
@@ -100,7 +107,7 @@ export function makeSeafarer(hero: Hero): Seafarer {
     hero, puppet: p, send, stroke: -1, hands: [V3(), V3()], feet: [V3(), V3()], chest: V3(), mouth: V3(),
     swim(dt, k, s, cam, h) { if (mode !== "swim") { wide(true); flow.begin(); } mode = "swim"; amount = k; S = s; hero.over = over; hero.air = null; out(dt, 0, 0, 0); hero.update(dt, k < 1 ? s.v * (1 - k) : 0, 0, cam, h); places(); },
     wade(depth) { if (mode) self.leave(); shallow = ss(0.25, 0.75, depth); if (shallow < 0.01) { hero.over = null; return; } hero.over = (dt, m) => { time += dt; /* (leaning into it, the body turning with each step) */ { const w = Math.sin(m.phase * 2 * Math.PI) * m.go; m.L[S1].premultiply(q1.setFromEuler(new THREE.Euler(0.09 * shallow * m.go, 0.10 * shallow * w, 0))); m.L[S3].premultiply(q1.setFromEuler(new THREE.Euler(0.03 * shallow, -0.05 * shallow * w, 0))); } /* (the arms are held out over the water, the more the deeper) */ for (const s of [0, 1]) { const g = s ? -1 : 1, i = s * SIDE, w = 0.06 * Math.sin(m.phase * 2 * Math.PI + s * Math.PI); q1.setFromEuler(new THREE.Euler(-0.32 * shallow + w, 0, g * 0.42 * shallow)); m.L[UP + i].premultiply(q1); q2.setFromEuler(new THREE.Euler(-0.55 * shallow, 0, 0)); m.L[UP + 1 + i].multiply(q2); } }; },
-    helm(dt, u, h, cam, ht) { if (mode !== "helm") { wide(true); mode = "helm"; roll = push = bounce = vb = look = 0; } H = h; amount = ss(0, 1, u); hero.over = over; hero.air = null; if (u < 1) { h.frame.updateWorldMatrix(true, false); standM.copy(h.frame.matrixWorld).invert().multiply(hero.root.matrixWorld); } out(dt, -h.side * 0.2, 0, -h.speed * 0.75); hero.update(dt, 0, 0, cam, ht); places(); },
+    helm(dt, u, h, cam, ht) { if (mode !== "helm") { wide(true); mode = "helm"; roll = push = give = settle = look = 0; } H = h; amount = ss(0, 1, u); hero.over = over; hero.air = null; if (u < 1) { h.frame.updateWorldMatrix(true, false); standM.copy(h.frame.matrixWorld).invert().multiply(hero.root.matrixWorld); } out(dt, -h.side * 0.2, 0, -h.speed * 0.75); hero.update(dt, 0, 0, cam, ht); places(); },
     leave() { wide(false); mode = ""; S = null; H = null; hero.over = null; hero.wind = null; hero.root.rotation.set(0, new THREE.Euler().setFromQuaternion(hero.root.quaternion, "YXZ").y, 0); F.forEach((f) => f.bones.forEach((q) => q.forEach((t) => t.quaternion.identity()))); },
   }; return self;
 }
