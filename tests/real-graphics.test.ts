@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { materials } from "../src/game/real/materials";
 import { leafMaterial, barkMaterial } from "../src/game/real/green/look";
+import { palm } from "../src/game/real/green/trees";
 import { Plants } from "../src/game/real/green/herd";
 import { card, shape, strip, type Card } from "../src/game/real/green/shape";
 import { Pictures } from "../src/game/real/green/pictures";
@@ -120,4 +121,21 @@ it("a bigger twig in the middle model stays centred on the twig it replaces", ()
   card(mid, twig, false, 2.4, 1, 1.8);
   for (let i = 0; i < 3; i++) expect(mid.p[i] + mid.p[9 + i]).toBeCloseTo(near.p[i] + near.p[9 + i], 8);
   expect(mid.i).toEqual(near.i);
+});
+
+it("a palm keeps the tips of its fronds when leaflets replace the strips", () => {
+  const strips = palm(2, 0).leaf;
+  for (const tier of [1, 2] as const) {
+    const ribs = palm(2, tier).leaf, point = new THREE.Vector3(), tip = new THREE.Vector3();
+    // Each strip has six rows of three vertices. Its last centre belongs inside
+    // the corresponding rib, whose vertices have plain colour instead of a leaf UV.
+    for (let i = 16; i < strips.p.length / 3; i += 18) {
+      tip.fromArray(strips.p, 3 * i);
+      let nearest = Infinity;
+      for (let j = 0; j < ribs.t.length / 2; j++) if (!ribs.t[2 * j] && !ribs.t[2 * j + 1]) {
+        nearest = Math.min(nearest, point.fromArray(ribs.p, 3 * j).distanceTo(tip));
+      }
+      expect(nearest).toBeLessThan(.005);
+    }
+  }
 });
