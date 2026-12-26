@@ -12,7 +12,7 @@ import { papers } from "@/game/real/rooms/office";
 
 // A single flitch of walnut cut into consecutive leaves. Every other leaf
 // folds back on itself. The blotter is sewn leather laid under the papers.
-export const meetingTop = (interviewSide: boolean): Draw => (g, w, h) => {
+export const meetingTop = (interviewSide: boolean): Draw => function* (g, w, h) {
   const rand = rng(interviewSide ? 107 : 113);
   g.scale(w / 1200, h / 600);
   g.fillStyle = "#88593c";
@@ -25,6 +25,7 @@ export const meetingTop = (interviewSide: boolean): Draw => (g, w, h) => {
     ["#936748","#815137","#8f5c40","#7c5039","#906248","#976947"].forEach((s,i) => grain.addColorStop(i/5,s));
     g.fillStyle = grain; g.fillRect(0, 0, 1200, 100);
     for (let i = 0; i < 245; i++) {
+      if (i % 40 === 39) yield;
       const t = rand()*120 - 10;
       g.lineWidth = .3 + rand()*1.8;
       g.strokeStyle = i%3 ? "#32160618" : "#ffd39529";
@@ -43,6 +44,7 @@ export const meetingTop = (interviewSide: boolean): Draw => (g, w, h) => {
   g.fillStyle = "#2c19128c"; g.beginPath(); g.roundRect(364,25,531,287,10); g.fill();
   g.fillStyle = "#28403f"; g.beginPath(); g.roundRect(365,22,527,284,10); g.fill();
   for(let i=0;i<8000;i++){
+    if (i % 1000 === 999) yield;
     g.fillStyle = i%2 ? "#adc4a912" : "#060b111e";
     g.fillRect(369+rand()*516,28+rand()*272,1.8,1.3);
   }
