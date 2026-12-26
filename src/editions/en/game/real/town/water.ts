@@ -370,7 +370,18 @@ export function makeWater(tier: Tier, time: { value: number }, sky: THREE.Textur
     touch.uWin.value = near?.uWin.value ?? away;
   }
   bays.set(s, { mesh: s, time, wave, draw });
-  s.onBeforeRender = (_, __, camera) => draw(camera);
+  // The nearest row is at z = -69 and the vertex shader only shifts rows farther out.
+  // Even with a shifted lens the eye and the four far corners bound the whole view.
+  const corner = new THREE.Vector3();
+  s.onBeforeRender = (_, __, camera) => {
+    if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera && camera.matrixWorld.elements[14] > -68) {
+      let inland = true;
+      for (let i = 0; i < 4 && inland; i++) inland = corner.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 1).unproject(camera).z > -68;
+      if (inland) { q.setDrawRange(q.index!.count + 1, 0); return; }
+    }
+    draw(camera);
+  };
+  s.onAfterRender = () => q.setDrawRange(0, Infinity); // the swimming mesh borrows this sheet
   s.position.y = LEVEL; s.frustumCulled = false; s.name = sea.name; s.receiveShadow = true; s.renderOrder = 2; g.add(s); const under = new THREE.Mesh(new THREE.PlaneGeometry(1500, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.014, 0.052, 0.059) })); under.position.set(30, -1.6, -526); under.name = "real-deep"; g.add(under);
   // the sea floor past the beach's own shape, for whoever looks into the water from low down
   { const f = new THREE.BufferGeometry(), v: number[] = [], w: number[] = [], k: number[] = []; ([[-79.9, -0.94], [-85, -1.2], [-91, -1.5], [-97, -1.59]] as const).forEach(([z, y], j) => { for (const x of [-420, 420]) { v.push(x, y, z); w.push(0, 1, 0); } if (j) k.push(j * 2 - 2, j * 2 - 1, j * 2, j * 2 - 1, j * 2 + 1, j * 2); }); f.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); f.setAttribute("normal", new THREE.Float32BufferAttribute(w, 3)); f.setIndex(k);

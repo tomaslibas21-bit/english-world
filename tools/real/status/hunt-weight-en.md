@@ -6,6 +6,12 @@ Round two, starting at `edb71bce7` on `origin/realistic-sample`. I used the fift
 
 ## Repairs
 
+### The Atlantic followed the learner inland
+
+The English town sheet drew all 13,232 phone triangles even at the bank facing inland. The wet bands on 31 pier piles (558 more triangles) also had culling switched off. In `src/editions/en/game/real/town/water.ts` I skip the draw if the eye and all four far corners are inland of −68 m. The nearest row is at −69 m and the shader can shift it only farther out. After drawing I restore the range for the swimming mesh. In `town/standing.ts` the fixed strips use Three's normal instance bounds again. The moving gulls and boats have different rules and still move.
+
+`EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/sea_views.mjs` checks the actual meshes at the 24 cameras of `town_shots.mjs`. For every skipped view it checks all eight corners independently and the restored index range. Phone 430 × 932 skips 11 sea and 21 piling draws, saving 157,270 triangles across 24 pictures. Computer 1280 × 720 skips 1 and 19 respectively, saving 71,898. No changes to the light, shader, resolution or the waves.
+
 ### Automatic graphics could get stuck on Light
 
 On a laptop that had just tried Full automatically, selecting Middle and returning to Automatic left the old trial running. After ten seconds at 30 fps it mistook Middle for a failed trial and capped the rest of the session at Light, even after 40 seconds at 60 fps. Two shorter periods of load separated by a hidden tab could also cause a premature drop. I reproduced both with the Iris Xe clock in `tools/real/check_pace.mts`. Both ended at step 2 instead of 3.
@@ -16,3 +22,24 @@ In the shared cinematic controller `src/game/real/pace.ts`, a choice now cancels
 
 - A sustained 35 fps gave Middle → Light at 10 s including the startup grace. At 60 fps it climbed back. A genuine failed attempt at Full settled at Middle. A minute in a talk at 20 fps left the step alone. The computer's Graphics row in `real/ui/steps.ts` reports the current name and lets the learner choose. The three internal Light scales have one label.
 - On phones `cinematic.ts` leaves the ratio to `Game.adaptResolution` except for the texture-size cap. It can drop by 0.25 per two seconds averaging over 22 ms to a floor of 1, and recover after six seconds below 17 ms, up to 1.75 on High. No automatic step label there.
+
+## Phone baseline
+
+The ten busiest of 24 `heavy_places.mjs` street cameras at the starting commit, ranked by colour draws. The tool uses a 64 × 139 target, phone detail, townspeople, no learner, and counts material submissions after empty ranges are skipped. The shade column covers the second picture at each spot. The occasional complete shadow refresh is separate. This reduced-height sample alone cannot confirm the brief's 1,081 at the harbour.
+
+| Camera | Triangles | Draws | Shade triangles | Shade draws |
+| --- | ---: | ---: | ---: | ---: |
+| Avenue east | 119,099 | 239 | 3,667 | 3 |
+| Square | 201,394 | 213 | 33,855 | 20 |
+| Bandstand | 161,045 | 180 | 33,916 | 17 |
+| South | 90,406 | 171 | 908 | 1 |
+| Avenue centre | 83,480 | 154 | 8,126 | 6 |
+| Park | 79,902 | 154 | 0 | 0 |
+| Market | 91,646 | 153 | 961 | 1 |
+| Taxi | 172,430 | 151 | 26,546 | 10 |
+| Gas station | 85,749 | 147 | 974 | 1 |
+| Sea | 115,888 | 146 | 3,040 | 4 |
+
+Across all 24 the far woods average 17.1 draws in the same material, street markings 13.2 in two layers. Distant walkers (6,464 triangles) and cars (5,310) already have one draw each. Their instances cover the whole outskirts even when the learner sees only a few.
+
+`tools/real/heavy.sh npx tsc --noEmit -p .` passed with no diagnostics after both repairs.
