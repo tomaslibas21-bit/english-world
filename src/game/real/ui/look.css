@@ -436,3 +436,23 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 
 [data-look="film"] .map-pin-count { font-size: 15px; }
 [data-look="film"] .map-member small { font-size: max(15px, calc(14px * var(--scale))); }
+
+/* Unscaled phone copy stays readable. Larger type still follows the chosen size. */
+@media (max-width: 600px), (max-height: 520px) {
+  [data-look="film"] :is(.sit-card, .set-row) .txt span { font-size: max(15px, 0.82em); }
+  [data-look="film"] .scn-card .txt span,
+  [data-look="film"] .phone .contact .txt > span { font-size: max(15px, 0.8em, calc(14px * var(--scale))); }
+  [data-look="film"] .phone-status { font-size: max(15px, 0.8em); }
+  [data-look="film"] :is(.phone-ring-id, .text-thread) small { font-size: max(15px, 0.833em); }
+  [data-look="film"] :is(.text-hint, .objective-card p, .coach-text p) { font-size: max(15px, 0.86em); }
+  [data-look="film"] .objective-card .kicker { font-size: max(15px, calc(12px * var(--scale))); }
+  [data-look="film"] .nb-tabs button { font-size: max(15px, .78em); }
+  [data-look="film"] .nb-tabs button span { font-size: max(15px, .83em); }
+  [data-look="film"] .passport :is(.passport-total, .passport-condition) { font-size: max(15px, .82em); }
+  [data-look="film"] .passport small { font-size: max(15px, .79em); }
+  [data-look="film"] .passport h2 small { font-size: max(15px, .47em); }
+  [data-look="film"] .passport h3 small { font-size: max(15px, .55em); }
+  [data-look="film"] .passport .passport-cell strong small { font-size: max(15px, .73em); }
+  [data-look="film"] .passport :is(footer, .passport-pagination) button { font-size: max(15px, .88em); }
+  [data-look="film"] .passport-pages { font-size: max(15px, .85em); }
+}
