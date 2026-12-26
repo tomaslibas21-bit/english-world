@@ -27,7 +27,7 @@ const ibuprofen = box("Ibuprofen", "Pain relief  •  24 tablets",899,red,.135),
   strips = box("Bandages","Adhesive strips  •  40",449,red,.121,.094),
   multi = jar("Vitamins","Daily multi",999,green,.138,"#345142"),
   kids = bottle("Kids’ relief","Children’s liquid",799,purple,.15);
-export const storeBottles = [jar("Ibuprofen","Store brand",599,green,.155,amber,.101),jar("Acetaminophen","Store brand",549,blue,.172,"#294c39",.103)];
+export const storeBottles = [jar("Ibuprofen","Store brand",599,green,.096,amber,.058),jar("Acetaminophen","Store brand",549,blue,.102,"#294c39",.06)];
 export const pain = [ibuprofen, fever, cold, drops, syrup, kids, allergy, box("Aspirin","Tablets",679,red), jar("Chest rub","Menthol",739,blue,.065)],
   stomach = [antacid,box("Electrolytes","Orange mix",499,red,.096,.142),bottle("Digestive aid","Liquid",749,blue),box("Ginger","Chewables",599),jar("Fiber","Oat bran",949,red,.172),box("Herbal tea","Peppermint",529,green,.14,.08,.07)],
   skin = [sun,aloe,bottle("Oat lotion","Unscented",699,red,.185,"#f5efdf"),jar("Face cream","Night",1099,purple,.072),aloe,bottle("Bug spray","Outdoors",849,green,.167,"#375346"),box("Bar soap","Unscented",299,blue),sun],
@@ -71,7 +71,7 @@ export function pack(R:RoomSet,k:Kit,q:Pack,tone:RGB=[1,1,1],wrap=false) {
   const N=8, cap = short ? top : h*.811;
   k.lathe("gloss",0,0,0,short ? [[r,0],[r,top],[neck,top]] : [[r,0],[r,top],[neck,cap]],N,{ tint, lm:4 });
   k.lathe("lacquer",0,cap,0,[[neck,0],[neck,h-cap],[0,h-cap]],N,{ tint: short && glass==="#efece2" ? hex(q.ink) : C.chalk,lm:3 });
-  const pic = R.pic(d*1.35,top*.84,label(q),1380,key);
+  const pic = R.pic(d*1.35,top*.84,label(q),wrap?2440:1380,key);
   k.grid("pic", [.08,.92].map(v=>Array.from({length:5},(_,i):V3=>{
     const a = (4-i)*Math.PI/4;
     return [Math.cos(a)*(r+.00055),v*top,Math.sin(a)*(r+.00055)];
