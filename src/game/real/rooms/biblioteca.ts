@@ -7,12 +7,13 @@ import { MORE } from "../materials";
 import type { Spot } from "../folk";
 import { hummer } from "./art";
 import { caneChair, drumTable, floorLamp, framed, jarrito, laptop, pot, sofa, stool, table } from "./furniture";
-import { arrivals } from "./libros";
+import { arrivals, jacket } from "./libros";
 import { book, books, labels, labelTint } from "./goods";
 import { fern, fig, monstera, snake, trailing, within } from "./greens";
 import { bookcase } from "./home";
 import { SERIF, TALL, fit, plaque } from "./letters";
-import { deskLamp, papers, pens } from "./office";
+import { deskLamp, papers, pens, program } from "./office";
+import { cover, lay, putAway, topOf } from "./mostrador";
 import { rng } from "../kit";
 import { ceiling, entrance, fan, floor, pendant, wall, windowIn } from "./parts";
 import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "./set";
@@ -54,7 +55,13 @@ const chart: Draw = (g, w, h) => {
 /** A sign over a shelf: cream letters on the green of the lagoon. */
 const label = (t: string): Draw => (g, w, h) => { g.fillStyle = "#1d5f5c"; g.fillRect(0, 0, w, h); g.fillStyle = "#f3ead5"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, w / 2, h * 0.53, w * 0.84, h * 0.62, TALL); };
 /** A book lying flat, its back to +z; `h` how high one lies. */
-const flat = (k: RoomSet["k"], i: number, x: number, y: number, z: number, rot: number, w: number, d: number, h: number) => k.at(x, y, z, rot, () => { const L = labels("cover").concat(labels("book")), q = labelTint(L[i % L.length]), a = (q[0] + q[1] + q[2]) / 3, c = q.map((v) => (v * 0.6 + a * 0.4) * 0.72) as typeof q; for (const Y of [0, h - 0.0035]) k.box("lacquer", 0, Y, 0, w, 0.0035, d, { tint: c, lm: 8, skip: Y ? "" : "b" }); k.box("lacquer", 0, 0, d / 2 - 0.002, w, h, 0.004, { tint: c, lm: 5, skip: "tb" }); k.box("plaster", 0, 0.0035, -0.003, w - 0.012, h - 0.007, d - 0.012, { tint: [0.86, 0.81, 0.69], lm: 5, skip: "tb" }); });
+const flat = (k: RoomSet["k"], i: number, x: number, y: number, z: number, rot: number, w: number, d: number, h: number, print?: RoomSet) => k.at(x, y, z, rot, () => { const L = labels("cover").concat(labels("book")), q = labelTint(L[i % L.length]), a = (q[0] + q[1] + q[2]) / 3, c = q.map((v) => (v * 0.6 + a * 0.4) * 0.72) as typeof q; for (const Y of [0, h - 0.0035]) k.box("lacquer", 0, Y, 0, w, 0.0035, d, { tint: c, lm: 8, skip: Y ? "" : "b" }); k.box("lacquer", 0, 0, d / 2 - 0.002, w, h, 0.004, { tint: c, lm: 5, skip: "tb" }); k.box("plaster", 0, 0.0035, -0.003, w - 0.012, h - 0.007, d - 0.012, { tint: [0.86, 0.81, 0.69], lm: 5, skip: "tb" });
+  if (print) {
+    const id = L[i % L.length], front = topOf(k, 0, h, 0);
+    front.o.tint = [0.77, 0.74, 0.7];
+    cover(front, print.pic(0.24, 0.348, jacket(id), 1300, "jacket" + id));
+  }
+});
 
 export const library: RoomSpec = {
   id: "library", face: "n", h: 4.2, views: { front: 32, back: 18 }, people, day: 13, exposure: 4.4, deep: -0.05, outside: 1.9, polish: 0.4, 
@@ -85,16 +92,20 @@ function* returned(R: RoomSet): Generator<void, void> {
     for (const s of [-1, 1]) { k.box("lacquer", s * (W / 2), 0.16, 0, 0.026, 0.92, 0.42, { tint: T, lm: 9, bevel: 0.006, skip: "", rot: true }); for (const q of [-1, 1]) { round(k, "rubber", s * (W / 2 - 0.05), 0.0, q * 0.15, 0.048, 0.03, { tint: [0.03, 0.03, 0.03], lm: 1, seg: 16 }); k.box("steel", s * (W / 2 - 0.05), 0.03, q * 0.15, 0.03, 0.13, 0.03, { tint: IRON, lm: 1, skip: "tb" }); } rod(k, "steel", [[s * (W / 2 + 0.02), 0.98, -0.13], [s * (W / 2 + 0.075), 1.0, -0.13], [s * (W / 2 + 0.075), 1.0, 0.13], [s * (W / 2 + 0.02), 0.98, 0.13]], 0.011, { tint: IRON, lm: 2, seg: 8 }); }
     k.box("lacquer", 0, 0.2, -0.185, W - 0.026, 0.66, 0.014, { tint: mul(T, 0.95), lm: 9, skip: "" });
     for (const [j, y] of [0.2, 0.52, 0.86].entries()) { k.box("lacquer", 0, y, 0, W - 0.026, 0.022, 0.4, { tint: mul(T, 0.92), lm: 12, bevel: 0.004, skip: "" }); if (j < 2) { books(k, -W / 2 + 0.03, j ? 0.18 : 0.36, y + 0.022, 0.06, 211 + j * 9, { h: 0.25, d: 0.2, calm: true }); const e = j ? 0.2 : 0.38; book(k, labels("book")[(j * 3 + 2) % labels("book").length], e + 0.05, y + 0.022, 0.06, 0.03, 0.23, 0.18, -0.24); } }
-    for (let q = 0; q < 6; q++) flat(k, q * 5 + 3, -0.24, 0.882 + q * 0.033, 0.0, 0.16 * Math.sin(q * 2.7), 0.2 + (q % 3) * 0.014, 0.28, 0.032); for (let q = 0; q < 2; q++) flat(k, q * 4 + 6, 0.17, 0.882 + q * 0.028, 0.03, -0.4 + q * 0.5, 0.17, 0.24, 0.027); shade(k, -0.24, 0.8825, 0, 0.22, 0.28, 0, 0.7, 0.03); shade(k, 0.17, 0.8825, 0.03, 0.19, 0.25, -0.2, 0.6, 0.03);
+    for (let q = 0; q < 6; q++) flat(k, q * 5 + 3, -0.24, 0.882 + q * 0.033, 0.0, 0.16 * Math.sin(q * 2.7), 0.2 + (q % 3) * 0.014, 0.28, 0.032, q === 5 ? R : undefined); for (let q = 0; q < 2; q++) flat(k, q * 4 + 6, 0.17, 0.882 + q * 0.028, 0.03, -0.4 + q * 0.5, 0.17, 0.24, 0.027, q === 1 ? R : undefined); shade(k, -0.24, 0.8825, 0, 0.22, 0.28, 0, 0.7, 0.03); shade(k, 0.17, 0.8825, 0.03, 0.19, 0.25, -0.2, 0.6, 0.03);
     k.rect("pic", [-0.2, 0.6, 0.2125], [0.4, 0, 0], [0, 0.12, 0], { pic: R.pic(0.4, 0.12, (g, w, h) => { g.fillStyle = "#f6f0df"; g.fillRect(0, 0, w, h); g.fillStyle = "#2a3a44"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "por acomodar", w / 2, h * 0.54, w * 0.86, h * 0.7, "'Colibri Hand', cursive", "400"); }, 420), lm: 5, noCast: true }); k.box("lacquer", 0, 0.595, 0.206, 0.42, 0.13, 0.008, { tint: mul(T, 0.8), lm: 3, skip: "n" }); });
   yield; shade(k, X, 0, Z, W, 0.42, A, 0.75, 0.1); R.solids.push([X - 0.5, Z - 0.4, X + 0.5, Z + 0.4]);
 }
 /** A child's drawing: sun, sea, a house, a hummingbird that is mostly beak. */
-const drawing = (n: number): Draw => (g, w, h) => { const r = rng(n * 53 + 1), c = ["#d8503a", "#2f7fa8", "#e6a92f", "#3f8f56", "#8a4f9c"]; g.fillStyle = "#fbf8ee"; g.fillRect(0, 0, w, h); g.lineCap = "round"; g.lineWidth = w * 0.022; const line = (p: number[][], col: string) => { g.strokeStyle = col; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h))); g.stroke(); }; for (let i = 0; i < 26; i++) line([[i / 25, 0.8 + r() * 0.05], [i / 25 + 0.03, 0.92 + r() * 0.06]], n % 2 ? c[1] : c[3]); g.strokeStyle = c[2]; g.beginPath(); g.arc(w * 0.82, h * 0.18, w * 0.09, 0, 7); g.stroke(); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; line([[0.82 + Math.cos(a) * 0.12, 0.18 + Math.sin(a) * 0.13], [0.82 + Math.cos(a) * 0.17, 0.18 + Math.sin(a) * 0.19]], c[2]); } if (n % 2) { line([[0.2, 0.8], [0.2, 0.52], [0.5, 0.52], [0.5, 0.8]], c[0]); line([[0.16, 0.53], [0.35, 0.34], [0.54, 0.53]], c[4]); line([[0.31, 0.8], [0.31, 0.65], [0.39, 0.65], [0.39, 0.8]], c[1]); } else { line([[0.3, 0.45], [0.42, 0.38], [0.54, 0.46], [0.42, 0.55], [0.3, 0.45], [0.06, 0.4]], c[3]); line([[0.42, 0.42], [0.5, 0.2], [0.58, 0.24], [0.48, 0.44]], c[1]); line([[0.54, 0.47], [0.68, 0.58]], c[0]); } };
+const drawing = (n: number): Draw => (g, w, h) => { const r = rng(n * 53 + 1), c = ["#d8503a", "#2f7fa8", "#e6a92f", "#3f8f56", "#8a4f9c"]; g.fillStyle = "#fbf8ee"; g.fillRect(0, 0, w, h); g.lineCap = "round"; g.lineWidth = w * 0.022; const line = (p: number[][], col: string) => { g.strokeStyle = col; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h))); g.stroke(); }; for (let i = 0; i < 26; i++) line([[i / 25, 0.8 + r() * 0.05], [i / 25 + 0.03, 0.92 + r() * 0.06]], n % 2 ? c[1] : c[3]); g.strokeStyle = c[2]; g.beginPath(); g.arc(w * 0.82, h * 0.18, w * 0.09, 0, 7); g.stroke(); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; line([[0.82 + Math.cos(a) * 0.12, 0.18 + Math.sin(a) * 0.13], [0.82 + Math.cos(a) * 0.17, 0.18 + Math.sin(a) * 0.19]], c[2]); } if (n === 3) {
+    line([[0.16, 0.64], [0.71, 0.64], [0.61, 0.79], [0.27, 0.79], [0.16, 0.64]], c[0]);
+    line([[0.4, 0.64], [0.4, 0.2], [0.66, 0.57], [0.4, 0.57]], c[4]);
+    line([[0.35, 0.32], [0.16, 0.56], [0.34, 0.56], [0.35, 0.32]], c[1]);
+  } else if (n % 2) { line([[0.2, 0.8], [0.2, 0.52], [0.5, 0.52], [0.5, 0.8]], c[0]); line([[0.16, 0.53], [0.35, 0.34], [0.54, 0.53]], c[4]); line([[0.31, 0.8], [0.31, 0.65], [0.39, 0.65], [0.39, 0.8]], c[1]); } else { line([[0.3, 0.45], [0.42, 0.38], [0.54, 0.46], [0.42, 0.55], [0.3, 0.45], [0.06, 0.4]], c[3]); line([[0.42, 0.42], [0.5, 0.2], [0.58, 0.24], [0.48, 0.44]], c[1]); line([[0.54, 0.47], [0.68, 0.58]], c[0]); } };
 /** By the front window, low: a round table, three stools, a cushion, crayons, what was drawn today. */
 function* children(R: RoomSet): Generator<void, void> {
   const k = R.k, X = -3.55, Z = 3.72, T = 0.5; drumTable(k, X, Z, 0.44, T, { mat: "oak", tint: hex("#d9b27c"), foot: "oak" }); roundShade(k, X, 0, Z, 0.4, 0.55); for (const [x, z, c] of [[X - 0.66, Z - 0.12, "#cf6b52"], [X + 0.32, Z - 0.6, "#d9a63a"], [X + 0.62, Z + 0.34, "#2f7f7a"]] as [number, number, string][]) { stool(k, x, z, 0.3, hex(c), { r: 0.135 }); roundShade(k, x, 0, z, 0.15, 0.5); }
-  yield; soft(k, "linen", X - 1.12, 0, Z + 0.42, 0.72, 0.24, 0.66, { tint: hex("#3f7f8c"), lm: 10, e: 0.62, ev: 0.7, seg: 26, rows: 9 }); roundShade(k, X - 1.12, 0, Z + 0.42, 0.34, 0.6); flat(k, 4, X - 1.1, 0.232, Z + 0.4, 0.5, 0.24, 0.24, 0.012);
+  yield; soft(k, "linen", X - 1.12, 0, Z + 0.42, 0.72, 0.24, 0.66, { tint: hex("#3f7f8c"), lm: 10, e: 0.62, ev: 0.7, seg: 26, rows: 9 }); roundShade(k, X - 1.12, 0, Z + 0.42, 0.34, 0.6); flat(k, 4, X - 1.1, 0.232, Z + 0.4, 0.5, 0.24, 0.24, 0.012, R);
   yield; for (const [i, [x, z, a]] of ([[-0.17, 0.08, 0.35], [0.14, -0.14, -0.6], [0.12, 0.2, 1.3]] as [number, number, number][]).entries()) k.at(X + x, T + 0.001 * (i + 1), Z + z, a, () => k.rect("pic", [-0.105, 0, 0.148], [0.21, 0, 0], [0, 0, -0.297], { pic: R.pic(0.297, 0.21, drawing(i + 1), 330), lm: 8, noCast: true, rot: true })); k.at(X - 0.05, T, Z - 0.26, 0.4, () => k.lathe("clay", 0, 0, 0, [[0.03, 0], [0.034, 0.004], [0.032, 0.07], [0.028, 0.07], [0.026, 0.01], [0, 0.01]], 16, { tint: CREAM, lm: 3 })); const C = ["#d8503a", "#2f7fa8", "#e6a92f", "#3f8f56", "#8a4f9c", "#d9772f"]; C.forEach((c, i) => { const a = i * 1.05, s = i < 4; if (s) rod(k, "lacquer", [[X - 0.05 + Math.cos(a) * 0.012, T + 0.012, Z - 0.26 + Math.sin(a) * 0.012], [X - 0.05 + Math.cos(a) * 0.028, T + 0.115 + i * 0.004, Z - 0.26 + Math.sin(a) * 0.028]], 0.0042, { tint: hex(c), lm: 1, seg: 6 }); else rod(k, "lacquer", [[X + 0.24, T + 0.005, Z + 0.06 + i * 0.03], [X + 0.33, T + 0.005, Z + 0.13 + i * 0.05]], 0.0042, { tint: hex(c), lm: 1, seg: 6 }); });
   yield; R.wall("left", () => { const g = (i: number, x: number, y: number, a: number) => k.at(x, y, 0.003 + i * 0.0006, 0, () => { const w = 0.297, h = 0.21, c = Math.cos(a), s = Math.sin(a); k.rect("pic", [-(w / 2) * c + (h / 2) * s, -(w / 2) * s - (h / 2) * c, 0], [w * c, w * s, 0], [-h * s, h * c, 0], { pic: R.pic(w, h, drawing(i + 4), 330), lm: 6, noCast: true }); }); g(0, 1.75, 1.32, 0.05); g(1, 2.02, 1.56, -0.07); g(2, 1.66, 1.6, -0.03); });
   yield; R.solids.push([X - 1.5, Z - 0.8, X + 0.85, Z + 0.85]); void backpack;
@@ -143,19 +154,42 @@ function* newBooks(R: RoomSet): Generator<void, void> {
 function* reading(R: RoomSet, lamp: (p: V3, q: number) => void): Generator<void, void> {
   const k = R.k; rug(k, 3.35, -0.35, 4.1, 4.7, { ground: hex("#e8dcc2"), border: LAGOON, line: CORAL, stripes: [[0.12, CORAL], [0.145, hex("#e8dcc2"), 0.088], [0.17, LAGOON], [0.83, LAGOON], [0.855, hex("#e8dcc2"), 0.088], [0.88, CORAL]] });
   yield; for (const [i, [x, z, rot, tx, tz]] of ([[2.7, -1.6, -0.82, 3.98, -2.25], [4.1, 1.1, -1.95, 4.72, 2.33]] as [number, number, number, number, number][]).entries()) {
-    sofa(k, x, z, rot, 1.06, i ? CORAL : VELVET, { mat: "linen", feet: CEDAR, d: 0.92 }); drumTable(k, tx - 0.1, tz + (i ? -0.16 : 0.16), 0.24, 0.5, { mat: "oak", tint: OAK, foot: "oak" }); floorLamp(k, tx + 0.16, tz + (i ? 0.16 : -0.16), lamp, { power: 13, h: 1.72, shade: [1, 0.92, 0.78] }); jarrito(k, tx - 0.17, 0.5, tz + (i ? -0.2 : 0.2), { turn: 1 + i }); flat(k, i * 3 + 1, tx - 0.03, 0.5, tz + (i ? -0.12 : 0.1), 0.5 + i, 0.15, 0.21, 0.026); flat(k, i * 3 + 2, tx - 0.03, 0.526, tz + (i ? -0.12 : 0.1), 0.2 + i, 0.14, 0.2, 0.022);
+    sofa(k, x, z, rot, 1.06, i ? CORAL : VELVET, { mat: "linen", feet: CEDAR, d: 0.92 }); drumTable(k, tx - 0.1, tz + (i ? -0.16 : 0.16), 0.24, 0.5, { mat: "oak", tint: OAK, foot: "oak" }); floorLamp(k, tx + 0.16, tz + (i ? 0.16 : -0.16), lamp, { power: 13, h: 1.72, shade: [1, 0.92, 0.78] }); jarrito(k, tx - 0.17, 0.5, tz + (i ? -0.2 : 0.2), { turn: 1 + i }); flat(k, i * 3 + 1, tx - 0.03, 0.5, tz + (i ? -0.12 : 0.1), 0.5 + i, 0.15, 0.21, 0.026); flat(k, i * 3 + 2, tx - 0.03, 0.526, tz + (i ? -0.12 : 0.1), 0.2 + i, 0.14, 0.2, 0.022, R);
   }
 }
+/** Key legends and a page on each screen, on the two original faces. */
+function computer(R: RoomSet, x: number, y: number, z: number, angle: number, title: string) {
+  const k = R.k, first = k.pieces.length;
+  laptop(k, x, y, z, angle);
+  const parts = k.pieces.slice(first), keys = parts.find(p => p.mat === "rubber")!, lid = parts.find(p => p.mat === "glow")!;
+  keys.o.tint = undefined;
+  cover(keys, R.pic(0.27, 0.1, (g, w, h) => {
+    g.fillStyle = "#272a30"; g.fillRect(0, 0, w, h);
+    const u = w / 14, v = h / 5;
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 14; i++) {
+      if (j === 4 && i > 3 && i < 10) continue;
+      const span = j === 4 && i === 3 ? 7 : 1;
+      g.fillStyle = "#575962"; g.fillRect((i + 0.06) * u, (j + 0.07) * v, (span - 0.12) * u, v * 0.85);
+      g.fillStyle = "#d9dce4"; g.fillRect((i + 0.28) * u, (j + 0.29) * v, u * 0.24, v * 0.12);
+    }
+  }, 950, "teclado"));
+  cover(lid, R.pic(0.285, 0.188, program(5, { bar: "#1d5f5c", title }), 980), "pic-lit");
+}
+
 /** The long table with its green lamps, four chairs, what lies about when one learns. */
 function* homework(R: RoomSet): Generator<void, void> {
   const k = R.k, { x: X, z: Z, w: W, d: D } = TABLE, T = 0.76; table(k, X, Z, 0, W, D, [0.84, 0.60, 0.35], { h: T, legs: [0.72, 0.49, 0.29] }); for (const s of [-1, 1]) deskLamp(R, X + s * 0.62, T, Z, s > 0 ? P / 2 : -P / 2, { shade: hex("#1f6b4c"), power: 9 });
-  yield; for (const [x, z, r] of [[X - 0.55, Z + 0.78, P], [X + 0.6, Z + 0.8, P - 0.25], [X - 0.6, Z - 0.8, 0.2], [X + 0.6, Z - 0.78, 0]] as [number, number, number][]) caneChair(k, x, z, r, { wood: [0.72, 0.49, 0.29], pad: VELVET }); laptop(k, X + 0.6, T, Z - 0.24, P, {}); papers(k, X - 0.55, T, Z + 0.28, 0.12, 4); pens(k, X - 0.12, T, Z + 0.05); for (let q = 0; q < 4; q++) flat(k, q * 2 + 1, X + 0.12, T + q * 0.032, Z + 0.16, 0.5 + 0.12 * Math.sin(q * 4), 0.17, 0.24, 0.032); for (let q = 0; q < 2; q++) flat(k, q * 3, X - 0.95, T + q * 0.028, Z - 0.2, -0.3 + 0.2 * q, 0.16, 0.23, 0.028);
+  yield; for (const [x, z, r] of [[X - 0.55, Z + 0.78, P], [X + 0.6, Z + 0.8, P - 0.25], [X - 0.6, Z - 0.8, 0.2], [X + 0.6, Z - 0.78, 0]] as [number, number, number][]) caneChair(k, x, z, r, { wood: [0.72, 0.49, 0.29], pad: VELVET }); computer(R, X + 0.6, T, Z - 0.24, P, "Apuntes"); papers(k, X - 0.55, T, Z + 0.28, 0.12, 4); pens(k, X - 0.12, T, Z + 0.05); for (let q = 0; q < 4; q++) flat(k, q * 2 + 1, X + 0.12, T + q * 0.032, Z + 0.16, 0.5 + 0.12 * Math.sin(q * 4), 0.17, 0.24, 0.032, q === 3 ? R : undefined); for (let q = 0; q < 2; q++) flat(k, q * 3, X - 0.95, T + q * 0.028, Z - 0.2, -0.3 + 0.2 * q, 0.16, 0.23, 0.028, q === 1 ? R : undefined);
   yield; R.solids.push([X - W / 2 - 0.05, Z - D / 2 - 0.4, X + W / 2 + 0.05, Z + D / 2 + 0.45]);
 }
 /** Who looks after it: a desk of cedar and lagoon green by the door, a screen, a stamp, what came back today. */
 function* desk(R: RoomSet, lamp: (p: V3, q: number) => void): Generator<void, void> {
   const k = R.k, { x: X, z: Z } = DESK, W = 1.9, D = 0.72, T = 0.8; void lamp; k.at(X, 0, Z - 0.1, P, () => { k.box("oak", 0, T - 0.045, 0, W, 0.045, D, { tint: OAK, lm: 20, bevel: 0.01, skip: "" }); k.box("lacquer", 0, 0.1, D / 2 - 0.05, W - 0.1, T - 0.145, 0.03, { tint: LAGOON, lm: 10, skip: "t" }); for (let i = 0; i < 4; i++) k.box("lacquer", -W / 2 + 0.05 + 0.23 + i * 0.45, 0.17, D / 2 - 0.0325, 0.38, T - 0.29, 0.008, { tint: mul(LAGOON, 1.25), lm: 6, bevel: 0.003, skip: "n" }); k.box("rubber", 0, 0, 0.02, W - 0.16, 0.1, D - 0.18, { tint: IRON, lm: 3, skip: "tb" }); for (const s of [-1, 1]) k.box("oak", s * (W / 2 - 0.03), 0, 0, 0.045, T - 0.045, D - 0.06, { tint: CEDAR, lm: 7, skip: "tb", rot: true }); k.rect("pic", [-0.55, T - 0.128, D / 2 - 0.0345], [1.1, 0, 0], [0, 0.082, 0], { pic: R.pic(1.1, 0.082, label("PRÉSTAMO Y DEVOLUCIÓN"), 420), lm: 8, noCast: true }); });
-  yield; caneChair(k, X + 0.1, Z + 0.55, P, { wood: CEDAR, pad: CORAL }); laptop(k, X + 0.1, T, Z - 0.05, P, {}); deskLamp(R, X - 0.72, T, Z - 0.1, P, { shade: hex("#1f6b4c"), power: 9 }); for (let q = 0; q < 5; q++) flat(k, q * 5 + 2, X + 0.66, T + q * 0.034, Z - 0.12, P + 0.1 * Math.sin(q * 3), 0.17, 0.24, 0.032); pens(k, X - 0.42, T, Z - 0.12); R.solids.push([X - W / 2 - 0.03, Z - 0.5, X + W / 2 + 0.03, Z + 0.95]);
+  yield; caneChair(k, X + 0.1, Z + 0.55, P, { wood: CEDAR, pad: CORAL });
+  // The desk faces the opposite way to the study seat. Leave the old light slots intact.
+  putAway(k, () => laptop(k, X + 0.1, T, Z - 0.05, P));
+  lay(k, topOf(k, X + 0.1, T, Z - 0.02), () => computer(R, X + 0.1, T, Z - 0.02, 0, "Préstamos y devoluciones"));
+  deskLamp(R, X - 0.72, T, Z - 0.1, P, { shade: hex("#1f6b4c"), power: 9 }); for (let q = 0; q < 5; q++) flat(k, q * 5 + 2, X + 0.66, T + q * 0.034, Z - 0.12, P + 0.1 * Math.sin(q * 3), 0.17, 0.24, 0.032, q === 4 ? R : undefined); pens(k, X - 0.42, T, Z - 0.12); R.solids.push([X - W / 2 - 0.03, Z - 0.5, X + W / 2 + 0.03, Z + 0.95]);
 }
 /** The old catalogue: thirty little drawers with brass pulls, their cards still in them. */
 function catalogue(R: RoomSet) { const k = R.k, W = 1.2, H = 1.18, D = 0.44; k.box("oak", 0, 0.1, 0, W, H - 0.1, D, { tint: CEDAR, lm: 9, bevel: 0.008, skip: "b" }); k.box("oak", 0, H, 0, W + 0.06, 0.03, D + 0.05, { tint: mul(CEDAR, 1.15), lm: 10, bevel: 0.006, skip: "" }); for (const s of [-1, 1]) for (const q of [-1, 1]) k.box("oak", s * (W / 2 - 0.05), 0, q * (D / 2 - 0.05), 0.06, 0.1, 0.06, { tint: CEDAR, lm: 2, skip: "tb" }); for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const x = -W / 2 + 0.04 + (i + 0.5) * ((W - 0.08) / 5), y = 0.15 + j * 0.166; k.box("oak", x, y, D / 2 + 0.004, 0.205, 0.148, 0.014, { tint: mul(OAK, 0.92 + ((i * 3 + j) % 4) * 0.05), lm: 5, bevel: 0.003, skip: "n" }); k.box("brass", x, y + 0.082, D / 2 + 0.012, 0.08, 0.04, 0.004, { tint: BRASS, lm: 1, skip: "n", pc: true }); k.box("plaster", x, y + 0.087, D / 2 + 0.0145, 0.066, 0.03, 0.002, { tint: [0.88, 0.84, 0.72], lm: 1, skip: "nb", pc: true }); k.lathe("brass", x, y + 0.03, D / 2 + 0.016, [[0.007, -0.008], [0.011, 0], [0.007, 0.008], [0, 0.009]], 8, { tint: BRASS, lm: 1, pc: true }); } pot(k, -0.38, 0, 0.09, 0.14, CREAM, { y: H + 0.03, saucer: false }); trailing(k, -0.38, H + 0.15, 0.03, 0.5, 9, { out: P / 2, vines: 5 }); for (let q = 0; q < 3; q++) flat(k, q * 4 + 1, 0.25, H + 0.03 + q * 0.034, 0, 0.1 * q, 0.2, 0.27, 0.032); }
