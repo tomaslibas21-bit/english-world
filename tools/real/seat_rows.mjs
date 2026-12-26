@@ -140,7 +140,9 @@ function contacts() {
       const X = p.x - x0 - (motion?.x ?? 0), Z = p.z - z0 - (motion?.z ?? 0);
       const r = Math.abs(X * co - Z * si), z = X * si + Z * co;
       if (pose.reading) {
-        if (r < 0.36 && y >= 0.12 && z > -0.5) hit("cushion", Math.max(z - (y < 0.32 ? 0.43 : 0.396), y - 0.44));
+        // The sofa's soft front curls down. Above z=.34 all eight
+        // rows in shapes.soft lie below y=.44 - .4*(z-.34).
+        if (r < 0.36 && y >= 0.12 && z > -0.5) hit("cushion", Math.max(z - (y < 0.32 ? 0.43 : 0.396), y - 0.44 + 0.4 * Math.max(0, z - 0.34)));
         if (r < 0.53 && z > -0.39 && z < 0.43 && y > 0.14 && y < 0.61) hit("arm", 0.36 - r);
         continue;
       }

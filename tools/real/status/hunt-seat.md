@@ -61,7 +61,7 @@ the office aisle there was no turn around the chair either.
   during the reach. The right hand now takes the early lift only with
   the longer forward swing. It lets go before stepping away. I kept
   the same timing on either side of any mid-reach interruption.
-  Replayed both learners at both English office chairs at 30 Hz.
+  I replayed both learners at both office chairs in both towns at 30 Hz.
   The skin check reported no remaining contacts at the table, door
   or either chair. Both panel shapes passed too.
 
@@ -85,7 +85,8 @@ cushion. Guided soles now give at least 47 mm of leg clearance.
 
 The clothes dropped 60–79 mm on switching into the book pose.
 `games/reading.ts` and `hero-move.ts` align the hips and book with the
-cushion. The measured change at either handoff is now at most 13 mm.
+cushion. In that pass I measured at most 13 mm of vertical movement
+at either handoff.
 The fingers took 0.30 s to catch the floating book. I set the first grip at
 once and left subsequent page turns alone. The first frame at 20, 30 and
 60 Hz went from 17%, 11% and 6% grip to 100% in each case.
@@ -142,11 +143,45 @@ at 20 Hz plus that frame take 2.50 s. The game can show the text throughout.
   to simple fits of the hard surfaces. It cannot certify every triangle,
   cloth fold or possible starting pose.
 - TypeScript clean. All 84 targeted Vitest cases passed across 10 test
-  files after extending the timeout for CPU contention. I left the default
+  files before the last clearance adjustments. I extended the timeout
+  for CPU contention. I left the default
   timeout in the project alone. No new geometry, lights, shaders or
-  downloaded assets. The changed runtime modules add about 7,798 bytes
-  minified, approximately 3,383 bytes compressed for Spanish and 3,194
+  downloaded assets. The changed runtime modules add about 7,815 bytes
+  minified, approximately 3,378 bytes compressed for Spanish and 3,201
   for English, estimated with esbuild and gzip against 799e83f93.
+
+## Picture review
+
+I inspected 48 rows of 28 pictures, every 0.2 s from the approach through
+standing and leaving. That covers both phone shapes (384 × 216 and
+216 × 384), both learners and all six starts per edition. I counted both
+pier partners even though they share a chair. The highest count among
+these samples was 489,858 triangles including the initial walking view.
+The highest I measured during the chair movement was 428,928.
+
+I used the rows to find and correct problems over successive passes.
+They span several revisions. I didn't recapture every image after the
+last changes to fingers, shoes, sleeves, cushion and camera. I replayed the table
+sequences with `--skin --panel --check` at 30 Hz after the relevant
+changes. Both phone projections passed for all 32 table runs. With
+the skin test on the 16 landscape runs there were no overlaps reported
+at the rail, board, legs, back, door or tabletop. The same body motion
+drives both shapes of screen. The panel test projects the joints into the
+available area. It doesn't draw the user interface.
+
+I also tried walking away ten frames after the reading scene ended.
+All eight returns released control on the input frame. In Maple Harbor
+the woman's trousers reached 5 mm into the rectangular cushion test at frame
+72 on both chairs, just before the book came up. In `rooms/seat.ts`
+I raised her sit by 8 mm to account for the difference between the two
+hip offsets in `hero-move.ts`. I repeated both of her English starts
+with an interrupted return and both Spanish ones with the full return.
+The box still flagged 4 mm at the rounded front in English. I checked
+the actual 8 by 28 subdivisions of the 92 cm sofa in `shapes.soft`.
+The maximum of y + 0.4 × (z − 0.34) is 0.43693 m rounded up.
+The front of the check now follows a plane above that curve at 0.44 m.
+I kept the same 0.44 m threshold over the flat cushion core.
+Both English chairs passed the 30 Hz rerun, as did both Spanish ones.
 
 ## What I left alone
 

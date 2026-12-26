@@ -161,7 +161,10 @@ export class Seat {
     h.air = null;
     h.pose = down > 0 ? "sit" : null;
     // The cane seat's height is the board, with a 45 mm pad above it.
-    h.seat = this.chair[3] + (this.reading ? 0 : h.who === "man" ? 0.029 : 0.044);
+    // On the deep cushion, match the two readers' hip heights as the
+    // thighs settle. The woman's sit offset in Mover is 8 mm lower.
+    const man = h.who === "man";
+    h.seat = this.chair[3] + (this.reading ? (man ? 0 : 0.008) : man ? 0.029 : 0.044);
     // Step across the open space one foot at a time. Both heels must clear
     // the front legs before the chair can join the table.
     const feet = [1, -1].map(g => {
