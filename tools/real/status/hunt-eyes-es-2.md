@@ -2,7 +2,7 @@ New light needed — town east (Puerto Colibrí).
 
 # Puerto Colibrí on foot · eyes-es-2
 
-I took the 50 minutes in the order over the general 90. Starting point `edb71bce7`. I took the three named places to include all their street fronts, including the north rental front at z 0.5 and the fuel price mast at z 2.2. Otherwise I stayed between x 70–130 and z 5–45. The separate rooms belong to rooms-es-1 in `places.txt`. I found no `tomas.md`.
+I took the 50 minutes in the order over the general 90. Starting point `edb71bce7`. I included the full street fronts of the three named places, even the north rental front at z 0.5 and the fuel price mast at z 2.2. Otherwise I stayed between x 70–130 and z 5–45. The separate rooms belong to rooms-es-1 in `places.txt`. I found no `tomas.md`.
 
 ## Repairs and evidence
 
@@ -32,7 +32,7 @@ I took the 50 minutes in the order over the general 90. Starting point `edb71bce
 
 ## Marks out of ten
 
-I used `town_at.mjs --phone --size=800x450` and the same sample’s `S.windows` and `S.shot` directly for the computer and return walk. Eye at y 1.65, vertical field 56° except G11 at 52°. The first pair is camera x,z, the next three numbers are the target. P means phone (800 × 450), D means computer (1120 × 630). These are Chromium software renders. The three fronts and the approach each have 9–11 first views. The computer uses film and the woman learner. For the shoulder views, her x,z,yaw are G11 (111.53,7.15,−3), C11 (97.85,30.4,3.14), R11 (84.25,−2,0), S11 (85,24.5,−2.8). The first scene remained loaded while the last computer shots rendered. The return uses one shot per stop (one antialiasing sample for computer film) and the game's `thrift=1` on both tiers. The sample's first computer pass leaves it off. Lighting at changed fixtures is provisional until the east bake.
+I used `town_at.mjs --phone --size=800x450` and the same sample’s `S.windows` and `S.shot` directly for the computer and return walk. Eye at y 1.65, vertical field 56° except G11 at 52°. The first pair is camera x,z, the next three numbers are the target. P means phone (800 × 450), D means computer (1120 × 630). These are Chromium software renders. The three fronts and the approach each have 9–11 first views. The computer uses film and the woman learner. For the shoulder views, her x,z,yaw are G11 (111.53,7.15,−3), C11 (97.85,30.4,3.14), R11 (84.25,−2,0), S11 (85,24.5,−2.8). The first scene remained loaded while the last computer shots rendered. The return used one shot per stop and the game's `thrift=1`. The sample's first computer pass leaves it off. Lighting at changed fixtures is provisional until the east bake.
 
 | Stop | From → towards | First | Second | What gives it away |
 |---|---|---:|---:|---|
@@ -84,7 +84,7 @@ I used `town_at.mjs --phone --size=800x450` and the same sample’s `S.windows` 
 
 ## Checks and handoff
 
-- The first two runs of `bash tools/real/heavy.sh npx tsc --noEmit -p .` passed without diagnostics before the last sticker height change. `git diff --check` clean. On seven game files, minified separately with esbuild and gzipped together, about 35.8 → 36.2 KB (under 0.5 KB extra). No new assets or shaders.
+- All three runs of `bash tools/real/heavy.sh npx tsc --noEmit -p .` passed without diagnostics, including the final sticker height change. `git diff --check` clean. On seven game files, minified separately with esbuild and gzipped together, about 35.8 → 36.2 KB (under 0.5 KB extra). No new assets or shaders.
 - The sign sheet stayed at 95.74 and 199.45 pixels per metre. Same 374 faces, 1,304 triangles. The reset display gets 107 × 69 pixels on phone, 224 × 144 on computer.
 - As in `astra-streets-s5.md`, the owner should rebuild the town walk map with the other changes and bake east. Shapes changed from `1379324:-551351346` to `1379138:387472300`. I stopped the extra scratch rebuild after the floor pass to free the machine for the final type check. Walkable cells were not compared. No shared map or light files committed.
 
@@ -92,7 +92,7 @@ I used `town_at.mjs --phone --size=800x450` and the same sample’s `S.windows` 
 
 - The original phone walk with the camera settled peaked at 296,097 triangles. At first draw after a jump, `S.shot` counts the extra pass to redraw the sun’s shadow too (`sample/dev.ts`, `stage.ts`, over 7 m with dt = 0). The phone return reached 604,921 at G3, 519,913 at R4 and 519,497 at G2. On adjacent shots with the shadow already in place the counts were 149,776 at G6 and 163,200 at G5. First computer walk, without the game's cuts, reached 1,992,051 at G11. This is over the requested limits in those captures. I have not changed shared shadow or distance settings. The local meshes and signs together lost 186 triangles. I cannot certify the peak for the whole game.
 - At S3 the dark pickup has a sharp V of reflected colour on the tailgate. Cannot establish a hole from that. The model is shared across towns. At S11 I put the camera behind the wall on purpose. The blossoms obscure the learner from there. This is not proof of an obstruction on the walking camera.
-- Empty second marks mean no matched return image reviewed within the time. G3 also checked on the phone after repair, 8/10. The zeros are clear on that face as well.
+- Of 40 first views I reviewed 19 matched returns on phone plus three extra phone views. Empty second marks mean I did not finish those repeats before the stop. The desktop return did not finish its first image. G3 also checked on the phone after repair, 8/10. The zeros are clear on that face as well.
 
 ## Sound on this walk
 
