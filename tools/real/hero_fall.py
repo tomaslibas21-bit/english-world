@@ -2,15 +2,16 @@
 jeans over leather boots (the boots are made in the game: src/editions/en/game/real/maple/dress.ts), for her a loose cable knit with a ribbed
 neck, for him a close fine knit with a stand-up collar, a zip half open and the edge of a white T-shirt. Lengths in metres, on the body at rest."""
 HEMK, BAND = PEL - (.076 if MAN else .066), (.052 if MAN else .060)  # (where the knit ends and how high its ribbing is)
-CUFF, ENDS = (1.70, 1.945) if MAN else (1.70, 1.970)                 # (where the ribbed cuff begins and ends: 1 the elbow, 2 the wrist)
-LOWJ, RISE = (.040, .046) if MAN else (.086, .012)                   # (the hem of the jeans behind, how much higher it lies on the boot in front)
+CUFF, ENDS = (1.76, 2.010) if MAN else (1.76, 2.030)                 # (where the ribbed cuff begins and ends: 1 the elbow, 2 the wrist)
+LOWJ, RISE = (.036, .040) if MAN else (.086, .012)                   # (the hem of the jeans behind, how much higher it lies on the boot in front)
+OUT_ = P + (PH - P) * .45                                            # (how the arms hang while the knit falls)
 ZC = .024 if MAN else .020; YS, YF, YB = [NECK[1] + d for d in ((-.010, -.048, -.006) if MAN else (-.011, -.056, -.005))]
 round_ = lambda v: np.arctan2(v[:, 0], v[:, 2] - ZC); wide_ = lambda v: np.hypot(v[:, 0], v[:, 2] - ZC)
 def neckline(v):
     """How high the hole for the neck lies: deep in front, up to the root of the neck at the sides and behind."""
     c = np.cos(round_(v)); return YS + (YF - YS) * np.maximum(0, c) ** 1.4 + (YB - YS) * np.maximum(0, -c)
 # ---- jeans: they lie on seat and thighs, and fall straight from there
-WAIST = PEL + (.056 if MAN else .070); crotch_ = J0["thigh_l"][2]; TUBE = ([-.05, .04, .10, KNEE - .14, KNEE, KNEE + .16], [.0640, .0640, .0645, .0690, .0755, .0815]) if MAN else ([-.05, .08, .14, KNEE - .14, KNEE, KNEE + .14], [.0575, .0575, .0580, .0625, .0670, .0760])
+WAIST = PEL + (.056 if MAN else .070); crotch_ = J0["thigh_l"][2]; TUBE = ([-.05, .04, .10, KNEE - .14, KNEE, KNEE + .16], [.0610, .0610, .0620, .0670, .0740, .0810]) if MAN else ([-.05, .08, .14, KNEE - .14, KNEE, KNEE + .14], [.0530, .0530, .0540, .0585, .0630, .0730])
 def straight(v, L):
     v = v.copy()
     for k, s_ in ((1, "l"), (-1, "r")):
@@ -35,13 +36,13 @@ def pull(v, L):
     """How much longer the cloth is than it was cut, and shorter where it is ribbed: there it holds on to wrist and hip, and what is above it blouses a little."""
     a = arm_(L); cu, bd = smooth(CUFF - .01, CUFF + .04, L[:, 1]) * a, smooth(HEMK + BAND + .010, HEMK + BAND - .006, Y(v)) * (L[:, 0] < .4); on = 1 - np.maximum(cu, bd)
     if MAN: s = np.where(a, .014 + .020 * bump(L[:, 1], 1.05, .16) + .040 * bump(L[:, 1], CUFF - .09, .08), .006 + .034 * bump(Y(v), HEMK + BAND + .040, .034) + .012 * bump(Y(v), PEL + .13, .06)); return s * on - .13 * cu - .07 * bd
-    s = np.where(a, .020 + .020 * bump(L[:, 1], 1.05, .18) + .060 * bump(L[:, 1], CUFF - .09, .09), .020 + .045 * bump(Y(v), HEMK + BAND + .042, .036)); return s * on - .16 * cu - .13 * bd
+    s = np.where(a, .020 + .020 * bump(L[:, 1], 1.05, .18) + .060 * bump(L[:, 1], CUFF - .09, .09), .012 + .042 * bump(Y(v), HEMK + BAND + .040, .034)); return s * on - .16 * cu - .13 * bd
 if MAN: VEEK, ZEND = SH[1] + .012, SH[1] - .080; slit = lambda y: .0335 * np.clip((y - VEEK) / (YF - VEEK), 0, 1.4) ** .85; open_ = lambda v, L: -np.where((v[:, 2] > ZC) & (L[:, 0] < .5) & (Y(v) > VEEK - .02), slit(Y(v)) + (Y(v) - VEEK) * .02 - np.abs(v[:, 0]) - .0005, -1.0)
-G["knit"] = dict(keep=(P0[:, 1] > HEMK - .06) & ((ARM < .5) | (ARMT < 2.06)) & (P0[:, 1] < NECK[1] + .03),
-    out=(lambda p, a, t: np.where(a > .4, .0052 + .0030 * smooth(.05, .8, t) + .0040 * smooth(.9, 1.4, t) - .0062 * smooth(CUFF - .06, CUFF + .02, t), .0062 + .0060 * smooth(SH[1] - .06, PEL + .03, p[:, 1]) - .0040 * smooth(HEMK + BAND + .02, HEMK + BAND - .01, p[:, 1]))) if MAN else (lambda p, a, t: np.where(a > .4, .0095 + .0065 * smooth(.05, .7, t) + .0030 * smooth(1.0, 1.4, t) - .0125 * smooth(CUFF - .06, CUFF + .02, t), .0105 + .0070 * smooth(SH[1] - .03, HEMK + .05, p[:, 1]) - .0075 * smooth(HEMK + BAND + .02, HEMK + BAND - .01, p[:, 1]))),
+G["knit"] = dict(keep=(P0[:, 1] > HEMK - .06) & ((ARM < .5) | (ARMT < 2.12)) & (P0[:, 1] < NECK[1] + .03),
+    out=(lambda p, a, t: np.where(a > .4, .0052 + .0030 * smooth(.05, .8, t) + .0040 * smooth(.9, 1.4, t) - .0062 * smooth(CUFF - .06, CUFF + .02, t), .0062 + .0060 * smooth(SH[1] - .06, PEL + .03, p[:, 1]) - .0040 * smooth(HEMK + BAND + .02, HEMK + BAND - .01, p[:, 1]))) if MAN else (lambda p, a, t: np.where(a > .4, .0080 + .0055 * smooth(.05, .7, t) + .0030 * smooth(1.0, 1.4, t) - .0105 * smooth(CUFF - .06, CUFF + .02, t), .0085 + .0050 * smooth(SH[1] - .03, HEMK + .05, p[:, 1]) - .0055 * smooth(HEMK + BAND + .02, HEMK + BAND - .01, p[:, 1]))),
     cuts=[lambda v, L: np.where(L[:, 0] < .5, Y(v) - HEMK, 1.0), lambda v, L: np.where(arm_(L), (ENDS - L[:, 1]) * .25, 1.0), lambda v, L: -np.where(L[:, 0] < .45, np.minimum((.100 if MAN else .081) - wide_(v), Y(v) - neckline(v)), -1.0)] + ([open_] if MAN else []), seams=[side_seam, armhole], soft=3,
-    shape=lambda v, L: v + (hang(v, L, SH[1] - .13, .22, 0) - v if MAN else hang(v, L, SH[1] - .10, .66, .004) - v) * smooth(HEMK + BAND - .010, HEMK + BAND + .040, Y(v))[:, None], firm=heavy, rib=ribbed,
-    pin=lambda v, L: np.maximum(np.where(L[:, 0] < .45, smooth(.034, .008, neckline(v) - Y(v)) * (wide_(v) < .13), 0), np.maximum(.45 * smooth(ENDS - .10, ENDS - .03, L[:, 1]) * arm_(L), (0 if MAN else .50) * smooth(HEMK + .030, HEMK + .004, Y(v)) * (L[:, 0] < .4))), bend=1.1 if MAN else 2.0, stiff=20 if MAN else 15, mass=.28 if MAN else .42, over=["jeans"], loose=pull, wrist=2.03, calm=3 if MAN else 5)
+    shape=lambda v, L: v + (hang(v, L, SH[1] - .13, .22, 0) - v if MAN else hang(v, L, SH[1] - .10, .54, 0) - v) * smooth(HEMK + BAND - .010, HEMK + BAND + .040, Y(v))[:, None], firm=heavy, rib=ribbed,
+    pin=lambda v, L: np.maximum(np.where(L[:, 0] < .45, smooth(.034, .008, neckline(v) - Y(v)) * (wide_(v) < .13), 0), np.maximum(.45 * smooth(ENDS - .10, ENDS - .03, L[:, 1]) * arm_(L), (0 if MAN else .50) * smooth(HEMK + .030, HEMK + .004, Y(v)) * (L[:, 0] < .4))), bend=1.1 if MAN else 2.0, stiff=20 if MAN else 15, mass=.28 if MAN else .42, over=["jeans"], loose=pull, wrist=2.11, calm=3 if MAN else 5)
 # ---- what is sewn onto it
 def open_edge(c):
     """The edge of the hole for the neck, point after point; from the middle of the back over their left side and the front."""

@@ -78,20 +78,20 @@ def booted(thick):
     """How much further out feet and ankles are in boots."""
     if not thick: return 0
     n = yup(normal(zup(P[:13380]), body_f)); return n * (thick * smooth(.175, .150, P[:13380, 1]) * (LEG[:13380] > .5))[:, None]
-def drape(name, v, f, L, pin, frames=60, bend=.6, stiff=22, mass=.25, gap=.0035, shrink=0.0, quality=5, own=False, still=False, over=(), loose=None, arms=True, shod=0.0, wrist=1.75, firm=None):
+def drape(name, v, f, L, pin, frames=60, bend=.6, stiff=22, mass=.25, gap=.0035, shrink=0.0, quality=5, own=False, still=False, over=(), loose=None, arms=True, shod=0.0, wrist=1.75, firm=None, rest=None):
     """`v`: points as cut, round the body with raised arms; `pin`: how firmly each point goes with the body (0 to 1). Returns them as they hang.
     `over`: clothes worn under it (points, faces); `loose`: how much longer the cloth is than it was cut (share, each point).
     `own`: the cloth also keeps off itself; `still`: the arms are down already (a finer cloth laid on from a coarser one).
-    `loose` below 0: it draws together (ribbing); `shod`: how thick the boots are that it falls on (m); `wrist`: how far down the arm it lies; `firm`: where it hardly bends (0 to 1, each point)."""
-    t0 = time.time(); src = P0[TG]; from scipy.spatial import cKDTree; d, i = cKDTree(src).query(v, 8); w = 1 / (d ** 2 + 2e-5); w /= w.sum(1, keepdims=True); go = lambda T: v + ((T[TG][i] - src[i]) * w[..., None]).sum(1); keys = [go(PH), go(P)] if not still else [v, v]
+    `loose` below 0: it draws together (ribbing); `shod`: how thick the boots are that it falls on (m); `wrist`: how far down the arm it lies; `firm`: where it hardly bends (0 to 1, each point); `rest`: how the body stands in the end (else P)."""
+    END = P if rest is None else rest; t0 = time.time(); src = P0[TG]; from scipy.spatial import cKDTree; d, i = cKDTree(src).query(v, 8); w = 1 / (d ** 2 + 2e-5); w /= w.sum(1, keepdims=True); go = lambda T: v + ((T[TG][i] - src[i]) * w[..., None]).sum(1); keys = [go(PH), go(END)] if not still else [v, v]
     # the body as something to fall on: hands out of the way
-    keep = [q for q in body_f if max(ARM[j] * (ARMT[j] > (wrist if arms else -9)) for j in q) < .5 and max(HEADW[j] for j in q) < .6]; feet = booted(shod) + (padded() if FALL and arms else 0); col = mesh("body", zup((P if still else P0)[:13380] + feet), keep)
+    keep = [q for q in body_f if max(ARM[j] * (ARMT[j] > (wrist if arms else -9)) for j in q) < .5 and max(HEADW[j] for j in q) < .6]; feet = booted(shod) + (padded() if FALL and arms else 0); col = mesh("body", zup((END if still else P0)[:13380] + feet), keep)
     def key(o, base, L2):
         o.shape_key_add(name="Basis")
         for n, k in enumerate(L2):
             s = o.shape_key_add(name=f"k{n}"); s.data.foreach_set("co", zup(k).ravel()); a, b = (3, 14), (14, 26)
             for fr_, val in (((a[0], 0), (a[1], 1), (b[1], 0)) if n == 0 else ((b[0], 0), (b[1], 1))): s.value = val; s.keyframe_insert("value", frame=fr_)
-    still or key(col, None, [PH[:13380] + feet, P[:13380] + feet]); under = []
+    still or key(col, None, [PH[:13380] + feet, END[:13380] + feet]); under = []
     for k_, (ov, of_) in enumerate(over): u_ = mesh(f"under{k_}", zup(ov), of_); u_.modifiers.new("c", "COLLISION"); u_.collision.thickness_outer = gap; u_.collision.thickness_inner = .012; u_.collision.cloth_friction = 6; under.append(u_)
     cm = col.modifiers.new("c", "COLLISION"); col.collision.thickness_outer = gap; col.collision.thickness_inner = .02; col.collision.cloth_friction = 6; col.collision.damping = .3
     o = mesh(name, zup(v), f); still or key(o, None, keys); vg = o.vertex_groups.new(name="pin")
@@ -217,11 +217,13 @@ def dress(nm):
         for k in range(len(r)): c, n, _, _ = T.find_nearest(tuple(r[k])); c, n = np.array(c), np.array(n); s = (r[k] - c) @ n; r[k] += n * max(0, .0028 - s)
         r = calm(r, f1, 1, .3)
     else:
-        under = [(DONE[k]["v"], DONE[k]["f1"]) for k in g.get("over", []) if k in DONE] + [(b_["v"], [q for q in b_["f1"].tolist() if not (MAN and max(abs(b_["v"][j, 0]) for j in q) < .15 and b_["v"][q[0], 2] > 0)]) for b_ in [DONE.get("belt")] if b_ is not None and nm == "shirt"]; lo = g.get("loose"); top = nm in ("shirt", "knit"); kw = dict(bend=g["bend"], stiff=g["stiff"], mass=g.get("mass", .25), over=under, arms=top, shod=g.get("shod", 0), wrist=g.get("wrist", 1.75)); again = lambda x: np.maximum(x, 0); fi = g.get("firm"); a = drape(nm, v, f, L, g["pin"](v, L), loose=lo(v, L) if lo else None, firm=fi(v, L) if fi else None, **kw); _, (r1,) = refine(f, [a]); r = drape(nm + " fine", r1, f1, L1, g["pin"](v1, L1), frames=26, still=True, **{**kw, "bend": g["bend"] * .4}, loose=again(lo(v1, L1)) * (.55 if top else .3) if lo else None, firm=fi(v1, L1) if fi else None); r = calm(r, f1, g.get("calm", 2 if top else 3), .45)
+        under = [(DONE[k]["v"], DONE[k]["f1"]) for k in g.get("over", []) if k in DONE] + [(b_["v"], [q for q in b_["f1"].tolist() if not (MAN and max(abs(b_["v"][j, 0]) for j in q) < .15 and b_["v"][q[0], 2] > 0)]) for b_ in [DONE.get("belt")] if b_ is not None and nm == "shirt"]; lo = g.get("loose"); top = nm in ("shirt", "knit"); kw = dict(bend=g["bend"], stiff=g["stiff"], mass=g.get("mass", .25), over=under, arms=top, shod=g.get("shod", 0), wrist=g.get("wrist", 1.75), rest=OUT_ if FALL and top else None); again = lambda x: np.maximum(x, 0); fi = g.get("firm"); a = drape(nm, v, f, L, g["pin"](v, L), loose=lo(v, L) if lo else None, firm=fi(v, L) if fi else None, **kw); _, (r1,) = refine(f, [a]); r = drape(nm + " fine", r1, f1, L1, g["pin"](v1, L1), frames=26, still=True, **{**kw, "bend": g["bend"] * .4}, loose=again(lo(v1, L1)) * (.55 if top else .3) if lo else None, firm=fi(v1, L1) if fi else None); r = calm(r, f1, g.get("calm", 2 if top else 3), .45)
     if g.get("snug"):  # (the waistband hugs the waist)
         T = BVHTree.FromPolygons([tuple(x) for x in P[:13380]], [list(q) for q in body_f]); top_ = r[:, 1].max(); w = smooth(top_ - .070, top_ - .026, r[:, 1])
         for k in np.where(w > .01)[0]: c, n, _, _ = T.find_nearest(tuple(r[k])); c, n = np.array(c), np.array(n); r[k] += n * ((g["snug"] - (r[k] - c) @ n) * w[k])
     if (MAN and nm == "shirt") or nm == "knit": r = bridged(r, f1, L1)
+    if FALL and top:  # (the arms hang further out while the cloth falls, or they would press on the hem; now it goes with them to where they are)
+        from scipy.spatial import cKDTree; d, i = cKDTree(P0[TG]).query(v1, 8); w = 1 / (d ** 2 + 2e-5); w /= w.sum(1, keepdims=True); r = r + ((P - OUT_)[TG][i] * w[..., None]).sum(1)
     if g.get("rib"): k = g["rib"](v1, L1); r = trim(calm(r, f1, 14, .5, hold=1 - k), f1, 30); r = calm(r, f1, 6, .5, hold=1 - k)  # (ribbing keeps its line)
     r = trim(r, f1, 10 if nm in ("shirt", "knit") else 4); return dict(v=r, f=f, f1=f1, L=L1, n=len(v), uv=uv, ft=ft, piece=piece, own=own)
 def bridged(v, f, L):

@@ -12,6 +12,7 @@ import type { GroundKind } from "./bank";
 import { Desk } from "./desk";
 import { Ears, type Frame } from "./ears";
 import { Store } from "./store";
+import { SEASON } from "../hero-season";
 
 export type { Frame } from "./ears";
 /** What lies under the feet at a place in the town; `y`: how high they stand, `lawn`: where grass grows. */
@@ -40,7 +41,7 @@ export class Sound {
   /** After each picture: what there is to hear now, or null when the look didn't draw. */
   frame(f: (() => Frame | null) | null, lawn: Sound["lawn"] = null) {
     if (this.gone) return; const P = audio.lookPlace(), now = performance.now(); if (f) { this.last = now; if (!this.asked) { this.asked = true; this.store.want("tap", "door", "air", "palms", "carDoor", "swell"); } } this.lawn = lawn ?? this.lawn; if (!P) { this.ears?.hear(null); return; }
-    if (P.ctx !== this.ctx) { this.ears?.dispose(); this.small?.dispose(); this.ctx = P.ctx; this.ears = new Ears(P.ctx, P.world, this.store, this.phone, this.woman ? "sandal" : "sneaker"); this.ears.under = (x, z) => groundAt(x, z, 0.15, this.lawn); this.small = new Desk(P.ctx, P.fx, this.store, 4); this.small.volume(1, 0.01); this.lent = 0; }
+    if (P.ctx !== this.ctx) { this.ears?.dispose(); this.small?.dispose(); this.ctx = P.ctx; this.ears = new Ears(P.ctx, P.world, this.store, this.phone, SEASON ? "boot" : this.woman ? "sandal" : "sneaker"); this.ears.under = (x, z) => groundAt(x, z, 0.15, this.lawn); this.small = new Desk(P.ctx, P.fx, this.store, 4); this.small.volume(1, 0.01); this.lent = 0; }
     if (this.lent !== P.level) { this.lent = P.level; this.small!.volume(P.level, 0.1); }
     const F = f && this.live ? f() : null; if (F) { F.radio = P.radio || audio.playingBed !== null; /* (a small game with a room and music of its own) */ if (F.drive) F.drive.revs = this.revs; if (import.meta.env.DEV) this.note(F); } this.ears!.hear(F, P.level * (audio.playingBed ? 0.3 : P.radio ? 0.5 : 1));
   }

@@ -14,7 +14,7 @@ const takes = (n: number, seed: number, f: (r: R, i: number) => Take): Take[] =>
 // ---------------------------------------------------------------- steps
 export const GROUNDS = ["paving", "asphalt", "sand", "wood", "grass", "tile", "boards"] as const;
 export type GroundKind = (typeof GROUNDS)[number];
-export type Shoe = "sneaker" | "sandal";
+export type Shoe = "sneaker" | "sandal" | "boot";
 export type Gait = "walk" | "run" | "land";
 interface G { /** what rings when it is hit: Hz, strength, seconds */ ring: number[][]; /** the dull weight of the body: Hz, strength */ low: [number, number]; /** the sole's knock: Hz, width, strength, seconds */ knock: [number, number, number, number]; /** grains under the sole: how many a second, from and to Hz, how long each rings, strength */ grit: [number, number, number, number, number]; /** the sole that slides a little: Hz, strength */ rub: [number, number]; /** how soft the ground is (s until the blow is there) */ give: number }
 const GROUND: Record<GroundKind, G> = {
@@ -26,7 +26,7 @@ const GROUND: Record<GroundKind, G> = {
   tile: { ring: [[910, 0.17, 0.045], [1740, 0.12, 0.032], [3260, 0.07, 0.02], [4800, 0.03, 0.012]], low: [96, 0.36], knock: [1650, 0.9, 0.5, 0.03], grit: [60, 3400, 9000, 0.0012, 0.07], rub: [3100, 0.035], give: 0.0015 },
   boards: { ring: [[172, 0.30, 0.09], [288, 0.22, 0.07], [540, 0.12, 0.045], [1220, 0.05, 0.022]], low: [90, 0.36], knock: [980, 0.8, 0.45, 0.035], grit: [40, 2800, 7000, 0.0013, 0.06], rub: [2200, 0.04], give: 0.0025 },
 };
-const SHOE: Record<Shoe, { top: number; ring: number; low: number; knock: number; give: number; slap: number }> = { sneaker: { top: 5200, ring: 0.75, low: 1.1, knock: 0.85, give: 2.2, slap: 0 }, sandal: { top: 9500, ring: 1.25, low: 0.8, knock: 1.15, give: 1, slap: 0.22 } };
+const SHOE: Record<Shoe, { top: number; ring: number; low: number; knock: number; give: number; slap: number }> = { sneaker: { top: 5200, ring: 0.75, low: 1.1, knock: 0.85, give: 2.2, slap: 0 }, sandal: { top: 9500, ring: 1.25, low: 0.8, knock: 1.15, give: 1, slap: 0.22 }, /* (a leather heel: a round, dry knock) */ boot: { top: 6800, ring: 1.05, low: 1.2, knock: 1.2, give: 1.3, slap: 0 } };
 /** One foot that comes down: the heel first, the ball after it (at a run nearly together), then what slides or trickles. */
 function step(g: GroundKind, shoe: Shoe, gait: Gait, r: R): Take {
   const G0 = GROUND[g], S = SHOE[shoe], x = blank(HI, gait === "walk" ? 0.40 : 0.36), v = (k = 0.12) => 1 + (r() * 2 - 1) * k, hard = gait === "walk" ? 0.7 : gait === "run" ? 1 : 1.25;
@@ -222,6 +222,6 @@ const RECIPES: Record<string, () => Take[]> = {
   trio: () => trio(share === 1), radio: () => radio(share === 1),
   swell: () => takes(1, 91, swell), tap: () => takes(3, 92, tap), push: () => takes(4, 93, push),
 };
-GROUNDS.forEach((g, i) => { for (const s of ["sneaker", "sandal"] as const) for (const [w, n] of [["walk", 8], ["run", 7], ["land", 3]] as const) RECIPES[`${g}-${s}-${w}`] = () => takes(n, 200 + i * 20 + (s === "sandal" ? 7 : 0) + (w === "run" ? 3 : w === "land" ? 5 : 0), (r) => step(g, s, w, r)); });
+GROUNDS.forEach((g, i) => { for (const s of ["sneaker", "sandal", "boot"] as const) for (const [w, n] of [["walk", 8], ["run", 7], ["land", 3]] as const) RECIPES[`${g}-${s}-${w}`] = () => takes(n, 200 + i * 20 + (s === "sandal" ? 7 : s === "boot" ? 11 : 0) + (w === "run" ? 3 : w === "land" ? 5 : 0), (r) => step(g, s, w, r)); });
 export const names = () => Object.keys(RECIPES);
 export const make = (name: string): Take[] => { const f = RECIPES[name]; if (!f) throw new Error(`no sound called ${name}`); return f().map(level); };
