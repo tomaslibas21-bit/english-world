@@ -80,6 +80,21 @@ textures, 5 varying rows, 42 fragment uniform vectors). Each es fragment lost
 1031 characters, en 95. Files gained 5 or 6 compressed bytes each. No vertex,
 attribute, sampler or draw state changed. TypeScript passed.
 
+**Room marks at the walking camera cut and the centre of a cup ring.**
+The general gradient and polar fixes missed rooms/grime.ts. In the walking
+view a quad can straddle the camera cut (e.g. distances .339 and .341 from
+the sight line at st=.5 with uSeeA.w=.34). It discarded one side before
+fwidth(q) on the other. The ring and painted compass rose also ask for
+atan(0,0) at q=s/2. These are undefined on a conforming driver. I didn't
+see a bad pixel on this machine.
+
+Measured width before the cut and defined the central angle as zero. In
+a 257² grid over [−1,1]² for two sizes all 132096 off-centre results matched.
+Changed exactly one real-grime fragment per startup list, six characters
+shorter. All four match the live source. Both distinct pairs linked cleanly
+(4 varying rows, 3 fragment uniform vectors). Added the order check in
+tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
+
 ## Other checks so far
 
 - tools/real/old_look.mjs es 5411 5413 and en 5412 5414 on the ordinary
@@ -94,6 +109,29 @@ attribute, sampler or draw state changed. TypeScript passed.
   Continue the right camera was present then absent, x still −13.75. The
   conversation itself still closes. No live turn is in the save, and changes
   to lessons are outside this check.
+
+- Real drawings from near the entrance, 640×360. Checked the station (es,
+  52322 triangles), Threads (en, 31016), post office (es, 28217), pharmacy
+  (en, 40190) on phone and museum (en, 87949) on computer. Lit backgrounds,
+  window light, cutouts, floor marks and exhibits present in the five views.
+  No empty black materials or shader errors. These first views preceded the
+  room fix.
+- Imported the actual worldStyles.ts with the switch both ways. 84 choices
+  (six saved values times seven query cases times two builds) gave the intended
+  priority, including unknown values. startFleetTransfer with a local 3350 ms
+  response timed out on the ordinary path and returned the whole body with
+  bePatient(60000).
+- Repeated the float32 grids. Over all 31744 unsigned finite half values
+  permuted across RGB at four limits (.5, 1, 4, 24) no change in lens
+  capping, glow clamping or desert samples. All 343 exceptional triples
+  yielded finite filtered values. Found the same 5248 normal dots over
+  one (maximum 1.000000238), 65921 unchanged angles between neighbours,
+  128 seam crossings now at most π/4, 198146 finite smoke directions
+  and 202752 unchanged live tyre ages out of 405702. At the two-hour
+  boundary (7200 s), 3601 samples at 60 Hz and 40 rad/s
+  gave zero repeated phases, max sine error .02084. The pavement hash
+  still gives 6837, 1411, 395 and 135 distinct values on the four 128²
+  grids. There is no evidence for reseeding all the street wear.
 
 ## Scope
 
