@@ -1,0 +1,20 @@
+no new light
+
+# Maple Harbor · rooms-en-5
+
+English interiors only. I took the assignment's 50 minutes and private branch over the older time and sharing instructions. Baseline edb71bce7 on origin/realistic-sample. The sample config reads REAL_EDITION=en, the offline tools use EDITION=en and the edition hook. No tomas.md in the hunt papers. I treated station as the bus terminal. First-round changes to the Puerto Colibrí ticket hall and plant wall are in separate files.
+
+## First checks
+
+- Brightline. The long planter at (−2.55, −4.1) uses four batches of four round heads. In maple/r-office.ts, border draws 51 little flowers per head but leaves only five on the phone. Their grids run from centre to edge without the outward flip used by the tabletop hydrangeas in in-garden.ts. The office partitions in rooms/linea.ts use pane-clean (7% opacity). The office support pass found no detached pieces within its 3 cm tolerance.
+- Sproutly. The 1,500 blade grids at the back run across the blade then down its length, so their front faces point into the backing. Only alternate blades survive on phones. No change to the English build came from the Spanish fix.
+- Police. The 12 × 10 m room uses one continuous linoleum finish at light density 24. Check against the board floor in the supplied Maple Harbor target.
+
+Before editing, I built each English RoomSet and saved the packed light rectangles and local coordinates, fixed positions and indices, lamps and blockers for comparison. Room triangles before guests and the learner, phone / computer, including loose pieces.
+
+| Room | Phone | Computer |
+| --- | ---: | ---: |
+| Office | 120,761 | 144,187 |
+| Sproutly | 159,684 | 337,434 |
+| Police | 63,259 | 92,331 |
+| Station | 88,647 | 155,117 |
