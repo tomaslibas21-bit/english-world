@@ -9,10 +9,13 @@ import { thing, type Thing } from "./things";
 import { drawList, lists } from "../cast/coarse";
 import { THRIFT } from "../thrift";
 
-export type Doing = "drink" | "eat" | "read" | "write" | "type" | "phone" | "call" | "talk" | "listen" | "rest" | "round" | "menu" | "paper" | "photo" | "tray" | "bag" | "basket" | "flowers" | "parcel" | "order" | "wipe" | "sweep" | "stir" | "chop" | "cue" | "case" | "bars" | "rail" | "look" | "taco" | "pay" | "rally" | "free";
+export type Doing = "drink" | "eat" | "read" | "write" | "type" | "phone" | "call" | "talk" | "listen" | "rest" | "round" | "menu" | "paper" | "photo" | "tray" | "bag" | "basket" | "flowers" | "parcel" | "order" | "wipe" | "sweep" | "stir" | "chop" | "cue" | "case" | "bars" | "rail" | "look" | "taco" | "pay" | "rally" | "handle" | "free";
 /** What is particular about it. `desk`: the table or counter before them: how high, and how far its edge is from their middle; `at`: what they are busy with stands there already (a place in the room); `grips`: the bars they hold;
  *  `thing`, `tint`: what they hold, if it isn't the usual; `left`: with the left hand; `with`: whom or what they turn to (a place in the room), otherwise whoever sits or stands across. */
-export interface Busy { do: Doing; desk?: [number, number]; at?: N3; r?: number; grips?: N3[]; thing?: Thing; tint?: string; left?: boolean; with?: [number, number, number?]; lean?: number; /** carried in the other hand */ also?: "bag" | "basket"; alsoTint?: string; /** (table tennis) whose ball it is */ ball?: boolean; /** a chair with arms, which elbows keep off */ chair?: keyof typeof CHAIRS }
+/** Brief gestures of a standing speaker. The street clock keeps a pickup
+ * and the hand that reaches down for it in step, even between two frames. */
+export interface StreetGesture { birds?: THREE.InstancedMesh; nod: number; bend: number; seat: number; point: number; ask: number; side: number; give: number; gone: boolean }
+export interface Busy { street?: StreetGesture; do: Doing; desk?: [number, number]; at?: N3; r?: number; grips?: N3[]; thing?: Thing; tint?: string; left?: boolean; with?: [number, number, number?]; lean?: number; /** carried in the other hand */ also?: "bag" | "basket"; alsoTint?: string; /** (table tennis) whose ball it is */ ball?: boolean; /** a chair with arms, which elbows keep off */ chair?: keyof typeof CHAIRS }
 /** What somebody has round them (places.json, measured by tools/real/check_folk.ts, --places), in their own room, in metres: how high they sit (`soft`: it gives way), the table or counter before
  *  them (how high, how far its edge is), what stands on it (left to right, near to far, how high), the arms of their chair (left, right; seven pieces of 6 cm from behind the hips on: from, to, top). */
 export interface Place { room?: string; seat?: number; soft?: number; desk?: number[]; on?: number[][]; arms?: (number[] | 0)[][]; /** what they lean on: how far forward it comes at the hips, at the ribs */ back?: number[]; /** where the seat ends before them */ front?: number; /** what lies on the floor before them (as `on`, from the floor) */ feet?: number[][]; /** whether something stands close beside them, left and right */ side?: number[] }
@@ -219,6 +222,16 @@ taco: () => {
       const L = this, k = L.b.thing ?? "jar", o = L.have(k), s = L.s, sd = L.sd, sh = L.shoulder(0), flat = k === "letter" || k === "pack" || k === "wallet" || k === "pad" || k === "menu", r = k === "fruit" ? 0.036 : k === "cup" ? 0.0378 : 0.0335, at_ = k === "wallet" ? 0.034 : k === "pack" ? 0.052 : k === "letter" ? 0.094 : k === "pad" ? 0.085 : 0.110, h = flat ? L.plate(s, V3(sd * 0.012, -at_, k === "pack" ? -0.0165 : k === "wallet" ? -0.0076 : -0.0015), V3(0, 0, 1), V3(sd * 0.42, 0.90, 0), k === "pack" ? 0.034 : k === "wallet" ? 0.0165 : 0.004, 0.012) : L.bar(s, V3(0, k === "fruit" ? 0 : 0.055, 0), V3(0, 1, 0), V3(-sd * 0.92, 0, -0.38), r), d = L.desk, up = k === "wallet" ? 0.06 : 0, P = V3(sd * 0.09, d ? Math.max(sh - 0.23 + up, d.y + 0.13, L.over(sd * 0.09, 0.32, 0.11) + 0.05) : Math.max(sh - 0.23 + up, L.overLap(sd, 0.17)), Math.max(0.32 + L.fwd, L.belly(sh - 0.32) + 0.16) + (up ? 0.045 : flat ? Math.max(0, at_ - 0.05) * 0.6 : 0)), rest = L.idleHand(L.o);
       return (t: number) => { o.at.copy(P); o.at.y += 0.012 * drift(t * 0.7, 1); o.q.copy(turn(flat ? (up ? -0.98 : -0.62) : 0.22 + 0.16 * drift(t * 0.6, 2), (flat ? Math.PI : 0) + 0.45 * drift(t * 0.5, 3), 0)); L.take(s, o, h); L.idleAt(L.o, rest); L.lookAt(drift(t * 0.25, 4) > -0.35 ? vc.copy(o.at).add(va.set(0, 0.03, 0)) : null); L.voice = 0; };
     },
+    /** A rod, microphone or bottle. Each has its grip at the origin. */
+    handle: () => {
+      const id = this.b.thing!, o = this.have(id), rod = id === "rod", mic = id === "mic";
+      const hold = this.bar(1, V3(), V3(0,1,0), V3(0.92,0,-0.38), rod || mic ? 0.02 : 0.039);
+      return (t: number) => {
+        o.q.copy(turn((rod ? 0.78 : mic ? 0.35 : 0.04) + 0.045 * Math.sin(2*t), rod ? -0.56 : 0, 0));
+        o.at.set(-0.22, this.shoulder(1) - (rod ? 0.28 : mic ? 0.06 : 0.34), 0.36);
+        this.take(1, o, hold);
+      };
+    },
     /** hands free: they go as in the recording, clear of the clothes */
     free: () => () => {},
     pay: () => { this.b.thing ??= "wallet"; return this.do_.look(); },
@@ -229,6 +242,44 @@ taco: () => {
 
   // ================================================================ a moment
   /** `bones`: how the recording has them (standing, walking); `me`: the learner in their own room; afterwards the puppet holds the pose. */
+  private gesture(g: StreetGesture) {
+    const p = this.p, k = Math.max(g.bend, g.seat);
+    this.nod += g.nod + 0.53 * g.bend;
+    if (k > 0) {
+      // Keep the soles planted as the knees fold. The back tips farther
+      // forward for a pickup than when settling onto the bench.
+      const ankles = [12, 20].map(i => ({ at: p.P[i].clone(), q: p.G[i].clone() }));
+      p.hip.y -= 0.39 * g.bend + (p.hip.y - 0.55) * g.seat;
+      p.hip.z -= 0.155 * g.bend + 0.31 * g.seat;
+      for (const i of [S1, S2, S3]) p.L[i].premultiply(turn(0.35 * g.bend + 0.07 * g.seat, 0, 0));
+      p.fk();
+      ankles.forEach(({ at, q }, i) => p.limb(10 + SIDE * i, at, V3(i ? -0.13 : 0.13, 0, 1), q));
+    }
+  }
+
+  private showHand(g: StreetGesture) {
+    const side = g.side, s = side > 0 ? 0 : 1;
+    if (g.bend > 0 && this.free[1]) {
+      this.go(1, this.air(1, V3(-0.15, 0.061, 0.43), V3(0, -0.6, 0.8), V3(0, -0.9, -0.5)), g.bend);
+    } else if (g.point > 0 && this.free[s]) {
+      const fingers = this.slack(s);
+      fingers[1] = this.ends(s, 1, 3, 5);
+      this.go(s, this.air(s, V3(side * 0.4, this.shoulder(s) - 0.24, 0.49),
+        V3(side * 0.52, -0.38, 0.77), V3(0, -1, 0), fingers), g.point);
+    } else if (g.ask > 0 && (this.free[0] || this.free[1])) {
+      const hand = this.free[1] ? 1 : 0, sd = hand ? -1 : 1;
+      this.go(hand, this.air(hand, V3(sd * 0.28, this.shoulder(hand) - 0.22, 0.38),
+        V3(sd * 0.15, 0.21, 1), V3(0, 1, -0.21), this.open(hand)), g.ask);
+    }
+    for (const thing of this.things) {
+      thing.m.visible = !g.gone;
+      if (g.give > 0) {
+        thing.at.z += g.give * 0.13;
+        for (const i of [0, 1]) if (this.held[i] === thing) this.hold[i].w.z += g.give * 0.13;
+      }
+    }
+  }
+
   update(dt: number, bones: THREE.Bone[], me: V | null) {
     const p = this.p, t = (this.T += dt), br = Math.sin(t * 1.45); this.dt = dt; this.jaw = 0; this.chew = 0; this.wants = null; this.free[0] = this.free[1] = true;
     if (this.sits) {
@@ -237,10 +288,12 @@ taco: () => {
     } else {
       for (let i = 0; i < 22; i++) p.L[i].copy(bones[i].quaternion); p.hip.copy(bones[0].position); if (!this.walks) { const le = (this.bend + this.far) * 0.5, tw = this.twist; p.L[S1].premultiply(turn(le * 0.4, tw * 0.25, 0)); p.L[S2].premultiply(turn(le * 0.35 + 0.004 * br, tw * 0.35, 0)); p.L[S3].premultiply(turn(le * 0.25 - 0.007 * br, tw * 0.4, 0)); } p.fk();
     }
+    if (this.b.street) this.gesture(this.b.street);
     for (const c of [6, 14]) p.L[c].premultiply(turn(0, 0, (c === 6 ? 1 : -1) * 0.012 * br)); p.fk(6, 9); p.fk(14, 17);
     // ---- the head as it was a moment ago, what the hands are at, and where to look next
     this.pose(); this.hung[0] = this.hung[1] = false; this.held[0] = this.held[1] = null; const w_ = this.sway.set(0, 0, 0); if (!this.sits && !this.walks && !this.desk && !this.b.grips && !this.b.at && this.b.do !== "rally" && this.b.do !== "rail") { /* (what they hold sways with them, unless it is part of the room) */ const J = this.f.joints[S3], P = p.P[S3]; w_.set((P.x - J[0]) * 0.9, 0, Math.max(-0.02, (P.z - J[2]) * 0.9)); } this.run(t, dt); if (w_.x || w_.z) { const { x, z } = w_; for (const o of this.things) if (!o.side) { o.at.x += x; o.at.z += z; } for (const s of [0, 1]) if (!this.free[s] && !this.hung[s]) { this.hold[s].w.x += x; this.hold[s].w.z += z; } } this.toward(this.heed ?? this.wants ?? this.look ?? this.meets(t, me) ?? this.idle, dt); this.face(dt, t);
     // ---- arms
+    if (this.b.street) this.showHand(this.b.street);
     let lack = 0; const l_ = [0, 0]; for (const s of [0, 1]) lack = Math.max(lack, (l_[s] = this.free[s] ? this.clearOf(s, dt) : this.arm(s, dt))); this.short = lack;
     // (what an arm is too short for comes to the hand: nothing hangs in the air, no finger goes into it)
     { const H = this.held, far = (s: number) => V3().subVectors(p.P[HAND + s * SIDE], this.hold[s].w); if (H[0] && H[0] === H[1]) { const s = l_[0] > l_[1] ? 0 : 1; if (l_[s] > 0.0004) { const d = far(s); H[s]!.at.add(d); this.hold[1 - s].w.add(d); this.arm(1 - s, 1e-4); } } else for (const s of [0, 1]) if (H[s] && l_[s] > 0.0004) H[s]!.at.add(far(s)); } if (!this.walks) this.far = clamp(this.far + (lack > 0.003 ? Math.min(0.8, lack * 9) : -0.004) * dt, 0, 0.42);
@@ -309,4 +362,4 @@ function L_hang(L: Life, k: "bag" | "basket" | "case", half: number, r: number, 
   const M: Mine = L.mine, two = other !== undefined, o = L.have(k, two ? L.b.alsoTint : undefined), s = other ?? M.s, sd = s ? -1 : 1, f = L.f, rolls = k === "case", bar = L.bar(s, V3(), V3(0, 0, 1), rolls ? V3(-sd * 0.35, -0.94, 0) : V3(-sd, 0, 0), r, rolls ? 1.12 : 1.26, 0), sh = f.joints[UP + s * SIDE], arm = L.p.armLen, y = rolls ? 1.0 : sh[1] - arm * 0.955 - L.p.hands[s]!.deep * 0.92, x = M.aside(s, rolls ? 0.35 : Math.max(0.32, y - 0.45), y + 0.08, half), rest = M.idle(M.o), q = turn(0, P2, 0), inner = { at: o.at, q: Q4() }; let was = 0, v = 0, a = 0;
   return (t: number, dt: number) => { const z = L.walks ? L.p.P[HAND + s * SIDE].z * 0.35 : 0.01; if (dt > 0) { v += ((-(z - was) / dt) * 0.10 * 6 - a * 34 - v * 3.5) * Math.min(dt, 0.03); a = clamp(a + v * Math.min(dt, 0.03), -0.22, 0.22); } was = z; inner.at.set(x, y + 0.004 * drift(t, 2), rolls ? 0.03 : z); o.q.copy(turn(rolls ? 0 : a, 0, 0)).multiply(q); o.side = true; M.beside(s); M.take(s, inner, bar); if (!two) M.idleAt(M.o, rest); };
 }
-const DO: Record<Doing, (L: Life) => (t: number, dt: number) => void> = Object.fromEntries((["drink", "eat", "read", "write", "type", "phone", "call", "talk", "listen", "rest", "round", "menu", "paper", "photo", "tray", "bag", "basket", "flowers", "parcel", "order", "wipe", "sweep", "stir", "chop", "cue", "case", "bars", "rail", "look", "taco", "pay", "rally", "free"] as Doing[]).map((k) => [k, (L: Life) => L.do_[k]()])) as Record<Doing, (L: Life) => (t: number, dt: number) => void>;
+const DO: Record<Doing, (L: Life) => (t: number, dt: number) => void> = Object.fromEntries((["drink", "eat", "read", "write", "type", "phone", "call", "talk", "listen", "rest", "round", "menu", "paper", "photo", "tray", "bag", "basket", "flowers", "parcel", "order", "wipe", "sweep", "stir", "chop", "cue", "case", "bars", "rail", "look", "taco", "pay", "rally", "handle", "free"] as Doing[]).map((k) => [k, (L: Life) => L.do_[k]()])) as Record<Doing, (L: Life) => (t: number, dt: number) => void>;

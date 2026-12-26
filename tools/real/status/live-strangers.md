@@ -39,3 +39,20 @@ In the first phone check the game declined the west-facing crossing calls.
 The marked point is in Main Street. The game won't put actors in traffic,
 and a windblown item must land only 1.65 m from the learner. I will check
 nearby pavement and headings as needed, and keep the game rules in place.
+
+## People, paths and birds
+
+The cinematic camera offers the game the town's clearance map, sight lines
+and post/trunk test. TownStreet applies those extra checks to placements
+and tests each departure step and candidate route against the map. Only this
+look supplies the extra checks.
+
+Visitors can nod, indicate a nearby object, open a hand or bend their knees
+and reach for a dropped item. Ruth has a bench and three visitors to the
+town flock, following the original pigeons' places and pecks. The fisher
+can hold a rod and the interviewer a microphone. Dana has a water bottle.
+A thank-you gift disappears on handover. I used the light town figures
+(1,654–1,942 triangles in the cast) since the full computer figures alone
+exceed 20,000. The visiting dogs use at most the 3,530-triangle coat plus
+a 312-triangle lead and collar. The guitar itself is 4,032 on desktop and
+2,672 on phone. The existing hand props I checked were at most 1,734.

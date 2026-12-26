@@ -73,6 +73,11 @@ export class Belongings {
         star.position.copy(p); star.position.y += 0.135;
         star.scale.setScalar(0.16 + 0.18 * flash!.scale.x);
       }
+    } else if (id === "bread_bag") {
+      const { position: at, rotation: facing } = s.person.root;
+      mesh.visible = !s.leaving;
+      p.set(at.x - 0.29 * Math.sin(facing.y), this.T.floor(at.x, at.z), at.z - 0.29 * Math.cos(facing.y));
+      mesh.rotation.y = facing.y;
     } else if (isWare(id)) {
       p.y = floor;
       // The game turns some boards away. Show their fronts, and the bike in profile.

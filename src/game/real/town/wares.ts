@@ -112,7 +112,17 @@ function bucket(s: Shapes) {
   }
 }
 
-const makers: Record<string, (s: Shapes, kind?: string) => void> = { easel, cart, skateboard, fish_bucket: bucket };
+function seat(s: Shapes) {
+  for (const x of [-0.62, 0.62]) {
+    for (const z of [-0.15, 0.15]) bar(s,[x,0,z],[x,0.42,z],0.032,DARK);
+    bar(s,[x,0.39,-0.17],[x,0.86,-0.24],0.027,DARK);
+    s.box(x,0.408,0,0.062,0.048,0.46,DARK);
+  }
+  for (let i = -2; i <= 2; i++) s.box(0,0.446,i * 0.09,1.56,0.033,0.081, i % 2 ? oak : mul(oak,0.88));
+  for (let i = 0; i < 3; i++) s.box(0,0.588 + i * 0.099,-0.165 - 0.015 * i,1.56,0.086,0.036,oak,0.6,0,[-0.15,0,0]);
+}
+
+const makers: Record<string, (s: Shapes, kind?: string) => void> = { bread_bag: seat, easel, cart, skateboard, fish_bucket: bucket };
 export function isWare(id: string) { return id === "bike" || Object.hasOwn(makers, id); }
 export function wareShape(id: string, kind?: string) {
   if (id === "bike") {
