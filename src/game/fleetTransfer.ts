@@ -1,19 +1,5 @@
-import { STARTUP_IO_TIMEOUT } from "./startupTask";
-
-const MAX_CAR_ASSET_BYTES = 2 * 1024 * 1024;
-const FLEET_TRANSFER_TIMEOUT = 3000;
-
-export function readCarBytes(body: ReadableStream<Uint8Array>, signal?: AbortSignal) {
-  let size = 0;
-  const limited = body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      size += chunk.byteLength;
-      if (size > MAX_CAR_ASSET_BYTES) throw new Error("Car asset is too large");
-      controller.enqueue(chunk);
-    },
-  }), { signal });
-  return new Response(limited).arrayBuffer();
-}
+import { readCarBytes } from "./carBytes";
+import { FLEET_TRANSFER_TIMEOUT, STARTUP_IO_TIMEOUT } from "./startupTask";
 
 export async function fetchCarBytes(url: string, timeout = STARTUP_IO_TIMEOUT) {
   const controller = new AbortController();

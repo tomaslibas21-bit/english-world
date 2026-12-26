@@ -7,6 +7,7 @@ import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeInput } from "../kit/modes";
 import { cinemaCalls } from "./calls";
 import { HarborFilm } from "./film";
+import { HALL } from "./hall";
 import { reducedMotion } from "../quality";
 import { ACCENTS, BEATS, CATCH_TOLERANCE, CINEMA_SEAT, FILM_FPS, FILM_SECONDS, HANDOFFS, PICKUP, REACH_SETTLE, SCORE_PULSE,
   exposure, filmRect, scoreNote, type CatchSide, type HandoffPose } from "./program";
@@ -112,7 +113,7 @@ export class CinemaMode implements GameMode {
       }
     } else if (!this.hold && !state.paused) this.score(before, shot, state.playAlong);
     const size = width + "/" + height + "/" + renderer.getPixelRatio();
-    const rect = state.rect && this.lastSize === size ? state.rect : filmRect(width, height);
+    const rect = state.rect && this.lastSize === size ? state.rect : (HALL.rect ?? filmRect)(width, height);
     const fade = Math.max(0, (Math.floor(this.elapsed * 60) / 60 - BEATS.fade) / (FILM_SECONDS - BEATS.fade));
     if (state.title !== (shot === 0) || state.rect !== rect || state.fade !== fade) {
       useCinema.setState({ title: shot === 0, rect, fade });
@@ -126,7 +127,9 @@ export class CinemaMode implements GameMode {
       this.lastAim = this.handoff.aim;
     }
     if (exposed || steered || weighted || resized) {
-      this.film.draw(renderer, width, height, rect);
+      const film = this.film;
+      if (HALL.draw) HALL.draw({ renderer, width, height, rect, time: this.elapsed, still: storyboard, film: (r, alone) => film.draw(renderer, width, height, r, alone) });
+      else film.draw(renderer, width, height, rect);
       this.lastSize = size; this.lastExposure = time;
     }
     if (this.hold && (newHold || !state.target || steered || resized)) {

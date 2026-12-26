@@ -1,4 +1,5 @@
 import { isPhoneDevice } from "../game/quality";
+import { STYLES_ENABLED } from "../game/worldStyles";
 // UI state shared between the React overlay and the game.
 import { create } from "zustand";
 import { PassingLine, readingHold } from "../game/life/passingLine";
@@ -49,12 +50,16 @@ export interface Settings {
   play: PlayMode;
 }
 
-export type WorldStyle = "blocks" | "toon" | "storybook" | "realistic";
+export type WorldStyle = "blocks" | "toon" | "storybook" | "realistic" | "cinematic";
 export type PlayMode = "town" | "light";
+
+/** The private page with the new look alone (tools/real/briefs/page.md) is built with VITE_DEFAULT_STYLE=cinematic: whoever has
+ *  chosen nothing starts in that look, on phones in the 3D town too. Without the variable: the original look. */
+const DEFAULT_STYLE = STYLES_ENABLED ? import.meta.env?.VITE_DEFAULT_STYLE as WorldStyle | undefined : undefined;
 
 /** Phones (a touch screen and a narrow one) start in the light mode, other devices in the 3D town. */
 function defaultPlayMode(): PlayMode {
-  return isPhoneDevice() ? "light" : "town";
+  return isPhoneDevice() && !DEFAULT_STYLE ? "light" : "town";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -62,7 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lt: true, ltNatural: false, karaokeMeaning: false, ipa: false, townIpa: true, suggestions: false, hintsOpen: false,
   confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8, phoneCalls: true, textMessages: true,
   textSize: typeof window === "undefined" || window.innerWidth > 900 ? 1.15 : 1,
-  quality: "high", cameraFollow: true, onDevice: false, sayLt: true, sayIpa: true, worldStyle: "blocks",
+  quality: "high", cameraFollow: true, onDevice: false, sayLt: true, sayIpa: true, worldStyle: DEFAULT_STYLE || "blocks",
   play: defaultPlayMode(),
 };
 

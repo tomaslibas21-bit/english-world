@@ -1,0 +1,20 @@
+// Takes the town's shapes out of the sample page (`npx vite --config tools/real/sample.config.ts` running) for bake.py:
+//   REAL_PORT=5202 node tools/real/export-bake.mjs OUT_DIR
+import fs from "node:fs";
+import { open } from "./browser.mjs";
+const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+const { page: p, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-sample.html?tier=phone&light=0&w=64&h=64&who=none&folk=0`, { width: 640, height: 360, wait: 280000 });
+const mean = await p.evaluate(() => {
+  const { stage, THREE, renderer } = window.S, mean = {}; window.enc = (a) => { const u = new Uint8Array(new Float32Array(a).buffer); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+  // each surface's average colour (the textures hold square roots)
+  for (const [n, t] of Object.entries(stage.look.surfaces)) { const rt = new THREE.WebGLRenderTarget(32, 32), sc = new THREE.Scene(), m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: t.map } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 v; uniform sampler2D t; void main(){ vec3 c = textureLod(t, v, 4.).rgb; gl_FragColor = vec4(c * c, 1.); }", toneMapped: false })); sc.add(m); renderer.setRenderTarget(rt); renderer.render(sc, new THREE.Camera()); const d = new Uint8Array(32 * 32 * 4); renderer.readRenderTargetPixels(rt, 0, 0, 32, 32, d); renderer.setRenderTarget(null); const s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) s[c] += d[i + c] / 255 / 1024; mean[n] = s; }
+  return mean; });
+const save = (n, r) => { for (const k in r) if (k !== "info") fs.writeFileSync(`${out}/${n}.${k}.f32`, Buffer.from(r[k], "base64")); console.log(n, JSON.stringify(r.info)); };
+for (const z of ["east", "centre", "west", "south", "beach"]) save(z, await p.evaluate(([z, mean]) => {
+  const { stage } = window.S, kit = stage.kits[z], S = 2048, surf = { steel: "paint", sheet: "paint", oldpaint: "paint", chrome: "plain", gloss: "plain", rubber: "plain", cloth: "plain", mantel: "plain", mark: "concrete", mural0: "stucco", mural1: "stucco", mural2: "stucco" }, pos = [], uv = [], col = [];
+  for (const q of kit.pieces) { if (q.mat === "mark" || q.mat === "pane") continue; const m = q.mat === "glass" ? [0.03, 0.035, 0.035] : mean[surf[q.mat] ?? q.mat] ?? [0.8, 0.8, 0.8], t = q.o.tint ?? [1, 1, 1]; for (const i of q.idx) { pos.push(q.pos[i * 3], q.pos[i * 3 + 1], q.pos[i * 3 + 2]); uv.push(...kit.lightUv(q, i, S)); } const lamp = q.mat === "gloss" && Math.max(...t) > 1.06 ? 10 + Math.min(45, 1.3 / (q.w * q.h)) : 0; for (let i = 0; i < q.idx.length / 3; i++) col.push(...(lamp ? [lamp, lamp * 0.86, lamp * 0.62] : m.map((c, k) => Math.min(0.85, c * (q.mat === "glass" ? 1 : t[k]))))); }
+  return { pos: window.enc(pos), uv: window.enc(uv), col: window.enc(col), info: { pieces: kit.pieces.length, tris: pos.length / 9, pack: kit.pack(S) } }; }, [z, mean]));
+// what else throws shade: plants and cars
+const n = await p.evaluate(() => { const { stage, THREE } = window.S, op = [], oc = [], v = new THREE.Vector3(); for (const [src, c] of [[stage.plants, [0.1, 0.16, 0.045]], [stage.cars, [0.45, 0.42, 0.4]]]) for (const [g, m] of src.all()) { const ix = g.index.array, a = g.attributes.position; for (const i of ix) { v.fromBufferAttribute(a, i).applyMatrix4(m); op.push(v.x, v.y, v.z); } for (let i = 0; i < ix.length / 3; i++) oc.push(...c); } window.OP = new Float32Array(op); window.OC = new Float32Array(oc); return [window.OP.length, window.OC.length]; });
+for (const [k, len] of [["OP", n[0]], ["OC", n[1]]]) { const f = fs.openSync(`${out}/loose.${k === "OP" ? "pos" : "col"}.f32`, "w"); for (let i = 0; i < len; i += 3e6) fs.writeSync(f, Buffer.from(await p.evaluate(([k, i]) => window.enc(window[k].subarray(i, i + 3e6)), [k, i]), "base64")); fs.closeSync(f); }
+console.log("plants and cars", n[0] / 9, "triangles"); await close(); process.exit(0);

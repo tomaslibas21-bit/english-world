@@ -23,7 +23,7 @@ import type { EntityDef, HintGroup, SituationDef, SituationMeta } from "../conte
 import { audio } from "../game/audio";
 import { game } from "../game/gameRef";
 import { replayNpc } from "./replayNpc";
-import { speechSupported } from "../convo/speech";
+import { speechSupported, whySpeechOff } from "../convo/speech";
 import { sitProgress, stars } from "../state/progress";
 import { toImperative } from "./lt";
 import { Icon, InlineIcon, KeepsakeIcon, Stars, type IconName } from "./icons";
@@ -1121,7 +1121,7 @@ function MicButton() {
   const listening = conv.phase === "you" && !conv.typing && !conv.speechChoices?.length
     && ["listening", "starting", "reconnecting"].includes(conv.mic.status);
   const label = "Atsakyti balsu";
-  const title = !supported ? "Balso atpažinimas šioje naršyklėje nepalaikomas"
+  const title = !supported ? whySpeechOff() ?? "Balso atpažinimas šioje naršyklėje nepalaikomas"
     : (listening ? "Baigti atsakymą" : label) + (keyboardHints ? " (tarpo klavišas)" : "");
   return (
     <button className={"mic" + (listening ? " listening" : "")} disabled={conv.phase !== "you" || !supported} aria-pressed={listening}
@@ -1156,7 +1156,7 @@ function MicStatus({ confirmationQuestion }: { confirmationQuestion?: string }) 
     title = confirmationQuestion;
   } else if (!supported) {
     title = "Rašyk atsakymą";
-    helper = "Ši naršyklė neturi balso atpažinimo (Chrome, Edge ir Safari turi).";
+    helper = whySpeechOff() ?? "Ši naršyklė neturi balso atpažinimo (Chrome, Edge ir Safari turi).";
   } else if (conv.typing) {
     title = "Rašyk atsakymą";
     helper = <>Jei nori kalbėti, spausk {MIC}.</>;

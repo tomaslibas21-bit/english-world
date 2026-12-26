@@ -21,6 +21,7 @@ import type { ModeFrame, ModeInput } from "../kit/modes";
 import { SayItRound, sayItWords, type SayItCue } from "../kit/sayIt";
 import { reducedMotion, richFx } from "../quality";
 import { GYM_MAT, GYM_STAGE } from "../world/gym";
+import { GYM_DRAWN, type GymScene } from "./drawn";
 import type { GymRoomHost } from "./entry";
 import { coachRecoveryProgress, gymContacts, GymPoseRig, type GymFramePoint } from "./poses";
 import { GYM_CALLS, GYM_KEYS, GYM_MOVES, GYM_THINK, GymRound } from "./round";
@@ -108,6 +109,7 @@ type Run = {
   repQueued: boolean;
   answerKey: AnswerKey | null;
   repStart: number;
+  beat: number;
   contact: GymView["contact"];
   contactUntil: number;
   keyAccent: boolean;
@@ -153,6 +155,27 @@ export class GymMode {
   get active() { return !!this.opening || !!this.run; }
   get modal() { return !!this.opening || !!this.run?.leaving; }
   get camera() { return this.run ? "stage" as const : undefined; }
+
+  /** What goes on, for a scene that draws it by itself (null: no workout). */
+  view(): GymScene | null {
+    const run = this.run;
+    if (!run) return null;
+    GYM_DRAWN.hit = (contact, at) => {
+      if (!this.live(run)) return;
+      audio.matContact(contact, !!run.frame?.compact);
+      if (run.round.phase !== "right" && run.round.phase !== "retry") return;
+      const point = this.projected.copy(at).project(this.host.rig.cam);
+      run.contact = { x: (point.x + 1) / 2, y: (1 - point.y) / 2, beat: ++this.contactBeat };
+      run.contactUntil = run.elapsed + CONTACT_HOLD;
+      this.publish(run);
+    };
+    const place = ({ ch }: Actor, { heading }: { heading: number }) => ({ x: ch.root.position.x, z: ch.root.position.z, heading });
+    const { round } = run;
+    return {
+      phase: round.phase, beat: run.beat, player: round.picked, trainer: round.call.id,
+      at: { player: place(run.player, GYM_STAGE.player), trainer: place(run.trainer, GYM_STAGE.trainer) },
+    };
+  }
 
   ownsNpc(id: string) {
     return id === GYM_ENTRY.npc && !!this.run && this.world.room() === this.run.room;
@@ -204,7 +227,7 @@ export class GymMode {
       room, player: learner, trainer: coach, camera, stage,
       points: { player: learner.pose.framePoints(), trainer: coach.pose.framePoints() },
       frame: null, heading, lines: composed, round: new GymRound(0, moves), sayIt: new SayItRound(), cue: null, unsubscribe: null,
-      elapsed: 0, repQueued: false, answerKey: null, repStart: 0, contact: null, contactUntil: 0, keyAccent: false,
+      elapsed: 0, repQueued: false, answerKey: null, repStart: 0, beat: 0, contact: null, contactUntil: 0, keyAccent: false,
       voice: null, line: null, audible: false, fallback: false, revealed: false, heard: false,
       appliedProgress: null, readyShown: false, leaving: false, done: false,
     };
@@ -371,6 +394,7 @@ export class GymMode {
       run.answerKey = key;
       run.repQueued = false;
       run.repStart = 0;
+      run.beat++;
       this.pose(run, 0, REP_LEAD);
       audio.sfx(round.phase === "retry" ? "gymWrong" : "gymRight");
       const line = round.phase === "retry" ? "gy_retry" : round.index % 2 ? "gy_right_b" : "gy_right_a";
@@ -436,7 +460,7 @@ export class GymMode {
         && previous + EPSILON < start + 0.72 * duration && elapsed + EPSILON >= start + 0.72 * duration) {
         audio.sample(useStore.getState().progress.profile?.gender === "m" ? "gymEffortM" : "gymEffortF");
       }
-      for (const [progress, contact] of gymContacts(round.call.id)) {
+      if (!GYM_DRAWN.on) for (const [progress, contact] of gymContacts(round.call.id)) {
         const at = start + progress * duration;
         if (previous + EPSILON >= at || elapsed + EPSILON < at) continue;
         audio.matContact(contact, !!run.frame?.compact);
@@ -452,6 +476,7 @@ export class GymMode {
     if (run.repQueued && elapsed + EPSILON >= duration) {
       run.repQueued = false;
       run.repStart = duration;
+      run.beat++;
       cross(run.repStart);
     }
     const progress = Math.max(REP_LEAD, (elapsed - run.repStart) / duration);

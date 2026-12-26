@@ -19,6 +19,10 @@ type Menu = {
 export const useArcade = create<Menu>(() => ({
   cabinet: null, playing: null, page: "featured", selected: null, selection: 0, handoff: null, launchValue: null, change: null,
 }));
+/** What a picture of the arcade has to know (src/game/real/games/arcade.ts); `starting`: its drive is being fetched. */
+export interface ArcadeView { cabinet: Cabinet; page: Menu["page"]; selected: TownGame | null; count: number; record: string | number; change: ArcadeRecordChange | null; starting: boolean }
+/** Another look may have the learner step up to the machine as its menu opens. */
+export const CABINET_LOOK: { stepUp?: boolean } = {};
 export const RETURN_TO_ARCADE = "Grįžti prie automatų";
 
 export class ArcadeMode implements GameMode {
@@ -42,6 +46,10 @@ export class ArcadeMode implements GameMode {
   }) {}
 
   get active() { return this.cabinet !== null; }
+  view(): ArcadeView | null {
+    const id = this.cabinet ?? this.returnTo?.id, { page, selected, selection, change } = useArcade.getState();
+    return id ? { cabinet: id, page, selected, count: selection, record: arcadeRecord(id, useStore.getState().progress).value, change, starting: !this.cabinet } : null;
+  }
 
   prompt(x: number, z: number) {
     const near = this.room.here() && cabinetNear(x, z);
@@ -60,6 +68,7 @@ export class ArcadeMode implements GameMode {
     this.host.prepare();
     useArcade.setState({ cabinet: near.id, page: "featured", selected: null, selection: 0, change: null });
     this.host.entered(this.id);
+    if (CABINET_LOOK.stepUp && !this.returning) this.room.place(cabinetPose(near.id));
     if (!this.returning) audio.sfx("pop", 0.45);
     return true;
   }

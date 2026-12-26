@@ -2,7 +2,8 @@ import { defineConfig } from "vite";
 import sceneIndex from "./src/generated/convfm/index.json" with { type: "json" };
 import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadingScreen } from "./tools/loading-screen.ts";
 import { townCollisionAsset } from "./tools/town-collision-plugin.ts";
@@ -16,6 +17,19 @@ if (existsSync(posterDir)) for (const name of readdirSync(posterDir).filter((fil
   posterHash.update(name).update(readFileSync(new URL(name, posterDir)));
 }
 
+// A build without the world styles (the regular game) leaves out the realistic look's files (public/real).
+function lookFiles() {
+  let real = "";
+  return {
+    name: "look-files",
+    apply: "build" as const,
+    configResolved(c: { root: string; build: { outDir: string }; env: Record<string, unknown> }) {
+      real = c.env.VITE_WORLD_STYLES === "1" ? "" : path.join(path.resolve(c.root, c.build.outDir), "real");
+    },
+    closeBundle() { if (real) rmSync(real, { recursive: true, force: true }); },
+  };
+}
+
 // Hosting: GAME_BASE=/game/ builds the game for a sub-path of another site (e.g. https://site/game/).
 // GitHub Pages builds with GAME_BASE=/<repository>/ (.github/workflows/deploy.yml, docs/HOSTING.md).
 // VITE_AUDIO_BASE=https://cdn.example.com/english-world/audio/ loads the voice clips from elsewhere.
@@ -27,7 +41,7 @@ export default defineConfig({
     __AD_PICTURE_VERSION__: JSON.stringify(posterHash.digest("hex").slice(0, 12)),
   },
   base: process.env.GAME_BASE || "/",
-  plugins: [loadingScreen("Kraunamas „English World“", LOADING_ART), react(), townCollisionAsset(), fleetPackAsset()],
+  plugins: [loadingScreen("Kraunamas „English World“", LOADING_ART), react(), lookFiles(), townCollisionAsset(), fleetPackAsset()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { port: 5188, host: true },
   build: {

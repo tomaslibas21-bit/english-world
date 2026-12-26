@@ -29,7 +29,11 @@ export const BILLIARDS_PLACE = "pool-hall";
 const TINA = NPCS.tina;
 const PLAY = "Žaisti biliardą";
 const waitingSpots = { learner: { x: -TABLE_X - 1.0, z: -0.25 }, tina: { x: TABLE_X + 1.0, z: -0.25 } };
-const tableStage = () => ({ pos: new Vector3(0, 4.86, 1.90), look: new Vector3(0, FELT_Y, 0), fov: 48, rate: 8 });
+/** Another look of the match (real/games/billiards.ts): the ball waits until whoever plays lies over the cue. Empty: it runs at once. */
+export const SHOT_VIEW: { ready?: () => boolean } = {};
+/** Another room's own shot of the table (real/games/marks.ts); empty: the one below. */
+export const TABLE_SHOT: { stage?: () => { pos: Vector3; look: Vector3; fov: number; rate: number }; /** how much of the free part of the screen stays free over the table (px) */ above?: (width: number, height: number) => number; /** and under it, for whoever bends over it */ below?: (width: number, height: number) => number } = {};
+const tableStage = () => TABLE_SHOT.stage?.() ?? ({ pos: new Vector3(0, 4.86, 1.90), look: new Vector3(0, FELT_Y, 0), fov: 48, rate: 8 });
 const PHRASES = ["rules_ex", "bl_call", "bl_which", "bl_nice", "bl_close", "bl_your_turn", "bl_wrong_pocket", "bl_scratch"];
 const impactSound = { click: "poolClick", cushion: "poolCushion", drop: "poolDrop" } as const;
 const ui = useBilliards.setState;
@@ -37,6 +41,12 @@ const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(mi
 const WINDUP = 0.17;
 const callKey = (call: Call) => `${call.ball}:${call.pocket}`;
 const pocketId = (value: unknown): value is Pocket => typeof value === "string" && POCKET_IDS.includes(value as Pocket);
+
+/** What another drawing of the match needs to know of it (real/games/billiards.ts). It only reads. */
+export interface BilliardsView {
+  phase: Phase; side: Side; balls: readonly Ball[]; angle: number; power: number; /** the stroke about to be made (0 to 1), or null */ stroke: number | null; /** until the opponent plays (s) */ delay: number;
+  shown: TableView["shown"]; opponent: GameCharacter | undefined; /** the part of the screen that is free for the table */ area: DOMRect | undefined;
+}
 
 interface Round {
   balls: Ball[];
@@ -172,6 +182,12 @@ export class BilliardsMode implements GameMode {
   }) {}
 
   get active() { return this.table !== null; }
+  view(): BilliardsView | null {
+    const round = this.round;
+    if (!round || !this.table) return null;
+    return { phase: this.phase, side: round.side, balls: round.balls, angle: this.angle, power: this.power, stroke: this.shot && this.shot.windup > 0 ? this.shot.power : null,
+      delay: this.phase === "feedback" ? this.answerDelay : 0, shown: this.table.shown, opponent: this.world.tina(), area: this.tableArea };
+  }
   ownsNpc(id: string) { return this.active && id === "tina"; }
   available() { return !!this.world.table(); }
   prompt(x: number, z: number) {
@@ -560,6 +576,7 @@ export class BilliardsMode implements GameMode {
 
   private advanceShot(dt: number, withSound: boolean) {
     const round = this.round!, shot = this.shot!, balls = round.balls;
+    if (withSound && shot.windup === WINDUP && SHOT_VIEW.ready && !SHOT_VIEW.ready()) return;
     if (shot.windup > 0) {
       const toContact = shot.windup;
       shot.windup = Math.max(0, toContact - dt);
@@ -775,10 +792,11 @@ export class BilliardsMode implements GameMode {
     camera.clearViewOffset();
     camera.updateMatrixWorld();
     const bounds = this.tableBounds(width, height);
-    const zoom = clamp(Math.min((free.width - 12) / bounds.width, (free.height - 12) / bounds.height), 0.1, 2.3);
+    const above = TABLE_SHOT.above?.(free.width, free.height) ?? 0, below = TABLE_SHOT.below?.(free.width, free.height) ?? 0;
+    const zoom = clamp(Math.min((free.width - 12) / bounds.width, (free.height - 12 - above - below) / bounds.height), 0.1, 2.3);
     camera.zoom = zoom;
     const x = (bounds.left + bounds.width / 2 - width / 2) * zoom + width / 2 - (free.left + free.width / 2);
-    const y = (bounds.top + bounds.height / 2 - height / 2) * zoom + height / 2 - (free.top + free.height / 2);
+    const y = (bounds.top + bounds.height / 2 - height / 2) * zoom + height / 2 - (free.top + free.height / 2 + (above - below) / 2);
     camera.setViewOffset(width, height, x, y, width, height);
     const correction = this.correctionLeft > 0 ? useBilliards.getState().correction : null;
     if (correction && this.round && pad) {

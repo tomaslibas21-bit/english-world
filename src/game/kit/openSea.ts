@@ -6,7 +6,7 @@ import * as THREE from "three";
 // leaves a V of wake. `openSwell` is the same surface for the hull to ride.
 
 /** How much bigger the open sea rolls than the bay (0 at the swim limit, 1 well out). */
-const ROLL = [
+export const ROLL = [
   // [x frequency, z frequency, speed, height]
   [0.045, 0.060, 0.80, 0.26],
   [-0.030, 0.130, -1.10, 0.15],

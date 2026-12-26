@@ -21,6 +21,8 @@ import { ROAD_STEER_YAW, type RoadCar } from "./steering";
 import { RoadWind } from "./wind";
 import { roadMissAnchor, roadPointsAnchor } from "./store";
 import type { RoadTier } from "./tier";
+import { IS_CINEMATIC } from "../style";
+import type { DesertFilm } from "../real/desert/desert";
 
 const tyrePosition = new THREE.Vector3();
 const tyreVelocity = new THREE.Vector3();
@@ -203,14 +205,14 @@ export class RoadView {
   readonly camera = new THREE.PerspectiveCamera(57, 1, 0.18, 960);
   readonly props = new Props();
   readonly gateMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  private car: THREE.Object3D;
-  private ghost: THREE.Object3D;
+  car: THREE.Object3D;
+  ghost: THREE.Object3D;
   private shadow = contactShadow();
   private wind = new RoadWind();
-  private braking = false;
+  braking = false;
   private exhaustFrames = 0;
-  private streakGlow = 0;
-  private squash = 0;
+  streakGlow = 0;
+  squash = 0;
   private tier: RoadTier = "lite";
   private sky = new OpenSky(700, ROAD_LOOK.sky, ROAD_LOOK.sunAzimuth);
   private ranges = new Ranges(ROAD_LOOK.rock);
@@ -226,8 +228,8 @@ export class RoadView {
   // The right gate: paper flies up from its lane and a ring of light runs out along the road.
   private burst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), FINISH_PAPER);
-  private joy?: { time: number; s: number; lane: number; paint: THREE.Color; finish: boolean };
-  private day = -1;
+  joy?: { time: number; s: number; lane: number; paint: THREE.Color; finish: boolean };
+  day = -1;
   private readonly pointsProjection = new THREE.Vector3();
   private miss?: { time: number; lane: number };
   private geometries: Iterable<THREE.BufferGeometry>;
@@ -247,17 +249,17 @@ export class RoadView {
   private town?: RoadEnvironment;
   private rider?: THREE.Object3D;
   private returnRider?: () => void;
-  private seam?: {
+  seam?: {
     age: number; camera: THREE.PerspectiveCamera; rider: THREE.Object3D; reference?: DepartureFrame;
     fovDelta: number; vibration: number; speedSuppressed?: boolean;
   };
   private continuity?: { town: DepartureFrame; road: DepartureFrame };
   private vergeFade?: { color: THREE.BufferAttribute; original: Float32Array; count: number };
   private chaseCenter = new THREE.Vector3();
-  private readonly cameraMotion = { distance: 0, time: 0, dt: 0, speed: 0 };
-  private driving = false;
+  readonly cameraMotion = { distance: 0, time: 0, dt: 0, speed: 0 };
+  driving = false;
   private readonly townSun = new THREE.Vector3();
-  private readonly chaseMotion: ChaseMotion = { pace: 0, boost: 0, lift: 0, steer: 0, punch: 0, hit: 0, reduced: false };
+  readonly chaseMotion: ChaseMotion = { pace: 0, boost: 0, lift: 0, steer: 0, punch: 0, hit: 0, reduced: false };
   private boostLens = 0;
   private wasBoosting = false;
   private boostPunch = 0;
@@ -269,12 +271,16 @@ export class RoadView {
   private readonly noonHeat = { value: 0 };
   private readonly baseCarYScale: number;
   speedFovDelta = 0;
+  /** The cinematic trial style draws the same road in its own way (real/desert/); nothing of it is loaded otherwise. */
+  film?: DesertFilm;
+  track?: Track;
+  wheel?: RoadCar;
   shakeAmplitude = 0;
 
   private readonly exit: ReturnType<typeof frameFor>;
   private readonly localRotation: THREE.Quaternion;
 
-  constructor(mesh: THREE.Object3D, size: { width: number; length: number }, private model: CarModelEntry, edge: RoadEdge = ROAD_EDITION.edge, exitHills?: THREE.Mesh) {
+  constructor(mesh: THREE.Object3D, size: { width: number; length: number }, readonly model: CarModelEntry, edge: RoadEdge = ROAD_EDITION.edge, exitHills?: THREE.Mesh) {
     this.exit = frameFor(edge);
     this.localRotation = this.exit.rotation.clone().invert();
     this.scene.fog = this.fog;
@@ -337,7 +343,12 @@ export class RoadView {
     this.scene.add(this.shadow, car, this.ghost, this.wind.mesh);
     this.models = this.props.loadModels();
     this.clouds.material.transparent = true;
+    // Keep the build switch beside the import so Vite can leave the trial files out.
+    if (IS_CINEMATIC && (import.meta.env.DEV || import.meta.env.VITE_WORLD_STYLES === "1")) this.filming = import("../real/desert/desert").then((m) => (this.film = m.desertFilm(this)), (e) => { this.filming = undefined; console.warn("cinematic road", e); });
   }
+  private filming?: Promise<DesertFilm | void>;
+  /** The other way of drawing is on its way (the loading card stays until then). */
+  get preparing() { return !!this.filming && !this.film?.settled; }
 
   prepareDeparture(town: RoadEnvironment) {
     this.town = town;
@@ -547,6 +558,7 @@ export class RoadView {
 
   pose(car: RoadCar, ghost: Pose | undefined, time: number, dt: number, streak = 0, cruise = 21, boostHit = false) {
     const { s, x: lateral, height: lift, yaw, wobble, speed } = car;
+    this.wheel = car;
     const boost = car.boost > 0;
     point(s, lateral, lift, this.chaseCenter);
     this.car.position.copy(this.chaseCenter);
@@ -616,6 +628,7 @@ export class RoadView {
   stream(track: Track, s: number, time: number, propsChanged = false) {
     this.daylight(time / DRIVE_SECONDS);
     const changed = track.stream(s);
+    this.track = track;
     const opening = track.pieces.get(0);
     if (time === 0 && opening) {
       const color = opening.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
@@ -699,7 +712,8 @@ export class RoadView {
     gate?.present(this.camera, this.cameraMotion.speed);
     passing?.present(this.camera, this.cameraMotion.speed);
     this.sky.mesh.position.copy(this.camera.position);
-    renderer.render(this.scene, this.camera);
+    // (while the other way of drawing gets ready the last picture of the town stays on)
+    if (!this.film?.draw(renderer as THREE.WebGLRenderer, gate, passing) && !this.preparing) renderer.render(this.scene, this.camera);
     const points = roadPointsAnchor.node;
     if (points && this.joy) {
       const at = this.pointsProjection.copy(this.chaseCenter);
@@ -749,6 +763,7 @@ export class RoadView {
   }
 
   dispose() {
+    void this.filming?.then((film) => film?.dispose());
     this.returnRider?.();
     this.scene.clear();
     this.sky.dispose();

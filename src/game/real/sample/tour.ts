@@ -1,0 +1,16 @@
+// The snorkel tour's animals by themselves (real-tour.html?look=side|above|fish|both&t=3&phone): sea/tour.ts, without the game.
+import * as THREE from "three";
+import { SUN, SUN_COLOR } from "../light";
+import { installFilm } from "../light";
+import { makeSurfWater } from "../surf/water";
+import { TourLife } from "../sea/tour";
+import { DEEP, MURK, Under } from "../sea/under";
+const q = new URLSearchParams(location.search), tier = q.has("phone") ? "phone" as const : "pc" as const, r = new THREE.WebGLRenderer({ canvas: document.getElementById("c") as HTMLCanvasElement, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(q.has("fov") ? +q.get("fov")! : 40, innerWidth / innerHeight, 0.05, 600);
+installFilm(); r.setSize(innerWidth, innerHeight, false); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.2; scene.fog = new THREE.FogExp2(DEEP, MURK);
+const sun = new THREE.DirectionalLight(new THREE.Color(...SUN_COLOR), 1); sun.position.copy(SUN).multiplyScalar(50); scene.add(sun, new THREE.HemisphereLight(0x9fd8e8, 0x6b6a4c, 2.2));
+const water = makeSurfWater(r, tier, { value: null }, scene.fog as THREE.FogExp2), under = new Under(tier, water.uniforms.tFoam as { value: THREE.Texture }, water.uniforms.uT as { value: number }), life = new TourLife(tier, under); scene.add(under.group); under.group.visible = true;
+const wild = new THREE.Group(), F = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 12), T = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 2), m = new THREE.Matrix4(), look = q.get("look") ?? "side", t = +(q.get("t") ?? 2); F.name = "cenote-fish"; T.name = "cenote-turtles"; wild.add(F, T);
+for (let i = 0; i < 12; i++) F.setMatrixAt(i, m.compose(new THREE.Vector3(-65 + ((i % 4) - 1.5) * 0.52 + (i % 3) * 0.1, -1.25 - 0.26 * (i % 3), -100.5 + Math.floor(i / 4) * 0.4), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.45 + 0.3 * Math.sin(i * 2)), new THREE.Vector3().setScalar(0.36 + 0.13 * ((i * 7 % 12) / 11))));
+T.setMatrixAt(0, m.compose(new THREE.Vector3(-57.2, -1.2, -106), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.5), new THREE.Vector3().setScalar(0.9))); T.setMatrixAt(1, m.compose(new THREE.Vector3(-56.4, -1.45, -107.6), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.9), new THREE.Vector3().setScalar(0.72)));
+const V: Record<string, [number[], number[]]> = { side: [[-57.1, -1.0, -103.9], [-57.0, -1.2, -106]], above: [[-57.6, 0.7, -105.4], [-57.1, -1.2, -106]], front: [[-55.2, -1.1, -105.6], [-57.0, -1.2, -106]], below: [[-57.4, -2.5, -104.9], [-57.0, -1.2, -106]], fish: [[-65, -1.2, -98.9], [-65, -1.35, -100.5]], one: [[-65.1, -1.2, -99.85], [-65.1, -1.3, -100.5]], both: [[-61.2, -0.8, -105], [-57.5, -1.25, -106]], wide: [[-68, -0.8, -99], [-64, -1.25, -100.8]] }, [a, b] = V[look];
+cam.position.set(a[0], a[1], a[2]); cam.lookAt(b[0], b[1], b[2]); (water.uniforms.uT as { value: number }).value = t; const eye = cam.position; for (let i = 0; i < 3; i++) { under.update(0.03, new THREE.Vector3(eye.x, 0, eye.z), eye, 500); life.update(wild, t, 0); r.render(scene, cam); } (window as unknown as { READY: boolean }).READY = true;

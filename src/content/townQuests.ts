@@ -29,5 +29,5 @@ export const isTownQuest = (id: string) => id === PHOTO_WALK_SITUATION || id ===
 
 export type PhotoThingId = typeof PHOTO_THINGS[number]["id"];
 type Point = Readonly<{ x: number; y: number; z: number }>;
-export type PhotoSpot = Point & { id: PhotoThingId };
+export type PhotoSpot = Point & { id: PhotoThingId; visible?: () => boolean; /** the new look: whether it is seen well from there */ from?: (eye: { x: number; z: number }) => boolean };
 export type AddPhotoSpot = (id: PhotoThingId, x: number, y: number, z: number, anchor?: Point) => void;

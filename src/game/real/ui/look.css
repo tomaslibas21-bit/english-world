@@ -1,0 +1,402 @@
+/* The interface in the realistic look (see look.ts). Everything here counts only while <html data-look="film">: the drawn game's own
+   style sheets stay as they are. First the colours and letters (the game's parts are painted with these names), then what lies over the
+   picture while one walks, the talks, and the pages. Lengths of text, order, keys and touch areas are the game's own. */
+html[data-look="film"] {
+  --ink: #f8f1e3; --ink-soft: #dbd3c2; --ink-faint: #b3ac9c; --ink-muted: #dbd3c2;
+  --panel: #141d20; --panel-solid: #141d20; --paper: #141d20;
+  --line: #34434a; --line-soft: #27343a; --control-edge: #7f8d8e;
+  --accent: #7fdccb; --accent-strong: #a5e9dc; --accent-hi: #a5e9dc; --accent-ink: #06211e;
+  --accent-soft: #1d3638; --accent-soft-2: #234648;
+  --warm: #ff9f6e; --gold: #f6c86b; --gold-soft: #382d18; --good: #97e3a8; --bad: #ff9d8e;
+  --lt: #dbd3c2; --dash: #b3ac9c; --ipa: #cdc6f5; --focus: #ffb27d;
+  --shadow: 0 24px 70px -20px #000c; --shadow-sm: none; --shadow-md: 0 8px 26px -10px #000b;
+  --g-page: #101719; --g-card: #1a2529; --g-well: #1a2529; --g-raise: #1f2c31; --g-cream: #1a2529; --g-strip: #172024; --g-head: #141d20; --g-chip: #1f2c31;
+  --g-edge: var(--line); --g-frame: var(--line); --g-seg: #1f2c31; --g-track: #3a4a50; --g-switch: #56666c; --g-hover: #27383d; --g-hover-edge: var(--accent); --g-on-accent: var(--accent-ink);
+  --g-gold-bg: #382d18; --g-gold-fg: #f6c86b; --g-good-bg: #1a3626; --g-good-fg: #97e3a8; --g-warn-bg: #3b2519; --g-warn-fg: #ff9f6e; --g-bad-bg: #40201d; --g-bad-fg: #ff9d8e;
+  --due-plate: #f6c86b; --due-ink: #2b1d05; --radius: 12px;
+  --ui: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif; --en: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif;
+  /* what stands straight on the picture */
+  --glass: rgba(12, 19, 21, 0.72); --glass-edge: rgba(248, 241, 227, 0.16); --veil: 9, 14, 16; --quick: 160ms; --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  color-scheme: dark;
+}
+/* (turning the view with the mouse or a thumb must not mark the words that lie over the picture) */
+html[data-look="film"] :is(.hud, .tag-layer) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+html[data-look="film"] .hud :is(input, textarea) { user-select: text; -webkit-user-select: text; }
+html[data-look="film"] body { font-weight: 500; }
+
+/* ---------- walking: almost nothing on the picture ---------- */
+[data-look="film"] .objective-card, [data-look="film"] .cave-card {
+  background: var(--glass); border-color: transparent; box-shadow: none; backdrop-filter: blur(10px);
+  animation: film-in var(--quick) var(--ease);
+}
+[data-look="film"] .objective-card:not(.collapsed) { background: rgba(12, 19, 21, 0.86); }
+[data-look="film"] .objective-card.collapsed { width: fit-content; max-width: 100%; border-radius: 999px; }
+[data-look="film"] .objective-card .objective-summary { border-color: transparent; padding-inline: 14px 12px; }
+[data-look="film"] .objective-card .objective-summary .objective-title { font-weight: 700; }
+[data-look="film"] .objective-card .objective-summary .dist { color: var(--accent); font-weight: 700; }
+[data-look="film"] .objective-card .kicker { font-weight: 700; letter-spacing: 0.04em; }
+[data-look="film"] .objective-card.collapsed:not(:hover, :focus-within) { animation: film-in var(--quick) var(--ease), step-back 900ms ease 7s forwards; }
+@keyframes step-back { to { opacity: 0.82; } }
+@keyframes film-in { from { opacity: 0; } }
+
+[data-look="film"] .minimap { border-color: rgba(12, 19, 21, 0.62); box-shadow: 0 0 0 1px var(--glass-edge), 0 6px 22px -8px #0009; --mm-edge: 4px; }
+[data-look="film"] .minimap:not(.inside)::after { box-shadow: inset 0 0 0 1px #0004, inset 0 0 26px 2px rgba(12, 19, 21, 0.38); }
+[data-look="film"] :is(.minimap, .map-canvas) canvas { filter: saturate(0.86); }
+[data-look="film"] .minimap .label { background: linear-gradient(transparent, rgba(12, 19, 21, 0.72) 45%); color: var(--ink); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+[data-look="film"] .minimap.inside, [data-look="film"] .mm-card { background: var(--glass); border-color: transparent; }
+[data-look="film"] .mm-ico, [data-look="film"] .mm-go { background: transparent; border-color: transparent; }
+
+[data-look="film"] .icon-btn { background: var(--glass); border-color: transparent; border-radius: 50%; color: var(--ink); box-shadow: 0 0 0 1px var(--glass-edge); transition: background-color var(--quick), color var(--quick); }
+[data-look="film"] .icon-btn:is(:hover, .active, .on, [aria-pressed="true"]) { background: rgba(20, 32, 35, 0.94); color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+
+@media (hover: hover) { [data-look="film"] .toolbar:not(:hover, :focus-within) .icon-btn { opacity: 0.86; } }
+
+[data-look="film"] .prompt { background: var(--glass); border-color: transparent; box-shadow: 0 0 0 1px var(--glass-edge); padding: 6px 18px 6px 7px; font-weight: 700; text-shadow: 0 1px 2px #0008; }
+[data-look="film"] .prompt kbd { background: var(--ink); color: #101719; box-shadow: none; border-radius: 7px; min-width: 32px; min-height: 32px; font-weight: 800; }
+[data-look="film"] .prompt:hover { background: rgba(20, 32, 35, 0.92); }
+/* (the line that tells the keys while driving lies at the lower left: in a narrow window the button goes above it) */
+@media (max-width: 1280px) { [data-look="film"] .hud:has(.ride-strip) .prompt:not(.touch) { bottom: 92px; } }
+[data-look="film"] .prompt.touch { padding: 8px 18px; background: rgba(12, 19, 21, 0.84); }
+
+[data-look="film"] .nametag { background: none !important; box-shadow: none; color: #fff; outline: 0; text-shadow: 0 0 3px #000c, 0 1px 3px #000e, 0 0 12px #0009; }
+[data-look="film"] .nametag small, [data-look="film"] .nametag span { color: inherit; }
+/* (the nearest one in full, the others only by name, look.ts names()) */
+[data-look="film"] .nametag.tag-short :is(span, i) { display: none; }
+[data-look="film"] .nametag.tag-short:not(.objective) b { font-size: 13px; font-weight: 650; }
+[data-look="film"] .nametag.tag-away { visibility: hidden; }
+[data-look="film"] .nametag.objective { color: #ffe0a0; }
+[data-look="film"] .nametag.objective::before { background: #f6c86b; color: #2b1d05; box-shadow: 0 2px 8px #0007; }
+
+[data-look="film"] .zone-banner { background: none; box-shadow: none; color: #fff; text-shadow: 0 2px 14px #000c, 0 0 3px #0009; }
+[data-look="film"] .zone-banner::before { content: none; }
+[data-look="film"] .zone-banner h2 { font-weight: 700; letter-spacing: 0.01em; }
+[data-look="film"] .toast, [data-look="film"] .coach { background: rgba(14, 21, 24, 0.9); border-color: transparent; backdrop-filter: blur(10px); animation-duration: 200ms; }
+[data-look="film"] .toast .x { background: transparent; border-color: transparent; color: var(--ink-soft); }
+[data-look="film"] .joy { background: rgba(12, 19, 21, 0.26); border-color: rgba(248, 241, 227, 0.4); }
+[data-look="film"] .hud.has-touch .joy, [data-look="film"] .hud.has-touch .jump-btn:not(.brake-btn) { box-shadow: none; }
+[data-look="film"] .joy .knob { background: rgba(248, 241, 227, 0.86); box-shadow: 0 3px 12px #0006; }
+[data-look="film"] .joy.run { border-color: var(--warm); background: rgba(12, 19, 21, 0.3); }
+[data-look="film"] .jump-btn { background: var(--glass); border: 0; color: var(--ink); }
+[data-look="film"] .jump-btn:active { background: rgba(35, 70, 72, 0.9); }
+
+/* ---------- talking: words low in the picture, on a soft dark veil ---------- */
+[data-look="film"] .convo { animation: film-in 200ms ease; }
+[data-look="film"] .convo-head { background: none; border: 0; box-shadow: none; }
+[data-look="film"] .convo-head .toggles { background: var(--glass); border-radius: 999px; }
+[data-look="film"] .convo .toggle { border-radius: 999px; font-weight: 700; }
+[data-look="film"] .convo-head .toggle:not(.on) { color: var(--ink); }
+[data-look="film"] .convo .toggle.on, [data-look="film"] .convo .toggle.on:not(:disabled):hover { background: rgba(127, 220, 203, 0.2); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
+[data-look="film"] :is(.convo-head .close-x, .npc-info-button) { border-radius: 50%; background: var(--glass); border-color: transparent; color: var(--ink); }
+[data-look="film"] :is(.convo-head .close-x, .npc-info-button):hover { background: var(--g-hover); color: var(--accent-strong); }
+[data-look="film"] .mission { background: none; border: 0; }
+[data-look="film"] .mission.complete { background: none; }
+[data-look="film"] .mission-count { background: none; border-color: currentColor; font-weight: 700; }
+[data-look="film"] .mission-now { font-weight: 600; }
+[data-look="film"] .mission-list { background: rgba(12, 19, 21, 0.86); border-radius: 12px; padding-top: 10px; }
+
+[data-look="film"] .convo .msg.npc .bubble { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+[data-look="film"] .convo .msg.npc .bubble-part { border-inline-start-width: 0; padding-inline-start: 0; }
+[data-look="film"] .convo .transcript-footer { background: rgba(var(--veil), 0.94); border: 0; }
+[data-look="film"] .convo .transcript-tail { border-color: var(--line); }
+[data-look="film"] .convo .msg.npc .meta { color: var(--warm); font-size: 0.84em; font-weight: 700; }
+[data-look="film"] .convo .msg .meta button { background: rgba(248, 241, 227, 0.1); color: var(--ink); box-shadow: none; border-radius: 999px; }
+[data-look="film"] .convo .msg .meta button:hover { background: rgba(127, 220, 203, 0.24); }
+[data-look="film"] .convo .msg.npc:has(~ .msg.npc) { opacity: 0.82; }
+[data-look="film"] .convo .msg.you .bubble { background: rgba(127, 220, 203, 0.15); color: var(--ink); border-radius: 12px; box-shadow: none; border: 0; }
+[data-look="film"] .convo .msg.you.matched .bubble:has(.il) { background: rgba(127, 220, 203, 0.15); color: var(--ink); }
+[data-look="film"] .convo .msg.you.miss .bubble { background: rgba(248, 241, 227, 0.08); border: 1px dashed var(--control-edge); }
+[data-look="film"] .convo .msg.you.retry .bubble { background: rgba(246, 200, 107, 0.13); border: 0; }
+[data-look="film"] .convo .msg.note .bubble { border: 0; }
+
+[data-look="film"] .yourturn { background: none; border: 0; }
+[data-look="film"] .yourturn > .yt-title, [data-look="film"] .yt-bottom { background: none; border: 0; }
+[data-look="film"] .yt-title .yt-read-switch { text-transform: none; letter-spacing: 0.01em; font-weight: 700; font-size: 0.95em; }
+[data-look="film"] .convo .guide { background: none; border: 0; padding: 2px 0; }
+[data-look="film"] .convo .guide-task { font-weight: 700; }
+[data-look="film"] .convo .guide-examples .gx { padding: 7px 10px; border-radius: 12px; background: rgba(248, 241, 227, 0.07); transition: background-color var(--quick); }
+[data-look="film"] .convo .guide-examples .gx + .gx { border: 0; margin-top: 6px; }
+[data-look="film"] .convo .guide-examples .gx:is(:hover, :focus-within) { background: rgba(127, 220, 203, 0.16); }
+[data-look="film"] .convo .guide-alt { border-color: transparent; }
+[data-look="film"] .convo :is(.hint-row, .sg, .chip, .hint-toggle, .dym-opt, .miss-box.speech-confirm) { background: rgba(248, 241, 227, 0.07); }
+[data-look="film"] .convo .hints .hint-toggle { background: rgba(248, 241, 227, 0.07); border-color: transparent; font-weight: 700; }
+[data-look="film"] .convo .chips .chip { background: rgba(248, 241, 227, 0.07); border-radius: 999px; }
+[data-look="film"] .convo .chips .chip[aria-pressed="true"] { background: rgba(127, 220, 203, 0.2); }
+[data-look="film"] .convo .gx .rp-btn { background: rgba(12, 19, 21, 0.5); border-width: 1px; }
+[data-look="film"] .convo .gx .rp-btn.listening { background: var(--accent); }
+[data-look="film"] .convo .miss-box { background: rgba(246, 200, 107, 0.12); border-color: transparent; border-inline-start-color: var(--gold); border-radius: 10px; color: var(--ink); }
+[data-look="film"] .convo .miss-box .recovery-title { color: var(--gold); }
+[data-look="film"] .convo :is(.choices-more, .choices-earlier) { background: rgba(var(--veil), 0.95); border: 0; color: var(--accent); }
+[data-look="film"] .audio-recovery { background: rgba(56, 45, 24, 0.94); border-radius: 12px; }
+
+/* The microphone: off it is a quiet ring, ready it is full sea green, listening it is sunset orange and breathes. */
+[data-look="film"] .convo .inputbar .mic { border-radius: 999px; padding-inline: 18px 20px; min-height: 52px; font-weight: 700; font-size: 0.92em; transition: background-color var(--quick), color var(--quick), box-shadow var(--quick); }
+[data-look="film"] .convo .inputbar .mic:not(:disabled) { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+[data-look="film"] .convo .inputbar .mic.listening { background: #ff9a63; color: #2a1005; box-shadow: 0 0 0 4px rgba(255, 154, 99, 0.28); }
+[data-look="film"] .convo .inputbar .mic:disabled { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1.5px var(--control-edge); }
+[data-look="film"] .convo .listening-bars i { background: #ff9a63; }
+[data-look="film"] .convo .live-quote { border-color: #ff9a63; }
+[data-look="film"] .convo .type-toggle { border-radius: 50%; background: rgba(248, 241, 227, 0.08); border-color: transparent; color: var(--ink); }
+[data-look="film"] .convo .type-toggle.on { background: var(--accent); color: var(--accent-ink); }
+[data-look="film"] .typebox input { background: #0d1416; border-color: var(--control-edge); border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-look="film"] .convo .inputbar .mic.listening { animation: film-breathe 1.8s ease-in-out infinite; }
+  @keyframes film-breathe { 50% { box-shadow: 0 0 0 9px rgba(255, 154, 99, 0.14); } }
+}
+[data-look="film"] .convo[data-phase="ended"] .ended-box { background: none; }
+[data-look="film"] .convo .ended-box .ended-phrase { background: rgba(248, 241, 227, 0.07); border-color: transparent; border-inline-start-color: var(--accent); }
+[data-look="film"] .convo .ended-box .ended-destination { background: rgba(127, 220, 203, 0.13); }
+[data-look="film"] .convo .ended-box .ended-secondary .btn { background: none; border-color: transparent; }
+[data-look="film"] .scene-backdrop { background: #101719; }
+[data-look="film"] .view-chip button { border-color: rgba(12, 19, 21, 0.7); }
+
+/* A computer or a wide tablet: the speaker has the picture, the words stand low across it: what is said on the left, the answers on the
+   right. The panel itself is the whole window (the game measures its room by it) and lets every touch through beside its parts. */
+@media (min-width: 901px) and (min-height: 521px) {
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) {
+    --talk-h: clamp(286px, 47dvh, 480px); --side: max(28px, calc((100vw - 1360px) / 2));
+    inset: 0 0 var(--convo-keyboard-inset, 0px) 0; width: auto; background: none; box-shadow: none; border-radius: 0; pointer-events: none;
+    display: grid; column-gap: 40px; padding: 12px var(--side) 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, var(--talk-h));
+    grid-template-areas: "mission head" "call call" ". ." "note note" "words turn";
+  }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening])::before {
+    content: ""; position: absolute; inset: auto 0 0; height: calc(var(--talk-h) + 110px); pointer-events: none;
+    background: linear-gradient(rgba(var(--veil), 0), rgba(var(--veil), 0.5) 60px, rgba(var(--veil), 0.84) 118px, rgba(var(--veil), 0.93));
+  }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > * { pointer-events: auto; position: relative; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .convo-tools { display: contents; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .convo-tools > * { grid-area: note; pointer-events: auto; position: relative; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .convo-tools > .convo-head { grid-area: head; justify-self: end; align-self: start; display: flex; gap: 10px; padding: 0; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .npc-info { flex: none; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .npc-info-card { left: auto; right: 0; top: calc(100% + 8px); transform: none; max-height: calc(100dvh - 90px); }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .mission { grid-area: mission; justify-self: start; align-self: start; max-width: 100%; border-radius: 22px; background: var(--glass); }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .mission-dots { display: none; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) :is(.call-strip, .phone-call-header) { grid-area: call; justify-self: center; border-radius: 999px; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .audio-recovery { justify-self: center; margin-bottom: 14px; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .transcript-window { grid-area: words; min-height: 0; max-height: none; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) > .yourturn { grid-area: turn; max-height: none; min-height: 0; }
+  [data-look="film"] .convo:not(:has(.scene-intro), [data-call-opening]) .transcript { padding: 6px 8px 18px 0; mask-image: linear-gradient(transparent, #000 14px); }
+  [data-look="film"] .convo .msg.npc .bubble .il { font-size: calc(clamp(30px, 2.3vw, 38px) * var(--scale)); max-inline-size: none; }
+  [data-look="film"] .convo .yt-scroll { --model-size: clamp(23px, 1.7vw, 27px); }
+  [data-look="film"] .convo .msg.npc .bubble .lt { font-size: calc(16px * var(--scale)); }
+  [data-look="film"] .convo .msg.npc .bubble .nat { font-size: calc(17px * var(--scale)); }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .bubble-part:not(:last-child) { display: block; }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .il .u[data-before-question] { display: inline-flex; }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .bubble-part + .bubble-part { margin-top: 8px; }
+  html[data-look="film"] .convo[data-whole] .msg[data-folded] .meta [data-question-prefix] { display: none; }
+  [data-look="film"] .convo[data-phase="you"] .yt-bottom:has(.typebox) { padding-bottom: 14px; }
+  [data-look="film"] .convo .yourturn > .yt-title { min-height: 44px; padding: 0 2px 6px; }
+  [data-look="film"] .convo .yt-scroll { padding: 0 2px 4px; }
+  [data-look="film"] .convo .yt-bottom { padding: 6px 2px 6px; }
+  [data-look="film"] .convo[data-answer-panel-v2] .mic-transcript { padding-block: 4px; }
+  [data-look="film"] .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub { white-space: normal; }
+  [data-look="film"] .convo .guide-examples .gx { padding-block: 5px; }
+  [data-look="film"] .convo[data-phase="ended"]:not(:has(.scene-intro)) > .ended-box { max-height: calc(100dvh - 90px); padding: 0 0 18px; }
+  [data-look="film"] .convo:has(.typebox) { --talk-h: clamp(340px, 53dvh, 540px) !important; }
+  [data-look="film"] .convo .choices-window[data-more-below] .yt-scroll { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+  [data-look="film"] .convo[data-phase="ended"] { --talk-h: clamp(300px, 54dvh, 520px) !important; }
+  [data-look="film"] .view-chip { right: 28px; bottom: calc(clamp(286px, 47dvh, 480px) + 30px); }
+  html[data-look="film"]:has(.convo .typebox) .view-chip { bottom: calc(clamp(340px, 53dvh, 540px) + 30px); }
+  html[data-look="film"]:has(.convo[data-phase="ended"]) .view-chip { bottom: calc(clamp(300px, 54dvh, 520px) + 30px); }
+}
+
+/* A phone held upright, a small tablet: the same veil, below the picture. */
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 701px) {
+  html[data-look="film"] { --conversation-image-height: clamp(172px, 27dvh, 290px); }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  [data-look="film"] .convo { left: 0; right: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgba(var(--veil), 0), rgba(var(--veil), 0.8) 58px, rgba(var(--veil), 0.95) 130px); }
+  [data-look="film"] .convo :is(.gx, .hint-row, .msg) .il { letter-spacing: -0.012em; }
+  [data-look="film"] .convo .guide-examples .gx { padding-inline: 6px; column-gap: 6px; }
+  [data-look="film"] .convo .inputbar .mic { padding-inline: 12px 14px; font-size: 0.86em; }
+  [data-look="film"] .convo[data-keyboard] { background: rgba(var(--veil), 0.95); }
+  [data-look="film"] .convo .msg.npc .bubble { padding: 0 4px; }
+}
+@media (max-width: 900px), (max-height: 520px) {
+  /* (who stands nearest has the name on a pane of dark glass: one reads it before a bright wall or a board, too) */
+  [data-look="film"] .nametag:not(.tag-short, .tag-away) { background: rgba(12, 19, 21, 0.66) !important; border-radius: 12px; }
+  [data-look="film"] .nametag:not(.tag-short, .tag-away) span { font-size: 13.5px; }
+  /* (a folded hint is as wide as its word, not three quarters of the picture) */
+  [data-look="film"] .objective-notes .coach-compact:not(.coach-photo-dock):not(:has([aria-expanded="true"])) { width: fit-content; border-radius: 999px; padding: 2px 14px 2px 7px; background: var(--glass); box-shadow: none; }
+  [data-look="film"] .coach-toggle[aria-expanded="false"] .coach-icon { border-radius: 50%; }
+  [data-look="film"] .mm-card { width: 112px; }
+  [data-look="film"] .mm-card small { font-size: 11px; letter-spacing: 0.04em; }
+  [data-look="film"] .mm-card b { font-size: 13px; }
+}
+/* A phone held sideways: the picture keeps the left, the words stand on a veil that grows out of it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .convo { border-radius: 0; box-shadow: none; top: 0; right: 0; bottom: var(--convo-keyboard-inset, 0px); padding: 6px max(6px, env(safe-area-inset-right)) 4px 26px; background: linear-gradient(to right, rgba(var(--veil), 0), rgba(var(--veil), 0.86) 40px, rgba(var(--veil), 0.94)); }
+  [data-look="film"] .convo .yourturn { border-left: 0; }
+  [data-look="film"] .convo[data-partner-turn]:is([data-phase="npc"], [data-phase="you"]):not([data-choice-reading]) { left: max(20vw, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1.12fr) minmax(218px, 1fr); }
+  [data-look="film"] .convo[data-choice-reading] { left: max(20vw, env(safe-area-inset-left)); }
+  html[data-look="film"]:has(.convo[data-partner-turn], .convo[data-choice-reading]) .scene-backdrop img { width: 24vw; }
+  [data-look="film"] .view-chip { right: auto; left: max(8px, env(safe-area-inset-left)); bottom: 8px; flex-direction: row; }
+  [data-look="film"] .view-chip button { width: 62px; height: 48px; }
+  [data-look="film"] .minimap .label { display: none; }
+}
+
+/* ---------- pages ---------- */
+[data-look="film"] .overlay { background: rgba(6, 10, 12, 0.62); backdrop-filter: blur(6px); }
+[data-look="film"] .sheet { border-radius: 16px; box-shadow: 0 0 0 1px var(--glass-edge), var(--shadow); animation-duration: 200ms; }
+[data-look="film"] .sheet-head { background: none; }
+[data-look="film"] .sheet-head h2 { font-weight: 700; }
+[data-look="film"] .btn { border-radius: 999px; font-weight: 700; }
+[data-look="film"] .btn:not(.soft, .ghost, :disabled) { color: var(--accent-ink); }
+[data-look="film"] .btn:disabled { background: rgba(248, 241, 227, 0.08); color: var(--ink-faint); box-shadow: none; opacity: 1; }
+[data-look="film"] .overlay > .phone { background: #0d1416; color: var(--ink); border-color: #05090a; box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+[data-look="film"] .phone .contact { background: var(--g-card); }
+[data-look="film"] .chapter h3 { text-transform: none; letter-spacing: 0; font-size: 1.06em; font-weight: 700; color: var(--warm); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-look="film"] :is(.convo, .objective-card, .cave-card, .prompt, .toast, .coach, .sheet, .overlay) { animation: none !important; transition: none !important; }
+}
+
+/* ---------- the photo walk: on the way the town stays as bright as it is, the frame is only hinted at; near the thing the rest steps back a little ---------- */
+[data-look="film"] .hud > .photo-finder { box-shadow: 0 0 0 150vmax transparent; transition: box-shadow .35s ease; }
+[data-look="film"] .hud > .photo-finder i { opacity: .38; transition: opacity .35s ease; filter: drop-shadow(0 0 2px #0007); }
+[data-look="film"] .hud > .photo-finder .photo-reticle { opacity: .5; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"] { box-shadow: 0 0 0 150vmax #0b141a3d; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"] :is(i, .photo-reticle) { opacity: 1; }
+/* (near the thing the learner holds the phone up: its dark edge lies round the picture, a small lens in it) */
+[data-look="film"] .hud > .photo-finder::before { content: ""; position: absolute; inset: -9px -24px; border: 9px solid #0b0e10; border-inline-width: 24px; border-radius: 27px; pointer-events: none; opacity: 0; transform: translateY(26px) scale(1.05); transition: opacity .3s ease, transform .42s cubic-bezier(.2, .8, .3, 1);
+  box-shadow: 0 0 0 1.5px #687277, 0 0 0 3px #1b2124, 0 22px 46px -10px #000b, inset 0 0 0 1px #0009; }
+[data-look="film"] .hud > .photo-finder::after { content: ""; position: absolute; left: -16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #46545c, #11171a 60%); pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"]::before { opacity: 1; transform: none; }
+[data-look="film"] .hud > .photo-finder[data-ready="true"]::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { [data-look="film"] .hud > .photo-finder::before { transform: none; transition: none; } }
+/* (what to do stands below the picture, never over the thing in it) */
+[data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: calc(100% + 18px) -14px auto; max-width: none; padding: 7px 14px; border-radius: 14px; background: rgba(10, 18, 22, .74); backdrop-filter: blur(8px); }
+/* (the card: name and meaning on one line, below them the clue and one row of buttons. The reading tools come with "?", as the explanation does) */
+[data-look="film"] .hud .photo-target-card { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; background: rgba(12, 20, 24, .78); backdrop-filter: blur(10px); }
+[data-look="film"] .photo-target-card > :is(header, .photo-where, .photo-status, .photo-intro) { flex: 1 0 100%; }
+[data-look="film"] .photo-target-name > :is(h3, .photo-name-helper) { display: inline-block; margin: 0 7px 0 0; }
+[data-look="film"] .photo-target-card .photo-where { margin-top: 4px; }
+[data-look="film"] .photo-target-card:not([data-help="true"]) .photo-reading-tools { display: none; }
+[data-look="film"] .photo-target-card .photo-action-row { order: 1; }
+[data-look="film"] .photo-target-card .photo-tools-row { order: 2; margin-inline-start: auto; }
+[data-look="film"] .photo-target-card[data-help="true"] .photo-tools-row { flex: 1 0 100%; }
+[data-look="film"] .photo-target-card .photo-intro { order: 3; }
+/* (the button for the picture: a shutter with a white ring; pale while there is nothing to take) */
+[data-look="film"] .photo-controls button { border-radius: 24px; background: rgba(12, 20, 24, .72); backdrop-filter: blur(8px); }
+[data-look="film"] .photo-controls .photo-chip:not([data-near]) { flex: 0 0 58px; color: #e9f0ee; opacity: .78; }
+[data-look="film"] .photo-controls .photo-chip[data-near] { background: #ffe29a; color: #2f2610; border: 3px solid #fff; box-shadow: 0 0 0 2px #0b0e10, 0 8px 22px -8px #000a; }
+
+/* ---------- the snorkel tour: a low pane of dark glass, the sea stays in sight round it ---------- */
+[data-look="film"] .cenote-tour-card { color: var(--ink); background: rgba(8, 20, 25, .66); backdrop-filter: blur(9px); border-radius: 18px; box-shadow: 0 0 0 1px var(--glass-edge), 0 14px 34px -14px #000a; }
+[data-look="film"] .cenote-tour-card button { color: var(--ink); border-color: var(--glass-edge); background: rgba(255, 255, 255, .05); }
+[data-look="film"] .cenote-tour-heading button { color: var(--accent); border-radius: 50%; }
+[data-look="film"] .cenote-tour-heading button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+[data-look="film"] .cenote-tour-choices button[data-action="choose"]:hover { background: rgba(255, 255, 255, .13); }
+[data-look="film"] .cenote-tour-card :is(.nat, .kit-gloss-compact small) { color: var(--ink-soft); }
+[data-look="film"] .cenote-tour-answer { border-color: var(--accent); }
+[data-look="film"] .cenote-tour-card > [role="status"] { background: rgba(255, 255, 255, .08); }
+[data-look="film"] .cenote-tour-look-hint { background: var(--glass); color: var(--ink); }
+
+/* ---------- things made of paper, wood and glass (games, books, the passport, notices): each has colours of its own and keeps the game's names for the rest ---------- */
+[data-look="film"] :is(.barista-overlay, .arcade, .karaoke-picker, .karaoke-performance, .cinema-view, .loteria-play, .passport, .posting-paper, .photo-sheet, .photo-page, .glyph-card, .surf-pick-card) {
+  --ink: #252d30; --ink-soft: #554f44; --ink-faint: #665e50; --ink-muted: #554f44; --panel: #fff7e7; --panel-solid: #fff7e7; --line: #cfc2a6; --line-soft: #e1d7c2; --control-edge: #665e50;
+  --accent: #164e50; --accent-strong: #103e42; --accent-hi: #1d6563; --accent-ink: #fff9e9; --accent-soft: #f1e3ca; --accent-soft-2: #fae6c2; --warm: #a14135; --gold: #805c24; --gold-soft: #f7edd8;
+  --good: #285940; --bad: #983d34; --lt: #554f44; --dash: #706758; --ipa: #514d69; --focus: #895022;
+  --g-page: #fff7e7; --g-card: #fff7e7; --g-well: #fff7e7; --g-raise: #fff7e7; --g-cream: #fff7e7; --g-strip: #f1e3ca; --g-head: #fff7e7; --g-chip: #fff7e7; --g-edge: #cfc2a6; --g-frame: #cfc2a6; --g-seg: #f1e3ca;
+  --g-track: #cfc2a6; --g-switch: #665e50; --g-hover: #fae6c2; --g-hover-edge: #164e50; --g-on-accent: #fff9e9; --g-gold-bg: #f7edd8; --g-gold-fg: #805c24; --g-good-bg: #fff7e7; --g-good-fg: #285940;
+  --g-warn-bg: #f7edd8; --g-warn-fg: #a14135; --g-bad-bg: #fff7e7; --g-bad-fg: #983d34; --due-plate: #ffe3a0; --due-ink: #493214; color-scheme: light;
+}
+
+/* ---------- the arcade's menu: beside the machine (on a phone below it), so that one sees whom it is played by (games/arcade.ts looks where it lies) ---------- */
+[data-look="film"] .arcade { background: linear-gradient(to left, rgb(9 14 13 / 52%), rgb(9 14 13 / 20%) 55%, rgb(9 14 13 / 0%)); place-items: center end; }
+[data-look="film"] .arcade-panel { width: clamp(500px, 50%, 740px); }
+[data-look="film"] .arcade-loading { background: linear-gradient(rgb(9 14 13 / 10%), rgb(9 14 13 / 62%)); text-shadow: 0 1px 8px rgb(0 0 0 / 70%); }
+@media (max-width: 614px), (max-aspect-ratio: 1/1) {
+  [data-look="film"] .arcade { background: linear-gradient(rgb(9 14 13 / 0%) 25%, rgb(9 14 13 / 50%) 60%); place-items: end center; }
+  [data-look="film"] .arcade-panel { width: min(100%, 740px); max-height: min(100%, max(62%, 500px)); }
+}
+@media (min-width: 615px) and (max-height: 540px) and (pointer: coarse) { [data-look="film"] .arcade-panel { width: min(56%, 520px); } }
+
+/* ---------- the notebook: its stitched spine and ribbon stay, its pages are dark like the others ---------- */
+[data-look="film"] .sheet.notebook { --paper: #161f22; --rule: #f1e4c8; --ochre: #f6c86b; --teal: #2c6b65; color: var(--ink); border-color: #2c6b65; border-left-color: transparent; box-shadow: var(--shadow); }
+[data-look="film"] .nb-head, [data-look="film"] .notebook footer { border-color: var(--line); }
+[data-look="film"] .notebook footer { background: #121a1d; box-shadow: none; }
+[data-look="film"] .nb-tabs.pb-tabs { background: #101719; padding-bottom: 6px; }
+[data-look="film"] .nb-tabs button { background: transparent; border: 0; border-radius: 999px; color: var(--ink-soft); font-weight: 700; }
+[data-look="film"] .nb-tabs button[aria-selected="true"] { background: var(--accent-soft-2); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+[data-look="film"] .nb-index { background: #131b1e; border-color: var(--line); }
+[data-look="film"] .nb-detail { background: var(--paper); border-color: var(--line); }
+[data-look="film"] :is(.nb-index button, .nb-index a, .nb-reading button:where(:not(.nat-star)), .nb-sound button, .nb-export-menu) { background: var(--g-card); border-color: var(--line); color: var(--ink); box-shadow: none; }
+[data-look="film"] .nb-links :is(a, button) { background: transparent; border-color: transparent; color: var(--accent); }
+[data-look="film"] .nb-index .nb-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+[data-look="film"] .nb-index .nb-entry { border-left-color: var(--ochre); }
+[data-look="film"] :is(.nb-index .nb-entry[aria-pressed="true"], .nb-index .nb-pocket-row[aria-pressed="true"]) { background: var(--accent-soft-2); border-color: var(--accent); }
+[data-look="film"] :is(.nb-entry small, .nb-source, .nb-reading h4, .nb-sound > span, .nb-round-index li, .rv-retries, .notebook .rv-label, .notebook .rv-count) { color: var(--ink-soft); }
+[data-look="film"] .nb-reading { background: var(--g-card); border-color: var(--line); border-top-color: var(--ochre); border-radius: 12px; box-shadow: none; }
+[data-look="film"] .nb-reading > .nb-source { background: #24302f; color: var(--ink-soft); }
+[data-look="film"] .nb-context { border-color: var(--line); }
+[data-look="film"] .nb-context mark, [data-look="film"] .rv-src-en mark { background: #4a3a16; color: #ffe6ad; }
+[data-look="film"] .nb-reading .nb-reveal, [data-look="film"] .nb-reading .nb-reveal:is(:active, [aria-expanded="true"]) { background: var(--g-raise); border-color: var(--control-edge); box-shadow: none; }
+[data-look="film"] .nb-reading .nb-reveal svg { color: var(--ochre); }
+[data-look="film"] .nb-reading button:disabled { background: var(--g-good-bg); color: var(--g-good-fg); }
+[data-look="film"] .nb-envelope .keepsake-icon { color: #1d2b3a; }
+[data-look="film"] .nb-round-index li { border-block-end-color: var(--line); }
+[data-look="film"] .nb-round-index li[aria-current="step"] { background: var(--accent-soft-2); border-color: var(--accent); color: var(--ink); box-shadow: inset 3px 0 var(--accent); }
+[data-look="film"] .nb-round-index li[aria-current="step"] .nb-round-number { background: var(--accent); color: var(--accent-ink); }
+[data-look="film"] :is(.notebook .rv-card, .rv-card) { background: var(--g-card); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
+[data-look="film"] :is(.rv-src) { background: #202c30; } [data-look="film"] .rv-answer { border-color: var(--line); }
+[data-look="film"] :is(.notebook .rv-progress, .rv-progress) { background: var(--g-track); box-shadow: none; } [data-look="film"] .notebook .rv-progress i { background: var(--accent); }
+[data-look="film"] .cd-pips i:not(.on) { background: var(--g-track); } [data-look="film"] .cd-when.now { color: var(--gold); } [data-look="film"] .cd-btn.del:hover { background: var(--g-bad-bg); } [data-look="film"] :is(.cd-btn:hover, .cd-btn.del.sure) { color: var(--accent-ink); }
+[data-look="film"] .passport-mark { letter-spacing: -0.01em; }
+/* (white words on what is a light colour now) */
+[data-look="film"] :is(.surf-said, [data-repeat-queued] .gym-repeat, .gym-choices [data-key-accent] .gym-keys, .rv-badge) { color: var(--accent-ink); }
+/* (the workout's sheet names its light colours itself: here they are the dark page's, with words one can read) */
+[data-look="film"] .gym-overlay { --panel-solid: #141d20; --ink: #f8f1e3; --accent: #7fdccb; --accent-hi: #a5e9dc; --gold: #f6c86b; --good: #97e3a8; --gym-retry: #ffb27d; }
+[data-look="film"] .gym-overlay .gym-paper { background: rgba(14, 21, 23, 0.9); border-color: var(--glass-edge); }
+[data-look="film"] .gym-ready p { color: var(--ink); font-weight: 600; }
+[data-look="film"] :is(.gym-choices button, .gym-actions > button) { border-color: #4a6468; background: #1d3638; }
+[data-look="film"] .gym-choices button[data-hint="true"] { background: #382d18; border-color: var(--gold); }
+[data-look="film"] .gym-choices button[data-result="retry"] { background: #3b2519; }
+[data-look="film"] .gym-marks i { border-color: #b9c6c2; }
+[data-look="film"] .gym-choices button[data-result="right"] { background: var(--g-good-bg); }
+[data-look="film"] .gym-choices button[data-requested] { background: var(--accent-soft-2); }
+[data-look="film"] .overlay > .phone :focus-visible { outline-color: var(--focus); }
+[data-look="film"] .text-thread-head { border-color: var(--line); }
+[data-look="film"] :is(.text-bubble, .text-typing) { background: var(--g-raise); }
+
+/* ---------- a task's card: the place it happens at, its sign in the corner ---------- */
+[data-look="film"] :is(.sit-card, .scn-card) .ico { position: relative; width: 84px; height: 58px; border-radius: 9px; background-color: var(--g-raise); background-size: cover; background-position: center; color: var(--ink); }
+[data-look="film"] :is(.sit-card, .scn-card) .ico > .ui-icon { position: absolute; left: 4px; bottom: 4px; width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: rgba(12, 19, 21, 0.82); color: var(--accent); }
+[data-look="film"] .scn-card { grid-template-columns: 84px minmax(0, 1fr); }
+[data-look="film"] .ended-destination .place-ico { position: relative; width: 58px !important; height: 42px !important; border-radius: 8px; background-color: var(--g-raise); background-size: cover; background-position: center; }
+[data-look="film"] .ended-destination .place-ico > .ui-icon { position: absolute; left: 3px; bottom: 3px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: rgba(12, 19, 21, 0.82); color: var(--accent); }
+@media (hover: hover) { [data-look="film"] .scn-card:hover .ico { background-color: var(--g-raise); color: var(--ink); } }
+@media (max-width: 480px) { [data-look="film"] :is(.sit-card, .scn-card) .ico { width: 72px; height: 52px; } [data-look="film"] .scn-card { grid-template-columns: 72px minmax(0, 1fr); } }
+
+/* ---------- walking on a computer: the interface steps back (look.ts: rest, hint, names) ---------- */
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) and (min-height: 521px) {
+  [data-look="film"] .hud { --film-map: clamp(126px, 17.8vh, 170px); }
+  [data-look="film"] .hud .minimap { --mm: var(--film-map); --mm-edge: 3px; }
+  [data-look="film"] .hud:not(.mode-hud) .toolbar:not(.folds) { top: calc(var(--film-map) + 30px); }
+  [data-look="film"] .toolbar :is(.icon-btn, .icon-btn > *) { transition: opacity 150ms ease, background-color 150ms ease, box-shadow 150ms ease, color var(--quick); }
+  html[data-look="film"][data-calm] .toolbar .icon-btn { background: transparent; box-shadow: none; backdrop-filter: none; transition-duration: 400ms; }
+  html[data-look="film"][data-calm] .toolbar .icon-btn > :not(.due-badge) { opacity: 0; transition-duration: 400ms; }
+  html[data-look="film"][data-calm] .toolbar .icon-btn > .due-badge { font-size: 0; min-width: 0; min-height: 0; width: 10px; height: 10px; padding: 0; border-radius: 50%; }
+  [data-look="film"] .objective-card.collapsed:not(:hover, :focus-within) { background: rgba(12, 19, 21, 0.45); text-shadow: 0 1px 3px #000d, 0 0 8px #0009; }
+  [data-look="film"] .coach { left: 14px; right: auto; bottom: 14px; transform: none; width: 320px; padding: 9px 12px; gap: 0 10px; border: 0; box-shadow: inset 3px 0 var(--g-gold-fg); animation: film-in 200ms ease; }
+  [data-look="film"] .coach.ok { box-shadow: inset 3px 0 var(--g-good-fg); }
+  [data-look="film"] .hud:has(.ride-strip) .coach { bottom: 92px; }
+  [data-look="film"] .coach .coach-icon { width: 28px; height: 28px; background: none; }
+  [data-look="film"] .coach .coach-text p { font-size: 0.9em; line-height: 1.3; }
+  [data-look="film"] .coach .coach-row { margin-top: 0; }
+  [data-look="film"] .coach[data-small]:not(:hover, :focus-within) { width: fit-content; max-width: 320px; padding: 6px 14px 6px 8px; border-radius: 999px; background: rgba(12, 19, 21, 0.55); box-shadow: none; align-items: center; }
+  [data-look="film"] .coach[data-small]:not(:hover, :focus-within) .coach-text p { display: none; }
+  /* (out of sight but not out of the keyboard's way: Tab still finds its buttons, and the hint opens) */
+  [data-look="film"] .coach[data-small]:not(:hover, :focus-within) .coach-row { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* on a phone the buttons are a fifth paler while the thumb is on the stick */
+html[data-look="film"][data-thumb] .hud :is(.toolbar .icon-btn, .jump-btn, .minimap) { opacity: 0.8; transition: opacity 200ms ease; }
+
+/* ---------- the barista's handing over has a camera of its own (games/barista.ts): the guest's words and the tick follow it ---------- */
+html[data-look="film"][data-hand] .barista-cue { --inset: clamp(10px, var(--hand-x), calc(100% - 142px)); --top: max(calc(55px + env(safe-area-inset-top)), calc(var(--hand-y) - 17px)); }
+html[data-look="film"][data-hand] .barista-landing { left: var(--cup-x) !important; top: var(--cup-y) !important; }
+html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important; top: calc(var(--cup-y) + 7vh) !important; }
+/* (a phone held sideways, indoors: the menu's button beside the card with the place's name, not on it) */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"]:has(.minimap.inside) .toolbar.folds.phone-menu:not(.surf-toolbar) { right: calc(max(14px, env(safe-area-inset-right)) + 124px); }
+}

@@ -33,7 +33,7 @@ export function makeKeepsake(kind: KeepsakeKind, materials = new Map<number, THR
 }
 
 export class KeepsakeInHand {
-  private current: { kind: KeepsakeKind; group: THREE.Group; shrinkAt: number } | null = null;
+  private current: { kind: KeepsakeKind; group: THREE.Group; shrinkAt: number; since: number } | null = null;
   private materials = new Map<number, THREE.MeshStandardMaterial>();
 
   get kind() { return this.current?.kind ?? null; }
@@ -42,7 +42,13 @@ export class KeepsakeInHand {
     this.clear();
     const group = makeKeepsake(kind, this.materials);
     hand.add(group);
-    this.current = { kind, group, shrinkAt: performance.now() + HOLD_MS };
+    this.current = { kind, group, shrinkAt: performance.now() + HOLD_MS, since: performance.now() };
+  }
+
+  /** What is held, for a look that draws it by itself (src/game/real/gifts.ts). */
+  view() {
+    const c = this.current;
+    return c && { kind: c.kind, since: c.since, k: Math.max(0, 1 - Math.max(0, performance.now() - c.shrinkAt) / SHRINK_MS), straw: true, large: false };
   }
 
   tick() {

@@ -100,6 +100,8 @@ class TaxiMode implements GameMode {
   }
 
   get active() { return this.run !== null; }
+  /** Where the ride has got to, for a look that films its talks (real/drive/talk.ts): read only. */
+  get stage() { return this.run?.phase; }
   get padDriving() { return this.run?.phase === "drive" || this.run?.phase === "passed"; }
   get padMenu() {
     const phase = this.run?.phase;

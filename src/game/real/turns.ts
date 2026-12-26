@@ -1,0 +1,36 @@
+// Whose turn it is. What is made while pictures cover everything only pauses so that a tap is heard. But while the first flight is shown, the airport is still
+// being made behind it, and while somebody fills in the title page the town is: then all such work together gets a few milliseconds after each picture and waits for
+// the next one. And while the flight's own pictures are got ready, unseen, or while somebody types, it stands still.
+import { arrived } from "./line";
+
+/** The same limit as Game.runFrame, including the first picture after a suspended tab. */
+export const frameSeconds = (ms: number) => Math.min(0.05, Math.max(0, ms / 1000));
+let share: number | null = null, held = false, since = 0; const waiting: (() => void)[] = [];
+/** So many milliseconds of such work after each picture, because something is on the screen that must not stutter; null: nothing is, everything may go at full speed. */
+export const pace = (ms: number | null) => { share = ms; };
+export const paced = () => share !== null;
+/** The flight is on the screen (or isn't any more, or is covered); told with every picture. All such work gets a quarter of the time between two of them: 4 ms at sixty a second; a machine that draws fewer gets more for each (up to 12), or it would never be through before the landing. */
+export const filming = (on: boolean) => { const now = performance.now(); every = on && share !== null ? every + (Math.min(100, now - seen) - every) * 0.1 : 16; seen = now; pace(on ? Math.min(12, Math.max(4, every / 4)) : null); };
+let seen = 0, every = 16;
+/** Nothing else for a while. */
+export const hold = (on: boolean) => { held = on; if (!on) for (const go of waiting.splice(0)) go(); };
+/** A pause for whoever is first in line. (A timer takes at least 4 ms once a few follow one another, a whole start has hundreds: so most of them are as short as a message to oneself, and a real rest comes every 40 ms.) */
+export const moment = () => new Promise<void>((ok) => { const now = performance.now(); if (now - rested > 40 || typeof MessageChannel === "undefined") { rested = now; setTimeout(ok, 0); return; } if (!line) { line = new MessageChannel(); line.port1.onmessage = () => next.shift()?.(); } next.push(ok); line.port2.postMessage(0); });
+let rested = 0, line: MessageChannel | null = null; const next: (() => void)[] = [];
+/** Lets the page breathe between two pieces of work: a picture can be drawn, a tap can be heard. */
+export const breath = async (): Promise<void> => {
+  while (held) await new Promise<void>((ok) => waiting.push(ok)); if (share === null) return moment(); if (performance.now() - since < share) return;
+  await new Promise<void>((ok) => { const next = () => { if (share !== null) requestAnimationFrame(() => setTimeout(go, 0)); else setTimeout(go, 0); }, go = () => { const now = performance.now(); if (share !== null && now - since < share) return next(); /* (somebody else has had this picture's share) */ since = now; ok(); }; next(); });
+};
+/** Work that can stop at each `yield`: in one go … */
+export function atOnce<T>(w: Generator<void, T>): T { for (;;) { const q = w.next(); if (q.done) return q.value; } }
+/** Nobody wants any more what is being made. */
+export class Unwanted extends Error {}
+/** … or bit by bit, so that nobody sees it. (`off`: is it still wanted?) */
+export async function bits<T>(w: Generator<void, T>, off?: () => boolean): Promise<T> { let from = performance.now(); for (;;) { if (off?.()) { w.return(undefined as T); throw new Unwanted(); } const q = w.next(); if (q.done) return q.value; if (performance.now() - from > (share ?? 10)) { await breath(); arrived(); from = performance.now(); } } }
+/** Work on the canvas that is on the screen: some of it right before each picture, which then covers it (`before`, called by whoever draws). Where no picture comes for a while, it goes on without. */
+const turns: { w: Generator<void, void>; off?: () => boolean; ok: () => void; no: (e: unknown) => void }[] = []; let drawn = 0; const some = () => { if (!turns.length || held) return; const from = performance.now(); do { const q = turns[0]; try { if (q.off?.()) { q.w.return(); throw new Unwanted(); } if (q.w.next().done) { turns.shift(); q.ok(); } } catch (e) { turns.shift(); q.no(e); } } while (turns.length && performance.now() - from < (share ?? 8)); since = performance.now(); /* (that was this picture's share: everything else waits for the next) */ };
+export const before = () => { drawn = performance.now(); some(); };
+export const pictures = (w: Generator<void, void>, off?: () => boolean) => new Promise<void>((ok, no) => { const q = { w, off, ok, no }, watch = () => { if (!turns.includes(q)) return; const alone = performance.now() - drawn > 250; if (alone) some(); if (turns.includes(q)) setTimeout(watch, alone && !held ? 0 : 60); }; turns.push(q); watch(); });
+/** Something of the start is done: a mark on the page's own clock, so that a measurement can say where the time went (tools/real/flight.mjs). */
+export const mark = (what: string) => { performance.mark?.(`look: ${what}`); };

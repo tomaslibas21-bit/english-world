@@ -38,6 +38,8 @@ import { HARBOR_SURF_PLATE } from "./world/harborSurf";
 import { createCharacter, setBlobShadows, withBackpack, type GameCharacter } from "./characters";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
+import { rendererSlot } from "./rendererSlot";
+import { townSlot, type MadeTown } from "./townSlot";
 import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
@@ -100,7 +102,8 @@ import { PHOTO_WALK_NPC } from "../content/photo-walk-lines";
 import { CinemaMode } from "./cinema/mode";
 import { createGymMode } from "./gym/entry";
 import type { OcclusionField } from "./occlusion";
-import { STYLED } from "./style";
+import { IS_CINEMATIC, STYLED } from "./style";
+import type { Cinematic } from "./real/cinematic";
 import { initTownCollision } from "./townCollisionCache";
 import { prepareTownCollision } from "./townCollisionPreparation";
 import type { PropFader } from "./fade";
@@ -315,6 +318,7 @@ export class Game implements GameApi {
   private transitioning = false;
   private arcade?: ArcadeMode;
   private billiards!: BilliardsMode;
+  private gym!: ReturnType<typeof createGymMode>;
   private barista: ReturnType<typeof createBaristaMode> | null = null;
   private karaoke: KaraokeMode | null = null;
   private gofish: ReturnType<typeof createGoFishMode> | null = null;
@@ -370,6 +374,8 @@ export class Game implements GameApi {
   get cave() { return this.caveZone?.quest ?? null; }
   get caveMapBounds() { return this.wild ? this.caveCode?.BOUNDS : undefined; }
   private get wild() { return this.zone?.interior?.wild; }
+  /** Inside a room (not in a cave). */
+  private get room() { return !!this.zone?.interior && !this.wild; }
   private get walkCamera() { return this.zone.interior && !this.wild ? "interior" : "follow"; }
   private screenW = 0;
   private screenH = 0;
@@ -503,9 +509,8 @@ export class Game implements GameApi {
     this.tagLayer = tagLayer;
     const q = useStore.getState().settings.quality;
     const depth = depthMode();
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth),
-    });
+    const kind: THREE.WebGLRendererParameters = { antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth) };
+    this.renderer = rendererSlot.take?.(kind) ?? new THREE.WebGLRenderer(kind); // (made before the game: the realistic look, behind the title page)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "high" ? 1.75 : 1));
     this.renderer.shadowMap.enabled = q === "high";
     // soft edges come from the sun's shadow.radius (three.js no longer has PCFSoftShadowMap)
@@ -550,12 +555,13 @@ export class Game implements GameApi {
     await startupTask();
     if (this.disposed) return;
     this.setupLights();
-    this.town = buildTown();
+    const made: MadeTown | undefined = townSlot.take?.(st.settings.quality) ?? undefined; // (made before the game: the realistic look, behind the title page)
+    this.town = made?.town ?? buildTown();
     const surfSign = this.town.group.getObjectByName("harbor-surf-sign");
     if (surfSign instanceof THREE.Mesh && surfSign.material instanceof THREE.MeshLambertMaterial) {
       this.surfLettering = surfSign.material;
     }
-    const nav = townWalkingNav(this.town.colliders);
+    const nav = made?.people?.nav ?? townWalkingNav(this.town.colliders);
     const island = LIGHTHOUSE_ISLAND;
     // Capture the same town geometry and colliders before adding actors or handing boats to rides.
     const collision = this.collisionPreparation;
@@ -563,7 +569,7 @@ export class Game implements GameApi {
     this.collisionPreparation = undefined;
     if (this.disposed) return;
     const { field, ledges, fader } = initTownCollision(this.town, collisionBytes,
-      (next) => setTimeout(() => { if (!this.disposed) next(); }, 16));
+      (next) => setTimeout(() => { if (!this.disposed) next(); }, 16), made?.walls);
     this.field = field;
     this.ledges = ledges;
     this.fader = fader;
@@ -584,7 +590,8 @@ export class Game implements GameApi {
     };
     this.town.group.add(this.pigeons.group);
     // passers-by walk between shop doors, the square, the beach and the bus stop
-    this.ambient = new Ambient(nav, townWalkerPlaces(this.town.doors), st.settings.quality, this.town.seats, this.town.colliders, true);
+    if (made?.people) (this.ambient = made.people.ambient).settle();
+    else this.ambient = new Ambient(nav, townWalkerPlaces(this.town.doors), st.settings.quality, this.town.seats, this.town.colliders, true);
     this.ambient.onHonk = (car) => this.reactions.honk(car);
     this.ambient.onBump = (walker, look) => this.reactions.bump(walker, look);
     this.streetWorld = new TownStreet(this.town.group, nav, this.town.colliders, this.ambient,
@@ -846,7 +853,7 @@ export class Game implements GameApi {
       left: id => { this.tagLayer.style.visibility = ""; host.left(id); },
     }, () => this.zone.id === "museum");
     this.modes.register(this.cinema);
-    this.modes.register(createGymMode(stageHost, {
+    this.modes.register(this.gym = createGymMode(stageHost, {
       room: () => this.zone.id === GYM_ENTRY.location ? this.zone.group : null,
       trainer: () => this.npcs.find(isGymTrainer)?.ch,
       heading: () => this.heading,
@@ -947,6 +954,7 @@ export class Game implements GameApi {
         (h.phoneCard && h.phoneCard !== before.phoneCard) || (state.conv.active && !previous.conv.active) ||
         (state.screen !== "play" && previous.screen === "play");
       if (opened) this.cancelGuidedWalk();
+      if (IS_CINEMATIC && ((h.panel && h.panel !== before.panel) || (state.conv.active && !previous.conv.active))) this.keys.clear();
       if (before.panel === "noticeboard" && h.panel !== before.panel) this.noticeboard.close();
       if (h.panel === "noticeboard" && state.conv.active) state.setHud({ panel: null });
       if (this.pad?.input && (opened || (h.fade && !before.fade))) this.pad.cancel();
@@ -999,6 +1007,8 @@ export class Game implements GameApi {
     this.initialDrawn = true;
     this.bindInput();
     this.renderer.setAnimationLoop(this.loop);
+    if (IS_CINEMATIC) await this.startCinematic();
+    if (this.disposed) return;
     this.onReady?.();
     if (this.disposed) return;
     window.requestAnimationFrame?.(() => {
@@ -1148,8 +1158,11 @@ export class Game implements GameApi {
   }
   /** The flight is over, or cut short (any key, a tap, "Praleisti"): into the airport, where the first task is. */
   endFlight() {
-    if (!this.flight || this.transitioning) return;
-    this.enterZone("airport", ARRIVAL);
+    if (!this.flight || this.transitioning || this.lookWaits) return;
+    // (the realistic look makes the airport while one flies: whoever is quicker than that sees the pictures again, no dark room)
+    const c = this.cinematic;
+    if (c?.room("airport") && !c.ready("airport")) this.coverLook(c.prepare("airport", true).then(() => { if (!this.disposed && this.flight) this.enterZone("airport", ARRIVAL, true); }));
+    else this.enterZone("airport", ARRIVAL);
   }
 
   private setupLights() {
@@ -1394,6 +1407,7 @@ export class Game implements GameApi {
       }, arrivalHold === undefined ? 320 : 0, arrivalHold);
     } else if (arrivalHold !== undefined) this.fadeThen(enter, 0, arrivalHold);
     else if (instant) enter();
+    else if (this.cinematic?.room(id)) this.fadeThen(async () => { await Promise.race([this.cinematic?.prepare(id), new Promise((ok) => setTimeout(ok, 9000))]); if (!this.disposed) enter(); });
     else this.fadeThen(enter);
   }
 
@@ -1635,7 +1649,7 @@ export class Game implements GameApi {
     return true;
   };
 
-  private typingInField(e: KeyboardEvent) {
+  private typingInField(e: Pick<Event, "target">) {
     const t = e.target as HTMLElement;
     return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
   }
@@ -1644,7 +1658,9 @@ export class Game implements GameApi {
     if (e.repeat && e.key.toLowerCase() === "g") return;
     this.cancelGuidedWalk();
     if (radio.store.getState().karaoke) return;
-    if (this.typingInField(e)) return;
+    if (this.typingInField(e) || this.lookWaits) return;
+    if (IS_CINEMATIC && e.target instanceof HTMLElement && (e.target.tagName === "SELECT" ||
+        ((e.key === " " || e.key === "Enter") && e.target.closest("button, a[href], [role=button]")))) return;
     // (any key ends the first visit's flight over the town)
     if (this.flight) { if (!e.metaKey && !e.ctrlKey && !e.altKey) { this.endFlight(); e.preventDefault(); } return; }
     const st = useStore.getState();
@@ -1688,7 +1704,7 @@ export class Game implements GameApi {
     }
     if (k === " ") {
       if (!(this.waterNeutral && this.keys.has(" "))) {
-        if (this.nearest && !this.hop.air && !this.swimming) this.interact(e.repeat);
+        if (this.nearest && !this.hop.air && !this.swimming && !this.cinematic?.eye()) this.interact(e.repeat);
         else if (!e.repeat) this.jump();
       }
       e.preventDefault();
@@ -1728,6 +1744,7 @@ export class Game implements GameApi {
     if (this.billiards.release(key)) e.preventDefault();
   };
   private onBlur = () => {
+    if (IS_CINEMATIC) this.pointer.down = false;
     this.cancelGuidedWalk();
     this.cancelCabinetDrive();
     this.keys.clear();
@@ -2403,7 +2420,7 @@ export class Game implements GameApi {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
     this.rig.cam.updateMatrixWorld();
-    this.raycaster.setFromCamera(ndc, this.rig.cam);
+    this.raycaster.setFromCamera(ndc, this.eyeCam);
     const r = this.rides.riding;
     if (!r && !this.modes.engaged && !this.swimming && this.ads?.click(this.raycaster, this.player.root.position, this.adSight)) return;
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), r?.kind === "boat" ? -SEA_LEVEL : 0);
@@ -3032,7 +3049,7 @@ export class Game implements GameApi {
     return this.reactions.debug(kind, this.ambient, this.rides, x, z, this.islandScene?.keeper, force);
   }
   reactState() { return this.reactions.schedule.state(); }
-  reactPosition(id: number) { return this.reactions.position(id, this.rig.cam, this.container.clientWidth, this.container.clientHeight); }
+  reactPosition(id: number) { return this.reactions.position(id, this.eyeCam, this.container.clientWidth, this.container.clientHeight); }
   extendReaction(id: number) { this.reactions.extend(id); }
   dismissReaction(id: number) { this.reactions.dismiss(id); }
 
@@ -3914,6 +3931,9 @@ export class Game implements GameApi {
    *  step, and 6 s of easy frames raise it again, between 1 and the quality's top. */
   private perf = { last: 0, acc: 0, n: 0, easy: 0 };
   private adaptResolution(now: number) {
+    const own = this.cinematic?.ratio(); // (the realistic look goes by its own steps: real/pace.ts)
+    if (own) { if (Math.abs(this.renderer.getPixelRatio() - own) > 0.01) this.renderer.setPixelRatio(own); return; }
+    if (this.lookWaits) { this.perf.last = 0; return; } // (behind its waiting pictures the page is busy: slow frames there say nothing about how fast this device draws)
     const p = this.perf;
     if (p.last) { p.acc += Math.min(now - p.last, 100); p.n++; }
     p.last = now;
@@ -3973,6 +3993,109 @@ export class Game implements GameApi {
     this.sky.position.copy(this.rig.cam.position);
   }
 
+  /** The "cinematic" trial style: in the town and in its rooms it draws the frame instead (real/cinematic.ts); else absent. */
+  private cinematic?: Cinematic;
+  /** It is still being made ready: pictures of the town cover it (real/veil.ts), nothing is drawn, no key counts. */
+  private lookWaits = IS_CINEMATIC;
+  /** The camera of the picture on the screen (name tags, clicks). */
+  private get eyeCam() { return this.cinematic?.eye() ?? this.rig.cam; }
+  /** Pictures of the town over everything until `until` is done (a minute at most). */
+  private coverLook: (until: Promise<unknown>) => void = () => {};
+  private stopLook?: () => void;
+  private async startCinematic() {
+    // Vite must see the build switch here to leave the trial imports out of a regular build.
+    if (import.meta.env.PROD && import.meta.env.VITE_WORLD_STYLES !== "1") return;
+    this.lookWaits = true;
+    const controller = new AbortController(), { signal } = controller, originalHop = this.hop;
+    document.addEventListener("focusin", (e) => {
+      if (this.typingInField(e) || (e.target as HTMLElement)?.tagName === "SELECT") this.keys.clear();
+    }, { signal });
+    const canvas = this.renderer.domElement, blocked = new WeakSet<object>();
+    let warning: HTMLElement | undefined, lostTimer = 0, coverTimer = 0, current: import("./real/veil").Veil | undefined;
+    const restored = () => { clearTimeout(lostTimer); warning?.remove(); warning = undefined; };
+    const lost = () => {
+      restored();
+      lostTimer = window.setTimeout(() => {
+        warning = document.createElement("div"); warning.className = "startup-error"; warning.setAttribute("role", "alert");
+        const note = document.createElement("p"), retry = document.createElement("button");
+        note.textContent = "Nepavyko įkelti žaidimo"; retry.className = "btn"; retry.textContent = "Bandyti dar kartą";
+        retry.onclick = () => location.reload(); warning.append(note, retry); this.container.append(warning);
+      }, 15000);
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
+    if (this.renderer.getContext().isContextLost()) lost();
+    const abandon = () => {
+      clearTimeout(coverTimer); controller.abort(); this.cinematic = undefined; this.hop = originalHop;
+      current?.dispose(); current = undefined; this.lookWaits = false;
+      document.documentElement.classList.remove("real-look", "real-wait", "real-far");
+      document.getElementById("real-veil-style")?.remove();
+    };
+    let finish!: () => void;
+    const started = new Promise<void>((ok) => { finish = ok; });
+    const giveUp = () => { console.warn("cinematic startup timed out"); abandon(); finish(); }, limit = window.setTimeout(giveUp, 120000);
+    let patience = () => clearTimeout(limit); // (what ends the watch)
+    this.stopLook = () => {
+      patience(); restored(); abandon(); finish();
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+    };
+    const module = await Promise.race([import("./real/veil").catch((e) => { console.warn("cinematic veil", e); }), started]);
+    if (signal.aborted) return;
+    patience(); if (!module) { abandon(); return; }
+    patience = module.standstill(giveUp, 120000); // (two minutes in which nothing gets on, not two minutes in all: on a slow line the town takes its time)
+    const show = () => {
+      clearTimeout(coverTimer); current?.dispose();
+      this.lookWaits = true; this.keys.clear(); this.pointer.down = false;
+      return current = new module.Veil(this.container, `${import.meta.env.BASE_URL}real/`, "Maple Harbor", !!this.flight);
+    };
+    const lift = (v: import("./real/veil").Veil) => {
+      if (current !== v || !this.lookWaits) return;
+      clearTimeout(coverTimer); this.lookWaits = false; v.lift();
+    };
+    this.coverLook = (until) => {
+      if (signal.aborted) return;
+      const v = show(); v.step(0.3);
+      coverTimer = window.setTimeout(() => lift(v), 60000);
+      void until.catch((e) => console.warn("cinematic recovery", e)).finally(() => lift(v));
+    };
+    const veil = show();
+    const done = () => { patience(); lift(veil); };
+    void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
+      signal, renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
+      old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
+      outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("photowalk") || this.modes.owns("friend-meeting") || (this.modes.owns("road") && !this.road?.["mode"]?.["run"])), pool: () => null, drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, road: this.road!, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => null,
+      flight: () => this.flight ? this.flight.t : null,
+      place: () => this.room && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("photowalk") || (this.modes.owns("barista") && !this.barista?.active) || (this.modes.owns("gym") && !this.gym.view()) || (this.modes.owns(READING_SEAT) && this.libraryChair === null)) ? this.zone.id : null,
+      game: () => this.modes.owns("karaoke") ? { id: "karaoke", now: this.karaoke?.view() ?? null } : this.modes.owns("barista") ? { id: "barista", now: this.barista?.view() ?? null } : this.modes.owns("gym") || (!this.modes.active && this.room && this.zone.id === "gym") ? { id: "gym", now: this.gym.view() } : this.modes.owns(READING_SEAT) || (!this.modes.active && this.room && this.zone.id === "library") ? { id: "reading", now: this.libraryChair === null ? null : { chair: this.libraryChair } } : this.modes.owns("arcade") || (this.modes.owns("road") && useArcade.getState().playing === "road") ? { id: "arcade", now: this.arcade?.view() ?? null } : this.billiards.active || (!this.modes.active && this.room && this.zone.id === BILLIARDS_PLACE) ? { id: "billiards", now: this.billiards.view() } : null,
+      tour: () => null, finder: () => this.quests.aim(), spots: () => this.quests.spots,
+      gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: false } : null; },
+      friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
+      call: () => { const s = this.session?.active ? this.session.sit : null, { conv } = useStore.getState(); return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: conv.speaking !== null ? conv.npcId : null }; },
+      cave: () => null, // (Slate Cove's caves are drawn as ever: tools/real/briefs/hunt)
+      people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
+      block: (id, boxes, stands) => { const z = this.getZone(id), it = z?.interior; if (!z || !it || blocked.has(it)) return; blocked.add(it); for (const n of it.npcs) if (stands?.[n.npc]) { [n.ax, n.az] = stands[n.npc]; const a = this.npcs.find((q) => q.id === n.npc && q.home.x === n.x && q.home.z === n.z); if (a) a.approach = new THREE.Vector3(n.ax, 0, n.az); } for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); /* (finer than the game's own: more furniture, narrower ways between it) */ z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.2, it.colliders, 0.34); },
+      follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },
+      rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
+      woman: (({ look, gender }) => !!(look.female ?? gender === "f"))(useStore.getState().progress.profile!), gait: () => (this.gaitOn ? this.gait : null), rig: () => this.rig, still: () => this.pointer.down || !useStore.getState().settings.cameraFollow, free: () => this.talkLayout, guide: () => this.guidance.group,
+      // (a lost graphics context, on phones whenever one has been in another app for a while: pictures of the town until it is all there again)
+      away: (until) => {
+        const c = this.cinematic;
+        this.coverLook(until.then(async () => { if (!signal.aborted && c && this.zone.interior && c.room(this.zone.id)) await c.prepare(this.zone.id, true); }));
+      },
+    }))).then(async (c) => {
+      if (signal.aborted) { c.dispose(); return; }
+      this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
+      veil.step(0.45);
+      await c.rehearse((k) => veil.step(0.45 + k * 0.25));
+      if (signal.aborted) return;
+      const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
+      if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight) await whole; } // (the flight shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
+      veil.step(1);
+    }).catch((e) => { if (!signal.aborted) { console.warn("cinematic style", e); abandon(); } }).finally(done);
+    await Promise.race([veil.ready, started]);
+  }
+
   private drawTown() {
     const firstExterior = !this.zone.interior && this.firstExteriorAt === undefined;
     const board = this.town.noticeboard;
@@ -3993,7 +4116,7 @@ export class Game implements GameApi {
     if (scenery) for (const mesh of scenery) mesh.frustumCulled = false;
     if (plaque) plaque.visible = false;
     surfColor?.multiplyScalar(0.6);
-    try { this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
+    try { if (!this.lookWaits && ((this.quests.captureCamera && !this.cinematic?.eye()) || !this.cinematic?.draw())) this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
     finally {
       if (scenery) for (const mesh of scenery) mesh.frustumCulled = true;
       if (plaque && plaqueWasVisible) plaque.visible = true;
@@ -4040,7 +4163,7 @@ export class Game implements GameApi {
       lighting.add(this.hemi.clone(), this.sun.clone());
       const compile = () => {
         if (this.disposed || this.transitioning || this.zone.id !== "town") return;
-        void this.renderer.compileAsync(zone.group, this.rig.cam, lighting).catch(() => {});
+        if (!this.cinematic?.room(id)) void this.renderer.compileAsync(zone.group, this.rig.cam, lighting).catch(() => {});
       };
       window.requestIdleCallback?.(compile);
     });
@@ -4091,9 +4214,11 @@ export class Game implements GameApi {
     this.reactions.observe(talking || st.conv.active);
     if (this.flight && this.rig.stage) {
       // the first visit's flight over the town: the camera along its path, and down to the airport at its end
-      this.flight.t += dt;
-      flightAt(THEME.flyover, this.flight.t / FLIGHT_SECONDS, this.rig.stage.pos, this.rig.stage.look);
-      if (this.flight.t >= FLIGHT_SECONDS) this.endFlight();
+      const seconds = this.cinematic?.arrival ?? FLIGHT_SECONDS;
+      if (!this.lookWaits) this.flight.t += dt;
+      flightAt(THEME.flyover, this.flight.t / seconds, this.rig.stage.pos, this.rig.stage.look);
+      if (this.cinematic && this.flight.t > 10) document.documentElement.classList.add("real-far");
+      if (this.flight.t >= seconds) this.endFlight();
     }
     const blocked = talking || !!this.cave?.readerBlocking || !!st.hud.panel || !!radio.store.getState().karaoke || this.caveTravel.pending || this.transitioning
       || (this.modes.modal && !this.modes.world) || (this.modes.world && radio.store.getState().open) || !!this.flight;
@@ -4282,7 +4407,7 @@ export class Game implements GameApi {
     }
     this.applySeaReturnView(dt, w, h);
     if (this.rides.water?.cameraFloor(this.rig.cam.position, this.t)) this.rig.cam.updateMatrixWorld(true);
-    this.quests.observe(this.rig.cam, w, h);
+    this.quests.observe(this.eyeCam, w, h);
     // Street subjects use the camera and lens that will draw this frame.
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     if (this.ads) {
@@ -4337,8 +4462,8 @@ export class Game implements GameApi {
         this.crashShaderProbes = undefined;
         this.crashShadersReady = true;
       } else this.sampleFps(false);
-      if (this.crashShadersReady) this.warmRideMode();
-      if (!this.crashShadersScheduled && this.canWarmCrashShaders()) {
+      if (this.crashShadersReady || IS_CINEMATIC) this.warmRideMode();
+      if (!IS_CINEMATIC && !this.crashShadersScheduled && this.canWarmCrashShaders()) {
         this.crashShadersScheduled = true;
         const warm = () => {
           if (this.disposed) return;
@@ -4697,6 +4822,8 @@ export class Game implements GameApi {
     // count again), a run with Shift or the stick at its edge; indoors always a walk; slower the deeper one wades
     const interior = this.zone.interior;
     const indoor = !!interior, ledges = interior ? interior.ledges : this.ledges;
+    // (the realistic look's town has walls, steps and floors of its own; the traffic and the passers-by there are its own too)
+    const look = indoor || this.swimming ? null : this.cinematic?.feet(p) ?? null;
     if (!indoor && steer.dir !== null && this.wading.depth < 0.3 && !this.swimming && !(this.jogT > 0.4 && this.lastSpeed < 2)) {
       if (this.jogDir === null || Math.abs(angleDiff(steer.dir, this.jogDir)) > 0.55) { this.jogDir = steer.dir; this.jogT = 0; }
       // (a long curve is still one way: the direction counted from follows slowly)
@@ -4758,7 +4885,7 @@ export class Game implements GameApi {
             // on when it has gone, as the live build did, rather than giving up the walk there (26 Nov 2026); a car
             // that stays put (or anything else) still ends the walk, after a longer wait
             if (check.carWait > 0) {
-              if (!indoor && this.ambient.carAt(p.x, p.z, 1.1) && check.carWait < CAR_WAIT_MAX) {
+              if (!indoor && (look?.carInWay(p.x, p.z, want.x, want.z) ?? this.ambient.carAt(p.x, p.z, 1.1)) && check.carWait < CAR_WAIT_MAX) {
                 check.carWait += dt;
                 want.set(0, 0, 0);
               } else { check.carWait = 0; check.time = 0; }
@@ -4767,7 +4894,7 @@ export class Game implements GameApi {
               check.time += dt;
               if (check.time >= 0.8) {
                 if (check.remaining - remaining < 0.2) {
-                  if (!indoor && !nearNpc && check.waited < CAR_WAIT_MAX && this.ambient.carAt(p.x, p.z, 1.1)) {
+                  if (!indoor && !nearNpc && check.waited < CAR_WAIT_MAX && (look?.carInWay(p.x, p.z, want.x, want.z) ?? this.ambient.carAt(p.x, p.z, 1.1))) {
                     check.carWait = dt;
                     want.set(0, 0, 0);
                   } else {
@@ -4793,16 +4920,20 @@ export class Game implements GameApi {
       const sea = !indoor && p.z < SHORE.limit;
       p.x += sea ? bayHold(p.x, bayHold(p.x, this.vel.x * dt, BAY.x0, -1), BAY.x1, 1) : this.vel.x * dt;
       p.z += sea ? bayHold(p.z, this.vel.z * dt, BAY.z0, -1) : this.vel.z * dt;
-      if (!indoor && !blocked && !this.swimming && !this.hop.air && this.hop.y < 0.5) this.ambient.checkBump(before, p, dt);
+      if (!indoor && !look && !blocked && !this.swimming && !this.hop.air && this.hop.y < 0.5) this.ambient.checkBump(before, p, dt);
       // The player uses the prebuilt heights for low props. Outdoors the sea is also open to wading.
-      if (this.caveZone) this.caveZone.resolveStep(p, before, 0.38);
-      else this.zone.colliders.resolve(p, 0.38, true);
-      ledges?.resolve(p, 0.38, feet, this.hop.air);
+      if (look) look.move(before, p, feet, dt);
+      else if (indoor && !this.caveZone && ledges && this.cinematic?.room(this.zone.id)) ledges.moveInside(this.zone.colliders, before, p, 0.38, feet, this.hop.air);
+      else {
+        if (this.caveZone) this.caveZone.resolveStep(p, before, 0.38);
+        else this.zone.colliders.resolve(p, 0.38, true);
+        ledges?.resolve(p, 0.38, feet, this.hop.air);
+      }
       if (!indoor) {
-        this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
+        if (!look) { this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true); }
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
         this.rides.resolvePlayer(p, 0.38, this.swimming, feet);
-        this.zone.colliders.resolveOrientedBoxes(p, 0.38);
+        if (!look) this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
         if (p.x < WORLD.minX && p.z >= SHORE.limit && !inSlateCove(p.x, p.z)) {
           p.x = before.x < WORLD.minX && inSlateCove(before.x, before.z) ? before.x : WORLD.minX + 0.38;
@@ -4861,8 +4992,8 @@ export class Game implements GameApi {
     // what is under their feet: a bench's seat or a planter's rim they jumped onto, else the ground, which by the sea
     // is the sand sloping down under the water (but for a pier's or a terrace's boards over it). A jump lands on it;
     // walking off an edge is a fall.
-    const surfacePiece = ledges?.supportPiece(p.x, p.z, feet, this.hop.air);
-    const floor = this.wild?.floor(p.x, p.z) ?? (indoor ? 0 : floorY(p.x, p.z));
+    const surfacePiece = look ? undefined : ledges?.supportPiece(p.x, p.z, feet, this.hop.air);
+    const floor = look?.floor(p.x, p.z, feet) ?? this.wild?.floor(p.x, p.z) ?? (indoor ? 0 : floorY(p.x, p.z));
     const on = surfacePiece?.top ?? -Infinity;
     const ground = Math.max(floor, on);
     // the water here (the sea with its swell, a pool's), and how much of it is over what is underfoot
@@ -5072,7 +5203,7 @@ export class Game implements GameApi {
     const overlay = useStore.getState().hud;
     const anchor = overlay.prompt?.anchor;
     if (anchor && !overlay.modeScreen && !overlay.panel) {
-      v.set(anchor.x, anchor.y, anchor.z).project(this.rig.cam);
+      v.set(anchor.x, anchor.y, anchor.z).project(this.eyeCam);
       const x = Math.round((1 + v.x) * w / 2), y = Math.round((1 - v.y) * h / 2);
       if (x !== this.cabinetPin.x || y !== this.cabinetPin.y) {
         this.cabinetPin.set(x, y);
@@ -5087,8 +5218,8 @@ export class Game implements GameApi {
     const shown: { n: NpcActor; x: number; y: number; dist: number }[] = [];
     for (const n of this.npcs) {
       v.set(n.ch.root.position.x, n.ch.height + (n.sit ? -0.1 : 0.45), n.ch.root.position.z);
-      const dist = v.distanceTo(this.rig.cam.position);
-      v.project(this.rig.cam);
+      const dist = v.distanceTo(this.eyeCam.position);
+      v.project(this.eyeCam);
       // only for people in the picture (a tag kept inside it never points at someone out of sight)
       // (nor for someone who is away from their spot: the surf instructor during a lesson)
       const visible = !talking && !this.flight && !modeMenu && n.ch.root.visible && v.z < 1 && dist < 34 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
@@ -5107,7 +5238,7 @@ export class Game implements GameApi {
     let hud = this.hudBoxes();
     if (shown.length && this.ads) {
       hud = hud.slice();
-      this.ads.tagObstacles(this.rig.cam, w, h, hud);
+      this.ads.tagObstacles(this.eyeCam, w, h, hud);
     }
     const bubble = document.querySelector<HTMLElement>(".street-bubble");
     const layout = this.nametagLayout;
@@ -5409,7 +5540,10 @@ export class Game implements GameApi {
   }
   private saveT = 5;
 
-  private savePlace() {
+  savePlace() {
+    // A failed cinematic start can be retried. Saving the flyover as a visit to town
+    // would skip the new flight and leave its button on top of the game.
+    if (IS_CINEMATIC && this.flight) return;
     if (!this.player || !this.zone || this.surf?.active || this.caveTravel?.pending || this.karaoke?.performing) return;
     const p = this.benchReturn ?? this.player.root.position;
     const safe = this.readingSeat?.standingPoint ?? this.rides.water?.safeSave();
@@ -5510,6 +5644,7 @@ export class Game implements GameApi {
     this.rides?.disposeParkingKeys();
     useStore.getState().setHud({ coach: null });
     this.renderer.setAnimationLoop(null);
+    this.stopLook?.();
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("pointerdown", this.onPointerDown, true);
     window.removeEventListener("keyup", this.onKeyUp);

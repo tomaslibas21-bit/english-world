@@ -1,0 +1,14 @@
+// The townspeople's skin goes on under their clothes, a finger's breadth below them. That is fine for standing and walking,
+// but in a seat hips and shoulders fold further than they were made for, and skin comes through. So whoever sits gets a
+// shape of their own in which covered skin lies deeper, except near sleeves, necks and hems, where it comes out.
+import * as THREE from "three";
+
+export function tuck(g0: THREE.BufferGeometry, deep = 0.018): THREE.BufferGeometry {
+  const g = g0.clone(), P = g.getAttribute("position") as THREE.BufferAttribute, N = g.getAttribute("normal"), K = g.getAttribute("aK"), X = g.index!, n = P.count, cloth = (i: number) => K.getX(i) > 2.5 && K.getX(i) < 5.5, cell = 0.035, key = (x: number, y: number, z: number) => Math.floor(x / cell) * 73856093 ^ Math.floor(y / cell) * 19349663 ^ Math.floor(z / cell) * 83492791;
+  const net = new Map<number, number[]>(), rim = new Map<number, number[]>(), put = (m: Map<number, number[]>, i: number) => { const k = key(P.getX(i), P.getY(i), P.getZ(i)); const l = m.get(k); if (l) l.push(i); else m.set(k, [i]); }, near = (m: Map<number, number[]>, i: number) => { let d = 9, b = -1; const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (let e = -1; e <= 1; e++) for (const j of m.get(key(x + a * cell, y + c * cell, z + e * cell)) ?? []) { const q = (P.getX(j) - x) ** 2 + (P.getY(j) - y) ** 2 + (P.getZ(j) - z) ** 2; if (q < d) { d = q; b = j; } } return [Math.sqrt(d), b] as const; };
+  // the clothes' points and their edges (those in one place taken together)
+  const same = new Map<string, number>(), of = new Int32Array(n), count = new Map<number, number>(); for (let i = 0; i < n; i++) { const k = `${P.getX(i).toFixed(5)},${P.getY(i).toFixed(5)},${P.getZ(i).toFixed(5)}`; const h = same.get(k); if (h === undefined) { same.set(k, i); of[i] = i; } else of[i] = h; if (cloth(i)) put(net, i); }
+  for (let i = 0; i < X.count; i += 3) { const t = [X.getX(i), X.getX(i + 1), X.getX(i + 2)]; if (!t.every(cloth)) continue; for (let j = 0; j < 3; j++) { const a = of[t[j]], b = of[t[(j + 1) % 3]], k = Math.min(a, b) * n + Math.max(a, b); count.set(k, (count.get(k) ?? 0) + 1); } } for (const [k, c] of count) if (c === 1) { put(rim, Math.floor(k / n)); put(rim, k % n); }
+  const O = new Float32Array(n * 3); for (let i = 0; i < n; i++) { if (K.getX(i) > 1.5) continue; const [d, j] = near(net, i); if (j < 0 || d > 0.034) continue; const out = (P.getX(j) - P.getX(i)) * N.getX(i) + (P.getY(j) - P.getY(i)) * N.getY(i) + (P.getZ(j) - P.getZ(i)) * N.getZ(i); if (out < -0.006) continue; const e = near(rim, i)[0], k = Math.min(1, Math.max(0, (e - 0.012) / 0.02)); for (let c = 0; c < 3; c++) O[i * 3 + c] = -N.getComponent(i, c) * deep * k; }
+  for (let i = 0; i < n; i++) P.setXYZ(i, P.getX(i) + O[i * 3], P.getY(i) + O[i * 3 + 1], P.getZ(i) + O[i * 3 + 2]); P.needsUpdate = true; return g;
+}

@@ -1,0 +1,8 @@
+// How much planted feet slide in the workout, and how high they are lifted when they step: REAL_PORT=5211 node tools/real/feet_gym.mjs [exercise ...]
+import { open } from "./browser.mjs";
+const L = process.argv.slice(2), { page: p, close } = await open(`http://localhost:${process.env.REAL_PORT ?? 5202}/real-games.html?game=gym&tier=phone&who=woman`, { width: 200, height: 150 }); await p.evaluate(() => S.run(1));
+for (const m of L.length ? L : ["squats", "jacks", "toes", "circles", "run", "reach", "lunges", "pushups"]) console.log(m, await p.evaluate(async (m) => {
+  const BALL = 0, two = S.scene().pair(), names = ["learner", "Mónica"], out = [], v = new (S.hero.root.position.constructor)(); S.act("do", m); const T = two.map(() => [[], []]); let long = [0, 0];
+  for (let i = 0; i < 110; i++) { await S.run(1 / 30); two.forEach((a, k) => { if (a.does) long[k] = i; for (const s of [0, 1]) { const f = a.foot(s, v); T[k][s].push([f.x, f.y, f.z]); } }); }
+  two.forEach((a, k) => { let worst = 0, up = 0, jump = 0; for (const s of [0, 1]) { const q = T[k][s]; let x0 = q[0]; for (let i = 1; i < q.length; i++) { const d = Math.hypot(q[i][0] - q[i - 1][0], q[i][2] - q[i - 1][2]); jump = Math.max(jump, Math.hypot(d, q[i][1] - q[i - 1][1])); up = Math.max(up, q[i][1]); if (q[i][1] < 0.008 && q[i - 1][1] < 0.008) worst = Math.max(worst, Math.hypot(q[i][0] - x0[0], q[i][2] - x0[2])); else x0 = q[i]; } } out.push(`${names[k]}: slides ${(worst * 100).toFixed(1)} cm, lifted ${(up * 100).toFixed(1)} cm, fastest ${(jump * 30).toFixed(1)} m/s, ${(long[k] / 30).toFixed(2)} s`); }); return out.join(" · "); }, m));
+await close(); process.exit(0);

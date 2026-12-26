@@ -152,6 +152,7 @@ ${shader.vertexShader}`.replace(
   }
 
   get crossed() { return !!this.pass; }
+  get passed() { return this.pass; }
 
   cross(lane: number, correct: boolean) {
     this.pass = { lane, correct, age: 0 };

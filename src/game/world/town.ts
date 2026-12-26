@@ -116,7 +116,9 @@ export function backgroundHillPosition(x: number, z: number, fx: number, fz: num
   return { x, z };
 }
 
-export function buildTown(): Town {
+export function buildTown(): Town { const w = townInParts(); for (;;) { const q = w.next(); if (q.done) return q.value; } }
+/** The same town with pauses between its parts, for whoever makes it while something else is on the screen (townSlot.ts). It is written into the lists of this module: no two at a time. */
+export function* townInParts(): Generator<void, Town> {
   const group = new THREE.Group();
   group.name = "town";
   const colliders = new Colliders();
@@ -146,6 +148,7 @@ export function buildTown(): Town {
   ground.name = "ground";
   group.add(ground);
 
+  yield;
   // outer grass beyond the playable area + hills
   const outer = new THREE.Mesh(outerGeometry(), mat(OUTER_GRASS));
   outer.name = "outer-grass";
@@ -197,6 +200,7 @@ export function buildTown(): Town {
     group.add(exitHills);
   }
 
+  yield;
   // --- sea ------------------------------------------------------------------
   const mapleBay = ROAD_EDITION.id === "maple-harbor";
   const seaMat = STYLED ? seaMaterial() : new THREE.ShaderMaterial({
@@ -246,21 +250,27 @@ export function buildTown(): Town {
   };
   // --- buildings --------------------------------------------------------------
   const signs: THREE.Mesh[] = [];
-  for (const b of BUILDINGS) buildBuilding(b, M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, photo);
+  for (const b of BUILDINGS) { yield; buildBuilding(b, M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, photo); }
 
+  yield;
   batchOakSigns(group, signs);
 
   // --- street furniture & nature -----------------------------------------------
+  yield;
   addStreetProps(M, colliders, photo);
+  yield;
   const parkedCars = makeParkedCars();
   group.add(parkedCars.group);
   const roadSigns = new Map<string, THREE.Group>();
+  yield;
   const meadow = grade(OUTER_GRASS);
   const roadOpening = ROAD_EDITION.enabled ? Track.opening(meadow) : undefined;
+  yield;
   const secondaryDetail = roadOpening && Track.secondaryDetail(roadOpening[0]);
   const otherExits: THREE.BufferGeometry[] = [];
   const local = frameFor(ROAD_EDITION.edge).toLocal;
   for (const edge of ROAD_EDGES) {
+    yield;
     const sign = makeExitSign(edge, colliders);
     roadSigns.set(edge.id, sign);
     if (edge === ROAD_EDITION.edge) continue;
@@ -271,6 +281,7 @@ export function buildTown(): Town {
   }
   secondaryDetail?.dispose();
   group.add(batchExitSigns([...roadSigns.values()], group));
+  yield;
   if (roadOpening) {
     const parts = [...Track.previewParts(roadOpening, meadow), makeGateSilhouette(FIRST_GATE)];
     const all = [...parts.map((part) => markTownSurface(part, ROAD_EDITION.edge)), ...otherExits];
@@ -307,13 +318,18 @@ export function buildTown(): Town {
     group.add(preview);
 
   }
+  yield;
   addTrees(group, colliders, r, photo);
+  yield;
   addSquareAndMarket(M, colliders, group, r, photo);
+  yield;
   const noticeboard = makeNoticeboard();
   group.add(noticeboard.mesh);
   const { min, max } = noticeboard.footprint;
   colliders.addBox(BOARD.x, BOARD.z, max.x - min.x, max.z - min.z, "sign");
+  yield;
   addHarbor(M, colliders, group, r, photo);
+  yield;
   const island = LIGHTHOUSE_ISLAND;
   const tower = island?.center ?? LIGHTHOUSE;
   photo("lighthouse", tower.x, (island?.y ?? 0) + 10, tower.z);
@@ -325,10 +341,13 @@ export function buildTown(): Town {
     colliders.addBox(bench.x, bench.z, 0.65, 1.6);
     colliders.addCircle(keeper.x, keeper.z, 0.28);
   }
+  yield;
   addTransport(M, colliders, group, photo);
+  yield;
   addBackyard(M, colliders, group);
   addMaggiesCar(M, colliders, group);
   // the fall: leaves, bunting, baskets and banners, pumpkins, the truck, the lighthouse's lantern, the harbor's gear
+  yield;
   const fall = addMapleDecor({ M, col: colliders, group, lamps, trees: treeSpots, wind, photo });
 
   // world bounds
@@ -343,6 +362,7 @@ export function buildTown(): Town {
   colliders.addBox((WORLD.minX - 4 + -41.3) / 2, SEA_Z - 30, -41.3 - (WORLD.minX - 4), 60, "sea");
   colliders.addBox((-18.7 + WORLD.maxX + 4) / 2, SEA_Z - 30, WORLD.maxX + 4 - -18.7, 60, "sea");
 
+  yield;
   if (!STYLED) { addMarkings(group, M); group.add(makeFlowers(rand(41))); }
   if (MAPLE_BLOCKS) {
     for (const [x, z] of [[103.6, -39.85], [111.4, -39.2]]) for (let i = 0; i < 4; i++) {
@@ -361,6 +381,7 @@ export function buildTown(): Town {
     m.castShadow = true;
     group.add(m);
   }
+  yield;
   if (displays.length) {
     // the shop windows' goods (one mesh) and their glass (one more, see-through)
     const goods = new THREE.Mesh(colourMerge(displays), displayMaterial());
@@ -368,6 +389,7 @@ export function buildTown(): Town {
     goods.name = "shop-windows";
     group.add(goods, new THREE.Mesh(mergeGeometries(displayGlass, false)!, displayGlassMaterial()));
   }
+  yield;
   // (the pier's own meshes stay as they are: under water the town is put away but for them, Game.ts)
   M.build(group, { name: "town-solid", cell: 100, keep: /^(pier|gas-canopy)/ });
   if (MAPLE_BLOCKS) finishPierDeck(group.getObjectByName("pier") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>);
@@ -380,6 +402,7 @@ export function buildTown(): Town {
   }
   group.add(gasCanopy);
 
+  yield;
   const clouds = makeClouds(group, r);
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
@@ -2691,7 +2714,8 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
   col.addCircle(44, -22, 3.1);
 }
 
-const BOATS: [number, number, number, string][] = [[-10, -84, 0.3, "#e45b4f"], [10, -90, -0.6, "#4a7bb7"], [30, -80, 1.2, "#f2c14e"], [-58, -86, 0.1, "#ffffff"], [60, -96, 2.4, "#6fbf73"]];
+/** The boats at anchor: x, z, heading, colour. */
+export const BOATS: [number, number, number, string][] = [[-10, -84, 0.3, "#e45b4f"], [10, -90, -0.6, "#4a7bb7"], [30, -80, 1.2, "#f2c14e"], [-58, -86, 0.1, "#ffffff"], [60, -96, 2.4, "#6fbf73"]];
 
 const coloured = colourMerge;
 

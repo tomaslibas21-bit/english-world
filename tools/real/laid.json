@@ -1,0 +1,19 @@
+{
+ "from": "31360da65fc3de4c192ace63b3b0fce148d0b214",
+ "out": [
+  "^tools/real/(briefs|status|folk_heads|heads|face|cenote|voice)/",
+  "^tools/real/maple/(today|old|targets)/",
+  "^tools/real/(cast|folk|hero|heads?|skin|swim|takes|surf_head|surfers|human|hair|hand_skin|gait|mocap|moves|rigo|pack_(folk|hero|rigo)|ear|film|suns|cloth_sheet|face_shape|peek_pack)[a-z_]*\\.(py|cjs|json)$",
+  "^tools/real/face_points\\.npz$",
+  "^src/game/real/(grotto/|west/|pool/(?!drops))",
+  "^src/game/real/games/loteria\\.(ts|css)$",
+  "^src/game/real/town/(basin|pit)\\.ts$",
+  "^public/real/(grotto|west)-",
+  "^public/real/(swim-ring|cenote)[^/]*$",
+  "^src/game/real/sample/(grotto|west)\\.ts$",
+  "^public/real/rooms/.*-(front|back|left|right)(-s)?\\.webp$",
+  "^public/real/(rooms|places)/town-hall",
+  "^src/game/real/rooms/townhall\\.ts$",
+  "^src/game/real/(arrive|foliage|green/old|town/inside|rooms/asador|rooms/beachcar|rooms/bends|rooms/bordados|rooms/chac|rooms/comida|rooms/cosecha|rooms/curves|rooms/farmacia|rooms/faro|rooms/frescos|rooms/garments|rooms/hilos|rooms/libros|rooms/mostrador|rooms/panaderia|rooms/prints|rooms/puestos|rooms/pulido|rooms/roofs)\\.ts$"
+ ]
+}

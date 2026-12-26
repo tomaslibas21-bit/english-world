@@ -1,0 +1,134 @@
+// Saves memory without anybody seeing it. A phone closes a page that takes too much: so whatever is on the graphics card isn't kept a second time in the
+// page's own memory, numbers are only as long as they have to be, and pictures nobody looks at (the colour behind a shadow) are as small as they can be.
+import * as THREE from "three";
+import { AGAIN, arrived, rest, standstill } from "./line";
+import { clearWaiting, still } from "./squeeze";
+
+/** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
+export const THRIFT = { on: false, /** a phone */ phone: false };
+/** A picture, tried three times, or an error, also when the line has come to a standstill (line.ts). A late picture has no owner. */
+export async function loadPicture(url: string): Promise<THREE.Texture> {
+  for (let i = 0; ; i++) {
+    let still = false;
+    try {
+      return await new Promise<THREE.Texture>((ok, no) => {
+        const end = standstill(() => { still = true; no(new Error("no answer for " + url)); });
+        new THREE.TextureLoader().load(url, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
+      });
+    } catch (e) { if (still || !AGAIN[i]) throw e; }
+    await rest(AGAIN[i]);
+  }
+}
+/** Three clamps to MAX_SAMPLES, but multisampling may be absent specifically for RGBA16F. */
+export function halfSamples(r: THREE.WebGLRenderer, requested: number) {
+  const gl = r.getContext() as WebGL2RenderingContext;
+  const counts: Int32Array | null = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES);
+  return Math.min(requested, Math.max(0, ...(counts ?? [])));
+}
+const empty = new Map<unknown, unknown>(), nothing = (a: { constructor: unknown }) => { const C = a.constructor as new (n: number) => THREE.TypedArray; let e = empty.get(C); if (!e) empty.set(C, (e = new C(0))); return e as THREE.TypedArray; };
+function gone(this: THREE.BufferAttribute) { this.array = nothing(this.array); }
+/** Shapes that never change again: their numbers go once they are on the card, colours and places in the light map get short numbers.
+ *  `fresh`: nothing of it has been drawn yet, so its numbers can still be made shorter.
+ *  (Not for shapes somebody still reads, moves or puts together with others. When the card loses everything, the town is built again anyway.) */
+export function slim(root: THREE.Object3D, fresh = false) {
+  if (!THRIFT.on) return root; each(root, (g) => { if (fresh) short(g); once(g); });
+  // (three.js asks somebody who bends how large they are, point by point, before it draws them: told now)
+  root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.boundingSphere) m.boundingSphere = m.geometry.boundingSphere!.clone(); }); return root;
+}
+/** Only the shorter numbers, for shapes that somebody still reads for a while (`slim` later): one after the other (turns.ts). */
+export function* briefly(root: THREE.Object3D): Generator<void, void> { if (!THRIFT.on) return; const l: THREE.BufferGeometry[] = []; each(root, (g) => { l.push(g); }); for (const g of l) { short(g); yield; } }
+function each(root: THREE.Object3D, f: (g: THREE.BufferGeometry) => void) {
+  const done = new Set<THREE.BufferGeometry>(); root.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (!g || done.has(g)) return; done.add(g); f(g); });
+}
+/** Shorter numbers where nobody can tell: four times 16 bits for a colour, twice 16 bits for a place in a picture that is not repeated. */
+export function short(g: THREE.BufferGeometry) {
+  const c = g.getAttribute("color") as THREE.BufferAttribute | undefined, u = g.getAttribute("uv1") as THREE.BufferAttribute | undefined;
+  if (c && c.array instanceof Float32Array && !(c as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute && c.itemSize === 4) { const a = c.array, h = new Uint16Array(a.length), f = THREE.DataUtils.toHalfFloat, was = new Map<number, number>(); for (let i = 0; i < a.length; i++) { let q = was.get(a[i]); if (q === undefined) { q = f(a[i]); if (was.size < 5000) was.set(a[i], q); } h[i] = q; } g.setAttribute("color", new THREE.Float16BufferAttribute(h, 4)); }
+  if (u && u.array instanceof Float32Array) { const a = u.array; let ok = true; for (let i = 0; i < a.length && ok; i++) ok = a[i] >= 0 && a[i] <= 1; if (ok) { const h = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) h[i] = Math.round(a[i] * 65535); g.setAttribute("uv1", new THREE.BufferAttribute(h, 2, true)); } }
+}
+/** How large a shape was before its numbers went: another shape made of the same places asks for it later (three.js would find no number and always draw it). */
+const spheres = new WeakMap<object, THREE.Sphere>();
+{ const P = THREE.BufferGeometry.prototype, was = P.computeBoundingSphere; P.computeBoundingSphere = function (this: THREE.BufferGeometry) { const p = this.attributes.position as THREE.BufferAttribute | undefined, s = p?.array && !p.array.length ? spheres.get(p) : undefined; if (s) (this.boundingSphere ??= new THREE.Sphere()).copy(s); else if (p?.array instanceof Float32Array && p.itemSize === 3 && p.array.length && !this.morphAttributes.position && !(p as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute) round(this, p.array, p.count * 3); else was.call(this); }; }
+/** The same ball three.js finds (middle of the box, farthest point), straight from the list: a room's largest shape took a third of a second otherwise. */
+function round(g: THREE.BufferGeometry, a: Float32Array, n: number) {
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; for (let i = 0; i < n; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const s = (g.boundingSphere ??= new THREE.Sphere()), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; let r = 0; for (let i = 0; i < n; i += 3) { const x = a[i] - cx, y = a[i + 1] - cy, z = a[i + 2] - cz, d = x * x + y * y + z * z; if (d > r) r = d; } s.center.set(cx, cy, cz); s.radius = Math.sqrt(r);
+}
+/** This shape's numbers leave the page's memory as soon as the card has them. */
+export function once(g: THREE.BufferGeometry) {
+  if (!g.boundingSphere) g.computeBoundingSphere(); if (g.attributes.position && g.boundingSphere) spheres.set(g.attributes.position, g.boundingSphere.clone());
+  // (what is there already is handed over once more, then it goes)
+  for (const a of [...Object.values(g.attributes), g.index]) { const b = a as THREE.BufferAttribute | null; if (b?.isBufferAttribute && !(b as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && b.usage === THREE.StaticDrawUsage && b.array.length) { b.onUpload(gone); b.needsUpdate = true; } }
+}
+/** The same for a new list of triangles alone. */
+export const onceList = (g: THREE.BufferGeometry) => { g.index?.onUpload(gone); };
+/** Hair: its directions, colours and which points it follows in short numbers, and gone from the page once the card has them (nobody asks a hair where it is). */
+export function hairs(m: THREE.Mesh) {
+  const g = m.geometry; for (const k of ["aT", "aC"]) { const a = g.getAttribute(k) as THREE.BufferAttribute | undefined; if (a?.itemSize === 4 && a.array instanceof Float32Array) { const h = new Uint16Array(a.array.length), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < h.length; i++) h[i] = f(a.array[i]); g.setAttribute(k, new THREE.Float16BufferAttribute(h, 4)); } }
+  const w = g.getAttribute("skinWeight") as THREE.BufferAttribute | undefined; if (w?.array instanceof Float32Array) { const h = new Uint16Array(w.array.length); for (let i = 0; i < h.length; i++) h[i] = Math.round(w.array[i] * 65535); g.setAttribute("skinWeight", new THREE.BufferAttribute(h, 4, true)); } if (THRIFT.on) once(g);
+}
+/** The numbers of faces that change (`thinMorphs`): once drawn, the picture on the card has them all. */
+export function slimMorphs(root: THREE.Object3D) {
+  if (!THRIFT.on) return; root.traverse((o) => { const m = o as THREE.Mesh, A = m.geometry?.morphAttributes; if (!A?.position?.length) return; const was = m.onAfterRender; m.onAfterRender = function (...a) { was.apply(this, a); for (const l of Object.values(A)) for (const b of l ?? []) if (b.array.length) gone.call(b as THREE.BufferAttribute); m.onAfterRender = was; }; });
+}
+/** Faces that change (morphs): three.js keeps them as one large picture of long numbers, on the card and in the page. Half as long is plenty for a few millimetres, and the page's copy goes. */
+export function thinMorphs() {
+  const P = THREE.DataArrayTexture.prototype; if (Object.getOwnPropertyDescriptor(P, "needsUpdate")) return;
+  Object.defineProperty(P, "needsUpdate", { configurable: true, set(this: THREE.DataArrayTexture, v: boolean) {
+    if (v !== true) return; this.version++; this.source.needsUpdate = true; const im = this.image as { data: unknown }; let f = THRIFT.on && this.type === THREE.FloatType && !this.onUpdate && im.data instanceof Float32Array ? im.data : null; if (!f) return;
+    // (three.js fills the numbers in after this and hands them over later: so they are made short when they are asked for)
+    this.type = THREE.HalfFloatType; let h: Uint16Array | null = null; Object.defineProperty(im, "data", { configurable: true, enumerable: true, get() { if (!h && f) { h = new Uint16Array(f.length); const q = THREE.DataUtils.toHalfFloat; for (let i = 0; i < f.length; i++) if (f[i]) h[i] = q(f[i]); f = null; } return h; } });
+    this.onUpdate = () => { f = h = null; };
+  } });
+}
+/** Sheets that a file keeps for good, how to forget them: when the card has lost everything they are drawn anew. */
+const kept = new Set<() => void>();
+/** A drawn sheet that a variable keeps for good: `forget` empties the variable once the card has lost everything (the drawn sheets are lost with it as a rule, and would come back black). */
+export const anew = (forget: () => void) => void kept.add(forget);
+export const forgetSheets = () => { clearWaiting(); for (const f of kept) f(); kept.clear(); };
+/** A drawn sheet that is only looked at from now on: the page lets go of the canvas once the card has it. `forget`: for one that a variable of the file keeps for good (and that nobody disposes of): empties the variable. */
+export function sheetOnce<T extends THREE.Texture>(t: T, forget?: () => void): T { if (!THRIFT.on) return t; if (forget) kept.add(forget); const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLCanvasElement) { Object.assign(t.userData, { w: c.width, h: c.height }); c.width = c.height = 1; still(t); } else if (c && ArrayBuffer.isView((c as { data?: unknown }).data)) (c as { data: unknown }).data = null; t.onUpdate = was; }; return t; }
+/** A downloaded picture that nobody reads again: once the card has it, the page lets go of it (its points, unpacked, are as large as on the card). */
+export function pictureOnce<T extends THREE.Texture>(t: T): T { if (!THRIFT.on) return t; const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLImageElement) t.source.data = { width: c.naturalWidth, height: c.naturalHeight }; t.onUpdate = was; }; return t; }
+/** A picture of depths alone, once it has been drawn: three.js wants a colour beside it that nobody looks at (one byte a point: a quarter of its size). It is taken off again. */
+export function bare(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget | null) {
+  if (!THRIFT.on || !rt) return; const P = r.properties as unknown as { get(o: object): { __webglFramebuffer?: WebGLFramebuffer; __webglTexture?: WebGLTexture } }, f = P.get(rt).__webglFramebuffer, c = P.get(rt.texture).__webglTexture, gl = r.getContext() as WebGL2RenderingContext; if (!f || !c || rt.userData_bare === c) return;
+  const was = r.getRenderTarget(); r.setRenderTarget(rt); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) gl.deleteTexture(c); else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); rt.userData_bare = c; r.setRenderTarget(was);
+}
+declare module "three" { interface WebGLRenderTarget { userData_bare?: WebGLTexture } }
+/** A picture of depths alone: the colour that has to be there is one byte a point instead of four. */
+export function depths(w: number, h: number, depth: THREE.DepthTexture) { if (THRIFT.on) depth.type = THREE.UnsignedShortType; /* (65,000 steps instead of 16 million: 2 mm over the street, 5 over the whole town) */ return new THREE.WebGLRenderTarget(w, h, { depthTexture: depth, format: THREE.RedFormat, generateMipmaps: false }); }
+/** The same for the sun's own shadow picture, which three.js makes itself. */
+export function thinShadow(s: THREE.LightShadow) { let m = s.map; Object.defineProperty(s, "map", { configurable: true, enumerable: true, get: () => { const d = THRIFT.on ? m?.depthTexture : null; if (d && d.version === 0) d.type = THREE.UnsignedShortType; return m; }, set(v: THREE.WebGLRenderTarget | null) { if (v && v.texture.format === THREE.RGBAFormat && v.texture.type === THREE.UnsignedByteType) v.texture.format = THREE.RedFormat; m = v; } }); }
+/** What the game's own drawn town has on the card, while this look draws instead of it: it comes back by itself as soon as it is drawn again. */
+export function asleep(root: THREE.Object3D) {
+  const seen = new Set<unknown>(); root.traverse((o) => { const m = o as THREE.Mesh & { shadow?: THREE.LightShadow }; if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); } if (m.shadow?.map) { m.shadow.map.depthTexture?.dispose(); m.shadow.map.dispose(); m.shadow.map = null; m.shadow.needsUpdate = true; }
+    for (const q of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) { if (seen.has(q)) continue; seen.add(q); for (const v of Object.values(q)) if (v instanceof THREE.Texture && !v.isRenderTargetTexture && !seen.has(v)) { seen.add(v); v.dispose(); } } });
+}
+/** One large shape cut into squares of `cell` metres, each drawn only where one looks: for things that lie all over town in one piece. `near`: seen up to this far (m), smaller things less.
+ *  What the shape was kept for (name, shade, order, material) stays. */
+export function cells(o: THREE.Mesh, cell: number, near?: number): THREE.Mesh[] {
+  const g = o.geometry, X = g.index, p = g.getAttribute("position"), n = (X ? X.count : p.count) / 3, by = new Map<string, number[][]>(), L = (g.userData.lists as [number, number][] | undefined) ?? [[0, n * 3]] /* (the full list and the sketches behind it, kit.ts: each cell gets its part of all of them) */, at = (i: number) => (X ? X.getX(i) : i);
+  L.forEach(([from, many], l) => { for (let t = from / 3; t < (from + many) / 3; t++) { const a = at(t * 3), b = at(t * 3 + 1), c = at(t * 3 + 2), k = `${Math.floor((p.getX(a) + p.getX(b) + p.getX(c)) / 3 / cell)},${Math.floor((p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3 / cell)}`; (by.get(k) ?? by.set(k, L.map(() => [])).get(k)!)[l].push(a, b, c); } });
+  if (by.size < 2 && near === undefined) return [o]; const out: THREE.Mesh[] = [];
+  for (const [k, lists] of by) { const ids = lists.flat();
+    const map = new Map<number, number>(), old: number[] = [], idx = ids.map((i) => { let v = map.get(i); if (v === undefined) { v = old.length; map.set(i, v); old.push(i); } return v; }), q = new THREE.BufferGeometry();
+    for (const [nm, a] of Object.entries(g.attributes)) { const s = a.itemSize, A = a.array, B = new (A.constructor as new (n: number) => THREE.TypedArray)(old.length * s); old.forEach((i, v) => { for (let e = 0; e < s; e++) B[v * s + e] = A[i * s + e]; }); const b = (a as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? new THREE.Float16BufferAttribute(B as Uint16Array, s, a.normalized) : new THREE.BufferAttribute(B, s, a.normalized); q.setAttribute(nm, b); }
+    q.setIndex(new THREE.BufferAttribute(old.length > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx), 1)); q.computeBoundingSphere(); if (L.length > 1) { let at0 = 0; q.userData.lists = lists.map((l): [number, number] => { at0 += l.length; return [at0 - l.length, l.length]; }); q.setDrawRange(0, lists[0].length); }
+    const m = new THREE.Mesh(q, o.material); m.name = `${o.name}@${k}`; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.matrixAutoUpdate = o.matrixAutoUpdate; m.matrix.copy(o.matrix); Object.assign(m.userData, o.userData); if (near !== undefined) m.userData.near = near; out.push(m);
+  }
+  g.dispose(); return out;
+}
+
+/** Shapes that are only there to throw a shade (they write neither colour nor depth) would be worked through for the picture itself, too: here they count for the shadows alone.
+ *  `on` before a picture is drawn, `off` after it. */
+export class ShadeOnly {
+  private mats = new Set<THREE.Material>(); private n = 0; private active = false;
+  constructor(r: THREE.WebGLRenderer, private root: THREE.Object3D) { const m = r.shadowMap as unknown as { render(l: unknown, s: unknown, c: unknown): void }, draw = m.render; m.render = (l, s, c) => { this.show(true); draw.call(m, l, s, c); this.show(!this.active); }; this.end = () => { m.render = draw; this.show(true); }; }
+  private show(v: boolean) { for (const m of this.mats) m.visible = v; }
+  on() { if (this.n++ % 90 === 0) this.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m) && !m.colorWrite && !m.depthWrite && o.castShadow) this.mats.add(m); }); this.active = true; this.show(false); }
+  off() { this.active = false; this.show(true); }
+  end: () => void;
+}
+/** Never moves again: three.js goes through every single thing before each picture and works out where it is; these are left out of that. */
+export function rooted(...l: (THREE.Object3D | null | undefined)[]) { for (const o of l) if (o) { o.updateMatrixWorld(true); o.updateMatrixWorld = () => {}; } }

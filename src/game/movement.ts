@@ -136,17 +136,24 @@ export class Gait {
   stopRate = 14;
   /** The fastest turn (rad/s). */
   maxTurn = 13;
+  /** 0 to 1: how much longer the way to a stop is from a run (the realistic look only: feet that brake need the room). */
+  soft = 0;
+  /** While they slow to a stop: how quickly (as `stopRate`), else 0. */
+  braking = 0;
+  /** How far they still have to turn (rad, for the realistic look: feet that plan a turn). */
+  left = 0;
 
   /** Takes over from another kind of walking (the old one, kept for walking to a clicked spot). */
   sync(facing: number, speed: number) {
-    this.facing = facing; this.speed = speed; this.turnVel = 0; this.speedVel = 0;
+    this.facing = facing; this.speed = speed; this.turnVel = 0; this.speedVel = 0; this.braking = 0;
   }
 
   /** Towards heading `dir` (null: slowing to a stop where they face) at `speed` m/s. */
   step(dt: number, dir: number | null, speed: number) {
     let target = 0;
+    this.left = dir === null ? 0 : angleDiff(dir, this.facing);
     if (dir !== null) {
-      const d = angleDiff(dir, this.facing);
+      const d = this.left;
       const [f, v] = springStep(0, this.turnVel, d, this.turnRate, dt);
       this.turnVel = Math.max(-this.maxTurn, Math.min(this.maxTurn, v));
       this.facing = angleDiff(this.facing + Math.max(-this.maxTurn * dt, Math.min(this.maxTurn * dt, f)), 0);
@@ -157,7 +164,9 @@ export class Gait {
       const [, v] = springStep(0, this.turnVel, 0, this.turnRate, dt);
       this.turnVel = v;
     }
-    const rate = target > this.speed ? this.startRate : this.stopRate;
+    if (dir !== null) this.braking = 0;
+    else if (!this.braking) this.braking = this.stopRate - 4 * this.soft * smoothstep(4.6, 7.4, this.speed);
+    const rate = target > this.speed ? this.startRate : this.braking || this.stopRate;
     [this.speed, this.speedVel] = springStep(this.speed, this.speedVel, target, rate, dt);
     if (this.speed < 0.02 && target === 0) { this.speed = 0; this.speedVel = 0; }
     return { vx: Math.sin(this.facing) * this.speed, vz: Math.cos(this.facing) * this.speed };

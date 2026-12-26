@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8" /><title>Puerto Colibrí new look sample</title>
+<meta name="claude:search" content="A walk-in 3D sample of the game Puerto Colibrí in a realistic look: the whole town outdoors in late afternoon sun, from the airport and the main street to the square with its market, the beach and the south streets. You play as a man or a woman in Caribbean clothes, seen from behind, walk or run with the keys or your thumbs, and talk to the taxi driver Don Rigo in Spanish. It has a computer quality and a lighter phone quality, and shows the frames a second." />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" />
+<style>
+:root{--green:#0f5c40;--cream:#fdf6e6;--ink:#17322f;--sun:#f0b63c}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden;background:#20342f;color:var(--cream);font:600 16px/1.45 Nunito,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#view{position:fixed;inset:0;height:100vh;height:100dvh}#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:fixed;inset:0;z-index:5;display:grid;align-content:end;gap:10px;padding:28px 24px 40px;background:linear-gradient(#0003,#0b1d19e0),url(poster.jpg) center/cover #20342f}
+#load h1{margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:900;max-width:14ch}#load p{margin:0;max-width:44ch}.track{height:8px;max-width:420px;border-radius:9px;background:#fff3;overflow:hidden}#fill{height:100%;width:4%;background:var(--sun);transition:width .4s}
+</style></head><body>
+<div id="view"></div>
+<div id="load"><h1>Puerto Colibrí, new look</h1><p id="what">Loading the street</p><div class="track"><div id="fill"></div></div></div>
+<style>
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;pointer-events:none}#top>*{pointer-events:auto}
+.seg{display:flex;padding:4px;border-radius:14px;background:#0b1d19b8}.seg button{min-height:40px;padding:0 14px;border-radius:10px;background:none;font-size:15px;font-weight:800}.seg button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+.chip{min-height:40px;display:grid;place-items:center;padding:0 14px;border-radius:12px;background:#0b1d19b8;font-size:14px;font-weight:800}select.chip{appearance:none;-webkit-appearance:none;border:0;color:inherit;font:800 14px Nunito,"Helvetica Neue",Arial,sans-serif;padding:0 14px;cursor:pointer}select.chip option{color:#17322f;background:#fdf6e6}#fps{font-weight:600;font-variant-numeric:tabular-nums}body[data-wait] #view{opacity:.6}body[data-talk] #top{visibility:hidden}
+#bottom{position:fixed;left:20px;right:24px;bottom:22px;display:grid;justify-items:end;gap:8px;pointer-events:none;text-align:right}#talk{pointer-events:auto;min-height:56px;padding:0 28px;border-radius:28px;background:var(--sun);color:#2b1c00;font-size:19px;font-weight:900;box-shadow:0 6px 22px #0005}#how{margin:0;padding:4px 12px;border-radius:9px;background:#0b1d19a0;font-size:14px}
+#stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff9;background:#0003;display:grid;place-items:center;pointer-events:none}#knob{width:46px;height:46px;border-radius:50%;background:#fffc}
+#panel{position:fixed;left:50%;bottom:18px;width:min(720px,calc(100% - 24px));transform:translateX(-50%);padding:18px 20px;border-radius:22px;background:var(--cream);color:var(--ink);box-shadow:0 10px 40px #0006;display:grid;gap:12px}
+#es{margin:0;font-size:clamp(21px,3.6vw,27px);line-height:1.2;font-weight:900}#en{margin:3px 0 0;font-size:17px;color:#47625d}.row{display:flex;gap:10px}.row>*{min-height:56px;border-radius:16px}#answer{flex:1;padding:8px 18px;background:var(--green);color:#fff;text-align:left;line-height:1.2}#answer:disabled{opacity:.5}#aes{display:block;font-size:19px;font-weight:900}#aen{display:block;font-size:15px;opacity:.88}.side{padding:0 16px;background:#e9dfc6;font-weight:800}
+#jump{position:fixed;right:22px;bottom:154px;width:66px;height:66px;display:grid;place-items:center;border-radius:50%;border:3px solid #fff9;background:#0b1d1966;color:#fff;touch-action:none}#jump[hidden]{display:none}#jump:active{background:#fff6}
+body[data-talk] #bottom,body[data-talk] #jump{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<div id="top"><div class="seg" role="group" aria-label="Your character"><button data-who="man" aria-pressed="true">Man</button><button data-who="woman" aria-pressed="false">Woman</button></div><div class="seg" role="group" aria-label="Quality"><button data-tier="pc" aria-pressed="false">Computer</button><button data-tier="phone" aria-pressed="false">Phone</button></div><select id="go" class="chip" aria-label="Go to a place"><option>Go to…</option></select><button id="sound" class="chip" aria-pressed="true">Sound on</button><div id="fps" class="chip">0 frames a second</div></div>
+<div id="stick" hidden><div id="knob"></div></div>
+<button id="jump" hidden aria-label="Jump"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="bottom"><button id="talk">Talk to Don Rigo</button><p id="how">Arrow keys or W A S D to walk, Shift to run, Space to jump, the mouse looks around.</p></div>
+<section id="panel" hidden aria-live="polite"><div><p id="es" lang="es"></p><p id="en"></p></div><div class="row"><button id="answer"><span id="aes" lang="es"></span><span id="aen"></span></button></div><div class="row"><button id="again" class="side">Hear it again</button><button id="leave" class="side">Back to the street</button></div></section>
+<script type="module" src="/src/game/real/sample/page.ts"></script></body></html>

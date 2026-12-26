@@ -2734,6 +2734,16 @@ export class AudioSystem {
   surfWipeout() { if (!this.sample("surfFall")) this.splash(1); }
   surfStep() { if (!this.sample("surfStep")) this.splash(0.16); }
   private surfCarveStop?: () => void;
+  /** For a look with a sea of its own (real/surf/sound.ts): where its sounds go and how loud the game is now; null while it is silent. */
+  surfPlace(): { ctx: AudioContext; out: AudioNode; level: number } | null {
+    const ctx = this.context();
+    return !ctx || ctx.state !== "running" || !this.volume || !this.soundsLevel ? null : { ctx, out: this.surfOut(ctx), level: this.volume };
+  }
+  /** For a look with sounds of its own (real/sound/): where the world's sounds and the effects go, how loud the game is now, whether the radio plays; null while it is silent. */
+  lookPlace(): { ctx: AudioContext; world: AudioNode; fx: AudioNode; level: number; radio: boolean } | null {
+    const ctx = this.ctx;
+    return !ctx || ctx.state !== "running" || !this.volume || !this.soundsLevel ? null : { ctx, world: this.out(ctx), fx: this.fx(ctx), level: this.volume, radio: this.underMusic < 1 };
+  }
   surfCarve() {
     this.surfCarveStop?.();
     this.surfCarveStop = this.sampleShot("surfCarve");

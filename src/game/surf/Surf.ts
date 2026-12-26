@@ -121,6 +121,11 @@ export class Surf {
   }
 
   get active() { return !!this.logic; }
+  /** What is where in this frame, for a look that draws the lesson itself (src/game/real/surf/): read only. */
+  get view() {
+    return { spot: this.spot, boards: this.boards, coachBoard: this.coachBoard, waves: this.waves, demoWave: this.demoWave, demoT: this.demoT,
+      stroke: this.stroke, strokes: this.strokeTo, popT: this.popT, player: this.host.player };
+  }
   get demoState() {
     if (this.demoT < 0) return "ready";
     if (this.demoT < DEMO_STAND) return "paddle";

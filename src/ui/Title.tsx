@@ -73,7 +73,8 @@ function Showcase({ name }: { name: string }) {
   const you = typeof s.you === "function" ? s.you(normalizeLearnerName(name)) : s.you;
   return (
     <div className="ts-deck" aria-hidden="true">
-      {SLIDES.map((sl, k) => {
+      {/* The cinematic background replaces the deck pictures, but keeps the speech bubbles. */}
+      {(typeof document === "undefined" || document.documentElement?.dataset?.look !== "film") && SLIDES.map((sl, k) => {
         const rel = (k - i + n) % n;
         const pos = rel <= 2 ? String(rel) : rel === n - 1 ? "out" : "hidden";
         return (

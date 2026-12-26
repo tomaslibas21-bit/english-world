@@ -113,6 +113,9 @@ export interface Ride {
 let carWaterModule: Promise<typeof import("./carWaterRecovery")> | undefined;
 const _waterFrom = { x: 0, z: 0, heading: 0 };
 const HOP = 0.55;
+/** How long the player's way into a car and out of it takes (s), over an open car's door and through a closed one's, and how long
+ *  they wait while its people leave: a look with real bodies takes its time (real/drive/index.ts). */
+export const HOPS = { open: HOP, closed: HOP, wait: 0.4 };
 /** How high the hop into a closed car and out of it goes: a step through its door (over a convertible's door and a
  *  boat's side it is a jump). */
 const DOOR_HOP = 0.2;
@@ -226,6 +229,8 @@ export class Rides {
   riding: Ride | null = null;
   phase: "in" | "on" | "out" = "on";
   private phaseT = 0;
+  /** how long the player still lets the car's people out (s) */
+  private hopWait = 0;
   private from = new THREE.Vector3();
   private to = new THREE.Vector3();
   private fromRot = 0;
@@ -654,7 +659,7 @@ export class Rides {
     r.parked?.();
     if (count && (!this.modeCars.has(r) || r.parked)) countPlay("rides", r.kind);
     this.phase = "in";
-    this.phaseT = 0;
+    this.phaseT = this.hopWait = 0;
     this.wantOut = false;
     this.stuckT = 0; this.stuckTold = false; this.yieldT = 0; this.yieldTold = false; this.pushT = 0;
     this.from.copy(p);
@@ -691,6 +696,9 @@ export class Rides {
     o.ch.busy = null;
     o.ch.recline = 0;
   }
+
+  /** How far getting in, driving or getting out has come, for a look that draws the rides itself (src/game/real/): read only. */
+  get step() { return { phase: this.phase as string, t: this.phaseT }; }
 
   /** The player gets out (braking first if it still rolls). False if there is nowhere to stand. */
   leave(): boolean {
@@ -962,7 +970,8 @@ export class Rides {
     this.phaseT += dt;
     if (this.phase === "in") {
       // (the people in it leave first; then the player's hop into the seat)
-      const wait = r.owners.some((o) => o.state === "hop-out") ? 0.4 : 0, k = Math.min(1, Math.max(0, this.phaseT - wait) / HOP);
+      if (r.owners.some((o) => o.state === "hop-out")) this.hopWait = HOPS.wait; else if (HOPS.wait <= 0.4) this.hopWait = 0;
+      const k = Math.min(1, Math.max(0, this.phaseT - this.hopWait) / this.hopTime(r));
       const roofed = this.roofed(r);
       // (into a closed car: a step to its door, and out of sight in it; over a convertible's door to the wheel)
       if (roofed) this.door(r, this.from.x, this.from.z, this.to);
@@ -982,13 +991,15 @@ export class Rides {
         pl.steer = r.m.steer;
       }
     } else {
-      const k = Math.min(1, this.phaseT / HOP);
+      const k = Math.min(1, this.phaseT / this.hopTime(r));
       this.arc(pl, this.from, this.to, k, this.roofed(r) ? DOOR_HOP : 0.7);
       if (k >= 1) {
         this.finishLeave(r, this.to.x, this.to.y, this.to.z, Math.atan2(this.to.x - this.from.x, this.to.z - this.from.z));
       }
     }
   }
+
+  private hopTime(r: Ride) { return r.kind !== "car" ? HOP : this.roofed(r) ? HOPS.closed : HOPS.open; }
 
   private finishLeave(r: Ride, x: number, y: number, z: number, rot: number, drivenByWater = false) {
     if (this.riding !== r && !(drivenByWater && this.riding === null)) return;

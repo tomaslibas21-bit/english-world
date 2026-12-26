@@ -19,8 +19,8 @@ import { TextList, TextThread } from "./TextThread";
 import { NPCS } from "../content/npcs";
 import { sitProgress, stars, emptyProgress } from "../state/progress";
 import { audio } from "../game/audio";
-import { STYLES_ENABLED } from "../game/worldStyles";
-import { speechSupported, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
+import { selectedStyle, STYLES_ENABLED } from "../game/worldStyles";
+import { speechSupported, whySpeechOff, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
 import { avatarColor } from "./Conversation";
 import { OUTDOOR_NPCS, WORLD, SEA_Z, AIRPORT_EXIT } from "../game/world/layout";
 import { LIGHTHOUSE_ISLAND } from "../game/world/island";
@@ -553,6 +553,7 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
 function Settings({ close }: { close: () => void }) {
   const showHelp = useSectionHelp();
   const s = useStore((st) => st.settings);
+  const activeStyle = selectedStyle(s.worldStyle);
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
@@ -611,8 +612,15 @@ function Settings({ close }: { close: () => void }) {
         </div>}
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>Pasaulio stilius</b><span>Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.</span></div>
-          <div className="seg">{([["blocks", "Kaladėlės"], ["toon", "Animacija"], ["storybook", "Iliustracija"], ["realistic", "Tikroviškas"]] as const).map(([v, n]) => (
-            <button key={v} className={s.worldStyle === v ? "on" : ""} onClick={() => { const u = new URL(location.href), forced = u.searchParams.has("style"); if (s.worldStyle === v && !forced) return; set({ worldStyle: v }); u.searchParams.delete("style"); setTimeout(() => forced ? location.replace(u.href) : location.reload(), 200); }}>{n}</button>
+          <div className="seg">{([["blocks", "Kaladėlės"], ["toon", "Animacija"], ["storybook", "Iliustracija"], ["realistic", "Tikroviškas"], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
+            <button key={v} className={activeStyle === v ? "on" : ""} onClick={() => {
+              const u = new URL(location.href), forced = u.searchParams.has("style");
+              if (s.worldStyle === v && !forced) return;
+              game?.savePlace?.();
+              set({ worldStyle: v });
+              u.searchParams.delete("style");
+              setTimeout(() => forced ? location.replace(u.href) : location.reload(), 200);
+            }}>{n}</button>
           ))}</div>
         </div>}
         {s.play !== "light" && <div className="set-row">
@@ -626,7 +634,7 @@ function Settings({ close }: { close: () => void }) {
           </div>
         )}
         <div className="info-box">
-          <b><InlineIcon name="mic" /> Kalbėjimas.</b> {speechSupported() ? "Tavo naršyklė moka atpažinti kalbą." : "Ši naršyklė neturi balso atpažinimo (pvz., Firefox) – atsakymus gali rašyti. Balsui naudok Chrome, Edge arba Safari."}{" "}
+          <b><InlineIcon name="mic" /> Kalbėjimas.</b> {speechSupported() ? "Tavo naršyklė moka atpažinti kalbą." : whySpeechOff() ?? "Ši naršyklė neturi balso atpažinimo (pvz., Firefox) – atsakymus gali rašyti. Balsui naudok Chrome, Edge arba Safari."}{" "}
           {speechSupported() && (s.onDevice && local === "available"
             ? "Anglų kalba atpažįstama šiame įrenginyje – garsas niekur nesiunčiamas ir veikia be interneto."
             : "Kalbą atpažįsta pati naršyklė, dažniausiai savo gamintojo serveriuose (Chrome – Google, Edge – Microsoft, Safari – Apple): taip geriausiai suprantamas akcentas. Tau ir žaidimui tai nieko nekainuoja, bet reikia interneto.")}
@@ -636,7 +644,14 @@ function Settings({ close }: { close: () => void }) {
         {import.meta.env.BASE_URL === "/zaidimas/" && <div className="set-row"><a className="btn ghost small" href="/atsisiuntimai" target="_top">Atsisiuntimai ir failų pašalinimas</a></div>}
         <div className="set-row">
           <div className="txt"><b>Pradėti iš naujo</b><span>Ištrina šios naršyklės išsaugotą progresą.</span></div>
-          <button className="btn ghost small settings-delete" onClick={() => { if (confirm("Tikrai ištrinti progresą?")) { useStore.getState().updateProgress((p) => { delete p.phone; delete p.photoWalk; delete p.texts; Object.assign(p, emptyProgress()); }); clearPhotos(); location.reload(); } }}>Ištrinti</button>
+          <button className="btn ghost small settings-delete" onClick={() => {
+            if (!confirm("Tikrai ištrinti progresą?")) return;
+            useStore.getState().updateProgress((p) => { delete p.phone; delete p.photoWalk; delete p.texts; Object.assign(p, emptyProgress()); });
+            clearPhotos();
+            // (the realistic town runs on until the new page is there: it would write down its place once more, and whoever starts next would stand there, without the flight)
+            if (activeStyle === "cinematic") useStore.setState({ updateProgress: () => {} });
+            location.reload();
+          }}>Ištrinti</button>
         </div>
       </div>
     </div>

@@ -93,8 +93,16 @@ export function restoreTownCollision(town: Town, bytes: ArrayBuffer) {
   return { field, ledges };
 }
 
-export function initTownCollision(town: Town, bytes: ArrayBuffer | undefined, slice: (next: () => void) => void) {
-  const restored = bytes ? restoreTownCollision(town, bytes) : undefined;
+/** A town's walls, read by whoever made the town before the game (townSlot.ts). `ledges` may still be at it (`ready`). */
+export interface TownWalls { field: OcclusionField; ledges: Ledges }
+export function readTownCollision(town: Town, slice: (next: () => void) => void): TownWalls {
+  const field = buildTownField(town), ledges = buildTownLedges(town, field, slice, true);
+  for (const boat of sceneryBoatPieces(town)) ledges.add(boat);
+  return { field, ledges };
+}
+
+export function initTownCollision(town: Town, bytes: ArrayBuffer | undefined, slice: (next: () => void) => void, read?: TownWalls) {
+  const restored = (bytes ? restoreTownCollision(town, bytes) : undefined) ?? read;
   const field = restored?.field ?? buildTownField(town);
   const fader = new PropFader(town.group, townCameraSkip(town));
   performance.mark(restored ? "town-collision:restored" : "town-collision:fallback");

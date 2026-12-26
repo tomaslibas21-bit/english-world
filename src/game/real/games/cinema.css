@@ -1,0 +1,8 @@
+/* The little cinema in the realistic look: the hall round the picture is drawn (games/cinema.ts), so the painted one goes. */
+[data-look="film"] :is(.cinema-room, .cinema-house) { display: none; }
+[data-look="film"] .cinema-picture { box-shadow: none; }
+[data-look="film"] .cinema-words { text-shadow: 0 1px 2px #000, 0 0 10px #000c, 0 0 22px #000a; }
+[data-look="film"] .cinema-rail::before { content: ""; position: absolute; inset: 0 14% -14px; z-index: -1; background: radial-gradient(ellipse at 50% 45%, rgba(6, 7, 14, .74) 0, rgba(6, 7, 14, .52) 45%, transparent 72%); }
+[data-look="film"] .cinema-rail[data-portrait="true"]::before { inset: 0 -12px -14px; }
+[data-look="film"] .cinema-rail :is(.cinema-pause, button.game-exit) { background: rgba(12, 14, 24, .78); border-color: rgba(248, 226, 190, .34); border-radius: 999px; color: #fbeed6; }
+[data-look="film"] .cinema-rail:has(.cinema-words:empty)::before { display: none; }

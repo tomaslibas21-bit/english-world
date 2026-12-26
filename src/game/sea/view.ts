@@ -20,6 +20,8 @@ import type { RoadTier } from "../road/tier";
 import { SeaBirds } from "./birds";
 import { ChaseSpring } from "../road/chase";
 import { seaPointsAnchor } from "./store";
+import { IS_CINEMATIC } from "../style";
+import type { SeaFilm } from "../real/sea/run";
 
 const GATE_HALF = LANE_WIDTH * 1.5;
 const SHORE_FOV = 48;
@@ -128,6 +130,16 @@ export class SeaView {
   private age = 0;
   private nextSpray = 0;
 
+  /** The realistic look, once it is ready: it draws the run instead of this scene. */
+  private film?: SeaFilm;
+  private filming?: Promise<unknown>;
+  private last?: { boat: SeaBoat };
+  /** The run as it stands, for the realistic look: read only. */
+  get now() {
+    const { ride, rider, last, age, departure, load, burst, reduced } = this;
+    return { ride, rider, boat: last?.boat, age, departure, load, burst, reduced, home: this.home?.age, day: this.day, camera: this.camera };
+  }
+
   constructor(private ride: Pick<Ride, "mesh" | "m" | "townBoat" | "phase">, private rider: THREE.Object3D, camera: THREE.PerspectiveCamera, env: SeaEnvironment, buoys: THREE.Mesh, readonly tier: RoadTier = "lite") {
     this.birds = new SeaBirds(tier);
     this.camera = camera.clone();
@@ -152,11 +164,14 @@ export class SeaView {
     this.sparks.frustumCulled = false;
     this.giveBoatBack = borrow(ride.mesh, this.scene);
     this.givePlayerBack = borrow(rider, this.scene);
+    // Keep the build switch beside the import so Vite can leave the trial files out.
+    if (IS_CINEMATIC && (import.meta.env.DEV || import.meta.env.VITE_WORLD_STYLES === "1")) this.filming = import("../real/sea/run").then((m) => { this.film = m.seaFilm(this); }, (e) => console.warn("cinematic sea", e));
   }
 
   loadPaintedSky() { this.backdrop.loadPaintedSky(); }
 
   begin(boat: SeaBoat, departure = true) {
+    this.last = { boat };
     const mesh = this.ride.mesh;
     this.departure = departure;
     this.age = 0;
@@ -188,6 +203,7 @@ export class SeaView {
   }
 
   pose(boat: SeaBoat, time: number, dt: number, portrait: boolean, gateAhead?: number, load = 0) {
+    this.last = { boat };
     this.age += dt;
     const home = this.home;
     this.load = home ? 0 : load;
@@ -541,7 +557,7 @@ export class SeaView {
       const y = (1 - at.y) * h / 2 + Math.max(64, h * 0.085);
       points.style.transform = `translate3d(${x}px,${y}px,0)`;
     }
-    renderer.render(this.scene, this.camera);
+    if (!this.film?.draw(renderer as THREE.WebGLRenderer, time, gate, passing)) renderer.render(this.scene, this.camera);
   }
 
   debug(time: number) {
@@ -573,6 +589,8 @@ export class SeaView {
   }
 
   dispose() {
+    void this.filming?.then(() => this.film?.dispose());
+    this.film?.dispose();
     this.givePlayerBack();
     this.giveBoatBack();
     this.backdrop.dispose();

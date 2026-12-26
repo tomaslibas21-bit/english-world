@@ -416,13 +416,14 @@ export class HarborFilm {
       travel: rect.width * CATCH_TRAVEL / (this.camera.right - this.camera.left) };
   }
 
-  draw(renderer: THREE.WebGLRenderer, w: number, h: number, rect = filmRect(w, h)) {
+  draw(renderer: THREE.WebGLRenderer, w: number, h: number, rect = filmRect(w, h), alone = false) {
     const { aspect, width, height, left: x, bottom: y } = rect;
     this.frame(rect);
     renderer.getClearColor(this.clear);
     const alpha = renderer.getClearAlpha();
     renderer.setClearColor(0x141525, 1);
-    renderer.clear();
+    renderer.setScissorTest(false);
+    if (!alone) renderer.clear();
     renderer.setViewport(x, y, width, height);
     renderer.setScissor(x, y, width, height); renderer.setScissorTest(true);
     try { renderer.render(this.scene, this.camera); }

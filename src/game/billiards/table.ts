@@ -126,6 +126,11 @@ export class TableView {
   private trail = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), new T.LineBasicMaterial({ color: "#ffc776" }));
   private axis = new T.Vector3();
   private transform = new T.Matrix4();
+  /** What is shown just now, for another drawing of the same table (real/games/billiards.ts). It only reads. */
+  readonly shown = {
+    cue: null as { x: number; z: number; angle: number; pull: number } | null, aim: false,
+    ball: null as Point | null, pocket: null as Pocket | null, targets: false, point: null as Pocket | null,
+  };
 
   constructor() {
     this.root.name = TABLE_NAME;
@@ -264,6 +269,7 @@ export class TableView {
     const { x, z } = POCKETS[pocket];
     this.pointRing.position.set(x, FELT_Y + 0.061, z);
     this.pointLeft = POINT_SECONDS;
+    this.shown.point = pocket;
     this.pointRing.visible = this.pointSprite.visible = true;
     this.drawPoint();
   }
@@ -281,10 +287,12 @@ export class TableView {
 
   private clearPoint() {
     this.pointLeft = 0;
+    this.shown.point = null;
     this.pointRing.visible = this.pointSprite.visible = false;
   }
 
   indicate(ball: Point | null, pocket: Pocket | null, targets: boolean) {
+    Object.assign(this.shown, { ball, pocket, targets });
     this.ring.visible = !!ball;
     if (ball) this.ring.position.set(ball.x, FELT_Y + 0.004, ball.z);
     for (const [id, halo] of this.holes) {
@@ -294,10 +302,13 @@ export class TableView {
   }
 
   hideAim() {
+    this.shown.cue = null;
+    this.shown.aim = false;
     this.cue.visible = this.ghost.visible = this.dots.visible = this.trail.visible = false;
   }
 
   drawCue(cue: Point, angle: number, pull: number) {
+    this.shown.cue = { x: cue.x, z: cue.z, angle, pull };
     const dx = Math.sin(angle), dz = Math.cos(angle);
     this.cue.visible = true;
     this.cue.position.set(cue.x - dx * pull, FELT_Y + RADIUS, cue.z - dz * pull);
@@ -307,6 +318,7 @@ export class TableView {
   drawAim(balls: Ball[], angle: number, power: number) {
     const cue = balls[0];
     this.drawCue(cue, angle, RADIUS + 0.022 + power * 0.21);
+    this.shown.aim = true;
     const { end, length, hit } = aimGuide(cue, angle, balls);
     const y = FELT_Y + 0.005;
     this.dots.visible = true;

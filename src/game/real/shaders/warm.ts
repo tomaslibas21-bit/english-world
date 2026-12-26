@@ -1,0 +1,48 @@
+// Asks for shader programs long before a picture needs them: many side by side take little longer than one, while a picture that comes upon a new one stands still
+// until it is there, for each of them again.
+import * as THREE from "three";
+import { anew } from "../thrift";
+import { atOnce, bits, paced } from "../turns";
+export { breath } from "../turns";
+
+/** The lights of a scene, found once for all that is asked for in one go: three.js looks for them in everything there is each time it is asked, a town of 600 shapes would be gone through 600 times. */
+const lit = new Map<THREE.Object3D, THREE.Object3D[]>(); export const lights = (s: THREE.Object3D) => { let l = lit.get(s); if (!l) { lit.set(s, (l = [])); const found = l; THREE.Object3D.prototype.traverseVisible.call(s, (o) => { if ((o as THREE.Light).isLight) found.push(o); }); queueMicrotask(() => lit.delete(s)); } return l; };
+let film4: THREE.WebGLRenderTarget | null = null; /** materials whose shaders have been there once */ const known = new WeakSet<THREE.Material>();
+/** Until all of these can be drawn with at once: their programs were asked for (`compile`) and are made beside the page. False: the card has thrown everything away, or it took more than twenty seconds (nobody waits yet while they are still at the title page). (One after the other: they come about in the order they were asked for, and each question costs a little.) */
+export async function usable(r: THREE.WebGLRenderer, all: THREE.Material[], share?: (k: number) => void): Promise<boolean> {
+  const of = (m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; for (let i = 0, end = performance.now() + 20000, most = end + 160000; i < all.length; ) { const p = of(all[i]); if (!p || p.isReady()) { i++; continue; } if (paced() && performance.now() < most) end = performance.now() + 20000; if (performance.now() > end || r.getContext().isContextLost()) return false; share?.(i / all.length); await new Promise((ok) => setTimeout(ok, 20)); } return true;
+}
+/** Has the shaders of `what` ready before they are needed, without stopping the page: made for `scene`'s light, as the picture will be drawn (`pc`: into the film, without a curve). `share`: how far it is (0 to 1). They are asked for one shape after the other (turns.ts): a whole room in one go would hold up the pictures; `now`: all before this returns. `but`: what under it isn't needed yet; `had`: which things are ready already. */
+export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, share?: (k: number) => void, now = false, but: readonly THREE.Object3D[] = [], had?: (o: THREE.Object3D) => boolean) {
+  const every = new Set<THREE.Material>(), ask = (o: THREE.Object3D) => {
+    if (pc && !film4) { film4 = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); anew(() => { film4?.dispose(); film4 = null; }); } const t = r.getRenderTarget(), tone = r.toneMapping, on = r.shadowMap.enabled, type = r.shadowMap.type; r.setRenderTarget(pc ? film4 : null); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    if (o !== scene) scene.traverseVisible = (f) => { for (const l of lights(scene)) f(l); };
+    try { for (const m of r.compile(o, cam, scene) as unknown as Set<THREE.Material>) every.add(m); } finally { delete (scene as { traverseVisible?: unknown }).traverseVisible; r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
+  }, shapes: THREE.Object3D[] = [], find = (o: THREE.Object3D) => { if (but.includes(o)) return; if ((o as THREE.Mesh).material && !had?.(o)) shapes.push(o); for (const c of o.children) find(c); }; find(what); const asking = (function* () { for (const o of shapes) { ask(o); yield; } })(); if (now) atOnce(asking); else await bits(asking); const all = [...every];
+  if (!(await usable(r, all, share))) return;
+  for (const m of all) known.add(m); share?.(1);
+}
+
+/** Materials that are in use already are going to be changed for good (`change`: what is done to each, wherever it hangs under `roots`): their shaders would be made in the middle of a picture, some twenty one after the other. This makes them beforehand, on twins, beside the page; the change itself comes when it has ended, and finds them. What comes back lets the twins go (after a few pictures). */
+export async function foresee(r: THREE.WebGLRenderer, pc: boolean, roots: THREE.Object3D[], scene: THREE.Scene, cam: THREE.Camera, change: (m: THREE.Material, o: THREE.Mesh) => void): Promise<() => void> {
+  const twins = new Map<THREE.Material, THREE.Material>(), was: [THREE.Mesh, THREE.Material][] = [], free = () => { for (const t of twins.values()) t.dispose(); }; let all: Promise<void>[] = [];
+  try {
+    for (const root of roots) root.traverse((o) => { const q = o as THREE.Mesh, m = q.material as THREE.Material | undefined; if (!m || Array.isArray(m)) return; let t = twins.get(m); if (!t) { const own = m.userData; m.userData = {}; try { t = m.clone(); } finally { m.userData = own; } t.userData = own; t.onBeforeCompile = m.onBeforeCompile; t.customProgramCacheKey = m.customProgramCacheKey; change(t, q); twins.set(m, t); } was.push([q, m]); q.material = t; });
+    all = roots.map((q) => warm(r, pc, q, scene, cam, undefined, true)); // (asked for at once, before anything else can draw)
+  } finally { for (const [q, m] of was) q.material = m; }
+  try { await Promise.all(all); return free; } catch (e) { free(); throw e; }
+}
+
+const drawn = (o: THREE.Object3D) => { const q = o as THREE.Mesh & THREE.Points & THREE.Line; return q.isMesh || q.isPoints || q.isLine ? [q.material].flat() as THREE.Material[] : []; };
+/** Whatever is put under `root` from now on, however deep, has its shaders made at once and is drawn as soon as they are there: no picture ever waits for them. (Who mustn't be missing meanwhile is made ready with `warm` before.) What comes back ends it. */
+export function watch(r: THREE.WebGLRenderer, pc: boolean, root: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): () => void {
+  let on = true; const heard = new WeakSet<THREE.Object3D>(), hear = (o: THREE.Object3D) => { if (heard.has(o)) return; heard.add(o); o.addEventListener("childadded", come); o.addEventListener("childremoved", left); };
+  // The learner carries the listeners into the street otherwise, keeping every room alive.
+  function unhear(o: THREE.Object3D) { if (!heard.delete(o)) return; o.removeEventListener("childadded", come); o.removeEventListener("childremoved", left); }
+  function left(e: { child: THREE.Object3D }) { e.child.traverse(unhear); }
+  function come(e: { child: THREE.Object3D }) {
+    if (!on) return; let top: THREE.Object3D | null = e.child; while (top && top !== root) top = top.parent; if (!top) return; /* (the learner has left this room since) */ const held: [THREE.Object3D, number][] = []; e.child.traverse((o) => { hear(o); if (o.layers.mask && drawn(o).some((m) => m && !known.has(m))) held.push([o, o.layers.mask]); }); if (!held.length) return;
+    for (const [o] of held) o.layers.mask = 0; void warm(r, pc, e.child, scene, cam).catch(() => 0).then(() => { for (const [o, mask] of held) if (!o.layers.mask) o.layers.mask = mask; });
+  }
+  root.traverse(hear); return () => { on = false; root.traverse(unhear); };
+}

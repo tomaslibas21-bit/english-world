@@ -19,7 +19,7 @@ const SUBJECT_BOUNDS: Partial<Record<PhotoThingId, Size>> = {
   maple: { x: 2.4, z: 2.4, bottom: -3.2, top: 2.4 },
 };
 
-function box(size: Size, x = 0, z = 0): Point[] {
+export function box(size: Size, x = 0, z = 0): Point[] {
   return [-size.x, size.x].flatMap((dx) =>
     [size.bottom, size.top].flatMap((y) => [-size.z, size.z].map((dz): Point => [x + dx, y, z + dz])));
 }
@@ -36,7 +36,7 @@ function gazeboParts(): Point[][] {
   }
   return [roof, ...parts, base];
 }
-const GAZEBO_PARTS = gazeboParts();
+export const GAZEBO_PARTS = gazeboParts();
 
 function mailboxParts(): Point[][] {
   // The post-office mailbox's rounded body and two legs, relative to its 1.15 m photo anchor.
@@ -50,7 +50,7 @@ function mailboxParts(): Point[][] {
   }
   return [body, ...[-0.29, 0.29].map((x) => box({ x: 0.065, z: 0.34, bottom: -1.15, top: -0.88 }, x))];
 }
-const MAILBOX_PARTS = mailboxParts();
+export const MAILBOX_PARTS = mailboxParts();
 
 /** Preserve the player's aim while moving a fitting mailbox clear of the phone crop's edges. */
 export function fitPhoneMailbox(

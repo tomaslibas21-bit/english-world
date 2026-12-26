@@ -22,12 +22,14 @@ export function buildTownField(town: Town) {
   return field;
 }
 
-export function buildTownLedges(town: Town, _field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void) {
+/** (`steps`: the last part of it in slices, too, for whoever reads ahead) */
+export function buildTownLedges(town: Town, _field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void, steps = false) {
   return Ledges.build(town.group, town.colliders, {
     // The road ramps have their own driving surface. Distant hills and the preview
     // are scenery, including their portions beyond the walkable cove.
     skip: (o) => skipsLedges(town, o) || o === town.exitHills || o.name === "desert-road-crest",
     thin: (o) => !!(o.userData.thin || o.userData.roofOnly),
+    steps,
   }, slice);
 }
 

@@ -67,6 +67,12 @@ export class LizzieMeeting implements GameMode {
     actor.update(dt);
   }
 
+  /** The friend in the street, for a look that draws her by itself. */
+  person() {
+    return this.actor
+      ? { id: "lizzie", ch: this.actor, talks: this.active, leaving: this.leaving > 0 } : null;
+  }
+
   nearPlayer() {
     const p = this.host.player().root.position;
     return !!this.spot && this.leaving <= 0 && Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < 3;

@@ -28,6 +28,8 @@ export const TRAFFIC_RIDE_CLEARANCE = 0.15;
 export interface Walker {
   id: number;
   ch: GameCharacter; female: boolean; kind: "walk" | "sit" | "stand";
+  /** What they wear, for a look that draws them by itself (real/drive/walkers.ts). */
+  look?: Look;
   path: [number, number][] | null; wait: number; speed: number;
   heading: number; greetT: number; lastTarget: number;
   greeted?: boolean;
@@ -219,12 +221,22 @@ export class Ambient {
   riding = false;
   private colliders?: Colliders;
 
-  constructor(private nav: NavGrid, private places: [number, number][], quality: "high" | "low", seats: Seat[] = [], colliders?: Colliders, modelTraffic = false) {
+  /** `later`: whoever makes them goes through `come` itself, a bit at a time, and calls `settle` when the town takes them (townSlot.ts). */
+  constructor(private nav: NavGrid, private places: [number, number][], quality: "high" | "low", seats: Seat[] = [], colliders?: Colliders, modelTraffic = false, later = false) {
     this.colliders = colliders;
+    if (later) return;
+    for (const w = this.come(quality, seats, modelTraffic); !w.next().done;);
+    this.settle();
+  }
+  /** Where somebody stands: nobody walks through them. */
+  private stands: [number, number, number][] = [];
+  settle() { for (const [x, z, r] of this.stands.splice(0)) this.colliders?.addCircle(x, z, r); }
+  /** Everybody, one after the other. */
+  *come(quality: "high" | "low", seats: Seat[], modelTraffic: boolean): Generator<void, void> {
     const high = quality === "high";
     // each person is a single draw call (characters/Character.ts), so the town can hold a crowd
     const nw = high ? 12 : 6, nc = high ? 8 : 4;
-    for (let i = 0; i < nw; i++) this.addWalker(i);
+    for (let i = 0; i < nw; i++) { this.addWalker(i); yield; }
     // two of them (one in „Paprasta“) walk a dog, on the lead in the hand without a bag
     this.walkers.filter((w) => w.ch.root.userData.carry !== "bag").slice(0, high ? 2 : 1).forEach((w, i) => {
       const dog = new Dog(i * 2 + 1, 0.9 + (i % 2) * 0.25);
@@ -232,8 +244,11 @@ export class Ambient {
       this.group.add(dog.root, dog.lead);
       w.dog = dog;
     });
-    this.seatPeople(seats, high);
-    this.standPairs(high ? CHAT_SPOTS.length : 1, colliders);
+    yield;
+    yield* this.seatPeople(seats, high);
+    yield;
+    yield* this.standPairs(high ? CHAT_SPOTS.length : 1);
+    yield;
     const carMat = trafficHaze(STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     // The model batches use each car's pose for wheels, collision and damage.
     const poseGeometry = modelTraffic ? new THREE.BufferGeometry() : undefined;
@@ -272,7 +287,7 @@ export class Ambient {
     ch.watch = this.learner;
     ch.noticeWithin = 4;
     this.group.add(ch.root);
-    const w: Walker = { id: this.walkers.length, ch, female, kind, path: null, wait: 0.5 + this.r() * 4, speed: 1.7 + this.r() * 0.6, heading: 0, greetT: 0, lastTarget: -1 };
+    const w: Walker = { id: this.walkers.length, ch, female, kind, look, path: null, wait: 0.5 + this.r() * 4, speed: 1.7 + this.r() * 0.6, heading: 0, greetT: 0, lastTarget: -1 };
     this.walkers.push(w);
     return w;
   }
@@ -293,7 +308,7 @@ export class Ambient {
 
   /** People at the café tables (two at some, chatting over their cups, one alone at others) and on the benches (a
    *  reader with the paper, someone resting by the fountain). */
-  private seatPeople(seats: Seat[], high: boolean) {
+  private *seatPeople(seats: Seat[], high: boolean): Generator<void, void> {
     const r = this.rPeople;
     const sit = (s: Seat, carry?: Look["carry"]) => {
       const female = r() < 0.5;
@@ -307,12 +322,13 @@ export class Ambient {
     };
     const tables = new Map<string, Seat[]>();
     for (const s of seats) if (s.table) { const k = s.table.join(); tables.set(k, [...(tables.get(k) ?? []), s]); }
-    [...tables.values()].forEach((pair, i) => {
+    for (const [i, pair] of [...tables.values()].entries()) {
+      yield;
       // high: two at the first table of each place, one at the second; low: the first table only
       const n = high ? (i % 2 === 0 ? 2 : 1) : i === 0 ? 2 : 0;
       const people = pair.slice(0, n).map((s) => sit(s, "cup"));
       if (people.length === 2) this.chat(people[0], people[1]);
-    });
+    }
     const benches = seats.filter((s) => !s.table);
     const reader = benches.find((s) => Math.abs(s.x + 48.45) < 0.2 && Math.abs(s.z + 17.5) < 0.2);
     if (reader) sit(reader, "paper");
@@ -321,16 +337,17 @@ export class Ambient {
   }
 
   /** Pairs standing and chatting (layout CHAT_SPOTS): walkers' paths and the player go round them. */
-  private standPairs(n: number, colliders?: Colliders) {
+  private *standPairs(n: number): Generator<void, void> {
     const r = this.rPeople;
     for (const [ax, az, bx, bz] of CHAT_SPOTS.slice(0, n)) {
+      yield;
       const two = [[ax, az, bx, bz], [bx, bz, ax, az]].map(([x, z, ox, oz]) => {
         const female = r() < 0.5;
         const w = this.person(walkerThings(walkerLook(female, r), r), female, "stand");
         w.ch.root.position.set(x, 0, z);
         // facing the other one
         w.ch.root.rotation.y = w.heading = Math.atan2(ox - x, oz - z);
-        colliders?.addCircle(x, z, 0.4);
+        this.stands.push([x, z, 0.4]);
         // no paths through them (a cell around each)
         if (this.nav.blocked) for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) {
           const c = this.nav.idx(x + dx, z + dz);
