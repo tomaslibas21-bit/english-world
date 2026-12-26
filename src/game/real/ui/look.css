@@ -33,6 +33,9 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .objective-card.collapsed { width: fit-content; max-width: 100%; border-radius: 999px; }
 [data-look="film"] .objective-card .objective-summary { border-color: transparent; padding-inline: 14px 12px; }
 [data-look="film"] .objective-card .objective-summary .objective-title { font-weight: 700; }
+[data-look="film"] .objective-card.collapsed:lang(lt) { height: auto; border-radius: 22px; }
+[data-look="film"] .objective-card:lang(lt) .objective-summary { height: auto; padding-block: 6px; }
+[data-look="film"] .objective-card:lang(lt) .objective-title { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 [data-look="film"] .objective-card .objective-summary .dist { color: var(--accent); font-weight: 700; }
 [data-look="film"] .objective-card .kicker { font-weight: 700; letter-spacing: 0.04em; }
 [data-look="film"] .objective-card.collapsed:not(:hover, :focus-within) { animation: film-in var(--quick) var(--ease), step-back 900ms ease 7s forwards; }
@@ -220,6 +223,8 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .objective-notes .coach-compact:not(.coach-photo-dock):not(:has([aria-expanded="true"])) { width: fit-content; border-radius: 999px; padding: 2px 14px 2px 7px; background: var(--glass); box-shadow: none; }
   [data-look="film"] .coach-toggle[aria-expanded="false"] .coach-icon { border-radius: 50%; }
   [data-look="film"] .mm-card { width: 112px; }
+  [data-look="film"] .objective-card:lang(lt) { max-width: min(100%, calc(100vw - 2 * var(--card-left) - 122px)); }
+  [data-look="film"] .objective-card:lang(lt) .objective-summary { padding-inline: 10px; }
   [data-look="film"] .mm-card small { font-size: 11px; letter-spacing: 0.04em; }
   [data-look="film"] .mm-card b { font-size: 13px; }
 }
