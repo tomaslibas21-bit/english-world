@@ -7,7 +7,9 @@ import { open } from "./browser.mjs";
 const only = process.argv[2]?.split(","), port = process.env.REAL_PORT ?? 5202, EN = process.env.EDITION === "en", out = `public/real${EN ? "-en" : ""}/places`, tmp = process.env.PLACES_TMP ?? "/tmp/places"; for (const d of [out, tmp]) fs.mkdirSync(d, { recursive: true });
 const plans = JSON.parse(fs.readFileSync("src/game/real/rooms/plans.json", "utf8"));
 /** place: camera, looks at, angle (a room without an entry: from its door) */
-const ROOMS = {};
+const ROOMS = {
+  "hotel": [[0, 1.58, 3.7], [0, 2.1, -5.6], 48],
+};
 /** In the open. Keep a street view even if the place gets a room of its own. */
 const TOWN = {
   "taxi-stand": [[118.5, 1.7, -2.6], [126, 1.5, 1.5], 46],
