@@ -6,4 +6,8 @@ The oak notice stands at (36.25, −22.55), 5.30 m north of the old point, facin
 
 Eight street frames and four room frames take the game's own pictures and fall back to local town prints. These are loose additions using the outdoor field or the room's existing light. Stopping at a read prompt brings the face into view. This helps on narrow screens, where the normal view at the billboard only showed part of the ad. No original ad moves.
 
-TypeScript is clean. A local geometry check with real AdBoard and BoardAtlas instances passed for both tiers, including switching to a larger atlas and back, the four face UVs, visibility, repainting, size, distance and disposal. All nine street objects together added 2,648 triangles on phones and 3,032 on computers before final fit checks. Remaining work includes checking the new views on both screens, the room fits, tests and build.
+The shelter ties into the uprights behind its glass. The station coach is longer than the old bus. I kept its print at the game position on a rear partition inside the coach. The museum's screen pier also extends well beyond the old wall. The close camera aims through these obstructions. All ad offsets including the actual paper are within 0.4 m.
+
+The realistic tests passed (44 in 12 files). The initial TypeScript runs were clean. A local check built both tiers with real AdBoard and BoardAtlas instances. It checked the four face UVs, change to a larger atlas and back, visibility, repainting, size, distance and disposal. All thirteen faces fit in the close camera at 428×926, 320×760, 1280×720 and 17:9, and motion released it. The nine street objects together add 2,868 triangles on phones and 3,252 on computers. The new module is about 6.3 KB gzipped before minification. No new asset files.
+
+Still checking final full-size views, the room fits, the game tests and the build.

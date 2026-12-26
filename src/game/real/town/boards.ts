@@ -11,13 +11,14 @@ import { POSTS } from "../west/where";
 import { groundY } from "./ground";
 
 // North of both the stalls and the path past them. Keep the west approach and reading distance.
-const { x } = BOARD, z = -22.55;
+const { x } = BOARD, z = BOARD.z - 5.3;
 export const NOTICE = { ...BOARD, z, read: { ...BOARD.read, z } };
 
 export interface BoardSource {
   notice: THREE.Texture;
   spots: readonly AdSpot[];
   reading(): string | undefined;
+  reducedMotion(): boolean;
   ad(id: string): AdBoard["mesh"] | undefined;
 }
 
@@ -95,9 +96,22 @@ function casework(k: Kit, spot: AdSpot) {
     }
   }
   if (!big) k.rect("pane", [-w / 2, -h / 2, 0.022], [w, 0, 0], [0, h, 0], { noCast: true });
+  if (spot.stand) return;
   if (spot.id === "oak-stop") {
-    // Hung from the roof, tied back to the two uprights on either side of the glass.
-    for (const s of sides) k.box("steel", s * (w / 2 + 0.02), -0.38, 0.174, 0.04, 0.044, 0.42, { tint: iron });
+    // Brackets return to the uprights at x = −11.8 and −10, z = 45.35.
+    for (const s of sides) for (const t of sides) {
+      k.box("steel", s * 0.867 - 0.02, t * 0.65, -0.21, 0.115, 0.048, 0.36, { tint: iron });
+    }
+  } else if (spot.kind === "bus-back") {
+    // The longer coach has its rear advertising panel on the inside, across the aisle.
+    k.box("plain", -0.05, -1.42, -0.105, 2.5, 2.48, 0.1, { tint: [0.83, 0.76, 0.59] });
+    k.box("plain", -0.05, -1.42, -0.05, 2.5, 0.45, 0.02, { tint: [0.06, 0.19, 0.13] });
+  } else {
+    // Stand-offs run through the window trim to the casing or wall behind it.
+    const back = (offsets[spot.id]?.[2] ?? 0) + (spot.lightbox || spot.kind === "window" ? 0.37 : 0.26);
+    for (const s of sides) for (const t of sides) {
+      k.box("steel", s * w * 0.38, t * h * 0.36, -back / 2, 0.062, 0.074, back, { tint: iron });
+    }
   }
 }
 
@@ -221,7 +235,7 @@ export class Boards {
     const mats = materials(loose);
     const glass = paneMaterial(loose, true);
     if (zone === "town") {
-      const k = new Kit(), w = NOTICE.width, h = 1.22;
+      const k = new Kit(), w = NOTICE.width, h = w * 2 / 3;
       const floor = groundY(x, z);
       k.at(x, floor + 1.63, z, NOTICE.rot, () => noticeFrame(k, w, h, -1.63));
       this.group.add(k.build(mats));
@@ -286,8 +300,9 @@ export class Boards {
     if (!page) return false;
     this.held = id && speed < 0.12 ? this.held + dt : 0;
     const on = this.held > 0.4;
-    this.approach = THREE.MathUtils.clamp(this.approach + (on ? dt / 0.55 : -dt / 0.28), 0, 1);
-    if (!this.approach) return false;
+    const duration = this.source.reducedMotion() ? 0.13 : on ? 0.55 : 0.28;
+    this.approach = THREE.MathUtils.clamp(this.approach + (on ? dt : -dt) / duration, 0, 1);
+    if (!this.approach) { if (!id) this.last = ""; return false; }
     const k = THREE.MathUtils.smoothstep(this.approach, 0, 1);
     const { width, height } = page.geometry.parameters;
     const span = Math.max(width / (cam.aspect * 0.81), height / 0.62);
