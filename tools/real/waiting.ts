@@ -2,14 +2,14 @@
 //   npx tsx tools/real/waiting.ts   (also VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/waiting.ts)
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { BODY, HAND, HEAD, LOW, PEL, SIDE, type Pose } from "../../src/game/real/hero-move";
+import { BALL, BODY, HAND, HEAD, LOW, PEL, S3, SIDE, type Pose } from "../../src/game/real/hero-move";
 import { mover } from "./gait";
 
 for (const who of ["man", "woman"]) {
   const m = await mover(who), root = new THREE.Object3D(), tick = () => m.update(1 / 60, root, 0, 0);
   m.busy = true; // only the poses asked for here
   for (let i = 0; i < 60; i++) tick();
-  for (const pose of ["back", "hip", "cross", "hold", "clasp", "chin", "phone", "watch", "shade", "rest", "heart"] as Pose[]) {
+  for (const pose of ["back", "hip", "cross", "hold", "clasp", "chin", "phone", "watch", "shade", "rest", "heart", "pocket"] as Pose[]) {
     m.desk = pose === "rest" ? new THREE.Vector3(-0.2, 1.05, 0.42) : null;
     m.pose = pose;
     let bend = 0, forward = -1, step = 0;
@@ -65,9 +65,28 @@ for (const who of ["man", "woman"]) {
       }
     }
     console.log(who, pose, "largest wrist bend", bend.toFixed(1), "degrees, largest step", (1000 * step).toFixed(1), "mm");
-    assert.ok(step < 0.08 && bend < 35, who + " " + pose);
+    // The hand in the shorts stays tucked as the hip rolls away (up to 39 degrees).
+    assert.ok(step < 0.08 && bend < (pose === "pocket" ? 40 : 35), who + " " + pose);
     if (pose === "back") assert.ok(forward < -0.95, who + ": both palms must face away from the back");
   }
+}
+
+// Let them stand freely for a minute. Their weight moves and their chest rises, with both feet planted.
+for (const who of ["man", "woman"]) {
+  const m = await mover(who), root = new THREE.Object3D();
+  m.busy = true;
+  for (let i = 0; i < 90; i++) m.update(1 / 60, root, 0, 0);
+  const feet = [m.P[BALL].clone(), m.P[BALL + SIDE].clone()];
+  let shifts = 0, side = Math.sign(m.P[PEL].x), low = Infinity, high = -Infinity;
+  for (let i = 90; i < 3600; i++) {
+    m.update(1 / 60, root, 0, 0);
+    for (const s of [0, 1]) assert.ok(feet[s].distanceTo(m.P[BALL + s * SIDE]) < 0.001, who + " sliding while standing");
+    const x = m.P[PEL].x;
+    if (Math.abs(x) > 0.02 && Math.sign(x) !== side) { shifts++; side = Math.sign(x); }
+    low = Math.min(low, m.P[S3].y); high = Math.max(high, m.P[S3].y);
+  }
+  console.log(who, shifts, "weight shifts, chest travel", ((high - low) * 1000).toFixed(1), "mm");
+  assert.ok(shifts >= 3 && high - low > 0.002, who + " standing rigid");
 }
 
 // Long waits, with and without a counter, in a talk, and on being put in one place after another.
