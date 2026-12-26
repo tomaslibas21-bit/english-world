@@ -2,7 +2,7 @@
 // with light of its own. The town's stage gives the sky, the sun and the shades (stage.ts); a small page of its own does
 // the same without the town (sample/west.ts).
 import * as THREE from "three";
-import { loadPicture } from "../thrift";
+import { loadPicture, pictureBeside } from "../thrift";
 import { Kit } from "../kit";
 import { materials, surfacesFor, type Look, type Tier } from "../materials";
 import type { Field } from "../person";
@@ -39,7 +39,7 @@ let began = 0, most = 0, all = 0; const L: number[] = []; export const pieces = 
 /** The longest piece of work without a pause, and all of it (ms). */
 export const slices = () => [Math.round(most), Math.round(all)];
 export async function createWest(h: WestHost): Promise<West> {
-  const { renderer: r, tier } = h, pc = tier === "pc", [field, sides, ...lights] = await Promise.all([h.field ? load(h.field) : null, h.field ? load(h.field.replace("field", "side")).catch(() => null) : null, ...PARTS.map((p) => (h.light ? load(h.light(p)) : null))]); began = Date.now(); for (const l of lights) if (l) { l.channel = 1; l.flipY = false; l.anisotropy = 4; l.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
+  const { renderer: r, tier } = h, pc = tier === "pc", [field, sides, ...lights] = await Promise.all([h.field ? load(h.field) : null, h.field ? load(h.field.replace("field", "side")).catch(() => null) : null, ...PARTS.map((p) => (h.light ? pictureBeside(h.light(p), false).catch(() => null) : null))]); began = Date.now(); for (const l of lights) if (l) { l.channel = 1; l.anisotropy = 4; l.needsUpdate = true; } if (field) { field.flipY = false; field.generateMipmaps = false; field.minFilter = THREE.LinearFilter; field.needsUpdate = true; }
   const surfaces = { ...h.look.surfaces }; for (const n of [...WEST_SURFACES, ...KARST]) { Object.assign(surfaces, paintSurfaces(r, (pc ? 1024 : 512) * (n === "kaan" ? 2 : 1), [n])); await breathe(); }
   const F: Field | null = field ? { map: roundAbout(field, sides, !pc), at: WEST_FIELD, six: 0.4, flat: field } : null, look: Look = { ...h.look, surfaces, field: field ? { map: field, at: WEST_FIELD } : undefined }, cover = await paint(breathe); groundMaterial(cover); await breathe();
   const kits: Record<Part, Kit> = { cenote: new Kit(), ruins: new Kit(), rock: new Kit() }, group = new THREE.Group(); group.name = "real-west"; const places: Record<Part, THREE.Group> = { cenote: new THREE.Group(), ruins: new THREE.Group(), rock: new THREE.Group() }; for (const p of PARTS) group.add(places[p]); await readyCenote(h.at, pc); buildGround(kits); buildCenote(kits.cenote, kits.rock); await breathe(); for (const _ of buildRuins(kits.ruins)) await breathe();
