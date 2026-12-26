@@ -10,6 +10,8 @@ no new light
 
 - **Abandoned word gates in both towns.** Turn back with a question ahead, then start again. On both tiers the old four buoys stayed visible after the question was closed. Starting a gate at the same place gave eight coincident buoys for three answers. `real/sea/marks.ts` now keeps only crossed gates as the camera passes them, and `real/sea/run.ts` clears the markers on leaving. `node --import tsx tools/real/check_sea_marks.ts` now counts 4 → 0 → 4, then three new answers and one passing answer with just one green panel. It also checks clearing the course mid-pass.
 
+- **Dry at the helm.** On a trip from the pier into the bay, `real/cinematic.ts` used the seabed as the learner’s footing even aboard a boat. At x = 0, z = −90, mean water −0.125 m and bed −1.764 m gave 1.639 m of immersion. In the same frame test a dry passenger went from street clothes to swimwear, even with swimming off. I excluded the occupied boat from that depth check. Now they stay dressed, and entering the same water on foot still changes them. This preserves the drying time for anybody who swam to the boat.
+
 - **Swimming straight to a place from the list.** A jump from the water to the square bypassed the intended change of clothes. `Bather.step` runs before the figure is positioned, so on the only fresh frame it compared the last wet position with itself. `real/cinematic.ts` now supplies the current position to `real/hero-swim-change.ts`. I ran its actual frame inputs and bather with a stand-in wardrobe, z = −86 to 0. Swimwear on the last wet frame, arrival and next frame was yes/yes/yes before, now yes/no/no. A normal step onto land still stays wet as intended.
 
 ## Scope and checks
