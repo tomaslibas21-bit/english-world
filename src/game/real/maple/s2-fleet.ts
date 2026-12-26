@@ -4,6 +4,7 @@ import { type RGB, type V3 } from "@/game/real/kit";
 import { hex } from "@/game/real/street";
 import { looseMaterial, type Tier } from "@/game/real/materials";
 import { seaY } from "@/game/real/town/swell";
+import { lobsterBuoys } from "./s9-moorings";
 
 // The rower turns at -9.5 and 87.5, between z -92 and -101.
 // The open strip behind the pier stays clear for the boats people drive.
@@ -150,9 +151,11 @@ export function fleet(tier:Tier,time:{value:number}){
   float.lathe([0,0,0],[[.234,.035],[.191,.132]],red,.42,8);
   line.tube([[5.119,1.806,0],[5.49,.935,0],[6.36,.213,0],[6.801,.092,0]],.023,rope,.78,4,0,6);
   const balls=new THREE.InstancedMesh(float.merged(0),m,boats.length), ropes=new THREE.InstancedMesh(line.merged(0),m,boats.length);
-  g.add(balls,ropes);
+  const buoys=lobsterBuoys(tier);
+  g.add(balls,ropes,buoys.group);
   const update=()=>{
     const t=time.value;
+    buoys.update(t);
     for(const [i,{x,z,yaw,dx,dz,scale}] of moorings(t).entries()){
       const b=boats[i], len=4.2*scale;
       const at=(d:number,s:number)=>seaY(x+dx*d-dz*s,z+dz*d+dx*s,t);
