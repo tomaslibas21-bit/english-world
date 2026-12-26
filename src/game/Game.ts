@@ -4145,6 +4145,10 @@ export class Game implements GameApi {
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       signal, renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
+      truck: () => {
+        const ads = this.ads, m = ads?.["truck"].mesh;
+        return m?.visible ? { x: m.position.x, z: m.position.z, h: m.rotation.y, calling: !!ads?.["truckCall"] } : null;
+      },
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("pool") || this.modes.owns("loteria") || this.modes.owns("photowalk") || this.modes.owns("cenote-tour") || this.modes.owns("friend-meeting") || (this.modes.owns("road") && !this.road?.["mode"]?.["run"])), pool: () => (this.modes.owns("pool") ? this.player.poolPose ?? null : null), drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, road: this.road!, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => (this.modes.owns("loteria") ? (this.modes.get("loteria") as LoteriaMode).view : null),
       flight: () => this.flight ? this.flight.t : null,
       place: () => this.room && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("photowalk") || (this.modes.owns("barista") && !this.barista?.active) || (this.modes.owns("gym") && !this.gym.view()) || (this.modes.owns(READING_SEAT) && this.libraryChair === null)) ? this.zone.id : null,
