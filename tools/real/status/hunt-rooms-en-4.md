@@ -10,7 +10,6 @@ Marks judge the room as seen from the learner's position, including the view dur
 
 - Salon 6.0/10. On phones the mirrors show only the room. The computer reflects the learner, but can lose the customers too. The manicure table and front window are convincing.
 - Threads 6.3/10. Identical flat slabs at the entrance. One collar half goes black, including on the shirt under Chloe's hand. Good silhouettes on the hanging clothes.
-
 - Harbor Pharmacy 6.4/10. A strip of light lies across an otherwise clear glass top, with conspicuously oversized store-brand jars below. The luminous wall cross feels imported.
 - Post office 6.8/10. One stem bisects the lettering all the way in. Strong parcel shelves and brass boxes, but the stamp machine has a blank pad on phones.
 - Harbor Bank 7.3/10. Clear sightline to Aaron under the harbor frieze. The machine across the hall has a steel plate in place of its keypad on phones.
@@ -23,6 +22,10 @@ Marks judge the room as seen from the learner's position, including the view dur
 - Post office. At (0, 1.65, 4.8) the second stem crosses POST and MAPLE. I projected the brass and glass onto the full letter rectangles from 3 offsets × 3 heights × 4 distances. All 36 views had an overlap.
 - Bank and post office. From (6.95, 1.65, −1.91) at the ATM and (5.99, 1.65, −1.11) at the stamp machine, the same smooth dark oblong. The shared cashpoint makes all 16 buttons computer-only, leaving just the 21 × 16 cm plate behind on phones.
 - All five English rooms pass check_ways.ts. The 3 cm support pass of check_room.ts finds zero disconnected pieces in each. I treat the reverse-face counts as leads to inspect, since they include hidden backs.
+
+## Repairs and return walk
+
+- Salon 8.0/10. The English overlay in src/editions/en/game/real/rooms/mirrors.ts uses the existing plane, crop, update schedule and shader for the two ovals and for the same fault at the fitting mirror in Threads. On a phone the reflected room keeps its large surfaces, omits small loose props and uses the existing asLight pass. A guest changing detail for that pass keeps the visible mesh's coverage. Draw ranges, callbacks and visibility are restored before the main view. The arrival picture now has the stylist and customer inside the right oval on both tiers. The woman in the cream sweater appears in the left oval on the phone, both at the probe and walking to (−2.85, −3.69), yaw 3.36. The phone arrival used 402958 triangles, the computer 1176903. The salon's room mesh and light coordinates match the old ones exactly.
 
 ## Outside my part
 
