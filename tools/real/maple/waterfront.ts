@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { InstancedMesh, Matrix4 } from "three";
 import { seaY } from "../../../src/game/real/town/swell";
 import { offing } from "../../../src/editions/en/game/real/town/shore";
+import { planting } from "../../../src/game/real/plants";
 import { Kit } from "../../../src/game/real/kit";
 import { buildBeach } from "../../../src/game/real/town/beach";
 import { lighthouse } from "../../../src/game/real/town/faro";
@@ -46,8 +47,17 @@ function check(name: string, make: (k: Kit)=>void, phoneLimit: number, pcLimit: 
 check("Wharf, walk and beach",buildBeach,135690,179830);
 check("Lighthouse",lighthouse,40522,43126);
 
-// Exercise the actual instanced positions through a minute of swell.
 for (const tier of ["phone","pc"] as const) {
+  // The promenade strip is seeded independently of the lawns.
+  const land=planting(tier,{on:()=>true,out:()=>false});
+  const sand=(x:number,z:number)=>Math.abs(x)<112 && z< -66 && z> -69;
+  const count=(kind:string)=>land.kinds.find(([k])=>k===kind)?.[1].places
+    .filter(({p})=>sand(p[0],p[2])).length ?? 0;
+  const woody=land.leafy.filter(q=>sand(q.x,q.z) && q.core>0);
+  console.log(tier,"beach grass",count("grass"),"rhododendrons",count("rhody"),"woody cores",woody.length);
+  if (!count("grass") || count("rhody") || woody.length) throw Error("Check planting below the sea wall");
+
+  // Exercise the actual instanced positions through a minute of swell.
   const time={value:0}, sea=offing(tier,time), matrix=new Matrix4();
   const balls=sea.children.find(o=>o instanceof InstancedMesh);
   if (!(balls instanceof InstancedMesh) || balls.count!==16) throw Error("Missing offshore markers");
