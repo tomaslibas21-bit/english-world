@@ -15,6 +15,8 @@ no new light
 
 - **Maple houses.** The outside ends of the green shutters shared the last 9 mm with their mouldings. Set the louvred panel back 9 mm to meet the moulding. All 1,763 louver/trim hits in the expanded English scan disappeared.
 
+- **Maple shops.** Looking up under the canopy showed a metal line across the timber soffit. Dropped the lip 8 mm. Removed 12 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
