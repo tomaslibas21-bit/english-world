@@ -10,11 +10,22 @@ I used the 50 minutes in the order and the limits of the street patch (x −5…
 
 I shifted that single bed from (23.30, −0.10) to (23.97, −0.18) in `src/game/real/plants.ts`. Both seeds select the same red hibiscus, lantana and aloe. The vehicles, actors and adjacent beds stay in place. `npx tsx tools/real/check_post_bed.ts` failed before and now passes with 45 mm clear at the scooter and 129 mm at the bike, including the plants' radii. The rim ends at z 0.485 against a wall at 0.50. No extra geometry. `bash tools/real/heavy.sh npx tsc --noEmit -p .` exited 0 with no output.
 
+The full B1 computer view also shows the fault. I compared the actual transformed near leaf cards without wind, plus a box outline for the rim and bed, to the parked vehicle triangles. On phone 14 planting triangles touched the scooter and on computer 55 did. After the move those counts are both zero. The bicycle stays clear on both tiers. The matched B2 geometry view shows the whole front wheel, light and both mirrors.
+
+## Further findings under test
+
+**Bread at the east edge of the plaza.** From beside the stall (S5, S9) two baskets and their price tags disappear into a church buttress. The church starts at x 47 with trim out to 46.82. The last roll reaches x 47.874. I took the bread stand whose anchor is exactly on z −36 as a whole, including the back edge of its own cloth. I left the church alone.
+
+**Bin against the bank column.** From the east lane (B2, B10) the bin cuts straight through both the plinth and the round column. The bin in `town/props.ts` sits on the pavement under the steps with its foot at y 0.142, extending to z −0.81. The plinth begins at z −0.43 and the landing top is y 0.39.
+
+**Flowers in the bank steps.** At B6, B7 and B11 the old west bed at (6.30, −0.10) extends from x 5.305 to 7.295 and z −0.765 to 0.565. The rim top is below both treads. Half the soil disappears under the landing, foliage comes out of the steps and through the plinth. The path along the front must stay free.
+
+**Ramp at the bank.** At B6 and B9 the ironwork has air under both ends. The outside rail ends at x 7.82, just off the slope. The bottom of the steel is at y 0.249 and 0.395. The sidewalk is at about 0.15 and the lower step there is 0.27. The two rails duplicate the upper part of each post. The first safety strips are nearly buried, since the slope starts 4 mm above the base height used for the stripes.
+
 ## Measurements on the unchanged streets
 
 - `npx tsx tools/real/walkmap.ts --check` counted 1,379,324 triangles and found that the map fits. `npx tsx tools/real/check_hang.ts 300` checked 195,518 pieces. Its six flagged groups were outside the patch. Its 10–15 cm tolerance can miss a floating rail.
 - The scooter test uses the x extent of the low pieces from `buildCentre` against the larger of the foliage brush and the physical bed including its 45 mm lip on each side (`green/grass.ts`). Signed clearances on the baseline are −0.778 m and +0.888 m. These are conservative horizontal bounds. The two other scooters have room on the planting side. The teal one starts around x 38.05 beyond the east bed's rim at 37.695. The white one at the police station points along z, west of the agave bed's x 64.205 rim.
-- The bank ramp is separate from the scooter. On the outside of its right edge the posts in `town/centre.ts` start 0.10 m above the local zero at z 2.95 and 0.246 m up at z 0.92. The sidewalk is at local y 0.002. At the second post, 0.92 is beyond the 0.90 m upper tread in `town/buildings.ts`. The lower tread there is 0.12 m high. This leaves 98 and 126 mm of air under the centre lines. Both rails have the same endpoints.
 
 ## Marks on arrival
 
@@ -27,6 +38,7 @@ The baseline pass covered the fixed geometry of all 56 positions on both tiers. 
 - C · 8, 8, 7.5, 8, 8, 8, 7.5, 7.5. Notices fit between the grilles, cones leave the entrance free. The side walls are plainer.
 - Q · 8, 8, 8.5, 8, 8, 8, 8.5, 8. Surprising depth under the roof, basket chains, strings of lamps and a well-equipped lotería tent. The bench masks the middle of the steps from Q2.
 - L · 8, 8, 8, 8, 7.5, 7.5, 8, 8. Wheel hoops, slat fasteners and feet read well. Repeated bench pattern and a bare bunting pole.
+- Additional close checks · B9 6, B10 4, B11 5, B12 4, S9 3. Rail, bin, west planter, scooter, bread respectively. L9 8, C9 7.5, P9 8. Tree ring, police entrance and post box look sound in the mesh check.
 
 ## Walk
 
