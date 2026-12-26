@@ -334,29 +334,50 @@ export function guides(R:RoomSet,x:number,y:number,z:number,turn:number) {
   });
 }
 
-// Late hydrangeas in the steel box. Each flower head has a broken rim of small petals.
+// A spray of hydrangea florets, pale at the folded edges. The same small print
+// breaks up the outside of each head, even when seen from the aisle on a phone.
+const florets: Draw = (g,w,h)=>{
+  g.scale(w/128,h/128);
+  const r=rng(391);
+  for(let i=0;i<6;i++){
+    const a=i*2*Math.PI/5, d=i===5?0:34;
+    g.save(); g.translate(64+d*Math.cos(a),64+d*Math.sin(a)); g.rotate(r()*3);
+    for(let j=0;j<4;j++){
+      g.rotate(Math.PI/2);
+      const l=20+r()*9, c=g.createLinearGradient(0,0,l,5);
+      c.addColorStop(0,"#78646d"); c.addColorStop(.54,j%2?"#eee3e6":"#decdd5"); c.addColorStop(1,"#fffaf0");
+      g.fillStyle=c; g.beginPath(); g.moveTo(0,0);
+      g.bezierCurveTo(l*.7,-23,l+5,-10,l,-1);
+      g.bezierCurveTo(l+4,15,l*.45,14,0,0); g.fill();
+      g.strokeStyle="#fff6"; g.lineWidth=1.5; g.beginPath(); g.moveTo(4,0); g.lineTo(l-3,-1); g.stroke();
+    }
+    g.fillStyle="#ffefac"; g.beginPath(); g.arc(0,0,3.8,0,Math.PI*2); g.fill(); g.restore();
+  }
+};
+
+// Late hydrangeas in the steel box. The leaves start on the bent stem.
 export function border(R:RoomSet,z:number,seed:number){
-  const k=R.k,r=rng(981+seed),green=hex("#59613c");
+  const k=R.k,r=rng(981+seed),green=hex("#587743"),pic=R.pic(.1,.1,florets,1280,"hydrangea");
   k.at(-2.55,.575,z,0,()=>{
     for(let i=0;i<4;i++){
       const a=i*2.4+seed, x=Math.cos(a)*.177, b=Math.sin(a)*.217, y=.493+r()*.226;
-      const tint=hex(["#b28487","#c8ad94","#996477","#bf959b","#cfac98"][(i+seed)%5]);
-      k.tube("leafy",[[x*.18,0,b*.25],[x*.33,y*.58,b*.4],[x,y,b]],.006,5,{tint:green,lm:3});
+      const tint=hex(["#d998ae","#ebcaba","#ad7997","#cb98a6","#e2bfad"][(i+seed)%5]);
+      k.tube("leafy",[[x*.18,0,b*.25],[x*.33,y*.58,b*.4],[x,y,b]],.005,5,{tint:green,lm:3});
       for(let j=0;j<7;j++){
-        const angle=a+j*2.4, h=.133+j*.051, l=.17+r()*.085;
-        const p=(u:number,v:number,t:number):V3=>[x*h/y*.74+l*u*Math.cos(angle)+v*Math.sin(angle),h+t,b*h/y*.74+l*u*Math.sin(angle)-v*Math.cos(angle)];
-        k.grid("leafy",[[p(0,0,0),p(0,0,0)],[p(.46,-.064,.079),p(.46,.064,.07)],[p(.8,-.052,.083),p(.8,.046,.09)],[p(1,0,.053),p(1,0,.053)]],{lm:4,tint:mul(green,.65+r()*.7)});
+        const angle=a+j*2.4, h=.133+j*.051, l=.15+r()*.075;
+        const t=h/y, low=Math.min(1,t/.58), high=Math.max(0,(t-.58)/.42);
+        const X=x*(.18+.15*low+.67*high), Z=b*(.25+.15*low+.6*high);
+        const p=(u:number,v:number,dy:number):V3=>[X+l*u*Math.cos(angle)+v*Math.sin(angle),h+dy,Z+l*u*Math.sin(angle)-v*Math.cos(angle)];
+        k.grid("leafy",[[p(0,0,0),p(0,0,0)],[p(.46,-.064,.079),p(.46,.064,.07)],[p(.8,-.052,.083),p(.8,.046,.09)],[p(1,0,.053),p(1,0,.053)]],{lm:4,tint:mul(green,.65+r()*.7),flip:true,shade:[.72,1.16]});
       }
-      soft(k,"paper",x,y-.101,b,.213,.205,.211,{e:.92,seg:8,rows:5,lm:6,tint:mul(tint,.81),puff:.013});
-      for(let n=0;n<51;n++){
-        const v=1-1.68*(n+.2)/51, t=Math.sqrt(1-v*v), co=Math.cos(n*2.4+a), si=Math.sin(n*2.4+a);
-        const p=(u:number,q:number,d:number):V3=>[x+co*(d*t+q*v)-si*u,y+d*v-q*t,b+si*(d*t+q*v)+co*u];
-        const shade=mul(tint,.76+r()*.61), d=.094+r()*.009;
-        const ring=(s:number)=>Array.from({length:9},(_,j)=>{
-          const w=(j%2?.42:1)*s,angle=j*Math.PI/4+a;
-          return p(Math.cos(angle)*w,Math.sin(angle)*w,d+.25*w);
-        });
-        k.grid("linen",[ring(0),ring(.027)],{lm:2,tint:shade,noCast:true,pc:n%11!==0});
+      const s=.8+r()*.35;
+      soft(k,"paper",x,y-.052*s,b,.144*s,.112*s,.144*s,{e:1,seg:7,rows:3,lm:6,tint:mul(tint,.52)});
+      // Face the flowers out, around a flattened crown. The wider ones overhang the rim.
+      for(let n=0;n<32;n++){
+        const v=1-1.6*(n+.2)/32,t=Math.sqrt(1-v*v),co=Math.cos(n*2.4+a),si=Math.sin(n*2.4+a);
+        const d=(.072+r()*.019)*s,w=(.042+r()*.015)*s;
+        const p=(u:number,q:number):V3=>[x+co*(d*t+q*v)-si*u,y+.76*d*v-q*t,b+si*(d*t+q*v)+co*u];
+        k.grid("pic",[[p(-w,-w),p(w,-w)],[p(-w,w),p(w,w)]],{pic,lm:5,tint:mul(tint,.85+.4*v+r()*.48),noCast:true});
       }
     }
   });
