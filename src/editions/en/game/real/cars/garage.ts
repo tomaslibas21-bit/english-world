@@ -35,8 +35,26 @@ export interface FullGarage extends Garage { shapes: Map<string, CarShape>; shar
 
 /** the stripe's colour of those that have one */
 export const SECOND: Record<string, string> = { taxi: "#161813", police: "#f3f4ee", colectivo: "#203952", bus: "#f1ede0", delivery: "#f4f3ec", firetruck: "#b9281e", garbage: "#4f7f4a", ambulance: "#c43a2c" };
+// The van's existing side lettering covers only a narrow line. Spread
+// those same points over the clear panels above the sliding-door rail.
+// letter() copies this print to the farther views.
+function rescuePanels(car:CarShape) {
+  const body=car.levels[0].body!.solid!;
+  const { position:p, uv, aCar }=body.attributes, sheet=kindOf("sheet");
+  for(let i=0;i<p.count;i++) {
+    if(aCar.getX(i)!==sheet || Math.abs(p.getX(i))<.78 || uv.getY(i)<.5 || uv.getY(i)>.5625 || uv.getX(i)>.5) continue;
+    const side=Math.sign(p.getX(i)), u=uv.getX(i), v=uv.getY(i);
+    const z=.14-(side>0?u:.5-u)*4.08, y=1.15+(v-.5)*8;
+    // The upper side leans in and the body narrows aft of the door.
+    const x=.844-.208*(y-1.2)+.019*Math.min(0,z+.85);
+    p.setXYZ(i,side*x,y,z);
+    uv.setX(i,u*.5+(side>0?0:.25));
+  }
+  return car;
+}
+
 const files = new Map<string, Promise<CarShape>>();
-export const carFile = (tier: Tier, at: string, name: string): Promise<CarShape> => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES, (n) => carFile(tier, at, n)); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
+export const carFile = (tier: Tier, at: string, name: string): Promise<CarShape> => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES, (n) => carFile(tier, at, n)); if (name === "ambulance") p = p.then(rescuePanels); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
 export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}): Promise<FullGarage> {
   const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r, i) => { if (r.status === "fulfilled") return [r.value]; console.warn("no car", names[i], r.reason); return []; }), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await writing(); for (const s of got) { await bits(furnishing(s, kindOf)); await breath(); letter(s, kindOf); await breath(); } if (!got.length) throw new Error("no cars at " + at);
   const shared: Shared = { tier, ...pictures(k), field: { value: o.field ?? null } }, made = new Set<RealCar>(), shape = (m: string) => shapes.get(nearest(m, (n) => shapes.has(n))) ?? got[0]; let n = 0;
