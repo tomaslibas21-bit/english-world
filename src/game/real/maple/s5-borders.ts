@@ -62,6 +62,9 @@ export function borders(groups:Map<string,Sort>,pc:boolean) {
   }
 }
 
+// Harbor Road leaves town here, north of it lies Slate Cove. Main Street
+// has its own gap below.
+const open=(x:number,z:number)=>z> -42.4 && z< -28.6 || z< -41 && x> -143;
 // The road ends at the edge of town. Beyond the grass the wood thickens
 // in three uneven rows, with blueberry scrub at the sunny edge.
 export function copse(groups:Map<string,Sort>,pc:boolean) {
@@ -69,11 +72,12 @@ export function copse(groups:Map<string,Sort>,pc:boolean) {
   for(let row=0;row<3;row++) {
     for(let z=-62;z<31;z+=3.9+r()*2.85) {
       const x=-115-6*row-r()*3,w=z+r()*2;
-      if((Math.abs(w+55)<1.9 || Math.abs(w+8)<2.33) && row===0) continue;
+      if(Math.abs(w+8)<2.33 && row===0 || open(x,w)) continue;
       const k=stand[Math.floor(r()*stand.length)],s=.86+.36*r()+.075*row;
       groups.get(k)!.places.push({p:[x,-.142,w],s,yaw:6.28*r(),near:pc?.43:.34});
       if(row===0) for(let j=0;j<4;j++) {
-        const v=w-2+1.48*j,u=Math.min(x+r()*2.25,Math.abs(v+8)<12?-116.04:-113.22);
+        const v=w-2+1.48*j; if(open(-114,v)) continue;
+        const u=Math.min(x+r()*2.25,Math.abs(v+8)<12?-116.04:-113.22);
         groups.get(j%2?"rhody":"box")!.places.push({p:[u,-.144,v],yaw:r()*6,s:1.07+r()*.79,near:.67});
       }
     }
@@ -82,6 +86,7 @@ export function copse(groups:Map<string,Sort>,pc:boolean) {
   // the mature crowns but leave a short stretch of grass behind the gate.
   for(let j=0;j<39;j++) {
     const z=-32+1.28*j+.59*r(),x=-124-r()*6;
+    if(open(x,z)) continue;
     groups.get(j%4?"rhody":"box")!.places.push({p:[x,-.143,z],s:1.55+r()*1.23,yaw:6*r(),near:.41});
     if(j%3) continue;
     const name=stand[Math.floor(stand.length*r())];

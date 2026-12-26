@@ -2,6 +2,7 @@
 import { PAINT as P, gable } from "../maple/house";
 import { under, pierHouse, pierGear, pendant } from "../maple/s2-pier";
 import { boatHouse, toursHut } from "../maple/s2-sheds";
+import { harborSurf } from "../maple/s2-surf";
 import { Kit, rng, type RGB, type V3 } from "@/game/real/kit";
 import { COLORS as C, hex, mul } from "@/game/real/street";
 import { groundY } from "@/game/real/town/ground";
@@ -228,7 +229,7 @@ export function buildBeach(k: Kit) {
   }
   dunes(k);
   harbourWalk(k);
-  elMuelle(k); toursHut(k); laOla(k);
+  elMuelle(k); toursHut(k); laOla(k); harborSurf(k);
   ([[-90, -69], [-80, -69.2], [-64, -68.9], [-55, -69.1], [-6, -69], [3, -69.2], [31, -69], [42, -69.2], [52, -68.9], [76, -69], [90, -69.2], [100, -69]] as P2[]).forEach(([x, z], i) => shade(k, x, z, 40 + i));
   for (const [i, [x, z, r, c]] of ([[-85, -70.4, 0.1, "#e4694a"], [-58.4, -70.4, 0.3, "#a95650"], [-1.0, -70.6, -0.2, "#4c747d"], [36.5, -70.6, 0.15, "#efb040"], [82.5, -70.5, -0.25, "#2f78b8"]] as [number, number, number, string][]).entries()) towel(k, x, z, r, c, i + 3);
   nets(k); guard(k, 47, -68.9); lookout(k, 96.6, -67.88); castle(k, 6.1, -70.2);

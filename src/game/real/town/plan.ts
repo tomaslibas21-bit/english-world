@@ -51,20 +51,24 @@ export const bodies = (): number[] => LOTS.filter((l) => !/^(pier|market)$/.test
     l.x + l.w / 2 - m, l.id==="sproutly"?4.65:l.h - (solid ? .55 : 1.2), l.z + l.d / 2 - (l.face==="s"?front:m)];
 });
 /** The streets: their middle lines and widths. */
-export const EW: [number, number, number, number][] = [[-55, 9, -112, 126], [-8, 10, -112, 132], [38, 9, -112, 182], [76, 8, -104, 126]]; // z, width, x from, x to
+export const EW: [number, number, number, number][] = [[-55, 9, -94, 126], [-8, 10, -112, 132], [38, 9, -112, 182], [76, 8, -104, 126]]; // z, width, x from, x to
 export const NS: [number, number, number, number][] = [[-70, 8, -50.5, 72], [0, 9, -50.5, 98], [70, 8, -50.5, 72]]; // x, width, z from, z to
 /** Laid with paving bricks instead of asphalt (x0, z0, x1, z1). */
 export const ADOQUIN: [number, number, number, number][] = [[-74, -13, 74, -3], [-4.5, -59.5, 74, -50.5], [-4.5, -50.5, 4.5, -13], [66, -50.5, 74, -13]];
-/** The two streets that curve out of town in the north-east (middle lines). */
+/** The streets that curve out of town: two in the north-east, one in the north-west (middle lines). */
 export const BENDS: { w: number; p: [number, number][] }[] = [
   { w: 10, p: [[101, -8], [103, -8.35], [105, -9.33], [107, -10.86], [109, -12.84], [111, -15.19], [113, -17.81], [115, -20.61], [117, -23.5], [119, -26.39], [121, -29.19], [123, -31.81], [125, -34.16], [127, -36.14], [129, -37.67], [131, -38.65], [133, -39], [182, -39]] },
   { w: 9, p: [[115, -55], [117.5, -55.54], [120, -56.95], [122.5, -58.96], [125, -61.25], [127.5, -63.54], [130, -65.55], [132.5, -66.96], [135, -67.5], [182, -67.5]] },
+  // (Harbor Road's west end: round the hotel's corner and out between Slate Cove and the garden, as the game drives it: world/roadExit.ts, two arcs of 7 m)
+  { w: 9, p: [[-94, -55], [-95.11, -54.91], [-96.19, -54.65], [-97.21, -54.22], [-98.15, -53.64], [-98.99, -52.91], [-99.7, -52.06], [-100.27, -51.1], [-100.69, -50.07], [-100.93, -48.99], [-101.21, -47], [-101.5, -45], [-101.79, -43], [-102.07, -41.01], [-102.31, -39.93], [-102.73, -38.9], [-103.3, -37.94], [-104.01, -37.09], [-104.85, -36.36], [-105.79, -35.78], [-106.81, -35.35], [-107.89, -35.09], [-109, -35], [-112, -35]] },
 ];
 /** Street lamps (x, z), where the game has them (moved a little where a house, a balcony or the station's roof stands; along calle Hidalgo they hang on the wooden poles, props.ts). */
 export const LAMPS: [number, number][] = [[-92,-62.1],[-92,-47.9],[-44,-62.1],[-43.08,-47.9],[-20,-62.1],[-20,-47.9],[28,-62.1],[28,-47.9],[52,-62.1],[52,-47.9],[100,-62.1],[100,-47.9],[124,-67.3],[124,-47.9],[-92,-15.6],[-44,-15.6],[-20,-15.6],[28,-15.6],[52,-15.6],[100,-15.6],[100,-0.4],[124,-15.6],[124,-0.4],[-92,30.9],[-92,43.1],[-44,30.9],[-44,45.1],[-20,30.9],[28,30.9],[28,45.1],[52,30.9],[47.4,45.1],[124,30.9],[124,45.1],[-92,69.4],[-92,82.6],[-44,69.4],[-44,82.6],[-20,69.4],[-20,82.6],[28,69.4],[28,82.6],[52,69.4],[52,82.6],[100,69.4],[100,82.6],[124,69.4],[124,82.6],[-76.6,-43],[-63.4,-43],[-74.7,-19],[-63.4,-19],[-76.6,5],[-63.4,18.5],[-76.6,67.5],[-63.4,53],[-7.1,-43],[7.1,-43],[-7.1,-19],[7.1,-19],[7.1,18.5],[-7.1,53],[7.1,53],[63.4,-43],[76.6,-43],[65.39,-17.09],[76.6,-19],[63.4,5],[74.8,5],[63.4,53],[76.6,53]];
 /** Openings in the malecón's wall, each with a few steps down to the sand (x from, x to). */
 export const STEPS: [number, number][] = [[-97.2, -94.8], [-73.2, -70.8], [-49.2, -46.8], [-32.6, -27.4], [-13.2, -10.8], [10.8, 13.2], [34.8, 37.2], [58.8, 61.2], [82.8, 85.2], [106.8, 109.2]];
 export const WALL_Z = -66.3;
+/** The floor of the surf school's hut (maple/s2-surf.ts): level with the walk behind it, a step above the sand. */
+export const SURF_FLOOR = { x0: -102.32, z0: -67.36, x1: -97.28, z1: -64.08, y: 0.165 };
 /** Parked cars: model, x, z, the way they point (0 = east, a quarter = north), colour. */
 export const PARKED: [string, number, number, number, string][] = [["hatchback", -80, -4.09, 0, "#2f62b8"], ["van", -88, -11.8, Math.PI, "#e6e2d6"], ["pickup", 89, -11.8, Math.PI, "#b8372a"], ["hatchback", -42, 41.46, 0, "#7f9a4a"], ["suv", 30, 34.6, Math.PI, "#a5355c"], ["pickup", -67.2, 20, -Math.PI / 2, "#e9e2cf"], ["van", 3.25, 60, Math.PI / 2, "#1f8f8a"], ["hatchback", 88, 41.46, 0, "#d98a1f"],
   ["sedan", 78.5, 20, -Math.PI / 2, "#eee8da"], ["suv", 82, 20, -Math.PI / 2, "#2f8f94"], ["van", 86, 20, -Math.PI / 2, "#d8653a"], ["pickup", 90, 20, -Math.PI / 2, "#4a4f5e"], ["sedan", 113.6, 4.4, Math.PI / 2, "#5b8fc4"], ["police", 54.15, -17.6, Math.PI, "#12171c"], ["ambulance", 102.5, 34.59, Math.PI, "#f2f1ec"], ["van", -38, -45.6, 0, "#1f7f76"], ["pickup", -54, 73.2, Math.PI, "#5f8f3a"], ["sedan", 99.25, 50.9, Math.PI / 2, "#8a1f2a"],

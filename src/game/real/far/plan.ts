@@ -35,7 +35,7 @@ export const ROADS: Road[] = [
   { id: "sur", p: [[0, 98], [0, 186], [-2, 214], [-12, 236], [-30, 252], [-58, 264], [-88, 280]], w: 9, walk: 2.2, wires: -1, dash: true },
   { id: "poniente", p: [[-143.6, 38], [-153, 37.6], [-164, 35.6], [-176, 32.4], [-186, 30.2], [-196, 29.7], [-206, 30.2], [-222, 31.7], [-242, 33.9], [-262, 36], [-300, 43], [-352, 66], [-430, 84], [-560, 92], [-700, 84]], w: 9, walk: 0, wires: -1, dash: true },
   { id: "norte", p: [[-190, 76], [-222, 75], [-248, 66], [-270, 50], [-277, 46]], w: 8, walk: 0, wires: 0 },
-  { id: "juarez", p: [[-184, 17.8], [-190, 16.9], [-197, 16.7], [-206, 17.2], [-222, 18.7], [-242, 20.9], [-262, 22.3], [-276, 25], [-290, 32], [-303, 44]], w: 9.4, walk: 0, wires: 0, dash: true }, { id: "puerto", p: [[-184, -58.2], [-190, -59.1], [-197, -59.3], [-206, -58.8], [-222, -57.3], [-242, -55.1], [-262, -53.8], [-300, -58], [-350, -74], [-440, -118], [-560, -198], [-660, -244]], w: 8.6, walk: 0, wires: 0, dash: true },
+  { id: "juarez", p: [[-184, -15.3], [-190, -16.1], [-197, -16.1], [-206, -15.8], [-222, -14.4], [-242, -12.2], [-258, -10.4], [-274, -5], [-288, 6], [-298, 24], [-303, 44]], w: 10, walk: 0, wires: 0, dash: true }, { id: "puerto", p: [[-184, -42.3], [-190, -43.1], [-197, -43.1], [-206, -42.8], [-222, -41.4], [-242, -39.8], [-262, -41.5], [-284, -48], [-312, -60], [-350, -74], [-440, -118], [-560, -198], [-660, -244]], w: 8.6, walk: 0, wires: 0, dash: true },
   { id: "cedro", p: [[126, 76], [184, 76], [262, 76], [326, 78]], w: 8, walk: 2.2, wires: 1, dash: true },
   { id: "e2", p: [[196, 118], [330, 118]], w: 6.5, walk: 1.6, wires: 1 }, { id: "e3", p: [[198, 158], [318, 158]], w: 6, walk: 1.2, wires: 1, earth: true },
   { id: "n1", p: [[215, 45], [215, 176]], w: 7, walk: 1.6, wires: -1 }, { id: "n2", p: [[262, 53], [262, 178]], w: 6.5, walk: 1.6, wires: 0 }, { id: "n3", p: [[310, 48], [310, 160]], w: 6.5, walk: 1.4, wires: -1 },
@@ -45,7 +45,7 @@ export const ROADS: Road[] = [
 /** How high a road lies: where the town's street ends as low as that, a hand over the land further on. (cedro runs on over the town's meadow first, level with it.) */
 export const rise = (x: number, z: number) => (x > 120 && x < IN.x1 && z > 70 ? 0.02 + 0.08 * Math.min(1, (x - 126) / 7) : H(x, z) - 0.06 + (x >= IN.x1 && z > 70 && z < 82 && x < 200 ? 0.08 : 0) + 0.16 * Math.min(1, Math.max(0, (z > 24 && z < 60 ? -143.6 : IN.x0) - x, x - IN.x1, z - IN.z1) / 14) ** 0.7);
 /** Where the land is left out, for a road that begins as low as the town's streets lies there (x0, z0, x1, z1). */
-export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-190.5, 11.8, -180, 23.8], [-190.5, -63.4, -180, -54], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82], /* the hotel's pool */ [-109, -37, -103, -27]];
+export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-190.5, -21.6, -180, -9.8], [-190.5, -48.8, -180, -36.8], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82]];
 /** Cars that stand along the first streets out there: model, colour, x, z, the way they point. */
 export const STANDING: [string, string, number, number, number][] = [["pickup", "#8f9aa3", 3.4, 112, -Math.PI / 2], ["hatchback", "#c9442f", -3.4, 126, Math.PI / 2], ["sedan", "#2f4f7f", 3.4, 148, -Math.PI / 2], ["van", "#efece2", 203, 41.4, 0], ["hatchback", "#e0a526", 222, 41.8, 0], ["pickup", "#5f8f3a", 196, 78.8, 0], ["sedan", "#7a2f2a", 236, 73.2, Math.PI], ["suv", "#d9d4c6", 218, 58, -Math.PI / 2]];
 /** The airfield: apron and runway (x0, z0, x1, z1). */
@@ -66,7 +66,7 @@ const cell = (x: number, z: number) => { const i = Math.floor((x - OUT.x0) / G),
 const put = (x: number, z: number, v: number) => { const c = cell(x, z); if (c >= 0 && (!net![c] || v === ROAD)) net![c] = v; };
 const area = (x: number, z: number, rot: number, w: number, d: number, f: (x: number, z: number) => void) => { const C = Math.cos(rot), S = Math.sin(rot); for (let a = -w / 2; a <= w / 2 + 0.01; a += Math.min(1.4, w / 2)) for (let b = -d / 2; b <= d / 2 + 0.01; b += Math.min(1.4, d / 2)) f(x + C * a + S * b, z - S * a + C * b); };
 /** Fields of maize: x, z, width, depth, turn. */
-export const MILPAS: [number, number, number, number, number][] = [[-236, 92, 34, 24, 0.1], [-318, 96, 48, 34, -0.2], [-236, -14, 40, 26, 0.12], [372, 74, 52, 40, 0.12], [420, 98, 40, 34, 0.1], [388, 128, 60, 34, 0.05], [148, 196, 44, 32, 0.2], [-150, 204, 40, 30, -0.25]];
+export const MILPAS: [number, number, number, number, number][] = [[-236, 92, 34, 24, 0.1], [-318, 96, 48, 34, -0.2], [-236, 7, 40, 24, 0.12], [372, 74, 52, 40, 0.12], [420, 98, 40, 34, 0.1], [388, 128, 60, 34, 0.05], [148, 196, 44, 32, 0.2], [-150, 204, 40, 30, -0.25]];
 /** Points along a road, `step` metres apart, with the way it goes there. */
 export function along(p: P2[], step: number): { x: number; z: number; dx: number; dz: number; s: number }[] {
   // (its corners rounded: twice cut)

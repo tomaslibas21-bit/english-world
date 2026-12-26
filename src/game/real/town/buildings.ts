@@ -154,7 +154,7 @@ function shades(K: Kits) {
   // the pharmacy's front lies in its own shade: what panes and leaves across the avenue send back
   ground(K.west, "sun", -88, -1.35, 17, 3.1, { seed: 5, n: 1.14 });
   // the meadow behind the pool's fence: high trees out of sight throw broken shade on it, in broad masses, and over a corner of the deck
-  for (const [x, z, w, d, n, seed] of [[-118.6, -21, 13, 15, 0.45, 31], [-119.8, -38.5, 15.4, 19, 0.38, 33]] as const) ground(K.west, "leaves", x, z, w, d, { y: Math.max(groundY(x - w / 2, z), groundY(x + w / 2, z), groundY(x, z - d / 2), groundY(x, z + d / 2)) + 0.035, seed, n });
+  for (const [x, z, w, d, n, seed] of [[-118.6, -21, 13, 15, 0.45, 31]] as const) ground(K.west, "leaves", x, z, w, d, { y: Math.max(groundY(x - w / 2, z), groundY(x + w / 2, z), groundY(x, z - d / 2), groundY(x, z + d / 2)) + 0.035, seed, n });
   ground(K.west, "leaves", -110.1, -27.4, 1.7, 5.6, { seed: 35, n: 0.5, y: 0.165 });
   // the taxi stand's paving in the sun, under the palms
   ground(K.east, "leaves", 105, -1.5, 22, 5.4, { seed: 4, n: 0.56 });

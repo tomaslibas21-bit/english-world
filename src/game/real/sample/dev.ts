@@ -11,6 +11,8 @@ import { townsfolk } from "../town/people";
 import { townGround } from "../town/solid";
 import { makeLife } from "../life/life";
 import { dayLamp } from "../cast/lamp";
+import { buildExits } from "../drive/exits";
+import { atOnce } from "../turns";
 const q = new URLSearchParams(location.search), tier = q.get("tier") === "phone" ? "phone" : "pc"; /* (as the game itself saves: see thrift.ts) */ THRIFT.on = q.has("thrift");
 const canvas = document.getElementById("c") as HTMLCanvasElement, renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(1); renderer.setSize(+(q.get("w") ?? 960), +(q.get("h") ?? 540), false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.CustomToneMapping; 
@@ -21,6 +23,7 @@ rigo.root.position.set(124.5, +(q.get("gy") ?? 0.15), -1.4); rigo.root.rotation.
 const who = (q.get("who") ?? "man") as Who, hero = q.get("who") === "none" ? null : await makeHero(renderer, tier, who, heroFiles("/real/", who), stage.field); if (hero) { stage.group.add(hero.root); hero.root.position.set(121.9, 0.152, -1.2); hero.root.rotation.y = Math.PI / 2; }
 const folk = q.get("folk") === "0" ? null : await Folk.load({ shapes: `/real/folk${pcT ? "" : "-s"}.bin`, man: "/real/man-skin.webp", woman: "/real/woman-skin.webp" }, tier, townsfolk(!pcT, townGround().resolve), stage.field, groundY); if (folk) { stage.group.add(folk.group); stage.moving.add(folk.shade); stage.people.at = folk.at; }
 const life = q.get("life") === "0" ? null : makeLife({ renderer, tier, stage, at: "/real/", field: stage.field, folk: () => folk, ground: groundY }); stage.life = life; await life?.ready;
+if (q.get("exits")) stage.group.add(atOnce(buildExits(stage.look, stage.lawn))); /* (the streets out of town, as in the game) */
 let film: Film | null = null, sized = 0;
 const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 1200);
 Object.assign(window, { S: { THREE, renderer, scene, stage, cam, rigo, hero, folk, life, WALKER, ms: performance.now() - t0,
