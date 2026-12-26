@@ -43,6 +43,7 @@ export class Seat {
   private last = new THREE.Vector3();
   private heading: number;
   private outward = false;
+  private gripped = false;
   time = 0;
   speed = 0;
   spin = 0;
@@ -178,7 +179,13 @@ export class Seat {
       const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.slide * slide + around;
       return this.at(x + offset * u, z).setY(0.074 * Math.sin(Math.PI * u));
     });
-    h.move.chair = { down, feet, plant: this.reading ? ease((t - 0.14) / 0.2) : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease(t / 0.17) * (1 - ease((t - 0.46) / 0.23)),
+    // The longer forward swing needs an earlier lift on approach.
+    // Once the right hand has pulled, let go before stepping away.
+    // Change timing only at the ends of the reach, even if interrupted.
+    if (t >= 0.17) this.gripped = true;
+    if (t <= -0.14) this.gripped = false;
+    const lead = s < 0 || (h.who === "man" && !this.gripped) ? 0.14 : 0;
+    h.move.chair = { down, feet, plant: this.reading ? ease((t - 0.14) / 0.2) : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease((t + lead) / (0.17 + lead)) * (1 - ease((t - 0.46) / 0.23)),
       rail: this.at(s * 0.272 + offset, 0.075 - out).setY(this.chair[3] + 0.255) };
   }
 

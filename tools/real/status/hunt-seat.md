@@ -24,80 +24,137 @@ transition. A seated host or a waiting guest doesn't make the learner sit.
 explicitly in the brief, so I included its reading action. Outdoor benches,
 rides and minigame poses such as lotería aren't room conversations.
 
-## Findings
+## Repairs, worst first
 
-1. **Through the table at El Muelle.** In `rooms/inside.ts` the old 1.1 s
-   interpolation aimed the standing root 40 cm ahead of the chair. That's
-   17 cm *inside* the 74 cm radius top at (0, −3.5). The 0.85 s sit in
-   `hero-move.ts` already moves the hips back 40 cm. The two motions started
-   together, with no free side or turn. Getting up reversed the straight
-   interpolation over 0.9 s. The office leaves only 48 cm from the chair
-   centre to the desk, before subtracting the cushion and legs.
-2. **Changing seats mid-sentence.** `Game.aimTalk` changes the active speaker.
-   `cinematic.ts` passes that id to `Inside.draw`, which replaced the chair even
-   when fully seated. Switching between Kate and Paul moves the hips 2 m
-   in one frame. It should be possible to look at the other speaker in place.
-3. **Library.** `games/reading.ts` applies its reading pose immediately in
-   `Inside.play`. Neither the entry nor the exit uses the conversation code.
+### 1 · Walking into the table
 
-## Repairs and checks
+At El Muelle the old 1.1 s straight interpolation sent the standing root
+40 cm in front of the chair, 17 cm into the top at (0, −3.5), radius 74 cm.
+The 0.85 s sit already moves the hips back 40 cm. The two started together.
+On leaving, the root came straight back through the table in 0.9 s. From
+the office aisle there was no turn around the chair either.
 
-- **One meeting, one chair.** `rooms/inside.ts` keeps the first chair while
-  the conversation continues. Replayed the selection with the room's own
-  chairs for Kate → Paul → Kate. The two jumps were 2 m each and are now
-  both zero. The active speaker still directs the gaze and the talk camera.
-  Type check clean.
+- `rooms/inside.ts` and `rooms/seat.ts` now find a side using the room plan,
+  additional solids, door posts and people in a local `NavGrid`. They measure
+  the gap to the top with `Block`. Both editions of `pier.ts` and `linea.ts`
+  label the existing chair meshes so the learner can pull one out, turn,
+  sit and slide in. Getting up runs the same clock backwards.
+- `hero-move.ts` uses its sit motion, hand reach and foot solver. In early
+  trials a shin crossed a moving leg by 77 mm, his arm crossed the top by
+  14 mm and her shorts reached 15 mm into the seat board. I guided the feet
+  separately through the turn, allowed for the pad, left 33 cm for arms
+  at the pier and adjusted the hand arc. In the 60 Hz runs the joint model
+  now clears both tables by at least 36 mm and the chair legs by 46 mm.
+- The far arm of Sofía / Kate's chair hit the open glass door. Its 65 cm
+  straight pull gave 46 mm overlap against the door axis in `leafAt`.
+  Even after clearing the chair the man's elbow clipped the post at 2.15 s.
+  I used the far side and angled the pull away as the learner turns.
+  Now the rail clears by 45 mm and the outside elbow and shoulder by at
+  least 62 mm. In the film a shoe and a thick sleeve also caught on the
+  chair. I delayed the crossing toe and brought her elbows in.
+  The 30 Hz skin check found a further 14 mm hand swing into the rail
+  at frame 3 for her at Sam's table and frame 9 for him at Paul's.
+  I started lifting the hand 0.14 s earlier on the last step. The eight
+  pier replays across the two editions now show no contacts, both in and out.
+  Doing that for every swing put his right fingertips up to 8 mm into
+  the office rail on release and her fingertips behind the backrest
+  during the reach. The right hand now takes the early lift only with
+  the longer forward swing. It lets go before stepping away. I kept
+  the same timing on either side of any mid-reach interruption.
+  Replayed both learners at both English office chairs at 30 Hz.
+  The skin check reported no remaining contacts at the table, door
+  or either chair. Both panel shapes passed too.
 
-## Through the table on the way down and up
+### 2 · Two chairs in one meeting
 
-Before, the standing root went straight to (0, −2.93) at the pier, 17 cm into the round top. The hips were down at .85 s while the root was still moving at 1.1 s. At the office the approach started in the aisle between the chairs, with no turn. In rooms/inside.ts and rooms/seat.ts the actual plan, obstacles and other people now decide which side to approach. For a long route melt.ts cuts to the last steps. The learner reaches for the rail, opens a gap, turns, sits and slides in. Reverse the same path to leave. Both editions of rooms/pier.ts and rooms/linea.ts name just the existing chair pieces so they move together. No new geometry.
+`Game.aimTalk` changes the active speaker. `Inside.draw` used that speaker
+to replace even a fully occupied chair. In a Kate → Paul → Kate replay
+the hips jumped 2 m twice. Keeping the first chair for the talk makes
+both jumps zero. Gaze and camera can still follow the speaker. Sara is
+on the screen and has no actor in the room. No changes to the game or
+session, the walking positions or the saved places.
 
-In hero-move.ts the existing sit and hand controls now also carry the feet with the chair. A planted foot in the first attempt let the shin cut 77 mm through a moving leg. tools/real/check_seat.ts now gives at least 17 mm clearance for that joint model and 17 mm to the table. Checked forward and back at 60 Hz with both learners in es and en, including a person on the usual side. Table times 2.10–2.36 s, peak walk 1.50 m/s. TypeScript clean. Render review and connecting the separate reading scene are next.
+### 3 · Appearing on the armchair
 
-### The camera on the way back
+`readingSeat.arrive` moves the game player 1.62 m in a frame.
+`Inside.play` now starts at the last visible approach. The reader turns,
+sits and takes up the book. On leaving the reader stands and walks out
+facing the aisle. Both fixed armchairs use the same path and sit controls.
+The first return film showed the heel disappearing 27 mm into the
+cushion. Guided soles now give at least 47 mm of leg clearance.
 
-The first pier film lost sight of the feet on standing up. A visibility test starting near the hips saw the chair's own backrest and switched to the high fallback. In `rooms/seat.ts` I test from the chest and head while framing the whole body. Replayed Camila at 30 Hz, inspected frames every .2 s. The eye stays at (2.59, 1.82, −1.80) throughout both movements, with a cut to the conversation and back. No flight through the guest. TypeScript clean.
+The clothes dropped 60–79 mm on switching into the book pose.
+`games/reading.ts` and `hero-move.ts` align the hips and book with the
+cushion. The measured change at either handoff is now at most 13 mm.
+The fingers took 0.30 s to catch the floating book. I set the first grip at
+once and left subsequent page turns alone. The first frame at 20, 30 and
+60 Hz went from 17%, 11% and 6% grip to 100% in each case.
 
-### Library armchairs
+### 4 · Losing sight of the learner
 
-On `readingSeat.arrive` the game's player moves 1.62 m in a frame. The old reading film put the learner straight into the book pose. In `rooms/inside.ts` I now begin from the last visible approach. The reader and book take over when the shared sit in `rooms/seat.ts` has finished. The armchairs stay put. On leaving, stand and walk out facing the aisle. The first test film showed a heel disappearing under the cushion when the book went away. The extended leg check measured 27 mm of overlap on chair 1. With both feet guided through the change of pose the minimum is 47 mm clear on both chairs, 2.41 s each. Both editions, both learners, 60 Hz. TypeScript clean.
+- Looking around the backrest from hip height lost the feet. The new
+  side view in `rooms/seat.ts` checks from chest and head height, then
+  cuts to the normal conversation. At the pier the eye held at
+  (2.59, 1.82, −1.80) in both directions. No flight through a guest.
+  At Kate's chair a cut mid-turn across the glass showed too much of
+  the office. The new view stays inside the meeting room. The wide phone
+  peak for the man went from 552,942 triangles to 398,460.
+- The old portrait framing put the feet up to 280 CSS pixels below the
+  free area on a 390 × 844 phone. `rooms/inside.ts` frames the moving
+  learner in the full available height. Projecting the crown and two
+  points per foot into the four rectangles from `tests/es/talk-face.test.ts`
+  gave zero misses at 60 Hz for both learners, both tables.
+- A long approach uses a quick dissolve in `melt.ts` to the last steps.
+  The last step of the reverse at Kate's is 1.7 m from the walking spot.
+  The walking camera used to take over before capturing that step.
+  I kept the seat camera through the capture. A movement input can resume
+  walking immediately with a short dissolve.
 
-`tools/real/seat_rows.mjs` runs the real room renderer and `Inside.draw` / `Inside.play` at 30 Hz for both learners and phone proportions, saving every sixth frame outside the repository. It includes the book and the return to walking. I saw the man stand with both shoes still in front of the blue armchair. The rows for the other combinations are being checked too.
+## Checks and boundaries
 
-### Sitting with the book
+| From the usual approach | Seat clock | How it starts |
+| --- | ---: | --- |
+| Both dates | 2.10 s | Walk |
+| Sofía / Kate | 2.43 s | Dissolve past the glass door |
+| Pablo / Paul | 2.36 s | Walk |
+| Both armchairs | 2.41 s | Walk |
 
-The shoes were clear but the change to reading lowered the clothes 60–79 mm in a frame. When walking took over again, the leg solver still tried to reach from the book pose's different origin. Lowest clothing at that instant was 345 mm from the floor on a cushion 440–460 mm up. Measured the transformed vertices of the real phone meshes. In `games/reading.ts` I fitted the hips to the cushion and moved the book with them. In `hero-move.ts` the cushion now supports the fully seated pose. The two handoffs move the lowest clothing at most 13 mm vertically. No vertices below the 440 mm cushion core or inside the arms in either learner's rerun. Also corrected the sample camera's aspect in the portrait test. TypeScript clean.
+The 2.5 s limit allows one extra frame to start a dissolve. Even 49 steps
+at 20 Hz plus that frame take 2.50 s. The game can show the text throughout.
 
-### What joint centres missed
+- `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_seat.ts`
+  and the same for `en` pass. Each checks both learners at 60 Hz in and out,
+  door and table clearances, seat alignment within 19 mm, a blocked side,
+  and 96 approaches per talk partner with interrupted returns at 30 Hz.
+  Turning toward the rail over the last step reduced the worst spin on
+  these starts from 11.49 to 5.42 rad/s. Peak walk 1.58 m/s.
+- `REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/seat_rows.mjs OUT the-pier --skin`
+  with the sample server, then `office` and `library`. I used the Spanish
+  and English sample rooms, including the guests, book and clothing.
+  The script uses `Inside.draw` and `Inside.play` at 30 Hz, saving every
+  sixth frame. The main rows show the picture without the text overlay.
+  `--panel` checks the available rectangle, `--check` skips the pictures,
+  and `--move` interrupts standing. The skin test compares visible vertices
+  to simple fits of the hard surfaces. It cannot certify every triangle,
+  cloth fold or possible starting pose.
+- TypeScript clean. All 84 targeted Vitest cases passed across 10 test
+  files after extending the timeout for CPU contention. I left the default
+  timeout in the project alone. No new geometry, lights, shaders or
+  downloaded assets. The changed runtime modules add about 7,798 bytes
+  minified, approximately 3,383 bytes compressed for Spanish and 3,194
+  for English, estimated with esbuild and gzip against 799e83f93.
 
-I added `--skin` to `seat_rows.mjs`. It checks skinned vertices of visible clothes and skin below the shoulders at 30 Hz against the hard surfaces and simple fits of the curved rails. This is a second test alongside joint spacing, not a triangle-by-triangle guarantee. At Camila's table his forearm crossed the rim by 14 mm. Both learners put fingers inside the arm of the chair, and the woman's shorts reached 15 mm into its board. In `rooms/seat.ts` the last slide takes .45 s, leaves 33 cm for arms at the pier and allows for the 45 mm pad. In `hero-move.ts` the fingers come down onto the rail from above. In the pier rerun the table, leg and board overlaps were gone, the last fingertip within 2 mm of the curved rail. I added a few more mm of lift for that contact. Both 60 Hz runs and type check clean.
+## What I left alone
 
-### The phone panel
-
-The conversation camera can crop a face shot and ease the picture aside for the text. Replaying that framing on the moving learner put feet as far as 280 CSS pixels below the open panel area on a 390 × 844 phone. In `rooms/inside.ts` I cut straight into the available rectangle during the movement and use its full height. With the four screen and panel sizes in `tests/es/talk-face.test.ts`, projecting the crown and two points per foot at 60 Hz now gives zero misses, either learner at either table. `seat_rows.mjs --panel` checks the same points with the real camera on portrait and landscape phones. TypeScript clean.
-
-### Tight turns
-
-Tested 96 starts per conversation partner, including the other side of a table, and stopped a second into each movement. Facing every short segment could spin the shoulders at 11.49 rad/s. In `rooms/seat.ts` the learner turns toward the rail over the last step. Maximum 5.43 rad/s at 60 Hz and 5.42 at 30 Hz, with speed below 1.6 m/s. The interrupted 30 Hz round trips are in `check_seat.ts`, including return to the same point and restoration of the chair. Both towns pass. TypeScript clean.
-
-### The floating book
-
-In the two portrait reading rows at the second armchair in Maple Harbor, the fingers were still approaching a book already in the air. `HandAt` takes .30 s to apply the grip and .42 s to move to its rest. `games/reading.ts` now completes the initial grip on the cut into reading. Later page turns keep their timing. Replayed `HandAt` at 20, 30 and 60 Hz. At the first frame the grip went from 17%, 11% and 6% to 100% in all three runs. No type errors.
-
-### The glass door at the meeting table
-
-The first office film showed the arm of Sofía / Kate's chair meeting the edge of the glass door, then a camera change halfway through the turn. The game plan omits this open leaf. I checked the chair's far arm against the axis of `leafAt` in `linea.ts` with 26 mm for the door and 20 mm for the rail. Pulling 65 cm straight back gave 46 mm overlap.
-
-`rooms/seat.ts` now reads the room's tall obstacles including the door posts. The long way round takes a soft cut to the free side, then the pull angles away from the door. It has a view from that side too. The full turn now clears the door by at least 45 mm in `check_seat.ts`, for both learners and both editions, with 27 mm or more between the leg and the chair. From the last step to settled takes 2.43 s. Projected both learners into the four phone and desktop panel sizes again. No misses. The shorter office pull also caught fingers at both chairs when letting go. I matched the length to the pier pull and added door and triangle counts to `seat_rows.mjs` to check the film.
-
-### A shoe and sweater against the chair
-
-In Maple Harbor the right shoe crossed a chair leg by 13 mm during the diagonal pull, despite the knee and ankle clearing. The woman's thick sleeve was 15 mm into a rail when seated. I measured forearm, shoe and fingertip vertices with the two learners at Kate's and Paul's chairs. In `hero-move.ts` I brought her elbows in and hands farther along the thighs, and lifted the hand approaching from that side. In `rooms/seat.ts` the first toe waits for the leg to pass. In the first rerun, zero sleeve contacts, a brief 3 mm overlap with the shoe and 5 mm with one fingertip. I gave these another 5 cm sideways at the start of the step and a higher arc on the partial grip. In both sets of 60 Hz runs minimum leg clearance by the glass went from 27 to 68 mm, and the other chairs still pass. Type check clean.
-
-### Last picture of a long return
-
-At Kate's table, the last walking step of the return is 1.7 m from the game's position. I found that `rooms/inside.ts` had already changed to the walking camera by the time it captured that step for the fade. It now renders through the last step before releasing the chair. A walking input partway through standing can take control immediately with the same short melt. Leaving without movement plays the full reverse. `seat_rows.mjs` now checks that the camera is still there at the cut, with `--move` to try an early exit. TypeScript clean.
-
-### Elbow room
-
-There was still a contact with the door on frame 63 in Maple Harbor. The chair cleared, but the man's outer elbow reached into the door post as he sat. Allowing 76 mm around the joint and 26 mm for the door measured 24 mm of overlap at 2.15 s. `rooms/seat.ts` now angles farther away through the turn. At 60 Hz the arm clears by 62 mm for him and 124 mm for her. The rail still clears by 45 mm. `tools/real/check_seat.ts` now includes the shoulder and elbow in the door check. The new camera also brings the wide phone peak here down from 552,942 triangles to 398,460.
+- I used the sample rooms with scripted actors at their game positions,
+  including the library action. The checks exercise the cinematic code.
+  I didn't play through the full lessons or test on a physical phone.
+- `check_room.ts` measures static support and back faces. It reports
+  some of the latter in these rooms, and small pieces near (−5.08, 0.72,
+  4.00) and (5.90, 3.81, 6.90) in the Spanish office as unsupported.
+  These are away from the table. I left the fixtures and decor alone.
+  `stands.ts` gave zero steps after stopping in all 12 cases. The new checks
+  cover the moving furniture and the learner together.
+- Existing talk positions, the speakers' seats, the fixed library
+  cushions and the chair models work as built. A seated host with a
+  standing learner elsewhere still works that way.

@@ -1,5 +1,5 @@
 // The last steps, sitting down and getting up again, through Inside at 30 Hz, one picture every 0.2 s.
-// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide] [--skin] [--panel] [--move]
+// CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/seat_rows.mjs OUT the-pier [--pc] [--who=man] [--key=emma] [--wide] [--skin] [--panel] [--move] [--check]
 import fs from "node:fs";
 import { open, save } from "./browser.mjs";
 const [out, room, ...flags] = process.argv.slice(2);
@@ -81,7 +81,10 @@ try {
       }, { key, tier, tall, panel: flags.includes("--panel"), move: flags.includes("--move") }));
       if (flags.includes("--skin") && !tall) await page.evaluate(contacts);
       let peak = 0, moving = 0, outside = 0;
-      for (let i = 0; i <= 162; i += 6) {
+      if (flags.includes("--check")) {
+        // Same 30 Hz updates and checks, without saving pictures.
+        await page.evaluate(() => { for (let i = 0; i <= 162; i++) frame(i, false); });
+      } else for (let i = 0; i <= 162; i += 6) {
         const data = await page.evaluate(i => {
           if (i) for (let j = i - 5; j < i; j++) frame(j, false);
           return frame(i, true);
@@ -90,7 +93,7 @@ try {
         if (flags.includes("--trace")) console.log(i, ...data.at.concat(data.eye).map(v => +v.toFixed(2)));
         peak = data.peak; moving = data.moving; outside = data.outside;
       }
-      console.log("peak", peak, "moving", moving, "walking", outside);
+      if (peak) console.log("peak", peak, "moving", moving, "walking", outside);
       const hits = await page.evaluate(() => window.measure?.());
       if (hits) {
         console.log("contacts (mm)", JSON.stringify(hits));
@@ -117,14 +120,18 @@ function contacts() {
   window.measure = (frame, pose) => {
     if (!pose) return hits;
     const [x0, z0, angle, H] = pose.chair, motion = pose.parts[0]?.position, si = Math.sin(angle), co = Math.cos(angle);
+    let bone = "", point;
     const hit = (where, d) => {
       const mm = Math.round(d * 1000);
-      if (mm < (hits[where]?.mm ?? 0)) hits[where] = { frame, mm };
+      if (mm < (hits[where]?.mm ?? 0)) hits[where] = { frame, mm, bone, at: point.toArray().map(x => Math.round(1000 * x)) };
     };
     me.root.updateMatrixWorld(true);
     for (const { o, a, lower } of parts) for (const i of lower) {
       o.applyBoneTransform(i, p.fromBufferAttribute(a, i)).applyMatrix4(o.matrixWorld);
       const y = p.y;
+      if (y > 0.88 && room.id !== "office") continue;
+      point = p;
+      bone = o.skeleton.bones[o.geometry.attributes.skinIndex.getX(i)]?.name;
       if (room.id === "office" && y < 2) {
         const x = p.x - 8.02, z = p.z + 3.36, along = -x * Math.sin(0.1) - z * Math.cos(0.1);
         hit("door", Math.hypot(x * Math.cos(0.1) - z * Math.sin(0.1), Math.max(0, -along, along - 0.95)) - 0.026);
