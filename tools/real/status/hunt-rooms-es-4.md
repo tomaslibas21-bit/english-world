@@ -1,4 +1,4 @@
-New light needed — threads
+New light needed — threads, salon
 
 # Puerto Colibrí · rooms-es-4 · round two
 
@@ -6,7 +6,12 @@ I used the 50 minutes in the assignment, starting at 08:48 UTC, and the Spanish 
 
 ## Repaired
 
+- **Salon** · From the styling chairs the freestanding mint cabinet was transparent. Its one backing faced the bottles and the planks had no rear faces. In `rooms/salon.ts` I fitted a rear panel up to the underside of the bevel and omitted one concealed rectangle under the cap of the wall unit. No net triangles. Seated and standing rays in `check_room.ts salon` originally saw 44 pieces from behind. With the panel that fell to 35, with the entire 907-hit group gone. I also inset the oak back between the side boards of the wall unit and gave the rear row of bottles another 2 cm of clearance.
 - **Threads** · The door trim showed through five shelves and the dressing room had a dark patch visible from the entrance aisle. In `rooms/threads.ts` I kept the shelf's left end, shortened the five bays and header together, inset the back between the end posts and ended the beam against the full-height partition. Its cap ends at 8.785 m on the wall, before the door casing at 8.82. The overlapping oak and lacquer faces and both shared plaster faces are gone in the built geometry. Packed piece count stays 12,721. `tall_things.ts threads` updated just the seven camera boxes in `rooms/tall.json`. Type check clean.
+
+## Second look
+
+- **Threads 8.0/10** · Repeated both phone eye lines in even light, then checked from 0.25,1.65,-4.25 at the end of the shelves and 3.82,1.65,3 under the corner. The fifth bay has uninterrupted oak behind the folds and the jamb is clear. No shared faces at the partition. All second marks here judge the repair in even light, pending the new bake.
 
 ## First walk
 
@@ -18,6 +23,7 @@ I used `room.mjs` with guests and the woman learner. I took “look first” roo
 
 ## Before repairs
 
+- **Salon 5.8/10** · Ten views. A convincing tiled floor, mirrors and waiting area. From (3.05,1.65,-0.55) facing (3.14,0.76,0.98) the bottles look suspended through the back of their cabinet. The services strip cuts through the brass price frame from (-1,1.65,-2.62) towards (-1,2.38,-5). Desktop 896 × 504, FOV 55°.
 - **Threads 6.7/10** · Warm light and a good view of Valeria, but a black rectangle on the dressing room wall and a pale striped post through the last bay of shirts. Phone, 768 × 432, FOV 55°, (3.3,1.65,2.4) towards (5.9,1.35,4.4) and (-2,1.65,-2.5) towards (-2,1.3,-5.7). Desktop and phone peaks on the walk were 1,031,426 and 358,987 triangles.
 - I measured pairs of overlapping rectangles facing the same way, at the same depth, in the built meshes. At Hilos the fitting-room beam overlaps the end wall by 26 × 42 cm before bevels. The back door's left trim and the oak backing share 1,931 cm². At the salon the two printed boards over the colour chart share 280 cm². At the bank an oak leaflet rack shares 3,862 cm² with the marble wall.
 - `check_room.ts` found 907 back hits in the group around the salon shelf and 132 at the bank ticket machine. Nothing hanging by its 3 cm test except 39 pieces at the pharmacy baskets. That test omits the loose base and supports in pharmacy.ts, so I would not use that count alone to change them.
