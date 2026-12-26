@@ -17,7 +17,7 @@ const E = new THREE.Vector3(), P = new THREE.Vector3(), M = new THREE.Vector3(),
 /** What the call's panel leaves of the picture. */
 let area = { w: 1, h: 1, x0: 0, x1: 1, y0: 0, y1: 1, low: false }, asked = -1e9;
 function free() {
-  const now = performance.now(); if (now - asked < 200 && area.w === innerWidth && area.h === innerHeight) return area; asked = now; const w = innerWidth, h = innerHeight; area = { w, h, x0: 0, x1: w, y0: 0, y1: h, low: false }; /* (the words low in the picture: what is free lies between the call's sign at the top and them) */ const low = lowTalk(); if (low) { area.low = true; area.y0 = h * 0.20; area.y1 = Math.max(h * 0.42, low.picture.y1 - h * 0.4); return area; } let x0 = 1e9, x1 = -1e9, y0 = 1e9;
+  const now = performance.now(); if (now - asked < 200 && area.w === innerWidth && area.h === innerHeight) return area; asked = now; const w = innerWidth, h = innerHeight; area = { w, h, x0: 0, x1: w, y0: 0, y1: h, low: false }; /* (the words low in the picture: what is free lies between the call's sign at the top and them) */ const low = lowTalk(); if (low) { area.low = true; area.y0 = h * 0.20; area.y1 = Math.max(h * 0.42, low.top); return area; } let x0 = 1e9, x1 = -1e9, y0 = 1e9;
   for (const e of document.querySelectorAll<HTMLElement>(".convo > *")) { const q = e.getBoundingClientRect(); if (q.width < 40 || q.height < 20) continue; x0 = Math.min(x0, q.left); x1 = Math.max(x1, q.right); y0 = Math.min(y0, q.top); }
   if (x1 > x0) { if (x1 - x0 > w * 0.7 && x0 < w * 0.15) area.y1 = Math.max(h * 0.2, Math.min(h, y0)); else if (x0 > w * 0.4 || (x0 >= w * 0.15 && x1 > w * 0.85)) area.x1 = Math.max(w * 0.2, x0); /* (a phone held sideways: a narrow strip at the left) */ else if (x1 < w * 0.6) area.x0 = x1; } return area;
 }

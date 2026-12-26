@@ -54,7 +54,7 @@ export class TalkCam {
   end(): boolean { const cut = this.on && (this.kind === "mine" || this.kind === "mineClose" || this.kind === "both" || this.kind === "hands"); this.on = false; return cut; }
   /** One set-up: where the camera is (`p`), what it looks at (`at`), how wide it is (degrees). `me`, `him`: their eyes; `aspect`: of the part of the picture that is free. */
   private set(k: Kind, me: THREE.Vector3, him: THREE.Vector3, aspect: number, h: 1 | -1, push: number): number {
-    D.subVectors(him, me).setY(0); const d = D.length() || 1; D.multiplyScalar(1 / d); R.set(-D.z * h, 0, D.x * h); const thin = clamp((1.7 - aspect) / 0.9, 0, 1), tall = (k1: number, w: number) => Math.max(k1, w / aspect); let want = 1, down = 0.33, aside = 0;
+    D.subVectors(him, me).setY(0); const d = D.length() || 1; D.multiplyScalar(1 / d); R.set(-D.z * h, 0, D.x * h); const thin = clamp((1.7 - aspect) / 0.9, 0, 1), tall = (k1: number, w: number) => Math.max(k1, w / Math.max(0.6, aspect)); let want = 1, down = 0.33, aside = 0;
     // (from further back where they stand far from each other: the near one would be a giant)
     const back = clamp(0.40 + d * 0.30, 0.78, 1.30);
     if (k === "first") { const w = this.way; /* (no two talks begin alike) */ p.copy(me).addScaledVector(D, w[0]).addScaledVector(R, w[1] - 0.25 * thin); p.y = Math.max(me.y, him.y) + w[2]; at.copy(me).lerp(him, 0.72); at.y = Math.min(me.y, him.y) - 0.06; want = tall(1.95, 1.9); down = 0.28; if (this.cues.hand && this.cues.handT < 3) { want *= 0.86; down = 0.48; } }
@@ -68,6 +68,8 @@ export class TalkCam {
   }
   /** Is this set-up free, for whom it shows? */
   private good(k: Kind, me: THREE.Vector3, him: THREE.Vector3, aspect: number, h: 1 | -1, clear: Clear): boolean {
+    // In the narrow strip beside a sideways phone's card there is room for one face.
+    if (aspect < 0.65 && (k === "first" || k === "both" || k === "hands")) return false;
     this.set(k, me, him, aspect, h, 0); const eye = t1.copy(p); if (k === "both" || k === "first" || k === "hands") return clear(me, eye) && clear(him, eye) && clear(t2.copy(me).lerp(him, 0.5).setY(Math.min(me.y, him.y) - 0.22), eye);
     const face = k === "mine" || k === "mineClose" ? me : him; if (!clear(face, eye) || !clear(t2.copy(face).setY(face.y - 0.22), eye)) return false; if (k === "over" || k === "mine") return true; const other = k === "close" ? me : him; return Math.hypot(eye.x - other.x, eye.z - other.z) > 0.27;
   }
