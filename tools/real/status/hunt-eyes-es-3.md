@@ -8,6 +8,12 @@ I used the 50 minutes in the order and the limits of the street patch (x −5…
 
 **Red scooter between Banco del Puerto and Correos.** The reported overlap is consistent with the geometry. The scooter at (22.05, −0.60) points east, slightly towards the wall. In the pieces from `town/centre.ts` it reaches x 22.930, the postal bicycle starts at 25.200. The bed in `plants.ts` starts at 22.350. The red hibiscus grows at (22.94, −0.10) with a 0.79 m brush radius. The front mudguard ends only about 0.31 m from its stem.
 
+## Measurements on the unchanged streets
+
+- `npx tsx tools/real/walkmap.ts --check` counted 1,379,324 triangles and found that the map fits. `npx tsx tools/real/check_hang.ts 300` checked 195,518 pieces. Its six flagged groups were outside the patch. Its 10–15 cm tolerance can miss a floating rail.
+- The scooter test uses the x extent of the low pieces from `buildCentre` against the larger of the foliage brush and the physical bed including its 45 mm lip on each side (`green/grass.ts`). Signed clearances on the baseline are −0.778 m and +0.888 m. These are conservative horizontal bounds. The two other scooters have room on the planting side. The teal one starts around x 38.05 beyond the east bed's rim at 37.695. The white one at the police station points along z, west of the agave bed's x 64.205 rim.
+- The bank ramp is separate from the scooter. On the outside of its right edge the posts in `town/centre.ts` start 0.10 m above the local zero at z 2.95 and 0.246 m up at z 0.92. The sidewalk is at local y 0.002. At the second post, 0.92 is beyond the 0.90 m upper tread in `town/buildings.ts`. The lower tread there is 0.12 m high. This leaves 98 and 126 mm of air under the centre lines. Both rails have the same endpoints.
+
 ## Walk
 
 Eight positions each, looking from 1.65 m on both tiers with `tools/real/town_at.mjs` (phone 640×360, computer 960×540). Each group below is the JSON argument for one walk, in order. **B** bank, **P** post, **O** office, **C** police, **Q** bandstand and lotería, **S** stalls, **L** seating and bikes.
