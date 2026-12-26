@@ -616,7 +616,7 @@ function Settings({ close }: { close: () => void }) {
             <button key={v} className={activeStyle === v ? "on" : ""} onClick={() => {
               const u = new URL(location.href), forced = u.searchParams.has("style");
               if (s.worldStyle === v && !forced) return;
-              game?.savePlace?.();
+              if (activeStyle === "cinematic" || v === "cinematic") game?.savePlace?.();
               set({ worldStyle: v });
               u.searchParams.delete("style");
               setTimeout(() => forced ? location.replace(u.href) : location.reload(), 200);

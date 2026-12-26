@@ -1,5 +1,5 @@
 import { isPhoneDevice } from "../game/quality";
-import { STYLES_ENABLED } from "../game/worldStyles";
+import { selectedStyle, STYLES_ENABLED } from "../game/worldStyles";
 // UI state shared between the React overlay and the game.
 import { create } from "zustand";
 import { PassingLine, readingHold } from "../game/life/passingLine";
@@ -58,8 +58,9 @@ export type PlayMode = "town" | "light";
 const DEFAULT_STYLE = STYLES_ENABLED ? import.meta.env?.VITE_DEFAULT_STYLE as WorldStyle | undefined : undefined;
 
 /** Phones (a touch screen and a narrow one) start in the light mode, other devices in the 3D town. */
-function defaultPlayMode(): PlayMode {
-  return isPhoneDevice() && !DEFAULT_STYLE ? "light" : "town";
+function defaultPlayMode(style: WorldStyle): PlayMode {
+  if (DEFAULT_STYLE === "cinematic" && selectedStyle(style) === "cinematic") return "town";
+  return isPhoneDevice() ? "light" : "town";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -68,7 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8, phoneCalls: true, textMessages: true,
   textSize: typeof window === "undefined" || window.innerWidth > 900 ? 1.15 : 1,
   quality: "high", cameraFollow: true, onDevice: false, sayLt: true, sayIpa: true, worldStyle: DEFAULT_STYLE || "blocks",
-  play: defaultPlayMode(),
+  play: defaultPlayMode(DEFAULT_STYLE || "blocks"),
 };
 
 /** Is a conversation held in front of its picture? The learner's choice if they made one. Without one, the 3D
@@ -266,6 +267,7 @@ export function usesTownNotes(s: Pick<Store, "screen" | "settings" | "conv" | "h
  *  when the learner picks the picture, and it is kept. */
 export function migrateSettings(saved?: Record<string, any>): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(saved || {}) } as Settings & { v?: number; guide?: boolean; autoListen?: unknown };
+  if (DEFAULT_STYLE === "cinematic" && saved?.worldStyle && !saved.play) s.play = defaultPlayMode(s.worldStyle);
   if ((s.v ?? 1) < 2) { s.ltNatural = false; s.suggestions = false; s.v = 2; }
   if ((s.v ?? 1) < 3) { delete s.guide; s.v = 3; }
   if ((s.v ?? 1) < 4) { s.onDevice = false; s.v = 4; }
