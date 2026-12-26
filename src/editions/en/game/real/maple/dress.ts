@@ -13,7 +13,8 @@ import { TILE, knitSheet, type Knit } from "./knit";
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, n4 = (x: number) => x.toFixed(4), lin = (hex: string): [number, number, number] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, v3 = (v: number[]) => `vec3(${v.map(n4).join(", ")})`;
 /** the fabrics by the numbers the shared code knows them by (what is next to the skin, what lies over a thigh): wool where linen was, denim where chino was; the zip is new */
 const WOOL = F.linen, JEANS = F.chino, TEE = F.rib, ZIP = 15;
-const COLOR = { woman: { wool: "#cbb897", jeans: "#435a75" }, man: { wool: "#3e4b3c", jeans: "#262f41", tee: "#f4f2ec", zip: "#a99c82" } };
+/** (the zip's band; a shade deeper than the knit, which has to stay a colour in the shade of a porch as well: at first he stood there as a black shape) */ const BAND = "#3e4b3c";
+const COLOR = { woman: { wool: "#cbb897", jeans: "#435a75" }, man: { wool: "#54654c", jeans: "#384663", tee: "#f4f2ec", zip: "#a99c82" } };
 /** measures of the two (m, at rest, on their soles): elbow, which way upper arm and forearm point (left side), knee, where the knit ends and how high its ribbing is at hem and cuff, how far the T-shirt or the neck's band reaches down */
 const BODY = {
   man: { elbow: [0.261, 1.198, 0.008], up: [0.2166, -0.9756, -0.0368], fore: [-0.1350, -0.9391, 0.3177], knee: 0.552, hem: 0.948, belly: 1.14, rib: 0.047, cuff: 0.055, neck: 1.592, neckline: [-0.010, -0.048, -0.006], zc: 0.024, shoulder: 1.463, hip: 1.014, wide: 0.18 },
@@ -80,7 +81,7 @@ const WEAR = (man: boolean, M: ReturnType<typeof moves>) => { const B = man ? BO
       float r = sin(q.x * 3300.), k = 1. - smoothstep(.0004, .0009, fw); diffuseColor.rgb = min(diffuseColor.rgb * (1.02 + .06 * pn(q * 60.)), vec3(.93)) / mix(1., clamp(vO, .42, 1.), .85); if (pcs > 10.5) { gRel += r * .00020 * k; diffuseColor.rgb *= 1. - .09 * (.5 - .5 * r) * k; } gRough = .9; gBack = c0 * .05; }
     if (kd > 14.5) { // the zip: small metal teeth on a woven tape
       float two = step(21.5, pcs), v = -q.y, m_ = 1. - smoothstep(.0006, .0016, fw), at_ = two > .5 ? abs(v - .0046) : abs(v - .0072), w_ = two > .5 ? .0030 : .0024, on_ = 1. - smoothstep(w_ - .0002, w_ + .0002, at_), sd = two > .5 && v > .0046 ? .5 : 0., t_ = abs(fract(q.x / .0023 + sd) - .5), tooth = smoothstep(.10, .20, t_);
-      tooth = mix(.62, tooth, m_); vec3 tape = ${v3(lin(COLOR.man.wool))} * .62; diffuseColor.rgb = mix(tape, c0 * mix(.18, 1., tooth), on_); gMetal = on_ * tooth * .85; gRough = mix(.85, .34, on_ * tooth); gRel += on_ * tooth * .0007 * m_; }
+      tooth = mix(.62, tooth, m_); vec3 tape = ${v3(lin(BAND))} * .62; diffuseColor.rgb = mix(tape, c0 * mix(.18, 1., tooth), on_); gMetal = on_ * tooth * .85; gRough = mix(.85, .34, on_ * tooth); gRel += on_ * tooth * .0007 * m_; }
     if (kd > 5.5 && kd < 6.5) { // leather: 0 the sole, 1 the stacked heel, 2 the upper, 3 the shaft
       float len = ${man ? ".310" : ".262"}, g = mix(.5, pn(q * 1500.) * .6 + pn(q * 640.) * .4, fine), w = pn(q * 36.), big = pn(q * 12. + 2.), x_ = q.x / len;
       if (pcs < .5) { diffuseColor.rgb *= .80 + .35 * w; gRough = .74; ${man ? "{ /* (the welt: a pale strip with its stitches, seen from above) */ float top_ = smoothstep(.0080, .0088, q.y); diffuseColor.rgb = mix(diffuseColor.rgb, " + v3(lin("#8a6239")) + " * (.8 + .3 * w), top_); float d_ = smoothstep(.0002, .0009, abs(fract(q.x / .0052) - .5) * .0052 - .0006); sew = top_ * d_ * .8 * mid; thread = vec3(.62, .48, .30); }" : ""} }
