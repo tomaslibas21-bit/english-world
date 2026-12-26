@@ -86,3 +86,4 @@ The complete phone render changes the interpretation of two of the road views. R
 Paths are relative to `src/game/real/`. The shape checks use the assembled east kit before lighting.
 
 - **T4 · Fares.** In `town/east.ts` I brought the stand to (126.05, 4.72) on the same paving, just behind the line of the SITIO posts at x 125.95. I narrowed the foot spacing to clear the pot. Lettering now sits 60.6 cm ahead of the climber centre. The clearance check counts the heading and all five fares. Text and prices are unchanged.
+- **A4 · Trolleys.** In `town/east.ts` I fitted four carts between the two existing pots, tapered the rails, put the front tyres under a crosspiece, extended the coloured panels to their uprights and folded all but the leading deck against the handles. The minimum conservative clearance to a rim went from −46.4 cm to +14.6 cm. There is now just one horizontal platform, so the steel surfaces no longer lie on one another.
