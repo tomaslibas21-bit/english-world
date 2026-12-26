@@ -13,6 +13,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 - **Hotel register and entrance** · The five blank key cards now borrow the hotel's sunset artwork, and the freestanding green book has its own catalogue jacket and a closed page edge. `hotel.ts` reuses `jacket` from `libros.ts`. The table check still passes, the digest is unchanged and the two triangle totals are now 165,508 and 265,199.
 - **Visitor book and leaflet fan** · In `src/game/real/rooms/visitor.ts` I kept both page curves, printed the guest book on them and filled the fore edges down to their cover at 14 mm. I added a nib and trim to the pen and the destinations to all five leaflets. The room now uses the same `curves` pass as the hotel to discard degenerate triangles at closed ends. The fixed digest matched on both tiers and counts fell to 108,928 and 192,407 before the lens and socket work.
 - **Visitor pendant** · In `visitor.ts` I extended the brass sockets on the 1.75 enamel and 1.25 wicker shades down over the top 10 mm of the bulb, using their existing light. The fixed-only support tool omits loose pieces. Running its same 3 cm test over both arrays drops the visitor count from one to zero.
+- **Visitor binoculars** · In `visitor.ts` I capped both ends of each barrel with dark glass, a rubber rim and the step from body to eyepiece. The four lenses and collars take the light of the counter. Both tiers build with finite attributes, unchanged light coordinates and fewer triangles than before.
 
 ## First look
 
