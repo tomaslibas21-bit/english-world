@@ -1,4 +1,4 @@
-New light needed — airport, clinic.
+New light needed — airport, clinic, gas-station.
 
 # Puerto Colibrí · rooms-es-1
 
@@ -13,6 +13,7 @@ I used the 50 minutes in the assignment, the four Spanish interiors only and the
 - Airport, round planter at the fork. The bed used the same glossy `granito` as the inlaid floor bird. In `airport.ts` I switched to the soil already used by the palms, varied the small rosettes' shape and colour and brought the matte limestone up to 35–85 mm radius. Counted 32 stones on phone, 64 on computer, as before. The whole airport now has 182,560 / 430,999 triangles after detail, down 32 / 640. Packing scale holds at 1.632 and the picture sheet still ends at row 3695.
 - Clinic, examining couch. In `clinic.ts` and `clinic-things.ts` the two gathered front panels now use a target flat width to determine fold depth. Width after the seeded variation is 3.518 + 3.482 = 7.000 m at the top. They could overlap by 74 cm. No change to the side return, rail, hook count, hem height, gap between the stacks, collision rectangles or doctor's position. The curtains stay open during play.
 - Clinic, reception and office. Bright squares broke the marble pattern around the plant and monitor. `clinic.ts` used little opaque copies of the worktop with independent lighting on both desks. I replaced them with the existing soft contact marks. Moved the pot behind the leaflet box, gave the ten single faces paper backs and kept their feet within the box sides. The clinic check now finds no unsupported pieces, and the back of a leaflet is no longer among the most frequent backwards hits.
+- Gas station, right wall by the ATM. In the PC and phone views from the hats and snacks the switch duct masked part of EXTINTOR. Its 24 mm width lay at 6.388–6.412 m along the wall, inside the sign at 6.25–6.45. In `tienda.ts` I moved the switch and its whole run together to 6.02 m. Its right edge is now 6.032, leaving 218 mm clear, also clear of the framed map. The extinguisher stays below its sign.
 
 ## First checks
 
