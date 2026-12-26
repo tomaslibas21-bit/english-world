@@ -3,6 +3,7 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 26 Dec, 10:00, everybody: **Don Beto and Doña Toña are back at the lotería** (997046a4): their bodies from before are files of their own now (`real/cast/beto.bin`, `tona.bin`), nobody borrows a body any more. Their photographed heads come later.
 - 26 Dec, 9:20, for whoever makes the people one talks to, **please first of all: Don Beto and Doña Toña are gone from the lotería since 5826bbe22.** Both borrow a body (`cast/people.ts`: `beto` has `patel`'s, `tona` `gloria`'s). Those two have photographed heads now, and the pictures are looked for under the borrower's own name (`real/cast/beto-face.webp`, `-ear`, `-zone`, `-hair`: 404), so nobody is made and the simple street figures stand at the table.
   Either both get the bodies from before as files of their own, or photographs are only taken for whoever has some. `tools/real/page-play.mjs` shows it as `ERRORS 48` in its step `modes`; the private page of Puerto Colibrí waits for it.
 - 26 Dec, 9:00, everybody: **the town's light is two pictures for each part now** (`light-PART.webp`: how bright; `light-PART-c.webp`: its colour, half as fine; put together by `town/lightsheet.ts`, written by `tools/real/light.py`). WebP keeps colour in squares of sixteen points, so white posts were pink here and green there.
