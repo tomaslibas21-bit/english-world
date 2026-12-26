@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { Shapes, type Boat } from "@/game/real/sea/boats";
+import { Boats, Shapes, type Boat } from "@/game/real/sea/boats";
 import { HERE } from "../sea/shore";
 import type { RGB, V3 } from "@/game/real/kit";
 import { hex } from "@/game/real/street";
-import { looseMaterial, type Tier } from "@/game/real/materials";
+import type { Tier } from "@/game/real/materials";
 import { seaY } from "@/game/real/town/swell";
 import { lobsterBuoys } from "./s9-moorings";
 
@@ -168,12 +168,14 @@ function fitHull(ride: Boat, hull: THREE.LOD) {
 
 export function fleet(tier: Tier, time: { value: number }) {
   const g = new THREE.Group(), pc = tier === "pc";
-  const m = looseMaterial({ tier }, { vertexColors: true, roughness: .5, envMapIntensity: .91, side: THREE.DoubleSide }, undefined, "lobster");
+  // Shapes carries the same roughness and waterline attributes as the
+  // launches. Share their finish, including the wet edge and scuffed paint.
+  const m = new Boats(tier).mat;
   const boats = berths.map((p, i) => {
     const hull = new THREE.LOD(), close = new THREE.Mesh(boat(i, pc, false), m);
     hull.name = p.id;
     hull.scale.set(.765, .8, .755);
-    close.receiveShadow = true;
+    close.castShadow = close.receiveShadow = true;
     hull.addLevel(close, 0);
     hull.addLevel(new THREE.Mesh(boat(i, pc, true), m), pc ? 65 : 34, .11);
     g.add(hull);

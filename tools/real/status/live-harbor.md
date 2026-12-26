@@ -2,7 +2,7 @@ no new light
 
 # Maple Harbor • live-harbor
 
-Base `mh/live` at `818e6b94`. I used the requested 50 minutes and `/workspace/look`.
+Base `origin/mh/live` at `818e6b94`. I followed the 50-minute order and used `/workspace/look`.
 
 ## Trap buoys
 
@@ -12,19 +12,21 @@ I compared the instance matrices against a separate run of the live generator at
 
 ## Reading the live layout
 
-The live lobster boats have `rideBoat` set. Rides treats each as a movable 3.9 by 1.3 m half-extent box, not the fallback row of circles. The original look added generic launches for them as well as an unrelated decorative fleet. The live pier motorboat starts at (-17.15, -75), east of the pier.
+The live lobster boats have `rideBoat` set. Rides uses movable boxes with half length 3.9 m and half beam 1.3 m. The original look added generic launches for them as well as an unrelated decorative fleet. The live pier motorboat starts at (-17.15, -75), east of the pier.
 
 The promenade view shows Harbor Kayaks at the buoy rack site. The dining terraces also occupy part of both trap sites. I kept the baked structures and worked around them.
 
 ## Boats
 
-The sample now places just the two working boats, ivory with red trim at (-43.6, -80.5, π) and green with ivory trim at (76, -92, 2). In the game the lobster hull replaces the generic launch on the ride's own moving frame. The mooring ball floats independently and the pennant follows the bow until the boat leaves. The buoys use the finer water when it is on.
+The sample now places just the two working boats, ivory with red trim at (-43.6, -80.5, π) and green with ivory trim at (76, -92, 2). In the game the lobster hull replaces the generic launch on the ride's own moving frame. The mooring ball floats independently and the pennant follows the bow until the boat leaves. The buoys use the finer water when it is on. The lobster boats now use the same weathered paint, wet edge and finish as the motorboat.
 
 Measured the rendered mesh coordinates on both tiers. Forward extent 3.919 m, aft 3.825 m and amidships half beam 1.309 m against the live 3.9/3.9/1.3. Verified the pennant endpoints against the cleat and the ball every 0.2 s for 60 s and checked that moving one boat away leaves just one pennant. The visible motorboat nose originally reached 2.81 m from centre, 61 cm beyond the stop. In the cinematic fleet I shortened the forward half to 2.206 m on PC and 2.204 m on phone, keeping the driver, tiller and outboard in place.
 
 ## Driving
 
 The given (-26.6, -72) missed the live pier launch. At (-17.15, -71.7) the live game offered the pier boat. I boarded in the phone game and used its driveBoat for seven straight runs from 9 m away, both ends and a side of the west boat and all four sides of the east one. Final centre distances 6.099 m end on, 3.499 m abeam, speed effectively zero. I also ran the same Rides collision code on open water from all eight directions and raycast the stationary meshes at 36 cm above datum. Stop errors at the lobster hulls were 5 to 18 cm. These are scripted tests with reset approaches. The 44 real-style tests passed.
+
+I repeated the eight approaches with the moving cinematic Fleet and the actual motorboat bow on both tiers. For each stop I sampled the bow's projection along the approach against the visible lobster hull at y = 0.36, every 125 ms for 20 s using the town swell. Across 2,560 samples the extremes were 1.5 cm overlap and 26.2 cm gap, within the 30 cm target. I checked that shared motorboat geometry gets shortened only once and that returning a lobster boat to its berth restores the line.
 
 ## The sand
 
@@ -34,4 +36,10 @@ Compared six views with `town_at.mjs` before building. The look already has dryi
 - The rack stands on the stone cap at (-42.6, -66.12) in front of Harbor Kayaks, clear of the vests. The blue skiff rests on two blocks at (-47.68, -69.42), clear of the counter.
 - Paired painted chairs and stump tables near x -70, 18, 52 and 88, branches near -90, 4 and 62. Small shifts leave space for the baked grass, umbrellas and net. No new gear on the pier path, the three car landings or the surf school approach.
 
-Checked the bounds of 2,267 new patches against 25,397 patches from `buildBeach`. No overlaps. Flooding occupied cells from the sand and the stone cap at 1.5 cm resolution found no detached pieces. Full gear before culling is 14,004 triangles on phones, 14,032 on computers. The supplied west camera looks into the tour booth, so I also used (-49, 2, -74) toward (-43.6, 1, -80.5) to see the boat.
+Checked the bounds of 2,267 new patches against 25,397 patches from `buildBeach`. No overlaps. Flooding occupied cells from the sand and the stone cap at 1.5 cm resolution found no detached pieces. The loose gear has soft shadows on the sand in one extra draw call. Including these the gear before culling is 15,744 triangles on phones and 15,772 on computers.
+
+## Pictures
+
+The supplied west camera looks into the tour booth, so I also used (-49, 2, -74) toward (-43.6, 1, -80.5) to see the boat.
+
+I reviewed fourteen phone-tier landscape pictures from the rack west of the pier through the gear and along the beach, including both lobster boats from the sand. The pier entrance was clear. The widest count in this pass was 308,259 triangles. This pass led me to add the contact shadows beneath the chairs, pots, line, skiff, crates and logs.

@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { Kit, type V3 } from "../kit";
 import { materials, type Look } from "../materials";
 import { hex, mul } from "../street";
@@ -7,13 +8,52 @@ import { liveries } from "./s9-moorings";
 
 const oak = hex("#926949"), salt = hex("#f3ebd7"), iron = hex("#414340"), cord = hex("#cebb94");
 
+// All the soft contact shadows in one pass, following the two slopes of
+// the sand in town/ground. groundY steps up onto the terrace at the traps.
+class Gear extends Kit {
+  private points: number[] = [];
+  private colors: number[] = [];
+  private indices: number[] = [];
+
+  contact(x: number, z: number, rx: number, rz: number, strength: number) {
+    const n = 10, start = this.points.length / 3;
+    const point = (a: number, r: number, alpha: number) => {
+      const [u,,v] = this.place([x + rx*r*Math.cos(a), 0, z - rz*r*Math.sin(a)]).p;
+      const y = (v + 68.5) * (v < -68.5 ? .05/2.1 : .03/2.2);
+      this.points.push(u, y + .003, v);
+      this.colors.push(.014, .012, .018, alpha);
+    };
+    point(0, 0, strength);
+    for (const r of [.54, 1]) for (let i=0; i<n; i++) point(i*2*Math.PI/n, r, r===1 ? 0 : strength*.68);
+    for (let i=0; i<n; i++) {
+      const a = start + 1 + i, b = start + 1 + (i+1)%n;
+      this.indices.push(start,a,b, a,a+n,b, b,a+n,b+n);
+    }
+  }
+
+  shadows() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.points, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(this.colors, 4));
+    g.setIndex(this.indices);
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const shade = new THREE.Mesh(g, m);
+    shade.name = "real-contact";
+    shade.renderOrder = -1;
+    return shade;
+  }
+}
+
 // The dining terraces start at -68.6. Nest the traps against the slats
 // on the sand, out of the way of the tables and the walk to the pier.
-function pots(k: Kit, x: number, rows: number) {
+function pots(k: Gear, x: number, rows: number) {
   const z = -68.15, base = groundY(x, z) - .009;
   k.at(x, base, z, 0, () => {
     for (let j = 0; j < rows; j++) for (let i = 0; i < rows-j; i++) {
-      k.at((i - (rows-j-1)/2)*.97, j*.43, 0, (i-j)*.027, () => trap(k, i+j));
+      const u = (i - (rows-j-1)/2)*.97;
+      if (!j) k.contact(u,0,.78,.453,.54);
+      k.at(u, j*.43, 0, (i-j)*.027, () => trap(k, i+j));
     }
     // A coil of warp with the loose end run through the last trap.
     const u = rows*.485+.31, turns: V3[] = [];
@@ -22,12 +62,14 @@ function pots(k: Kit, x: number, rows: number) {
       turns.push([u-r*Math.cos(a), .027+i*.0028, r*Math.sin(a)]);
     }
     turns.push([u-.27,.17,.13], [u-.37,.21,.23], [u-.41,.17,.328], [u-.49,.026,.419]);
+    k.contact(u,0,.359,.366,.54);
     k.tube("rope", turns, .021, 5, { tint: cord, lm: 2 });
   });
 }
 
-function crates(k: Kit) {
+function crates(k: Gear) {
   const x = -21.4, z = -68.14;
+  k.contact(x,z,.616,.444,.72);
   for (const [i, color] of ["#345c81", "#bf4731", "#447897"].entries()) {
     k.at(x + Math.sin(i*3.9)*.032, groundY(x,z)-.009+i*.306, z, .1 - i*.069, () => {
       const tint = hex(color), slat = { tint, lm: 3, skip: "" };
@@ -48,7 +90,7 @@ function crates(k: Kit) {
 
 // The rack stands on the stone cap in front of Harbor Kayaks. Six short
 // bridles, each looped over its own peg and through the float's stick.
-function rack(k: Kit) {
+function rack(k: Gear) {
   k.at(-42.6, .53, -66.12, 0, () => {
     for (const s of [-1,1]) {
       k.box("wood", s*1.3, -.012, 0, .115,1.586,.117, { tint: oak, lm: 4, bevel: .009 });
@@ -71,14 +113,16 @@ function rack(k: Kit) {
 
 // An inverted skiff. Each bolster runs from below the sloping sand up
 // to the underside of the gunwale at that station. Bow to local +Z.
-function skiff(k: Kit) {
+function skiff(k: Gear) {
   const x = -47.68, z = -69.42, rot = .44, blue = hex("#366481");
   const stations = [
     [-1.7,.462,.056], [-1.43,.566,.023], [-.99,.64,0], [0,.686,.015],
     [.65,.585,.033], [.99,.456,.06], [1.36,.259,.093], [1.71,.034,.125]
   ];
   k.at(x, groundY(x,z), z, rot, () => {
+    k.contact(0,-.116,.963,2.211,.56);
     for (const [t,w,rise] of [stations[2], stations[5]]) {
+      k.contact(0,t,w*1.63,.233,.68);
       k.box("wood", 0,-.061,t, 2*w+.193,.224+rise,.174, { tint: oak, lm: 3, bevel: .009 });
     }
     const row = (s: number, f: number, h: number, lap = 0): V3[] =>
@@ -103,12 +147,14 @@ function skiff(k: Kit) {
 }
 
 // Broad arms, a fan of seven sawn boards and a low sloping seat.
-function chair(k: Kit, x: number, z: number, rot: number, paint: string) {
+function chair(k: Gear, x: number, z: number, rot: number, paint: string) {
   const c = hex(paint);
   k.at(x,groundY(x,z),z,rot,()=>{
+    k.contact(0,0,.683,.623,.5);
     const rail = (u: number, y: number, v: number, w: number, h: number, d: number) =>
       k.box("trim",u,y,v,w,h,d,{ tint:c, lm:3, skip:"" });
     for (const s of [-1,1]) {
+      for (const v of [-.268,.273]) k.contact(s*.332,v,.162,.179,.69);
       rail(s*.332,-.036,-.268,.062,.625,.086);
       rail(s*.332,-.036,.273,.062,.625,.086);
       rail(s*.343,.586,.014,.134,.043,.746);
@@ -133,7 +179,7 @@ function chair(k: Kit, x: number, z: number, rot: number, paint: string) {
   });
 }
 
-function beachSeats(k: Kit) {
+function beachSeats(k: Gear) {
   // Clear of the drying net, grass clumps, umbrellas and access steps.
   const pairs: [number,number,string,string][] = [
     [-70,-67.91,"#eab244","#476fa7"], [18,-67.4,"#ce594a","#f6ecd9"],
@@ -142,13 +188,16 @@ function beachSeats(k: Kit) {
   for (const [x,z,a,b] of pairs) {
     chair(k,x-.625,x===18 ? -68.13 : z,.14,a);
     chair(k,x+.625,z+.04,-.16,b);
-    k.lathe("wood",x===18 ? x-.14 : x,groundY(x,z-.21)-.029,z-.21,[[.206,0],[.181,.42],[.174,.443],[0,.443]],10,{ tint:oak, lm:3 });
+    const u = x===18 ? x-.14 : x;
+    k.contact(u,z-.21,.386,.371,.74);
+    k.lathe("wood",u,groundY(u,z-.21)-.029,z-.21,[[.206,0],[.181,.42],[.174,.443],[0,.443]],10,{ tint:oak, lm:3 });
   }
 }
 
-function driftwood(k: Kit) {
+function driftwood(k: Gear) {
   for (const [x,z,yaw,l] of [[4,-68.38,.26,2.52],[62,-69.4,-.5,2],[-90,-68.22,.19,2.26]]) {
     k.at(x,groundY(x,z),z,yaw,()=>{
+      k.contact(-.04,.05,l*.641,.329,.69);
       const bark = { tint: hex("#c6ae8f"), lm: 3 };
       k.tube("drift", [[-l*.5,.135,.048],[-l*.38,.156,.036],[-.16,.121,0],[.27,.108,0],
         [l*.42,.084,.09],[l*.5,.168,.073]], t=>.197-.107*t, 7, bark);
@@ -162,7 +211,7 @@ function driftwood(k: Kit) {
 }
 
 export function harborGear(look: Look) {
-  const k = new Kit(), phone = look.tier === "phone";
+  const k = new Gear(), phone = look.tier === "phone";
   pots(k,-38.2,3);
   pots(k,-23.4,2);
   rack(k);
@@ -171,6 +220,7 @@ export function harborGear(look: Look) {
   beachSeats(k);
   driftwood(k);
   const group = k.build(materials({ ...look, lightMap: null, open: true }),2048,12,phone,phone);
+  group.add(k.shadows());
   group.name = "real-harbor-gear";
   return group;
 }
