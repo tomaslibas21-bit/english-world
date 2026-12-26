@@ -57,17 +57,19 @@ export function front(k: Kit, W: number, H: number, holes: Opening[], o: Finish 
 
 /** A shadow line, bed mould, brackets and projecting cap. */
 export function cornice(k: Kit, w: number, h: number, paint: string = P.white, brackets = true) {
+  // The return overlaps the front at both corners. Step all its mouldings together.
+  if (Math.abs(Math.sin(k.place([0,0,0]).rot)) > .707) h -= .008;
   const c = hex(paint);
-  board(k,w/2,h-.32,.042,w+.168,.26,.084,c);
-  board(k,w/2,h-.34,.06,w+.24,.048,.12,mul(c,.88));
-  board(k,w/2,h-.136,.107,w+.428,.098,.214,c);
-  board(k,w/2,h-.042,.137,w+.548,.064,.274,c);
+  board(k,w/2,h-.32,.034,w+.168,.26,.084,c);
+  board(k,w/2,h-.34,.052,w+.24,.048,.12,mul(c,.88));
+  board(k,w/2,h-.136,.099,w+.428,.098,.214,c);
+  board(k,w/2,h-.042,.129,w+.548,.064,.274,c);
   if (brackets) {
     const n = Math.round((w-.6)/.78);
     for (let i=0;i<=n;i++) {
       const x = .3+i*(w-.6)/n;
-      board(k,x,h-.277,.129,.106,.141,.09,c,{fine:true,skip:"nt"});
-      board(k,x,h-.192,.18,.13,.056,.054,c,{fine:true,pc:true,skip:"nt"});
+      board(k,x,h-.277,.121,.106,.141,.09,c,{fine:true,skip:"nt"});
+      board(k,x,h-.192,.172,.13,.056,.054,c,{fine:true,pc:true,skip:"nt"});
     }
   }
 }

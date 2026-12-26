@@ -136,6 +136,8 @@ no new light
 
 - **Plastic crate handholds and utility meters.** Increased clearance by 6–8 mm at the shared makers. Cleared all 44 grip contacts across the towns and 44 Spanish meter faces.
 
+- **Maple eaves.** Shifted the mouldings in 8 mm and stepped perpendicular returns 8 mm down. Moving only the returns left coplanar end grain. All 77 cornice hits cleared.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
