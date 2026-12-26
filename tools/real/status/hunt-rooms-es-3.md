@@ -9,6 +9,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 - **Museum entrance** · In `src/game/real/rooms/museum.ts` I removed the clear from `story`. The draw trace now shows a cream fill followed immediately by the original seven lines of dark text, with no erasure. The other headings still draw on their own empty areas of the sheet.
 - **Hotel lounge and lift sofas** · In `src/game/real/rooms/hotel.ts` I retired the two books and posy sharing the drinks tray, and the cup inside the hat, using `putAway`. Their old light coordinates remain allocated. Downward rays from 54 cm through all three drink centres hit gloss and oak with no linen. The ray at (7.62, 2.78) hits only the hat's tule weave, with no cup.
 - **Hotel easel** · The thin board in `hotel.ts` now has an oak back and three cut edges sharing its front's light. The short ray from (2.75, 1, 7) that passed through the centre now hits oak. `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_hotel.ts` checks this and all four table rays.
+- **Museum audio guides** · In `museum.ts` I printed a unit number and charge bars onto each of the seven existing screen rectangles on the rack. The room's picture sheet still ends at row 3,887 of 4,096. No new faces.
 
 ## First look
 
