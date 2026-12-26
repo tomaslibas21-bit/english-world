@@ -58,3 +58,25 @@ project checks in progress.
 - The initial TypeScript run passed. A temporary SurfPlay host using
   the loaded x04-surf conversation has checked leaving just after the
   paddle-out starts, including restoring the original player at the ring.
+
+## Playback
+
+- With the real SurfPlay, Surf, controls, outfit and loaded conversation,
+  I ran at 20 steps/s in a temporary host. Desktop beginner used key
+  presses at 960×540. Phone advanced used pad actions at 390×844 and
+  deliberately pressed up too soon. Both paused during the stand window
+  and finished one wave. Beginner followed 4/4 calls. Advanced fell once,
+  retried and followed 6/6. Also stopped both at paddle-out. All four
+  exits restored the original player and NPC visibility and placed the
+  player at (−104.2, −69.9). Host substitutes for town navigation and
+  audio. This run checks the live game, not rendered pixels.
+- In the 960×540 desktop sample the short board was tucked behind the
+  learner and inside the desktop answer area. Matched the teaching rack
+  to Surf.ts at offsets −0.5, −2.9 and 1.9. Framed the two speakers below
+  the question. Projected the rack edges, faces and chosen board into
+  960×540, 1280×720, 390×844, 844×390 and 720×900. At 960×540 the short
+  board now ends near x=498, before the answer column at x=536.
+- The production build passed with a warning about the existing dynamic
+  wheel-kit import. The first realistic test run passed 42/44, with two
+  town tests exceeding their 60-second timeout under parallel load.
+  Retrying with a single worker. Three live tests exceeded 5 seconds.

@@ -275,7 +275,15 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
   /** Where the film's camera stands: from the game's own places, but lower and closer, as a cameraman in the water would. */
   function film(surf: Surf, dt: number, cam: THREE.PerspectiveCamera, aspect: number, tall: boolean, onBeach: boolean, demo: boolean, pose: string, flat: number) {
     const L = surf.logic!, S = surf.view.spot, x = me.x, z = me.z, B = surf.beach, far = tall ? 1.35 : 1, C = surf.cam, wy = water.at(x, z).y; let rate = C.rate, lens = tall ? 62 : 50; const recovering = pose === "swim" && L.fallT >= 0 && L.fallT < 0.64, finalPaddles = L.phase === "catch" && (L.todo?.do !== "paddle" || (L.todo.left ?? 0) <= 2), landed = L.phase === "again" && pose === "walk", riding = L.phase === "ride";
-    if (onBeach) { const mx = tall ? S.x - 0.5 : S.x - 0.1; toP.set(mx + 0.2, 1.45, B.z - 4.9 * far); toL.set(mx, tall ? 0.98 : 1.12, B.z + 1.5); lens = tall ? 56 : 44; }
+    if (onBeach) {
+      // The short board used to line up behind the learner. Frame all
+      // three on the rail, from the left paddleboard to the short board.
+      const mx = (B.x + B.coachX) * .5;
+      const distance = tall ? Math.max(6.6, 5.25 / aspect - 1.5) : 6.7;
+      toP.set(mx + .2, 1.45, B.z - distance);
+      toL.set(mx, tall ? 1.04 : 2.16, B.z + 1.5);
+      lens = tall ? 58 : 46;
+    }
     else if (demo) { const h = cb.position, g = sstep(1.7, 3.4, surf.view.demoT); toP.set(h.x + mix(4.4, 3.7, g) * far, mix(0.75, 0.5, g) + 0.3 * Math.max(0, h.y), h.z + mix(2.6, 1.7, g) * far); toL.set(h.x - (tall ? 0.05 : 0.5), h.y + 0.75, h.z - 0.2); rate = tall ? 8 : 5.5; lens = tall ? 57 : 42; const k = 1 - sstep(5.6, 6.4, surf.view.demoT); if (k < 1) { toP.lerp(a.set(x - 1.2, 2.1, z + 4.9 * far), 1 - k); toL.lerp(b.set(x + 1.2, 0.6, z - 9), 1 - k); } }
     else if (riding || recovering) {
       // From the seaward shoulder, as in Surf.frame. The learner's left is
@@ -324,8 +332,9 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
     // The live stage already applies a portrait view offset. Leave room
     // above for the cue and below for the pad. Desktop answers sit on the
     // right, while the illustrated steering card is on the left.
-    const tilt = tall ? (demo ? 0 : riding ? .096 : .135) : action ? .075 : 0;
-    const frame = tall ? tilt : action && !L.choice && !landed ? .195 : -.13;
+    const tilt = tall ? (demo ? 0 : riding || onBeach ? .096 : .135) : action ? .075 : 0;
+    const frame = tall ? tilt : onBeach ? -.28 * sstep(1.1, 1.75, aspect)
+      : action && !L.choice && !landed ? .195 : -.13;
     framing = cut ? frame : near(framing, frame, dt, 6);
     if (tall) cam.rotateX(framing);
     else { cam.rotateY(framing); cam.rotateX(tilt); }
