@@ -9,7 +9,8 @@ import { drawnSize } from "../pace";
 import { makeDriver, type Driver } from "../cars/riders";
 import { heroFiles, makeHero } from "../hero";
 import { useStore } from "../../../state/store";
-import { installFilm } from "../light";
+import { continueChase } from "../drive/crest";
+import { installFilm, TOWN_SUN } from "../light";
 import { CLOUDS, FAR, FAR_R, MOVES, SEE, WALKER, readyWalker, type Tier } from "../materials";
 import { freeSurfaces, paintSurfaces, type SurfaceTextures } from "../surfaces";
 import { TAXI_WHITE, carFor, ghostly, modelOf, paintOf, type Cars } from "./car";
@@ -59,7 +60,17 @@ class Desert {
   private me: Driver | null = null; private paint: THREE.ColorRepresentation = "#a4402c"; private v0 = 0; private yaw0 = 0; private side = 0; private push = 0; /** the body on its springs: height, nose, lean, and how fast each changes */ private weight = { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }; private over = false;
   private async seat() { try { const p = useStore.getState().progress.profile, who = p?.look?.female ?? p?.gender === "f" ? "woman" : "man", h = await makeHero(this.r, "phone", who, heroFiles(AT, who)); if (this.over) return; this.me = makeDriver(h); this.world.add(h.root); } catch (e) { console.warn("nobody at the wheel", e); } }
   /** Another run begins (or the first). */
-  private begin(view: RoadView) { this.of = view; this.was = NaN; this.clock = -1; this.joy = undefined; this.boosted = 0; this.drive(modelOf(view), paintOf(view)); }
+  private begin(view: RoadView) {
+    this.of = view; this.was = NaN; this.clock = -1; this.joy = undefined; this.boosted = 0;
+    // The desert can be reused. A new car must not inherit the previous
+    // one's lean, landing, steering angle or acceleration.
+    this.dt = this.side = this.push = 0;
+    this.weight = { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 };
+    this.v0 = view.wheel?.speed ?? view.cameraMotion.speed;
+    this.yaw0 = view.wheel?.yaw ?? 0;
+    this.P.sky.depart(TOWN_SUN.clone().transformDirection(view["exit"].toLocal));
+    this.drive(modelOf(view), paintOf(view));
+  }
   private place(view: RoadView) { const c = this.car!, g = view.car; c.root.position.copy(g.position); c.root.quaternion.copy(g.quaternion); const w = this.weight; c.body.position.y = -0.5 * view.squash + w.y; c.body.rotation.set(w.p, 0, w.r); c.root.updateMatrixWorld(true); }
   /** Time passes, by the game's own clock. */
   step(view: RoadView, dt: number) {
@@ -83,7 +94,12 @@ class Desert {
     P.gates.update(dt, { gates: [gate, passing], day, eye: P.sky.eye, track: view.track, mark: view.scene.children.find((o) => o.name === "road-checkpoint" || o.name === "road-finish"), speed });
     if (view.ghost.visible) { this.ghost ??= ghostly(P.cars.make(this.car!.model, "#ffffff")); const c = this.ghost.car.root; this.world.add(c); c.visible = true; c.position.copy(view.ghost.position); c.quaternion.copy(view.ghost.quaternion); } else if (this.ghost) this.ghost.car.root.visible = false;
     // the game's camera, with a longer sight
-    cam.copy(view.camera, false); cam.near = 0.3; cam.far = 9000; if (this.other.cam) { const [x, y, z] = this.other.cam, [a, b, c] = this.other.look ?? [0, 1, 8]; cam.clearViewOffset(); cam.fov = this.other.fov ?? 50; cam.position.set(g.position.x + x, g.position.y + y, g.position.z - z); cam.lookAt(g.position.x + a, g.position.y + b, g.position.z - c); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); P.flora.update(s, cam, dt, far ? 99 : 1);
+    // During play RoadView also projects the word boards with its camera.
+    // Keep that projection in step with the easing of the chase.
+    if (view.seam && view.driving && !this.other.cam) continueChase(r, view.camera, g, view.seam.age);
+    cam.copy(view.camera, false);
+    if (view.seam && !view.driving) continueChase(r, cam, g, 0);
+    cam.near = 0.3; cam.far = 9000; if (this.other.cam) { const [x, y, z] = this.other.cam, [a, b, c] = this.other.look ?? [0, 1, 8]; cam.clearViewOffset(); cam.fov = this.other.fov ?? 50; cam.position.set(g.position.x + x, g.position.y + y, g.position.z - z); cam.lookAt(g.position.x + a, g.position.y + b, g.position.z - c); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); P.flora.update(s, cam, dt, far ? 99 : 1);
     // shade: fine round the car, for the next few hundred metres in one picture that is drawn again now and then
     const sun = P.sky.sun, l = this.sun, c = l.shadow.camera, e = sun.y, h = Math.hypot(sun.x, sun.z), W = this.tier === "pc" ? 21 : 17; v.set(g.position.x, g.position.y, g.position.z - 13); l.target.position.copy(v); l.position.copy(v).addScaledVector(sun, SUN_FAR); Object.assign(c, { left: -W, right: W, top: 27 * e + 7 * h, bottom: -27 * e - 1.5 * h, near: 1, far: SUN_FAR + 60 }); c.updateProjectionMatrix(); l.color.copy(P.sky.sunColor); l.updateMatrixWorld(); l.target.updateMatrixWorld();
     c.position.copy(l.position); c.lookAt(v); c.updateMatrixWorld(true); P.flora.shade(true, v, this.X.setFromMatrixColumn(c.matrixWorld, 0), this.Y.setFromMatrixColumn(c.matrixWorld, 1), c.right, c.bottom, c.top);

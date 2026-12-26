@@ -22,6 +22,7 @@ import type { Ground } from "../play";
 import type { Rigo } from "../rigo";
 import type { Stage } from "../stage";
 import { Chase, clearOf, overCars, type Box } from "./chase";
+import { rememberChase } from "./crest";
 import { Effects } from "./effects";
 import { Fleet, type Live } from "./fleet";
 import { ridden, type DriveSource, type Ride } from "./game";
@@ -126,6 +127,7 @@ export class Drive {
     // (never through a car: on its way from one camera to the other, or as one goes by, it rises over it in time)
     cam.position.y += overCars(cam.position, this.boxes);
     if (import.meta.env.DEV && this.from) { const [x, y, z, a, b, c, f = 50] = this.from; cam.position.set(x, y, z); cam.lookAt(a, b, c); cam.fov = f; if (cam.view) cam.clearViewOffset(); if (SEE.a.value.w > 0) SEE.a.value.set(x, y, z, 0.42); /* (what stands before the learner is cut open for this camera, too) */ return; }
+    if (this.G.road?.inStrip && this.car) rememberChase(this.renderer, cam, this.car.stance);
     l.p.copy(cam.position); l.q.copy(cam.quaternion); l.fov = cam.fov; l.me.copy(me);
   }
   /** what nobody sees from behind a car is left out of the picture: loose hairs, brows and lashes; and far things may be simpler while one goes by fast */
