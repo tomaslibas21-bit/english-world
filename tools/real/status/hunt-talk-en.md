@@ -26,6 +26,8 @@ I used the 50 minutes and English edition in the assignment. Base `origin/realis
 
 7. **The camera lost the speaker on rotation.** In the Chromium test I turned from 390×844 to 844×390 and back during a conversation. The first sideways frame put the eyes at (401,−145). The return put them at (−68,350). The old pixel offset took 11 and 6 frames at 60 Hz respectively to clear the edges. I moved the two identical offset calculations in `cinematic.ts` and `rooms/inside.ts` into `TalkCam.offset`. It applies the new offset immediately when the dimensions change and keeps easing ordinary moves. In the repeated test the eyes were inside the picture from the first frame both ways, including with the narrower 169 px opening beside the answers.
 
+8. **A narrow post ruled out every shot of Frank.** The sight line at the bus shelter was being checked against a person's radius, 34 cm, for a post with a radius under 5 cm. All 60 views used the fallback, including six at 9.8% of the free height. `src/game/real/cinematic.ts` now uses `View.between` for the post's actual width plus the face margin and checks for posts at the lens too. On the repeated street sweep no eye or mouth sight line failed and no head was below a tenth. At 844×390 Frank's head measured 20.4% on the selected close shot.
+
 ### Coverage so far
 
 - `VITE_EDITION=en node tools/real/check_talk.mjs` builds the room solids and street view without WebGL. I used the chair, stand or approach in the plan, or 1.55 m in front when there was no marker. Hana is outside the visitor center. I included both possible dinner partners separately. Sara is on the Brightline screen and the checkout machine speaks as `sco`. I didn't add bodies for either.
