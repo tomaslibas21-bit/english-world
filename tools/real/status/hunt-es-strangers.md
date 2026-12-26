@@ -16,3 +16,20 @@ The shared branch also added accessors to street/world.ts. Here town/strangers.t
 - The pool children are stationary cast figures at POOL_CIRCLE (pool/scene.ts), standing or seated in a ring. They have no street walk. Keep the walking youngsters for Mateo, the little girl and the cyclist.
 
 Checked the two-child order against TownActor and the heading and lead against Dog.update. The project type check printed nothing. Pictures in progress.
+
+## Finds, fruit, bicycle and catch
+
+In street/props.ts the fruit was a single 15 cm ball whatever fell, the bucket held two cylinders and a ring, and the same hard octahedron flashed over dropped things. The large wallet floated if its own drawing was exchanged without accounting for the 55 mm game offset.
+
+Brought in town/belongings.ts, finds.ts and their dependency wares.ts (bike, fish and the English wares) from e3f2b6321. One shared loose material, cached geometry, separate moving shadows, a soft glimmer only while the original flashes. The display remembers the first child when the game moves it into the hand. It leaves the game objects alone. The fruit follows each bounce with its own resting radius. I put the torn bag clear of the first orange's landing point. Floor finds stay put when the learner circles them.
+
+Added folded sunglasses with a bridge and two lenses, a six-panel cap, a striped pareo with a folded corner, blushing mangoes and green limes. Viewed the shapes close up. Run `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_strangers.ts` to check bounds, colours and counts.
+
+| Loose thing | Triangles | Size |
+| --- | ---: | --- |
+| Wallet, keys, sunglasses | 604, 516, 818 | 137, 155, 139 mm wide |
+| Cap, hat, pareo | 792, 496, 720 | 295 mm, 362 mm, 1.52 m long |
+| Mango, orange, lime | 384, 294, 384 | 142, 94, 78 mm long |
+| Torn bag | 264 | 411 mm with handles |
+| Bike, small bike | 5,580 each | 1.78 m, 1.27 m |
+| Bucket with two fish | 656 | 352 mm wide |
