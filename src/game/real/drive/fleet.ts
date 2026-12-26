@@ -18,6 +18,7 @@ import { PARKED } from "../town/plan";
 import { onRoad } from "../town/ground";
 import type { DriveSource, Ride } from "./game";
 import { stands, type Car } from "./garage";
+import { Passing } from "./passing";
 import { Truck } from "./truck";
 import { Stance, ground, rideOf, type Wheels } from "./stance";
 
@@ -39,7 +40,7 @@ export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }
 export interface Hit { car: Live; at: THREE.Vector3; dir: THREE.Vector3; k: number; scrape: number; side: string; mine: boolean }
 /** The taxi where somebody else has it (lift.ts): place, heading, speed and how hard it speeds up, which side blinks, its two front doors (left, right; 0 to 1). */
 export interface Led { x: number; z: number; h: number; v: number; a: number; blink: number; doors: [number, number] }
-export interface Live { truck?: Truck; id: string; model: string; paint: string; inside?: string; ride: Ride | null; traffic: TrafficCar | null; car: Car | null; stance: Stance; W: Wheels; going: Going; /** to the left (m/s²), ahead (m/s²) */ side: number; ahead: number; shown: boolean; d: number; casts: THREE.Mesh[]; crew: number[]; was: { h: number; v: number; steer: number; yaw: number }; seen: WeakSet<object>; broken: boolean; blinkT: number; still: boolean; /** where its back axle is, and how far one sees it turned against the game's heading */ tail?: { x: number; z: number; off: number }; /** the game's heading a step ago, and how much of a wall's blow one doesn't see yet */ knock?: { h: number; off: number }; /** its shadow stands in the town's own picture of them (it does not move), and since when */ rests: boolean; restT: number; dark: THREE.Mesh | null }
+export interface Live { truck?: Truck; passing?: Passing; id: string; model: string; paint: string; inside?: string; ride: Ride | null; traffic: TrafficCar | null; car: Car | null; stance: Stance; W: Wheels; going: Going; /** to the left (m/s²), ahead (m/s²) */ side: number; ahead: number; shown: boolean; d: number; casts: THREE.Mesh[]; crew: number[]; was: { h: number; v: number; steer: number; yaw: number }; seen: WeakSet<object>; broken: boolean; blinkT: number; still: boolean; /** where its back axle is, and how far one sees it turned against the game's heading */ tail?: { x: number; z: number; off: number }; /** the game's heading a step ago, and how much of a wall's blow one doesn't see yet */ knock?: { h: number; off: number }; /** its shadow stands in the town's own picture of them (it does not move), and since when */ rests: boolean; restT: number; dark: THREE.Mesh | null }
 const v1 = new THREE.Vector3(), m4 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), ease = (a: number, b: number, dt: number, k: number) => a + (b - a) * (1 - Math.exp(-dt * k));
 
 export class Fleet {
@@ -75,7 +76,19 @@ export class Fleet {
         if (l.shown) { l.shown = false; l.car!.root.visible = false; this.crew(l, false); }
         continue;
       }
-      const r = l.ride, t = l.traffic, P = l.id === "taxi" ? this.led : null, x = ad ? ad.x : P ? P.x : r ? r.m.x : t!.x; let z = ad ? ad.z : P ? P.z : r ? r.m.z : t!.mesh.position.z; l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked && /^parked-\d/.test(r.id) ? Number(r.id.slice(7)) : -1;
+      const r = l.ride, t = l.traffic, P = l.id === "taxi" ? this.led : null;
+      let x = ad ? ad.x : P ? P.x : r ? r.m.x : t!.x, z = ad ? ad.z : P ? P.z : r ? r.m.z : t!.mesh.position.z;
+      const path = this.truck?.pose;
+      if (t && path && t.lane > -20 && Math.abs(x - path.x) < 52) {
+        const pass = l.passing ??= new Passing(x, z, t.speed);
+        pass.step(dt, path, x, z, t.dir, t.speed, this.ready(l).size[0]);
+        x = pass.x; z = pass.z;
+      } else if (t && l.passing) {
+        const pass = l.passing;
+        if (Math.abs(pass.x - x) > 40 || (Math.abs(pass.x - x) < 0.1 && Math.abs(pass.z - z) < 0.02)) l.passing = undefined;
+        else { pass.step(dt, null, x, z, t.dir, t.speed, l.car!.size[0]); x = pass.x; z = pass.z; }
+      }
+      l.d = Math.hypot(x - cam.position.x, z - cam.position.z); const parked = r?.parked && /^parked-\d/.test(r.id) ? Number(r.id.slice(7)) : -1;
       let on = l.d < far || (r !== null && r === mine) || P !== null; if (t) on = on && t.hidden <= 0 && t.mesh.visible && x > -262 && x < 300;
       if (parked >= 0) { // (as long as nobody has touched it the town's own parked car stands there)
         const up = kerb(r!.home.x, r!.home.z);
@@ -87,9 +100,9 @@ export class Fleet {
       // ---- how it goes
       const g = l.going, own = r !== null && r === mine, h = ad ? ad.h : P ? P.h : r ? r.m.heading : t!.mesh.rotation.y; let pitch = 0, roll = 0, afloat: number | null = null;
       if (r) { const m = r.m; g.v = own ? m.speed : 0; l.side = own ? -m.yaw * m.speed : 0; l.ahead = own ? (Math.abs(m.speed) < 0.05 && m.surge < 0 ? 0 : m.surge) : 0; /* (the game lets its number fade for a quarter of a second after the car has stopped: a nose that stays down) */ g.steer = own ? clamp((-m.steer * lockAt(m.speed)) / 0.78 - (Math.abs(m.slip) > 0.8 ? m.drifted * 0.6 : 0), -1, 1) : ease(g.steer, g.steer, dt, 1); { /* (the pedal: on at once, off only when it has really been let go, never for less than an eighth of a second) */ const press = own && (m.surge < (g.brake ? -1.1 : -2.2) && m.speed > 0.1 || m.speed < (g.brake ? 0.5 : 0.25) && m.speed > -0.05); if (press) { g.brake = true; l.blinkT = 0.16; } else if ((l.blinkT -= dt) <= 0 || !own) g.brake = false; } /* (the game kicks its flat car up at a tope and a kerb; here those are there, and the springs do it) */ pitch = m.bump * 0.02; afloat = wet(r); if (afloat !== null) { pitch += r.mesh.rotation.x * 0.8; roll += Math.sin(now * 1.7) * 0.012; } }
-      else { const v = truck ? truck.speed : t!.speed, yaw = dt > 0 ? wrap(h - l.was.h) / dt : 0; l.was.yaw = ease(l.was.yaw, clamp(yaw, -1.2, 1.2), dt, 6); g.v = v; if (dt > 0) l.ahead = ease(l.ahead, clamp((v - l.was.v) / dt, -9, 4), dt, 7); l.side = l.was.yaw * v; g.steer = ease(g.steer, clamp(Math.atan2(l.was.yaw * 2.6, Math.max(2.5, v)) / 0.6, -1, 1), dt, 5); if (l.ahead < -0.9) l.blinkT = 0.35; else l.blinkT -= dt; g.brake = l.blinkT > 0 || v < 0.15; g.lights = t && t.index % 3 === 1 ? 1 : 0; }
+      else { const v = truck ? truck.speed : l.passing?.v ?? t!.speed, yaw = dt > 0 ? wrap(h - l.was.h) / dt : 0; l.was.yaw = ease(l.was.yaw, clamp(yaw, -1.2, 1.2), dt, 6); g.v = v; if (dt > 0) l.ahead = ease(l.ahead, clamp((v - l.was.v) / dt, -9, 4), dt, 7); l.side = l.was.yaw * v; g.steer = ease(g.steer, clamp(Math.atan2(l.was.yaw * 2.6, Math.max(2.5, v)) / 0.6, -1, 1), dt, 5); if (l.ahead < -0.9) l.blinkT = 0.35; else l.blinkT -= dt; g.brake = l.blinkT > 0 || v < 0.15; g.lights = t && t.index % 3 === 1 ? 1 : 0; }
       if (P) { g.steer = dt > 0 ? clamp((wrap(h - l.was.h) / dt) * 2.6 / Math.max(2.5, P.v), -1, 1) : 0; g.v = P.v; l.ahead = P.a; if (dt > 0) l.side = ease(l.side, clamp(wrap(h - l.was.h) / dt, -1.2, 1.2) * P.v, dt, 6); g.brake = P.a < -0.5 || (P.v < 0.05 && P.a <= 0); g.lights = 1; }
-      l.was.h = h; l.was.v = truck ? truck.speed : P ? P.v : t?.speed ?? 0; const dam = D.get((r ?? t)!) as { dents: { x: number; y: number; z: number; nx: number; nz: number; side: string; k: number; scrape?: number }[]; hazardUntil: number } | undefined; g.blink = P ? P.blink : dam && dam.hazardUntil > now ? 2 : t ? this.turns(t, l.was.yaw) : 0;
+      l.was.h = h; l.was.v = truck ? truck.speed : P ? P.v : l.passing?.v ?? t?.speed ?? 0; const dam = D.get((r ?? t)!) as { dents: { x: number; y: number; z: number; nx: number; nz: number; side: string; k: number; scrape?: number }[]; hazardUntil: number } | undefined; g.blink = P ? P.blink : dam && dam.hazardUntil > now ? 2 : t ? this.turns(t, l.was.yaw) : 0;
       const moved = l.stance.place(dt, { x, z, heading: own ? this.trail(l, x, z, this.knock(l, h, r!.m.yaw, dt, fresh), g.v, r!.m.drifted, dt, fresh) : h, side: l.side, ahead: l.ahead, up: 0, pitch, roll, afloat }, l.W); l.stance.to(c.root, c.body); if (c.wheels) c.wheels.forEach((w, i) => { w.position.y = l.stance.wheel[i]; }); if (moved || fresh) { const S = l.stance, sx = Math.sin(S.heading), cx = Math.cos(S.heading); c.shades?.(S.spot, S.lift, l.d < 45 && afloat === null && Math.abs(S.pitch) + Math.abs(S.roll) > 0.012 ? (a, b) => ground(S.at.x + sx * b + cx * a, S.at.z + cx * b - sx * a) - (S.y - S.pitch * b + S.roll * a) : null); } if (this.filmed === l.id) c.lod?.(2, true); else c.lod?.(l.d, truck && truck.fade < 1);
       if (truck) {
         c.fade?.(truck.fade);

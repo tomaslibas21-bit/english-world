@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { PerifoneoTruck, perifoneoRoute } from "../../src/game/ads/truck";
 import { TRAFFIC_LANES, TRAFFIC_PLACEMENTS } from "../../src/game/world/layout";
+import { Passing } from "../../src/game/real/drive/passing";
 import { Truck } from "../../src/game/real/drive/truck";
 import { parkedCars } from "../../src/game/real/drive/fleet";
 import { PALMS, TREES } from "../../src/game/real/green/where";
@@ -25,11 +26,12 @@ const parked = parkedCars().map(c => ({ ...c, ...size(c.model), h: c.rot + Math.
 const trunks = [...PALMS, ...TREES, ...LAMPS].map(([x, z]) => ({ x, z, h: 0, hl: 0.35, hw: 0.35 }));
 const moving = TRAFFIC_PLACEMENTS.map(({ model, kind }, i) => {
   const lane = TRAFFIC_LANES[i % TRAFFIC_LANES.length];
-  return { ...size(model ?? kind), x: 0, z: lane.z, h: lane.dir * Math.PI / 2 };
+  return { ...size(model ?? kind), x: 0, z: lane.z, h: lane.dir * Math.PI / 2, dir: lane.dir };
 });
 const source = new PerifoneoTruck(), pickup = size("pickup"), nearest = new Map<string, number>();
 const check = (name: string, a: Box, b: Box) => nearest.set(name, Math.min(nearest.get(name) ?? Infinity, gap(a, b)));
 source.start(0);
+const round: Box[] = [];
 const truck = new Truck();
 let t = 0, distance = 0;
 for (; source.update(t, true); t += 1 / 100) {
@@ -39,11 +41,7 @@ for (; source.update(t, true); t += 1 / 100) {
   distance += truck.speed * 0.01;
   for (const b of parked) if (Math.hypot(b.x - x, b.z - z) < 10) check(b.model + " " + b.x + "," + b.z, a, b);
   for (const b of trunks) if (Math.hypot(b.x - x, b.z - z) < 8) check("tree or post", a, b);
-  moving.forEach((b, i) => {
-    if (Math.abs(b.z - z) > 5) return;
-    b.x = x;
-    check("lane " + i + " at " + b.z, a, b);
-  });
+  if (Math.round(t * 100) % 5 === 0) round.push(a);
 }
 source.dispose();
 if (Math.abs(distance - perifoneoRoute().getLength()) > 0.06 || truck.fade !== 1) throw Error("wheel travel");
@@ -54,5 +52,26 @@ if (truck.pose) throw Error("stayed after the end");
 console.log(perifoneoRoute().getLength().toFixed(2), "m in", t.toFixed(2), "s");
 for (const [k, d] of nearest) {
   console.log(k, d.toFixed(3));
-  if (!k.startsWith("lane ") && d < 0.1) throw Error("not enough room by " + k);
+  if (d < 0.1) throw Error("not enough room by " + k);
+}
+
+// Slide the start of each lane's journey past a whole lap, including a stationary vehicle.
+for (const b of moving) {
+  if (b.z < -20) continue;
+  let min = Infinity, raw = Infinity, max = 0, back = 0, where = "";
+  for (const speed of [0, 5, 9.5]) for (let start = -90; start <= 20 + 48 * speed; start += 2) {
+    const x0 = b.dir > 0 ? 20 - start - 90 : start;
+    const pass = new Passing(x0, b.z, speed);
+    for (let i = 0; i < round.length; i++) {
+      const a = round[i], x = x0 + b.dir * speed * i / 20, last = pass.x;
+      pass.step(0.05, { ...a, calling: false }, x, b.z, b.dir, speed, b.hl);
+      if (i > 0) { max = Math.max(max, pass.v); back = Math.min(back, (pass.x - last) * b.dir); }
+      if (Math.abs(a.z - b.z) > 6 || (Math.abs(a.x - x) > 10 && Math.abs(a.x - pass.x) > 10)) continue;
+      raw = Math.min(raw, gap(a, { ...b, x }));
+      const d = gap(a, { ...b, x: pass.x, z: pass.z });
+      if (d < min) { min = d; where = JSON.stringify([i, x, pass.x, pass.z, a.x, a.z, a.h]); }
+    }
+  }
+  console.log("lane", b.z, raw.toFixed(2), "to", min.toFixed(3), "peak", max.toFixed(2), "back", back.toFixed(3), where);
+  if (min < 0.08 || max > 18 || back < -0.02) process.exitCode = 1;
 }
