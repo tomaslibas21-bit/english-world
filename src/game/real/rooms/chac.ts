@@ -44,9 +44,12 @@ const rough = (x: number, y: number, z: number) => 0.0022 * (Math.sin(x * 61 + y
 function touch(f: (p: V3) => number, o: V3, dx: number, dy: number, dz: number, r: number): V3 {
   let t = r; for (let i = 0; i < 48 && t > 0; i++) { const d = f([o[0] + dx * t, o[1] + dy * t, o[2] + dz * t]); if (d < 0.0008) break; t -= Math.max(0.0008, d * 0.85); } t = Math.max(0, t); const p: V3 = [o[0] + dx * t, o[1] + dy * t, o[2] + dz * t], q = t > 0 ? rough(p[0], p[1], p[2]) : 0; return [p[0] + dx * q, p[1] + dy * q, p[2] + dz * q];
 }
-export function chac(k: Kit, tint: RGB, lm: number) {
-  const N = 64, M = 60, o = { tint, lm }, xs: number[] = []; for (let i = 0; i <= N; i++) xs.push(mix(0.6402, -0.6402, i / N));
+/** `put`: goes to where he sits. (Eight thousand points, each found on its way in from outside, a tenth of a second in all: it pauses after every few rows.) */
+export function* chac(k: Kit, tint: RGB, lm: number, put: (fn: () => void) => void): Generator<void, void> {
+  const N = 64, M = 60, o = { tint, lm }, xs: number[] = [], low: V3[][] = [], high: V3[][] = [], U = 72, V = 56; for (let i = 0; i <= N; i++) xs.push(mix(0.6402, -0.6402, i / N));
   // (from the front's lower edge over the top to the back: more points where the figure is, fewer on the slab)
-  k.grid("caliza", Array.from({ length: M + 1 }, (_, j) => { const a = Math.PI * (j / M); return xs.map((x) => touch(body, [x, 0.02, 0], 0, Math.sin(a), Math.cos(a), 1.1)); }), { ...o, flip: true });
-  k.at(-0.435, 0.86, 0.0, 0.1, () => { const U = 72, V = 56; k.grid("caliza", Array.from({ length: V + 1 }, (_, j) => { const v = j / V, y = mix(-0.2, 0.1985, v); return Array.from({ length: U + 1 }, (_, i): V3 => { const a = -Math.PI + (2 * Math.PI * i) / U + 0.0; return j === V ? [0, 0.199, -0.01] : touch(head, [0, y, 0], Math.sin(a), 0, Math.cos(a), 0.3); }); }), o); });
+  for (let j = 0; j <= M; j++) { if (j % 3 === 2) yield; const a = Math.PI * (j / M); low.push(xs.map((x) => touch(body, [x, 0.02, 0], 0, Math.sin(a), Math.cos(a), 1.1))); }
+  yield; put(() => k.grid("caliza", low, { ...o, flip: true }));
+  for (let j = 0; j <= V; j++) { if (j % 3 === 2) yield; const v = j / V, y = mix(-0.2, 0.1985, v); high.push(Array.from({ length: U + 1 }, (_, i): V3 => { const a = -Math.PI + (2 * Math.PI * i) / U + 0.0; return j === V ? [0, 0.199, -0.01] : touch(head, [0, y, 0], Math.sin(a), 0, Math.cos(a), 0.3); })); }
+  yield; put(() => k.at(-0.435, 0.86, 0.0, 0.1, () => { k.grid("caliza", high, o); }));
 }

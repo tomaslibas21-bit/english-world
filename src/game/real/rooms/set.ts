@@ -31,7 +31,8 @@ export interface RoomSpec {
 }
 /** All of it in one go (room.ts goes through it bit by bit). */
 export const fill = (spec: RoomSpec, R: RoomSet) => { const w = spec.build(R); if (w) atOnce(w); };
-export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
+/** Draws a picture; a long one as a `function*` that pauses (`yield`) every few rows or strokes. */
+export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void | Generator<void, void>;
 /** The sheet every picture, board and label of the room is drawn on. */
 const SHEET = 4096;
 export class RoomSet {
@@ -52,8 +53,8 @@ export class RoomSet {
     const o: [number, number, number, number] = [(q.x + 0.5) / SHEET, 1 - (q.y + H - 0.5) / SHEET, (q.x + W - 0.5) / SHEET, 1 - (q.y + 0.5) / SHEET]; this.pics.push({ x: q.x, y: q.y, w: W, h: H, draw }); q.x += W + 4; q.h = Math.max(q.h, H); if (key) this.same.set(key, o); return o;
   }
   /** Draws the sheet `size` pixels wide, only as high as it is used; `k`: how much higher the whole one would be. */
-  /** (`pause`: after every few of them the page may draw a picture: the pictures of a room are a third of a second of drawing) */
-  async sheet(size: number, pause: () => Promise<void>): Promise<{ canvas: HTMLCanvasElement; k: number }> { const canvas = document.createElement("canvas"), q = size / SHEET, used = Math.min(SHEET, Math.ceil((this.row.y + this.row.h + 4) / 16) * 16); canvas.width = size; canvas.height = Math.max(4, Math.round(used * q)); const g = canvas.getContext("2d")!; let since = performance.now(); for (const p of this.pics) { if (performance.now() - since > 8) { await pause(); since = performance.now(); } g.save(); g.setTransform(q, 0, 0, q, p.x * q, p.y * q); g.beginPath(); g.rect(-2, -2, p.w + 4, p.h + 4); g.clip(); p.draw(g, p.w, p.h); g.restore(); } return { canvas, k: SHEET / used }; }
+  /** (it pauses after each of them, and within the long ones: together they are a third of a second of drawing and more, and somebody may be running past outside) */
+  *sheet(size: number): Generator<void, { canvas: HTMLCanvasElement; k: number }> { const canvas = document.createElement("canvas"), q = size / SHEET, used = Math.min(SHEET, Math.ceil((this.row.y + this.row.h + 4) / 16) * 16); canvas.width = size; canvas.height = Math.max(4, Math.round(used * q)); const g = canvas.getContext("2d")!; for (const p of this.pics) { yield; g.save(); g.setTransform(q, 0, 0, q, p.x * q, p.y * q); g.beginPath(); g.rect(-2, -2, p.w + 4, p.h + 4); g.clip(); const w = p.draw(g, p.w, p.h); if (w) yield* w; g.restore(); } return { canvas, k: SHEET / used }; }
   /** Goes to a wall: x along it from its left end as one looks at it from inside, y up, z out of it into the room. */
   wall(side: Side, fn: (k: Kit, len: number) => void) { const { w, d } = this, [x, z, r, l] = ({ back: [-w / 2, -d / 2, 0, w], right: [w / 2, -d / 2, -Math.PI / 2, d], left: [-w / 2, d / 2, Math.PI / 2, d], front: [w / 2, d / 2, Math.PI, w] } as Record<Side, number[]>)[side]; this.k.at(x, 0, z, r, () => fn(this.k, l)); }
   lamp(p: V3, power: number, color: RGB = [1, 0.76, 0.52], r = 0.05) { this.lamps.push({ p: this.k.place(p).p, power, color, r }); }
