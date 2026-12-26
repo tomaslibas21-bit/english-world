@@ -16,7 +16,7 @@ const ramps: Record<Species,RGB[]> = {
   maple:[[.05,.104,.024],[.088,.142,.026],[.23,.196,.028],[.42,.205,.024],[.43,.104,.018],[.315,.036,.016]],
   birch:[[.066,.122,.028],[.112,.156,.03],[.24,.214,.032],[.41,.292,.034],[.5,.322,.034],[.45,.25,.03]],
   oak:[[.046,.094,.022],[.076,.12,.024],[.158,.138,.026],[.27,.142,.026],[.29,.094,.022],[.205,.058,.02]],
-  pine:[[.046,.1,.056]],
+  pine:[[.034,.074,.038]],
 };
 function colour(ramp: RGB[], t: number): RGB {
   const f=Math.max(0,Math.min(.9999,t))*(ramp.length-1), i=Math.floor(f), a=ramp[i], b=ramp[i+1], m=f-i;
@@ -44,7 +44,7 @@ function crown(species: Species, mood: Season, seed: number) {
   const ramp = ramps[species], ripe = mood==="green"?.08:mood==="turning"?.5:.86;
   for (const q of t.cards) {
     const [u,v,w]=q.at, high=(v-y)/h, sun=(-.66*u+.5*w)/x;
-    if (pine) { const b=.84+.36*r(); q.c=[.046*b,.1*b,.056*b]; continue; }
+    if (pine) { const b=.84+.36*r(); q.c=[.034*b,.074*b,.038*b]; continue; }
     // A limb turns as a whole. Its neighbour may be a week behind, but no twig stands alone in its colour.
     const limb = Math.sin(u*1.45+seed)*Math.sin(w*1.6+seed*1.7)+.7*Math.sin(v*1.9+u*.8+seed*2.3);
     const turn = ripe+.25*sun+.15*high+.22*(q.open-.72)+.13*limb+(r()-.5)*.13;
@@ -70,8 +70,8 @@ export function deciduous(pc: boolean, add: (name:string,sort: Sort)=>void) {
     const tree=()=>t??=crown(species,mood,seed);
     add(name,{places,big:true,bark:species==="birch"?"smooth":"ridged",
       lods:[
-        ()=>({leaf:leaves(tree(),pc?1.28:7.5,pc),wood:wood(tree(),pc?.014:.022,pc?12:9)}),
-        ()=>({leaf:leaves(tree(),pc?2.4:14,false,1,1.04),wood:wood(tree(),pc?.034:.055,pc?8:6)})],
+        ()=>({leaf:leaves(tree(),pc?1.28:5,pc),wood:wood(tree(),pc?.014:.022,pc?12:9)}),
+        ()=>({leaf:leaves(tree(),pc?2.4:8,false,1,1.04),wood:wood(tree(),pc?.034:.04,pc?8:6)})],
       reach:pc?[22,57]:[10,27],
       picture:()=>({leaf:leaves(tree(),2.3,false),wood:wood(tree(),.019,9)}),
       solid:()=>join(leaves(tree(),22,false,.54),wood(tree(),.052,6)),

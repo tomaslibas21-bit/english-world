@@ -13,13 +13,13 @@ const maple = (t:number)=> {
 const oak = (t:number)=>oval(t)*(.72+.23*Math.sin(t*31)+.17*t);
 const bark: RGB=[.22,.16,.095];
 
-/** The end of a limb: leaves in pairs on their stalks, sky between them. `fine`: for phones, where one card is twice as large. */
-const branch = (species:"sugar"|"oak"|"birch",fine=1): Draw => t=>{
-  const r=t.r, small=species==="birch", nodes: V3[]=[], gap=(small?.096:.112)/fine, want=Math.round((small?42:32)*fine*fine);
+/** The end of a limb: leaves in pairs on their stalks, sky between them. `fine`, `full`: for phones, where a card is twice as large and there are fewer. */
+const branch = (species:"sugar"|"oak"|"birch",fine=1,full=1): Draw => t=>{
+  const r=t.r, small=species==="birch", nodes: V3[]=[], gap=(small?.096:.112)/fine/Math.sqrt(full), want=Math.round((small?42:32)*fine*fine*full);
   // Scattered, never in rows. One close fan of leaves had the outline of a single huge one.
   for(let k=0;k<2400&&nodes.length<want;k++) {
     const x=(r()-.5)*.86, y=.09+.83*r(), rim=Math.hypot(x/.43,(y-.52)/.45);
-    if(rim>1-.2*r()||Math.sin(x*13+1.1)*Math.sin(y*11+.6)>.46||nodes.some(q=>Math.hypot(q[0]-x,q[1]-y)<gap)) continue;
+    if(rim>1-.2*r()||Math.sin(x*13+1.1)*Math.sin(y*11+.6)>.46*full*full||nodes.some(q=>Math.hypot(q[0]-x,q[1]-y)<gap)) continue;
     nodes.push([x,y,(r()-.5)*.17]);
   }
   t.stem([[0,0,-.04],[.024,.28,-.03],[-.02,.57,-.03],[.018,.82,-.03]],.011,.003,bark);
@@ -73,5 +73,5 @@ export const draws: Record<keyof typeof sprigs,Draw> = {
   leaf(t:Twig) { t.leaf([0,.01,0],0,0,0,{L:.966,W:.36,f:v=>oval(v)*(.975+.025*Math.cos(102*v)),c:[.89,.9,.76],c2:[.97,.94,.71],rows:26,cols:8,fold:.22,arch:.21}); },
   mophead:bloom("hydrangea"),mum:bloom("mum"),aster:bloom("aster"),
 };
-/** A phone hangs a quarter as many cards on a tree, each twice as large. */
-export const small: Partial<Record<keyof typeof sprigs,Draw>> = { sugar:branch("sugar",1.5),oak:branch("oak",1.5),birch:branch("birch",1.5),pine:needles(true) };
+/** A phone hangs a quarter as many cards on a tree, each twice as large: smaller leaves on them, and closer. */
+export const small: Partial<Record<keyof typeof sprigs,Draw>> = { sugar:branch("sugar",1.35,1.5),oak:branch("oak",1.35,1.5),birch:branch("birch",1.35,1.4),pine:needles(true) };
