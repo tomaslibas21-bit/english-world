@@ -149,6 +149,32 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .scene-backdrop { background: #101719; }
 [data-look="film"] .view-chip button { border-color: rgba(12, 19, 21, 0.7); }
 
+/* Large letters can make microphone help taller than the entire reply column.
+   Leave room to browse answers and scroll the controls if even those cannot fit. */
+[data-look="film"] .convo .inputbar .mic { height: auto; }
+[data-look="film"] .convo:not([data-keyboard]) .yt-bottom {
+  max-height: max(98px, calc(100% - 154px)); overflow-y: auto; overscroll-behavior: contain;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+[data-look="film"] .convo .mic-status { max-block-size: 3lh; overflow-y: auto; }
+[data-look="film"] .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub { white-space: normal; }
+[data-look="film"] .convo .msg .meta { flex-wrap: wrap; }
+[data-look="film"] .convo .msg .meta .transcript-more { overflow-wrap: anywhere; }
+@container (width > 540px) {
+  [data-look="film"] .convo-head .toggle { width: auto; min-width: 44px; padding-inline: 5px; }
+}
+@media (max-width: 900px) {
+  [data-look="film"] .view-chip button { max-inline-size: min(40vw, 144px); }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  [data-look="film"] .convo[data-reading-turn][data-phase="you"]:not([data-keyboard]) > .transcript-window { flex-shrink: 1; }
+  [data-look="film"] .convo[data-reading-turn][data-phase="you"]:not([data-keyboard]) > .yourturn { min-height: min(254px, 35dvh); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .convo .yt-title .yt-read-switch { letter-spacing: normal; gap: 4px; }
+  [data-look="film"] .convo[data-partner-turn] .mic-status[data-reading-hint] { min-block-size: 0; }
+}
+
 /* A computer or a wide tablet: the speaker has the picture, the words stand low across it: what is said on the left, the answers on the
    right. The panel itself is the whole window (the game measures its room by it) and lets every touch through beside its parts. */
 @media (min-width: 901px) and (min-height: 521px) {
@@ -189,7 +215,6 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo .yt-scroll { padding: 0 2px 4px; }
   [data-look="film"] .convo .yt-bottom { padding: 6px 2px 6px; }
   [data-look="film"] .convo[data-answer-panel-v2] .mic-transcript { padding-block: 4px; }
-  [data-look="film"] .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub { white-space: normal; }
   [data-look="film"] .convo .guide-examples .gx { padding-block: 5px; }
   [data-look="film"] .convo[data-phase="ended"]:not(:has(.scene-intro)) > .ended-box { max-height: calc(100dvh - 90px); padding: 0 0 18px; }
   [data-look="film"] .convo:has(.typebox) { --talk-h: clamp(340px, 53dvh, 540px) !important; }
@@ -230,8 +255,9 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo[data-partner-turn]:is([data-phase="npc"], [data-phase="you"]):not([data-choice-reading]) { left: max(20vw, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1.12fr) minmax(218px, 1fr); }
   [data-look="film"] .convo[data-choice-reading] { left: max(20vw, env(safe-area-inset-left)); }
   html[data-look="film"]:has(.convo[data-partner-turn], .convo[data-choice-reading]) .scene-backdrop img { width: 24vw; }
-  [data-look="film"] .view-chip { right: auto; left: max(8px, env(safe-area-inset-left)); bottom: 8px; flex-direction: row; }
-  [data-look="film"] .view-chip button { width: 62px; height: 48px; }
+  [data-look="film"] .view-chip { right: auto; left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); flex-direction: column-reverse; align-items: start; }
+  [data-look="film"] .view-chip .vc-tip { max-width: calc(20vw - 16px); }
+  [data-look="film"] .view-chip button { width: max-content; max-inline-size: calc(20vw - 16px); height: 48px; }
   [data-look="film"] .minimap .label { display: none; }
 }
 
