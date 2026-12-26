@@ -155,7 +155,7 @@ function lightWindows(k: Kit, walls: Piece[]) {
 
 // The hoops sit proud of the curved oak staves. A copper downspout
 // empties inside the open rim, above the dark water.
-function rainBarrel(k: Kit) {
+function rainBarrel(k: Kit, width: number) {
   const iron = hex("#393e3a"), copper = hex("#678878"), r = rng(103);
   for (let i = 0; i < 16; i++) {
     const row = (y: number, radius: number): V3[] => [i, i + .969].map(j =>
@@ -167,8 +167,17 @@ function rainBarrel(k: Kit) {
   for (const [h, rad] of [[.06, .308], [.29, .333], [.56, .331], [.773, .309]]) {
     k.lathe("steel", 0, h, 0, [[rad - .014, 0], [rad, .005], [rad, .044], [rad - .014, .048]], 16, { tint: iron });
   }
-  k.tube("lampBrass", [[0, 3.19, -.195], [0, 3.02, -.195], [0, 2.84, -.401],
-    [0, 1.324, -.401], [0, 1.084, -.107], [0, .99, -.107]], .045, 9, { tint: copper });
+  // Turn round the west corner into a half-round gutter on the south fascia.
+  const profile: V3[] = Array.from({ length: 9 }, (_, i) =>
+    [.952 - .077 * Math.cos(i * Math.PI / 8), 3.26 - .077 * Math.sin(i * Math.PI / 8), 0]);
+  const ends = [-width - .72, -.2];
+  k.grid("lampBrass", ends.map(z => profile.map(([x, y]): V3 => [x, y, z])), { tint: copper });
+  for (const z of ends) {
+    k.poly("lampBrass", [0, 0, z], [1, 0, 0], [0, 1, 0],
+      profile.map(([x, y]) => [x, y]), [], { tint: copper, flip: z === ends[0] });
+  }
+  k.tube("lampBrass", [[.952, 3.213, -.303], [.952, 3.1, -.303], [.779, 2.977, -.401],
+    [0, 2.916, -.401], [0, 1.324, -.401], [0, 1.084, -.107], [0, .99, -.107]], .045, 9, { tint: copper });
   for (const y of [1.43, 2.65]) {
     k.lathe("steel", 0, y, -.401, [[.052, 0], [.052, .034]], 9, { tint: iron });
     k.box("steel", 0, y, -.449, .18, .034, .032, { tint: iron });
@@ -218,7 +227,7 @@ export function station(k: Kit, walls: Piece[], x: number, y: number, z: number,
   }
   if (west) {
     const q = new Kit();
-    q.at(x - w / 2 - .46, y, z - .62, -Math.PI / 2, () => rainBarrel(q));
+    q.at(x - w / 2 - .46, y, z - .62, -Math.PI / 2, () => rainBarrel(q, w));
     attach(k, q, west, .85, .27);
   }
   if (rear) {
@@ -312,15 +321,16 @@ function lavender(k: Kit, r: () => number) {
 
 export function verge(k: Kit, turf: Piece) {
   const r = rng(1871);
-  // This flat polygon's local axes run east and north. Clamp tips that
-  // spill over the lip to the last texel of grass.
+  // The axes of the turf run east and north. Sample slightly inland so
+  // plants over the lip pick up the same light as the grass at their feet.
   const west = Math.min(...turf.pos.filter((_, i) => i % 3 === 0));
   const south = Math.max(...turf.pos.filter((_, i) => i % 3 === 2));
   function plant(q: Kit, x: number, z: number) {
     const clamp = (t: number) => Math.min(1, Math.max(0, t));
-    attach(k, q, turf, clamp((x - west) / turf.w), clamp((south - z) / turf.h));
+    const u = (x - west) / turf.w, v = (south - z) / turf.h;
+    attach(k, q, turf, clamp(.04 + .92 * u), clamp(.04 + .92 * v));
   }
-  for (const [x, z] of [[96.1, -82.44], [100.56, -82.2], [103.85, -82.36],
+  for (const [x, z] of [[96.1, -82.105], [100.56, -82.16], [103.85, -82.36],
     [107.47, -82.56], [115.45, -85.8], [112.2, -94.91], [102.84, -96.55], [94.45, -91.7]]) {
     const q = new Kit();
     for (let j = -1; j <= 1; j++) {
@@ -331,7 +341,8 @@ export function verge(k: Kit, turf: Piece) {
   // Break the clean outline with short tufts between the larger beach grasses.
   for (let i = 0; i < turf.pos.length; i += 3) {
     const x = turf.pos[i], z = turf.pos[i + 2];
-    if ((x < 95.45 && z > -85.6) || r() < .34) continue;
+    // The gravel overlaps this edge at the shore end of the jetty.
+    if ((x < 95.45 && z > -85.6) || (x < 101 && z > -83.5 && z < -82.01) || r() < .34) continue;
     const q = new Kit();
     for (let j = 0; j < 14; j++) {
       const a = r() * tau, h = .073 + .143 * r(), lean = .068 + .104 * r();
