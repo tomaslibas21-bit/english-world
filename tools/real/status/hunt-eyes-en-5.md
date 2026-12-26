@@ -20,6 +20,8 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 - **Trolley** in `town/west.ts`. Same spot, load colours, deck height and footprint. The trunk has two buckled straps and a grip. The fluted teal shell has a telescoping handle and a tag. The soft-sided ochre bag pulls in at the top and has leather loops. The four capped wheels now reach y .147 on the brick, with outboard forks ending at y .31, flush under the brass edging. Counting the built west mesh inside the same 1.36 m square gives 502 → 606 triangles, offset by the pair of urns below.
 
+- **Entrance planting** in `maple/garden.ts`, `planting.ts` and `s5-sites.ts`. Preserve the seven centres and reduce the largest radius. Lavender asters and golden mums in flared green urns frame the entrance. One hydrangea and rust mums bookend the walkway in oak. The side wall gets three different plantings. Built mesh counts per urn 168 vs 224 for the cask. This saves 112 fixed triangles, 1,480 more for the five changed plants at close range on phone, 2,640 on desktop and 200 at distance on either tier.
+
 ## To pass on
 
 - In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.

@@ -31,7 +31,8 @@ for(const [x,z,height] of [...PALMS,...TREES]) {
 }
 
 // The casks sit between pairs of shutters along the hotel's east wall.
-for(const z of [-22.8,-32.4,-37.2]) beds.push([-75.47,z,"hydrangea",1.08,"tub"]);
+beds.push([-75.47,-22.8,"aster",.96,"tub"],[-75.47,-32.4,"hydrangea",1.08,"tub"],
+  [-75.47,-37.2,"mum",1.03,"tub"]);
 
 // The damp end of the border has ferns. The sunny end has late asters and mums.
 for(const [z,s] of [[-19.56,1.08],[-21.08,1.19],[-23.08,1.27],[-25.51,1.13],

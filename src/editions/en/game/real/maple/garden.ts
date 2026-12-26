@@ -33,7 +33,17 @@ export function pumpkin(k: Kit,x: number,z: number,s=1,y=floor) {
   },s);
 }
 export function plantTubs(K: Kits) {
-  for (const [x,z,,s,how] of beds) if (how==="tub") barrel(K[zoneOf(x,z)],x,z,s);
+  for (const [x,z,,s,how] of beds) {
+    if (how==="tub") barrel(K[zoneOf(x,z)],x,z,s);
+    if (how==="urn") {
+      const k=K[zoneOf(x,z)], green=hex("#294b43");
+      k.at(x,.147,z,0,()=>{
+        k.lathe("steel",0,0,0,[[.237,0],[.18,.086],[.278,.418]],14,{tint:green,lm:3});
+        k.lathe("lampBrass",0,0,0,[[.278,.418],[.293,.46],[.253,.46],[.253,.415]],14,{tint:hex("#b28a50"),lm:2});
+        k.lathe("soil",0,.426,0,[[.257,0],[0,.008]],14,{lm:2,tint:[.21,.17,.15]});
+      },s);
+    }
+  }
 }
 function bush(f:Flower, fine:boolean, far:boolean) {
   if(f==="fern") return {leaf:clump("fern",123,fine)};
@@ -68,7 +78,7 @@ function bush(f:Flower, fine:boolean, far:boolean) {
 export function flowers(pc:boolean,add:(name:string,sort:Sort)=>void) {
   const groups = new Map<Flower,Place[]>();
   for (const [x,z,f,s,how,yaw] of beds) {
-    const y = how==="tub" ? floor+.389*s : how==="vase" ? floor+.871 : floor-.008;
+    const y = how==="tub" ? floor+.389*s : how==="urn" ? .147+.422*s : how==="vase" ? floor+.871 : floor-.008;
     const places=groups.get(f)??[]; groups.set(f,places);
     places.push({p:[x,y,z],yaw:yaw??(f==="vine"?0:x*33),s});
   }

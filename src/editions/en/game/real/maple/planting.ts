@@ -21,7 +21,7 @@ for(const [x,z] of [...PALMS,...TREES]) if (x<46 && z<34 && z>=-66 || x===-66 &&
 export const treeAt = (x:number,z:number)=>trees.find(t=>t[0]===x && t[1]===z);
 
 export type Flower = "hydrangea"|"mum"|"rust"|"aster"|"fern"|"vine";
-export type BedSite = [x:number,z:number,flower:Flower,scale:number,container?:"tub"|"vase"|"bed",yaw?:number];
+export type BedSite = [x:number,z:number,flower:Flower,scale:number,container?:"tub"|"urn"|"vase"|"bed",yaw?:number];
 export const beds: BedSite[] = [
   [-51.33,-.055,"hydrangea",.9,"tub"],[-52.17,-.036,"mum",.85,"tub"],[-52.76,.01,"rust",.74,"tub"],
   [-63.89,-.06,"hydrangea",.91,"tub"],[-62.97,-.11,"aster",.84,"tub"],
@@ -41,7 +41,9 @@ for (const [x,d] of [[-24,1.9],[-10,1.7],[-88,2]]) {
   beds.push([x-d,-.35,"rust",.91,"tub"],[x+d,-.35,"mum",.87,"tub"]);
 }
 
-for(const x of [-97.31,-89.2,-84.8,-76.68]) beds.push([x,-17.28,"hydrangea",1.14,"tub"]);
+// Keep the low pair either side of the lobby in matching painted urns.
+beds.push([-97.31,-17.28,"hydrangea",1.08,"tub"],[-89.2,-17.28,"aster",1.12,"urn"],
+  [-84.8,-17.28,"mum",1.07,"urn"],[-76.68,-17.28,"rust",1.13,"tub"]);
 for(const [i,x] of [-39.61,-33.95,-30.33,-21.67,-18.05,-12.39].entries())
   beds.push([x,-18.27,(["rust","aster","mum","mum","aster","rust"] as const)[i],1.14,"tub"]);
 // Leave the path off the east end of the Visitor Center porch clear.
