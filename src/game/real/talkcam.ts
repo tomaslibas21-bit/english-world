@@ -68,12 +68,20 @@ export class TalkCam {
     D.subVectors(him, me).setY(0); const d = D.length() || 1; D.multiplyScalar(1 / d); R.set(-D.z * h, 0, D.x * h); const thin = clamp((1.7 - aspect) / 0.9, 0, 1), tall = (k1: number, w: number) => Math.max(k1, w / aspect); let want = 1, down = 0.33, aside = 0;
     // (from further back where they stand far from each other: the near one would be a giant)
     const back = clamp(0.40 + d * 0.30, 0.78, 1.30);
-    // With a small cave companion, keep the near head in the frame and look down between the two.
-    if (k === "first" && !this.sits && me.y - him.y > 0.38) {
-      p.copy(me).addScaledVector(D, -1.68).addScaledVector(R, 1.48 - 0.30 * thin); p.y = me.y + 0.31;
-      at.copy(me).lerp(him, 0.48); at.y = him.y + 0.28 * (me.y - him.y); want = tall(2.25, 2.4); down = 0.18;
+    if (k === "first") {
+      // Keep the near head in frame even when the words leave less than half the phone for the picture.
+      const narrow = clamp(2 - aspect, 0, 1);
+      if (!this.sits && me.y - him.y > 0.28) {
+        // Look down between the two when a cave companion is well below eye level.
+        p.copy(me).addScaledVector(D, -1.68).addScaledVector(R, 1.48 - 0.30 * narrow); p.y = me.y + 0.31;
+        at.copy(me).lerp(him, 0.48); at.y = him.y + 0.34 * (me.y - him.y); want = tall(2.40, 2.50); down = 0.16;
+      } else {
+        const w = this.way, extra = 0.42 * narrow + 0.24 * clamp(d - 1.9, 0, 1);
+        p.copy(me).addScaledVector(D, w[0] - extra).addScaledVector(R, Math.max(0.60, w[1] - 0.40 * narrow)); p.y = Math.max(me.y, him.y) + w[2];
+        at.copy(me).lerp(him, 0.70 - 0.22 * narrow); at.y = Math.min(me.y, him.y) - 0.06; want = tall(1.95 + 0.28 * narrow, 2.2); down = 0.26;
+        if (this.cues.hand && this.cues.handT < 3) { want *= 0.86; down = 0.48; }
+      }
     }
-    else if (k === "first") { const w = this.way; /* (no two talks begin alike) */ p.copy(me).addScaledVector(D, w[0]).addScaledVector(R, Math.max(0.60, w[1] - 0.40 * thin)); p.y = Math.max(me.y, him.y) + w[2]; at.copy(me).lerp(him, 0.72 - 0.24 * thin); at.y = Math.min(me.y, him.y) - 0.06; want = tall(1.95, 2.1); down = 0.28; if (this.cues.hand && this.cues.handT < 3) { want *= 0.86; down = 0.48; } }
     else if (k === "hands") { at.copy(me).lerp(him, 0.48); p.copy(me).addScaledVector(D, -0.42).addScaledVector(R, 1.45); p.y = Math.max(me.y, him.y) + 0.06; at.y = Math.min(me.y, him.y); want = tall(1.35, d + 0.85); down = 0.58; }
     else if (k === "over") { p.copy(me).addScaledVector(D, -(back - 0.05 * push)).addScaledVector(R, 0.55 - 0.08 * thin); p.y = Math.max(me.y + (him.y - me.y) * 0.35, him.y - 0.04) + 0.05; at.copy(him); want = tall(1.0, 1.0); aside = 0.05; }
     else if (k === "close") { p.copy(me).addScaledVector(D, d * 0.22 - 0.06 + 0.08 * push).addScaledVector(R, 0.40); p.y = me.y + (him.y - me.y) * 0.55 + 0.02; at.copy(him); want = tall(0.66, 0.66); aside = 0.07; }
