@@ -1,6 +1,7 @@
 // What the country beyond the town is drawn with: its houses' surface, the land seen from above in one picture (the meadow that begins where the town's ground
 // ends, with the same grass and light, yards and paths of earth, fields, the airfield, beaches, the lagoon's mud), its roads, the jungle, the hills and the shallow water.
 // The shapes themselves are made beside the page: build.ts, ground.ts, green.ts.
+import { BY_TURNS, MANY } from "../light";
 import { loose } from "../squeeze";
 import * as THREE from "three";
 import { rng } from "../kit";
@@ -13,10 +14,10 @@ import { LAYER } from "./sheets";
 /** What everything built (build.ts) is drawn with. `cut`: pictures with holes. `move`: GLSL that puts the point `p` (normal `n`) elsewhere first. */
 export function builtMaterial(tier: Tier, sheets: THREE.Texture, o: { cut?: boolean; head?: string; move?: string; uniforms?: Record<string, THREE.IUniform>; two?: boolean; /** GLSL that changes the colour `vC` afterwards */ tint?: string } = {}): THREE.ShaderMaterial {
   const g0 = LAYER.win0, g1 = LAYER.win5, pc = tier === "pc";
-  return new THREE.ShaderMaterial({ name: "real-far", fog: true, side: o.cut || o.two ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.cut, uniforms: { ...LIT_U(), uSheet: { value: sheets }, ...o.uniforms },
+  return new THREE.ShaderMaterial({ name: "real-far", fog: true, side: o.cut || o.two ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.cut, uniforms: { ...LIT_U(), uSheet: { value: sheets }, ...(o.cut ? { uMany: MANY } : {}), ...o.uniforms },
     vertexShader: `attribute vec4 aC, aL; varying vec3 vW, vN; varying vec4 vC; varying vec2 vT; flat varying float vL; ${o.head ?? ""}
       void main(){ vec3 p = position, n = normal.xyz; ${o.move ?? ""} vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = mat3(modelMatrix) * n; vC = vec4(aC.rgb * aC.rgb * 2., aC.a); vT = uv; vL = aL.x; ${o.tint ?? ""} gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uSheet; varying vec3 vW, vN; varying vec4 vC; varying vec2 vT; flat varying float vL; ${LIT(tier)}
+    fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray uSheet; ${o.cut ? "uniform float uMany[1];" : ""} varying vec3 vW, vN; varying vec4 vC; varying vec2 vT; flat varying float vL; ${LIT(tier)}
       void main(){ vec4 t=texture(uSheet,vec3(vT,vL)); ${pc ? "vec2 dx=dFdx(vT), dy=dFdy(vT);" : ""} ${o.cut ? "float al = clamp((t.a - .5) / max(fwidth(t.a), 1e-4) + .5, 0., 1.); al = mix(t.a, al, .5); if (al < .08) discard; t.rgb /= max(t.a, .1);" : ""}
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 a = t.rgb * vC.rgb; float v = max(a.r, max(a.g, a.b)); vec2 m = vec2(vW.x + vW.z, vW.y);
         ${pc ? "{ vec2 e = vec2(1. / 512., 0.); float near=1.-smoothstep(14.,46.,distance(vW,cameraPosition)); if (near > 0.) { float h=dot(t.rgb,vec3(.33)), hx=dot(textureGrad(uSheet,vec3(vT+e.xy,vL),dx,dy).rgb,vec3(.33))-h, hy=dot(textureGrad(uSheet,vec3(vT+e.yx,vL),dx,dy).rgb,vec3(.33))-h; vec3 T = normalize(vec3(n.z, 0., -n.x) + vec3(1e-4, 0., 0.)), B = cross(n, T); n = normalize(n - (T * hx + B * hy) * 1.5 * near); } }" : ""}
@@ -26,7 +27,7 @@ export function builtMaterial(tier: Tier, sheets: THREE.Texture, o: { cut?: bool
         vec3 c = lit(a, n, vC.a * (.8 + .2 * smoothstep(0., .4, v)), vW);
         ${o.cut ? "c += a * .31831 * uSunC * max(-dot(n, uSun), 0.) * .35;" : `if (vL > ${(g0 - 0.5).toFixed(1)} && vL < ${(LAYER.bay2 + 0.5).toFixed(1)} && v < .12) { // (glass: the sky in it)
           vec3 d = normalize(vW - cameraPosition), q = reflect(d, normalize(vN)); float f = .06 + .94 * pow(1.-clamp(dot(-d,normalize(vN)),0.,1.),5.); q.y = abs(q.y); float gl=smoothstep(-.12,-.05,-v); c += gl * f * mix(vec3(.30, .32, .28), skyBase(q, uSun) * 1.1, smoothstep(.02, .22, q.y)); }`}
-        gl_FragColor = vec4(hazed(c, vW), ${o.cut ? "al" : "1."}); ${LAST} }` });
+        gl_FragColor = vec4(hazed(c, vW), ${o.cut ? "al" : "1."}); ${o.cut ? BY_TURNS : ""} ${LAST} }` });
   void g1;
 }
 

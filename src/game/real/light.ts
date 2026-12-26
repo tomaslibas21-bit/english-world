@@ -74,8 +74,17 @@ export const HAZE_GLSL = `
 `;
 let filmOn = false;
 /** three.js's own slot for a tone curve (CustomToneMapping) gets the film above; nothing else in the game uses it. */
+/** Which of the pictures that make one this is (1 to 16), or 0: each stands for itself. */
+export const MANY = { value: new Float32Array(1) };
+/** At the end of a program whose `gl_FragColor.a` says how much of the point it covers. */
+export const BY_TURNS = "if (uMany[0] > 0.) { if (gl_FragColor.a < fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uMany[0], vec2(.06711056, .00583715))))) discard; gl_FragColor.a = 1.; }";
 export function installFilm() {
   if (filmOn) return; filmOn = true;
+  // (leaves, hair, frayed cloth: how much of a point they cover is worked out in their programs and left to the card, which looks four times. Where several pictures make one, shaders/steady.ts, it looks once: then a
+  // point that is covered by a third is there in every third picture. One number for all of them, handed on by itself: three.js copies every program's own numbers, but not what stands in such a list.)
+  for (const k of ["basic", "standard", "physical"] as const) (THREE.ShaderLib[k].uniforms as Record<string, THREE.IUniform>).uMany = MANY;
+  THREE.ShaderChunk.common += "\n#ifdef ALPHA_TO_COVERAGE\nuniform float uMany[1];\n#endif\n";
+  THREE.ShaderChunk.opaque_fragment += `\n#ifdef ALPHA_TO_COVERAGE\n${BY_TURNS}\n#endif\n`;
   // Some translators (including glslang) already own the name 'average'. Nothing in three's shaders calls this helper.
   THREE.ShaderChunk.common = THREE.ShaderChunk.common.replace(/^float average\(.*$/m, "");
   // (the town's haze, the same in the country beyond it, far/shade.ts: hardly any in one's own street, a sixth or so at the end of an avenue, and it stops growing far off, where it has the colour of the low sky)
