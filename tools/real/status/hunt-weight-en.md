@@ -75,6 +75,34 @@ Across all 24 the far woods average 17.1 draws in the same material, street mark
 
 On arrival at the east wharf, colour was 265,993 / 258 and shadows 87,773 / 81. Of 307 colour requests and 117 shadow requests only 258 and 81 reached Three's draw counters. Empty ranges are common. The bank's first 88 shade draws became 9 once settled. A full moving sun update must be counted separately from a stationary picture.
 
+## Same picture at full phone size
+
+`REAL_PORT=5212 node tools/real/maple/weight_views.mjs /tmp/weight` restores the separate woods, old ocean range and uncullable wet bands for the control. Each pair renders the same frozen scene twice, without advancing the simulation or refreshing the shadow. The comparison follows the JS visibility change, which was checked independently above. The four 430 × 932 PNG pairs were **byte-identical**. I checked them at full size and inspected the windows, horizon, branches and distant buildings in crops. Pictures stay out of git.
+
+| Frozen view | Before triangles / draws | After triangles / draws |
+| --- | ---: | ---: |
+| Bank | 101,779 / 148 | 85,177 / 121 |
+| Beach facing the pier | 140,688 / 123 | 140,688 / 123 |
+| Avenue east | 183,276 / 265 | 181,897 / 238 |
+| Clinic | 144,603 / 142 | 128,314 / 116 |
+
+With multi-draw disabled, I then counted actual GL calls, including the individual ranges inside a single Three draw, without rasterization. These are colour-only repeats of the 24 standard views and the two wharf headings, with townspeople and no learner. No view gained triangles. Together they saved **178,974 triangles, 473 Three draws and 382 fallback GL calls**. The ten highest initial GL counts follow.
+
+| View | Triangles before → after | GL calls before → after |
+| --- | ---: | ---: |
+| Avenue east | 183,276 → 181,897 | 501 → 480 |
+| Wharf east | 176,479 → 176,297 | 385 → 367 |
+| South | 128,114 → 113,822 | 342 → 320 |
+| Square | 243,207 → 242,649 | 328 → 324 |
+| Wharf west | 158,398 → 158,186 | 302 → 284 |
+| Avenue centre | 113,972 → 112,247 | 279 → 259 |
+| Market | 123,354 → 108,989 | 262 → 241 |
+| Bandstand | 176,211 → 176,211 | 253 → 253 |
+| Park | 146,175 → 145,411 | 232 → 221 |
+| Taxi | 226,453 → 211,757 | 222 → 204 |
+
+Wharf east still sends 26 ranges of steel, 20 granite, 20 distant road and 18 land on the fallback. Some belong to different draws for shadows or distance. Joining them unconditionally would bring hidden triangles back. All sampled colour counts are under 700. I couldn't reproduce 1,081 with these exact views and can't generalize to a different camera, sun update or device.
+
 ## Walking
 
 `GAME_PORT=5312 node tools/real/maple/walking.mjs` repeats the test on the English game server. The helper is the cleaned-up version of the capture script. The run started before the two visibility changes to woods and houses. Fixed 1/60 s simulation, W down on six stretches of street, reset every 20 s, including time pushing at obstacles. The picture code has its own wall clock with a 50 ms cap. I kept game ticks running between samples. First minute one picture in ten, through minute 20 one in twenty, then one in sixty. Profiled with Chromium at 500 µs, grouped the self time of samples under `profileFrame` by source and function. These timings include CPU contention, shader and GL waits and the game tick in a drawn frame. They cannot predict handset fps.
@@ -98,4 +126,4 @@ A candidate for every third picture is the **search** for the next distant perso
 
 ## Play test in progress
 
-The route opens the 26 rooms via `cinematic.prepare`, enters and leaves through the game's zone calls, tests four directions on the first pass, and visits each again. It checks the conversation store on entry and after close. The timer advances by 50 ms per game tick. At the 18th exit I had 90 completed conversations, 999 simulated seconds, and a live context. I collect garbage before sampling Three counters, V8 heap, external backing stores, DOM counters and weak references to Web Audio sources. This run measures the original entry path. The diagnostics setting matches the shipped game from the first house visit (`dans-house`) on, with non-indexed rasterization suppressed there too. Development font requests from the linked dependencies were blocked by Vite's serving list, so lettering time is not a shipping estimate.
+The route opens the 26 rooms via `cinematic.prepare`, enters and leaves through the game's zone calls, tests four directions on the first pass, and visits each again. It checks the conversation store on entry and after close. The timer advances by 50 ms per game tick. The first session completed 21 returns and 105 talks in 1,160 simulated seconds. An extra counter I added then read a null scene in a shadow pass and ended that harness. Its existing snapshots are intact. I continued in the walking browser with the counter fixed and a new baseline. I paused its walking profile during this separate play run. I collect garbage before sampling Three counters, V8 heap, external backing stores, DOM counters and weak references to Web Audio sources. This run measures the original entry path. The diagnostics setting matches the shipped game from the first house visit (`dans-house`) on, with non-indexed rasterization suppressed there too. Development font requests from the linked dependencies were blocked by Vite's serving list, so lettering time is not a shipping estimate.
