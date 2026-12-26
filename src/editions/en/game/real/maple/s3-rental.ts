@@ -98,7 +98,7 @@ function lobby(k:Kit) {
     for(const [i,t] of [P.navy,P.wine,P.green,P.blue,P.copper].entries()) {
       const x=(i-2)*.164;
       k.box("trim",x,.059,0,.144,.247,.097,{tint:hex(P.cream),lm:2});
-      k.box("trim",x,.06,.053,.134,.247,.011,{tint:hex(t),lm:2,skip:"n"});
+      k.box("trim",x,.06,.055,.134,.247,.011,{tint:hex(t),lm:2,skip:"n"});
       for(const y of [.249,.278]) k.rect("trim",[x-.052,y,.071],[.104,0,0],[0,.011,0],{tint:hex(P.white),lm:1,fine:true,pc:true});
     }
   });
