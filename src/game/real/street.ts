@@ -46,11 +46,11 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
     const r = ring(h), dd = h.kind === "arcade" ? 0.5 : D, closed = [...r.slice(1), r[0]];
     if (h.y > 0.05) closed.push(r[1]);
     { const face = h.surround ? 0.045 : 0, big2 = ring(big(h)), wide2 = [...big2.slice(1), big2[0]]; if (h.y > 0.05) wide2.push(big2[1]); k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -dd]), closed.map(([a, b]): V3 => [a, b, face - (h.surround ? 0.01 : E)])], { tint: mul(h.surround ?? tint, 0.96), lm, flip: true }); if (!h.surround) k.grid(o.mat ?? "stucco", [closed.map(([a, b]): V3 => [a, b, -E]), wide2.map(([a, b]): V3 => [a, b, 0])], { tint, lm: 3, flip: true, noCast: true, fine: true }); }
-    if (h.surround) { // a raised moulding round the opening, its two edges broken
+    if (h.surround) { // Keep the bevel shoulders at 35 mm, with the face 10 mm behind the plinth.
       const S = 0.14, e = 0.01, c = (x: number, y: number, s: number): [number, number] => { const cx = h.x, sy = h.arch ? h.y + h.h - h.arch : h.y + h.h; const dx = x - cx, top = y >= sy - 1e-3; return [x + Math.sign(dx) * s * (top && h.arch ? Math.abs(dx) / (h.w / 2) : 1), y + (top ? s * (h.arch ? Math.max(0.2, (y - sy) / h.arch) : 1) : 0)]; };
       const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), row = (s: number, z: number) => path.map(([a, b]): V3 => { const q = c(a, b, s); return [q[0], q[1], z]; });
-      k.grid("stucco", [row(e, 0.045), row(S - e, 0.045)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
-      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.045)], [row(S - e, 0.045), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
+      k.grid("stucco", [row(e, 0.04), row(S - e, 0.04)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
+      for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.04)], [row(S - e, 0.04), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
       if (h.sill !== false && h.y > 0.3) {
         // Clear the plaster below the window, and the paving too where an arcade has a raised floor.
         const top = h.y + (h.kind === "arcade" ? 0.008 : 0.004);
