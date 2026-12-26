@@ -4,7 +4,7 @@ no new light
 
 ## Repairs
 
-- **Palacio Municipal, Puerto Colibrí.** Walking past the arcade made a rust-red stripe flash on the cream sides of the piers. The front already stands 5 mm proud. It was the six ends of the plinth that shared 48 × 800 mm each with the lining of an arch, from local z −13 to +35 mm. In `src/game/real/street.ts` (`facade`) the back edge of each such return now turns 10 mm into the wall. This also covers doors with raised surrounds. The front seam, the untrimmed openings, triangle count and light rectangles stay put.
+- **Palacio Municipal, Puerto Colibrí.** Walking past the arcade made a rust-red stripe flash on the cream sides of the piers. The front originally stood 5 mm proud and now stands 10 mm proud for distance viewing. It was the six ends of the plinth that shared 48 × 800 mm each with the lining of an arch, from local z −13 to +35 mm. In `src/game/real/street.ts` (`facade`) the back edge of each such return now turns 10 mm into the wall. This also covers doors with raised surrounds. The front seam, the untrimmed openings, triangle count and light rectangles stay put.
 - Replayed `tools/real/town_at.mjs --phone --size=540x304` on 799e83f93 and after the edit. At 26° from (85.55,1.52,46.6) towards (87.36,.58,49) and 25° from (89.67,1.43,46.73) towards (88.64,.58,49.12), move the camera +1 cm in x and keep the target fixed. In the 36 × 120 crop at (260,88), pixels above 10% grey in the absolute difference went from **115 and 629 to 0 and 0**. Both red streaks disappeared. Identical counts of drawn triangles in each corresponding shot. Packed all five Spanish districts and 26 rooms before and after, identical hashes of triangle counts and packed rectangles in every one.
 
 - **Window sills.** From beside the shops a line crawled along the sill under the window. The plaster reveal ended on its top face. Raised the sill and its drip together by 4 mm (8 mm over arcade paving) in `street.ts`, dropped two hotel vents 8 mm in `town/west.ts`. The first trial at 8 mm everywhere came too close to a steel grille. At 4 mm the 575 sill/lining and eight hotel grille pairs are gone without new ones.
@@ -46,13 +46,6 @@ no new light
 - **Castillo, both editions.** Walking towards the foot of the stairs, 17 courses on each side were all cut flat on the same sloping lid. Of 31,970 initially flagged pairs, 4,177 still had a view from outside the collision walls. `west/stone.ts` now supplies the original height to `west/castillo.ts`. The cut keeps those courses in order in a strip ±5 mm under the existing cap. The first attempt changed two packed widths and was discarded. Final ruins pack (3,305 pieces) exactly matches 799e83f93. No remaining stone hits.
 
 - **Mirador.** At the corners of the deck the ends of the handrails shared a top and the posts grazed the face of the beams. Raised the cross rail 4 mm and tucked the posts in 8 mm in `west/ends.ts`. All 32 hits removed. Rescanned with the town and far country joined in each edition. No remaining west hits.
-
-## Finding and reproducing a pair
-
-- Run `npx tsx tools/real/flicker.ts` at the repository root for both games. Optional `es` or `en`, then one or more of `town west far rooms` or room IDs. Use `--json` for face and piece numbers, normal, camera, target, overlap in m² and gap in metres. Scan the outdoor sets together for seams and occlusion across zones. The finder builds the actual indexed pieces, including loose parts and room detail, loads the local rock, and reads painted mesh positions without rendering textures.
-- A bounding volume tree supplies pairs and tests sight lines. Clip each triangle against the other in its plane, require matching normals and strictly more than 1 cm². Compare different surface, tint or picture. Respect depth writes and polygon offset. Test normal gap against distance² × view cosine / (0.08 × (2²⁴ − 1)). Rank visible overlap by its projected area at a nearby sampled walkable eye, within 100 m (60 m for fine parts). Visibility is sampled, not an exhaustive proof about all possible camera positions.
-- `npx vitest run tests/real-flicker.test.ts` takes about a second here. Checks include the red arcade, overlap threshold, colour, winding, distance, bias and an intervening wall.
-- For picture proof run `CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/flicker-views.mjs /tmp/flicker es tools/real/flicker-views.jsonl 28` with that edition's sample server. Repeat with `en` and its port. The 28 views are the worst distinct sites by projected area in the initial town and room scan after the Palacio repair, grouping repeated instances at the same pair of source lines. Keep these coordinates fixed to compare against 799e83f93. Each file has the original view, the camera 1 cm sideways at the same target, then absolute RGB difference. The picture check includes parallax. It cannot alone distinguish a depth swap from an edge moving.
 
 - **Crossing near (75,−48).** The final triangle of the kerb ramp lay flat through part of a paving slab in both towns. Let the outer edge fall 4 mm at each end of the run in `town/ground.ts`. Both hits gone.
 
@@ -103,8 +96,6 @@ no new light
 - **Pier and boatyard.** Repeated bands had a 1.9 mm gap. Increased the radius by 6 mm in `s2-pier.ts` and `s4-boatyard.ts`. Removed 254 pairs.
 
 - **Brightline.** At street level the reveals skimmed the brickwork by 3 mm and the door uprights skimmed the mullions by 6 mm. Moved the reveals 6 mm and widened the steel by 4 mm on each side in `s6-brightline.ts`. Rescanned both towns. The last street batch brought the counts from 879 to 693 Spanish and 3,558 to 665 English. Light packs identical across all ten districts.
-
-- **Moving and painted surfaces.** The checker includes the indexed sign, decal, patina and grime sheets, light-map pieces with picture atlases, and the actual contact patch footprints from `touch.ts`. Shadow stamps from `years.ts` are already pieces. Two non-writers cannot fight each other, and two units of relative polygon offset leave at least one unit clear inside the geometric limit. The `Pads` under people and the soles are transient, biased, non-writing and outside the light export. Building entrances transition by a fade in `rooms/inside.ts`; the fixed leaves and curtains are included at their authored positions. Sampled Kit's subdivided moving cloth with the wind and folds from `wind.ts` and `sway.ts` at 0, .7, 2.3, 5 and 9.1 seconds against fixed faces. No further contacts from the moving poses in either street scan or clothes shop. This does not establish clearance throughout a continuous animation.
 
 - **Rental office.** Staggered the vertical ends by 4 mm up and 6 mm out and back. The Spanish room went from 18 pairs to zero.
 
@@ -283,6 +274,44 @@ no new light
 - **Thatch.** At (132,−8) two loose palm leaves shared 5 cm² with just 0.113 mm clearance. Raised alternate courses of loose leaves by 4 mm, retaining their host light patches.
 
 - **Remaining small pieces.** Stepped the meter rim and face together, pulled the tape ends forward and set the roof window 10 mm clear of the wall. The two five-district scans each report zero.
+
+## Finding and reproducing a pair
+
+- Run `npx tsx tools/real/flicker.ts` at the repository root for both games. Optional `es` or `en`, then one or more of `town west far rooms` or room IDs. Use `--json` for face and piece numbers, normal, camera, target, overlap in m² and gap in metres. Scan the outdoor sets together for seams and occlusion across zones. The finder builds the actual indexed pieces, including loose parts and room detail, loads the local rock, and reads painted mesh positions without rendering textures.
+- A bounding volume tree supplies pairs and tests sight lines. Clip each triangle against the other in its plane, require matching normals and strictly more than 1 cm². Compare different surface, tint or picture. Respect depth writes and polygon offset. Test normal gap against distance² × view cosine / (0.08 × (2²⁴ − 1)). Rank visible overlap by its projected area at a nearby sampled walkable eye, within 100 m (60 m for fine parts). Visibility uses sampled walkable camera positions.
+- `npx vitest run tests/real-flicker.test.ts` takes about a second here. Checks include the red arcade, overlap threshold, colour, winding, distance, bias and an intervening wall.
+- **Moving and painted surfaces.** The checker includes the indexed sign, decal, patina and grime sheets, light-map pieces with picture atlases, and the actual contact patch footprints from `touch.ts`. Shadow stamps from `years.ts` are already pieces. Two non-writers cannot fight each other, and two units of relative polygon offset leave at least one unit clear inside the geometric limit. The `Pads` under people and the soles are transient, biased, non-writing and outside the light export. Building entrances transition by a fade in `rooms/inside.ts`; the fixed leaves and curtains are included at their authored positions. Sampled Kit's subdivided moving cloth with the wind and folds from `wind.ts` and `sway.ts` at 0, .7, 2.3, 5 and 9.1 seconds against fixed faces. No further contacts from the moving poses in either street scan or clothes shop. This does not establish clearance throughout a continuous animation.
+
+### Phone pictures
+
+Run `CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/flicker-views.mjs /tmp/flicker es tools/real/flicker-views.jsonl 40` with that edition's sample server. Repeat with `en` and its port. Each PNG shows a 360 × 216 phone view, the camera 1 cm sideways aimed at the same target, then absolute RGB difference. The JSON lines preserve the eye, target and projected area for the field of view. To replay only the ranked twenty, use the lines containing `"pairRank"`. The two Palacio views above use `town_at.mjs` separately.
+
+The first 28 file numbers cover distinct sites in the initial town and room scan after repairing the Palacio, grouping repeats by pair of source lines and position. I also checked repeated instances in the top twenty by individual triangle pair, including the same view in both towns where it ranked twice. The table gives that order. I looked at both originals on 799e83f93 and the corresponding views as repairs landed. The counts measure pixels in the central 179 × 107 with a sum of absolute RGB changes above 75. They include parallax and edges, so a change of count alone cannot show whether two surfaces swapped. In particular the glass and vertical bead are hard to judge by eye. The geometric check covers those as well.
+
+| Pair | File | Edition and subject | Before | After |
+|---:|---:|---|---:|---:|
+| 1 | 1 | ES station kiosk | 2,073 | 1,938 |
+| 2 | 29 | EN station kiosk | 2,073 | 1,938 |
+| 3 | 2 | ES car rental ceiling | 1,292 | 519 |
+| 4 | 3 | EN apartment bead | 56 | 55 |
+| 5 | 4 | ES sill at x −17 | 1,037 | 551 |
+| 6 | 30 | ES sill at x −34 | 978 | 532 |
+| 7 | 5 | ES Abarrotes paving | 4,216 | 527 |
+| 8 | 31 | ES Abarrotes paving, other side | 8,010 | 840 |
+| 9 | 6 | ES restaurant beam | 1,451 | 198 |
+| 10 | 32 | EN restaurant beam | 1,451 | 222 |
+| 11 | 7 | ES office glass | 3,377 | 3,375 |
+| 12 | 33 | EN office glass | 3,377 | 3,374 |
+| 13 | 34 | ES sill at x −37 | 678 | 486 |
+| 14 | 35 | ES sill at x −46 | 743 | 537 |
+| 15 | 36 | ES sill at x −84 | 651 | 621 |
+| 16 | 37 | ES sill at x 48 | 544 | 467 |
+| 17 | 38 | ES sill at x 44 | 452 | 435 |
+| 18 | 39 | ES sill at x 56 | 557 | 383 |
+| 19 | 8 | ES bank brochure rack | 931 | 479 |
+| 20 | 40 | ES station casing, upper end | 1,933 | 1,188 |
+
+In files 5 and 31 a whole wedge of brick paving is replaced by a sheet of plaster on one step before the fix. After it, brick runs across both frames. In 6 and 32 the dark interruption along the underside of the beam is gone. In 30 and 34–39 the bright streak no longer tracks across the stone. Of the further views, 20 (visitor shop) and 28 (clothes shop) went from 666 and 428 changed pixels to zero. A few totals increased a little, for example 277 to 282 at the green shutter. The target triangles no longer share a depth there.
 
 ## Regression check
 
