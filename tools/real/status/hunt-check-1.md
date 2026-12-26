@@ -12,6 +12,12 @@ I repeated `run_rooms.ts 19 300` on the drawn plans with guest circles and Sam, 
 
 With an empty set of ledges for the new plan, the existing solver runs without putting back the old furniture. Replaying all 7,800 starts gave 453,152 frames with **zero** solid crossings, escapes or excess shoves. All spawns, named approaches and game spots in that replay passed. Changes in `src/game/Game.ts` (cinematic plan only) and `tools/real/walk_rooms.ts` (match the plan and the game's extra guests). Type check passed. The same sweep in Spanish gave 453,180 clean frames.
 
+## A late game failure spoiled the return visit
+
+In `src/game/real/rooms/inside.ts`, leaving cleared the list of unavailable games, but a pending scene in the cached room could still fail afterwards and add itself to that list. Going straight back then reused the failed visit. The first round's 30 s timeout still runs, but it cannot cure that race.
+
+With the Vite game server, `GAME_PORT=5312 node tools/real/late_scene.mjs` uses the real room manager, replacing each game's factory in turn with a delayed first file and a good second one. Call, leave, reject, return. Before, nothing was released on leaving, the factory was called once and the game stayed unavailable. Now leave removes and cancels just the unfinished scenes. All six (barista, karaoke, billiards, arcade, gym and reading) released once on departure, called the factory twice and were ready on return.
+
 ## Checks so far
 
 - The walking changes in feet.ts, play.ts, ledges.ts, town/ways.ts, town/solid.ts and climb.ts survived the join. The differences from hunt/walk in those files are the hunt-code timing changes and sliced ledge construction.
