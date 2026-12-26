@@ -18,7 +18,7 @@ const Y = 0.1, S = RING_STAIRS, B = SLATE_COVE;
  *  of the cracks and the rust of a large stone it has (a cut block has nearly none: they would run on from one block into the next). */
 const slate = (key: string, moss: number, whole: number): Def => ({ ...ROCA, more: { ...ROCA.more!, key, alb: ROCA.more!.alb!
   .replace("fine = rn(pr * 5.3 + 5.), n4 = rn(pr.yzx * 15. + 2.)", "fine = rn((pr + vec3(mid, big, mid - big) * .55) * 5.3 + 5.) * .58 + rn((pr.zxy + vec3(big, mid, big) * .5) * 8.9 + 1.) * .42, n4 = rn(pr.yzx * 15. + fine * 1.7)")
-  .replace("float yb = pr.z * 4.7", "float yb = dot(p, vec3(.17, .93, .32)) * 8.6")
+  .replace("float yb = pr.z * 4.7", "float yb = dot(p, vec3(.17, .93, .32)) * 8.6").replace("(fine - .5) * .45)", "(fine - .5) * .20)").replace("(fine - .5) * .018 * near1", "(fine - .5) * .010 * near1").replace("(.90 + .2 * layer * side + .1 * (1. - side))", "(.78 + .46 * layer * side + .24 * (1. - side))").replace("(layer - .5) * .008 * side", "(layer - .5) * .015 * side")
   .replace("(1. - .72 * crack)", `(1. - ${(0.62 * whole).toFixed(3)} * crack)`).replace("- crack * .03", `- crack * ${(0.022 * whole).toFixed(4)}`).replace("lev) * .45); /* (rust", `lev) * ${(0.34 * whole).toFixed(3)}); /* (rust`)
   .replace("float lev = p.y + .125 +", "float lev = 1.02 + .16 * p.y +").replace("vec3(.53, .52, .48), smoothstep(.60, .78,", "vec3(.40, .41, .38), .3 * smoothstep(.66, .84,")
   .replace("alb = c * mix(1.,", `c *= vec3(.72, .79, .84);
