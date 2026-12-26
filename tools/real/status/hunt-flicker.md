@@ -11,6 +11,8 @@ no new light
 
 - **Las Palmas.** The 1 cm move looking down into Abarrotes swapped a broad triangle of cream plaster for paving and ran a white stripe through the upper step. At the arcade the sill now stands 8 mm above the lining, the tiles 4 mm above it, and the step 8 mm below it (`town/south.ts`). All 15 pairs between those four parts disappeared.
 
+- **Car rental.** At (80.02,3.15,.64) a patch of the bay ceiling changed shade even looking straight up. One overlapping triangle pair alone covered 0.89 m². Lowered the ceiling 8 mm in `town/east.ts`. Rescanned all five Spanish districts for these three changes. 599 pairs removed, zero introduced, same packed light and same 1,967,806 input triangles.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
