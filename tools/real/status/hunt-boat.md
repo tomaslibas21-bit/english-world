@@ -2,7 +2,7 @@ no new light
 
 # At the tiller in both towns
 
-I took the assignment's 70 minutes and the private hunt/boat branch. The base was origin/realistic-sample at 799e83f93. I checked the owner's picture and the earlier hunt reports. The English pier exit in hunt-walk concerns getting ashore, outside this pose. Where the brief allowed the gunwale or the knee, I chose the knee.
+I took the assignment's 70 minutes and the private hunt/boat branch. The base was origin/realistic-sample at 799e83f93. I checked the owner's picture and the earlier hunt reports. The English pier exit in hunt-walk concerns getting ashore, outside this pose. The free hand rests on the knee. I removed the old fixed hand target from sea/shore.ts, sea/crew.ts and sea/boats.ts. It was still 17 cm above the seat regardless of who sat there or where the knee moved.
 
 ## The backward hand
 
@@ -34,7 +34,7 @@ In a close view looking back from the bow at the new seat, the engine and grip w
 
 The old spring moved the pelvis up and down by as much as 50 mm relative to the bench. It could push the body through the boards, and the head copied all the roll. In sea/crew.ts the hips now flex first about the seat, the back follows on a longer time scale and the neck cancels most of the hull's pitch and roll, within the neck limit. Both responses use elapsed time and reset on boarding.
 
-I ran five seconds of repeated waves with peak pitch 0.16 rad, roll 0.21 rad and heave velocity 1.9 m/s. At 10, 30 and 60 Hz with both figures on both boats the worst head tilt relative to vertical fell from 12° to 2°, the pelvis joint moved vertically by at most 1 mm and the hand stayed on the grip. A further sweep across both shoe heights with simultaneous roll, heave, steering and acceleration gave 37–149° of elbow flexion and at most 24° of bend at the tiller wrist.
+I ran five seconds of repeated waves with peak pitch 0.16 rad, roll 0.21 rad and heave velocity 1.9 m/s. At 10, 30 and 60 Hz with both figures on both boats the worst head tilt relative to vertical fell from 12° to 2°, the pelvis joint moved vertically by at most 1 mm and the hand stayed on the grip. A further sweep across both shoe heights with simultaneous roll, heave, steering and acceleration gave 38–149° of elbow flexion and at most 25° of bend at the tiller wrist.
 
 ## Which way to look
 

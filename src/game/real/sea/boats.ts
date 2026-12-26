@@ -15,7 +15,7 @@ export type Model = "motor" | "lancha";
 interface Lines { stern: number; bow: number; half: number; /** the hull's lowest line, its floor, its rim amidships, how much the rim rises to the bow (y of the game's boat) */ keel: number; floor: number; rim: number; rise: number; /** the waterline's height in the boat's room */ line: number; flare: number }
 const LINES: Record<Model, Lines> = { motor: { stern: -2.3, bow: 2.75, half: 0.87, keel: -0.03, floor: 0.2, rim: 0.76, rise: 0.2, line: 0.34, flare: 0.1 }, lancha: { stern: -3.0, bow: 3.3, half: 0.86, keel: -0.34, floor: -0.06, rim: 0.48, rise: 0.36, line: 0, flare: 0.12 } };
 /** where one sits, holds and steps, in the boat's room */
-export const SEATS: Record<Model, { seat: N3; floor: number; motor: N3; rail: N3 }> = { motor: { seat: [-0.475, 0.53, -1.65], floor: 0.247, motor: [0, 0.98, -2.42], rail: [-0.8, 0.8, -0.72] }, lancha: { seat: [-0.475, 0.31, -2.35], floor: -0.034, motor: [0, 0.68, -3.12], rail: [-0.79, 0.52, -0.82] } };
+export const SEATS: Record<Model, { seat: N3; floor: number; motor: N3 }> = { motor: { seat: [-0.475, 0.53, -1.65], floor: 0.247, motor: [0, 0.98, -2.42] }, lancha: { seat: [-0.475, 0.31, -2.35], floor: -0.034, motor: [0, 0.68, -3.12] } };
 
 /** A hand's sweep each way on the long tiller, in radians at the bracket. */
 export const LOCK = 0.17;
