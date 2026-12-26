@@ -9,3 +9,28 @@ I used the 50 minutes in the assignment, the four Spanish interiors only and the
 - The arrivals board no longer covers the customs sign from the door. I cast 31 × 9 rays at the panel in airport.ts from x = −1, 0, 1, each at heights 1.65 and 2.1 m and z = 12.5, 11.4 and 10.7. No board in the way on any of the 5,022 rays. A small part of a glossy shape crossed 12 rays, all from the right. The sign spans x = −3.65 to −0.35 at z = 1.9312, y = 4.14 to 5.14.
 - I kept the spelling Autodeclaración in the later signs-es pass (ffeb9b28e). The lesson says Auto declaración for the same lane. The poster in clinic.ts already draws both marks in “¡Respira hondo!”. The first room pass added an L-shaped rail with curtains 2.81, 1.44 and 1.17 m wide. The opening faces the doctor.
 - Before edits, `npx tsx tools/real/check_ways.ts airport clinic car-rental gas-station` passed all four, including exits and the conversation approaches. I recorded the fixed meshes, light coordinates, lamps, glass and obstacles for comparison.
+
+## What the camera and fabric checks caught
+
+- At spawn the walking camera cuts off the left lane and part of the title at 390 × 760. At 390 × 844 the board starts 51.4 px outside the left edge. At 960 × 540 the top is 4.8 px above frame. This happens even with nothing between the sign and the eye. Measured by projecting all four corners after 90 frames of Follow at the plan spawn, yaw π, learner height 1.70 m. The 1.82 m learner also loses 51 px on the taller phone.
+- The mobile under the vault looks like black cut paper even on the computer. In airport.ts the body grids both reverse their rows and flip the faces, so their outsides point inward. The feathers also show their inside faces. The old back colours have no linear channel above 0.03. The room checker hits the backs of glossy surfaces throughout the flock.
+- At the doctor's, tracing every segment of the gathered net at 2.68 m gives 3.069 + 2.740 = 5.809 m across the front. That is 45 cm short of the 6.26 m rail. The return is already 4.21 m of cloth on 2.85 m of rail. The current poster is legible with both marks in close-up and above the doctor on a phone. Waiting seats, pushchair, painted herbs, planted island, reception, scale, chart, cooler and sink already fill the edges. I counted the clear centre as circulation space.
+
+## Airport · first marks
+
+Each row combines the computer and phone at the same stop. I used room.mjs with guests, the woman learner for walking and talk, otherwise a 1.65 m eye. The upright phone is 390 × 760 for walking and talk, landscape 720 × 405 for looking around. Computer 960 × 540.
+
+| View | /10 | What stands out |
+| --- | ---: | --- |
+| Walking in | 5.5 | Customs is cropped, especially on the phone. |
+| Under the flock | 5.5 | Black wings and no readable throats or breasts. |
+| Queue | 6.5 | The pole feet have dark haloes but almost no length on the polished floor. |
+| Case trolley | 6.5 | Wheels sit on blobs that don't follow the eye. |
+| Nested trolleys | 6.5 | Dark holes at the tyres, bars run together where the carts nest. |
+| Tile planter | 7 | Two agaves now, with four small offsets and three ferns on computer. Polished brown fill swallows the limestone on a phone. |
+| Door at eye height | 7.5 | Both signs can be read, dark birds still clump at the top. |
+| Right of door | 7.5 | The boards clear each other but a wing breaks the outline. |
+| Lane exit | 8 | Dog, lectern and lanes make the checkpoint clear. |
+| Talking at baggage | 8 | Face reads well, a lot of light on the hands and tray. |
+| Carousel | 8 | Cases and metal edges are distinct. |
+| Gates | 8 | Security arch cuts across distant gate at an angle, tray instructions clear. |
