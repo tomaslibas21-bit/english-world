@@ -25,7 +25,7 @@ const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), eu = new THREE.Euler(), qa
 export const PEL = 0, S1 = 1, S2 = 2, S3 = 3, NECK = 4, HEAD = 5, CLA = 6, UP = 7, LOW = 8, HAND = 9, THIGH = 10, CALF = 11, FOOT = 12, BALL = 13, SIDE = 8, BODY = 22;
 
 /** how far hands and forearms keep from the body and its clothes (m) */
-const CLEAR = 0.021;
+const CLEAR = SEASON ? 0.029 : 0.021; /* (thicker clothes: further out) */
 /** of what an arm goes out at the shoulder, so much again at the elbow */
 const OUTER = [0.45, 1.5];
 /** How each of them carries themselves. Lengths in metres, turns in radians; `steps`: steps a second = a + b x speed, walking (running: hero-run.ts). */
