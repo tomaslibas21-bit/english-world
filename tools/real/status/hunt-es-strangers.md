@@ -119,3 +119,7 @@ The first two cyclists described a loose chain and a flat tyre, but both bikes h
 ## The other kite
 
 Leo's second kite is a dragon, not the fish in Puerto Colibrí. Without a separate shape it got a second red diamond. Kept the Maple Harbor sails from 686423c81 in town/wares.ts and chose them in belongings.ts. The geometry check counted 172 and 224 triangles. The first run exposed a wrong relative path to edition.ts in the preceding bike commit. Corrected that import and repeated all 120 Spanish and 120 English calls successfully. This includes both sets of kites and all the cyclists.
+
+## Two hats on a windy day
+
+The desktop view of i_wind a showed one hat on the ground and a second one on the man's head. Two of the three older walkers have straw hats built in (tools/real/folk_people.py). In strangers.ts I used the third, Frank, when a hat blows off. The phone close-up shows him bareheaded with the hat lying ahead of him. Checked the young man losing his cap too. His usual figure is already bareheaded.

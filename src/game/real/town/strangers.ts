@@ -121,7 +121,8 @@ export class Strangers implements StreetSight {
     this.T.group.add(g);
   }
   private make(s: Stranger): Stand | null {
-    const { cast, look } = s, h = hash(s.key), L = WHO[cast.gender === "f" ? "f" : "m"][cast.age] ?? WHO.m.adult, who = KNOWN[cast.name ?? ""] ?? L[h % L.length], p = s.person.root.position, plays = cast.prop === "guitar" || cast.prop === "small_guitar";
+    // The other older men have a straw hat sewn into their model. His just blew away.
+    const { cast, look } = s, h = hash(s.key), L = WHO[cast.gender === "f" ? "f" : "m"][cast.age] ?? WHO.m.adult, who = cast.prop === "hat" ? "frank" : KNOWN[cast.name ?? ""] ?? L[h % L.length], p = s.person.root.position, plays = cast.prop === "guitar" || cast.prop === "small_guitar";
     const o = this.folk.add({ who, x: p.x, z: p.z, rot: s.person.root.rotation.y, move: cast.gender === "f" ? "walkB" : "walkA", t: (h % 90) / 10, size: (SIZE[cast.age] ?? 1) * (0.97 + (h % 7) / 100), ...(plays ? { play: "guitar" as const } : { busy: holds(cast) }), wear: { skin: look.skin, hair: cast.age === "old" ? look.hair.color : natural(look.hair.color, h), top: look.top, bottom: look.bottom }, print: [[0, 1, 0, 3, 0][h % 5], 0, "#fff1da"], way: [[p.x, p.z], [p.x + 1, p.z]], led: (one, dt) => this.follow(q, one, dt) }), q: Stand = { o: o!, of: null };
     return o ? q : null;
   }
