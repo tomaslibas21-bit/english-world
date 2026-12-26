@@ -2,6 +2,7 @@
 // The small items from rooms/office, details and halls have unprinted faces in the shared kit.
 import type { Piece } from "@/game/real/kit";
 import type { RoomSet } from "@/game/real/rooms/set";
+import { raised } from "@/game/real/rooms/office";
 import { fit, SANS } from "@/game/real/rooms/letters";
 
 export function imprint(p:Piece, pic:ReturnType<RoomSet["pic"]>, lit=false, reverse=false) {
@@ -101,4 +102,20 @@ export function machineKeys(R:RoomSet, build:()=>void) {
     }
     p.mat="pic"; p.o={...p.o,pic,tint:[1,1,1]}; p.uv=uv;
   }
+}
+
+// The fine serifs break up into dots at the door when the cutout shrinks.
+// Keep the type and tracking chosen by cut, but thicken the hairlines.
+export function lobbyLetters(...args:Parameters<typeof raised>) {
+  const R=args[0], text=args[5], space=args[7]?.space??.06, first=R.pics.length;
+  raised(...args);
+  const title=R.pics[first];
+  if(!title) return; // A repeated inscription shares the first print.
+  const draw=title.draw;
+  title.draw=(g,w,h)=>{
+    draw(g,w,h);
+    g.strokeStyle="#fff"; g.lineWidth=h*.043; g.lineJoin="round";
+    if("letterSpacing" in g) g.letterSpacing=(h*space).toFixed(1)+"px";
+    g.strokeText(text,w/2+h*space*.5,h*.52);
+  };
 }

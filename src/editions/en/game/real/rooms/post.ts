@@ -1,13 +1,13 @@
 // Maple Harbor post office. The letters are sorted behind the long oak counter.
 // Brass screens and boxes have survived three generations of sorting equipment.
 
-import { imprint, machineKeys, terminal } from "../maple/r2-lettering";
+import { imprint, lobbyLetters, machineKeys, terminal } from "../maple/r2-lettering";
 import type { Spot } from "@/game/real/folk";
 import { rng } from "@/game/real/kit";
 import { BRASS, IRON, WHITE, bench, cup, framed, garrafon, minisplit, pot, table } from "@/game/real/rooms/furniture";
 import { fern } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
-import { cashpoint, chainPen, clock, cubbies, form, leaflets, letterPile, monitor, notice, papers, parcel, pens, raised, sheetSign, trays, trolley } from "@/game/real/rooms/office";
+import { cashpoint, chainPen, clock, cubbies, form, leaflets, letterPile, monitor, notice, papers, parcel, pens, sheetSign, trays, trolley } from "@/game/real/rooms/office";
 import { leaves } from "@/game/real/rooms/boughs";
 import { HARBOR as C, sash, brassSconce, milkPendant } from "../maple/in-parts";
 import { grille, rope, mailbox, barrel } from "../maple/r-post-office";
@@ -91,8 +91,8 @@ export const post: RoomSpec = {
       }
       fuseBox(k,10.13,1.55,{top:R.h,tint:C.putty}); wallFan(k,13.74,3.05,{});
       notes(R,13.75,1.62,3,4,{notes:["Route 3\nleaves early","Call\nCustoms","Pick up\nkey 9"]});
-      raised(R,6,3.57,4.7,.51,"U.S. POST OFFICE",INK,{font:SERIF,wt:"700",space:.055,deep:.022,px:320});
-      raised(R,6,3.126,2.85,.306,"MAPLE HARBOR",INK,{font:SERIF,wt:"700",space:.106,px:360});
+      lobbyLetters(R,6,3.57,4.7,.51,"U.S. POST OFFICE",INK,{font:SERIF,wt:"700",space:.055,deep:.022,px:320});
+      lobbyLetters(R,6,3.126,2.85,.306,"MAPLE HARBOR",INK,{font:SERIF,wt:"700",space:.106,px:360});
       for (const x of [4.24,7.76]) k.box("lacquer",x,3.114,.009,.49,.022,.018,{tint:NAVY,lm:3,skip:"n"});
       sheetSign(R,4.27,2.601,1.84,.3,"Stamps · Packages",GR,"#fff4db",{z:.385,rim:BRASS,px:440,size:.62});
       for(const [x,y,a] of [[3.23,2.451,5.1],[7.83,2.465,3.68]]) k.box("glow",x,y,.06,a,.012,.03,{tint:[4.4,3.9,3],lm:.4,skip:"b",noCast:true}); for (let i = 0; i < 8; i++) R.lamp([1.2 + i * 1.14, 2.62, 0.16], 2.6, [1, 0.88, 0.7]); for (const x of [1.4, 3.2, 5.0, 6.8, 8.8]) R.lamp([x, 1.55, 0.86], 3.6, [1, 0.94, 0.84], 0.35); clock(R, 12, 3.86, 0.24, { rim: BRONZE, mat: "lacquer" });

@@ -1,6 +1,6 @@
 // Harbor Bank. The vault, the compass rose and the roof are from the old hall.
 import { HARBOR, brassSconce, milkPendant, sash, panelDoor } from "../maple/in-parts";
-import { imprint, machineKeys, terminal } from "../maple/r2-lettering";
+import { imprint, lobbyLetters, machineKeys, terminal } from "../maple/r2-lettering";
 import { paperwork, exchange, charges, wire, frieze } from "../maple/r-bank";
 import { coastChart } from "../maple/in-art";
 import { harborPainting } from "../maple/in-coast";
@@ -11,7 +11,7 @@ import { BRASS, WHITE, cup, floorLamp, framed, minisplit, pot, sofa, socket, tab
 import { books } from "@/game/real/rooms/goods";
 import { coinBags, drips, flask, leaflet, standing, sweets, worn } from "@/game/real/rooms/postal";
 import { fern, fig, snake, within } from "@/game/real/rooms/greens";
-import { cashpoint, chainPen, clock, coffers, dish, flutes, keys, leaflets, monitor, notice, papers, pens, phone, program, raised, ropes, sheetSign, slats, swivel, trays, tub } from "@/game/real/rooms/office";
+import { cashpoint, chainPen, clock, coffers, dish, flutes, keys, leaflets, monitor, notice, papers, pens, phone, program, ropes, sheetSign, slats, swivel, trays, tub } from "@/game/real/rooms/office";
 import { ceiling, entrance, floor, wall } from "@/game/real/rooms/parts";
 import { hex, mul, type Draw, type RGB, type RoomSpec, type V3 } from "@/game/real/rooms/set";
 import { disc, round, soft } from "@/game/real/rooms/shapes";
@@ -84,7 +84,7 @@ export const bank: RoomSpec = {
         }
       }
       k.box("brushed", (S0 + 13.1) / 2, T, 0.11, 13.1 - S0 + 0.12, 0.06, 0.22, { tint: STEEL, lm: 10, bevel: 0.004, skip: "n" }); k.box("glow", (S0 + 13.1) / 2, T + 0.064, 0.09, 13.1 - S0 - 0.1, 0.012, 0.03, { tint: COOLGLOW, lm: 0.4, skip: "", noCast: true }); for (let i = 0; i < 9; i++) R.lamp([S0 + 0.6 + i * 1.13, T + 0.16, 0.13], 3.4, COOL);
-      raised(R, 8, 3.75, 5.62, .52, sign("Harbor Bank · Since 1912"), [.003, .0075, .018], { font: SERIF, wt: "700", space: .012, deep: .025, px: 359 });
+      lobbyLetters(R, 8, 3.75, 5.62, .52, sign("Harbor Bank · Since 1912"), [.003, .0075, .018], { font: SERIF, wt: "700", space: .012, deep: .025, px: 359 });
       clock(R, 3.55, 3.72, .325, { rim: AGED, mat: "brass" }); vault(R, 11.5, 1.55, V0, V1, T); keypad(k, 13.24, 1.25);
 
       // safe-deposit boxes to the right of the vault; the staff's door is on the left
@@ -122,7 +122,7 @@ export const bank: RoomSpec = {
     // ---- lamps and plants
     yield; for (const x of [-4.28, 0, 4.28]) milkPendant(R, x, 3.62, 3.42, 1.32, 24);
     yield; const IN = [-w / 2, -d / 2, w / 2, d / 2]; yield; pot(k, 6.35, -4.55, 0.29, 0.46, hex("#22406e")); yield; snake(k, 6.35, 0.41, -4.55, 0.95, 4); R.solids.push([6.05, -4.85, 6.65, -4.25]); yield; pot(k, 7, 5, 0.29, 0.48, STONE); yield; within(k, IN, () => fig(k, 7, 0.42, 5, 2.0, 5, { leaf: 0.28 })); yield; pot(k, -7.2, 5.1, 0.31, 0.52, NAVY); yield; within(k, IN, () => fern(k, -7.2, .46, 5.1, .9, 8)); yield; pot(k, -7.3, -5.2, 0.3, 0.46, STONE); yield; within(k, IN, () => { fig(k, -7.36, 0.4, -5.24, 2.35, 9, { leaf: 0.26 }); fig(k, -7.2, 0.4, -5.12, 1.75, 14, { leaf: 0.24 }); fig(k, -7.4, 0.4, -5.06, 1.35, 23, { leaf: 0.22 }); }); yield; pot(k, -1.75, 5.55, 0.17, 0.3, HARBOR.navy); yield; snake(k, -1.75, 0.26, 5.55, 0.8, 4); R.solids.push([-1.95, 5.35, -1.55, 5.75]);
-    yield; R.wall("front", () => { raised(R, 8, 3.42, 3.1, 0.24, "Thank you for visiting", [0.012, 0.028, 0.07], { space: 0.05, deep: 0.018, px: 300 }); exitSign(R, 8, 3.06, { w: 0.5 }); extinguisher(R, 15.45); evacuation(R, 12.65, 1.75); framed(k, 3.35, 1.95, 0.36, 0.48, R.pic(0.36, 0.48, notice("Lobby hours", ["Mon–Fri|9 am–5 pm", "Saturday|Closed", "Sunday|Closed"], { band: INK }), 520), BRONZE, { f: 0.012, mat: "lacquer" }); });
+    yield; R.wall("front", () => { lobbyLetters(R, 8, 3.42, 3.1, 0.24, "Thank you for visiting", [0.012, 0.028, 0.07], { space: 0.05, deep: 0.018, px: 300 }); exitSign(R, 8, 3.06, { w: 0.5 }); extinguisher(R, 15.45); evacuation(R, 12.65, 1.75); framed(k, 3.35, 1.95, 0.36, 0.48, R.pic(0.36, 0.48, notice("Lobby hours", ["Mon–Fri|9 am–5 pm", "Saturday|Closed", "Sunday|Closed"], { band: INK }), 520), BRONZE, { f: 0.012, mat: "lacquer" }); });
   },
 };
 
