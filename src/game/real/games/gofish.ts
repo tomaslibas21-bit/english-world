@@ -4,7 +4,7 @@ import { DINING_SEATS } from "../../gofish/framing";
 import { PLAYERS, type Npc, type Player } from "../../gofish/logic";
 import type { GoFishView } from "../../gofish/mode";
 import { BALL, CLA, FOOT, HEAD, NECK, S1, S2, S3, SIDE, THIGH, V3, near, turn, type Puppet } from "../cars/puppet";
-import { Actor3, Me, walkOf, type Figure } from "./figure";
+import { Actor3, Me, walkOf, type Figure, type Grip } from "./figure";
 import { CLOTH, FishTable, holding } from "./gofish-things";
 import { contact } from "./small";
 import type { Scene, Stage } from "./types";
@@ -35,6 +35,25 @@ function sit(p: Puppet, time: number, yaw: number, down: number) {
   }
 }
 
+// The cast have two bones in each finger and the learner has three. Keep the
+// fingertips extended against the backs of the cards and the thumb on the face.
+const pinches = new WeakMap<Figure, Grip>();
+function pinch(fig: Figure, s: 0 | 1) {
+  let g = pinches.get(fig);
+  if (!g) {
+    const base = fig.grip(s, 0.007, { slant: 0.18, deep: 0.89 });
+    const cast = base.deg[1].length === 2;
+    const thumb = cast ? [9, 3, 23] : [37, 0, 15, -20];
+    const deg = base.deg.map(([bend], i) => {
+      if (!i) return thumb;
+      return cast ? [bend - [0, 0, 20, 23, 2][i], 0] : [bend - [0, 0, 16, 15, 0][i], 12, 4];
+    });
+    g = { ...base, deg };
+    pinches.set(fig, g);
+  }
+  return g;
+}
+
 /** Pinch the lower outside edge. The spare hand rests at the table edge and follows a pass. */
 function hands(fig: Figure, id: Player, table: FishTable, v: GoFishView, shadow: THREE.Mesh) {
   const s = holding[id], side = s ? -1 : 1, { p, q } = table.fans[id], seat = DINING_SEATS[id];
@@ -51,10 +70,10 @@ function hands(fig: Figure, id: Player, table: FishTable, v: GoFishView, shadow:
   };
   if (cards) {
     fig.reach[s] = {
-      at: V3(-side * 0.064, -0.068, 0).applyQuaternion(q).add(p),
-      up: V3(side * 0.16, 1, 0).applyQuaternion(q),
-      palm: V3(side, 0, 0.3).applyQuaternion(q),
-      grip: fig.grip(s, 0.007, { slant: 0.18, deep: 0.89 }),
+      at: V3(-side * 0.103, -0.068, 0).applyQuaternion(q).add(p),
+      up: V3(side * 0.06, 1, 0).applyQuaternion(q),
+      palm: V3(side, 0, 0.08).applyQuaternion(q),
+      grip: pinch(fig, s),
       elbow: local(side * 0.85, -0.78, -0.3), k: 1,
     };
   } else rest(s, side, 0);

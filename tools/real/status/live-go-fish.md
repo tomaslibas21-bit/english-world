@@ -12,4 +12,6 @@ The cinematic game now uses the seated hosts and the learner’s own figure, a c
 
 A scratch check played 12 seeded deals across all three decks. It counted exactly 20 meshes in each of 1,605 sampled table states, including draws, passes and pair landings. The lowest card was 0.1 mm above the cloth. Disposing the table left the test scene empty.
 
-Browser play-throughs and final checks are in progress.
+A bar grip closed the fingers through the paper. I changed the hold and checked the posed finger chains in the fan’s local coordinates for Dan, Nora and both learners. Thumb tips lie 7–13 mm in front of the centre plane and the other fingertips lie 9–19 mm behind. This checks bone positions, not every skin vertex.
+
+TypeScript passed on the first scene version. The first full phone launch timed out during startup after ten minutes on software rendering. I am also testing the live mode and overlay with just the interior loaded, following the look’s sample game runner.

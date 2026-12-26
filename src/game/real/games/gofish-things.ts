@@ -22,11 +22,11 @@ const { x: X, z: Z } = DINING;
  * The 4 by 3 atlas in gofish/props.ts has fish in its first cell. */
 function sheet(tile: number) {
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  const radius = 0.012, rows = [-1, -0.87, -0.5, 0, 0.5, 0.87, 1];
+  const radius = 0.012, rows = [-1, -0.984, -0.941, -0.882, -0.5, 0, 0.5, 0.882, 0.941, 0.984, 1];
   for (const front of [true, false]) {
     const cell = front ? tile : 0;
     for (let j = 0; j < rows.length; j++) {
-      const t = rows[j], dy = Math.max(0, Math.abs(t) - 0.87) / 0.13;
+      const t = rows[j], dy = Math.max(0, radius - (1 - Math.abs(t)) * H / 2) / radius;
       const half = W / 2 - radius * (1 - Math.sqrt(Math.max(0, 1 - dy * dy)));
       for (const side of [-1, 1]) {
         const x = side * half, y = t * H / 2;
@@ -146,7 +146,8 @@ export class FishTable {
       const spot = this.shadows[this.shaded++];
       spot.visible = true;
       spot.position.copy(pose.p).setY(CLOTH + 0.00025);
-      spot.quaternion.copy(pose.q).multiply(turn(-UP, 0, 0));
+      // The contact stays on the cloth whichever side is up.
+      spot.quaternion.copy(pose.q).multiply(turn(tile ? -UP : -DOWN, 0, 0));
     }
   }
 
