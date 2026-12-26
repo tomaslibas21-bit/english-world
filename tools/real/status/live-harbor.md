@@ -20,13 +20,15 @@ The promenade view shows Harbor Kayaks at the buoy rack site. The dining terrace
 
 The sample now places just the two working boats, ivory with red trim at (-43.6, -80.5, π) and green with ivory trim at (76, -92, 2). In the game the lobster hull replaces the generic launch on the ride's own moving frame. The mooring ball floats independently and the pennant follows the bow until the boat leaves. The buoys use the finer water when it is on. The lobster boats now use the same weathered paint, wet edge and finish as the motorboat.
 
-Measured the rendered mesh coordinates on both tiers. Forward extent 3.919 m, aft 3.825 m and amidships half beam 1.309 m against the live 3.9/3.9/1.3. Verified the pennant endpoints against the cleat and the ball every 0.2 s for 60 s and checked that moving one boat away leaves just one pennant. The visible motorboat nose originally reached 2.81 m from centre, 61 cm beyond the stop. In the cinematic fleet I shortened the forward half to 2.206 m on PC and 2.204 m on phone, keeping the driver, tiller and outboard in place.
+Measured the rendered mesh coordinates on both tiers. Forward extent 3.973 m on PC and 3.958 m on phone, aft 3.825 m and amidships half beam 1.309 m against the live 3.9/3.9/1.3. Verified the pennant endpoints against the cleat and the ball every 0.2 s for 60 s and checked that moving one boat away leaves just one pennant. The visible motorboat nose originally reached 2.81 m from centre, 61 cm beyond the stop. In the cinematic fleet I shortened the forward half to 2.206 m on PC and 2.204 m on phone, keeping the driver, tiller and outboard in place.
 
 ## Driving
 
 The given (-26.6, -72) missed the live pier launch. At (-17.15, -71.7) the live game offered the pier boat. I boarded in the phone game and used its driveBoat for seven straight runs from 9 m away, both ends and a side of the west boat and all four sides of the east one. Final centre distances 6.099 m end on, 3.499 m abeam, speed effectively zero. I also ran the same Rides collision code on open water from all eight directions and raycast the stationary meshes at 36 cm above datum. Stop errors at the lobster hulls were 5 to 18 cm. These are scripted tests with reset approaches.
 
-I repeated the eight approaches with the moving cinematic Fleet and the actual motorboat bow on both tiers. For each stop I sampled the bow's projection along the approach against the visible lobster hull at y = 0.36, every 125 ms for 20 s using the town swell. Across 2,560 samples the extremes were 1.5 cm overlap and 26.2 cm gap, within the 30 cm target. I checked that shared motorboat geometry gets shortened only once and that returning a lobster boat to its berth restores the line.
+I repeated the eight approaches with the moving cinematic Fleet and the actual motorboat bow on both tiers. For each stop I sampled the bow's projection along the approach against the visible lobster hull at y = 0.36, every 125 ms for 20 s using the town swell. Across 2,560 samples the extremes were 1.5 cm overlap and 20.0 cm gap, within the 30 cm target. I checked that shared motorboat geometry gets shortened only once and that returning a lobster boat to its berth restores the line.
+
+I also approached five degrees either side of each axis. A narrow bow left too much air on these approaches, so I filled out the forward sections. On both tiers I repeated the straight tests above and checked the nearest distance from the launch bow vertices to the lobster mesh at first contact from 6.28 m away. Across the 32 slight-angle runs the largest sampled gap was 28.3 cm. Starting the west stern test close avoids hitting the shallows behind the launch.
 
 ## The sand
 
@@ -44,11 +46,13 @@ The supplied west camera looks into the tour booth, so I also used (-49, 2, -74)
 
 I reviewed fourteen phone-tier landscape pictures from the rack west of the pier through the gear and along the beach, including both lobster boats from the sand. The pier entrance was clear. The highest count in this pass was 308,259 triangles. This pass led me to add the contact shadows beneath the chairs, pots, line, skiff, crates and logs.
 
+I reviewed the rack and west traps at 1280 × 720 on the PC tier and the chairs, west boat and rack at 428 × 926 on the phone tier, using the sample with a single shot per viewpoint. The PC views peaked at 356,316 triangles and these portrait views at 277,719. These street views precede the final change to the forebody.
+
 ## Verification and limits
 
 - `npx tsc --noEmit -p .` passed without diagnostics.
-- `npx vitest run tests/real-` passed all 44 tests in 12 files.
-- `VITE_WORLD_STYLES=1 npx vite build` succeeded. Vite reported the existing static and dynamic imports of `life/wheel-kit.ts` and a timing notice.
-- The three harbor modules together are 24,444 source bytes, up from 8,511. No new asset, package, light map or live gameplay change.
+- `npx vitest run tests/real-` passed all 44 tests in 12 files twice before the final bow adjustment.
+- `VITE_WORLD_STYLES=1 npx vite build` succeeded before the final bow adjustment. Vite reported the existing static and dynamic imports of `life/wheel-kit.ts` and a timing notice.
+- The three harbor modules together are 24,461 source bytes, up from 8,511. No new asset, package, light map or live gameplay change.
 
-The game returned the driving measurements before its first cinematic capture. I stopped that capture after a seven-minute stall waiting for the rendered scene. The beach pictures come from the sample renderer. Contact distances were checked with the ride code and moving meshes as described above. Oblique impacts away from the principal axes and a continuous manual trip between the boats remain unverified.
+The game returned the driving measurements before its first cinematic capture. I stopped that capture after a seven-minute stall waiting for the rendered scene. The beach pictures come from the sample renderer. Contact distances were checked with the ride code and moving meshes as described above. Wider glancing angles and a continuous manual trip between the boats remain unverified.

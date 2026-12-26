@@ -27,7 +27,7 @@ function boat(id:number,pc:boolean,far:boolean) {
   const b=new Shapes(false), c=berths[id].color, accent=hex(berths[id].trim);
   const rod=(a:V3,end:V3,r:number,col=iron)=>b.tube([a,end],r,col,.5,far?3:5,0,1);
   const stations=[[-5,1.57,0],[-4.22,1.63,0],[-2.75,1.717,.013],[-1.05,1.72,.05],
-    [.7,1.695,.115],[2.16,1.56,.248],[3.32,1.33,.411],[4.32,.845,.572],[5.062,.026,.713]];
+    [.7,1.695,.115],[2.16,1.56,.248],[3.32,1.33,.411],[4.45,1.005,.59],[4.83,.664,.674],[5.143,.114,.713]];
   const line=(s:number,h:number,w:number):V3[]=>stations.map(([x,z,v])=>[
     x+v*(h-1)*.41,h+v*(h+.53)*.623,s*z*w
   ]);
