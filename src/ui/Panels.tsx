@@ -59,13 +59,13 @@ function mainNpc(s: SituationMeta) {
 
 /** The Spanish edition: Mexican Spanish (the default), neutral Latin American Spanish or Spain's Spanish
  *  (docs/es/STYLE.md). Its words are English: it is only shown in that edition. */
-function VarietyToggle() {
+function VarietyToggle({ film }: { film: boolean }) {
   const [v, setV] = useState(loadVariety);
   const OPTIONS = [["default", "México"], ["neutral", "Latinoamérica"], ["spain", "España"]] as const;
   return (
     <div className="set-row">
       <div className="txt"><b>{L("Kokia ispanų kalba")}</b><span>{L("Meksikietiška (ahorita, el camión, ¿mande?), neutrali Lotynų Amerikos arba Ispanijos (vosotros, coche, vale; kavinėje ir parduotuvėse – tú). Kartu keičiasi ir balsai. Tavo atsakymai suprantami bet kuria iš jų.")}</span></div>
-      <div className="seg seg-variety">{OPTIONS.map(([k, n]) => <button key={k} className={v === k ? "on" : ""} aria-pressed={v === k} onClick={() => { chooseVariety(k); setV(k); game?.refreshNameTags(); }}>{n}</button>)}</div>
+      <div className="seg seg-variety" role={film ? "group" : undefined} aria-label={film ? L("Kokia ispanų kalba") : undefined}>{OPTIONS.map(([k, n]) => <button key={k} className={v === k ? "on" : ""} aria-pressed={v === k} onClick={() => { chooseVariety(k); setV(k); game?.refreshNameTags(); }}>{n}</button>)}</div>
     </div>
   );
 }
@@ -531,8 +531,11 @@ function Settings({ close }: { close: () => void }) {
   const showHelp = useSectionHelp();
   const s = useStore((st) => st.settings);
   const activeStyle = selectedStyle(s.worldStyle);
+  const film = typeof document !== "undefined" && document.documentElement.dataset.look === "film";
+  const group = (name: string) => film ? { role: "group", "aria-label": name } : {};
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
+  const partner = profile?.datePartner ?? (profile?.gender === "f" ? "sam" : "emma");
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
   useEffect(() => { void refreshLocalState().then(setLocal); }, []);
   const [audioLog, setAudioLog] = useState(recoveryLogOptedIn);
@@ -560,13 +563,13 @@ function Settings({ close }: { close: () => void }) {
         <Toggle on={s.hintsOpen} onChange={(v) => set({ hintsOpen: v })} label={L("Frazės atidarytos iš karto")} sub={Lx("Kitaip atsidaro paspaudus {bulb} (H).", { bulb: <InlineIcon name="bulb" label={L("lemputę")} /> })} />
         <Toggle on={s.confirmSpeech} onChange={v=>set({confirmSpeech:v})} label={L("Patvirtinti atpažintą tekstą")} sub={L("Prieš išsiunčiant atsakymą parodyti, ką išgirdo. Galėsi pataisyti praleistą „ne“ ar kitą žodį.")} />
         <Toggle on={s.slowVoice} onChange={(v) => set({ slowVoice: v })} label={L("Žmonės kalba lėčiau")} />
-        {EDITION.id === "es" && <VarietyToggle />}
+        {EDITION.id === "es" && <VarietyToggle film={film} />}
         {(local === "available" || local === "downloadable" || local === "downloading") && (
           <Toggle on={s.onDevice} onChange={(v) => set({ onDevice: v })} label={L("Atpažinti kalbą šiame įrenginyje")} sub={L("Privačiau ir veikia be interneto, bet akcentą supranta prasčiau. Įprastai geriau palikti išjungtą.")} />
         )}
         <div className="set-row">
           <div className="txt"><b>{L("Režimas")}</b><span>{L("Lengvas – be 3D miesto, tik pokalbiai su piešiniais. Pakeitus puslapis persikrauna.")}</span></div>
-          <div className="seg">{([["light", L("Lengvas")], ["town", L("3D miestas")]] as const).map(([v, n]) => <button key={v} className={s.play === v ? "on" : ""} onClick={() => { if (s.play !== v) switchPlayMode(v); }}>{n}</button>)}</div>
+          <div className="seg" {...group(L("Režimas"))}>{([["light", L("Lengvas")], ["town", L("3D miestas")]] as const).map(([v, n]) => <button key={v} className={s.play === v ? "on" : ""} aria-pressed={film ? s.play === v : undefined} onClick={() => { if (s.play !== v) switchPlayMode(v); }}>{n}</button>)}</div>
         </div>
         {s.play !== "light" && <Toggle on={s.phoneCalls} onChange={(v) => set({ phoneCalls: v })} label={L("Skambučiai einant po miestą")} sub={L("Telefonas kartais suskamba, kai vaikštai.")} />}
         {s.play !== "light" && <Toggle on={s.textMessages} onChange={(v) => set({ textMessages: v })} label={L("Žinutės einant po miestą")} sub={L("Draugai kartais parašo trumpą žinutę.")} />}
@@ -574,7 +577,7 @@ function Settings({ close }: { close: () => void }) {
         {s.play !== "light" && <Toggle on={picturesOn(s)} onChange={(v) => set({ scenes: v })} label={L("Iliustruotos scenos")} sub={L("Pokalbio metu vietoje 3D vaizdo rodomas piešinys, kuris keičiasi pagal pokalbio etapą. Per pokalbį perjungsi mažu paveikslėliu vaizdo kampe arba klavišu P.")} />}
         <div className="set-row">
           <div className="txt"><b>{L("Teksto dydis")}</b></div>
-          <div className="seg">{[1, 1.15, 1.3].map((z, i) => <button key={z} className={s.textSize === z ? "on" : ""} onClick={() => set({ textSize: z })}>{["A", "A+", "A++"][i]}</button>)}</div>
+          <div className="seg" {...group(L("Teksto dydis"))}>{[1, 1.15, 1.3].map((z, i) => <button key={z} className={s.textSize === z ? "on" : ""} aria-pressed={film ? s.textSize === z : undefined} onClick={() => set({ textSize: z })}>{["A", "A+", "A++"][i]}</button>)}</div>
         </div>
         <div className="set-row">
           <div className="txt"><b id="settings-volume">{L("Garsumas")}</b></div>
@@ -590,8 +593,8 @@ function Settings({ close }: { close: () => void }) {
         </div>}
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>{L("Pasaulio stilius")}</b><span>{L("Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.")}</span></div>
-          <div className="seg">{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
-            <button key={v} className={activeStyle === v ? "on" : ""} onClick={() => {
+          <div className="seg" {...group(L("Pasaulio stilius"))}>{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
+            <button key={v} className={activeStyle === v ? "on" : ""} aria-pressed={film ? activeStyle === v : undefined} onClick={() => {
               const u = new URL(location.href), forced = u.searchParams.has("style");
               if (s.worldStyle === v && !forced) return;
               game?.savePlace?.();
@@ -603,12 +606,12 @@ function Settings({ close }: { close: () => void }) {
         </div>}
         {s.play !== "light" && <div className="set-row">
           <div className="txt"><b>{L("Grafika")}</b><span>{L("„Paprasta“ – jei kompiuteris lėtas.")}</span></div>
-          <div className="seg">{(["high", "low"] as const).map((q) => <button key={q} className={s.quality === q ? "on" : ""} onClick={() => { set({ quality: q }); game?.setQuality(q); }}>{q === "high" ? L("Graži") : L("Paprasta")}</button>)}</div>
+          <div className="seg" {...group(L("Grafika"))}>{(["high", "low"] as const).map((q) => <button key={q} className={s.quality === q ? "on" : ""} aria-pressed={film ? s.quality === q : undefined} onClick={() => { set({ quality: q }); game?.setQuality(q); }}>{q === "high" ? L("Graži") : L("Paprasta")}</button>)}</div>
         </div>}
         {profile && (
           <div className="set-row">
             <div className="txt"><b>{L("Pasimatymas (daina 84)")}</b><span>{L("Su kuo eini į pasimatymą.")}</span></div>
-            <div className="seg">{[["emma", NPCS.emma?.name ?? "Emma"], ["sam", NPCS.sam?.name ?? "Sam"]].map(([id, n]) => <button key={id} className={(profile.datePartner ?? (profile.gender === "f" ? "sam" : "emma")) === id ? "on" : ""} onClick={() => useStore.getState().updateProgress((p) => { if (p.profile) p.profile.datePartner = id; })}>{n}</button>)}</div>
+            <div className="seg" {...group(L("Pasimatymas (daina 84)"))}>{[["emma", NPCS.emma?.name ?? "Emma"], ["sam", NPCS.sam?.name ?? "Sam"]].map(([id, n]) => <button key={id} className={partner === id ? "on" : ""} aria-pressed={film ? partner === id : undefined} onClick={() => useStore.getState().updateProgress((p) => { if (p.profile) p.profile.datePartner = id; })}>{n}</button>)}</div>
           </div>
         )}
         <div className="info-box">
