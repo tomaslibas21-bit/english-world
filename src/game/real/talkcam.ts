@@ -32,10 +32,10 @@ export class Cues {
   }
   private pass(h: Hand, what: Thing) { if (this.handT > 3.4) { this.hand = h; this.thing = what; this.handT = 0; } }
 }
-const GIVES = /\b(aqu[ií] (tiene|está|tienes|van|están) (su|tu|el|la|los|las|sus)|here('s| is) your|here (is|are) (the|your))\b/i, HERE = /\b(aqu[ií] (tiene|está|tienes|lo tiene|la tiene|van|están)|tenga|tome|here you (go|are)|here (it )?is)\b/i, BY_CARD = /\b(pago|voy a pagar|le pago)? ?con (mi |la )?tarjeta\b/i;
+const GIVES = /\b(aqu[ií] (tiene|está|tienes|van|están) (su|tu|el|la|los|las|sus|una?)|here('s| is) your|here (is|are) (the|your))\b/i, HERE = /\b(aqu[ií] (tiene|está|tienes|lo tiene|la tiene|van|están)|tenga|tome|here you (go|are)|here (it )?is)(?![\p{L}\d_])/iu, BY_CARD = /\b(pago|voy a pagar|le pago)? ?con (mi |la )?tarjeta\b/i;
 const CASH = /\b(efectivo|pesos|cambio|billetes?|cash)\b/i, CARD = /\b(tarjeta|terminal|card)\b/i, DOCS = /\b(pasaporte|passport|identificación|visa|licencia|documentos?|residente)\b/i, PAPER = /\b(boletos?|pase|recibo|cuenta|mapa|folleto|receta|formulario|ticket|paper|contrato|factura)\b/i;
 const TAP = /\b(acerque|acerca|inserte|inserta|pase|pasa) (la|su|tu) tarjeta\b|\btap your card\b/i;
-const THINGS: [RegExp, Thing][] = [[DOCS, "papers"], [/\b(café|té|chocolate|jugo|agua|latte|capuchino|coffee|tea)\b/i, "cup"], [PAPER, "paper"], [/\btarjeta|card\b/i, "card"], [/\bcambio|change\b/i, "cash"]];
+const THINGS: [RegExp, Thing][] = [[DOCS, "papers"], [/\b(café|té|chocolate|jugo|agua|latte|capuchino|coffee|tea)(?![\p{L}\d_])/iu, "cup"], [PAPER, "paper"], [/\btarjeta|card\b/i, "card"], [/\bcambio|change\b/i, "cash"]];
 
 const D = new THREE.Vector3(), R = new THREE.Vector3(), p = new THREE.Vector3(), at = new THREE.Vector3(), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
 const ss = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, /* (for the camera's ways: no jerk where they begin and end) */ soft = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (6 * t - 15) + 10); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), deg = 180 / Math.PI;
