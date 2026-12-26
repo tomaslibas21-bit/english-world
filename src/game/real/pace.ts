@@ -74,7 +74,8 @@ export class Pace {
   }
   private up(now: number) {
     this.good = 0; const i = ORDER.indexOf(this.name);
-    if (this.beat.half) { if (this.px > this.fit[1] && PACE.scale < 1) this.px--; else if (!this.choice && i < ORDER.indexOf(this.fit[0])) this.name = ORDER[i + 1]; else { this.beat.half = false; this.bold = now; this.wait = 300; } this.tried = now; this.make(); this.keep(); return; }
+    /* (the full beat first: that is what one feels. It may have been something else that kept the card busy, a film being cut or another page, and is over; more points come after it) */
+    if (this.beat.half) { this.beat.half = false; this.bold = this.tried = now; this.poor = 0; return; }
     if (this.px > this.fit[1] && PACE.scale < 1) this.px--; else if (!this.choice && i < ORDER.indexOf(this.fit[2])) this.name = ORDER[i + 1]; else if (this.px > this.fit[3] && PACE.scale < 1) this.px--; else return; this.tried = now; this.make(); this.keep();
   }
   /** After every picture. `t`: the time the browser gave with it; `calm`: nobody talks, the first flight is over; `busy`: pictures are being made smaller between two of the game's (squeeze.ts), which goes on for minutes and costs a little: more is tried later then; `page`: how long the page's own thread worked at it (ms);
