@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { Stranger, StreetSight } from "../../street/world";
 import type { StreetCast, StreetProp } from "../../street/types";
 import { Belongings } from "./belongings";
+import { SEAT } from "./puestos";
 import type { Leash } from "../life/part";
 import type { Folk, One } from "../folk";
 import type { Busy } from "../folk/doing";
@@ -26,9 +27,10 @@ const WHO: Record<"m" | "f", Record<string, readonly string[]>> = {
 const natural = (c: string, h: number) => { const n = parseInt(c.slice(1), 16), a = [n >> 16, (n >> 8) & 255, n & 255], hi = Math.max(...a); return hi > 120 && hi - Math.min(...a) < 0.12 * hi ? HAIR[h % HAIR.length] : c; };
 /** What the game puts into their hand, as the townspeople hold it (folk/doing.ts). Anybody else has their hands free. */
 const parcel: Busy = { do: "parcel" }, bag = (tint: string): Busy => ({ do: "bag", tint }), sheet = (tint: string): Busy => ({ do: "menu", tint }), HOLDS: Partial<Record<StreetProp, Busy>> = {
-  package: parcel, box: parcel, cake_box: parcel, pie: parcel, water_jug: parcel, flowers: { do: "flowers" }, watering_can: { do: "flowers" }, coffee_cup: { do: "drink" }, water_bottle: { do: "drink", thing: "glass" }, fruit_cup: { do: "drink", thing: "glass" }, coconuts: { do: "drink", thing: "coconut" },
+  package: parcel, box: parcel, cake_box: parcel, pie: parcel, water_jug: parcel, flowers: { do: "flowers" }, watering_can: { do: "basket", left: true }, coffee_cup: { do: "drink" }, water_bottle: { do: "drink", thing: "glass" }, fruit_cup: { do: "drink", thing: "glass" }, coconuts: { do: "drink", thing: "coconut" },
   phone: { do: "phone" }, camera: { do: "look", thing: "camera" }, postcard: { do: "look", thing: "letter" }, map: sheet("#2f6d86"), guidebook: sheet("#a8433a"), tablet: sheet("#2b3036"), clipboard: { do: "order" }, mailbag: bag("#6b4a30"), bread_bag: bag("#c9b48c"),
-  market_bags: { do: "bag", tint: "#8a5a34", also: "basket" }, net: { do: "basket" },
+  market_bags: { do: "bag", tint: "#8a5a34", also: "basket" }, net: { do: "paper" },
+  chair_fan: { do: "flowers" }, microphone: { do: "flowers" }, bracelet: { do: "look", thing: "letter" },
 }, holds = (c: StreetCast): Busy => ({ ...(c.propKind === "newspaper" ? { do: "paper" as const } : HOLDS[c.prop!] ?? { do: "free" as const }) });
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 interface Stand { o: One; of: THREE.Object3D | null }
@@ -61,8 +63,19 @@ export class Strangers implements StreetSight {
   update(here: readonly Stranger[], me: { x: number; z: number }) {
     this.dogs.length = 0;
     for (const s of here) {
-      const key = `${s.key} ${s.cast.propKind === "newspaper" ? "paper" : s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) { q.of = s.person.root; q.o.x = 1e4; }
-      if (q) { const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near ? { voice: p && !p.releasing ? 1 : 0 } : null; }
+      const key = `${s.key} ${s.cast.propKind === "newspaper" ? "paper" : s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) {
+        q.of = s.person.root; q.o.x = 1e4;
+        if (s.cast.prop === "chair_fan") { q.o.s.x = q.of.position.x; q.o.s.z = q.of.position.z; q.o.s.rot = q.of.rotation.y; }
+      }
+      if (q && s.cast.prop === "chair_fan") {
+        // Stand up as soon as the game starts walking her away. Leave the chair behind.
+        const p = s.person.root.position, sat = Math.hypot(p.x - q.o.s.x, p.z - q.o.s.z) < 0.01;
+        if (sat !== (q.o.s.seat !== undefined)) {
+          for (const h of q.o.life?.things ?? []) h.m.removeFromParent();
+          q.o.life = null; q.o.s.seat = sat ? SEAT : undefined; q.o.pose_(sat ? "sit" : "up");
+        }
+      }
+      if (q) { this.goods.hands(s, q.o); const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near ? { voice: p && !p.releasing ? 1 : 0 } : null; }
       if (s.cast.prop === "dog" && q) {
         // TownActor puts the dog first, then its lead. Keep the game's path, even
         // while it sniffs about on its own and when it runs back to the owner.
@@ -89,7 +102,8 @@ export class Strangers implements StreetSight {
   }
   /** (as the game's passers-by are led: drive/walkers.ts) */
   private follow(q: Stand, o: One, dt: number) {
-    const r = q.of; if (!r) { o.x = 1e4; o.v = 0; return; } const dx = r.position.x - o.x, dz = r.position.z - o.z;
+    const r = q.of; if (!r) { o.x = 1e4; o.v = 0; return; } if (o.s.seat !== undefined) { o.x = o.s.x; o.z = o.s.z; o.rot = o.s.rot; o.v = 0; return; }
+    const dx = r.position.x - o.x, dz = r.position.z - o.z;
     if (Math.hypot(dx, dz) > 2) { o.x = r.position.x; o.z = r.position.z; o.rot = r.rotation.y; o.v = 0; return; }
     const k = 1 - Math.exp(-dt * 11), v = (Math.hypot(dx, dz) * k) / Math.max(dt, 1e-4); o.x += dx * k; o.z += dz * k; o.v += (Math.min(3.2, v) - o.v) * (1 - Math.exp(-dt * 9)); if (o.v < 0.03) o.v = 0;
     const turn = wrap(r.rotation.y - o.rot) * (1 - Math.exp(-dt * 7)), most = 9 * dt; o.rot += Math.min(most, Math.max(-most, turn));

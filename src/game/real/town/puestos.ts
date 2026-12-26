@@ -190,3 +190,18 @@ export function stall(id: string, kind?: string) {
   else shoeshine(k);
   return loose(k);
 }
+
+// The top of the cushion is also the seat height in the sitting pose.
+export const SEAT = 0.455;
+export function chair() {
+  const k = new Kit();
+  for (const x of [-0.205,0.205]) {
+    for (const z of [-0.182,0.184]) k.box("wood",x,0,z,0.042,0.389,0.042,{tint:timber});
+    rod(k,[x,0.132,-0.182],[x,0.132,0.184],0.015,timber);
+    rod(k,[x,0.36,-0.182],[x,0.959,-0.257],0.023,timber,8);
+  }
+  k.box("wood",0,0.378,0,0.49,0.039,0.44,{tint:timber,skip:"",bevel:0.007});
+  k.box("cloth",0,0.417,0.007,0.456,SEAT-0.417,0.422,{tint:blue,bevel:0.015,skip:""});
+  for (let j=0;j<4;j++) k.box("wood",0,0.602+j*0.095,-0.217-j*0.012,0.42,0.066,0.025,{tint:j%2 ? timber : pine,bevel:0.005,skip:""});
+  return loose(k);
+}

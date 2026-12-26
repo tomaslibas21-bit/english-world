@@ -6,6 +6,8 @@ import { floorY } from "../../water";
 import type { One } from "../folk";
 import { looseMaterial } from "../materials";
 import type { Street } from "./strangers";
+import { chair } from "./puestos";
+import { handShape, inHand } from "./handiwork";
 import { isWare, wareShape } from "./wares";
 import { findShape, glimmer, isFind } from "./finds";
 
@@ -23,13 +25,33 @@ export class Belongings {
       side: THREE.DoubleSide, envMapIntensity: 0.7 }, undefined, "belongings");
   }
 
-  private piece(d: Display, id: string, kind?: string) {
+  private shape(id: string, kind?: string) {
     const key = id + " " + (kind ?? "");
     let shape = this.shapes.get(key);
     if (!shape) {
-      shape = isWare(id) ? wareShape(id, kind) : findShape(id, kind);
+      shape = id === "seat" ? chair() : inHand(id) ? handShape(id, kind) : isWare(id) ? wareShape(id, kind) : findShape(id, kind);
       this.shapes.set(key, shape);
     }
+    return shape;
+  }
+
+  // Keep the solved grip and all of its movement. Replace just the object in it.
+  hands(s: Stranger, o: One) {
+    const id = s.cast.prop;
+    if (!id || !inHand(id)) return;
+    const h = o.live()?.things[0];
+    if (!h) return;
+    if (h.m.material !== this.mat) {
+      h.m.geometry = this.shape(id, id === "fruit_cup" ? s.cast.id : undefined);
+      h.m.material = this.mat;
+      h.m.name = "street-" + id;
+      h.m.onBeforeRender = THREE.Mesh.prototype.onBeforeRender;
+    }
+    if (id === "chair_fan") h.spin = 0.18 + 0.75 * Math.sin(o.t * 6.4);
+  }
+
+  private piece(d: Display, id: string, kind?: string) {
+    const shape = this.shape(id,kind);
     const mesh = new THREE.Mesh(shape, this.mat), shade = new THREE.Mesh(shape, this.plain);
     mesh.name = "street-" + id;
     mesh.receiveShadow = true;
@@ -44,11 +66,11 @@ export class Belongings {
     // Keep hold of the original even when TownActor moves it to the hand.
     let d = this.displays.get(s);
     const item = d?.source ?? s.things.children[0];
-    if (!id || !item || (!isFind(id) && !isWare(id))) return false;
+    if (!id || !item || (id !== "chair_fan" && !isFind(id) && !isWare(id))) return false;
     const drop = id === "glove" || id === "wallet" || id === "keys" || id === "sunglasses";
     if (!d) {
       this.displays.set(s, d = { source: item, pieces: [] });
-      this.piece(d, id === "fruit" ? "torn" : id, kind);
+      this.piece(d, id === "fruit" ? "torn" : id === "chair_fan" ? "seat" : id, kind);
       if (id === "fruit") for (let i = 1; i < s.things.children.length; i++) this.piece(d, id, kind);
       if (drop) {
         d.star = new THREE.Sprite(this.light ??= glimmer());
@@ -75,6 +97,9 @@ export class Belongings {
         star.position.copy(p); star.position.y += 0.135;
         star.scale.setScalar(0.16 + 0.18 * flash!.scale.x);
       }
+    } else if (id === "chair_fan") {
+      p.set(o.s.x, this.T.floor(o.s.x, o.s.z), o.s.z);
+      mesh.rotation.y = o.s.rot;
     } else if (isWare(id)) {
       p.y = floor;
       // The game turns some boards away. Show their fronts, and the bike in profile.
