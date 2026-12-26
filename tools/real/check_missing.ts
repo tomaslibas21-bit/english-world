@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { EDITION } from "../../src/edition";
+import type { SeaView } from "../../src/game/sea/view";
+import { answerSparks } from "../../src/game/real/sea/marks";
 import { withGuide } from "../../src/game/real/guide";
 import { Marks } from "../../src/game/real/drive/marks";
 import { CONVERTIBLE, PARKED_CARS, TAXI } from "../../src/game/world/layout";
@@ -58,3 +60,21 @@ if (EDITION.id === "es") {
   assert(sale.color[0] > sale.color[2] && sale.color[0] > sale.color[1]);
 }
 console.log(EDITION.id, "car for sale and parking order OK");
+
+// The game updates these gold sparks in world space. The film keeps the boat near z = -300.
+const bay = new THREE.Scene(), sea = new THREE.Scene();
+const sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.095), new THREE.MeshBasicMaterial({ opacity: 0.5 }), 16);
+bay.add(sparks);
+const view = { scene: bay, sparks } as unknown as SeaView;
+for (const count of [0, 16, 0]) {
+  sparks.count = count;
+  const restore = answerSparks(view, sea, 0.25, -160);
+  const lit = EDITION.id === "es" && count > 0;
+  assert.equal(sparks.parent === sea, lit, "correct answer over the bow");
+  if (lit) assert.deepEqual(sparks.position.toArray(), [0, 0.25, 160]);
+  restore?.();
+  assert(sparks.parent === bay && sea.children.length === 0);
+  assert.deepEqual(sparks.position.toArray(), [0, 0, 0]);
+  assert.equal(sparks.material.opacity, 0.5);
+}
+console.log(EDITION.id, "sea answer sparks OK");

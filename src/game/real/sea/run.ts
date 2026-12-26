@@ -14,7 +14,7 @@ import { CLOUDS, FAR_R, MOVES, SEE, WALKER, type Tier } from "../materials";
 import { fieldOf } from "../person";
 import { LEVEL } from "../surf/water";
 import { Isles } from "./isles";
-import { Marks } from "./marks";
+import { Marks, answerSparks } from "./marks";
 import { HERE, type BayRide, type Shore } from "./shore";
 
 export interface SeaFilm { readonly ready: boolean; draw(r: THREE.WebGLRenderer, time: number, gate?: SeaGate, passing?: SeaGate): boolean; dispose(): void }
@@ -61,7 +61,8 @@ class Out {
     // ---- shade round the boat
     const l = this.sun; l.target.position.set(bx, 0, BOAT_Z - 2); l.position.copy(l.target.position).addScaledVector(sky.sun, 60); l.color.copy(sky.sunColor); l.updateMatrixWorld(); l.target.updateMatrixWorld(); if (this.tier === "pc" || this.of) shore.T.hero.shadow(r);
     const target = r.getRenderTarget(), back = this.stage(), low = smoothstep(N.day, 0.45, 1);
-    try { if (this.lens) { this.lens.size(this.size.x, this.size.y); this.lens.render(this.world, cam, target, { sun: sky.sun, time, heat: 0, rush: N.reduced ? 0 : clamp(N.load, 0, 1) * 0.5, dusk: low }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { back(); }
+    const restore = answerSparks(view, this.world, LIFT, away.y);
+    try { if (this.lens) { this.lens.size(this.size.x, this.size.y); this.lens.render(this.world, cam, target, { sun: sky.sun, time, heat: 0, rush: N.reduced ? 0 : clamp(N.load, 0, 1) * 0.5, dusk: low }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { restore?.(); back(); }
     return true;
   }
   private solid() { const { state } = this.r, c = state.buffers.color, gl = this.r.getContext(); c.setMask(false); gl.colorMask(false, false, false, true); c.setClear(0, 0, 0, 1, false); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); c.setMask(true); }
