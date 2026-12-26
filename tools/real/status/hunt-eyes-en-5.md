@@ -34,6 +34,8 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 - **Hotel desk sign.** In `rooms/hotel.ts`, closer spacing, the loaded 900 weight of Nunito and larger letters within both original pictures. `src/game/real/rooms/office.ts` takes an optional size for raised lettering. Only this sign opts in, leaving .76 as the default. No extra pixels, shapes or light. At (0, 4) on the carpet the phone now resolves both lines. Compare walking to (0, .8) and looking up from (.85, 1.65, -2.36). The second line needed the size change as well as a heavier face.
 
+- **Hotel parlours.** In `rooms/hotel.ts` I kept the vases and varied the cut flowers. At (-2.65, 1.65, 1) and (5, 1.65, 1), both tiers show blue by the green sofa, cream by the red and the desk bouquet in rose. With the new lettering I would give the lobby 8.3/10.
+
 ## To pass on
 
 - In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.
