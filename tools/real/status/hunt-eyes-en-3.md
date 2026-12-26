@@ -152,3 +152,11 @@ The bank, police station and post office entrances all discarded the fronts of t
 I sampled the green channel at the centre of each face's packed rectangle on public/real-en/light-centre-s.webp. The mean brightness code out of 255 goes from 56 on the exposed backing to 130 on the bank panels, 59 to 124 at police and 62 to 118 at the post office. This measures the inputs to the shader. The earlier scene was already loaded for the repeat cameras.
 
 The full type check found one other caller of field() in the shop window helper. I made the new flag default to false there, preserving the existing panels for every place outside these entrances.
+
+## Map, light and cost
+
+- Rebuilt only the English town/ways.json with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/paths.ts`. Round trip succeeded, 43,610 uneven cells. Repeated with `--check` after the panel changes. The signature fits at 1,056,682 triangles, down 16. Regenerate from the combined geometry at integration.
+- Compared decoded heights, subcells, wall distances, low obstacles and tops to edb71bce7. Of 1,343,023 cells, 123 differ, all at the hump, two baskets and five post feet. The 14 wall-distance changes are at bikes and all increase clearance. The eight cells beyond z −36 only have fine floor changes at the two northern anchors of this same set of lights.
+- All 15 sweeps in tools/real/maple/doors.ts pass on the new file. Bank, post office and Brightline have 93 cm of clear width on axis, police 98 cm. Each has a 13 cm maximum step. Main Street and the bandstand have 102 cm clear and a maximum step of 1 and 20 cm respectively. These figures match the original.
+- Compared the packed rectangles of all 36,122 centre pieces in `buildTown().centre.pack(2048)` before and after. No x, y, width or height changed. Please rebake the centre because the geometry within those rectangles changed. The centre kit's visible fixed triangles on computer went from 260,068 to 260,052. Separate savings include 56 triangles on phone doors, four decal quads and three plant clumps.
+- The packed map grew 28 bytes. Added source lines under the English look total under 6 KB before subtracting deletions. No additional pictures, shaders, downloads from elsewhere or resolution changes.
