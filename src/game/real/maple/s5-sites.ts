@@ -15,7 +15,7 @@ const park: TreeSite[] = [
   [119.4,-44.2,"pine",1.27,"green"],[126,-46,"pine",.94,"green"],
   [78,-13.8,"maple",.98,"turning"],[91,-13.8,"oak",.98,"green"],
   [94.5,-2.3,"maple",1.02,"turning"],[62.5,-2.3,"maple",1,"autumn"],
-  [107.8,1,"maple",.96,"turning"],[115.9,-15.75,"maple",1,"autumn"],
+  [107.8,1,"maple",.96,"turning"],[119.7,-17.35,"maple",1,"autumn"],
   [130.2,7.6,"maple",.91,"green"],[132.1,11.2,"maple",.98,"turning"],
   [129.6,13.4,"pine",.83,"green"],[130.6,-22.5,"maple",.97,"turning"],
   [130.6,-27,"oak",.94,"green"],
