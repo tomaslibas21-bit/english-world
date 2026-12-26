@@ -19,6 +19,7 @@ import { SEASON } from "../hero-season";
 export type { Frame } from "./ears";
 // The two gravel ways as laid in maple/s2-island.ts. Use the middle of the worn edge
 // here and on the cove paths, so the sound doesn't flicker between individual stones.
+const [TRAIL_START] = COVE_TRAILS[0][0];
 const TO_LIGHT = [[JETTY[2] - 0.12, -83.15], [98, -83.02], [101, -83.1], [103.3, -84.62]];
 const TO_HOUSE = [[101.1, -83.18], [104.5, -83.35], [108.6, -83.62], [111.2, -83.72], [111.62, -84.4], [111.7, -85.95]];
 function onPath(x: number, z: number, path: readonly (readonly number[])[], width: number) {
@@ -33,7 +34,7 @@ function onPath(x: number, z: number, path: readonly (readonly number[])[], widt
 /** What lies under the feet at a place in the town; `y`: how high they stand, `lawn`: where grass grows. */
 export function groundAt(x: number, z: number, y: number, lawn: { on(x: number, z: number, m?: number): boolean } | null): GroundKind {
   // The paths begin on the town side of the gap. The slabs take over at the ring gate.
-  if (x <= COVE_TRAILS[0][0][0] && z <= -43) {
+  if (x <= TRAIL_START && z <= -43) {
     const r = STONE_RING, s = RING_STAIRS;
     if ((Math.abs(x - s.x) <= s.half && z >= s.back && z <= s.foot) || Math.hypot(x - r.x, z - r.z) <= r.radius) return "slate";
     if (COVE_TRAILS.some((p, i) => onPath(x, z, p, i === 2 ? 1.7 : 2.3))) return "shingle";
@@ -45,7 +46,9 @@ export function groundAt(x: number, z: number, y: number, lawn: { on(x: number, 
   }
   const hut = SURF_FLOOR;
   if (x >= hut.x0 && x <= hut.x1 && z >= hut.z0 && z <= hut.z1) return "deck";
-  if ((z < -64 && x > -31.5 && x < -28.5) || (z < -68.5 && x > -40.6 && x < -19.4)) return "wood";
+  // The pier bridge crosses the promenade. Its terraces stop short of the main deck.
+  if (x > -40.6 && x < -19.4 && z >= -87.1 && z < -64 &&
+    ((x > -31.5 && x < -28.5) || (z <= -68.6 && z >= -71.6) || z <= -73.9)) return "wood";
   if (x >= -112 && x <= 115 && z >= WALL_Z + 0.14 && z <= -59.66) return "brick";
   // A passer-by has only a nominal foot height (0.15), even on the sloping sand.
   if (z < -64.4) return z > -66.4 || (y > 0.15 && y > groundY(x, z) + 0.14) ? "paving" : "sand";

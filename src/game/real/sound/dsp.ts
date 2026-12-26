@@ -2,7 +2,7 @@
 // and in a test. Nothing here is recorded: noise, filters, ringing bodies, plucked strings.
 
 /** One sound: its samples (one list for each ear, or one for both) and how many of them make a second. */
-export interface Take { rate: number; ch: Float32Array[]; /** it goes round without a seam */ loop?: boolean }
+export interface Take { /** peak after leveling, before fades */ peak?: number; rate: number; ch: Float32Array[]; /** it goes round without a seam */ loop?: boolean }
 export type R = () => number;
 /** Random numbers that come out the same each time. */
 export const seeded = (seed: number): R => { let a = (seed * 2654435761) >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -72,6 +72,8 @@ export function loudness(ch: readonly Float32Array[], rate: number, win = 0.4): 
 export const UNIT = -23;
 export function level(t: Take): Take {
   for (const c of t.ch) { let m = 0; for (let i = 0; i < c.length; i++) m += c[i]; m /= c.length; if (t.loop) for (let i = 0; i < c.length; i++) c[i] -= m; }
-  const l = loudness(t.ch, t.rate, t.loop ? 0.4 : 0.1), k = db(UNIT - (t.loop ? l.all : l.most)); for (const c of t.ch) for (let i = 0; i < c.length; i++) c[i] *= k;
+  const l = loudness(t.ch, t.rate, t.loop ? 0.4 : 0.1), k = db(UNIT - (t.loop ? l.all : l.most));
+  t.peak = l.peak * k;
+  for (const c of t.ch) for (let i = 0; i < c.length; i++) c[i] *= k;
   if (!t.loop) for (const c of t.ch) { const a = Math.min(c.length >> 3, Math.round(t.rate * 0.001)), z = Math.min(c.length >> 2, Math.round(t.rate * 0.012)); for (let i = 0; i < a; i++) c[i] *= i / a; for (let i = 0; i < z; i++) c[c.length - 1 - i] *= i / z; } return t;
 }

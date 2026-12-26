@@ -5,7 +5,7 @@ import type { Store } from "./store";
 
 /** Three ways out: what the learner does, the street (heard through walls while one is indoors), and the room one is in. */
 export type Way = "me" | "street" | "room";
-export interface Shot { way?: Way; /** where it is; without: at the learner */ at?: { x: number; z: number }; /** full strength up to so many metres, then weaker */ near?: number; /** not heard any more from here on (m) */ far?: number; /** in so many seconds */ in?: number; /** faster and higher (1 = as made) */ rate?: number; /** no brighter than this (Hz) */ dull?: number; /** -1 left to 1 right, for what has no place */ side?: number; /** which one of its takes */ take?: number; /** a loop: from which second on */ start?: number; /** 0 to 1: what goes on when there are too many at once */ rank?: number }
+export interface Shot { /** maximum peak of a single take, in dBFS */ peak?: number; way?: Way; /** where it is; without: at the learner */ at?: { x: number; z: number }; /** full strength up to so many metres, then weaker */ near?: number; /** not heard any more from here on (m) */ far?: number; /** in so many seconds */ in?: number; /** faster and higher (1 = as made) */ rate?: number; /** no brighter than this (Hz) */ dull?: number; /** -1 left to 1 right, for what has no place */ side?: number; /** which one of its takes */ take?: number; /** a loop: from which second on */ start?: number; /** 0 to 1: what goes on when there are too many at once */ rank?: number }
 interface Channel { g: GainNode; f: BiquadFilterNode; p: StereoPannerNode | null; end: AudioNode; way: Way | null; src: AudioBufferSourceNode | null; until: number; rank: number; key: string | null; quiet: number; level: number; from: number }
 const lin = (d: number) => 10 ** (d / 20), mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
@@ -45,8 +45,10 @@ export class Desk {
   private wire(q: Channel, way: Way) { if (q.way === way) return; q.end.disconnect(); q.end.connect(this.ways[way]); q.way = way; }
   /** Plays one of a sound's takes once, never the same twice in a row. Returns how long it is (s), or 0. */
   shot(name: string, loud: number, o: Shot = {}): number {
-    const S = this.store.get(name); if (!S) return 0; const [k, hi, side] = this.from(o), g = lin(loud) * k; if (g < 0.0006) return 0; const q = this.free(o.rank ?? 0.5, g); if (!q) return 0;
+    const S = this.store.get(name); if (!S) return 0; const [k, hi, side] = this.from(o); let g = lin(loud) * k; if (g < 0.0006) return 0; const q = this.free(o.rank ?? 0.5, g); if (!q) return 0;
     let i = o.take ?? Math.floor(this.r() * S.bufs.length); if (o.take === undefined && S.bufs.length > 1 && i === S.last) i = (i + 1) % S.bufs.length; i %= S.bufs.length; S.last = i; const b = S.bufs[i], c = this.ctx, t = c.currentTime + (o.in ?? 0), rate = (o.rate ?? 1) * (0.97 + this.r() * 0.06), len = b.duration / rate;
+    // Reduce the whole take, preserving its attack. Apply distance even to a loud take.
+    if (o.peak !== undefined && S.peaks[i]) g = Math.min(g, k * lin(o.peak) / S.peaks[i]);
     this.wire(q, o.way ?? "me"); const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; q.g.gain.cancelScheduledValues(0); q.g.gain.setValueAtTime(g, c.currentTime); q.f.frequency.cancelScheduledValues(0); q.f.frequency.setValueAtTime(hi, c.currentTime); if (q.p) { q.p.pan.cancelScheduledValues(0); q.p.pan.setValueAtTime(side, c.currentTime); } s.connect(q.g); s.start(t); s.stop(t + len + 0.01); q.src = s; q.until = t + len + 0.03; q.rank = o.rank ?? 0.5; q.level = g; q.key = null; return len;
   }
   /** Keeps a sound that goes round at this loudness from now on (`loud` null: not to be heard; it stops after a while). Returns whether it plays, and since when. */

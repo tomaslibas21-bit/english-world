@@ -48,6 +48,7 @@ class Coast {
   private drops = [new When(4.7, 1), new When(5.6, 1.4)];
   private radio = { at: R() * 36, until: 0, next: 0 };
   constructor(private desk: Desk) {}
+  rest() { this.radio.until = 0; }
   private prepare(names: string[], distance: number, reach: number) {
     if (distance < reach && !this.loaded.has(names)) {
       this.loaded.add(names);
@@ -130,7 +131,7 @@ export class Town {
     // ---- what goes on all the time: looked after ten times a second
     if (t - this.tick > 0.1) {
       this.tick = t; const G = this.gust; /* (the gust one hears is the one that bends the palms: wind.ts) */ const blows = WIND_TIME.value !== this.blown; this.blown = WIND_TIME.value; if (blows) G.aim = 0.2 + 0.95 * gust(e.x, e.z, this.blown); else if (t > G.next) { G.next = t + 2.5 + R() * 6; G.aim = R() < 0.3 ? 0.85 + R() * 0.3 : 0.25 + R() * 0.5; } G.k += (G.aim - G.k) * (blows ? 0.12 : 0.045); const g = G.k * (0.8 + 0.35 * beach), dB = 20 * Math.log10(Math.max(0.2, g));
-      D[this.phone ? "loop" : "pair"]("air", "air", N.indoors ? null : -24 + dB * 0.7 + 3 * beach + (N.drive ? Math.min(12, N.drive.v * 0.9) : 0), S, 1);
+      D[this.phone ? "loop" : "pair"]("air", "air", N.indoors ? null : -24 + dB * 0.7 + 3 * beach - 3 * shelter + (N.drive ? Math.min(12, N.drive.v * 0.9) : 0), S, 1);
       const leafy = (from: readonly XZ[], reach: number) => { let k = 0, x = 0, z = 0; for (const p of from) { const d = far(p, e); if (d < reach) { const w = (1 - d / reach) ** 2; k += w; x += p.x * w; z += p.z * w; } } return k ? { k: Math.min(1.6, k), at: { x: x / k, z: z / k } } : null; }, P = leafy(palms, 26), L = leafy(trees, 24);
       D.pair("palms", "palms", P && !N.indoors ? -21 + 1.35 * dB + 6 * Math.log10(P.k + 0.05) : null, { ...S, at: P?.at, near: 14, far: 40 }, 1.2); D.loop("leaves", "leaves", L && !N.indoors ? -23 + dB + 6 * Math.log10(L.k + 0.05) : null, { ...S, at: L?.at, near: 14, far: 40 }, 1.2);
       D[this.phone ? "loop" : "pair"]("sea", "sea", -17 - 6 * shelter, { ...S, at: { x: e.x + (R() - 0.5), z: Math.min(e.z - 3, SHORE - 6) }, near: 9, far: 135 }, 0.8);
@@ -211,5 +212,5 @@ export class Town {
     D.loop("own", own && DIESEL.has(own.model) ? "diesel" : "engine", own ? -21 + 7 * own.revs : null, { way: "me", dull: 1500 + 1300 * (own?.revs ?? 0), rate: own ? gear(Math.abs(own.v)) * (0.9 + 0.15 * own.revs) : undefined }, 0.2); D.loop("ownTyre", "tyres", own && Math.abs(own.v) > 0.4 ? -20 + 18 * Math.log10(Math.min(20, Math.abs(own.v)) / 8) : null, { way: "me", dull: 1300, rate: own ? 0.6 + Math.abs(own.v) * 0.05 : undefined }, 0.25);
   }
   /** the musicians go on by their own count */
-  rest() { this.since = null; BAND.heard = false; }
+  rest() { this.coast.rest(); this.since = null; BAND.heard = false; }
 }
