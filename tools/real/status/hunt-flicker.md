@@ -72,6 +72,8 @@ no new light
 
 - **Maple library.** The printed spines covered both jacket edges in their own plane. Moved them out 4 mm in `biblioteca.ts`. All 293 pairs gone.
 
+- **Maple apartment entrance.** The lacquer header and plaster both ended at 2.85 m. Lowered the header 6 mm in `palmas.ts`. Removed 96 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

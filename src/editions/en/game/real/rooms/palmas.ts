@@ -108,7 +108,7 @@ function flat(R:RoomSet) {
       k.box("lacquer",X,0,z,.176,2.85,.048,q);
       k.box("lacquer",X+s*.064,0,z+f*.03,.027,2.85,.018,q);
     }
-    k.box("lacquer",x,2.85,z,3.7,.171,.063,{...q,skip:""});
+    k.box("lacquer",x,2.844,z,3.7,.171,.063,{...q,skip:""});
     k.box("lacquer",x,3.021,z,3.751,.038,.108,{...q,skip:""});
   }
   heat(R);
