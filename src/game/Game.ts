@@ -4121,7 +4121,16 @@ export class Game implements GameApi {
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
     };
-    const module = await Promise.race([import("./real/veil").catch((e) => { console.warn("cinematic veil", e); }), started]);
+    // A lost request can be repeated here. A broken module stays in this page's
+    // module map, so let App's Retry open a fresh page for a syntax error.
+    const loadVeil = () => import("./real/veil");
+    const module = await Promise.race([loadVeil().catch((e) => {
+      if (e instanceof SyntaxError) throw e;
+      if (!signal.aborted) return loadVeil();
+    }), started]).catch((e) => {
+      if (e instanceof SyntaxError) throw e;
+      console.warn("cinematic veil", e);
+    });
     if (signal.aborted) return;
     patience(); if (!module) { abandon(); return; }
     patience = module.standstill(giveUp, 120000); // (two minutes in which nothing gets on, not two minutes in all: on a slow line the town takes its time)

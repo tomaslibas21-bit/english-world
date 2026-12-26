@@ -4,6 +4,27 @@ no new light
 
 ## Repairs
 
+**A momentary error silently changed the game to Blocks.** The join at f21cfcfba
+kept the savePlace guard and the special Retry for a broken script in App.tsx.
+Game.startCinematic caught the veil import error before either could help. On
+the joined game a first 500 or half a veil chunk with HTTP 200 left a working
+flight but a Blocks airport, four times out of four (es phone woman and en
+computer man). This is different from the first round's orphaned Skip button.
+
+In src/game/Game.ts only the trial loader changed. It now repeats a failed
+request once while still on the same visit. A SyntaxError needs a fresh document,
+so it goes through the existing startup alert and Retry instead. Kept hunt-code's
+abort, timeout and ordinary renderer fallback for continuing network trouble.
+With a first 500 the es phone requested veil twice, had a live game.flight
+behind Skip and reached a Cinematic airport without another click. With a cut
+file it offered Retry, fetched the file again and started a live flight.
+The first cut run hit my outer time limit during landing. TypeScript passed.
+Use tools/real/bad_line.mjs 500 /assets/veil- or replace 500 by cut, with
+GAME_PORT and DIR pointing to the appropriate styles build. For these transfer
+and settings probes I used scratch copies with draw calls suppressed and tiny
+shaders, sometimes skipping shader prewarming, and selected Man for the second
+learner. These are control and network checks, separate from the picture runs.
+
 **A cached error could still cost the learner the whole look.** The join kept the early
 shapes rejection handler in stage.ts. The newer loadPicture in src/game/real/thrift.ts
 tries three times but lost 7b75b0c60's fresh address. This affects the sky needed at
@@ -58,6 +79,21 @@ move, then linked all six with glslang 11.7 (zero warnings, at most 5 fragment
 textures, 5 varying rows, 42 fragment uniform vectors). Each es fragment lost
 1031 characters, en 95. Files gained 5 or 6 compressed bytes each. No vertex,
 attribute, sampler or draw state changed. TypeScript passed.
+
+## Other checks so far
+
+- tools/real/old_look.mjs es 5411 5413 and en 5412 5414 on the ordinary
+  builds of the starting tree and the filtered ones. All ten camera draw and
+  triangle counts, 180 steps and hashes matched within each edition. The hashes
+  start with 3e1e3a04 and aadda0b0, as in round one. The four biggest frames
+  stayed below 344000 triangles.
+- tools/real/change_look.mjs on the Spanish phone (woman) and English computer
+  (man) with the passport lesson open. Both switches saved airport at
+  (−13.75, −7.4), heading 3.14 and text size 1.3, keeping café progress.
+  Passport visits advanced from 1 to 2 on starting the lesson again. After
+  Continue the right camera was present then absent, x still −13.75. The
+  conversation itself still closes. No live turn is in the save, and changes
+  to lessons are outside this check.
 
 ## Scope
 
