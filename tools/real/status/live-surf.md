@@ -72,6 +72,7 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
   the question. Projected the rack edges, faces and chosen board into
   960×540, 1280×720, 390×844, 844×390 and 720×900. At 960×540 the short
   board now ends near x=498, before the answer column at x=536.
+
 ## Cinematic verification
 
 - Full-town runs exceeded the original 600 s wait for the renderer. The
@@ -113,9 +114,10 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
   last framing refinements. Compiled the final ride and scene modules
   separately with esbuild after the last full TypeScript check.
 - All 34 surf tests passed with a longer timeout. The realistic suite
-  passed 43/44 with one worker. The remaining real-town-in-parts wall
-  comparison exceeded its 60 s limit, including an isolated run while
-  the two renderers were busy. No assertion mismatch was reported.
+  passed 43/44 with one worker. The real-town-in-parts wall comparison
+  exceeded its 60 s limit while the renderers were busy. After they
+  closed, that test passed alone with its original timeout (35.83 s
+  for the run). All 44 passed across the runs.
 - At 960×540 the microphone invitation covers part of the text card
   during board selection. That overlay is outside the assigned files.
   The realistic sample uses a simplified background. An in-town walk
