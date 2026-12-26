@@ -282,6 +282,8 @@ no new light
 
 - **Thatch.** At (132,−8) two loose palm leaves shared 5 cm² with just 0.113 mm clearance. Raised alternate courses of loose leaves by 4 mm, retaining their host light patches.
 
+- **Remaining small pieces.** Stepped the meter rim and face together, pulled the tape ends forward and set the roof window 10 mm clear of the wall. The two five-district scans each report zero.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
