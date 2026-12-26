@@ -24,6 +24,8 @@ export class OwnVoice {
   private run = -1; private line = -1; private t = 0; private s: Said | null = null; /** all their words, and how many letters of them were said before these lips began */ private all = ""; private from = 0;
   tick(dt: number, hero: Hero) {
     const c = useStore.getState().conv, W = hero.move.mood; if (!c.active) { this.stop(hero); this.run = -1; W.words = ""; W.said = 0; return; } const last = c.transcript.findLast((l) => l.who === "you"); if (c.run !== this.run) { this.run = c.run; this.line = last?.id ?? -1; this.all = W.words = ""; this.from = W.said = 0; this.stop(hero); }
+    // A fresh microphone attempt can repeat exactly the same words. A reconnect continues the old attempt.
+    if (c.mic.status === "starting" && this.all) { this.stop(hero); this.all = W.words = ""; this.from = W.said = 0; }
     // (new words, or others in place of some of them: from where the lips are, or from the first one that is different)
     const mic = c.phase === "you" && c.mic.status === "listening" ? c.mic.heard : ""; if (mic && mic !== this.all) { let k = 0; while (k < mic.length && mic[k] === this.all[k]) k++; if (k < this.all.length) while (k > 0 && mic[k - 1] !== " ") k--; this.begin(hero, mic, Math.min(k, this.at())); }
     if (last && last.id !== this.line) { this.line = last.id; if (last.via !== "voice" && last.text) this.begin(hero, last.text, 0); }

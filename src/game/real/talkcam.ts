@@ -32,10 +32,10 @@ export class Cues {
   }
   private pass(h: Hand, what: Thing) { if (this.handT > 3.4) { this.hand = h; this.thing = what; this.handT = 0; } }
 }
-const GIVES = /\b(aqu[ií] (tiene|está|tienes|van|están) (su|tu|el|la|los|las|sus)|here('s| is) your|here (is|are) (the|your))\b/i, HERE = /\b(aqu[ií] (tiene|está|tienes|lo tiene|la tiene|van|están)|tenga|tome|here you (go|are)|here (it )?is)\b/i, BY_CARD = /\b(pago|voy a pagar|le pago)? ?con (mi |la )?tarjeta\b/i;
+const GIVES = /\b(aqu[ií] (tiene|está|tienes|van|están) (su|tu|el|la|los|las|sus|una?)|here('s| is) your|here (is|are) (the|your))\b/i, HERE = /\b(aqu[ií] (tiene|está|tienes|lo tiene|la tiene|van|están)|tenga|tome|here you (go|are)|here (it )?is)(?![\p{L}\d_])/iu, BY_CARD = /\b(pago|voy a pagar|le pago)? ?con (mi |la )?tarjeta\b/i;
 const CASH = /\b(efectivo|pesos|cambio|billetes?|cash)\b/i, CARD = /\b(tarjeta|terminal|card)\b/i, DOCS = /\b(pasaporte|passport|identificación|visa|licencia|documentos?|residente)\b/i, PAPER = /\b(boletos?|pase|recibo|cuenta|mapa|folleto|receta|formulario|ticket|paper|contrato|factura)\b/i;
 const TAP = /\b(acerque|acerca|inserte|inserta|pase|pasa) (la|su|tu) tarjeta\b|\btap your card\b/i;
-const THINGS: [RegExp, Thing][] = [[DOCS, "papers"], [/\b(café|té|chocolate|jugo|agua|latte|capuchino|coffee|tea)\b/i, "cup"], [PAPER, "paper"], [/\btarjeta|card\b/i, "card"], [/\bcambio|change\b/i, "cash"]];
+const THINGS: [RegExp, Thing][] = [[DOCS, "papers"], [/\b(café|té|chocolate|jugo|agua|latte|capuchino|coffee|tea)(?![\p{L}\d_])/iu, "cup"], [PAPER, "paper"], [/\btarjeta|card\b/i, "card"], [/\bcambio|change\b/i, "cash"]];
 
 const D = new THREE.Vector3(), R = new THREE.Vector3(), p = new THREE.Vector3(), at = new THREE.Vector3(), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
 const ss = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, /* (for the camera's ways: no jerk where they begin and end) */ soft = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (6 * t - 15) + 10); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), deg = 180 / Math.PI;
@@ -49,7 +49,20 @@ export class TalkCam {
   /** Where it was last (the talk is over, the walking camera takes over). */
   /** The fallback and the shot across a table are taken by the caller. They need a way back too. */
   remember(cam: THREE.PerspectiveCamera) { this.last.p.copy(cam.position); this.last.q.copy(cam.quaternion); this.last.fov = cam.fov; }
-  hold(cam: THREE.PerspectiveCamera) { cam.position.copy(this.last.p); cam.quaternion.copy(this.last.q); cam.fov = this.last.fov; }
+  // The card goes away at once. Glide back from the lens that was on screen, including the crop above the card.
+  private shown = 30;
+  frame(cam: THREE.PerspectiveCamera, tall: number, scale = tall < 0.5 ? 0.8 : 1) {
+    this.shown = cam.fov = 2 * deg * Math.atan(Math.tan(cam.fov / (2 * deg)) * scale / tall);
+  }
+  // Pixel offsets from the other orientation can put the face behind the card or above the screen.
+  private upright?: boolean; private narrow = false;
+  offset(off: number[], w: number, h: number, b: { x0: number; x1: number; y0: number; y1: number }, dt: number) {
+    const upright = w < h, k = this.upright !== undefined && this.upright !== upright ? 1 : 1 - Math.exp(-dt * 6);
+    this.upright = upright;
+    off[0] += (w / 2 - (b.x0 + b.x1) / 2 - off[0]) * k;
+    off[1] += (h / 2 - (b.y0 + b.y1) / 2 - off[1]) * k;
+  }
+  hold(cam: THREE.PerspectiveCamera) { cam.position.copy(this.last.p); cam.quaternion.copy(this.last.q); cam.fov = this.shown; }
   /** The talk is over: true if the camera must not glide back, for it stands on the other side or far to one side. */
   end(): boolean { const cut = this.on && (this.kind === "mine" || this.kind === "mineClose" || this.kind === "both" || this.kind === "hands"); this.on = false; return cut; }
   /** One set-up: where the camera is (`p`), what it looks at (`at`), how wide it is (degrees). `me`, `him`: their eyes; `aspect`: of the part of the picture that is free. */
@@ -57,18 +70,28 @@ export class TalkCam {
     D.subVectors(him, me).setY(0); const d = D.length() || 1; D.multiplyScalar(1 / d); R.set(-D.z * h, 0, D.x * h); const thin = clamp((1.7 - aspect) / 0.9, 0, 1), tall = (k1: number, w: number) => Math.max(k1, w / aspect); let want = 1, down = 0.33, aside = 0;
     // (from further back where they stand far from each other: the near one would be a giant)
     const back = clamp(0.40 + d * 0.30, 0.78, 1.30);
-    if (k === "first") { const w = this.way; /* (no two talks begin alike) */ p.copy(me).addScaledVector(D, w[0]).addScaledVector(R, w[1] - 0.25 * thin); p.y = Math.max(me.y, him.y) + w[2]; at.copy(me).lerp(him, 0.72); at.y = Math.min(me.y, him.y) - 0.06; want = tall(1.95, 1.9); down = 0.28; if (this.cues.hand && this.cues.handT < 3) { want *= 0.86; down = 0.48; } }
-    else if (k === "hands") { at.copy(me).lerp(him, 0.48); p.copy(me).addScaledVector(D, -0.42).addScaledVector(R, 1.45); p.y = Math.max(me.y, him.y) + 0.06; at.y = Math.min(me.y, him.y); want = tall(1.35, d + 0.85); down = 0.58; }
-    else if (k === "over") { p.copy(me).addScaledVector(D, -(back - 0.05 * push)).addScaledVector(R, 0.55 - 0.08 * thin); p.y = Math.max(me.y + (him.y - me.y) * 0.35, him.y - 0.04) + 0.05; at.copy(him); want = tall(1.0, 1.0); aside = 0.05; }
+    if (k === "first") { const w = this.way; /* (no two talks begin alike) */ p.copy(me).addScaledVector(D, w[0]).addScaledVector(R, w[1] - 0.25 * thin); p.y = Math.max(me.y, him.y) + w[2]; at.copy(me).lerp(him, 0.72); at.y = (me.y + him.y) / 2 - 0.06; want = tall(1.95, 1.9); down = 0.28; if (this.cues.hand && this.cues.handT < 3) { want *= 0.86; down = 0.34; } }
+    else if (k === "hands") { at.copy(me).lerp(him, 0.48); p.copy(me).addScaledVector(D, -0.42).addScaledVector(R, 1.45); p.y = Math.max(me.y, him.y) + 0.06; at.y = (me.y + him.y) / 2; want = tall(1.35, d + 0.85); down = 0.38; }
+    else if (k === "over") { p.copy(me).addScaledVector(D, -(back - 0.05 * push)).addScaledVector(R, 0.55 - 0.08 * thin); p.y = Math.max(me.y + (him.y - me.y) * 0.35, him.y - 0.04) + 0.05; at.copy(him); want = tall(1.0, 0.86); aside = 0.05; }
     else if (k === "close") { p.copy(me).addScaledVector(D, d * 0.22 - 0.06 + 0.08 * push).addScaledVector(R, 0.40); p.y = me.y + (him.y - me.y) * 0.55 + 0.02; at.copy(him); want = tall(0.66, 0.66); aside = 0.07; }
-    else if (k === "mine") { p.copy(him).addScaledVector(D, back - 0.05 * push).addScaledVector(R, 0.53 - 0.07 * thin); p.y = Math.max(him.y + (me.y - him.y) * 0.35, me.y - 0.04) + 0.04; at.copy(me); want = tall(1.0, 1.0); aside = 0.05; }
+    else if (k === "mine") { p.copy(him).addScaledVector(D, back - 0.05 * push).addScaledVector(R, 0.53 - 0.07 * thin); p.y = Math.max(him.y + (me.y - him.y) * 0.35, me.y - 0.04) + 0.04; at.copy(me); want = tall(1.0, 0.86); aside = 0.05; }
     else if (k === "mineClose") { p.copy(him).addScaledVector(D, -d * 0.16 - 0.05 - 0.08 * push).addScaledVector(R, 0.42); p.y = him.y + (me.y - him.y) * 0.6 + 0.02; at.copy(me); want = tall(0.78, 0.72); aside = 0.07; }
-    else { at.copy(me).lerp(him, 0.5); want = tall(1.22, d + 0.95); const l = clamp(want / (2 * Math.tan(15 / deg)), 1.55, 2.5); p.copy(at).addScaledVector(R, l).addScaledVector(D, -0.30); p.y = Math.max(me.y, him.y) - 0.02; at.y = (me.y + him.y) / 2; down = 0.60; /* (their hands are what one looks at: higher up than the words) */ }
+    else { at.copy(me).lerp(him, 0.5); want = tall(1.22, d + 0.95); const l = clamp(want / (2 * Math.tan(15 / deg)), 1.55, 2.5); p.copy(at).addScaledVector(R, l).addScaledVector(D, -0.30); p.y = Math.max(me.y, him.y) - 0.02; at.y = (me.y + him.y) / 2; down = 0.36; /* (their hands are what one looks at: higher up than the words) */ }
     const l = p.distanceTo(at), fov = clamp(2 * Math.atan(want / 2 / l) * deg, 9, 58), half = Math.tan(fov / 2 / deg) * l; side.subVectors(at, p).cross(UP).normalize(); at.addScaledVector(side, (k === "mine" || k === "mineClose" ? h : -h) * aside * half * 2 * Math.min(aspect, 1.8)); /* (room in the direction they look) */ at.y -= half * down; return fov;
   }
   /** Is this set-up free, for whom it shows? */
   private good(k: Kind, me: THREE.Vector3, him: THREE.Vector3, aspect: number, h: 1 | -1, clear: Clear): boolean {
-    this.set(k, me, him, aspect, h, 0); const eye = t1.copy(p); if (k === "both" || k === "first" || k === "hands") return clear(me, eye) && clear(him, eye) && clear(t2.copy(me).lerp(him, 0.5).setY(Math.min(me.y, him.y) - 0.22), eye);
+    // A sideways phone leaves a narrow strip. Even the widest lens can miss one of the two faces.
+    if (k === "first" && (aspect < 0.95 || Math.abs(me.y - him.y) > 0.35)) return false;
+    const fov = this.set(k, me, him, aspect, h, 0);
+    if (k === "both" || k === "hands") {
+      const forward = t1.subVectors(at, p).normalize(), up = t2.crossVectors(side, forward), slope = Math.tan(fov / 2 / deg) * 0.8; // allow for the closer crop above a tall card
+      for (const face of [me, him]) {
+        const v = p0.subVectors(face, p), half = v.dot(forward) * slope;
+        if (Math.abs(v.dot(side)) + 0.12 > half * aspect || Math.abs(v.dot(up)) + 0.14 > half) return false;
+      }
+    }
+    const eye = t1.copy(p); if (k === "both" || k === "first" || k === "hands") return clear(me, eye) && clear(him, eye) && clear(t2.copy(him).setY(him.y - 0.08), eye) && clear(t2.copy(me).lerp(him, 0.5).setY(Math.min(me.y, him.y) - 0.22), eye);
     const face = k === "mine" || k === "mineClose" ? me : him; if (!clear(face, eye) || !clear(t2.copy(face).setY(face.y - 0.22), eye)) return false; if (k === "over" || k === "mine") return true; const other = k === "close" ? me : him; return Math.hypot(eye.x - other.x, eye.z - other.z) > 0.27;
   }
   private look(me: THREE.Vector3, him: THREE.Vector3, aspect: number, clear: Clear) { for (const k of ["first", "over", "close", "mine", "mineClose", "both", "hands"] as const) this.free[k] = this.good(k, me, him, aspect, this.hand, clear); }
@@ -92,6 +115,12 @@ export class TalkCam {
   /** Sets `cam` for this moment. `now`: how much of the way from the walking camera is done already (0: the talk begins). `aspect`: of the free part of the picture. */
   shot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: THREE.Vector3, who: Voice | undefined, dt: number, aspect: number, clear: Clear): boolean {
     const C = this.cues.read(dt, who); this.cut = false; if (reducedMotion()) { this.sharp.copy(him); this.open = 1; return false; }
+    // On rotating into the narrow strip, a two-shot and any glide from the old frame no longer fit.
+    const narrow = aspect < 0.95;
+    if (this.on && narrow !== this.narrow) {
+      this.look(me, him, aspect, clear); this.from = null; this.kind = this.or(this.wish()); this.cut = true;
+    }
+    this.narrow = narrow;
     // (somebody else joins in: over to them)
     const other = this.on && Math.hypot(him.x - this.whom.x, him.z - this.whom.z) > 0.6; this.whom.copy(him);
     if (!this.on || other) { this.on = true; this.t = other ? 9 : 0; if (!other) this.way = WAYS[this.talks++ % WAYS.length]; this.held = this.push = this.nodded = 0; this.kind = other ? "over" : "first"; this.saw = -99; this.cut = other; this.from = null; this.nod = false; this.line = -1; this.base = "over"; this.bad = 0; const n = (h: 1 | -1) => { this.hand = h; this.look(me, him, aspect, clear); const f = this.free; return +!!f.over * 3 + +!!f.close * 2 + +!!(f.mine || f.mineClose) * 2 + +!!f.both * 1.5 + +!!f.first + (h > 0 ? 0.4 : 0); }, r = n(1), l = n(-1); this.hand = r >= l ? 1 : -1; this.look(me, him, aspect, clear); if (other || !this.free.first) this.kind = this.or("over"); }

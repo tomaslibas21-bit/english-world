@@ -33,7 +33,7 @@ export function lowTalk() {
   const now = performance.now(); if (now - asked < 250 && lastWidth === innerWidth && lastHeight === innerHeight) return low; lastWidth = innerWidth; lastHeight = innerHeight; asked = now; low = null;
   if (root().dataset.look !== "film" || innerWidth < 901 || innerHeight < 521) return low;
   const words = document.querySelector(".convo:not(:has(.scene-intro), [data-call-opening]) > .transcript-window"); if (!words) return low;
-  whole(words as HTMLElement); const top = words.getBoundingClientRect().top, w = innerWidth, h = innerHeight; if (top > h * 0.25) low = { width: w, height: h, picture: { x0: 0, x1: w, y0: 0, y1: Math.min(h, top + h * 0.4) } };
+  whole(words as HTMLElement); const top = words.getBoundingClientRect().top, w = innerWidth, h = innerHeight; if (top > h * 0.25) low = { width: w, height: h, picture: { x0: 0, x1: w, y0: 0, y1: Math.min(h, top * 1.25) } };
   return low;
 }
 
