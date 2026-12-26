@@ -122,6 +122,8 @@ no new light
 
 - **Visitor centre.** Lawns of five shades shared a plane on the relief map. Used the model scale here, 0.2 mm steps within the 1.5 mm under the roads. Raising them through the roads in a first trial introduced 12 pairs, now gone. Cleared 42 pairs. Across these room changes checked the 12 affected rooms in both editions, identical triangle counts and packed rectangles.
 
+- **Both bus fleets.** The black arch was exactly on the enamel. Brought the whole wheel including its lip out 11 mm. Cleared 28 hits per town.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
