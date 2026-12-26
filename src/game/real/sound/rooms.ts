@@ -1,8 +1,11 @@
 // What each room sounds like: what hums in it, who talks (nobody says a word), what is used at its counter; and how long it answers.
+import { STATION_PHONE } from "../../world/stationPhone";
 import type { Desk } from "./desk";
 import type { GroundKind } from "./bank";
 
-type Where = "desk" | "room" | "far";
+type Where = "desk" | "room" | "far" | { x: number; z: number };
+// The steam wand at the back of the coffee stand (rooms/airport.ts), across the hall from check-in.
+const ESPRESSO = { x: 10.9, z: -12.72 };
 /** a loop: its name and how loud; an event: its name, how loud, about every how many seconds, where */
 interface Air { hum?: [string, number][]; /** murmur: which, and how loud for a full room */ talk?: [string, number]; often?: [string, number, number, Where][]; /** walls that swallow or throw back: 1 as usual */ hard?: number; floor?: GroundKind }
 const SHOP: Air["often"] = [["till", -19, 34, "desk"], ["paper", -21, 15, "desk"], ["chair", -25, 40, "room"]], WORK: Air["often"] = [["typing", -22, 9, "desk"], ["paper", -21, 14, "desk"], ["phone", -29, 80, "far"], ["chair", -25, 45, "room"]], TABLE: Air["often"] = [["china", -19, 5, "room"], ["cutlery", -21, 4.5, "room"], ["chair", -23, 26, "room"]];
@@ -12,8 +15,8 @@ export const AIRS: Record<string, Air> = {
   "the-pier": { hum: [["fan", -29]], talk: ["crowd", -18], often: [...TABLE, ["cutlery", -22, 11, "desk"]], floor: "boards", hard: 0.8 },
   market: { hum: [["fridge", -25]], talk: ["crowd", -14], often: [["paper", -19, 7, "room"], ["till", -21, 38, "desk"], ["chair", -22, 21, "far"], ["china", -26, 19, "far"]], hard: 1.2 },
   "pool-hall": { hum: [["fan", -27]], talk: ["few", -19], often: [["balls", -17, 9, "room"], ["china", -23, 17, "desk"], ["chair", -24, 33, "room"]], floor: "tile" },
-  airport: { hum: [["hall", -24]], talk: ["crowd", -19], often: [["gong", -19, 58, "far"], ["typing", -24, 13, "desk"], ["paper", -25, 24, "desk"], ["chair", -25, 30, "far"]], hard: 1.15 },
-  station: { hum: [["hall", -26]], talk: ["crowd", -19], often: [["gong", -20, 66, "far"], ["brake", -24, 36, "far"], ["till", -23, 40, "desk"], ["paper", -24, 20, "room"], ["chair", -24, 27, "room"]], hard: 1.15 },
+  airport: { hum: [["hall", -24]], talk: ["crowd", -19], often: [["gong", -19, 58, "far"], ["milk", -24, 28, ESPRESSO], ["typing", -24, 13, "desk"], ["paper", -25, 24, "desk"], ["chair", -25, 30, "far"]], hard: 1.15 },
+  station: { hum: [["hall", -26]], talk: ["crowd", -19], often: [["gong", -20, 66, "far"], ["phone", -27, 74, STATION_PHONE], ["brake", -24, 36, "far"], ["till", -23, 40, "desk"], ["paper", -24, 20, "room"], ["chair", -24, 27, "room"]], hard: 1.15 },
   museum: { hum: [["hall", -29]], talk: ["few", -27], often: [["paper", -25, 26, "room"], ["chair", -27, 50, "far"]], hard: 1.35 },
   hotel: { hum: [["hall", -28]], talk: ["few", -23], often: [["typing", -23, 16, "desk"], ["paper", -23, 22, "desk"], ["phone", -28, 74, "desk"], ["china", -26, 25, "far"]] },
   bank: { hum: [["hall", -28]], talk: ["few", -26], often: [...WORK, ["stamp", -20, 23, "desk"], ["till", -23, 50, "desk"]], hard: 1.1 },
@@ -45,8 +48,11 @@ export class Room {
     if (A.talk) D.pair("talk", A.talk[0], this.guests > 1 ? A.talk[1] + 8 * Math.log10(Math.max(0.2, full)) : null, { way: "room" }, 1); if (this.id === "pool-hall") D.loop("wireless", "radio", radio ? null : -18, { way: "room", at: { x: this.x * 0.5, z: -this.z * 0.75 }, near: 3, far: 40 });
     for (const [i, [n, l, every, where]] of (A.often ?? []).entries()) {
       const k = `${n}${i}`, at = this.next.get(k); if (n === "clock") { if (t - this.tock > 1) { this.tock = Math.max(this.tock + 1, t - 0.5); D.shot("clock", l + 2, { way: "room", take: Math.round(this.tock) % 2, at: { x: -this.x, z: 0 }, near: 2.5, far: 60, rank: 0.1 }); } continue; }
-      if (at === undefined) { this.next.set(k, t + every * (0.15 + R() * 0.9)); continue; } if (t < at) continue; this.next.set(k, t + every * (0.4 + -Math.log(1 - R() * 0.93) * 0.62));
-      const p = where === "desk" && counter ? { x: counter.x + (R() - 0.5) * 1.6, z: counter.z } : where === "far" ? { x: (R() < 0.5 ? -1 : 1) * this.x * (0.6 + R() * 0.4), z: -this.z * (0.5 + R() * 0.5) } : { x: (R() * 2 - 1) * this.x * 0.8, z: (R() * 2 - 1) * this.z * 0.7 }; D.shot(n, l + 2.5 - R() * 3, { way: "room", at: p, near: 2.8, far: 60, dull: where === "far" ? 3500 : undefined, rank: 0.4 });
+      if (at === undefined) { this.next.set(k, t + (where === STATION_PHONE ? 30 : every) * (0.15 + R() * 0.9)); continue; }
+      if (t < at) continue;
+      const wait = every * (0.4 - Math.log(1 - R() * 0.93) * 0.62);
+      this.next.set(k, t + (where === STATION_PHONE ? 62 + wait * 0.45 : wait));
+      const p = typeof where === "object" ? where : where === "desk" && counter ? { x: counter.x + (R() - 0.5) * 1.6, z: counter.z } : where === "far" ? { x: (R() < 0.5 ? -1 : 1) * this.x * (0.6 + R() * 0.4), z: -this.z * (0.5 + R() * 0.5) } : { x: (R() * 2 - 1) * this.x * 0.8, z: (R() * 2 - 1) * this.z * 0.7 }; D.shot(n, l + 2.5 - R() * 3, { way: "room", at: p, near: 2.8, far: 60, dull: where === "far" ? 3500 : undefined, rank: 0.4 });
     }
     D.door(exit < 2.4 ? 0.18 + 0.22 * (1 - exit / 2.4) : 0.12);
   }
