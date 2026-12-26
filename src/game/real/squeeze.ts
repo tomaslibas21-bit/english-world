@@ -110,7 +110,7 @@ export class Squeezer {
   }
   get busy() { return !!this.job; }
   /** The shortest time a large step has taken (ms, with whatever else the card had to do). */ private least = Infinity;
-  /** A strong card: a large step is through within one picture's time, so it needn't stop while one plays. (The pictures that are left when the game begins are done after eight seconds then, instead of after some minutes.) */
+  /** A strong card: a large step is through within one picture's time. So a small one takes it about a millisecond, and beside every picture there is room for one. */
   get fast() { return this.least < 13; }
   /** It has been let go. */
   get over() { return this.gone; }
