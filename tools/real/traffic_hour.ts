@@ -74,17 +74,25 @@ for (const quality of ["low", "high"] as const) {
   }
   world.rideBoxes = [];
   let nearest = Infinity, at = "";
-  for (const t of cars) for (const X of [-100, 0, 105, 115, 125, 135, 145]) {
-    for (const other of cars) other.hidden = 1;
-    const lane = streetPose(t, X);
-    me.set(X, 0, lane.z);
-    t.x = X - t.dir * 24; t.speed = t.max; t.hidden = 0; t.whole = true;
-    world["poseCar"](t);
-    for (let k = 0; k < 7/dt; k++) {
-      world["updateCar"](t, dt, me, 0, false, true);
-      const b = body(t.x, t.mesh.position.z, t.mesh.rotation.y, t.model ?? t.kind), dx = me.x - b.x, dz = me.z - b.z;
-      const d = Math.hypot(Math.max(0, Math.abs(dx*b.s+dz*b.c)-b.l), Math.max(0, Math.abs(dx*b.c-dz*b.s)-b.w));
-      if (d < nearest) { nearest = d; at = b.model + " at " + [X, lane.z]; }
+  const crossings = [-100, 0, 105, 115, 125, 135, 145];
+  for (const t of cars) {
+    const points = crossings.map(x => streetPose(t, x));
+    if (t.route.west.bend?.radius) {
+      points.push(streetPose(t, -104.76), streetPose(t, -98.8));
+      if (t.kind === "bus") points.push({ ...streetPose(t, -100), z: -0.566109 });
+    }
+    for (const lane of points) {
+      const X = lane.x;
+      for (const other of cars) other.hidden = 1;
+      me.set(X, 0, lane.z);
+      t.x = X - t.dir * 24; t.speed = t.max; t.hidden = 0; t.whole = true;
+      world["poseCar"](t);
+      for (let k = 0; k < 7/dt; k++) {
+        world["updateCar"](t, dt, me, 0, false, true);
+        const b = body(t.x, t.mesh.position.z, t.mesh.rotation.y, t.model ?? t.kind), dx = me.x - b.x, dz = me.z - b.z;
+        const d = Math.hypot(Math.max(0, Math.abs(dx*b.s+dz*b.c)-b.l), Math.max(0, Math.abs(dx*b.c-dz*b.s)-b.w));
+        if (d < nearest) { nearest = d; at = b.model + " at " + [X, lane.z]; }
+      }
     }
   }
   console.log(EDITION.id, quality, { nearest, at });

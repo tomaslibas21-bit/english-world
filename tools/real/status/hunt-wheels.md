@@ -20,10 +20,11 @@ serves straight streets and other styles.
 
 In tools/real/traffic_hour.ts I stood on the lane at seven x coordinates
 for each vehicle, starting it 24 m away in x and giving it seven seconds.
-The other cars were hidden for these separate trials. The least distance
-from the learner's centre to the body rose from zero to 1.09 m across the first
-168 trials, before changing the paths around the trees. The later sweep also
-checks the old bus crossing and two more points on the steep part. Use
+The other cars were hidden for these trials. After changing the paths
+around the trees I also checked the original bus crossing and two more
+points on the steep part. Across 182 trials including both traffic counts,
+the least distance from the learner's centre to a moving body rose from
+zero to 0.97 m in Puerto Colibrí and 1.09 m in Maple Harbor. Use
 `CROSSINGS=1 VITE_EDITION=es node tools/real/wheels_check.mjs traffic_hour`,
 then en, or omit CROSSINGS for an hour in each setting as well.
 
@@ -135,7 +136,7 @@ moving neighbours except in the three directed cases above.
 
 ## Wheels falling off the middle of the strip
 
-At (-103, 15.5042) on the same road, exitY returned null in the middle
+At (-103, 15.5042) by the pharmacy, exitY returned null in the middle
 of the visible asphalt. A wheel there uses the ground underneath instead.
 The knots of the road lie 80 cm apart in x but as far as 10.80 m apart
 in space. The old check compared distance to a knot with half the width.
@@ -150,13 +151,12 @@ remains on the outside of the bend at 60 Hz.
 
 * The western road still has trees on the asphalt. Traffic now goes
   between them. Moving them would affect the fixed town and walking map
-  outside the driving files. I left them
-  alone. The corner of the westbound taxi at (-105.56, -1.99) falls
-  outside the asphalt test. The gap checks use square-ended rectangles,
-  not tyre contact patches. I did not establish how far a tyre crosses the
-  ragged edge. In the hour runs, 24 and 26 corner samples in Puerto Colibrí fell
-  outside, zero in Maple Harbor. The checks cannot rule out a collision when someone steers
-  away from the test paths into a post or a tree.
+  outside the driving files. In the hour runs, 24 and 26 body corner
+  samples in Puerto Colibrí fell outside the asphalt test, zero in Maple
+  Harbor. One example is the westbound taxi at (-105.56, -1.99). A body
+  corner can overhang the kerb. I did not establish how far a tyre crosses
+  the ragged edge. Steering off the test paths into a post or tree may
+  still cause a collision.
 * At 844 by 390 with English glosses, the pharmacy turn (`tx_r1_c5`) shows
   the direction but needs scrolling to see the pharmacy and street name.
   All 35 passenger captions overflowed vertically there. The scroll control
@@ -167,8 +167,9 @@ remains on the outside of the bend at 60 Hz.
   I could not judge the actors against the captions in the full game.
 * The spring trial at 10 m/s across a kerb records a brief 9.6 g peak in
   the second difference at the front axle. At 4 m/s it is 5.1 g. The
-  largest body displacement relative to the axle was 10.6 cm. It settled. The stance test does not measure steering control.
-  These numbers describe the model, not the force felt in a real car.
+  largest body displacement relative to the axle was 10.6 cm. It settled.
+  This measures the motion of the model. The test does not measure
+  steering control.
 * The grid covers car placements and the working checks at the door.
   I have not exhausted water recovery, unloading on a moving wave,
   every collision angle, or simultaneous moving people and cyclists.
@@ -208,7 +209,7 @@ remains on the outside of the bend at 60 Hz.
 * **Road words.** At 20 and 60 Hz, the shared GatePacer allowed at least
   three seconds after the cue, at both starting and final cruise speeds,
   for estimates from 0.8 to 7 s. No deliberate hurry or recording playback
-  in this test. Gate timing follows the clock, not the road curvature,
+  in this test. Gate timing follows the clock,
   so it does not exclude gentle bends.
 * **Seats.** Both packed learners in all 16 large car packs including
   service vehicles. Nine seconds each at 30 Hz, steering both ways and
