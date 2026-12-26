@@ -1,4 +1,4 @@
-New light needed for Puerto Colibrí, town east (airport forecourt and taxi rank).
+New light needed for Puerto Colibrí, town east (airport forecourt, taxi rank and welcome sign).
 
 # Puerto Colibrí · from the terminal to the avenue
 
@@ -130,3 +130,14 @@ I repeated the same 24 eyes on both sets of meshes. Marks cover what both tiers 
 - R6 · 8/10. The full airport name has a narrow painted rim against the plaster.
 
 I checked the same reading distance as the old T4 with T9 at `[[124.55,1.65,4.7],[126.05,1.6,4.72],57]`. All five destinations and prices now read on both devices. A diagonal phone view from (123.45, 1.65, 2.38) confirms this. On computer I could still see a pink spray above TARIFAS and leaf tips across Hotel in T9, so I checked the actual sprigs too.
+
+- R7 · 7.5/10. A foreground palm still covers the extreme right in this oblique view. The middle of the sign is visible below the canopy.
+- R8 · 8/10. From behind, the sign is tucked away in the shrubs with a clear walk beside it.
+
+### The welcome sign on the bend
+
+In `town/props.ts` I moved the board off the paving onto the small patch of grass at (123.35, −17.08), below the branches. Both feet are in the grass, with their bases 4 mm below the surface. The face is 3.7 × 1.36 m, down from 4.4 × 1.6 m. I kept both lines of the original text. The trees stay where they were.
+
+For these last two eyes I added the near trees from `planting` to the phone and computer depth views, treating whole leaf cards as opaque. I clipped their triangles to the oriented frame box. **27 computer and 22 phone wood triangles** passed through the old frame. Zero do now on either tier, even counting the leaf cards. For R7 I cast 101 evenly spaced lines to the middle 92% of the sign against the trunk discs. 51 were blocked before and nine now. From (121, 1.65, −9) looking at (123.35, 1.5, −17) at 55 degrees, the entire front and both supports are clear on both tiers. These checks cover static plants. This last move happened after the textured shots.
+
+I rebuilt `town/ways.json` with the welcome posts in place. The file passed its read-back. I flood-filled the cells from (130, −8) with four neighbours, 34 cm of clearance and at most a 30 cm step, inside x 100–134 and z −30 to 5. All 12 probes connect on both maps, including the driver approach, T4, T9, the trolley and ATM eyes, both sides of the bend, and (105, −8) on the avenue. The earlier map also passed all 44 named routes in `walk_town.ts`. I stopped its random run for the second build.
