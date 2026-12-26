@@ -6,11 +6,13 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 ## Repairs
 
-**Market · the dairy case.** From the aisle and from arm’s length the milk was grey and the handles disappeared. The six existing glass doors had 7% opacity against dark uprights. In `maple/r-market-shelves.ts` I used the 17% pane, silver edges, pale pulls and cooler highlights on the jugs. I drew a perforated liner on the existing back to catch the light beneath each shelf. Same lamps, cartons, jugs and doors.
+**Market · the dairy case.** From the aisle and from arm’s length the milk was grey and the handles disappeared. The six existing glass doors had 7% opacity against dark uprights. In `maple/r-market-shelves.ts` I used the 17% pane, silver edges, pale pulls and cooler highlights on the jugs. I drew a perforated liner on the existing back to catch the light beneath each shelf. Same lamps, cartons, jugs and doors. Looking down the aisle, the pale handles and cool door edges now stand out. In the 552 × 220 crop at pixel (138, 172) of the phone view, the share of pixels under grey level 24/255 fell from 45.1% to 3.0%.
 
 **Trattoria · the wine rack.** Five rows of labels looked detached behind the host. At (−6.92, 3.17) it was hard to follow the shoulders up to the corks. The median centre sample in the computer light map was 33/255 on the glass and 65/255 on the printed labels (RGB weighted 3:6:1, before the room shader). I used a pale pine backing and oak returns in `rooms/trattoria.ts` and lifted the colour of the 60 bottles inside that recess. The display in the kitchen keeps its original finish.
 
-**Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost.
+**Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost. From the till the two runs are continuous. In the 243 × 55 crop at (455, 192) beside the cashier, mean grey rose from 52 to 80 out of 255.
+
+**Sunny Cup · hidden Wi-Fi password.** From both the door and the follow camera a pendant clipped the end of `sunnycup22`. In `src/content/situations/s72-cafe.ts` the guest is told the password is on the board and asked to spell it. I kept its spelling and the network name and enlarged the password in `rooms/cafe.ts`. On the sampled lines the shade starts at 80% of the card on the walk in and 87% at the door. The final digit now fits within 72.8%. The far end carries a signal symbol.
 
 **Trattoria · name over the pass.** From (−0.45, 4.75) the pendant stem crossed the end of Trattoria. In `maple/r-trattoria.ts` I kept both lines to the left and painted an olive sprig at the right. From the follow camera, rays to the board first met the stem at 80.5% of its width. The name used to reach 95.25% and now stops at 75.15%. It still clears the lights from the doorway.
 
@@ -45,8 +47,8 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 
 | View and eye or learner (x, z) | Before | After | First impression |
 | --- | ---: | ---: | --- |
-| Phone lanes (-2.6, 3.35) | 5.6 | — | Checkout gaps cut through the display behind the cashier. |
-| Phone dairy (3.3, -4.08) | 5.2 | — | A dark wall with grey jugs. Glass, pulls and chilled edges disappear. |
+| Phone lanes (-2.6, 3.35) | 5.6 | 8.2 | Checkout gaps cut through the display behind the cashier. |
+| Phone dairy (3.3, -4.08) | 5.2 | 8.1 | A dark wall with grey jugs. Glass, pulls and chilled edges disappear. |
 | Phone atm (0, 7.77) | 8.3 | — | Lettered ATM at right. Full overhead sign through the door. |
 | Phone walk (0, 5.25) | 6.1 | — | A good route to the counters, but two black bands beyond the apples. |
 | Phone grains (-0.3, -2.81) | 5.9 | — | Alternating missing pasta and rice, with innermost boxes nearly black. |

@@ -16,7 +16,7 @@ import { BRASS, WHITE, WOODS, banquette, basket, cafeTable, caneChair, cup, drum
 import { bag, bottle, book, labels } from "@/game/real/rooms/goods";
 import { fern, fig, trailing, within } from "@/game/real/rooms/greens";
 import { karaokeCorner } from "@/game/real/rooms/karaoke";
-import { SERIF, HAND, plaque, sign, stamp } from "@/game/real/rooms/letters";
+import { SERIF, HAND, SANS, fit, plaque, stamp } from "@/game/real/rooms/letters";
 import { blender, coldcase, espresso, gooseneck, grinder, kettle, oven, sink } from "@/game/real/rooms/machines";
 import { ceiling, entrance, floor, wall } from "@/game/real/rooms/parts";
 
@@ -84,7 +84,19 @@ export const cafe: RoomSpec = {
       cafeBoard(R, 5.55, 3.15, 3.8, 1.98, "SUNNY CUP · DRINKS");
       cafeBoard(R, 9.3, 3.15, 2.62, 1.98, "FOOD");
       for (const x of [4.85, 6.46, 9.3]) R.lamp(gooseneck(k, x, 4.33, BRASS, { out: .6 }), 8);
-      framed(k, 13.2, 3.86, 3.1, 0.37, R.pic(3.1, 0.37, plaque(sign("Wi-Fi: SunnyCup · password: sunnycup22"), "#efe4d0", "#4a3626", { font: SERIF, size: 0.66, border: null }), 360), OAK, { f: 0.018 });
+      framed(k, 13.2, 3.86, 3.1, 0.37, R.pic(3.1, 0.37, (g, w, h) => {
+        // The pendant falls on the signal, clear of the last digits on the way in.
+        g.fillStyle = "#efe4d0"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#412c20"; g.textAlign = "center"; g.textBaseline = "middle";
+        fit(g, "Wi-Fi: SunnyCup", w * .162, h * .31, w * .282, h * .38, SANS, "800");
+        fit(g, "password:", w * .162, h * .72, w * .29, h * .36, SERIF, "600");
+        fit(g, "sunnycup22", w * .528, h * .5, w * .4, h * .66, SANS, "900");
+        g.fillStyle = g.strokeStyle = "#596745"; g.lineWidth = h * .064; g.lineCap = "round";
+        g.beginPath(); g.arc(w * .858, h * .77, h * .064, 0, 2 * P); g.fill();
+        for (const r of [.22, .39, .56]) {
+          g.beginPath(); g.arc(w * .858, h * .77, h * r, -P * .73, -P * .27); g.stroke();
+        }
+      }, 360), OAK, { f: 0.018 });
       shelf(k, 6.35, 1.52, 7.7, 0.25, OAK, { iron: BRASS }); k.box("glow", 6.35, 1.474, 0.2, 7.4, 0.01, 0.016, { tint: [5.6, 4.3, 2.8], lm: 0.6, skip: "", noCast: true }); for (const x of [3.4, 5.4, 7.4, 9.4]) R.lamp([x, 1.45, 0.24], 5, [1, 0.76, 0.5]);
       // (as in a café that has been here for years: hardly a hand's breadth free; jars in two rows, bottles, cups in piles)
       const bags = labels("bag", 0, 4), S = 1.52; for (let i = 0; i < 6; i++) bag(k, bags[(i * 3) % 4], 2.72 + i * 0.158, S, 0.13, 0.135, 0.235, 0.08); for (let i = 0; i < 6; i++) for (let j = 0; j < 3 + (i % 3 === 1 ? 1 : 0); j++) k.with({ pc: j > 1 }, () => cup(k, 3.74 + i * 0.1, S + j * 0.052, 0.13, [WHITE, STONE, WHITE][(i + (j >> 1)) % 3], { saucer: false, turn: i * 2 + j })); mapleSyrup(k, 4.44, S, .13);
