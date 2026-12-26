@@ -1,7 +1,7 @@
 // Maple Harbor post office. The letters are sorted behind the long oak counter.
 // Brass screens and boxes have survived three generations of sorting equipment.
 
-import { imprint, terminal } from "../maple/r2-lettering";
+import { imprint, machineKeys, terminal } from "../maple/r2-lettering";
 import type { Spot } from "@/game/real/folk";
 import { rng } from "@/game/real/kit";
 import { BRASS, IRON, WHITE, bench, cup, framed, garrafon, minisplit, pot, table } from "@/game/real/rooms/furniture";
@@ -112,7 +112,7 @@ export const post: RoomSpec = {
       const m = [3.9, 1.77]; framed(k, 2.55, 2.266, m[0], m[1], R.pic(m[0], m[1], world, 320), OAK, { f: 0.028 }); for (const x of [0.3, 4.8]) brassSconce(R,x,3.15);
     }); yield; bench(k, -6.42, 3.4, P / 2, 1.8, OAK, { back: true }); yield; sent(R, "wrapped", -6.4, 0.457, 4.12, 0.26, 0.16, 0.2, 0.3, 22, lab);
     // ---- the west wall: the stamp machine, the board with notices, a place to write, leaflets
-    yield; cashpoint(R, 6.66, -1.2, -P / 2, { tint: RED, screen: R.pic(0.46, 0.36, stamps, 560), head: R.pic(0.76, 0.22, plaque(sign("STAMPS"), "#fdf6ea", PK, { border: null, size: 0.72, worn: 0 }), 420) });
+    yield; machineKeys(R,()=> cashpoint(R, 6.66, -1.2, -P / 2, { tint: RED, screen: R.pic(0.46, 0.36, stamps, 560), head: R.pic(0.76, 0.22, plaque(sign("STAMPS"), "#fdf6ea", PK, { border: null, size: 0.72, worn: 0 }), 420) }));
     yield; R.wall("right", () => {
       framed(k,2.53,2.25,2.17,1.39,R.pic(2.17,1.39,fishermen,480),hex("#80562d"),{f:.06});
       for(const s of [-1,1]){

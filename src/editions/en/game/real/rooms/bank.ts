@@ -1,6 +1,6 @@
 // Harbor Bank. The vault, the compass rose and the roof are from the old hall.
 import { HARBOR, brassSconce, milkPendant, sash, panelDoor } from "../maple/in-parts";
-import { imprint, terminal } from "../maple/r2-lettering";
+import { imprint, machineKeys, terminal } from "../maple/r2-lettering";
 import { paperwork, exchange, charges, wire, frieze } from "../maple/r-bank";
 import { coastChart } from "../maple/in-art";
 import { harborPainting } from "../maple/in-coast";
@@ -116,7 +116,7 @@ export const bank: RoomSpec = {
     yield; R.wall("right", () => { k.at(5.35, 3.35, 0, 0, () => camera(k, 0, 0, 0.02, "barrel")); vent(k, 5.9, 4.15, 0.6, 0.2); }); yield; bin(R, 7.35, -0.95, -P / 2, "swing"); R.solids.push([7.1, -1.15, 7.7, -0.75]);
     yield; lectern(R, 2.75, 5.45, P, NAVY); R.solids.push([2.45, 5.2, 3.05, 5.8]);
     yield; gel(R, -3.4, 1.05, 5.3, { post: true, rot: P }); R.solids.push([-3.6, 5.1, -3.2, 5.5]);
-    yield; cashpoint(R, 7.62, -2.0, -P / 2, { tint: NAVY, screen: R.pic(0.46, 0.36, atmScreen, 560), head: R.pic(0.76, 0.22, plaque("ATM", INK, "#ffffff", { border: null, size: 0.5, worn: 0 }), 420) });
+    yield; machineKeys(R,()=> cashpoint(R, 7.62, -2.0, -P / 2, { tint: NAVY, screen: R.pic(0.46, 0.36, atmScreen, 560), head: R.pic(0.76, 0.22, plaque("ATM", INK, "#ffffff", { border: null, size: 0.5, worn: 0 }), 420) }));
     yield; k.rect("woolRug", [5.0, 0.004, 4.5], [2.7, 0, 0], [0, 0, -3.2], { tint: NAVY, lm: 14, noCast: true }); k.rect("woolRug", [5.09, 0.0065, 4.41], [2.52, 0, 0], [0, 0, -3.02], { tint: hex("#aab4ba"), lm: 14, noCast: true }); yield; sofa(k, 7.35, 2.9, -P / 2, 2.2, hex("#5b7488"), { pillows: [HARBOR.navy, SAND], d: 0.88 }); for (const z of [2.2, 3.6]) tub(k, 4.7, z, P / 2 + (z < 3 ? 0.2 : -0.2), LINEN, { pillow: z < 3 ? undefined : HARBOR.navy }); R.solids.push([4.2, 1.7, 5.15, 2.7], [4.2, 3.1, 5.15, 4.1]);
     yield; round(k, "marble", 6.05, 0.36, 2.9, 0.3, 0.035, { tint: STONE, lm: 18, seg: 36 }); k.lathe("oak", 6.05, 0, 2.9, [[0.2, 0], [0.2, 0.36]], 30, { tint: OAK, lm: 10, rot: true }); yield; round(k, "oak", 6.05, 0.28, 3.42, 0.22, 0.03, { tint: mul(OAK, 0.8), lm: 16, seg: 32 }); k.lathe("steel", 6.05, 0, 3.42, [[0.17, 0], [0.17, 0.01], [0.02, 0.02], [0.02, 0.28]], 24, { tint: BRONZE, lm: 6 }); const mag = R.pic(0.21, 0.28, (g, a, b) => { chart(g, a, b * 0.72); g.fillStyle = "#b5532f"; g.fillRect(0, b * 0.72, a, b * 0.28); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "HARBOR", a / 2, b * 0.86, a * 0.8, b * 0.16, SERIF, "700"); }, 420); yield; papers(k, 6.0, 0.395, 2.8, 1.9, 4, { pic: mag, h: 0.28, seed: 4 }); yield; cup(k, 6.13, 0.395, 3.07, WHITE, { fill: [0.05, 0.022, 0.01] }); yield; pot(k, 6.05, 3.44, 0.06, 0.09, GREEN, { y: 0.31 }); yield; fern(k, 6.05, 0.39, 3.44, 0.2, 7); yield; floorLamp(k, 7.55, 1.35, (p, q) => R.lamp(p, q), { power: 9 }); R.solids.push([7.35, 1.15, 7.75, 1.55]);
     // ---- lamps and plants
