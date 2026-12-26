@@ -69,7 +69,7 @@ export class Fleet {
     const extra = G.rides["modeCars"]; for (const r of extra.keys()) if (!this.of(r)) this.add(r.id, r.model ?? "sedan", r.model === "taxi" ? "#ffffff" : r.tint, r, null);
     const nowTruck = G.truck?.() ?? null;
     if (nowTruck && !this.truck) this.add("perifoneo", "pickup", "#247a78", null, null).truck = this.truck = new Truck();
-    this.truck?.step(dt, nowTruck);
+    this.truck?.step(dt, nowTruck, G.time());
     for (const l of this.live) {
       const truck = l.truck, ad = truck?.pose;
       if (truck && !ad) {

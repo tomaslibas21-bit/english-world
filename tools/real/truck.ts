@@ -57,6 +57,10 @@ truck.step(0.1, null);
 if (!(truck.fade > 0 && truck.fade < 1)) throw Error("vanished in one step");
 for (let i = 0; i < 10; i++) truck.step(0.05, null);
 if (truck.pose) throw Error("stayed after the end");
+// A room interrupts both the call and the street view. Do not spend the fade on returning to the street.
+for (let i = 0; i < 20; i++) truck.step(0.05, { ...round[i], calling: false }, 60 + i * 0.05);
+truck.step(1 / 60, null, 71);
+if (truck.pose || truck.fade) throw Error("came back after a visit indoors");
 console.log(perifoneoRoute().getLength().toFixed(2), "m in", t.toFixed(2), "s");
 for (const [k, d] of nearest) {
   console.log(k, d.toFixed(3));

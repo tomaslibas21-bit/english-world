@@ -10,9 +10,12 @@ export class Truck {
   pose: TruckPose | null = null;
   speed = 0;
   fade = 0;
+  private at = 0;
 
-  step(dt: number, now: TruckPose | null) {
-    const last = this.pose;
+  step(dt: number, now: TruckPose | null, time = this.at + dt) {
+    // The street does not draw indoors. A truck that left while we were inside has already faded away.
+    const last = this.pose, elapsed = Math.max(dt, time - this.at);
+    this.at = time;
     if (now) {
       const d = last ? Math.hypot(now.x - last.x, now.z - last.z) : 0;
       // Measure the way actually made, even when the game's clock and the camera's disagree.
@@ -21,7 +24,7 @@ export class Truck {
       this.fade = Math.min(1, this.fade + dt / 0.65);
     } else {
       this.speed = 0;
-      this.fade = Math.max(0, this.fade - dt / 0.55);
+      this.fade = Math.max(0, this.fade - elapsed / 0.55);
       if (!this.fade) this.pose = null;
     }
   }
