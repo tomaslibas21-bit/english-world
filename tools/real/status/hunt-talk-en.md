@@ -22,6 +22,8 @@ I used the 50 minutes and English edition in the assignment. Base `origin/realis
 
 5. **The Lithuanian voice button and IPA label outgrew their buttons.** At 360×740 and 200%, “Atsakyti balsu” ran over the top and bottom of its pill. On wider cards “IPA” needed six more pixels than its 44 px button. I made the voice button grow vertically, and let the header buttons take the width of the text when there is room (`src/game/real/ui/look.css`). In `tools/real/check_talk_card.mjs` the label test failed for the voice button before the change, then all 40 checks passed. I also looked at both labels in the new pictures at double size.
 
+6. **The switch between the illustration and 3D was behind the introduction.** In 3D town mode, at all five widths from 1024 through 2560, the introductory card intercepted taps at the switch's center. At 1024×768 its upper left corner was at (918,317), inside the panel. This happened at both text sizes. In `src/game/real/ui/look.css` I kept the original side position for the side panel, including the opening of a call. I also restored the bottom safe inset for a phone held sideways. I repeated 80 layouts with the real SceneBackdrop, ViewSwitch and Conversation (intro, answer, typing, end). Every switch was reachable both ways, the illustrated scene was selected and Start remained reachable.
+
 ### Coverage so far
 
 - `VITE_EDITION=en node tools/real/check_talk.mjs` builds the room solids and street view without WebGL. I used the chair, stand or approach in the plan, or 1.55 m in front when there was no marker. Hana is outside the visitor center. I included both possible dinner partners separately. Sara is on the Brightline screen and the checkout machine speaks as `sco`. I didn't add bodies for either.
