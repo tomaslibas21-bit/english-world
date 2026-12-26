@@ -88,6 +88,8 @@ no new light
 
 - **Airport counters.** A dark case came through the ends of the vertical battens. Moved it 6 mm into the stand in `airport.ts` and brought the Spanish shelves 6 mm off the upright faces. No further contact at those seams.
 
+- **Airport bottle labels.** The gap of 0.398 mm was too small across the concourse. Set the wraps at 4.5 mm in both `goods.ts` files and kept the printed width on the old circumference including the scale of the display. Removed 130 label hits. Rechecked the affected markets, salons and airports, restoring every light rectangle after a trial missed scaled copies in Maple Harbor.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
