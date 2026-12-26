@@ -117,6 +117,10 @@ const HOP = 0.55;
 /** How long the player's way into a car and out of it takes (s), over an open car's door and through a closed one's, and how long
  *  they wait while its people leave: a look with real bodies takes its time (real/drive/index.ts). */
 export const HOPS = { open: HOP, closed: HOP, wait: 0.4 };
+const CAR_EXITS = [[1.8, -0.3], [-1.8, -0.3], [1.8, 0.9], [-1.8, 0.9], [1.8, -1.4], [-1.8, -1.4], [0, -3.1], [0, 3.1]];
+// The finer walking map can rule out every door. Try the corners before asking the driver to move.
+const CORNER_EXITS = [...CAR_EXITS, [1.8, 2.1], [-1.8, 2.1], [1.8, -2.2], [-1.8, -2.2],
+  [1, -3.1], [-1, -3.1], [1, 3.1], [-1, 3.1]];
 /** How high the hop into a closed car and out of it goes: a step through its door (over a convertible's door and a
  *  boat's side it is a jump). */
 const DOOR_HOP = 0.2;
@@ -845,7 +849,7 @@ export class Rides {
       return this.water?.westExit(r, this.now, _v) ? _v : null;
     }
     const col = this.host.colliders;
-    for (const [x, z] of [[1.8, -0.3], [-1.8, -0.3], [1.8, 0.9], [-1.8, 0.9], [1.8, -1.4], [-1.8, -1.4], [0, -3.1], [0, 3.1]]) {
+    for (const [x, z] of this.canStepOut ? CORNER_EXITS : CAR_EXITS) {
       this.at(r, x, z, _v);
       if (_v.x < WORLD.minX + 1 || _v.x > WORLD.maxX - 1 || _v.z > WORLD.maxZ - 1 || _v.z < SHORE.limit) continue;
       if (col.blocked(_v.x, _v.z, 0.42) || dryOnly && this.wetExitFoot(_v.x, _v.z)) continue;

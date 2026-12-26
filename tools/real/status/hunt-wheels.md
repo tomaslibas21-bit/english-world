@@ -112,12 +112,20 @@ poses accepted by Rides.fits and checked the steps where Feet takes over.
 These are placement tests, including open ground, sand and slopes. Some of
 the positions the game allows may themselves cut into the cinematic scenery.
 
-| Town | Home exits clear | Other placements | Bad landings before | After | No standard step |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Puerto Colibrí | 22 | 49,174 | 1,897 | 0 | 264 |
-| Maple Harbor | 23 | 53,688 | 2,551 | 0 | 381 |
+## No place at a door
 
-When all eight choices fail, leave() asks the learner to move the car.
+After excluding the bad steps, 645 placements had no standard way out.
+In Rides.ts I kept the original order and added a last try by each
+corner, on both sides and off each end. Only a town with the extra
+landing checks uses the additional choices. That gave 195 more exits,
+each checked for walls, people, traffic and room to stand like the others.
+
+| Town | Home exits clear | Other placements | Bad landings before | After | No step with 8 choices | No step with 16 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Puerto Colibrí | 22 | 49,174 | 1,897 | 0 | 264 | 178 |
+| Maple Harbor | 23 | 53,688 | 2,551 | 0 | 381 | 272 |
+
+When all the choices fail, leave() asks the learner to move the car.
 At each such pose the game's clearSpot or streetSpot found a way to free it.
 The test includes the taxi at its stand in both towns, though only Spanish
 offers the driving lesson. Repeat with
