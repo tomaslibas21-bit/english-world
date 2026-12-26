@@ -143,6 +143,9 @@ def cloth(k):
         if not q.any(): continue
         di, i = cKDTree(T[s]).query(v[q], 14 if k in ("trousers", "jeans") else 7); x = 1 / (di ** 2 + (3e-4 if k in ("trousers", "jeans") else 6e-5)); w[q] = (TW[s][i] * x[..., None]).sum(1) / x.sum(1, keepdims=True)
     if k in ("shirt", "collar", "placket", "knit", "band", "stand", "zip", "tee"): x = w[:, LEGB].sum(1); share = .45 if k == "shirt" else .55 if k == "knit" else 0; w[:, 0] += x * (1 - share); w[:, LEGB] *= share
+    if k == "knit":  # (over hips and lap it goes exactly with the jeans under it: nothing comes through when a thigh comes up)
+        jv, jw = JEANS_; di, i = cKDTree(jv).query(v, 10); x = 1 / (di ** 2 + 1.5e-4); u = (jw[i] * x[..., None]).sum(1) / x.sum(1, keepdims=True); hy = J["thigh_l"][1]; t = np.clip((hy + .125 - v[:, 1]) / .105, 0, 1); t = (t * t * (3 - 2 * t) * (sl < .5))[:, None]; w = w * (1 - t) + u * t
+    if k == "jeans": globals()["JEANS_"] = (v, w.copy())
     if k == "belt": w[:] = 0; di, i = cKDTree(T[ta < .3]).query(v, 9); x = 1 / (di ** 2 + 1e-4); w = (TW[ta < .3][i] * x[..., None]).sum(1) / x.sum(1, keepdims=True); x = w[:, LEGB].sum(1); w[:, 0] += x; w[:, LEGB] = 0
     if k == "cuffs":
         w[:] = 0; side = v[:, 0] > 0; w[side, IB["lowerarm_l"]] = 1; w[~side, IB["lowerarm_r"]] = 1
@@ -169,7 +172,8 @@ def light(v, f, arms):
             o[i] += share * s / K_
     return np.round(np.clip(o * 1.06, 0, 1) * 255).astype(np.uint8)
 # (where the lips meet it is dark in a fine line only: the points are millimetres apart, their full shade would lie on the lips as a smudge)
-t0 = time.time(); lit = light(V[used], fb, arms_of(WB[used])); at_ = {int(v): i for i, v in enumerate(used)}; [lit.__setitem__(at_[v], max(lit[at_[v]], least)) for k, least in ((6, 228), (7, 205), (8, 150)) for v in hero_face.mouth_lines()[k] if v in at_]; put("skin_ao", lit, "uint8"); [put(k + "_ao", light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
+t0 = time.time(); lit = light(V[used], fb, arms_of(WB[used])); at_ = {int(v): i for i, v in enumerate(used)}; fore_ = WB[used][:, [IB["lowerarm_l"], IB["lowerarm_r"]]].sum(1) if FALL else 0; lit = np.maximum(lit, np.where(fore_ > .5, 168, 0)).astype(np.uint8) if FALL else lit  # (a cuff slides up and down the wrist: the skin there is never black)
+[lit.__setitem__(at_[v], max(lit[at_[v]], least)) for k, least in ((6, 228), (7, 205), (8, 150)) for v in hero_face.mouth_lines()[k] if v in at_]; put("skin_ao", lit, "uint8"); [put(k + "_ao", light(*MESH[k]), "uint8") for k in PARTS]; print("light", round(time.time() - t0), "s")
 # ---- mouth: teeth and tongue
 def loose(g, nm):
     fs = np.array([q for q, h in zip(BASE_F, BASE_G) if h == g]); u = np.unique(fs); m = -np.ones(len(V), int); m[u] = np.arange(len(u)); quant(nm, V[u]); planes(nm + "_f", zig(np.diff(m[fs].ravel(), prepend=0))); return u

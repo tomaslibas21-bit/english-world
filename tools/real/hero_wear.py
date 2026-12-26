@@ -225,7 +225,8 @@ def dress(nm):
     if FALL and top:  # (the arms hang further out while the cloth falls, or they would press on the hem; now it goes with them to where they are)
         from scipy.spatial import cKDTree; d, i = cKDTree(P0[TG]).query(v1, 8); w = 1 / (d ** 2 + 2e-5); w /= w.sum(1, keepdims=True); r = r + ((P - OUT_)[TG][i] * w[..., None]).sum(1)
     if g.get("rib"): k = g["rib"](v1, L1); r = trim(calm(r, f1, 14, .5, hold=1 - k), f1, 30); r = calm(r, f1, 6, .5, hold=1 - k)  # (ribbing keeps its line)
-    r = trim(r, f1, 10 if nm in ("shirt", "knit") else 4); return dict(v=r, f=f, f1=f1, L=L1, n=len(v), uv=uv, ft=ft, piece=piece, own=own)
+    r = trim(r, f1, 10 if nm in ("shirt", "knit") else 4)
+    if g.get("hem"): r = g["hem"](r, f1, v1, L1); return dict(v=r, f=f, f1=f1, L=L1, n=len(v), uv=uv, ft=ft, piece=piece, own=own)
 def bridged(v, f, L):
     """Behind and below the waist the cloth spans from one side of the seat to the other."""
     v = v.copy(); t = (L[:, 0] < .4) & (v[:, 2] < NECK[2] - .01); add = np.zeros(len(v)); Y0 = np.arange(v[t, 1].min() - .01, PEL + .16, .008)

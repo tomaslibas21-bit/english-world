@@ -21,7 +21,31 @@ def straight(v, L):
 hemj = lambda v: LOWJ + RISE * smooth(.020, .080, v[:, 2])
 bump = lambda y, at, w: np.exp(-((y - at) / w) ** 2)
 G["jeans"] = dict(keep=(P0[:, 1] < WAIST + .03) & (ARM < .3), out=(lambda p, a, t: .0045 + .009 * smooth(PEL + .02, PEL - .12, p[:, 1])) if MAN else (lambda p, a, t: .0036 + .0065 * smooth(PEL + .04, PEL - .14, p[:, 1])), cuts=[lambda v, L: Y(v) - hemj(v), lambda v, L: WAIST - Y(v)], seams=[lambda v, L: v[:, 2] - (crotch_ + .004), lambda v, L: v[:, 0]], soft=5, shape=straight, shod=.0085,
-    pin=lambda v, L: smooth(Y(v).max() - .035, Y(v).max() - .012, Y(v)), bend=2.6, stiff=38, mass=.42, snug=.0030, loose=lambda v, L: .008 + (.016 if MAN else .010) * bump(Y(v), KNEE, .09) + (.034 if MAN else .012) * bump(Y(v), LOWJ + .05, .055) + .010 * bump(Y(v), PEL - .1, .06))
+    pin=lambda v, L: smooth(Y(v).max() - .035, Y(v).max() - .012, Y(v)), bend=2.6, stiff=38, mass=.42, snug=.0030, hem=lambda *a: turnups(*a), loose=lambda v, L: .008 + (.016 if MAN else .010) * bump(Y(v), KNEE, .09) + (.034 if MAN else .012) * bump(Y(v), LOWJ + .05, .055) + .010 * bump(Y(v), PEL - .1, .06))
+def waves(f, s, n, deg=2):
+    """Functions that run round smoothly (`n` waves) and change softly from bottom to top."""
+    c = [np.ones_like(f)] + [w(k * f) for k in range(1, n + 1) for w in (np.cos, np.sin)]; return np.stack([a * s ** j for a in c for j in range(deg + 1)], 1)
+def fitted(A, y, w):
+    """The best such line through what fell there; what lies far off it (a fold, a tuck) counts less."""
+    w = w.copy()
+    for _ in range(4): q = np.sqrt(w)[:, None]; x = np.linalg.lstsq(A * q, y * q[:, 0], rcond=None)[0]; e = np.abs(A @ x - y); w = np.minimum(w, .003 / np.maximum(e, .003)) * (w > 0)
+    return A @ x
+def ring(r, on, k, c, s, n, room, most, least):
+    """Lays the cloth of a hem on such a line: `k` how much, `c` the middle, `room(p, d)`: how far what is under it reaches there."""
+    d = r[on][:, [0, 2]] - c; f, h = np.arctan2(d[:, 0], d[:, 1]), np.linalg.norm(d, axis=1); A = waves(f, s[on], n); w = ((s[on] > -.2) & (s[on] < 1.25)).astype(float); y, h2 = fitted(A, r[on][:, 1], w), fitted(A, h, w); u = np.array([room(np.array([c[0], yy, c[1]]), np.array([np.sin(a), 0, np.cos(a)])) for a, yy in zip(f, y)]); h2 = np.where(u > 0, np.clip(h2, u + least, u + most), h2); q = np.stack([c[0] + np.sin(f) * h2, y, c[1] + np.cos(f) * h2], 1); r = r.copy(); r[on] += (q - r[on]) * k[on][:, None]; return r
+def reach(T):
+    def far(p, d):
+        h = T.ray_cast(tuple(p + d * .30), tuple(-d), .30)[3]; return .30 - h if h is not None else 0.
+    return far
+def waistband(r, f, v, L):
+    """The ribbing at the hem holds on to the hips all round, in one calm line, a little deeper behind."""
+    on = np.where((L[:, 0] < .4) & (Y(v) < HEMK + BAND * 1.7))[0]; s = (Y(v) - HEMK) / BAND; k = smooth(1.45, .98, s); T = tree(DONE["jeans"]); r = ring(r, on, k, np.array([0, ZC]), s, 3, reach(T), .0115 if MAN else .0135, .0050); return calm(r, f, 3, .45, hold=1 - smooth(1.9, 1.2, s) * smooth(.75, 1.1, s) * (L[:, 0] < .4))
+def turnups(r, f, v, L):
+    """The hems of the jeans: an even ring round each boot, higher where they lie on it in front."""
+    s = (Y(v) - hemj(v)) / .045; n = yup(normal(zup(P[:13380]), body_f)); B_ = BVHTree.FromPolygons([tuple(x) for x in P[:13380] + booted(.0085)], [list(q) for q in body_f])
+    for k_, s_ in ((1, "l"), (-1, "r")):
+        on = np.where((v[:, 0] * k_ > 0) & (s < 1.9))[0]; low = on[s[on] < .3]; c = (r[low][:, [0, 2]].max(0) + r[low][:, [0, 2]].min(0)) / 2; k = smooth(1.8, .5, s); r = ring(r, on, k, c, s, 2, reach(B_), .0220, .0035)
+    return r
 # ---- the knit
 def padded():
     """What wool lies on is smoother than skin: the bust in a bra, no tips."""
@@ -41,7 +65,7 @@ if MAN: VEEK, ZEND = SH[1] + .012, SH[1] - .080; slit = lambda y: .0335 * np.cli
 G["knit"] = dict(keep=(P0[:, 1] > HEMK - .06) & ((ARM < .5) | (ARMT < 2.12)) & (P0[:, 1] < NECK[1] + .03),
     out=(lambda p, a, t: np.where(a > .4, .0052 + .0030 * smooth(.05, .8, t) + .0040 * smooth(.9, 1.4, t) - .0062 * smooth(CUFF - .06, CUFF + .02, t), .0062 + .0060 * smooth(SH[1] - .06, PEL + .03, p[:, 1]) - .0040 * smooth(HEMK + BAND + .02, HEMK + BAND - .01, p[:, 1]))) if MAN else (lambda p, a, t: np.where(a > .4, .0080 + .0055 * smooth(.05, .7, t) + .0030 * smooth(1.0, 1.4, t) - .0105 * smooth(CUFF - .06, CUFF + .02, t), .0085 + .0050 * smooth(SH[1] - .03, HEMK + .05, p[:, 1]) - .0055 * smooth(HEMK + BAND + .02, HEMK + BAND - .01, p[:, 1]))),
     cuts=[lambda v, L: np.where(L[:, 0] < .5, Y(v) - HEMK, 1.0), lambda v, L: np.where(arm_(L), (ENDS - L[:, 1]) * .25, 1.0), lambda v, L: -np.where(L[:, 0] < .45, np.minimum((.100 if MAN else .081) - wide_(v), Y(v) - neckline(v)), -1.0)] + ([open_] if MAN else []), seams=[side_seam, armhole], soft=3,
-    shape=lambda v, L: v + (hang(v, L, SH[1] - .13, .22, 0) - v if MAN else hang(v, L, SH[1] - .10, .54, 0) - v) * smooth(HEMK + BAND - .010, HEMK + BAND + .040, Y(v))[:, None], firm=heavy, rib=ribbed,
+    shape=lambda v, L: v + (hang(v, L, SH[1] - .13, .22, 0) - v if MAN else hang(v, L, SH[1] - .10, .80, 0) - v) * smooth(HEMK + BAND - .010, HEMK + BAND + .040, Y(v))[:, None], firm=heavy, rib=ribbed, hem=lambda *a: waistband(*a),
     pin=lambda v, L: np.maximum(np.where(L[:, 0] < .45, smooth(.034, .008, neckline(v) - Y(v)) * (wide_(v) < .13), 0), np.maximum(.45 * smooth(ENDS - .10, ENDS - .03, L[:, 1]) * arm_(L), (0 if MAN else .50) * smooth(HEMK + .030, HEMK + .004, Y(v)) * (L[:, 0] < .4))), bend=1.1 if MAN else 2.0, stiff=20 if MAN else 15, mass=.28 if MAN else .42, over=["jeans"], loose=pull, wrist=2.11, calm=3 if MAN else 5)
 # ---- what is sewn onto it
 def open_edge(c):
