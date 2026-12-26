@@ -21,8 +21,10 @@ import { createRecognitionDiagnostics } from "./audioDiagnostics";
 export const SPEECH_REC: any =
   typeof window !== "undefined" ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
 /** (`off` is set where a page may not listen although the browser could, and says why: the private page, tools/real/page-shim.js) */
-export const speechSupported = () => !!SPEECH_REC && !SPEECH_REC.off;
-export const whySpeechOff = (): string | undefined => SPEECH_REC?.off || undefined;
+export const whySpeechOff = (): string | undefined =>
+  import.meta.env?.VITE_WORLD_STYLES === "1" && import.meta.env?.VITE_DEFAULT_STYLE === "cinematic"
+    ? SPEECH_REC?.off || undefined : undefined;
+export const speechSupported = () => !!SPEECH_REC && !whySpeechOff();
 
 /** App attempt limits, not browser endpointing (a browser may end its own recognition sooner and need restarting).
  *  The same generous waits as the flashcards; `unclear` is the conversation's own. */
