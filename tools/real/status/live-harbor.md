@@ -46,13 +46,13 @@ The supplied west camera looks into the tour booth, so I also used (-49, 2, -74)
 
 I reviewed fourteen phone-tier landscape pictures from the rack west of the pier through the gear and along the beach, including both lobster boats from the sand. The pier entrance was clear. The highest count in this pass was 308,259 triangles. This pass led me to add the contact shadows beneath the chairs, pots, line, skiff, crates and logs.
 
-I reviewed the rack and west traps at 1280 × 720 on the PC tier and the chairs, west boat and rack at 428 × 926 on the phone tier, using the sample with a single shot per viewpoint. The PC views peaked at 356,316 triangles and these portrait views at 277,719. These street views precede the final change to the forebody.
+I reviewed the rack and west traps at 1280 × 720 on the PC tier and the chairs, both boats, rack, skiff, spindle buoy and driftwood at 428 × 926 on the phone tier, using the sample with a single shot per viewpoint. The PC views peaked at 356,316 triangles and these portrait views at 277,719. These street views precede the final change to the bow. I then inspected both final hulls at 1280 × 720 in an isolated PC render with neutral materials and a flat water plane. I used the recorded abeam stop west of the pier and bow-on stop in the east. Each lobster ride showed just its own hull.
 
 ## Verification and limits
 
 - `npx tsc --noEmit -p .` passed without diagnostics.
-- `npx vitest run tests/real-` passed all 44 tests in 12 files twice before the final bow adjustment.
-- `VITE_WORLD_STYLES=1 npx vite build` succeeded before the final bow adjustment. Vite reported the existing static and dynamic imports of `life/wheel-kit.ts` and a timing notice.
+- `npx vitest run tests/real-` passed all 44 tests in 12 files, including on the final code.
+- `VITE_WORLD_STYLES=1 npx vite build` succeeded before the final bow adjustment. The final code also bundled successfully in memory with the same flag, skipping the copy of unchanged public files. Vite reported the existing static and dynamic imports of `life/wheel-kit.ts` and a timing notice.
 - The three harbor modules together are 24,461 source bytes, up from 8,511. No new asset, package, light map or live gameplay change.
 
 The game returned the driving measurements before its first cinematic capture. I stopped that capture after a seven-minute stall waiting for the rendered scene. The beach pictures come from the sample renderer. Contact distances were checked with the ride code and moving meshes as described above. Wider glancing angles and a continuous manual trip between the boats remain unverified.
