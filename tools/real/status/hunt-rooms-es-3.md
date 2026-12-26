@@ -11,6 +11,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 - **Hotel easel** · The thin board in `hotel.ts` now has an oak back and three cut edges sharing its front's light. The short ray from (2.75, 1, 7) that passed through the centre now hits oak. `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_hotel.ts` checks this and all four table rays.
 - **Museum audio guides** · In `museum.ts` I printed a unit number and charge bars onto each of the seven existing screen rectangles on the rack. The room's picture sheet still ends at row 3,887 of 4,096. No new faces.
 - **Hotel register and entrance** · The five blank key cards now borrow the hotel's sunset artwork, and the freestanding green book has its own catalogue jacket and a closed page edge. `hotel.ts` reuses `jacket` from `libros.ts`. The table check still passes, the digest is unchanged and the two triangle totals are now 165,508 and 265,199.
+- **Visitor book and leaflet fan** · In `src/game/real/rooms/visitor.ts` I kept both page curves, printed the guest book on them and filled the fore edges down to their cover at 14 mm. I added a nib and trim to the pen and the destinations to all five leaflets. The room now uses the same `curves` pass as the hotel to discard degenerate triangles at closed ends. The fixed digest matched on both tiers and counts fell to 108,928 and 192,407 before the lens and socket work.
 
 ## First look
 
