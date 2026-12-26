@@ -12,6 +12,6 @@ Round two, from `799e83f93`. I used the 70 minutes in the handover. I count the 
 
 - **Hand on hip.** The choice of arm follows the sign of the weight shift every frame, even when the hand is already planted. A 60 Hz replay with clothes showed jumps up to 271 mm in a frame. In `hero-move.ts` I keep the side chosen as the hand goes up, let the elbow trail a little more and bring the wrist round to the side. In an 11 s hold with entry and exit, across both players and both towns, worst single frame now under 40 mm, wrist bend under 19° (was up to 48°). Added the weight change to `waiting.ts`.
 
-## Findings under test
-
-- **Timing.** Placement uses a separate selection from the later gestures and doesn't record it in the history. The counter can then have only one candidate, even if it was the last gesture. The first wait can be as short as three seconds.
+- **Timing and setting off.** In a 10 Hz replay he started at 4.1 s and picked the counter rest 19 times running. A placement could follow another gesture after 1.7 s. Both started a gesture on the very frame a turn was requested or speed reached 0.04 m/s, while the figure was still catching up.
+  - In `hero-move.ts` I count from start to start and remember the choice on placement too. After a counter rest they choose from the other gestures. Exclude the last choice after the autumn substitutions. Check the incoming speed, the turn still to make, a climb and a hand braced against a wall before starting. An interrupted gesture finishes releasing even after a very short step.
+  - `waiting.ts` now covers the first moving or turning frame and eight minutes per player per edition split between street, counter, talking and repeated placement. 121 starts in all, no consecutive repeats, 8.1–22.4 s apart. This uses the inputs known to the game. It cannot anticipate a future key press.

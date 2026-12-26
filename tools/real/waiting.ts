@@ -30,3 +30,31 @@ for (const who of ["man", "woman"]) {
     if (pose === "back") assert.ok(forward < -0.95, who + ": both palms must face away from the back");
   }
 }
+
+// Long waits, with and without a counter, in a talk, and on being put in one place after another.
+for (const who of ["man", "woman"]) {
+  const m = await mover(who), root = new THREE.Object3D();
+  let last: Pose | null = null, since = m.time, count = 0, shortest = 99, longest = 0;
+  for (const where of ["street", "desk", "talk", "place"]) {
+    m.desk = where === "desk" ? new THREE.Vector3(-0.2, 1.05, 0.36) : null; m.chat = where === "talk";
+    for (let i = 0; i < 1200; i++) {
+      if (where === "place" && i % 120 === 0) root.position.z += 5;
+      const before = m["act"];
+      m.update(0.1, root, 0, 0);
+      const a = m["act"];
+      assert.ok(m.time - since <= 25.001, who + " stopped changing pose");
+      if (!a || a === before) continue;
+      assert.notEqual(a.p, last, who + " repeated " + last);
+      shortest = Math.min(shortest, m.time - since); longest = Math.max(longest, m.time - since);
+      assert.ok(shortest >= 7.999, who + " changed too soon");
+      last = a.p; since = m.time; count++;
+    }
+  }
+  console.log(who, count, "gestures, seconds between starts", shortest.toFixed(1), "to", longest.toFixed(1));
+  for (const speed of [0, 0.04]) {
+    const n = await mover(who);
+    n.update(0.1, root, 0, 0); n["waited"] = n["idle"]; n.toTurn = speed ? 0 : 1.5;
+    n.update(1 / 60, root, speed, 0);
+    assert.equal(n["act"], null, "starting to turn or move");
+  }
+}
