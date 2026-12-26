@@ -1,6 +1,7 @@
-// Check each Puerto Colibrí boat's two name strips from outside, on both tiers.
+// Check the names on both sides of Puerto Colibrí's hulls and the fit of each fishing boat's cooler.
 // VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_boats.mjs
 import assert from "node:assert/strict";
+import { Raycaster, Vector3 } from "three";
 import { Boats } from "../../src/game/real/sea/boats.ts";
 import { EDITION } from "../../src/edition.ts";
 
@@ -18,6 +19,22 @@ for (const tier of ["phone", "pc"]) {
       assert.ok(p.getX(0) * (p.getZ(p.count - 1) - p.getZ(0)) * (uv.getX(0) - uv.getX(p.count - 1)) > 0, "mirrored name");
     }
     console.log(tier, model, "both names face out and read left to right");
+    if (model === "lancha") {
+      const p = b.near[0].geometry.getAttribute("position"), ray = new Raycaster();
+      // The cooler sits between the forward bench and the bulkhead. Cast from outside through its vertices.
+      let max = -Infinity, count = 0;
+      for (let i = 0; i < p.count; i++) {
+        const v = new Vector3().fromBufferAttribute(p, i);
+        if (v.z < 1.83 || v.z > 2.17 || v.y > 0.3) continue;
+        const side = Math.sign(v.x) || 1;
+        ray.set(new Vector3(side * 2, v.y, v.z), new Vector3(-side, 0, 0));
+        const hit = ray.intersectObject(b.group.children[0])[0];
+        if (!hit) throw new Error("no hull beside cooler");
+        max = Math.max(max, side * (v.x - hit.point.x)); count++;
+      }
+      assert.ok(count > 0 && max < 0, `cooler through hull by ${max} m`);
+      console.log(tier, count, "cooler vertices inside by at least", Math.floor(-max * 1000), "mm");
+    }
   }
   boats.dispose();
 }
