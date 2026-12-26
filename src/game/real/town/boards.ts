@@ -102,6 +102,12 @@ function casework(k: Kit, spot: AdSpot) {
     }
   }
   if (!big) k.rect("pane", [-w / 2, -h / 2, 0.022], [w, 0, 0], [0, h, 0], { noCast: true });
+  if (puerto) {
+    // Bridge the gap over the sill, window trim, or the cabinet behind the museum print.
+    const gap = ({ "library-door": 0.2, "karaoke-booth": 0.22, "cinema-entrance": 0.12, "terminal-lightbox": 0.06,
+      "mercado-poster": 0.055 } as Record<string, number>)[spot.id];
+    if (gap) for (const s of sides) k.box("steel", 0, s * h * 0.34 - 0.042, -depth - gap / 2, w * 0.64, 0.084, gap + 0.012, { tint: iron });
+  }
   if (spot.id === "oak-stop" || spot.id === "ceiba-stop") {
     // Hung from the roof, tied back to the two uprights on either side of the glass.
     for (const s of sides) {
@@ -174,7 +180,8 @@ const offsets: Record<string, [right: number, up: number, out: number]> = puerto
   "terminal-coach-back": [-0.12, -0.075, -0.08],
   "mercado-poster": [0, -0.33, 0.065],
   "library-door": [0.12, 0, 0.04],
-  "cinema-entrance": [0, 0, 0.07],
+  "karaoke-booth": [-0.12, -0.21, 0.06],
+  "cinema-entrance": [0.09, 0.18, 0.14],
 } : {
   "oak-stop": [0, -0.012, -0.32],
   "library-door": [0.37, 0.09, 0.09],
@@ -194,6 +201,12 @@ class Print {
   constructor(readonly spot: AdSpot, look: Look) {
     this.fallback = puerto ? new THREE.Texture() : townPrint(spot);
     this.mesh = sheet(look, this.fallback, ...spot.size, spot.lightbox);
+    if (spot.kind === "wall") {
+      // The unprinted part of the game's atlas is clear. Even the ink takes some of the plaster's grain.
+      this.mesh.material.transparent = true;
+      this.mesh.material.opacity = 0.92;
+      this.mesh.material.depthWrite = false;
+    }
     this.mesh.visible = !puerto;
     this.mesh.name = "real-ad:" + spot.id;
   }
@@ -339,7 +352,7 @@ export class Boards {
     cam.quaternion.slerp(page.quaternion, k);
     cam.fov = THREE.MathUtils.lerp(cam.fov, THREE.MathUtils.radToDeg(2 * Math.atan(span / (2 * reach))), k);
     // Keep nearby people, porch columns and the station's glazed screen out of the close-up.
-    const clear = this.last === "cinema-entrance" ? 0.12 : width > 5 ? 6 : 0.8;
+    const clear = this.last === "pool-hall-wall" ? 0.018 : this.last === "cinema-entrance" || this.last === "karaoke-booth" ? 0.12 : width > 5 ? 6 : 0.8;
     cam.near = THREE.MathUtils.lerp(cam.near, reach - clear, k * k);
     return k > 0.5;
   }
