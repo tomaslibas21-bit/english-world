@@ -20,7 +20,7 @@ try {
     await session.begin(true);
     window.turn = (textSize, typing) => {
       document.documentElement.style.setProperty("--scale", textSize);
-      useStore.getState().setSettings({ textSize, lt: true, ipa: true, sayLt: true, sayIpa: true });
+      useStore.getState().setSettings({ play: "town", textSize, lt: true, ipa: true, sayLt: true, sayIpa: true });
       useStore.getState().setConv({ typing });
     };
   });
@@ -44,7 +44,21 @@ try {
           const box = label.closest("button").getBoundingClientRect(), r = label.getBoundingClientRect();
           if (r.y < box.y - 1 || r.bottom > box.bottom + 1 || label.scrollWidth > label.clientWidth + 1) bad.push(label.textContent);
         }
-        return { bad, height: get(".yt-scroll").clientHeight };
+        const height = get(".yt-scroll").clientHeight;
+        if (typing && innerWidth <= 900) {
+          // Simulate the visual viewport left by a keyboard without resizing the layout viewport.
+          const visible = Math.round(innerHeight * (innerHeight < 521 ? .56 : .6));
+          Object.defineProperty(visualViewport, "height", { configurable: true, value: visible });
+          visualViewport.dispatchEvent(new Event("resize"));
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          for (const selector of [".typebox input", ".typebox button"]) {
+            const field = get(selector), r = field.getBoundingClientRect();
+            if (r.bottom > visible || r.top < 0 || !field.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))) bad.push("keyboard " + selector);
+          }
+          delete visualViewport.height;
+          visualViewport.dispatchEvent(new Event("resize"));
+        }
+        return { bad, height };
       }, [scale, typing]);
       const name = `${width}×${height} ×${scale} ${typing ? "typing" : "speaking"}`;
       assert.deepEqual(result.bad, [], name);
