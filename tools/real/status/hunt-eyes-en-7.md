@@ -26,3 +26,17 @@ Both use `REAL_PORT=5211 node tools/real/town_at.mjs OUT '…' --phone --size=72
 ```
 
 With the English edition hook, `maple/paths.ts --check` found 1,056,698 triangles and a matching map. `EDITION=en node tools/real/check_pavements.mjs` checked 1,242 objects and 64 routes over both tiers, with and without parked cars, with zero object and path reports. The south kit has 47,227 pieces, 275,457 fixed triangles on computer and 244,773 with `thinner` and phone omissions, before visibility cuts. The baseline project type check printed nothing.
+
+## Walking notes before repairs
+
+| Place | /10 | What stands out |
+| --- | ---: | --- |
+| Harbor Fitness | 6.4 | Nearly purple brick right across the front, then the familiar barrel and round cushion of flowers right at hand. |
+| Union Station | 6.6 | The shaded walk looks wine purple even under the lamps. Good clock, benches, luggage and readable track numbers. |
+| Sophie's, No. 12 | 6.7 | The six door panels read as holes in the walnut on phone. The porch and swing are convincing from the west. |
+| Dan's, No. 24 | 7.0 | The door loses most of the blue-green of its frame. Scooter, pumpkin, shutters and number work. |
+| Maple Street Apartments | 7.3 | A second cask of mums and a red climber that stops short of the ground when seen from the corner. Good fire escapes and grocery. |
+
+The computer shows the same problem on both wide brick strips. Near boxes as fractions of the frame give 64 48 57 at the station and 65 51 61 at the gym. On phone even the smaller strip beside Sophie's bike averages 71 52 60 (137,284–238,340).
+
+On phone `sophieDoor` from (−54,1.65,45.8) to (−54,1.4,47.8) and `danDoor` from (−30,1.65,45.8) to (−30,1.4,48), both 60°, show the same loss of panel detail. Upper left panel (266,89–331,154) against the rail (281,292–410,304) gives 6 4 3 against 53 24 19 at No. 12 and 9 16 16 against 53 85 88 at No. 24. In `maple/house.ts`, `field` puts a bevelled panel over a dark backing. Only the computer draws that panel. The phone shows the backing in its baked shadow.
