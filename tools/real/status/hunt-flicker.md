@@ -152,6 +152,8 @@ no new light
 
 - **Maple rental bay.** Staggered the jamb edges 8 mm from the granite and inner trim. Cleared all seven contacts.
 
+- **Maple lobby.** Ended the boards where their caps start, 9 mm lower. Twelve fewer contacts.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
