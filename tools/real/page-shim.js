@@ -73,12 +73,22 @@
   }
   async function address(path) { const blob = await file(path); let u = pictures.get(path); if (!u) pictures.set(path, (u = URL.createObjectURL(blob))); return u; }
 
+  // ---- songs, books and their pictures, which the game asks its course's own site for (`course`: where): a page can't reach that, so the answer comes at once, from
+  // here, without asking anybody. Whoever goes to the shelf or switches the radio on hears why (the list of songs the game asks for once by itself: that says nothing).
+  const course = (address) => { try { const u = new URL(address, document.baseURI); return !u.href.startsWith(here) && (SAY.course ?? []).some((c) => (c[0] === "/" ? u.origin === location.origin && u.pathname.startsWith(c) : u.href.startsWith(c))); } catch { return false; } };
+  const nothing = SAY.course && URL.createObjectURL(new Blob([], { type: "image/webp" })); let lists = 0, why = -1e9;
+  function absent(url) {
+    if ((/\/(knygos|stories)\/index/.test(url) || (/\/songs\/index/.test(url) && ++lists > 1)) && Date.now() - why > 60e3) { why = Date.now(); tell(SAY.shelf, 8000); }
+    return new Response("", { status: 404, statusText: "not part of this page" });
+  }
+
   // ---- fetch
   const realFetch = window.fetch.bind(window);
   window.fetch = (what, how) => {
     const url = typeof what === "string" ? what : what instanceof URL ? what.href : what?.url, path = packed(url), stop = how?.signal ?? what?.signal;
     if (path) return Promise.race([file(path).then((b) => new Response(b, { headers: { "content-type": b.type, "content-length": String(b.size) } })), ...(stop ? [new Promise((_, no) => { if (stop.aborted) no(stop.reason); else stop.addEventListener("abort", () => no(stop.reason), { once: true }); })] : [])]);
     if (/(^|\/)audio(-\w+)?\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
+    if (course(url)) return Promise.resolve(absent(url));
     if (!ours(url) || !/^get$/i.test(how?.method ?? what?.method ?? "get")) return realFetch(what, how);
     return again(() => realFetch(what, how).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
   };
@@ -96,7 +106,7 @@
     asking.set(img, fail); img.addEventListener("error", fail, true); put(url);
   }
   function show(img, url, put) {
-    waits.delete(img); const path = packed(String(url)); asking.delete(img); if (!path) return ours(String(url), "real/") ? insist(img, url, put) : put(url); const at = pictures.get(path); if (at) return put(at);
+    waits.delete(img); const path = packed(String(url)); asking.delete(img); if (!path) return ours(String(url), "real/") ? insist(img, url, put) : put(course(String(url)) ? nothing : url); const at = pictures.get(path); if (at) return put(at);
     const w = {}; w.done = address(path).catch(() => url).then((u) => { if (waits.get(img) === w) { waits.delete(img); put(u); } }); waits.set(img, w);
   }
   Object.defineProperty(P, "src", { ...src, set(v) { show(this, v, (u) => src.set.call(this, u)); } });

@@ -1633,6 +1633,7 @@ export class Game implements GameApi {
   }
 
   private async startAds() {
+    if (this.cinematic) return; // (the realistic look doesn't draw the boards yet: tools/real/briefs/hunt/live-boards.md)
     try {
       const { loadTownAds } = await import("./ads/world");
       this.ads = await loadTownAds(this.scene, () => this.haltForAd(), () => !this.disposed);
@@ -5416,7 +5417,7 @@ export class Game implements GameApi {
           bd = ad.distance;
           best = { kind: "ad", id: ad.id, label: "Skaityti", prompt: { kind: "read", label: "Skaityti", adSpotId: ad.id } };
         }
-        if (this.zone.id === "town" && boardDistance < 1.8 && boardDistance < bd
+        if (!this.cinematic /* (nor the notice board: nothing to read where one sees nothing) */ && this.zone.id === "town" && boardDistance < 1.8 && boardDistance < bd
           && (p.x - BOARD.x) * BOARD.front.x + (p.z - BOARD.z) * BOARD.front.z > 0) {
           bd = boardDistance;
           const label = "Skaityti dienos frazę";
