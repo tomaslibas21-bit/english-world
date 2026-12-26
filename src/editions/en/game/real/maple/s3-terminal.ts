@@ -51,7 +51,7 @@ function nameBoard(k:Kit,name:string) {
   for(const x of [17,20.54,30.8]) k.box("trim",x,6.265,.214,.074,1.36,.06,{tint:hex(P.white),lm:2});
   SIGNS.push({...k.place([25.8,6.945,.215]),w:9.09,h:1.146,text:name,bg:"#eee4ca",fg:P.pine,edge:"#eee4ca",font:"serif"});
   // A little high-wing prop plane, in profile, in the left panel.
-  k.at(18.77,6.91,.21,0,()=>{
+  k.at(18.77,6.91,.218,0,()=>{
     const body=hex(P.pine);
     k.poly("steel",[0,0,0],[1,0,0],[0,1,0],
       [[-1.08,-.05],[-1.21,.34],[-1,.32],[-.79,.084],[-.1,.171],[.095,.3],[.438,.3],[.63,.133],[.956,.081],[.973,-.089],[.66,-.156],[.08,-.172]],
