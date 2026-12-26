@@ -240,6 +240,8 @@ no new light
 
 - **Maple shelter.** Widened the arm rests 6 mm on each side so they clear the tubular supports. Four pairs gone.
 
+- **Maple street.** Moved the red octagon and lettering forward together 6 mm and cleared the lower edge of the metal hood. Ten pairs gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
