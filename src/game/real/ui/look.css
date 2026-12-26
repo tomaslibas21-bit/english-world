@@ -147,6 +147,9 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .convo .ended-box .ended-destination { background: rgba(127, 220, 203, 0.13); }
 [data-look="film"] .convo .ended-box .ended-secondary .btn { background: none; border-color: transparent; }
 [data-look="film"] .scene-backdrop { background: #101719; }
+/* Keep the colour on the stationary frame. A composited scroller over WebGL can paint a second rectangle above the card. */
+[data-look="film"] .scene-intro .scene-story-reading { background: var(--accent-soft); }
+[data-look="film"] .scene-intro > .scene-story .scene-story-reading .scene-story-lines { background: transparent; }
 [data-look="film"] .view-chip button { border-color: rgba(12, 19, 21, 0.7); }
 
 /* Large letters can make microphone help taller than the entire reply column.
