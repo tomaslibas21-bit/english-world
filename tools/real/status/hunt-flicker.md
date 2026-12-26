@@ -116,6 +116,8 @@ no new light
 
 - **Wall wear.** Three raises, 4 mm apart, for the repeating chips. The gas station, pool hall, post office and trattoria together lost 11 more pairs.
 
+- **Pharmacy.** Lowered backs 6 mm and brought the edges and labels forward together 4 mm. Cleared 22 Spanish and six English pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
