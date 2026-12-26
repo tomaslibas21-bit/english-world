@@ -367,6 +367,10 @@ const NOBODY: readonly Stranger[] = [];
 /** One of them: their figure, who they are (the same key each time), how they look, and what lies or stands about them (what they hold is in the figure's hand). */
 export interface Stranger { readonly person: Pick<GameCharacter, "root" | "talkPose">; readonly key: string; readonly cast: StreetCast; readonly look: Look; readonly things: THREE.Object3D;
   /** A look can draw the dog sitting at the search spot until the learner helps. */
+  readonly item?: THREE.Group;
+  readonly seconds?: number;
+  readonly helpedFor?: number;
+  readonly leaving?: boolean;
   readonly companion?: ReturnType<typeof makeStreetDog>;
   readonly waitingDog?: THREE.Vector3;
 }
@@ -376,6 +380,10 @@ class TownActor implements StreetActor, Stranger {
   get cast() { return this.draw.cast; }
   get key() { return this.draw.cast.name ?? this.draw.cast.voice; }
   get things() { return this.stage; }
+  get item() { return this.prop; }
+  get seconds() { return this.age; }
+  get helpedFor() { return this.age - this.answeredAt; }
+  get leaving() { return this.gone; }
   get companion() { return this.dog; }
   get waitingDog() { return this.answeredAt === Infinity ? this.place.dog : undefined; }
   private stage = new THREE.Group();

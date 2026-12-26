@@ -1,0 +1,112 @@
+// The game still owns its props, tests their bounds and decides when to pick them
+// up. Keep our meshes separate so none of that depends on which look is showing.
+import * as THREE from "three";
+import type { Stranger } from "../../street/world";
+import { floorY } from "../../water";
+import type { One } from "../folk";
+import { looseMaterial } from "../materials";
+import type { Street } from "./strangers";
+import { findShape, glimmer, isFind } from "./finds";
+
+interface Piece { mesh: THREE.Mesh; shade: THREE.Mesh }
+interface Display { pieces: Piece[]; star?: THREE.Sprite }
+
+export class Belongings {
+  private displays = new Map<Stranger, Display>();
+  private shapes = new Map<string, THREE.BufferGeometry>();
+  private light?: THREE.SpriteMaterial;
+  private mat: THREE.Material;
+  private plain = new THREE.MeshBasicMaterial();
+  constructor(private T: Street) {
+    this.mat = looseMaterial({ tier: T.tier }, { vertexColors: true, roughness: 0.72,
+      side: THREE.DoubleSide, envMapIntensity: 0.7 }, undefined, "belongings");
+  }
+
+  private piece(d: Display, id: string, kind?: string) {
+    const key = id + " " + (kind ?? "");
+    let shape = this.shapes.get(key);
+    if (!shape) {
+      shape = findShape(id, kind);
+      this.shapes.set(key, shape);
+    }
+    const mesh = new THREE.Mesh(shape, this.mat), shade = new THREE.Mesh(shape, this.plain);
+    mesh.name = "street-" + id;
+    mesh.receiveShadow = true;
+    shade.matrixAutoUpdate = false;
+    this.T.group.add(mesh);
+    this.T.shade.add(shade);
+    d.pieces.push({ mesh, shade });
+  }
+
+  show(s: Stranger, o: One, me: { x: number; z: number }) {
+    const { prop: id, propKind: kind } = s.cast, item = s.item;
+    if (!id || !item || !isFind(id)) return false;
+    const drop = id === "glove" || id === "wallet" || id === "keys";
+    let d = this.displays.get(s);
+    if (!d) {
+      this.displays.set(s, d = { pieces: [] });
+      this.piece(d, id === "fruit" ? "torn" : id, kind);
+      if (id === "fruit") for (let i = 1; i < s.things.children.length; i++) this.piece(d, id, kind);
+      if (drop) {
+        d.star = new THREE.Sprite(this.light ??= glimmer());
+        this.T.group.add(d.star);
+      }
+    }
+    const { mesh } = d.pieces[0], p = mesh.position;
+    mesh.visible = item.visible;
+    p.copy(item.position);
+    const floor = this.T.floor(p.x, p.z) + 0.004;
+    if (drop) {
+      if (item.parent === s.things) {
+        p.y = floor + Math.max(0, p.y - floorY(p.x, p.z) - (id === "wallet" ? 0.01625 : 0.055));
+        mesh.rotation.y = Math.atan2(me.x - p.x, me.z - p.z) + 0.36;
+      } else {
+        const hand = o.bones[17];
+        hand.localToWorld(p.set(-0.075, 0, 0));
+        hand.getWorldQuaternion(mesh.quaternion);
+      }
+      const flash = s.things.children.at(-1);
+      const star = d.star!;
+      star.visible = !!flash?.visible && item.parent === s.things;
+      if (star.visible) {
+        star.position.copy(p); star.position.y += 0.135;
+        star.scale.setScalar(0.16 + 0.18 * flash!.scale.x);
+      }
+    } else if (id === "fruit") {
+      p.y = floor;
+      p.x += 0.24; // the torn bag beside the shopper's feet
+      for (let i = 1; i < d.pieces.length; i++) {
+        const source = s.things.children[i], m = d.pieces[i].mesh;
+        const { x, y, z } = source.position;
+        m.position.set(x, this.T.floor(x, z) + 0.049 + Math.max(0, y - floorY(x, z) - 0.081), z);
+        m.rotation.set(0, i * 2.4, source.rotation.z);
+      }
+    } else {
+      p.y = floor + Math.max(0, p.y - floorY(p.x, p.z) - 0.05);
+      mesh.quaternion.copy(item.quaternion);
+    }
+    for (const { mesh, shade } of d.pieces) {
+      shade.visible = mesh.visible;
+      mesh.updateMatrix();
+      shade.matrix.copy(mesh.matrix);
+      shade.matrixWorldNeedsUpdate = true;
+    }
+    return true;
+  }
+
+  clearAbsent(here: readonly Stranger[]) {
+    for (const [s, d] of this.displays) if (!here.includes(s)) {
+      d.star?.removeFromParent();
+      for (const { mesh, shade } of d.pieces) { mesh.removeFromParent(); shade.removeFromParent(); }
+      this.displays.delete(s);
+    }
+  }
+
+  dispose() {
+    this.clearAbsent([]);
+    for (const shape of this.shapes.values()) shape.dispose();
+    this.shapes.clear();
+    this.light?.map?.dispose(); this.light?.dispose();
+    this.mat.dispose(); this.plain.dispose();
+  }
+}

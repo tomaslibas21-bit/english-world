@@ -1,9 +1,10 @@
 // Whoever comes up to one in the street with a word: a musician, a jogger, somebody who has lost a glove (src/game/street/). The game makes a figure of its own for each, for half a minute; in this look one of
-// the townspeople (folk.ts) stands at exactly that figure's place: they come, look at the learner, talk, and walk off, with what they carry in their hands. What lies on the ground or stands beside them (the
-// glove, the easel, the dog) is the game's own for now, in this town's light: tools/real/briefs/hunt/live-strangers.md.
+// the townspeople (folk.ts) stands at exactly that figure's place: they come, look at the learner, talk, and walk off, with what they carry in their hands.
+// Their dogs join the herd (life/pets.ts). Loose things in the street follow the game's movements in this town's light (belongings.ts).
 import * as THREE from "three";
 import type { Stranger } from "../../street/world";
 import type { StreetProp } from "../../street/types";
+import { Belongings } from "./belongings";
 import type { Leash } from "../life/part";
 import type { Folk, One } from "../folk";
 import type { Busy } from "../folk/doing";
@@ -30,7 +31,8 @@ export class Strangers {
   /** everybody who has come so far; the same one, with the same thing, comes back as the same person */
   private all = new Map<string, Stand | null>(); private mat: THREE.Material | null = null; /** the shade of each thing on the ground, and whose it is */ private dark = new Map<THREE.Mesh, { d: THREE.Mesh; g: THREE.Object3D }>();
   readonly dogs: Leash[] = [];
-  constructor(private folk: Folk, private T: Street) {}
+  private goods: Belongings;
+  constructor(private folk: Folk, private T: Street) { this.goods = new Belongings(T); }
   /** Once a picture, before the townspeople are drawn. `me`: where the learner is. */
   update(here: readonly Stranger[], me: { x: number; z: number }) {
     this.dogs.length = 0;
@@ -46,8 +48,9 @@ export class Strangers {
           sit: s.waitingDog ? 1 : dog["sitting"], sniff: dog["sniff"] > 0, size: dog.root.scale.x,
           coat: s.cast.propKind === "white" ? 2 : s.cast.propKind === "black" ? 1 : s.cast.propKind === "gold" ? 3 : 0,
         });
-      } else this.lay(s.things);
+      } else if (!q || !this.goods.show(s, q.o, me)) this.lay(s.things);
     }
+    this.goods.clearAbsent(here);
     for (const q of this.all.values()) if (q?.of && !here.some((s) => s.person.root === q.of)) { q.of = null; q.o.heed = null; }
     for (const [m, { d, g }] of this.dark) { if (g.parent !== this.T.group) { d.removeFromParent(); this.dark.delete(m); continue; } let there = true, o: THREE.Object3D | null = m; while (o && o !== g) { there &&= o.visible; o = o.parent; } d.visible = there && !!o; /* (picked up: it is in their hand) */ if (d.visible) { m.updateWorldMatrix(true, false); d.matrix.copy(m.matrixWorld); d.matrixWorldNeedsUpdate = true; } }
   }
@@ -69,5 +72,5 @@ export class Strangers {
     const k = 1 - Math.exp(-dt * 11), v = (Math.hypot(dx, dz) * k) / Math.max(dt, 1e-4); o.x += dx * k; o.z += dz * k; o.v += (Math.min(3.2, v) - o.v) * (1 - Math.exp(-dt * 9)); if (o.v < 0.03) o.v = 0;
     const turn = wrap(r.rotation.y - o.rot) * (1 - Math.exp(-dt * 7)), most = 9 * dt; o.rot += Math.min(most, Math.max(-most, turn));
   }
-  dispose() { for (const { d } of this.dark.values()) d.removeFromParent(); this.dark.clear(); this.mat?.dispose(); }
+  dispose() { this.goods.dispose(); for (const { d } of this.dark.values()) d.removeFromParent(); this.dark.clear(); this.mat?.dispose(); }
 }
