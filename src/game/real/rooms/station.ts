@@ -174,7 +174,7 @@ function change(R: RoomSet, x: number, T: number, z: number, i: number) {
 /** Louvres, mounting plate and the lead running back through a grommet. */
 function terminal(k: Kit) {
   const dark = { tint: mul(COAL, 0.6), lm: 3 };
-  k.box("lacquer", 0, 0.17, -0.046, 0.193, 0.135, 0.024, { ...dark, bevel: 0.009 });
+  k.box("lacquer", 0, 0.17, -0.052, 0.193, 0.135, 0.024, { ...dark, bevel: 0.009 });
   for (const x of [-0.158, 0.158]) for (let i = 0; i < 10; i++) {
     k.box("rubber", x, 0.256 + i * 0.008, -0.035, 0.068, 0.0035, 0.002, { ...dark, noCast: true });
   }
