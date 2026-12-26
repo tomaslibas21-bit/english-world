@@ -38,10 +38,11 @@ export class Strangers {
     for (const q of this.all.values()) if (q?.of && !here.some((s) => s.person.root === q.of)) { q.of = null; q.o.heed = null; }
     for (const [m, { d, g }] of this.dark) { if (g.parent !== this.T.group) { d.removeFromParent(); this.dark.delete(m); continue; } let there = true, o: THREE.Object3D | null = m; while (o && o !== g) { there &&= o.visible; o = o.parent; } d.visible = there && !!o; /* (picked up: it is in their hand) */ if (d.visible) { m.updateWorldMatrix(true, false); d.matrix.copy(m.matrixWorld); d.matrixWorldNeedsUpdate = true; } }
   }
-  /** What the game has laid about them: in this town's light, on this town's ground. (The game takes it away itself.) */
+  /** What the game has laid about them: in this town's light, on this town's ground. (The game takes it away itself. Its shaders are made beside the page as soon as it is there: `watch`, shaders/warm.ts.) */
   private lay(g: THREE.Object3D) {
-    if (!g.children.length) return; const at = g.children[0].position; g.position.y = this.T.floor(at.x, at.z); if (g.parent !== this.T.group) this.T.group.add(g);
-    g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || m.material === this.mat || !(m.material as THREE.MeshStandardMaterial).vertexColors) return; m.material = this.mat ??= looseMaterial({ tier: this.T.tier }, { vertexColors: true, roughness: 0.72, envMapIntensity: 0.7 }, undefined, "street"); m.castShadow = false; m.receiveShadow = true; const d = new THREE.Mesh(m.geometry); d.matrixAutoUpdate = false; this.dark.set(m, { d, g }); this.T.shade.add(d); });
+    if (!g.children.length) return; const at = g.children[0].position; g.position.y = this.T.floor(at.x, at.z); if (g.parent === this.T.group) return;
+    g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !(m.material as THREE.MeshStandardMaterial).vertexColors) return; m.material = this.mat ??= looseMaterial({ tier: this.T.tier }, { vertexColors: true, roughness: 0.72, envMapIntensity: 0.7 }, undefined, "street"); m.castShadow = false; m.receiveShadow = true; if (this.dark.has(m)) return; const d = new THREE.Mesh(m.geometry); d.matrixAutoUpdate = false; this.dark.set(m, { d, g }); this.T.shade.add(d); });
+    this.T.group.add(g);
   }
   private make(s: Stranger): Stand | null {
     const { cast, look } = s, h = hash(s.key), L = WHO[cast.gender === "f" ? "f" : "m"][cast.age] ?? WHO.m.adult, who = L[h % L.length], p = s.person.root.position, plays = cast.prop === "guitar" || cast.prop === "small_guitar";
