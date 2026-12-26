@@ -132,7 +132,18 @@ export function along(K: Kits) {
     // ---- under the palms' roof: baskets of light, "Llegadas" and "Salidas", trolleys, benches, travellers' luggage, lanterns on the wall
     for (const z of [-14.2, -11.0, -8, -5.0, -1.8]) basket(k, 130.7, 3.0, z, 4.9, 1.15); for (const [z, a, b2] of [[-11.5, "Llegadas", "Arrivals"], [-4.5, "Salidas", "Departures"]] as [number, string, string][]) k.at(127.4, 0, z, -Math.PI / 2, () => { for (const x of [-0.9, 0.9]) k.tube("steel", [[x, 2.98, 0], [x, 3.56, 0]], 0.009, 5, { tint: IRON, lm: 1 }); const face = { text: a, sub: b2, bg: "#1f5257", fg: "#ffffff", edge: "#f6ead2" }; board(k, 0, 2.5, 2.3, 0.44, face, 0.03); k.at(0, 0, 0, Math.PI, () => paper(k, 0, 2.56, 2.3, 0.44, face, 0.052)); });
     k.at(134.003, 0, 0, -Math.PI / 2, () => { for (const x of [-16.82, -13.55, -10.45, -5.55, -2.45, 1.18]) lantern(k, x, 2.55); for (const x of [-15.8, -0.2]) k.box("steel", x, 3.7, 0.13, 0.12, 0.12, 0.26, { tint: [0.75, 0.75, 0.73], lm: 1, fine: true, bevel: 0.02, skip: "" }); });
-    k.at(133.4, 0, -12.32, Math.PI / 2, () => trolleys(k, 4)); bench(k, 133.35, -3.4, -Math.PI / 2, 0, TE); for (const [x, z, a, c, s] of [[132.45, -2.75, 0.4, "#24406b", 1], [132.6, -3.4, -0.2, "#e8a02c", 0.8]] as [number, number, number, string, number][]) suitcase(k, x, z, a, hex(c), s); drum(k, 133.3, -10.1, TE); k.at(133.4, 0, -5.55, -Math.PI / 2, () => { k.box("steel", 0, 0, 0, 0.72, 1.62, 0.42, { tint: hex("#1f5f9b"), lm: 6, bevel: 0.03 }); k.box("gloss", 0, 1.1, 0.215, 0.44, 0.3, 0.012, { tint: [0.3, 0.55, 0.75], lm: 3, skip: "n" }); k.box("rubber", 0, 0.92, 0.24, 0.42, 0.05, 0.1, { tint: BLACK, lm: 1, skip: "" }); paper(k, 0, 1.44, 0.6, 0.14, { text: "CAJERO", bg: "#1f5f9b", fg: "#ffffff" }, 0.224); });
+    k.at(133.4, 0, -12.32, Math.PI / 2, () => trolleys(k, 4)); bench(k, 133.35, -3.4, -Math.PI / 2, 0, TE); for (const [x, z, a, c, s] of [[132.45, -2.75, 0.4, "#24406b", 1], [132.6, -3.4, -0.2, "#e8a02c", 0.8]] as [number, number, number, string, number][]) suitcase(k, x, z, a, hex(c), s); drum(k, 133.3, -10.1, TE); k.at(133.4, 0, -5.55, -Math.PI / 2, () => { k.box("steel", 0, 0, 0, 0.72, 1.62, 0.42, { tint: hex("#1f5f9b"), lm: 6, bevel: 0.03 });
+      const trim = { tint: BLACK, lm: 2, skip: "n" };
+      k.box("rubber", 0, 1.09, 0.224, 0.47, 0.32, 0.04, trim);
+      paper(k, 0, 1.12, 0.41, 0.26, { text: "Bienvenido", bg: "#183e60", fg: "#ffffff", edge: "#55b5cc" }, 0.246);
+      k.box("steel", -0.075, 0.94, 0.29, 0.31, 0.05, 0.18, { tint: ZINC, lm: 2, skip: "" });
+      for (let i = 0; i < 12; i++) k.box("rubber", -0.165 + (i % 3) * 0.055, 0.99, 0.242 + Math.floor(i / 3) * 0.035, 0.045, 0.008, 0.026, { tint: BLACK, lm: 1, fine: true });
+      k.box("rubber", 0.165, 0.975, 0.23, 0.14, 0.065, 0.05, trim);
+      k.rect("gloss", [0.113, 1, 0.256], [0.104, 0, 0], [0, 0.012, 0], { tint: G, lm: 1 });
+      k.box("rubber", 0, 0.76, 0.225, 0.36, 0.07, 0.04, trim);
+      k.rect("steel", [-0.15, 0.8, 0.246], [0.3, 0, 0], [0, 0.014, 0], { tint: ZINC, lm: 1 });
+      paper(k, 0, 1.44, 0.6, 0.14, { text: "CAJERO", bg: "#1f5f9b", fg: "#ffffff" }, 0.224);
+    });
     k.box("rubber", 132.9, 0, -8, 1.5, 0.014, 4.4, { tint: [0.06, 0.06, 0.065], lm: 4 });
     // pipes at the front's corners, planters' stains, machines on that wide roof
     k.at(134, 0, -30, -Math.PI / 2, () => { for (const x of [0.4, 13.35, 30.9, 43.6]) pipe(k, x, 8.9); const q = rng(37), free = (x: number) => ![3.6, 7.6, 11.6, 34.6, 38.4, 42].some((w) => Math.abs(x - w) < 1.25) && ![15.4, 18.7, 25.3, 28.6].some((w) => Math.abs(x - w) < 1.3) && Math.abs(x - 22) > 4.3;
