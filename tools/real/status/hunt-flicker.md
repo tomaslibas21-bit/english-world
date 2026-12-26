@@ -180,6 +180,8 @@ no new light
 
 - **Posted papers.** Separated the sheets and the tape holding them by 4 mm per column in `details.ts`. Cleared the last picture overlaps in the visitor centres.
 
+- **Visitor centres.** Gave the upper rail 5 mm of overhang per side, clearing the four wood contacts in each room.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
