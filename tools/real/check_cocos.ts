@@ -1,0 +1,51 @@
+// Sweep Don Polo's actual joints through both orders and short and long readings without a browser.
+// From the repository root: npx tsx tools/real/check_cocos.ts
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { Bone } from "three";
+import { HAND, SIDE, V3 } from "../../src/game/real/cars/puppet";
+import type { One } from "../../src/game/real/folk";
+import { Life } from "../../src/game/real/folk/doing";
+import { BOARD, CUT, EDGE, Polo, type Cue } from "../../src/game/real/town/polo";
+
+const pack = gunzipSync(readFileSync("public/real/folk.bin"));
+const { parents, folk: { st_polo: f } } = JSON.parse(pack.toString("utf8", 4, 4 + pack.readUInt32LE(0)));
+const life = new Life(f, parents, new Uint8Array(1200), { do: "free" },
+  { size: 1, exact: true, seed: 0, walks: false, m: null!, x: 0, z: 0, rot: 0 });
+const one = { f, K: { parents }, live: () => life, bones: f.joints.map(() => new Bone()) } as One;
+let short = 0, clearance = 1, frames = 0;
+for (const large of [false, true]) {
+  const m = new Polo(one, large), p = m.p, reach = p.limb.bind(p);
+  p.limb = (...args) => { const gap = reach(...args); short = Math.max(short, gap); return gap; };
+  for (const speechDuration of [0.9, 1.2, 2.4, 4.1]) for (const straw of [false, true]) {
+    const pose = (phase: Cue["phase"], elapsed: number) => m.pose({ phase, elapsed, speechDuration, straw, large });
+    for (const phase of ["machete", "show", "chops", "straw_show", "named"] as const) {
+      if (phase === "straw_show" && !straw) continue;
+      for (let i = 0; i <= 60 * Math.max(2, speechDuration + 0.7); i++) {
+        pose(phase, i / 60); frames++;
+        assert.ok(V3(1, 0, 0).applyQuaternion(m.turn).x > 0 && Math.abs(V3(1, 0, 0).applyQuaternion(m.turn).z) < 1e-6);
+        const inverse = m.turn.clone().invert();
+        for (const s of [0, 1]) {
+          const h = p.hands[s]!, b = HAND + s * SIDE;
+          for (let finger = 0; finger < 5; finger++) for (const v of h.chain(finger)) {
+            v.applyQuaternion(p.G[b]).add(p.P[b]).sub(m.knife).applyQuaternion(inverse);
+            const gap = Math.hypot(Math.max(0, 0.074 - v.x, v.x - 0.406), Math.max(0, -EDGE - v.y, v.y - 0.049), v.z);
+            clearance = Math.min(clearance, gap);
+          }
+        }
+      }
+    }
+    for (const [i, fraction] of [0.13, 0.4, 0.86].entries()) {
+      pose("chops", speechDuration * fraction);
+      assert.equal(m.hit, i + 1); assert.equal(m.open, i === 2);
+      assert.ok(Math.abs(m.knife.y - EDGE - m.fruit.y - CUT * m.scale) < 1e-6);
+      assert.equal(m.knife.z, m.fruit.z);
+    }
+    pose("named", 2);
+    assert.ok(m.open && m.fruit.y > BOARD + 0.22 && m.lid.x > m.fruit.x);
+    assert.ok(m.straw.y > m.fruit.y && m.straw.y < m.fruit.y + CUT * m.scale);
+  }
+}
+console.log(frames, "poses, worst shortfall", short * 1000, "mm, finger joints to blade", Math.floor(clearance * 1000), "mm");
+assert.ok(short < 1e-5 && clearance > 0.015);

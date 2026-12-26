@@ -4,7 +4,8 @@ no new light
 
 At `44a57e0fd`, paying in `x16-cocos` cues each line and puts the props in the game's scene
 (`Game.ts`, `cocos-show`). The cinematic camera renders a separate world. It receives the
-keepsake but no show. `town/extras.ts` puts an ordinary street figure at the cart.
+keepsake but no show. The standing st_polo at the cart comes from
+`town/people.ts` (-13.9, -64.52). `town/extras.ts` skips him because he is already there.
 The learner hears about a machete, a toss and three cuts without seeing them.
 
 Added one read-only entry to `TownView` in `real/cinematic.ts` and the matching answer in
@@ -14,3 +15,21 @@ the conversation. The first round's price sign and the existing keepsake stay as
 
 I read “both shapes” as portrait phone and landscape computer, each with both sizes and
 both straw choices. The show should use loose props, leaving the cart and its baked light intact.
+
+The same model also sells corn across town. I used the actual conversation host by the
+cart, so there is no duplicate figure or change to the corn seller.
+
+## Motion and contact
+
+`town/polo.ts` uses the seller's own skeleton and the same measured grips as `folk/doing.ts`.
+He cups the coconut for a 0.57 s flight (0.398 m rise), catches it and pulls that hand away.
+The edge comes down across the block at 13%, 40% and 86% of the game's reading, then rests
+beside the fruit. The other hand takes the straw only on request and offers Pancho.
+I took 0.17 m as the small diameter and used the keepsake's 1.14 multiplier for large.
+
+`npx tsx tools/real/check_cocos.ts` tests the packed st_polo joints at 60 Hz with both
+choices of size and straw and four speech durations (0.9 to 4.1 s). First sweep of
+12,906 poses reached every target, with 34 mm or more from finger joints to steel.
+A separate spot check of 1,096 hand vertices in the finer mesh put the nearest part of the
+other hand 102 mm from the cutting blade at impact. It also showed up to 5 mm of overlap
+on the underside of the large coconut at release, so I lowered the cupped hand 5 mm.
