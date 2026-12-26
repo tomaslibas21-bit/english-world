@@ -26,7 +26,9 @@ GAME_PORT and DIR pointing to the appropriate styles build. Added --man and
 --require-cinematic to bad_line.mjs. A fallback is useful in general, but on a
 probe for a specific fix it could give a false pass. The latter option checks
 that a matched request was interrupted and the intended camera is present. It
-failed as expected on the earlier English build with a 500. For these transfer
+failed as expected on the earlier English build with a 500. It passed on
+the rebuilt English computer game. Go, first 500, second request, live flight
+and airport with a working Cinematic camera. For these transfer
 and settings probes I used scratch copies with draw calls suppressed and tiny
 shaders, sometimes skipping shader prewarming, and selected Man for the second
 learner. These are control and network checks, separate from the picture runs.
@@ -101,6 +103,25 @@ shorter. All four match the live source. Both distinct pairs linked cleanly
 (4 varying rows, 3 fragment uniform vectors). Added the order check in
 tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
 
+**The same zero angle on the cactus and the hand-polished floor.**
+In rooms/greens.ts the little star of spines has no angle at its centre.
+One float32 example is vMapUv=(10.5, 0.3933333456516266). The derived q is
+(.5, 3.5), so both components of g are zero. In rooms/pulido.ts the trowel
+arcs have the same problem. With q=(−1.3996739387512207, −1.0240124464035034)
+the float32 fractional parts equal the two hash values, so fc is zero.
+In both cases the angle influences the colour. Use zero only at the centre.
+The 257² grid with both radial scales gives 132096 equal off-axis angles.
+
+The floor has no entry in these startup lists. Updated the one affected
+plant program in each. Four packed and three live programs (five distinct
+pairs) linked with glslang 11.7, no warnings. At most ten fragment textures,
+seven varying rows and 63 fragment uniform vectors. The plant lost two
+characters, floor length held. Repeated the actual phone rendering from the
+door of Tienda El Faro (gas-station, 43987 triangles) and the office (43668).
+Checked the views and crops. No broken floor, leaf or shadow. Three shader
+hashes in the live links exactly match the checked texts for real-leafy2,
+real-cemento-faro and real-grime.
+
 ## Findings outside my repair area
 
 - In the four packed lists I found no remaining float average declaration.
@@ -121,15 +142,18 @@ tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
 - tools/real/old_look.mjs es 5411 5413 and en 5412 5414 on the ordinary
   builds of the starting tree and the filtered ones. All ten camera draw and
   triangle counts, 180 steps and hashes matched within each edition. The hashes
-  start with 3e1e3a04 and aadda0b0, as in round one. The four biggest frames
-  stayed below 344000 triangles.
+  start with 3e1e3a04 and aadda0b0, as in round one. Peak 343848 triangles.
+  A second check with loads.mjs --off --skip --list from Go through 25 seconds
+  after landing saw zero real/ or Cinematic requests. The es phone man saw
+  68 URLs, 3583041 bytes by landing. The en desktop woman saw 54 URLs,
+  2435121 bytes by landing. Both landed with the ordinary renderer. Timing
+  varies, so the 54 URLs need not match the previous hunt's 61.
 - tools/real/change_look.mjs on the Spanish phone (woman) and English computer
   (man) with the passport lesson open. Both switches saved airport at
   (−13.75, −7.4), heading 3.14 and text size 1.3, keeping café progress.
   Passport visits advanced from 1 to 2 on starting the lesson again. After
   Continue the right camera was present then absent, x still −13.75. The
   conversation itself still closes.
-
 - Real drawings from near the entrance, 640×360. Checked the station (es,
   52322 triangles), Threads (en, 31016), post office (es, 28217), pharmacy
   (en, 40190) on phone and museum (en, 87949) on computer. Lit backgrounds,
@@ -151,7 +175,10 @@ tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
   boundary (7200 s), 3601 samples at 60 Hz and 40 rad/s
   gave zero repeated phases, max sine error .02084. The pavement hash
   still gives 6837, 1411, 395 and 135 distinct values on the four 128²
-  grids. There is no evidence for reseeding all the street wear.
+  grids. There is no evidence for reseeding all the street wear. The two grain
+  checks still gave 2086 values each, means .497 and .499. With a positive
+  footprint from 2⁻³⁰ up to 2³³ and three biases, 96000 log comparisons
+  agreed. The zero case now has a defined lower bound.
 
 - Checked six fresh titles at 430×932. The builds with trials off ignored
   ?style=cinematic, and the two Blocks titles in trial builds had the same
@@ -165,11 +192,28 @@ tools/real/check_glsl.mjs, one error before and zero after. TypeScript passed.
   This is targeted coverage. A Vite restart interrupted a library game sample.
   The room itself loaded. I did not repeat the entire cast sweep.
 
+- Comparing every expanded entry with edb71bce7, 1936 pairs across the
+  four lists. Only 14 fragments changed, all shorter. No vertex or draw data
+  changed. The lists together gained 68 compressed bytes. All six captured
+  surf-water fragments have just the two final cuts. The sample and startup
+  versions differ in shadow and rider defines. I kept the startup choices.
+- GLSLANG pointing at glslangValidator 11.7, python3 tools/real/glsl_limits.py
+  CAPTURES public/real/shaders*.bin public/real-en/shaders*.bin. 2088 distinct
+  pairs in this run, one failing eye name (passed with just the temporary
+  label change), no warnings or overruns. Peaks of 16 textures on real-w-kaanslab,
+  14 varying rows on person-beast-moth and 120 fragment uniform vectors on
+  real-glass. The last two centre guards were linked separately as above.
+  The newer compiler is stricter about names. Both identify the same cause.
+- Rebuilt both games on and off after the loader and grime edits, before the
+  last two centre guards. All four passed check_dist. Same file counts as
+  before. 208534688 and 127873917 bytes for the two trial directories.
+  Both ordinary directory sizes held exactly.
+
 ## Scope
 
 I took the assigned 50 minutes over the general 90. Starting tip edb71bce7 matches
 origin/realistic-sample. I compared the two first round histories from b36f432e5
-through 6acd320a3 and 94f05aad4, including git log --stat, against this join. This is
-a retest of their repairs, not a new merge with main or a change to the lessons.
+through 6acd320a3 and 94f05aad4, including git log --stat, against this join. I tested their repairs
+on the join and left the lessons and other branches alone.
 No tomas.md in the hunt folder. I treat both the shared code and Maple Harbor's
 new overlay as live. Chromium uses software graphics here.
