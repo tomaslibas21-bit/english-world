@@ -1,6 +1,7 @@
 import { addAdStandColliders } from "./ads/stands";
 import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
+import { AD_SPOTS } from "./ads/spots";
 import type { TownAds } from "./ads/world";
 import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
 import { handSurface, nearbyHandSurface, seatCueGrip } from "./characters/hands";
@@ -4143,6 +4144,17 @@ export class Game implements GameApi {
     const veil = show();
     const done = () => { patience(); lift(veil); };
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
+      boards: () => ({
+        notice: this.town.noticeboard?.mesh.material.map, spots: AD_SPOTS,
+        ad: (id) => this.ads?.["boards"].find(b => b.spot.id === id)?.mesh,
+        reading: () => {
+          const { panel, prompt } = useStore.getState().hud;
+          if (this.rig.dragging || (this.rig.mode !== "follow" && this.rig.mode !== "interior") || this.modes.engaged || this.rides.riding) return;
+          if (panel === "noticeboard") return "noticeboard";
+          if (panel === "ad") return this.ads?.["cardBoard"]?.spot.id;
+          if (!panel && prompt?.kind === "read") return prompt.adSpotId ?? "noticeboard";
+        },
+      }),
       signal, renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("pool") || this.modes.owns("loteria") || this.modes.owns("photowalk") || this.modes.owns("cenote-tour") || this.modes.owns("friend-meeting") || (this.modes.owns("road") && !this.road?.["mode"]?.["run"])), pool: () => (this.modes.owns("pool") ? this.player.poolPose ?? null : null), drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, road: this.road!, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => (this.modes.owns("loteria") ? (this.modes.get("loteria") as LoteriaMode).view : null),
@@ -4538,7 +4550,7 @@ export class Game implements GameApi {
     if (this.ads) {
       const observable = !blocked && !st.conv.active && !this.modes.engaged && !st.hud.modeScreen &&
         !st.hud.phoneCard && !this.cenoteTour?.active && !document.hidden && !radio.store.getState().open;
-      this.ads.update({ dt, position: this.player.root.position, zone: this.zone.id, camera: this.rig.cam,
+      this.ads.update({ dt, position: this.player.root.position, zone: this.zone.id, camera: this.eyeCam,
         observable, inSight: this.adSight, truckAllowed: observable && this.zone.id === "town" && !this.swimming &&
           this.rideTimer === undefined && (!this.rides.riding || this.rides.phase === "on") });
     }
