@@ -37,13 +37,13 @@ export class Pace {
     const g = (this.fit = guess(this.card, nav.deviceMemory ?? 0, nav.hardwareConcurrency ?? 0)), late = Date.now() - (k.when ?? 0) > 7200000; /* (a good computer that was busy with something else last time isn't a weak one: it begins one step lower at most, two if that was just now) */
     this.at = this.choice ? AT[this.choice] : same && k.step !== undefined && STEPS[k.step] ? Math.max(k.step, g - (late ? 1 : 2)) : g; this.set(this.at);
   }
-  private set(k: number) { this.at = k; const n = PACE.n + 1; Object.assign(PACE, STEPS[k]); PACE.n = n; if ((window.devicePixelRatio || 1) >= 1.5) PACE.scale = Math.min(PACE.scale, k === TOP ? 0.87 : k === TOP - 1 ? 0.78 : 1); /* (on a screen with fine points nobody sees that they weren't all drawn, and the card has a quarter less to do) */ this.slow = this.easy = 0; this.quiet = performance.now() + 4000; }
+  private set(k: number) { this.at = k; const n = PACE.n + 1; Object.assign(PACE, STEPS[k]); PACE.n = n; if ((window.devicePixelRatio || 1) >= 1.5) PACE.scale = Math.min(PACE.scale, k === TOP ? 0.87 : k === TOP - 1 ? 0.78 : 1); /* (on a screen with fine points nobody sees that they weren't all drawn, and the card has a quarter less to do) */ this.n = this.span = this.slow = this.easy = 0; this.quiet = performance.now() + 4000; }
   private keep() { write({ card: this.card, step: this.at, when: Date.now(), ...(this.choice ? { choice: this.choice } : {}) }); }
   /** The learner's own choice (null: by itself again). */
-  choose(c: Name | null) { this.choice = c; this.top = TOP; this.set(c ? AT[c] : this.at < AT.light ? AT.light : this.at); this.keep(); }
+  choose(c: Name | null) { this.choice = c; this.went = 0; this.top = TOP; this.set(c ? AT[c] : this.at < AT.light ? AT.light : this.at); this.keep(); }
   /** After every picture. `calm`: nobody talks, the first flight is over. `busy`: pictures are being made smaller between two of the game's (squeeze.ts), which goes on for minutes: then only what is clearly too slow counts, and nothing goes up. */
   frame(now: number, calm: boolean, busy = false) {
-    const d = now - this.was; this.was = now; if (!calm || d > 1000 || d <= 0 || document.hidden) { if (d > 1000 || !calm) { this.n = this.span = this.slow = 0; this.quiet = Math.max(this.quiet, now + 2000); } return; } if (now < this.quiet || this.choice) return;
+    const d = now - this.was; this.was = now; if (!calm || d > 1000 || d <= 0 || document.hidden) { this.n = this.span = this.slow = this.easy = 0; if (d > 1000 || !calm || document.hidden) { this.quiet = Math.max(this.quiet, now + 2000); } return; } if (now < this.quiet || this.choice) return;
     this.n++; this.span += d; if (this.span < 1000) return; const fps = (this.n * 1000) / this.span; this.n = this.span = 0;
     this.slow = fps < (busy ? 36 : 40) ? this.slow + 1 : 0; this.easy = fps > 58 && !busy ? this.easy + 1 : 0;
     if (this.slow >= 5 && this.at > 0) { if (this.went && now - this.went < 180000) this.top = this.at - 1; /* (it was too much) */ this.set(this.at - 1); this.went = 0; this.keep(); }
