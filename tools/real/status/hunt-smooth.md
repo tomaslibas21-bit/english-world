@@ -8,7 +8,7 @@ Baseline 799e83f9330c928e30c7d5876b25e112067d8492, verified against origin's rea
 
 At both landings the last flight interval on the baseline took over 25 seconds here. In each, just the texture transfers cost about 13 seconds. The browser has no parallel shader compilation extension. During travel the largest ordinary costs are Three's draw submission and uniforms, with substantial time in the browser without a JS stack. I cannot infer how slowly the owner's own graphics driver would accept an upload from how long software GL takes on this machine.
 
-With a 28.8 ms allowance here, 1,790 of 1,794 intervals from lift-off on in Puerto Colibrí and 1,143 of 1,146 in Maple Harbor were over on the baseline. This includes the flight, town and rooms. Pooled median running cost was 754.8 ms and 578.5 ms respectively, driving 442.9 and 322.5. Use `--routes` on smooth-list.mjs to pool these. The large figures include any time descheduled in JS or the driver.
+From lift-off onward the baselines exceeded 28.8 ms in 1,790 of 1,794 intervals in Puerto Colibrí and 1,143 of 1,146 in Maple Harbor. This includes the flight, town and rooms. Pooled median running cost was 754.8 ms and 578.5 ms respectively, driving 442.9 and 322.5. Use `--routes` on smooth-list.mjs to pool these. The large figures include any time descheduled in JS or the driver.
 
 ## Building the town a second time on the page
 
@@ -24,7 +24,7 @@ The airport, people and shader preparation can overlap. In turns.ts each bits() 
 
 `npx tsx tools/real/budget.ts` runs three concurrent builders with 12 pieces of 1 ms each, one 3 ms allowance and a clock stepping 16 ms. Before, 12, 12, 12 ms of work, despite the 3 ms limit. Now at most 3 ms per picture. All 36 pieces finished in twelve working pictures, with some empty pictures while timers caught up. Builders check the shared start before advancing, and timers use the rAF timestamp to recognize a turn already taken. Keep a little more headroom at 60 Hz (about 3 ms) but still allow up to 12 on a very slow display. When no such pacing is on but the game is drawing, a room builder yields to the browser every 3 ms instead of 10. Type check clean.
 
-A yield can only interrupt work between pieces, and several tasks can still fit between browser paints. A single call may still take longer than 3 ms.
+A yield can only interrupt work between pieces. A single call may still take longer than 3 ms and several tasks can fit between browser paints.
 
 ## Stuttering even without loading
 
@@ -42,6 +42,8 @@ I also checked the actual draw commands. With the same old module, run `VITE_EDI
 
 ## Still open
 
+The pause just before the hall has two parts. Besides the long upload, the game can wait under cover for the airport. Game.ts endFlight at line 1261 calls coverLook when the room is still being prepared. Lines 4130–4142 set lookWaits and show the veil until the promise settles or a 60 s timer fires. Line 4289 then holds the flight clock. cinematic.ts returns 19.7 minus 0.4 seconds as the end of the flight. I saw the very same flight time of 19.30 s repeated in the Spanish logs across 48 s before and 49 s after. In English, 19.30 over 30 s before and 19.3485 over 18 s after. These spans between log receipts are approximate. There can be many refreshes of the cover. I kept the protection against opening an unready room.
+
 Hitching in shader setup and texture upload remains the biggest issue at handover. Even during running some new assets arrive in one piece. For example Maple Harbor run-plaza 18 has about 2.9 s sampled under of → makeSwimmer. The existing strokes in shaders/stroke.ts prepare individual meshes. A JS yield between them cannot interrupt a single large upload or a synchronous link query. I left the artwork, shader keys, upload formats and Three's renderer alone. These calls need measuring on the target graphics driver before changing how they are issued.
 
 ### For the townspeople team
@@ -54,7 +56,7 @@ Both editions could fly, land, leave the hall, run, board, drive, leave the car,
 
 ## How to repeat
 
-For es then en, VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --minify false --outDir BUILD. Both built successfully. Keep function names for Chrome's profiler. Run CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json. The script starts its own loopback server and records Profiler samples and Tracing marks on the page thread. The page is desktop size, the game stage 96 × 54, quality full. Ten seconds to fill in the title page, a fresh visit, no flight skip.
+For es then en, VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --minify false --outDir BUILD. Both built successfully. Keep function names for Chrome's profiler. Run CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json. The script starts its own loopback server and records Profiler samples and Tracing marks on the page thread. The page is 1,728 × 920 at device scale 1, the game stage 96 × 54, quality full. This isolates the requested small stage. The owner uses scale 2. Ten seconds to fill in the title page, a fresh visit, no flight skip.
 
 I took the routes as samples at successive waypoints with real movement between resets, so a car crossing the road cannot block the rest of the measurement. The car follows the road next to the pedestrian promenade. The three doors are the café, market and bank, using the game's own transitions. Missing audio excluded as in the brief.
 
