@@ -74,3 +74,28 @@ Across all 24 the far woods average 17.1 draws in the same material, street mark
 | Taxi | 157,828 | 167 | 17,772 | 7 |
 
 On arrival at the east wharf, colour was 265,993 / 258 and shadows 87,773 / 81. Of 307 colour requests and 117 shadow requests only 258 and 81 reached Three's draw counters. Empty ranges are common. The bank's first 88 shade draws became 9 once settled. A full moving sun update must be counted separately from a stationary picture.
+
+## Walking
+
+`GAME_PORT=5312 node tools/real/maple/walking.mjs` repeats the test on the English game server. The helper is the cleaned-up version of the capture script. The run started before the two visibility changes to woods and houses. Fixed 1/60 s simulation, W down on six stretches of street, reset every 20 s, including time pushing at obstacles. The picture code has its own wall clock with a 50 ms cap. I kept game ticks running between samples. First minute one picture in ten, through minute 20 one in twenty, then one in sixty. Profiled with Chromium at 500 µs, grouped the self time of samples under `profileFrame` by source and function. These timings include CPU contention, shader and GL waits and the game tick in a drawn frame. They cannot predict handset fps.
+
+First 25 simulated minutes, 90,000 ticks, 4,080 drawings, about 4,307 m moved. Samples in those frames covered 298,434 ms. GC over the entire trace took 22,624 ms of the 916,396 ms trace span. Here are the ten most expensive functions in the cinematic sources, excluding Three.js and browser code. Allocations are from reading the paths. GC is measured for the whole trace, so I cannot assign it to individual functions.
+
+| Function in `real/` | Self ms per sampled picture | Temporary work |
+| --- | ---: | --- |
+| `squares.ts` meets | 1.519 | Scalar slab intersections, no array |
+| `squares.ts` choose | 1.300 | Reuses planes, indices and flags. Fills visibility bits when the eye moves |
+| `folk.ts` update | 0.755 | Foot contacts and callbacks. Tests distance even for people behind the eye |
+| `green/herd.ts` update | 0.695 | Local put function per kind. Checks every plant, reuses instance buffers |
+| `cinematic.ts` draw | 0.521 | Player and call state, short arrays passed to updates |
+| `hero-move.ts` update | 0.475 | Pose and gait helpers, short foot lists |
+| `squares.ts` behind | 0.458 | Reads existing house boxes, no new vectors |
+| `hero.ts` update | 0.288 | Fresh list of face and hair influences, optional wind input |
+| `drive/index.ts` begin | 0.275 | Car boxes, filtered lists for walkers and drivers |
+| `hero-move.ts` dist | 0.242 | Reuses a quaternion and vectors for body clearance |
+
+A candidate for every third picture is the **search** for the next distant person to load, or how far an offscreen tree lies from the next detail threshold. Keep visibility, near people, traffic hazards, plant fades and the feet current. A camera cut or fast turn needs the full check immediately. I left these schedules alone. `cinematic.ts` returns from the indoor or game path before the town update. Outdoors, door hints run every 20 pictures, cleanup every two seconds. A room can be building before its door is reached, and `Inside.tidy` keeps the last nearby one up to 24 m. Far traffic and people share a mesh each and the plant list is still scanned behind the camera. The earlier listener fix in `shaders/warm.ts` still detaches the learner on removal.
+
+## Play test in progress
+
+The route opens the 26 rooms via `cinematic.prepare`, enters and leaves through the game's zone calls, tests four directions on the first pass, and visits each again. It checks the conversation store on entry and after close. The timer advances by 50 ms per game tick. At the 18th exit I had 90 completed conversations, 999 simulated seconds, and a live context. I collect garbage before sampling Three counters, V8 heap, external backing stores, DOM counters and weak references to Web Audio sources. This run measures the original entry path. The diagnostics setting matches the shipped game from the first house visit (`dans-house`) on, with non-indexed rasterization suppressed there too. Development font requests from the linked dependencies were blocked by Vite's serving list, so lettering time is not a shipping estimate.
