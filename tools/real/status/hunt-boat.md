@@ -61,3 +61,17 @@ On the Maple Harbor phone this passed for both riders in both boats, in swimwear
 ## Four views around the driver
 
 I used the studio phone meshes and the motorboat. I advanced Shore.move in the bay and Shore.out at sea, with Fleet, Afloat and the real skeleton, then turned the camera round the result. For each rider I looked from astern, from both sides and from the bow at rest, hard left, hard right and on a wave. The two towns gave 128 views in all, Puerto Colibrí in swimwear and Maple Harbor in autumn clothes. These are isolated views with the boat on the studio floor. I set the loads and the wave for comparison. I repeated the two Maple Harbor turns that caught his sleeve after limiting his lean.
+
+I also ran the phone framing at 390 × 844 in the studio. I took the bay camera from Shore.film and the sea chase position, direction and field of view from SeaBoat.drive and SeaView.pose/render. The low bay angle partly hides the grip behind the outboard. The higher view at sea shows the hand on the tiller going straight and moving to port as the boat steers right. I left the cameras alone.
+
+## What I left alone
+
+The earlier English pier exit report concerns getting ashore. I stayed with the seated pose. The stand-to-seat blend is still the game's transition. I checked the settled pose and steering, without trying to solve contact while someone is halfway aboard.
+
+For a separate in-game check I used the direct boarding shortcut from tools/real/sea-game.mjs. On the Puerto Colibrí beach boat, 1.55 and 2.55 seconds after boarding, I saw the hull broadside at close range. The driver was outside those frames. This shortcut skips Game.boardRide and its normal landing and surfacing steps. I could not confirm the same view by boarding on foot, so I made no change to the camera. The full Maple Harbor game timed out behind the loading screen on this machine. I used the Maple Harbor studio and both paths through Shore for the views there.
+
+## What I checked and found sound
+
+The bay and open-sea routes share the same boat and joint code. The heading and hull placement in the game already agree with the controls. I left the game's motion, recording and camera code alone. The outboard pivot is where its bracket meets the stern. Both ends of the oar rest on the existing bench tops after the adjustment.
+
+The complete `npx tsc --noEmit -p .` produced no diagnostics. I changed no shaders, texture sizes or triangle counts. For a size check I minified the five changed game files with esbuild, concatenated and gzipped them. Against 799e83f93 the increase was 1,217 bytes minified and 495 bytes gzipped.
