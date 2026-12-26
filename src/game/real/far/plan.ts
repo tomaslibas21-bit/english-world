@@ -39,7 +39,7 @@ export const ROADS: Road[] = [
   { id: "carretera", p: [[182, -39], [214, -39], [226, -38.2], [238, -35.8], [252, -32.1], [266, -30.6], [282, -31.7], [304, -34], [340, -36.4], [420, -39], [560, -30], [700, 0], [800, 22]], w: 10, walk: 0, wires: -1, dash: true },
   { id: "oriente", p: [[182, 38], [214, 38], [226, 38.8], [238, 41.2], [252, 44.9], [266, 46.4], [282, 45.3], [304, 43], [340, 40.6], [420, 44], [520, 62], [700, 104], [800, 122]], w: 9, walk: 3.2, wires: -1, dash: true },
   { id: "sur", p: [[0, 98], [0, 186], [-2, 214], [-12, 236], [-30, 252], [-58, 264], [-88, 280]], w: 9, walk: 2.2, wires: -1, dash: true },
-  { id: "poniente", p: [[-143.6, 38], [-153, 37.6], [-164, 35.6], [-176, 32.4], [-186, 30.2], [-196, 29.7], [-206, 30.2], [-222, 31.7], [-242, 33.9], [-262, 36], [-300, 43], [-352, 66], [-430, 84], [-560, 92], [-700, 84]], w: 9, walk: 0, wires: -1, dash: true },
+  { id: "poniente", p: [[-143.6, 38], [-148, 38], [-153, 37.6], [-164, 35.6], [-176, 32.4], [-186, 30.2], [-196, 29.7], [-206, 30.2], [-222, 31.7], [-242, 33.9], [-262, 36], [-300, 43], [-352, 66], [-430, 84], [-560, 92], [-700, 84]], w: 9, walk: 0, wires: -1, dash: true },
   { id: "norte", p: [[-190, 76], [-222, 75], [-248, 66], [-270, 50], [-277, 46]], w: 8, walk: 0, wires: 0 },
   { id: "juarez", p: [[-184, -15.3], [-190, -16.1], [-197, -16.1], [-206, -15.8], [-222, -14.4], [-242, -12.2], [-258, -10.4], [-274, -5], [-288, 6], [-298, 24], [-303, 44]], w: 10, walk: 0, wires: 0, dash: true }, { id: "puerto", p: [[-184, -42.3], [-190, -43.1], [-197, -43.1], [-206, -42.8], [-222, -41.4], [-242, -39.2], [-262, -37.9], [-272, -38.2], [-291, -48], [-312, -60], [-350, -74], [-440, -118], [-560, -198], [-660, -244]], w: 9, walk: 0, wires: 0, dash: true },
   { id: "cedro", p: [[126, 76], [184, 76], [262, 76], [326, 78]], w: 8, walk: 2.2, wires: 1, dash: true },
@@ -48,8 +48,25 @@ export const ROADS: Road[] = [
   { id: "s1", p: [[-92, 134], [-50, 134], [0, 134], [52, 134], [98, 134]], w: 6.5, walk: 1.6, wires: 1 }, { id: "s2", p: [[-100, 174], [0, 174], [104, 174]], w: 6.5, walk: 1.4, wires: 1 }, { id: "s3", p: [[-84, 212], [-2, 210], [92, 214]], w: 5.5, walk: 1, wires: 1 }, { id: "s4", p: [[-30, 252], [30, 246], [84, 252]], w: 5, walk: 0.9, wires: 0, earth: true },
   { id: "v1", p: [[-48, 134], [-48, 214]], w: 6, walk: 1.4, wires: 0 }, { id: "v2", p: [[50, 134], [50, 214], [44, 250]], w: 6, walk: 1.4, wires: -1 }, { id: "v3", p: [[96, 134], [96, 212]], w: 5.5, walk: 1.2, wires: 0, earth: true },
 ];
-/** How high a road lies: where the town's street ends as low as that, a hand over the land further on. (cedro runs on over the town's meadow first, level with it.) */
-export const rise = (x: number, z: number) => (x > 120 && x < IN.x1 && z > 70 ? 0.02 + 0.08 * Math.min(1, (x - 126) / 7) : H(x, z) - 0.06 + (x >= IN.x1 && z > 70 && z < 82 && x < 200 ? 0.08 : 0) + 0.16 * Math.min(1, Math.max(0, (z > 24 && z < 60 ? -143.6 : IN.x0) - x, x - IN.x1, z - IN.z1) / 14) ** 0.7);
+/** far/ground lifts successive strips 4 mm per road to separate crossings.
+ * These are the seven continuations in ROADS, in the same order as there. */
+export function streetLift(x: number, z: number) {
+  if (x >= IN.x1 && z < 50) return z < -54 ? 0 : z < 0 ? 0.004 : 0.008;
+  if (z >= IN.z1 && Math.abs(x) < 7) return 0.012;
+  if (x <= -143.6 && z > 24 && z < 50) return 0.016;
+  if (x < -180 && z < 0) return z < -28 ? 0.028 : 0.024;
+  return 0;
+}
+
+/** Start level with the last town face. Fade in the separation as the
+ * country road rises. West of Main and Harbor the two strips overlap. */
+export function rise(x: number, z: number) {
+  if (x > 120 && x < IN.x1 && z > 70) return 0.02 + 0.08 * Math.min(1, (x - 126) / 7);
+  const d = Math.max(0, (z > 24 && z < 60 ? -143.6 : IN.x0) - x, x - IN.x1, z - IN.z1);
+  const join = x < -180 && z < 0 ? 0 : streetLift(x, z) * (1 - ss(0, 7, d));
+  const cedro = x >= IN.x1 && z > 70 && z < 82 && x < 200 ? 0.08 : 0;
+  return H(x, z) - 0.06 + cedro + 0.16 * Math.min(1, d / 14) ** 0.7 - join;
+}
 /** Where the land is left out, for a road that begins as low as the town's streets lies there (x0, z0, x1, z1). */
 export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-195, -21, -180, -11.2], [-195, -47.5, -180, -38.7], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82]];
 /** Leave the drive to the crest clear, including the path of through traffic on Oak Avenue. Parked cars beyond: model, colour, x, z, the way they point. */

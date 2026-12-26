@@ -5,7 +5,7 @@
 // has stopped. Numbers without a browser: tools/real/springs.ts.
 import * as THREE from "three";
 import { groundY, onRoad, ROAD_Y } from "../town/ground";
-import { rise } from "../far/plan";
+import { rise, streetLift } from "../far/plan";
 import { exitY, land } from "./exits";
 import { ADOQUIN } from "../town/plan";
 
@@ -22,13 +22,10 @@ export function ground(x: number, z: number): number {
   if (x === -94 && Math.abs(z + 55) < 4.5) return ROAD_Y;
   // groundY gives the height of the sand *under* this road.
   if (coastRoad(x, z)) return x <= 182 ? ROAD_Y : rise(x, z);
-  // far/ground lifts successive roads 4 mm apiece to keep crossings clear.
-  // Oak leaves the baked ground at -143.6, earlier than the other two.
-  if (x < -143.6 && z > 24 && z < 50) return rise(x, z) + 0.016;
-  if (x < -185.6 && z < 0) return rise(x, z) + (z < -28 ? 0.028 : 0.024);
-  if (x > 182 && z < 50) return rise(x, z) + (z < -54 ? 0 : z < 0 ? 0.004 : 0.008);
-  if (z > 98 && Math.abs(x) < 4.5) return rise(x, z) + 0.012;
-  let y = x > 182 || x < -186 || z > 98 ? rise(x, z) : x < -91 ? exitY(x, z) ?? land(x, z) : groundY(x, z);
+  // Oak leaves the baked ground earlier than Main and Harbor.
+  if (x < -185.6 || x > 182 || z > 98 || (x < -143.6 && z > 24 && z < 50))
+    return rise(x, z) + streetLift(x, z);
+  let y = x < -91 ? exitY(x, z) ?? land(x, z) : groundY(x, z);
   // (the pier's boards and the steps down to the sand are no way for a car: it drives on what lies under them)
   if (z < -66.6 && x <= 182) { y = z > -68.5 ? 0.03 + (z + 66.3) * 0.014 : z > -70.6 ? (z + 68.5) * 0.024 : z > -72.4 ? -0.05 + (z + 70.6) * 0.072 : z > -75 ? -0.18 + (z + 72.4) * 0.0923 : -0.42 + (z + 75) * 0.106; }
   else for (const [a, z0, z1] of HUMPS) { const d = Math.abs(x - a); if (d < 0.55 && z > z0 && z < z1) { for (let i = 1; i < 4; i++) if (d >= PROFILE[i][0]) { const [d0, y0] = PROFILE[i - 1], [d1, y1] = PROFILE[i]; y += y0 + ((y1 - y0) * (d0 - d)) / (d0 - d1); break; } } }

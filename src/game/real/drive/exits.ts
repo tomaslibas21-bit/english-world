@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { THROUGH_LANES, trafficPose } from "../../world/trafficRoad";
 import { materials, type Look } from "../materials";
+import { streetLift } from "../far/plan";
 import { inSquares, squaresOf } from "../squares";
 import type { Stage } from "../stage";
 import type { Lawn } from "../green/grass";
@@ -19,7 +20,10 @@ let ways: Way[] | null = null; const all = () => (ways ??= [way(0, 5, EDGE), way
 /** (west of the town the meadow has a ground of its own, higher than the town's there) */
 export const land = (x: number, z: number) => (x < WEST.x1 && x > WEST.x0 && z < WEST.z1 ? Math.max(groundY(x, z), base(x, z) + 0.012) : groundY(x, z));
 /** (as low as the street it goes on from, a finger higher further out) */
-const height = (x: number, _z: number) => ROAD_Y + 0.019 * Math.min(1, Math.max(0, (EDGE - x) / 7));
+const height = (x: number, z: number) => {
+  const bank = 0.019 * Math.min(1, Math.max(0, (EDGE - x) / 7));
+  return ROAD_Y + (x < -180 ? THREE.MathUtils.lerp(bank, streetLift(x, z), THREE.MathUtils.smoothstep(-x, 180, 184)) : bank);
+};
 /** how high one of these streets is at a place, or null: none there */
 export function exitY(x: number, z: number): number | null {
   if (x > EDGE || x < END || z < -66 || z > 36) return null; for (const w of all()) { let d = 1e9; for (let i = 0; i < w.x.length; i++) { const q = (x - w.x[i]) ** 2 + (z - w.z[i]) ** 2; if (q < d) d = q; } if (d < (w.half - 0.1) ** 2) return height(x, z); } return null;
