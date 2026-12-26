@@ -28,7 +28,7 @@ const parcel: Busy = { do: "parcel" }, bag = (tint: string): Busy => ({ do: "bag
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 interface Stand { o: One; of: THREE.Object3D | null }
 /** `group`: the town's scene; `shade`: what of it moves and casts shade; `floor`: how much higher this town's ground is than the game's. */
-export interface Street { tier: Tier; group: THREE.Group; shade: THREE.Object3D; floor(x: number, z: number): number }
+export interface Street { tier: Tier; eye?: THREE.Camera; group: THREE.Group; shade: THREE.Object3D; floor(x: number, z: number): number }
 
 export class Strangers {
   /** everybody who has come so far; the same one, with the same thing, comes back as the same person */
@@ -114,8 +114,10 @@ function gestures(s: Stranger, o: One, t: number): StreetGesture | undefined {
   return {
     birds: birds instanceof THREE.InstancedMesh ? birds : undefined,
     nod, side,
-    bend: drop ? pulse(helped, 0, 0.49, 0.59, 1.13) : id === "skateboard" ? 0.78 * pulse(t, 0.24, 0.85, 1.77, 2.64) : 0,
+    bend: drop ? pulse(helped, 0, 0.49, 0.59, 1.13) : id === "skateboard" ? 0.52 * pulse(t, 0.11, 0.36, 0.61, 0.94) : 0,
     seat: id === "bread_bag" ? 1 : 0,
+    fallen: id === "skateboard" ? pulse(t, 0.55, 0.98, 2.14, 3.15)
+      : id === "bike" && s.cast.propKind === "small" ? ss(0.94, 0.08, helped) : 0,
     point: points && helped < 0 ? standing * pulse(beat, 0.73, 1.26, 2.18, 2.68) : 0,
     ask: drop || gift || id === "dog" ? 0 : standing * pulse(beat, 0.84, 1.35, 2, 2.6),
     give: gift ? standing * ss(1.7, 2.25, t) * ss(0.65, 0.36, helped) : 0,

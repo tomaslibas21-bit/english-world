@@ -69,3 +69,19 @@ at this angle. The town sight map records trunks and tall posts. Short
 street fixtures can still obscure the lower part of a person. I used the
 sidewalk at (11, −16) facing north for the cart, where I could see the
 baker, hooks, pretzels and striped awning. The right edge cropped one wheel.
+
+## Framing and falls
+
+In the first phone run the red kite could fly off the left edge, the front
+wheel of a bicycle could be cropped and the random scatter of birds could
+put them behind the bench. Leo now takes the side that has room, the cart
+and bike turn toward the middle near the edge, and Ruth's birds feed in
+front before they take off. The skater crouches, lands on the pavement and
+gets up. The young rider has a chain hanging off his crank (5,760 triangles
+for the bike). The woman has a flat front tyre. The boy sits with his
+hands braced beside the fallen small bicycle.
+
+All 24 phone encounters have appeared at the crossing or on its north
+pavement. The new kite and two sitting poses were visible in the rerun.
+The initial build completed successfully and the type check printed nothing.
+I am repeating the checks after the latest adjustments.

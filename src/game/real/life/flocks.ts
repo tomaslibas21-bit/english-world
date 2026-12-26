@@ -28,17 +28,23 @@ function flock(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, name: "pigeon" | 
   // and a much quicker wing beat.
   const source=name==="grackle"?{...zoo,grackle:wildlife(zoo.grackle,"songbird")}:zoo;
   const H = herd(source, name, K.tier, K.field, name === "pigeon" ? n + 3 : n), B = BIRDS[name], r = chance(seed), all: Bird[] = []; for (let i = 0; i < n; i++) { const home = i % o.groups, h = homes[home], [x, z] = Y.free(h.x, h.z, 0.12, r, h.r), bird=name==="grackle",crow=i%3===0, b = H.add({ x, z, y: Y.floor(x, z), h: r() * 6.28, size: bird?(crow?1.39:.49)+.05*r():.94+.12*r(), tint: [...B.tints[bird?(crow?0:1):r() < 0.55 ? 0 : Math.floor(r() * B.tints.length)], r() * 9], soft: B.soft }), q = make(b, seed * 31 + i); q.home = home; all.push(q); } let quiet = 40 + r() * 40, clock = 0; const voice = new Voice(1.5), song = new Voice(name === "pigeon" ? 14 : 8);
-  // Ruth's three visitors keep the game's places, pecks and flights, but
+  // Ruth's three visitors keep the game's hops, pecks and flights, but
   // share this flock's bones, plumage, light and drawing calls.
   const fed: Bird[] = [], at = new THREE.Matrix4(), angles = new THREE.Euler();
   function feeding(dt: number) {
-    const source = K.folk()?.people.find(o => o.busy?.street?.birds)?.busy?.street?.birds;
+    const host = K.folk()?.people.find(o => o.busy?.street?.birds), source = host?.busy?.street?.birds;
     for (let i = 0; i < 3; i++) {
-      if (!source || i >= source.count) { if (fed[i]) fed[i].b.seen = false; continue; }
+      if (!host || !source || i >= source.count) { if (fed[i]) fed[i].b.seen = false; continue; }
       const { b, p } = fed[i] ??= make(H.add({ tint: [...B.tints[i], 11 + i], soft: B.soft }), 91 + i);
       source.getMatrixAt(i, at); angles.setFromRotationMatrix(at, "YXZ");
-      const [x, y, z] = at.elements.slice(12);
-      b.seen = true; b.x = x; b.y = Y.floor(x, z) + y; b.z = z; b.h = angles.y;
+      // Feed on the pavement in front of the bench. The game's circular
+      // scatter can put all three behind its back or beyond a phone's edge.
+      const y = at.elements[13], free = ss(0.06, 1, y);
+      const side = (i - 1) * 0.39, ahead = i === 1 ? 1.05 : 0.55 + i * 0.095;
+      const c = Math.cos(host.rot), s = Math.sin(host.rot);
+      b.x = mix(host.x + side * c + ahead * s, at.elements[12], free);
+      b.z = mix(host.z - side * s + ahead * c, at.elements[14], free);
+      b.seen = true; b.y = Y.floor(b.x, b.z) + y; b.h = angles.y;
       p.t += dt; p.peck = Math.max(0, angles.x / 0.7); p.fly = Math.min(1, y * 6);
       p.beat += dt * 30; p.pitch = -angles.x * p.fly;
     }

@@ -14,7 +14,7 @@ export type Doing = "drink" | "eat" | "read" | "write" | "type" | "phone" | "cal
  *  `thing`, `tint`: what they hold, if it isn't the usual; `left`: with the left hand; `with`: whom or what they turn to (a place in the room), otherwise whoever sits or stands across. */
 /** Brief gestures of a standing speaker. The street clock keeps a pickup
  * and the hand that reaches down for it in step, even between two frames. */
-export interface StreetGesture { birds?: THREE.InstancedMesh; nod: number; bend: number; seat: number; point: number; ask: number; side: number; give: number; gone: boolean }
+export interface StreetGesture { birds?: THREE.InstancedMesh; nod: number; bend: number; seat: number; fallen: number; point: number; ask: number; side: number; give: number; gone: boolean }
 export interface Busy { street?: StreetGesture; do: Doing; desk?: [number, number]; at?: N3; r?: number; grips?: N3[]; thing?: Thing; tint?: string; left?: boolean; with?: [number, number, number?]; lean?: number; /** carried in the other hand */ also?: "bag" | "basket"; alsoTint?: string; /** (table tennis) whose ball it is */ ball?: boolean; /** a chair with arms, which elbows keep off */ chair?: keyof typeof CHAIRS }
 /** What somebody has round them (places.json, measured by tools/real/check_folk.ts, --places), in their own room, in metres: how high they sit (`soft`: it gives way), the table or counter before
  *  them (how high, how far its edge is), what stands on it (left to right, near to far, how high), the arms of their chair (left, right; seven pieces of 6 cm from behind the hips on: from, to, top). */
@@ -243,7 +243,7 @@ taco: () => {
   // ================================================================ a moment
   /** `bones`: how the recording has them (standing, walking); `me`: the learner in their own room; afterwards the puppet holds the pose. */
   private gesture(g: StreetGesture) {
-    const p = this.p, k = Math.max(g.bend, g.seat);
+    const p = this.p, k = Math.max(g.bend, g.seat, g.fallen);
     this.nod += g.nod + 0.53 * g.bend;
     if (k > 0) {
       // Keep the soles planted as the knees fold. The back tips farther
@@ -251,15 +251,24 @@ taco: () => {
       const ankles = [12, 20].map(i => ({ at: p.P[i].clone(), q: p.G[i].clone() }));
       p.hip.y -= 0.39 * g.bend + (p.hip.y - 0.55) * g.seat;
       p.hip.z -= 0.155 * g.bend + 0.31 * g.seat;
+      p.hip.y += (0.155 - p.hip.y) * g.fallen;
+      p.hip.z -= 0.135 * g.fallen;
       for (const i of [S1, S2, S3]) p.L[i].premultiply(turn(0.35 * g.bend + 0.07 * g.seat, 0, 0));
       p.fk();
-      ankles.forEach(({ at, q }, i) => p.limb(10 + SIDE * i, at, V3(i ? -0.13 : 0.13, 0, 1), q));
+      ankles.forEach(({ at, q }, i) => {
+        const side = i ? -1 : 1;
+        if (g.fallen) at.lerp(V3(side * 0.21, 0.098, i ? 0.61 : 0.36), g.fallen);
+        p.limb(10 + SIDE * i, at, V3(side * 0.13, g.fallen, 1 - g.fallen), q);
+      });
     }
   }
 
   private showHand(g: StreetGesture) {
     const side = g.side, s = side > 0 ? 0 : 1;
-    if (g.bend > 0 && this.free[1]) {
+    if (g.fallen && this.free[0] && this.free[1]) {
+      for (const hand of [0, 1]) this.go(hand, this.air(hand,
+        V3(hand ? -0.32 : 0.32, 0.055, -0.23), V3(0, -0.15, 1), V3(0, -1, 0)), g.fallen);
+    } else if (g.bend > 0 && this.free[1]) {
       this.go(1, this.air(1, V3(-0.15, 0.061, 0.43), V3(0, -0.6, 0.8), V3(0, -0.9, -0.5)), g.bend);
     } else if (g.point > 0 && this.free[s]) {
       const fingers = this.slack(s);

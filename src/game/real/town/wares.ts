@@ -152,7 +152,22 @@ export function isWare(id: string) { return id === "bike" || Object.hasOwn(maker
 export function wareShape(id: string, kind?: string) {
   if (id === "bike") {
     const k = kind === "small" ? 0.71 : 1;
-    return bicycle(false, k < 1 ? "#be3c25" : "#268582", 0.86).rotateY(half).scale(k,k,k);
+    const bike = bicycle(false, k < 1 ? "#be3c25" : "#268582", 0.86, { slipped: kind === "chain" })
+      .rotateY(half).scale(k,k,k);
+    if (kind === "flat") {
+      // Lower the front axle until the tyre spreads on the pavement.
+      const a = bike.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        const y = a.getY(i) - 0.041 * (a.getX(i) + 0.45) / 1.08;
+        if (y < 0 && a.getX(i) > 0.3) a.setZ(i, a.getZ(i) * (1 - 14 * y));
+        a.setY(i, Math.max(0, y));
+      }
+    } else if (kind === "small") {
+      bike.rotateX(-1.32);
+      bike.computeBoundingBox();
+      bike.translate(0, -bike.boundingBox!.min.y, 0);
+    }
+    return bike;
   }
   const s = new Shapes(false);
   makers[id](s, kind);

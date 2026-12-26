@@ -10,7 +10,7 @@ import { isWare, wareShape } from "./wares";
 import { findShape, glimmer, isFind } from "./finds";
 
 interface Piece { mesh: THREE.Mesh; shade: THREE.Mesh }
-interface Display { line?: THREE.Line; pieces: Piece[]; star?: THREE.Sprite }
+interface Display { side?: number; line?: THREE.Line; pieces: Piece[]; star?: THREE.Sprite }
 
 export class Belongings {
   private displays = new Map<Stranger, Display>();
@@ -48,9 +48,13 @@ export class Belongings {
     let d = this.displays.get(s);
     if (!d) {
       this.displays.set(s, d = { pieces: [] });
-      this.piece(d, id === "fruit" ? "torn" : id, kind);
+      const fault = id === "bike" ? (s.cast.gender === "f" ? "flat" : "chain") : undefined;
+      this.piece(d, id === "fruit" ? "torn" : id, kind ?? fault);
       if (id === "fruit") for (let i = 1; i < s.things.children.length; i++) this.piece(d, id, kind);
       if (id === "kite") {
+        // Choose once on arrival so a camera turn never flips the kite.
+        const x = this.T.eye ? this.hand.copy(s.person.root.position).project(this.T.eye).x : 0;
+        d.side = x < 0 ? 1 : -1;
         const g = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(39), 3));
         d.line = new THREE.Line(g, this.string);
         d.line.frustumCulled = false;
@@ -86,12 +90,12 @@ export class Belongings {
       // let it climb to the height the game gives it.
       const t = s.seconds ?? 0, helped = Math.min(1, Math.max(0, (s.helpedFor ?? -1) / 2));
       const at = s.person.root.position, yaw = Math.atan2(me.x - at.x, me.z - at.z);
-      const lift = 1.65 + 0.42 * Math.sin(2.4*t - 1.73);
-      p.set(at.x - Math.cos(yaw) * 1.04, this.T.floor(at.x,at.z) + lift, at.z + Math.sin(yaw) * 1.04);
+      const lift = 2.03 + 0.56 * Math.sin(2.4 * t - 1.73), side = d.side! * 0.81;
+      p.set(at.x + Math.cos(yaw) * side, this.T.floor(at.x, at.z) + lift, at.z - Math.sin(yaw) * side);
       p.lerp(item.position, helped);
       mesh.rotation.set(item.rotation.x, yaw, item.rotation.z, "YXZ");
       const pts = d.line!.geometry.attributes.position;
-      o.bones[36].getWorldPosition(this.hand);
+      o.bones[17].localToWorld(this.hand.set(-0.085, 0, 0));
       for (let i = 0; i <= 12; i++) {
         const u = i/12, sag = (0.075 + 0.016 * Math.sin(t*4 + u*6)) * Math.sin(Math.PI*u);
         pts.setXYZ(i, this.hand.x + u*(p.x-this.hand.x), this.hand.y + u*(p.y-this.hand.y) - sag, this.hand.z + u*(p.z-this.hand.z));
@@ -107,7 +111,11 @@ export class Belongings {
       // The game turns some boards away. Show their fronts, and the bike in profile.
       if (id === "easel") mesh.rotation.y = item.rotation.y;
       else if (!mesh.userData.placed) {
-        mesh.rotation.y = Math.atan2(me.x - p.x, me.z - p.z) + (id === "bike" ? 0.49 : 0.21);
+        const yaw = Math.atan2(me.x - p.x, me.z - p.z);
+        const edge = this.T.eye ? this.hand.copy(p).project(this.T.eye).x : 0;
+        const wide = id === "bike" || id === "cart";
+        // Turn a broad shape end-on a little at the edge of a narrow picture.
+        mesh.rotation.y = yaw + (wide && Math.abs(edge) > 0.73 ? Math.sign(edge) * (id === "bike" ? 1.13 : 0.87) : id === "bike" ? 0.49 : 0.21);
         mesh.userData.placed = true;
       }
     } else if (id === "fruit") {
