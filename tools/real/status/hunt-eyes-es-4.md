@@ -66,3 +66,7 @@ After moving the street furniture I rebuilt `src/game/real/town/ways.json` with 
 From (−8, 1.65, −2) the planter covered the end of the yellow tactile strip on the ramp. The outer rim of the bed came to z −0.765. The nearest tile corner was at (−5.910, −0.529). In `plants.ts` I shortened just this bed, leaving the same three plants in place. The 9 cm wide rim now ends at z −0.405, giving 12.4 cm of clearance, and its other edge stops at 0.485 before the shop wall at 0.50. It is a loose frame drawn by `green/grass.ts`. The crossing and slope are unchanged.
 
 On the return trip the boxes on the hand truck appeared to merge into one tall piece of wood. I gave the three boxes slightly different wood tones in `town/west.ts` so their joins show without any gap.
+
+### 7. The three folding boards
+
+At the café, Lucía's and the bike hire stand the printed strips stood upright on a sloping panel. The lower edge of each title went 3 mm into the wood. The top stood 27 mm off it. In `town/west.ts` each face now uses the same slope for its lettering as its wooden backing. I added one optional field to the shared `Sign` type in `town/parts.ts`. Only the Spanish renderer in `town/signs.ts` uses it and only these three boards set it. I measured both ends of all 24 strips against the six panels. They now keep a 3 mm offset all the way up. The correction uses the original four corners and two triangles per strip.
