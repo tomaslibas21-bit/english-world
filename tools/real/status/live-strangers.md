@@ -97,14 +97,15 @@ between calls. I bypassed the neighbourhood requirement in the test page
 to see the waterfront visitors at the crossing. The game still chooses the
 actual positions. Both shapes used the lighter graphics setting and reduced
 pixel density under software rendering. I checked 23 full street renders
-on the narrow crossing run. To finish the other views I reused the rendered
+on the narrow crossing run and two more by the water. For the other
+views I reused the rendered
 street background at each camera position and drew the visitors, props
 and animals over it with the game renderer. This checks appearance and
 framing but misses changes in shadows and static scenery hiding things.
 I repeated the wide views after waiting for the visitor materials to load.
 
 The largest measured visitor pass in those repeats was 9,394 triangles
-including the pigeons. The largest full street frame I measured was 228,162.
+including the pigeons. The largest full street frame I measured was 302,985.
 The added source lines total about 47 KB before compression, about 17 KB
 gzipped. This is an estimate of size, not a measured bundle difference.
 
@@ -115,7 +116,10 @@ passed and the world-styles production build succeeded. I ran
 
 Remaining risks include low fixtures, passing townspeople and narrow
 phone margins. At the water facing 3, a passer-by overlapped the seated
-dog on the right, and the girl looked very close to the sea wall. Tiny
+dog on the right, and the girl looked very close to the sea wall. At
+(6, −64) facing 1.25, the full phone render showed the girl and seated dog
+clearly on opposite sides of the learner (299,610 triangles). The same
+angle showed Ruth seated with all three pigeons at her feet (302,985). Tiny
 items are easier to locate by their glint than by their silhouette at
 a distance. The repeated phone shots showed the kite, both seated falls
 and the three bicycle variants. I did not verify every dialogue branch,
