@@ -62,7 +62,9 @@ I also ran the steering sweep with a local triangle check. At both stops, straig
 
 ## Four views around the driver
 
-I used the studio phone meshes and the motorboat. I advanced Shore.move in the bay and Shore.out at sea, with Fleet, Afloat and the real skeleton, then turned the camera round the result. For each rider I looked from astern, from both sides and from the bow at rest, hard left, hard right and on a wave. The two towns gave 128 views in all, Puerto Colibrí in swimwear and Maple Harbor in autumn clothes. These are isolated views with the boat on the studio floor. I set the loads and the wave for comparison. After limiting his lean I repeated his hard left turns in both towns, on the bay and at sea.
+I used the studio phone meshes and the motorboat. I advanced Shore.move in the bay and Shore.out at sea, with Fleet, Afloat and the real skeleton, then turned the camera round the result. For each rider I looked from astern, from both sides and from the bow at rest, hard left, hard right and on a wave. The two towns gave 128 views in all, Puerto Colibrí in swimwear and Maple Harbor in autumn clothes. These are isolated views with the boat on the studio floor. I set the loads and the wave for comparison. After limiting his lean I repeated his hard left turns in both towns, in the bay and at sea.
+
+I then looked at both sailors in swimwear from the same four angles at each stop on the longer lancha at sea, another 16 views. The elbows bent as the handle came in and opened as it went out. In each of the four poses I measured a 1 mm gap to the nearest point of the grip, 2 mm between the swimsuit and the bench, bare soles level with the deck to the nearest millimetre and no crossing of the boat triangles.
 
 I also ran the phone framing at 390 × 844 in the studio. I took the bay camera from Shore.film and the sea chase position, direction and field of view from SeaBoat.drive and SeaView.pose/render. The low bay angle partly hides the grip behind the outboard. The higher view at sea shows the hand on the tiller going straight and moving to port as the boat steers right. I left the cameras alone.
 
