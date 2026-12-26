@@ -34,6 +34,7 @@ import { begin, begun, supported, thrifty, type Early } from "./early";
 import { groundY } from "./town/ground";
 import { CEN as CENOTE, isWest } from "./west/plan";
 import { Inside, type Actor } from "./rooms/inside";
+export { RoomNav } from "./rooms/paths";
 import type { PoolBody, PoolScene } from "./pool/scene";
 import { expectTalkers } from "./rooms/talkers";
 import type { CaveSource, Show } from "./grotto/show";

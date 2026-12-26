@@ -4,6 +4,14 @@ no new light
 
 I used the 50 minutes and the English edition in the assignment. Base `origin/realistic-sample` at `edb71bce7`. I counted all 26 plans, including the library and town hall. I treated “everybody” as every listed speaker, including alternatives for the same chair. The test tools use `VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/…`. The room server needs `REAL_EDITION=en` as well. There was no tomas.md in the hunt folder.
 
+## Walking to the door could fail in 17 rooms
+
+Walking by hand gets past the corners of round chairs. The 20 cm route grid marks their whole squares, including every cell they just touch. At Sunny Cup, walk to (1.25, 4.35) and ask for the exit. `NavGrid.path` returned null, so `Game.startWalk` stopped the walk. The same happened at office (−5.65, 5.05), apartments (6.65, 3.45), Dan's (3.05, 4.45) and elsewhere. The direct exit action is separate and still works.
+
+I sampled every 10 cm with `Colliders.resolve` at the walking radius of 38 cm. I flooded the free floor from each entrance, then compared each point's nearest route cell with the component containing the exit (z − 0.6). I used the cinematic boxes, round furniture, standing guests, speaker circles and the game's own extras, once ready on arrival and once with the early extra list retained. Of 383,946 reachable samples, 8,750 missed the exit component, including 2,448 in Sunny Cup. With early extras it was 8,748 of 383,527. A first missed point in each affected room also failed a direct route request.
+
+`rooms/paths.ts` retries a failed destination on a finer grid with round corners and circles. It keeps the result for further queries. The single change in `Game.startCinematic` selects that grid via `real/cinematic.ts` only when Maple Harbor supplies its replacement plan. This is where the game builds the grid. The ordinary look and successful walks keep their old paths. After, both sweeps had **zero** missed exit connections. The first failing routes now return paths, and `door_people.ts` checks six of them together with the 42 speaker destinations. This measures connectivity and route generation, without timing an animated walk from every cell.
+
 ## Two empty places where the game offered a talk
 
 The pool hall had Memo instead of Tina and the gas station had tienda instead of Dot in the cinematic plans. `Game.spawnNpcs` uses the English speakers. `Inside.draw` and `Talkers.update` hide anyone without a corresponding actor. Neither actual speaker had a body in the room. In Maple Harbor's `rooms/room.ts` I corrected both keys, dropped the unused airport customs actor and put Marco and Nora in their actual places before computing desks and camera obstacles. The shared floor plan stays untouched.
