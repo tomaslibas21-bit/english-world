@@ -75,7 +75,9 @@ export function readingScene(S: Stage): Scene<ReadingView> {
       // ---- every now and then the right hand turns a page, or they look up from it
       if (turned < 0 && t > next) { if (Math.sin(t * 7.3) > -0.35) turned = 0; else { up = 1; next = t + 2.6; } if (up && turned >= 0) up = 0; } if (up && t > next) { up = 0; next = t + 6; } look = near(look, up, dt, 3);
       if (turned >= 0) { const was = turned; turned += dt / 1.5; const u = ss(0.18, 0.86, turned); edge.copy(turnPage(u)); if (was < 0.02) R.do({ d: 0.3, to: onEdge }, { d: 0.75, to: onEdge }, { d: 0.5, to: onBook(1), lift: 0.03 }); if (turned >= 1) { turned = -1; turnPage(0); next = t + 9 + 5 * Math.abs(Math.sin(t)); } }
-      L.update(dt); R.update(dt); hero.update(dt, 0, 0, f.cam, f.size.y);
+      // On the cut into reading both hands already hold the open book.
+      // Later, including when a page turns, keep the ordinary hand timing.
+      L.update(L.now ? dt : L.pace[0]); R.update(R.now ? dt : R.pace[0]); hero.update(dt, 0, 0, f.cam, f.size.y);
       // ---- the camera: near, a little from the side, with the lamp in the picture
       const c = f.cam, tall = f.size.x < f.size.y; if (!c.userData.fixed) { const a = seat.rot + (chair ? -0.62 : 0.72) + 0.03 * Math.sin(t * 0.11), d = tall ? 2.95 : 2.75, y = 1.32 + 0.02 * Math.sin(t * 0.17); c.position.set(seat.x + Math.sin(a) * d, y, seat.z + Math.cos(a) * d); c.lookAt(seat.x + 0.1 * Math.sin(seat.rot), tall ? 0.70 : 0.76, seat.z + 0.1 * Math.cos(seat.rot)); c.fov = tall ? 52 : 42; c.zoom = 1; c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
       return { focus: c.position.distanceTo(hero.head), aperture: 0.006 };

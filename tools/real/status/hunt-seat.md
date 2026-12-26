@@ -79,3 +79,7 @@ The conversation camera can crop a face shot and ease the picture aside for the 
 ### Tight turns
 
 Tested 96 starts per conversation partner, including the other side of a table, and stopped a second into each movement. Facing every short segment could spin the shoulders at 11.49 rad/s. In `rooms/seat.ts` the learner turns toward the rail over the last step. Maximum 5.43 rad/s at 60 Hz and 5.42 at 30 Hz, with speed below 1.6 m/s. The interrupted 30 Hz round trips are in `check_seat.ts`, including return to the same point and restoration of the chair. Both towns pass. TypeScript clean.
+
+### The floating book
+
+In the two portrait reading rows at the second armchair in Maple Harbor, the fingers were still approaching a book already in the air. `HandAt` takes .30 s to apply the grip and .42 s to move to its rest. `games/reading.ts` now completes the initial grip on the cut into reading. Later page turns keep their timing. Replayed `HandAt` at 20, 30 and 60 Hz. At the first frame the grip went from 17%, 11% and 6% to 100% in all three runs. No type errors.
