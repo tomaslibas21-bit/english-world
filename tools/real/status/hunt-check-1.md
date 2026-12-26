@@ -48,6 +48,10 @@ I kept the guard. Only at a missing corner in open ground, with three successive
 
 The Spanish support is now 24 cm at both points. Repeated the full lines in `walk_heights.ts`. ES 6,670 points, 72 → 70 over 3 cm vertically, 2 → 0 away from an edge. EN 6,626 points, 38 → 38 vertically, zero away from edges. Both `walk_edges.ts` runs still pass. This does not smooth the edges of actual treads or change the light. Type check passed.
 
+## The browser check itself could interrupt a run
+
+The shader check in `tools/real/through.mjs` and `page-play.mjs` called `getShaderSource(null)` if WebGL returned no attached shaders. It threw twice while starting my phone test. I repeated both exact hooks in Chromium with a newly linked empty program. Both threw a TypeError. Now both continue, skip a lost context and include the program log when available. `node --check` passed for both. This was in the test harness. It does not show that a game material failed to link.
+
 ## Checks so far
 
 - The walking changes in feet.ts, play.ts, ledges.ts, town/ways.ts, town/solid.ts and climb.ts survived the join. The differences from hunt/walk in those files are the hunt-code timing changes and sliced ledge construction.
