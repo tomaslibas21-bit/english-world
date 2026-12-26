@@ -1,4 +1,4 @@
-New light needed — office (Maple Harbor interior)
+New light needed — office and sproutly (Maple Harbor interiors)
 
 # Maple Harbor · rooms-en-5
 
@@ -8,11 +8,17 @@ English interiors only. I took the assignment's 50 minutes and private branch ov
 
 ### Brightline · office
 
-The plotter bin went straight through the bottom two shelves. At 9.25,−.68 facing 10.6,.59,−1.15 at 42° the books slice through the rolls. The same dark band round the base appears at −1.38,2.92 facing −2.2,.52,1.95. These are the two matching round bins. The separate pedal bin is grey and intact. In rooms/linea.ts the shelves now start at z = −.95 instead of −1.4 and end as before at 2.2. The bin's nearest rim at −.985 clears them by 35 mm. Its twin and it use blue-green enamel so shaded sides receive the room's fill.
+The plotter bin went straight through the bottom two shelves. At 9.25,−.68 facing 10.6,.59,−1.15 at 42° the books slice through the rolls. The same dark band round the base appears at −1.38,2.92 facing −2.2,.52,1.95. These are the two matching round bins. The separate pedal bin is grey and intact. In rooms/linea.ts the shelves now start at z = −.95 instead of −1.4 and end as before at 2.2. The bin's nearest rim at −.985 clears them by 35 mm. Both bins use blue-green enamel so shaded sides receive the room's fill.
 
 On computer the black dots become full black stars. In maple/r-office.ts each stem now carries a smaller centre with 32 outward-facing sprays of drawn florets, varying in width, tone and angle. Leaves rise from the bend in each stem. The office plates now sit 1 mm off the glass with closed blue backs. The existing glass takes stronger reflections at a grazing angle and has paired safety bands that stop at openings and turn with the open doors.
 
 These fixed corrections go together for one new office bake. The English build fell to 120,271 phone and 137,809 computer triangles before people. Same lamp, tall obstacle and blocker data as before.
+
+### Sproutly · behind the neon sign
+
+The glowing script was legible even from the door, but the bottom half was almost black on both tiers. In rooms/sproutly.ts the leaf grids now face the room, with a waxy surface, shaded roots and lighter margins. Sprays of veined leaves on the backing cover the spaces between the real leaves, particularly on the phone. Same lamp positions, 25,339 fixed pieces, light atlas coordinates and triangle counts. The normals at the widest point went from 1,500 inward to **zero**. Rebuild the light because the faces turned over. No changes to the sign, test bench or boards.
+
+The English check_ways.ts run returned ok on all four rooms. The repeat office support test returned zero detached pieces. Back-face rays now also see through some petal cutouts from behind, as expected for one-sided prints on the outside of a flower.
 
 ## First checks
 
