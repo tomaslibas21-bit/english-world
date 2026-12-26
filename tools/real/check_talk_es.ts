@@ -25,6 +25,16 @@ import rock from "../../src/game/real/grotto/solid.json";
 
 const sizes = [[360,740],[390,844],[430,932],[844,390],[768,1024],[1024,768],[1280,720],[1440,900],[1920,1080],[2560,1080]];
 const only = process.argv[2]?.split(","), want = (id: string) => !only || only.includes(id);
+// First frame after rotating a phone in the café. The old pixel offsets no longer mean the same thing.
+{
+  const film = new TalkCam(), off = [0,0];
+  const portrait = {x0:10,x1:380,y0:10,y1:217.88}, landscape = {x0:10,x1:158.8,y0:10,y1:380};
+  film.offset(off,390,844,portrait,10);
+  film.offset(off,844,390,landscape,1/30);
+  if(Math.abs(off[0]-337.6)>0.01 || Math.abs(off[1])>0.01) throw Error("Portrait offset on a sideways phone");
+  film.offset(off,390,844,portrait,1/30);
+  if(Math.abs(off[0])>0.01 || Math.abs(off[1]-308.06)>0.01) throw Error("Landscape offset on an upright phone");
+}
 type Actor = Plan["npcs"][number];
 const stats = new Map<string, string[]>(), { setConv } = useStore.getState();
 let actors = 0, shots = 0;
@@ -63,7 +73,7 @@ function test(place: string, a: Actor, clear: Clear, floor: (x:number,z:number)=
         // Let each change settle. Keep the answer and exchange active until the cut.
         const step=(dt:number)=>film.shot(cam,me,him,{talking:+!!line},dt,aspect,clear);
         if(!intro) step(2.4);
-        if(!step(0.06)) talkShot(cam,me,him,false,4,aspect);
+        if(!step(0.06)) { talkShot(cam,me,him,false,4,aspect); film.remember(cam); }
         const {kind}=film, mine=kind==="mine"||kind==="mineClose", face=mine?me:him;
         const factor=["over","old"].includes(kind)?0.74:1;
         film.frame(cam,boxH/h,cave?factor:undefined);

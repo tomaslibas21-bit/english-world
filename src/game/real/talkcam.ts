@@ -54,6 +54,14 @@ export class TalkCam {
   frame(cam: THREE.PerspectiveCamera, tall: number, scale = tall < 0.5 ? 0.8 : 1) {
     this.shown = cam.fov = 2 * deg * Math.atan(Math.tan(cam.fov / (2 * deg)) * scale / tall);
   }
+  // Pixel offsets from the other orientation can put the face behind the card or above the screen.
+  private upright?: boolean; private narrow = false;
+  offset(off: number[], w: number, h: number, b: { x0: number; x1: number; y0: number; y1: number }, dt: number) {
+    const upright = w < h, k = this.upright !== undefined && this.upright !== upright ? 1 : 1 - Math.exp(-dt * 6);
+    this.upright = upright;
+    off[0] += (w / 2 - (b.x0 + b.x1) / 2 - off[0]) * k;
+    off[1] += (h / 2 - (b.y0 + b.y1) / 2 - off[1]) * k;
+  }
   hold(cam: THREE.PerspectiveCamera) { cam.position.copy(this.last.p); cam.quaternion.copy(this.last.q); cam.fov = this.shown; }
   /** The talk is over: true if the camera must not glide back, for it stands on the other side or far to one side. */
   end(): boolean { const cut = this.on && (this.kind === "mine" || this.kind === "mineClose" || this.kind === "both" || this.kind === "hands"); this.on = false; return cut; }
@@ -107,6 +115,12 @@ export class TalkCam {
   /** Sets `cam` for this moment. `now`: how much of the way from the walking camera is done already (0: the talk begins). `aspect`: of the free part of the picture. */
   shot(cam: THREE.PerspectiveCamera, me: THREE.Vector3, him: THREE.Vector3, who: Voice | undefined, dt: number, aspect: number, clear: Clear): boolean {
     const C = this.cues.read(dt, who); this.cut = false; if (reducedMotion()) { this.sharp.copy(him); this.open = 1; return false; }
+    // On rotating into the narrow strip, a two-shot and any glide from the old frame no longer fit.
+    const narrow = aspect < 0.95;
+    if (this.on && narrow !== this.narrow) {
+      this.look(me, him, aspect, clear); this.from = null; this.kind = this.or(this.wish()); this.cut = true;
+    }
+    this.narrow = narrow;
     // (somebody else joins in: over to them)
     const other = this.on && Math.hypot(him.x - this.whom.x, him.z - this.whom.z) > 0.6; this.whom.copy(him);
     if (!this.on || other) { this.on = true; this.t = other ? 9 : 0; if (!other) this.way = WAYS[this.talks++ % WAYS.length]; this.held = this.push = this.nodded = 0; this.kind = other ? "over" : "first"; this.saw = -99; this.cut = other; this.from = null; this.nod = false; this.line = -1; this.base = "over"; this.bad = 0; const n = (h: 1 | -1) => { this.hand = h; this.look(me, him, aspect, clear); const f = this.free; return +!!f.over * 3 + +!!f.close * 2 + +!!(f.mine || f.mineClose) * 2 + +!!f.both * 1.5 + +!!f.first + (h > 0 ? 0.4 : 0); }, r = n(1), l = n(-1); this.hand = r >= l ? 1 : -1; this.look(me, him, aspect, clear); if (other || !this.free.first) this.kind = this.or("over"); }
