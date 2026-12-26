@@ -1,4 +1,4 @@
-no new light
+New light needed — the-pier, trattoria.
 
 # Puerto Colibrí · rooms-es-2
 
@@ -18,6 +18,11 @@ no new light
 - **Floor.** The clay edging in `241421d33` works. Inside the border, the T crop shows two broken rows of stars. Each of four rectangles restarts the same 20 cm pattern at its own corner. At x = 2.2, z = 2.7 the cross aisle is 8.7 m across and 1.05 m up its texture while the stem is at (0, 0).
 - **Trattoria.** The 3 cm support check found 21 disconnected pieces. Five small plaster patches fall in the open doorway at z = 7 and another in the pot niche at x = −9. A seventh overlaps the lower edge of the niche in the host crop. The rest of the 21 are leaves beyond the back wall. I checked ten views including the entrance, host and her menu, both halves of the dining room, pass, drinks, two conversations and the return to the street. The two calls to `chips` in `rooms/trattoria.ts` span the openings.
 - **La Ceiba.** Checked 10 views. Phone at spawn, the chalkboards, sacks by the fridge, mural tables and barista. Computer at the door, pastry glass, karaoke corner, looking out past the laptop and the till. The walking camera draws 517,845 triangles with the woman and guests. The cooler alone hides 5,352 behind its front row. On phone `cafe.ts` removes the middle three bowls on the worktop and two plates in every three on the shelf. Top bowls start 12 cm up over the 2.8 cm base ones. In the barista crop, there is a gap of about 14 pixels of almost invisible glass between lids and juice. The blender uses window glass in `machines.ts` despite its curved sides. This also applies at the juice stall.
+
+## Repairs and repeat checks
+
+- **Seafood case.** In `rooms/marisco.ts` I turned the four long feelers back along the sides of each lobster. Their closest point now lies 37 mm inside the inclined pane and 19.8 mm behind the backs of the name cards. I sampled the bend at five points to stay within the phone budget. A first, six-point version had kept 48 extra triangles on phones. The fixed light layout still packs identically. The updated `room_signs.ts` check measures every shell vertex against the actual pane.
+- **New light.** El Muelle has the new curves and corrected tile tilt. La Cocina de Lucía has the plaster moved onto the wall. These two need light in the integration pass. The baker skips the `pic-lit` face of the market name and the other changes there affect only the pictures, surfaces and texture coordinates. La Ceiba keeps every piece at its exact place in the light map.
 
 ## Outside the room work
 
