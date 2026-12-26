@@ -79,8 +79,20 @@ export function readingScene(S: Stage): Scene<ReadingView> {
       // ---- the book before them, moving a little with the breath
       const M = hero.root.matrixWorld; at.set(0.0, 0.79 + 0.003 * Math.sin(t * 1.35) + 0.004 * drift(t, 1), 0.375); frame(qa, va.set(-1, 0.012 * drift(t, 3), 0), vb.set(0, 0.62, -0.78)); book.position.copy(at).applyMatrix4(M); book.quaternion.copy(hero.root.quaternion).multiply(qa); book.updateMatrixWorld(true);
       // ---- every now and then the right hand turns a page, or they look up from it
-      if (turned < 0 && t > next) { if (Math.sin(t * 7.3) > -0.35) turned = 0; else { up = 1; next = t + 2.6; } if (up && turned >= 0) up = 0; } if (up && t > next) { up = 0; next = t + 6; } look = near(look, up, dt, 3);
-      if (turned >= 0) { const was = turned; turned += dt / 1.5; const u = ss(0.18, 0.86, turned); edge.copy(turnPage(u)); if (was < 0.02) R.do({ d: 0.3, to: onEdge }, { d: 0.75, to: onEdge }, { d: 0.5, to: onBook(1), lift: 0.03 }); if (turned >= 1) { turned = -1; turnPage(0); next = t + 9 + 5 * Math.abs(Math.sin(t)); } }
+      if (turned < 0 && t > next) {
+        if (up) { up = 0; next = t + 6; }
+        else if (Math.sin(t * 7.3) > -0.35) {
+          // HandAt queues every request. Start the reach once, even on a fast screen.
+          turned = 0;
+          R.do({ d: 0.3, to: onEdge }, { d: 0.75, to: onEdge }, { d: 0.5, to: onBook(1), lift: 0.03 });
+        } else { up = 1; next = t + 2.6; }
+      }
+      look = near(look, up, dt, 3);
+      if (turned >= 0) {
+        turned += dt / 1.5;
+        edge.copy(turnPage(ss(0.18, 0.86, turned)));
+        if (turned >= 1) { turned = -1; turnPage(0); next = t + 9 + 5 * Math.abs(Math.sin(t)); }
+      }
       L.update(dt); R.update(dt); hero.update(dt, 0, 0, f.cam, f.size.y);
       // ---- the camera: near, a little from the side, with the lamp in the picture
       const c = f.cam, tall = f.size.x < f.size.y; if (!c.userData.fixed) { const a = seat.rot + (chair ? -0.62 : 0.72) + 0.03 * Math.sin(t * 0.11), d = tall ? 2.95 : 2.75, y = 1.32 + 0.02 * Math.sin(t * 0.17); c.position.set(seat.x + Math.sin(a) * d, y, seat.z + Math.cos(a) * d); c.lookAt(seat.x + 0.1 * Math.sin(seat.rot), tall ? 0.70 : 0.76, seat.z + 0.1 * Math.cos(seat.rot)); c.fov = tall ? 52 : 42; c.zoom = 1; c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
