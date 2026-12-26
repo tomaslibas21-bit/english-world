@@ -96,6 +96,8 @@ no new light
 
 - **Cold drinks.** At the fridge, also seen after the shelter fix, the coloured wraps skimmed the glass. In `town/inside.ts` inset the glass 4 mm, brought out the wrap 5 mm and moved its printed detail with it. All 123 wrap hits cleared.
 
+- **Maple clocks.** The painted strokes of Roman numerals shared a depth value with the dial at a distance. In `s4-masonry.ts` adjusted for the radius of each clock to bring the numbers forward by 6 mm on every copy. The first local adjustment missed the smaller clocks. All 525 initial hits now gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
