@@ -194,6 +194,8 @@ no new light
 
 - **Salons.** Inset both sides of the backing 6 mm. The Spanish list of services overlapped the prices below it. Brought the whole upper sign out 10 mm. Both rooms clear.
 
+- **Office.** Ended the illuminated strips 5 mm inside each end cap and set the high glass 6 mm behind its post. Five fewer pairs per edition.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
