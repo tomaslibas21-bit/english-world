@@ -13,7 +13,7 @@ import { fieldOf } from "../person";
 import { Sunlight } from "./beams";
 import { loadRoom, loadShape, picture, type CellShape } from "./data";
 import { makeDress, type Rows } from "./dress";
-import { Relics } from "./relics";
+import { glyphs, Relics } from "./relics";
 import { rockMaterial } from "./rock";
 import { LAMPS, roomUniforms, shared } from "./shade";
 import { paintBooks } from "./surfaces";
@@ -54,7 +54,7 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
     yield; const dress = shape.info.dress ? yield* makeDress(tier, S, room, shape.info.dress as Rows, i) : null; yield; if (dress) group.add(dress.group);
     const casters = new THREE.Scene(), all = new THREE.Mesh(shape.geo, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); all.frustumCulled = false; casters.add(all, ...(dress?.shade ?? []));
     const eyes = shape.info.eyes.map(([x, z, q, y]) => ({ x, z, r: q, y })), sun = eyes.length ? new Sunlight(r, tier, S, eyes, casters, 1 / OPEN_EYES[i] ** 1.3) : null; (all.material as THREE.Material).dispose(); if (sun) group.add(sun.group);
-    yield; const relics = new Relics(tier, S, room, i, cellAt); group.add(relics.group); yield;
+    yield; const cut = yield* glyphs(tier === "pc" ? 224 : 128), relics = new Relics(tier, S, room, i, cellAt, cut); group.add(relics.group); yield;
     // (the day itself, seen through the openings: over the chimneys, beyond the cave's mouth, at the cleft's end)
     { const day = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uEV: S.uEV }, vertexShader: "varying vec3 vP; attribute vec3 color; varying vec3 vC; void main(){ vC = color; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec3 vC; uniform float uEV; void main(){ gl_FragColor = vec4(vC * uEV, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }), P: number[] = [], K: number[] = [], add = (a: number[][], c: number[][]) => { for (const t of [[0, 1, 2], [0, 2, 3]]) for (const q of t) { P.push(...a[q]); K.push(...c[q]); } }, sky = [0.30, 0.38, 0.42], low = [0.05, 0.20, 0.21], mid = [0.16, 0.34, 0.33];
       for (const [x, z, q, y] of shape.info.eyes) { const Y = y + 5.75, R = q * 1.6 + 0.4, X = x - 1.05, Z = z - 0.42; add([[X - R, Y, Z - R], [X + R, Y, Z - R], [X + R, Y, Z + R], [X - R, Y, Z + R]], [sky, sky, sky, sky]); }
