@@ -2,13 +2,15 @@
 
 The people one talks to indoors: taken 24 Dec 9:43, on it all day.
 
-**Now (26 Dec): one person after the other gets a photo-like head, hair and clothes, out of pictures of an invented adult made with ChatGPT** (the owner, 24 Dec: the drawn portraits only say who
+**26 Dec, 14:20: the owner stopped this work.** What was done is on the branch; nobody is improved any further until his numbered list is there (then exactly what is on it). In its place a test: **talks as film** (see "Talks as film" below), with Itzel first.
+
+**Until then: one person after the other got a photo-like head, hair and clothes, out of pictures of an invented adult made with ChatGPT** (the owner, 24 Dec: the drawn portraits only say who
 somebody is). How: `heads/README.md`; the numbers read from the pictures: `heads.py`. Nobody is done until ChatGPT gives our picture from the talk 8 of 10 for "could be a real person"
 (the photograph itself gets 8.7).
 
 Made that way: Mariana (`mia`), Officer Ramírez (`diaz`), Fernanda (`olivia`), Lucía (`marco_host`), Luis (`marco`), Don Héctor (`okafor`), Valeria (`chloe`), Ricardo (`aaron`), Gloria (`gloria`), Paty (`jessie`),
 Don Ernesto (`patel`), Doctora Herrera (`carter`), Oficial Reyes (`reyes`), Itzel (`priya`).
-Everybody else still has the older face, hair and clothes; they come next, in the order of the rooms (Don Chuy, Iván and Ana within the hour, then Don Arturo and Don Raúl; pictures of Emilio, Torres, Daniela and Medina at the airport are made).
+Everybody else still has the older face, hair and clothes; they come next, in the order of the rooms (pictures of Don Chuy, Iván, Ana, Don Arturo, Don Raúl, Emilio, Daniela, Medina, Diego, Doña Lupita, Andrés, Paco, Natalia and Doña Licha are made).
 
 What such a person consists of (`public/real/cast/ID…`):
 - `ID.bin`, `-face`, `-zone`, `-ear`: the head and its skin; `-hair.bin`, `-locks(-s)`: the hair as reliefs from four sides and one for the talk's camera; `-light`: the light of a photograph of the same
@@ -57,6 +59,37 @@ Open
 - Those one talks to outdoors or on the phone (linda claire kyle brenda harris sara mr_grant dot sophie): need a headset, a cap, a flower.
 - Then the townspeople's looks and movements, and the trio with the new people.
 
+## Talks as film (26 Dec, a test, off unless chosen)
+
+`?talk=film` switches it on, `?talk=figure` off (kept in the browser). `src/game/real/talkfilm.ts`: in a talk two short clips of the person stand where the figure is, in the finished picture, one in which they listen and one in which they speak; the figure stays everywhere else. `tools/real/talk_clips.py` cuts the clips out and packs them, `tools/real/README.md` says how they are made.
+
+- **What the owner wants** (17:15, 18:30): not a filmed person cut out of a photograph but a character of a big game's cutscene, a little less like a photograph still, in the light, colours and softness of the room; the same face and clothes as the figure. After two seconds over the shoulder the camera goes to the learner's eyes (`talkcam.ts`, `face`): the person in the middle, from the waist up, twice as large, looking into the lens.
+- **Itzel is made in two ways for his choice** (A, and one that is rendered softer). The clips aren't on the branch yet: until they are, the switch shows the figure as before. Nobody else before he has chosen.
+- **The change between listening and speaking**: the clip that comes next waits at a moment that fits (head, eyes and shoulders of every third picture compared beforehand, eyes in every picture), then both are bent into each other for a quarter of a second. Astra 6.3 looks at every clip and at the changes in the finished talk.
+- Found on the way, not touched: **with the game's own recordings the lips of the realistic figures don't move in a talk.** Since the game's people act by themselves there, `ch.talking` isn't set any more, and `cast/voice.ts` (`Voice.read`) and `talkcam.ts` (`Cues.read`) wait for it. A small repair, if the owner wants the figures' talks to stay.
+
+## 26 Dec, afternoon: hair, eyes, necks and collars nearer to the photographs
+
+**Marks from ChatGPT** ("could be a real person" / "the same person", each from a new chat): asked strictly: Mariana 7.3 / 8.5, Ramírez 7.0 / 8.3, Fernanda 7.3 / 8.5, Lucía 7.6 / 8.5, Luis 6.7 / 7.8, Ricardo 7.4 / 8.6 (the photograph itself: 8.7 / 9.0); asked plainly: Mariana 8.3 / 8.7, Fernanda 7.6 / 8.5 (the photograph: 9.3 / 9.4). The owner asks for 8: nobody is there when asked strictly.
+
+- **Skin has pores now, and brows have hairs** (`head_fine.py`, new): the portraits a skin is made of were taken in flat light, without any shine, and skin made of them looked like wax. What is fine on a face, pores, small lines, single hairs of the brows and along the forehead, lips, now comes out of the photograph of the talk, dot for dot,
+  at seven tenths of its strength (the page adds a grain of its own). The page reads the sheet a step sharper than the card would (`texture2D(…, -.9)`), and the front portrait's own outline is gone from under the jaw (it was a line like the edge of a mask).
+- **Eyes**: irises are measured at three places (rim, sides, below) in both pictures and set by that (`steps/irisfit.py`): they were wine red, the film shows no blue under 20. The window in them is weaker, the pink corner smaller, upper lids a third lighter.
+- **Hair is the photograph's own**, strand by strand, wherever the photograph of the talk shows it (`hair_relief.py`, `themselves`); a little less golden and shiny than there. Hair that goes behind a shoulder (`HAIR[ID]["behind"]`) lies behind it, with nothing dark under it.
+  An ear one sees whole is no longer cut off in steps.
+- **Eyes**: the white goes over into the wet corner without an edge, the lashes' roots no longer make a drawn line, irises as brown as in the photographs, the lower lid's edge lies in the brow's shade; light round the eyes only broad and of one colour (`head_light.py`, `lids_even`).
+- **Under the chin** the page draws no shade of its own any more for people with a photographed light (`photo.ts`, `neck_`, `gLow`, `gRim`): what looks down there got a quarter of the light a photograph has, more than the sheet of the light can give back, and a soft chin had a dark band or a bright line under it. The same for the lower lid's edge (it was a black line).
+  Two rounds of light after that, or the neck is too bright (`head_light.py` says so if it fails now; for an hour it had failed without a word and nothing got lighter or darker).
+- **The hairline** keeps the photograph's short single hairs (`hair_roots.py`, `off`): cut off with the rest, hair began with a clean edge like a cap. Upper lashes are longer and lie over the lid, lower ones can be seen.
+- **Clothes stand in the photograph's light**: `cloth_light.py` (new) reads after each round where the photograph has them lighter and darker, over a hand's breadth, and `cloth_photo.py` puts that on their picture. The sheet of the light itself (`ID-light.webp`) is one quiet light for clothes: photographed cloth doesn't take it, so it had run to its ends, and the sides of sleeves were purple with pale bands.
+- **Lucía's blouse and Luis' shirt** are the ones of the photograph of the talk; below its edge and under her plait the drawn picture goes on, bent and coloured like it (`heads/README.md`, "needs no drawn picture"). `talk=.11` in `CLOTH`: such a picture stays where it is up to 11 cm from the middle and is pushed on to our outline only further out.
+- **Necks**: no strip of the photograph's chin under ours (it was a line along the jaw like the edge of a mask); under dark chins the shade is the photograph's. Skin 12 % less orange than the photographs, which come in warm light (`sober`). Dark patches on cheeks, hair that lay there in the photograph, are taken out.
+- **Clothes**: the weave goes on over shoulders and sleeves where no photograph shows them (`plainest`; its place are the numbers 10 and 11 in `worn.json`), embroidery keeps its colours (`tones`). What carries a neckline reaches further out if there is no standing collar (it ended in teeth), and stays near the neck under one.
+  Collars sit where the photograph of the talk has them (`like`: the same places read in both pictures), narrower ones with `snug`; inside a light collar one sees its cloth in the shade.
+- Gold at the ears is gold in the shade, too; badges are brushed, not mirrors, and lie before the cloth.
+- New programs: castyoke33, :worn29, :under13(b), castcloth8, photoskin13, :photo11-, castunderglow10, castunder10, castrelief6, photoeye12, castwhite3 (`public/real/shaders*.bin` don't know them yet).
+- `heads/steps/`: small tools: clothes cut out of the photograph of the talk itself (nobody has to draw them alone), a collar's strip as a net, pieces of both pictures one above the other.
+
 ## 26 Dec, 7:40: the night's round
 
 **Marks from ChatGPT, our picture of the talk beside the target ("could be a real person" / "the same person"), each from a new chat**: Mariana 7.1 to 7.7 / 8.3 to 8.5, Ramírez 7.3 / 8.6, Fernanda 6.4 / 8.0 (before the last cleaning of her skin), Lucía 7.3 / 8.5, Luis 6.4 / 8.3.
@@ -66,7 +99,7 @@ The owner asks for 8; nobody is there yet. The same picture can swing by half a 
   no skin comes through a raised shoulder, freckles of the photograph are taken out of the light (they lay on ours a second time, like dirt), eyes with a soft window in them, fewer and fairer lower lashes, hair lies 14 mm nearer where the photograph shows hair (no cheek or collar through it).
 - **Luis has a normal collar now**: the one he had lay on his shoulders like a sailor's.
 - Rules for the shaders: `smoothstep` only with rising edges, cuts (`discard`) last, or some graphics cards draw black. Done in `cast.ts` and `cast/`; `folk*.ts`, `person.ts`, `rigo*.ts` still have falling ones.
-- New programs: castyoke19, :worn16, :under6(b), photoskin7, :photo3-, castunderglow6, castunder6, castrelief2, photoeye5, castwhite3 (`public/real/shaders*.bin` don't know them yet). Light sheets are 512 x 1792 where neck and chest are in them.
+- New programs: see above. Light sheets are 512 x 1792 where neck and chest are in them.
 - `rooms/station.ts`: the middle pane is `pane-clean`; the brass ring of its speaking hole still stands before Don Raúl's face in the talk.
 - Open: Luis and Paty with guests are over 1.5 million triangles; phones not looked at with all new people; guests who stand in things (NEWS, 26 Dec, 0:10); Don Ernesto's arms too orange; Fernanda's pearl and the doctor's hardly show.
 

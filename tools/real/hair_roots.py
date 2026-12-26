@@ -30,13 +30,16 @@ def lay(who, out, dir_, talk, ev, wide=4.5, new_=False):
     # ---- on the sheet
     ha = look(al); new = S0 * look(Mx); o = to_lin(face) * (1 - reg[..., None]) + new * reg[..., None]
     z = np.stack([cv2.resize(zone[..., i] / 255., (n, n), interpolation=cv2.INTER_LINEAR) for i in range(3)], 2); hk = np.clip(ha * 1.4, 0, 1); z1 = np.stack([(1 - hk) * .8, hk, np.minimum(z[..., 2], .55) * (1 - hk) + .97 * hk], 2); z = z * (1 - reg[..., None]) + z1 * reg[..., None]
-    cv2.imwrite(f"{out}/{who}-face.webp", np.clip(to_srgb(o), 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 93]); cv2.imwrite(f"{out}/{who}-zone.webp", np.clip(cv2.resize(z.astype(np.float32), (256, 256), interpolation=cv2.INTER_AREA) * 255, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82]); print("  on the skin:", [os.path.getsize(f"{out}/{who}-{n_}.webp") for n_ in ("face", "zone")], "bytes")
+    cv2.imwrite(f"{out}/{who}-face.webp", np.clip(to_srgb(o), 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]); cv2.imwrite(f"{out}/{who}-zone.webp", np.clip(cv2.resize(z.astype(np.float32), (256, 256), interpolation=cv2.INTER_AREA) * 255, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82]); print("  on the skin:", [os.path.getsize(f"{out}/{who}-{n_}.webp") for n_ in ("face", "zone")], "bytes")
     return dict(X=X, N=N, on=on, reg=reg, bare=1 - ha, wide=wide, skin=float(med))
 def off(c, G):
     """The relief of one view without its outermost millimetres where they lie on skin that shows the hairline itself."""
     X, N, reg = G["X"], G["N"], G["reg"]; al, s = c["al"], c["s"]; f = N @ c["R"][2]; q = np.where((reg > .3) & (f > .18) & (X[..., 1] < 88)); p = c["to"](X[q])
     if len(p) < 50: return al
-    r, has = spread(p, (reg * ss(.38, .66, f))[q], al.shape); b, _ = spread(p, G["bare"][q], al.shape); r = np.where(has, r, 0); r = cv2.GaussianBlur(r.astype(np.float32), (0, 0), .8 * s); own = cv2.GaussianBlur(al, (0, 0), 1.3 * s); open_ = (r > .4) & ((own < .55) | (b > .62)); d = cv2.distanceTransform(1 - open_.astype(np.uint8), cv2.DIST_L2, 5) / s; keep = ss(.8, G["wide"], d); return al * (1 - np.clip(r * 1.3, 0, 1) * (1 - keep))
+    r, has = spread(p, (reg * ss(.38, .66, f))[q], al.shape); b, _ = spread(p, G["bare"][q], al.shape); r = np.where(has, r, 0); r = cv2.GaussianBlur(r.astype(np.float32), (0, 0), .8 * s); own = cv2.GaussianBlur(al, (0, 0), 1.3 * s); open_ = (r > .4) & ((own < .55) | (b > .62)); d = cv2.distanceTransform(1 - open_.astype(np.uint8), cv2.DIST_L2, 5) / s; keep = ss(.8, G["wide"], d)
+    # (the short hairs that grow out of the skin at the forehead are in the photograph's own cut-out, thinner and thinner over half a centimetre. Taken away with the rest the hair began with a clean edge, like a cap; as strong as the hair itself they were black splinters.
+    # Where it stands close the hair stays whole, and what is thinner keeps six tenths: that is under what the page draws as solid, so they and the shade between them lie softly on the skin)
+    dense = ss(.62, .86, cv2.GaussianBlur(al, (0, 0), .7 * s)); return al * (1 - np.clip(r * 1.3, 0, 1) * (1 - np.maximum(np.maximum(keep, dense), .60)))
 def filled_in(al, s, was):
     """Small gaps between the locks closed: not at the outline, and nowhere where `off` took hair away."""
     m = cv2.GaussianBlur(al, (0, 0), 1.3 * s); return np.maximum(al, ss(.55, .85, m) * np.clip(1 - 4 * np.maximum(0, was - al), 0, 1) * (al > .02))
@@ -90,17 +93,35 @@ def behind_ears(Z, skin, gx, gy, there):
         if share is None or share < .15 or len(p) < 30: continue
         d, i = cKDTree(p[:, :2]).query(np.c_[gx.ravel(), gy.ravel()], 6); w = (1 - ss(4., 13., d[:, 0])).reshape(Z.shape); lim = (p[i, 2].min(1) - 3.5).reshape(Z.shape); Z = Z * (1 - w) + np.minimum(Z, lim) * w
     return np.maximum(Z, skin)
+def by_shoulder(xyz, side, x0=42., y0=-88.):
+    """How much a place (mm from between the eyes) belongs to the hair that goes behind a shoulder."""
+    w = np.zeros(xyz.shape[:-1], np.float32)
+    for sg in ((1, -1) if side == 0 else (side,)): w = np.maximum(w, ss(x0, x0 + 14, xyz[..., 0] * sg) * ss(y0, y0 - 16, xyz[..., 1]))
+    return w
+def behind_shoulder(Z, skin, xyz, side, x0=42., y0=-88.):
+    """Hair that falls behind a shoulder (HAIR[ID]["behind"]: 1 their left, -1 their right, 0 both): there it lies behind the shoulder's upper edge, 26 mm, and the 14 the page draws it nearer (relief.ts). `xyz`: the grid's places, mm from between the eyes. In front of the shoulder its cut edge hung over the jacket like a wedge."""
+    w = by_shoulder(xyz, side, x0, y0)
+    ny, nx = Z.shape; top = np.full(nx, np.nan)
+    for i in range(nx):
+        j = np.where((w[:, i] > .3) & (skin[:, i] > -900))[0]
+        if len(j): top[i] = np.median(skin[j[:2], i])
+    ok = ~np.isnan(top)
+    if not ok.any(): return Z
+    top = np.interp(np.arange(nx), np.where(ok)[0], top[ok]); top = cv2.GaussianBlur(top.astype(np.float32)[None], (0, 0), 1.2)[0]; return Z * (1 - w) + (top[None] - 40.) * w
 def round_ears(al, ears, s, pics):
     """The pictures of the hair have holes where the ears are, a little larger than ours: between an ear and the hair round it there would be the wall. There, and a little way behind the ear, the hair goes on (not in front of the ear, and not where no hair is near). `ears`: their points as this view has them; `s`: dots a mm; `pics`: what goes on with it."""
-    h, w = al.shape; new = np.zeros((h, w), bool); gx, gy = np.meshgrid(np.arange(w), np.arange(h)); hair = (al > .5).astype(np.uint8)
+    h, w = al.shape; new = np.zeros((h, w), bool); gx, gy = np.meshgrid(np.arange(w), np.arange(h)); hair = (al > .5).astype(np.uint8); open_ = np.zeros((h, w), np.float32)
     for p in ears:
         hull = np.zeros((h, w), np.uint8); cv2.fillPoly(hull, [cv2.convexHull(p.astype(np.float32)).astype(np.int32)], 1); a = hull.sum()
         if a < 60 * s * s or (hair[hull > 0]).mean() > .9: continue
-        c, far = p.mean(0), np.sign(p[:, 0].mean() - w / 2 if abs(p[:, 0].mean() - w / 2) > w * .1 else 1); d = 9 * s; pad = int(d) + 2; both = cv2.copyMakeBorder(np.maximum(hair, hull), pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0); both = cv2.morphologyEx(both, cv2.MORPH_CLOSE, disc(d))[pad:-pad, pad:-pad]; ring = (both > 0) & (cv2.dilate(hull, disc(8 * s)) > 0) & (hull == 0) & (hair == 0); ring &= ((gx - c[0]) * far > 0) | (gy < p[:, 1].min() + .12 * np.ptp(p[:, 1])); new |= ring | ((cv2.dilate(ring.astype(np.uint8), disc(4.5 * s)) > 0) & (hull > 0) & (hair == 0))
-    if new.sum() < 4 * s * s: return (al, *pics)
+        if (hair[hull > 0]).mean() < .30:  # (an ear one sees whole stays whole: ours lies a few millimetres off the photograph's, and hair over its upper end cut it off in steps)
+            open_ = np.maximum(open_, cv2.GaussianBlur(cv2.erode(hull, disc(max(1., .5 * s))).astype(np.float32), (0, 0), max(.6, .25 * s))); print(f"    an ear stays free of hair ({100 * (hair[hull > 0]).mean():.0f} of 100 lay under it)")
+        c, far = p.mean(0), np.sign(p[:, 0].mean() - w / 2 if abs(p[:, 0].mean() - w / 2) > w * .1 else 1); d = 9 * s; pad = int(d) + 2; both = cv2.copyMakeBorder(np.maximum(hair, hull), pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0); both = cv2.morphologyEx(both, cv2.MORPH_CLOSE, disc(d))[pad:-pad, pad:-pad]; ring = (both > 0) & (cv2.dilate(hull, disc(8 * s)) > 0) & (hull == 0) & (hair == 0); ring &= ((gx - c[0]) * far > 0) | (gy < p[:, 1].min() + .12 * np.ptp(p[:, 1])); top_ = gy < p[:, 1].min() + .45 * np.ptp(p[:, 1]); new |= ring | ((np.where(top_, cv2.dilate(ring.astype(np.uint8), disc(1.4 * s)), cv2.dilate(ring.astype(np.uint8), disc(4.5 * s))) > 0) & (hull > 0) & (hair == 0))  # (over its upper end only a little: the page draws what lies there before the ear, and it cut the ear off in steps; with nothing over it the wall was seen beside its rim)
+    new &= cv2.dilate(hair, disc(3. * s)) > 0  # (3 mm further than the photograph has hair, no more: a wider band lay over the ear's own edge; behind it is the dark ground, relief.ts, underHair)
+    if new.sum() < 4 * s * s: return ((al * (1 - open_)).astype(np.float32), *pics)
     sure = (al > .9).astype(np.uint8); _, lb = cv2.distanceTransformWithLabels(1 - sure, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ky, kx = np.where(sure); at = np.zeros((lb.max() + 1, 2), int); at[lb[ky, kx]] = np.stack([ky, kx], 1); W = cv2.GaussianBlur(cv2.dilate(new.astype(np.uint8), np.ones((3, 3))).astype(np.float32), (0, 0), .7); k = (W * (1 - np.clip(al, 0, 1)))[..., None]; out = []
     for i in pics: q = cv2.GaussianBlur(i[at[lb][..., 0], at[lb][..., 1]].astype(np.float32), (0, 0), .5 * s); out.append((i * (1 - k) + q * k).astype(np.float32))
-    print(f"    round the ears {new.sum() / s ** 2:.0f} mm2 more hair"); return (np.maximum(al, W).astype(np.float32), *out)
+    print(f"    round the ears {new.sum() / s ** 2:.0f} mm2 more hair"); return ((np.maximum(al, W) * (1 - open_)).astype(np.float32), *out)
 def ear_seen(who, dir_, v, ears):
     """What colour the ears have in the photograph of the talk, where they are not under the hair (for head_light.py): the head is turned a little otherwise there than in the game, so dot upon dot the ear would get the light of hair and wall."""
     o = {}; c = cv2.GaussianBlur(v, (0, 0), 1.)[..., ::-1].astype(np.float32); warm = ((c[..., 0] - c[..., 2]) / (c.max(-1) + 1) > .17) & (c[..., 0] > 58)
@@ -127,4 +148,4 @@ def beard(who, out, dir_, views, L=None):
         far = cv2.distanceTransform(1 - cv2.dilate(hair, disc(.8 * mm)), cv2.DIST_L2, 5) / mm; lips = cv2.fillPoly(np.zeros((h, w_), np.uint8), [np.round(m[near_[:20]]).astype(np.int32)], 1); bare = (on & (far > .3) & (far < 9) & (sq > .5) & (look(cv2.dilate(lips, disc(1. * q[3])).astype(np.float32), cv2.INTER_LINEAR) < .3) & (look(nose.astype(np.float32), cv2.INTER_LINEAR) < .3) & (X[..., 1] < -16)).astype(np.float32); bl = lambda i, r: cv2.GaussianBlur(i, (0, 0), r); r_ = np.log(np.maximum(bl(flat.astype(np.float32), 1.2 * mm), 1e-3) / np.maximum(bl(pic, 1.2 * mm), 1e-3)); R, left = np.zeros_like(r_), np.ones((n, n), np.float32)
         for z in (2., 4., 8., 16., 40.): b = bl(bare, z * mm); t = np.clip(b * 5, 0, 1) * left; R += bl(r_ * bare[..., None], z * mm) / np.maximum(b, 1e-4)[..., None] * t[..., None]; left = left - t
         R = np.clip(R, -1.6, 1.6); o = o * (1 - w1[..., None]) + np.clip(pic * np.exp(R), 0, 1) * w1[..., None]; a = a + at * sq; print(f"  the photograph's own hairs on the lip: {(w1 > .5).sum() / mm ** 2:.0f} mm2, its light times {np.exp(np.median(R[w1 > .5], 0))[::-1].round(2) if (w1 > .5).any() else 0}, marks off by {np.linalg.norm(d, axis=1).mean() / q[3]:.1f} mm")
-    np.save(f"{dir_}/{who}/beard.npy", cv2.resize(a, (512, 512), interpolation=cv2.INTER_AREA)); cv2.imwrite(f, np.clip(to_srgb(o), 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 93]); z = cv2.imread(f"{out}/{who}-zone.webp").astype(np.float32); s = cv2.resize(a, z.shape[1::-1], interpolation=cv2.INTER_AREA)[..., None]; z = z * (1 - s) + np.array([110., z[..., 1].max() * 0, 225.]) * s; cv2.imwrite(f"{out}/{who}-zone.webp", z.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82]); print(f"  beard on the skin: {(a > .4).sum()} dots, light {np.median(o[a > .6] @ W3) if (a > .6).any() else 0:.3f}")
+    np.save(f"{dir_}/{who}/beard.npy", cv2.resize(a, (512, 512), interpolation=cv2.INTER_AREA)); cv2.imwrite(f, np.clip(to_srgb(o), 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]); z = cv2.imread(f"{out}/{who}-zone.webp").astype(np.float32); s = cv2.resize(a, z.shape[1::-1], interpolation=cv2.INTER_AREA)[..., None]; z = z * (1 - s) + np.array([110., z[..., 1].max() * 0, 225.]) * s; cv2.imwrite(f"{out}/{who}-zone.webp", z.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82]); print(f"  beard on the skin: {(a > .4).sum()} dots, light {np.median(o[a > .6] @ W3) if (a > .6).any() else 0:.3f}")

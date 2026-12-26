@@ -49,6 +49,8 @@ export class Steady {
   }
   /** What was seen before is no longer wanted (another place, another film). */
   forget() { this.n = 0; }
+  /** How far this picture has been moved (in its own points). */
+  get moved(): THREE.Vector2 { return this.j; }
   /** Moves the picture that is about to be drawn (`w`, `h`: how many points it has); `settle` puts the camera back. */
   begin(cam: THREE.PerspectiveCamera, w: number, h: number, page: THREE.Vector2) {
     if (this.a.width !== page.x || this.a.height !== page.y) { this.a.setSize(page.x, page.y); this.b.setSize(page.x, page.y); this.n = 0; }

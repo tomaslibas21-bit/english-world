@@ -12,6 +12,10 @@ from scipy.spatial import cKDTree
 zup = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1); yup = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1); smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); Y = lambda v: v[:, 1]
 import re as _re
 WORK = os.environ.get("CAST_WORK", "/home/claude/work/cast")
+def IN_PHOTO(who):
+    """What of somebody's clothes the page takes from a photograph (shapes.ts leaves these pieces out): nothing under them may be missing, or the shirt has a hole there."""
+    from heads import CLOTH
+    return ("collar", "placket", "pleats", "buttons", "tie", "revers") if who in CLOTH else ()
 _src = open(__file__.rsplit("/", 1)[0] + "/hero_wear.py").read(); _a, _b = _src.index("quads = lambda fs"), _src.index("# ---- cutting out"); exec(_src[_a:_b])  # (rounding, exactly as the page does it)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 def mesh(name, v, f): me = bpy.data.meshes.new(name); me.from_pydata([tuple(x) for x in v], [], [list(dict.fromkeys(int(i) for i in q)) for q in f]); me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
@@ -694,11 +698,11 @@ def packed(D, path, looks_):
             m = pc == q; sg = ((mid[m] - mid[m].mean(0)) * fn[m]).sum() if q in c.get("ring", ()) else side[m][far_[m] >= np.median(far_[m])].sum() if c.get("both") else side[m].sum()
             if (sg < 0) != (q in c.get("inward", ())): f[m] = f[m][:, ::-1]; ft[m] = ft[m][:, ::-1]
         # (what lies well under something else is left out)
-        kept = np.arange(len(f)); more = [dict(v=v, f1=g) for (v, g), o in zip(soup, M) if o != k]
+        kept = np.arange(len(f)); hers = [o in IN_PHOTO(D.who) for o in M]; more = [dict(v=v, f1=g) for (v, g), o in zip(soup, M) if o != k]; real = [dict(v=v, f1=g) for (v, g), o, h_ in zip(soup, M, hers) if o != k and not h_]
         if more and c.get("L") is not None and k in SEWN:
-            up_ = tree(many(more)); pn0 = nrm(c["pv"], np.asarray(c["f1"])); cone_ = np.array([[0, 0, 1.]] + [[.8 * np.cos(a), .8 * np.sin(a), .6] for a in np.arange(6) * np.pi / 3]); lost = np.zeros(n, bool)
+            up_, real_ = tree(many(more)), tree(many(real)) if real else None; pn0 = nrm(c["pv"], np.asarray(c["f1"])); cone_ = np.array([[0, 0, 1.]] + [[.8 * np.cos(a), .8 * np.sin(a), .6] for a in np.arange(6) * np.pi / 3]); lost = np.zeros(n, bool)
             for i in range(n):
-                nn_ = pn0[i] * (1 if (c["pv"][i] - np.array(D.skinP.find_nearest(tuple(c["pv"][i]))[0])) @ pn0[i] >= 0 else -1); a = np.array([0, 1., 0]) if abs(nn_[1]) < .9 else np.array([1., 0, 0]); x = np.cross(a, nn_); x /= np.linalg.norm(x); y = np.cross(nn_, x); lost[i] = all(up_.ray_cast(Vector(c["pv"][i] + nn_ * .0005), Vector(x * h[0] + y * h[1] + nn_ * h[2]), .10)[0] is not None for h in cone_)
+                nn_ = pn0[i] * (1 if (c["pv"][i] - np.array(D.skinP.find_nearest(tuple(c["pv"][i]))[0])) @ pn0[i] >= 0 else -1); a = np.array([0, 1., 0]) if abs(nn_[1]) < .9 else np.array([1., 0, 0]); x = np.cross(a, nn_); x /= np.linalg.norm(x); y = np.cross(nn_, x); by = lambda T_: all(T_.ray_cast(Vector(c["pv"][i] + nn_ * .0005), Vector(x * h[0] + y * h[1] + nn_ * h[2]), .10)[0] is not None for h in cone_); lost[i] = by(up_) and (not any(hers) or (real_ is not None and by(real_)) or np.hypot(c["pv"][i][0], c["pv"][i][2] - D.NECK[2]) < .100 * D.k and c["pv"][i][1] > D.NECK[1] - .055)  # (under what the page takes from a photograph only what rises round the neck is left out: further out there would be a hole)
             near_ = lost.copy(); [np.logical_and.at(near_, f[:, i], lost[f[:, j]]) for i in range(4) for j in range(4)]; kept = np.where(~near_[f].all(1))[0]
             if len(kept) < len(f): print(f"  {k}: {len(f) - len(kept)} of {len(f)} faces are under other cloth", flush=True); f, ft = f[kept], ft[kept]
         # (three-cornered faces end in the same point twice)

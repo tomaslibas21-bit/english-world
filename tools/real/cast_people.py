@@ -171,6 +171,11 @@ CAST = {
                face=dict(face_w=132.5, cheek_w=118, jaw_w=96, chin_w=36.5, eye_len=34, eye_open=13.5, eye_gap=34.5, eye_tilt=4, eye_nose=42, nose_w=35, nose_tip=0.5, nose_mouth=12.5, mouth_w=54, lip_up=7.8, lip_low=9.9, mouth_chin=31.5)),
     "patel": who(M, .54, .80, .48, 1.70, "mx", "round .45, full face .35, aged .3, cheeks .4, broad nose .3, round tip .3, wide mouth .25, big eyes .15, double chin .35, belly .35, neck .3, double chin .2, wide chin .2",
                face=dict(face_w=144, cheek_w=137.5, jaw_w=122, chin_w=48, eye_len=30, eye_open=10.7, eye_gap=33, eye_tilt=0, eye_nose=40.5, nose_w=39, nose_mouth=14, mouth_w=54.5, lip_up=6.2, lip_low=8.6, mouth_chin=39.5)),
+    # (the two of the lotería: loteria.ts)
+    "beto": who(M, .50, .80, .48, 1.70, "mx", "round .45, full face .35, aged .3, cheeks .4, broad nose .3, round tip .3, wide mouth .25, big eyes .15, double chin .35, belly .35, neck .3, double chin .2, wide chin .2",
+               face=dict(face_w=144, cheek_w=137.5, jaw_w=122, chin_w=48, eye_len=30, eye_open=10.7, eye_gap=33, eye_tilt=0, eye_nose=40.5, nose_w=39, nose_mouth=14, mouth_w=54.5, lip_up=6.2, lip_low=8.6, mouth_chin=39.5)),
+    "tona": who(F, .72, .66, .42, 1.55, "cafe", "round .4, full face .15, cheekbones .3, cheeks .3, broad nose .15, wide wings .1, lips .3, wide mouth .4, big eyes .5, strong arms .3, aged .1, full face .25, double chin .15",
+               face=dict(face_w=132, cheek_w=125, jaw_w=101.5, chin_w=39, eye_len=33, eye_open=12.1, eye_gap=32.5, eye_tilt=5, eye_nose=40, nose_w=37.5, nose_mouth=12.5, mouth_w=54, lip_up=8.2, lip_low=10.4, mouth_chin=33)),
     "dan": who(M, .06, .42, .54, 1.79, "dark", "oval .4, narrow head .25, cheekbones .35, wide wings .1, lips .25, wide mouth .45, big eyes .45, big ears .2, lean face .2",
                face=dict(face_w=141, cheek_w=125.5, jaw_w=107, chin_w=41.5, eye_len=32, eye_open=10.8, eye_gap=35, eye_tilt=2, eye_nose=42, nose_w=40, nose_mouth=14, mouth_w=57.5, lip_up=7.1, lip_low=9.5, mouth_chin=36)),
     "nora": who(F, .10, .40, .48, 1.68, "pale", "oval .5, heart .1, cheekbones .35, narrow chin .3, narrow nose .45, fine tip .3, lips .25, wide mouth .4, big eyes .55, eyes up .2, long nose .1",

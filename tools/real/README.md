@@ -61,6 +61,9 @@ command only (it breaks `bpy`).
 - The two main characters' faces (`public/real/hero-*-face*.webp`, and the shape of their heads) are worked out by `tools/real/face/` from pictures that
   a picture generator made for this game: two people who do not exist. The finder of face points used for it is MediaPipe's face mesh (Apache 2.0);
   it only runs when a head is made, nothing of it is in the game.
+- The talks as film (`public/real/talk/`, a test, off unless chosen: `?talk=film`): Itzel, Don Rigo and Camila, a picture of each made with Google's Nano Banana 3 after our own figures in our own talk, and
+  two clips from each picture made with Google Flow (Omni 1.2 Flash) in the owner's account. Invented adults, no real person. `tools/real/talk_clips.py` cuts them out, packs them and works out how one goes over into
+  the other; `talkfilm.ts` shows them; `tools/real/talkfilm.mjs … --film` films a whole talk. (26 Dec: no clips here yet, the owner chooses a style first.)
 - Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
   any use, also in products that are sold; the recordings themselves may not be sold as they are. BVH files:
   github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion). Taken from it for single moments of the two main characters

@@ -18,6 +18,8 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   // what a style sheet, the title page or the first minute asks for, and what the host serves as it is
   [/^scenes-es\/s63-party\/welcome\.webp$|^title\/|^loteria\/back\.webp$|^scenes\/road\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
   [/^assets\/(pc|mh)-.*\.bin$/, "town"],
+  // (the talks as film, off unless chosen: both clips of a person at once, as soon as one is near them)
+  [/^real\/talk\/\w+\.json$/, "talk/sheets"], [/^real\/talk\/(\w+)-(?:hear|say)(-s)?\.mp4$/, (m) => `talk/${m[1]}-${tier(m.input)}`, 12 * MB],
   [/\.(html|js|css|woff2|json|svg)$/, ""],
   // the pictures of the talks, situation by situation
   [new RegExp(`^${TOWN.scenes}/([^/]+)/`), (m) => `scenes/${m[1]}`, 1.5 * MB],

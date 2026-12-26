@@ -30,7 +30,7 @@ the neck. Square format, not cropped, not moved, not scaled, so that it can be l
 1. `head_fit.py`, `head_skin.py ID`: the head's shape, its skin's sheet, the ears. `ahead` in `heads.py` is what it prints about the side's picture.
 2. `cast.py`: packs shapes and ears.
 3. `hair_relief.py ID`: the hair as reliefs from four sides and one for the talk; `hair_roots.py` lays hairline, parting and beard on the skin.
-4. `moment.mjs` and `head_light.py`, two rounds: the photograph's light.
+4. `moment.mjs` and `head_light.py`, two rounds: the photograph's light. After the last one `head_fine.py`: pores, lines and brow hairs out of the same photograph (it always starts from the sheet as `head_skin.py` and the hair left it; after hair is made anew it has to run again, and one more picture shows it).
 5. `cloth_photo.py ID`: the photographed clothes, as seen from in front on the resting body. They move with it; what no photograph shows takes their colour.
 6. `num.py ID SHOT`, `whites.py`: ours beside the photograph in numbers (width of the face in mm, colours, grain, irises, whites). What it says about widths goes into `wide` and `ears` (`heads.py`).
 
@@ -65,6 +65,17 @@ the neck. Square format, not cropped, not moved, not scaled, so that it can be l
   warmer than the rest and belongs to it; where sun makes it white it goes on as it is just before.
 - Loose hair: the far ear lies behind the corner of the eye. Hair is closed only round ears one sees (`hide`: how much of an ear has to be free to count as seen), or a dark wedge runs into the eye.
 - From where the photograph was taken there is hair wherever it shows hair: the relief is drawn 14 mm nearer there (`relief.ts`), or cheeks and collars come through it.
+- The picture of the clothes shows a collar further from the neck than the photograph of the talk does: `like`: places of the collar in the one and in the other (both as shares of the first), the picture is bent so that the talk sees them there.
+  `snug` in `people.ts`: how far the collar reaches from the neck; `till`: where its leaf goes over into the collar behind the neck.
+- Nobody has drawn the clothes alone? If hair hides little of them, `steps/cloth_talk.py` cuts them out of the photograph of the talk itself.
+- A shirt that is mostly free of hair in the photograph of the talk needs no drawn picture: that photograph's own cloth above its edge, the drawn one below, bent (pairs of places read in both, a thin plate between them) and coloured
+  like it (by how light a dot is among its own). `talk=.11`: such a picture stays where it is up to 11 cm from the middle and is pushed on to our outline only further out, or the collar is pushed aside with the shoulder.
+- Clothes were lighter or darker than in the photograph by the hand's breadth (a sleeve in the shade, a sunny shoulder): `cloth_light.py ID` after each round of light, then `cloth_photo.py ID` again. The sheet of the light is
+  one quiet number there: photographed cloth doesn't take it.
+- `apart` in `HAIR` (mm from the middle, 42 as usual): from where on hair that goes behind a shoulder goes behind it. Too near and it is behind the neck, and beside the jaw there is a step.
+- The hairline: the photograph's short hairs at the forehead stay, thinner and thinner (`hair_roots.py`, `off`). Cut off, hair begins like a cap; as strong as the rest they are black splinters.
+- What carries the collar reaches onto the upper arm only without a standing collar: there skin and shirt move apart, and the picture was laid down shifted (pleats on the sleeve).
+- A dark patch on a cheek that no round of light takes away is hair that lay there in the photograph (`head_light.py` looks for small dark ones now).
 - Eyes: lower lashes few, thin and fair (a dark line there is make-up), upper ones uneven and shorter, the light in the eye a soft window, the wet corner dull.
 
 **6. The mark.** "Left (two views): a photo-like target of an invented woman. Right: a frame out of our real-time 3D browser game … Be a strict judge of the right picture only. 1) From 0 to 10: could the woman
