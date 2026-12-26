@@ -1,7 +1,7 @@
-// Check the names on both sides of Puerto Colibrí's hulls and the fit of each fishing boat's cooler.
+// Check the names on both sides of Puerto Colibrí's hulls and the fit of the fishing boats' fittings.
 // VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_boats.mjs
 import assert from "node:assert/strict";
-import { Raycaster, Vector3 } from "three";
+import { Color, Raycaster, Vector3 } from "three";
 import { Boats } from "../../src/game/real/sea/boats.ts";
 import { EDITION } from "../../src/edition.ts";
 
@@ -20,20 +20,27 @@ for (const tier of ["phone", "pc"]) {
     }
     console.log(tier, model, "both names face out and read left to right");
     if (model === "lancha") {
-      const p = b.near[0].geometry.getAttribute("position"), ray = new Raycaster();
-      // The cooler sits between the forward bench and the bulkhead. Cast from outside through its vertices.
-      let max = -Infinity, count = 0;
-      for (let i = 0; i < p.count; i++) {
-        const v = new Vector3().fromBufferAttribute(p, i);
-        if (v.z < 1.83 || v.z > 2.17 || v.y > 0.3) continue;
-        const side = Math.sign(v.x) || 1;
-        ray.set(new Vector3(side * 2, v.y, v.z), new Vector3(-side, 0, 0));
-        const hit = ray.intersectObject(b.group.children[0])[0];
-        if (!hit) throw new Error("no hull beside cooler");
-        max = Math.max(max, side * (v.x - hit.point.x)); count++;
+      const hull = b.group.children[0], ray = new Raycaster();
+      // Cast from outside, on the side nearest each corner, against the painted hull.
+      function inside(name, mesh, select, colour) {
+        const p = mesh.geometry.getAttribute("position");
+        let gap = Infinity, count = 0;
+        for (let i = 0; i < p.count; i++) {
+          const v = new Vector3().fromBufferAttribute(p, i);
+          if (!select(v)) continue;
+          if (colour && new Color().fromBufferAttribute(mesh.geometry.getAttribute("color"), i).getHexString() !== colour) continue;
+          const side = Math.sign(v.x) || 1;
+          ray.set(new Vector3(side * 2, v.y, v.z), new Vector3(-side, 0, 0));
+          const hit = ray.intersectObject(hull)[0];
+          assert.ok(hit, "no hull beside " + name);
+          gap = Math.min(gap, side * (hit.point.x - v.x)); count++;
+        }
+        assert.ok(count > 0 && gap > 0.002, name + " touches or crosses hull");
+        console.log(tier, count, name, "vertices inside by at least", Math.floor(gap * 1000), "mm");
       }
-      assert.ok(count > 0 && max < 0, `cooler through hull by ${max} m`);
-      console.log(tier, count, "cooler vertices inside by at least", Math.floor(-max * 1000), "mm");
+      inside("cooler", b.near[0], v => v.z > 1.83 && v.z < 2.17 && v.y < 0.3);
+      inside("bench base", hull, v => v.z > 1.63 && v.z < 1.87 && v.y < 0, "b7c9c9");
+      inside("bulkhead", hull, v => Math.abs(v.z - 2.166) < 0.001 && v.y < 0 && Math.abs(v.x) > 0.1, "a9c6c8");
     }
   }
   boats.dispose();
