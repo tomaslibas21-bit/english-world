@@ -17,6 +17,7 @@ import { ownValue } from "./see";
 import { SUN } from "./light";
 import { hidden } from "./squares";
 import { still } from "./squeeze";
+import { loadPicture } from "./thrift";
 import { contactMaterial, contactShape, Pack, type PersonLook } from "./person";
 import { shoesFrom, shoesOf, Soles } from "./soles";
 import { bits, breath as rest } from "./turns";
@@ -34,7 +35,7 @@ let around: Record<string, Place> | null = null; const placeOf = (s: Spot): Plac
 // ---- what comes from the server, once for the whole visit
 const packs = new Map<string, Promise<Pack>>(), prints = new Map<string, Promise<THREE.Texture>>(), fine = new Map<string, Promise<THREE.BufferGeometry | null>>(), NONE = new THREE.BufferGeometry().setIndex([]), light = new Map<string, THREE.BufferGeometry>(), moves = new WeakMap<Pack, Record<string, Clip>>();
 const pack = (u: string) => { let p = packs.get(u); if (!p) { packs.set(u, (p = Pack.load(u))); p.catch(() => packs.delete(u)); } return p; };
-const picture = (u: string) => { let p = prints.get(u); if (!p) { prints.set(u, (p = new Promise((ok, no) => new THREE.TextureLoader().load(u, (t) => { t.colorSpace = u.includes("marks") ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; ok(still(t)); }, undefined, no)))); p.catch(() => prints.delete(u)); } return p; };
+const picture = (u: string) => { let p = prints.get(u); if (!p) { prints.set(u, (p = loadPicture(u).then((t) => { t.colorSpace = u.includes("marks") ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; return still(t); }))); p.catch(() => prints.delete(u)); } return p; };
 /** (one after the other, so that no two are unpacked in the same moment) */
 let line: Promise<unknown> = Promise.resolve();
 /** the skin of a portrait, laid round the head */

@@ -39,9 +39,9 @@ command only (it breaks `bpy`).
   is small enough to do it when it opens), `view.ts` (what the camera must not go through).
 - `kit.ts` (shapes and where their light lies), `materials.ts`, `surfaces.ts`, `light.ts` (sun, sky, film curve),
   `stage.ts` (puts it together; shadows), `plants.ts`, `foliage.ts` (leaves drawn on one sheet), `taxi.ts` (all cars).
-- Faces, skin, ears, hands, linen and loose hair of the people one talks to come from pictures made with ChatGPT in the owner's Chrome: invented adults, no real person
-  (`public/real/cast/*-face|-ear|-zone|-light|-locks.webp`, `hands-*.webp`, `cloth-*.webp`; how: `heads/README.md`; tools: `head_fit.py`, `head_skin.py`, `ear.py`, `hand_skin.py`,
-  `cloth_sheet.py`, `moment.mjs`, `head_light.py`, `hair_relief.py`, `film.py`).
+- Faces, skin, ears, hands, hair, clothes and embroidery of the people one talks to come from pictures made with ChatGPT in the owner's Chrome: invented adults, no real person
+  (`public/real/cast/*-face|-ear|-zone|-light|-locks|-worn|-sewn.webp`, `hands-*.webp`, `cloth-*.webp`; how: `heads/README.md`; tools: `head_fit.py`, `head_skin.py`, `ear.py`, `hand_skin.py`,
+  `cloth_sheet.py`, `moment.mjs`, `head_light.py`, `hair_relief.py`, `hair_roots.py`, `cloth_photo.py`, `sewn_sheet.py`, `film.py`).
 - `cast.ts` and `cast/` (those one talks to indoors: one method, and what is different from person to person in `cast/people.ts` and
   `tools/real/cast_people.py`; how to look at them: the head of `sample/cast.ts`), `rooms/talkers.ts` (puts them into the rooms).
   Their tools: `cast.py` (bodies; faces by measures: `face_shape.py`; what a smile is: `cast_moods.py`), `skin_cast.py`, `cast_pose.mjs` (how they stand
