@@ -36,7 +36,7 @@ I started with 53 pairs of phone and desktop geometry views, then repeated the s
 
 **Buoys.** In town/shore.ts the independent sine put the orange centres 20.2 cm below to 24.9 cm above the local surface. In 13 of 19,200 positions the 24 cm radius cleared the water. Now they follow seaY plus the mean offset of 25 mm. The check drives all sixteen instance matrices for one minute at 20 Hz on each tier. Maximum error against seaY was below 0.000001 m. This measures the wave function. Interpolation of the water mesh can differ.
 
-**Cart.** In maple/s2-walk.ts the tap ended 4.6 cm above the counter beside a 22.5 cm cup. A navy stand puts the outlet at 25 cm and the model has a small lever. Twenty smaller tapered lemons lie in a shallow tray in place of eighteen 15.6 cm glossy balls. Close and side views show the clearance. The cart footprint, counter, seller and signs are unchanged.
+**Cart.** In maple/s2-walk.ts the tap ended 4.6 cm above the counter beside a 22.5 cm cup. A navy stand puts the outlet at 25 cm and the model has a small lever. Twenty smaller tapered lemons lie in a shallow tray in place of eighteen 15.6 cm glossy balls. Close and side views show the clearance. A 0.4 mm contact scan found two top lemons up to 2 mm above the lower layer. Lowering the top tier by 2.5 mm brought all five into contact. The cart footprint, counter, seller and signs are unchanged.
 
 ## Checks and handover
 

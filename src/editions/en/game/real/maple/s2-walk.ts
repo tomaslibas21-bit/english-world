@@ -98,7 +98,7 @@ function lemonade(k:Kit){
     const lemon=(x:number,z:number,upper:boolean)=>{
       const scale=.94+r()*.09, angle=(r()-.5)*(upper?2.8:.65);
       const tint=hex(["#edbf37","#e3b533","#f2cd45","#e7c84a"][Math.floor(r()*4)]);
-      k.at(x,1.069+.048*scale+(upper ? .068 : 0),z,angle,()=>{
+      k.at(x,1.069+.048*scale+(upper ? .0655 : 0),z,angle,()=>{
         const profile=[[-.062,0],[-.038,.036],[0,.048],[.037,.035],[.065,0]];
         k.grid("plain",profile.map(([u,radius])=>Array.from({length:7},(_,i):V3=>{
           const a=Math.PI*i/3;
