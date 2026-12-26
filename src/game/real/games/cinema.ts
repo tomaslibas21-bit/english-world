@@ -5,12 +5,14 @@ import * as THREE from "three";
 import { EDITION } from "../../../edition";
 import { frameSeconds } from "../turns";
 import { HALL, type HallFrame } from "../../cinema/hall";
-import { filmRect, type FilmRect } from "../../cinema/program";
+import { BEATS, FILM_SECONDS, filmRect } from "../../cinema/program";
 import { Folk, type Spot } from "../folk";
 import type { Tier } from "../materials";
 import "./cinema.css";
 
-/** the light of the film's cards (they lie over the picture as pages of their own, so they are not in it) */ const CARD = new THREE.Vector3(0.70, 0.62, 0.47);
+// The title is a dark blue card with cream lettering over about a third of the picture.
+// It is drawn by the interface, so it isn't in the projector's colour sample.
+const CARD = new THREE.Vector3(0.10, 0.11, 0.11);
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** The screen: how far from the eye, its middle's height, how high it is; the eye. */
 const D = 6.4, UP = 2.52, HIGH = 2.5, EYE = 1.5;
@@ -36,9 +38,10 @@ function aged(m: THREE.MeshStandardMaterial, key: string, code: string) { const 
 const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export class Hall {
-  private scene = new THREE.Scene(); private front = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(40, 1, 0.05, 60); private folk: Folk | null = null; private halves: Drape[] = []; private frame = new THREE.Group(); private lamps: THREE.PointLight[] = []; private glows: THREE.Mesh[] = []; private house: THREE.HemisphereLight; private film: THREE.PointLight[] = []; private filmF: THREE.PointLight[] = []; private houseF: THREE.HemisphereLight; private beam: THREE.Mesh; private rt = new THREE.WebGLRenderTarget(64, 36, { depthBuffer: true }); private px = new Uint8Array(64 * 36 * 4); private col = [V3(), V3(), V3()]; private want = [V3(), V3(), V3()]; private n = 0; private last = 0; private wide = 0; private gone = false; private keep: { dispose(): void }[] = []; private legs: Drape[] = []; private feet: THREE.PointLight[] = []; private top: THREE.Mesh | null = null; private bulb: THREE.MeshBasicMaterial;
+  private scene = new THREE.Scene(); private front = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(40, 1, 0.05, 60); private folk: Folk | null = null; private halves: Drape[] = []; private frame = new THREE.Group(); private lamps: THREE.PointLight[] = []; private glows: THREE.Mesh[] = []; private house: THREE.HemisphereLight; private film: THREE.PointLight[] = []; private filmF: THREE.PointLight[] = []; private houseF: THREE.HemisphereLight; private beam: THREE.Mesh; private rt = new THREE.WebGLRenderTarget(1, 1); private px = new Uint8Array(0); private col = [V3(), V3(), V3()]; private want = [V3(), V3(), V3()]; private sampled = -1; private last = 0; private wide = 0; private gone = false; private keep: { dispose(): void }[] = []; private legs: Drape[] = []; private feet: THREE.PointLight[] = []; private top: THREE.Mesh | null = null; private bulb: THREE.MeshBasicMaterial;
+  private seated = false;
   private screen = { value: V3() }; private rim!: (m: THREE.MeshStandardMaterial, k: number, hair?: boolean) => THREE.MeshStandardMaterial;
-  constructor(private r: THREE.WebGLRenderer, tier: Tier, at: string) {
+  constructor(tier: Tier, at: string) {
     const pc = tier === "pc", mat = (p: THREE.MeshStandardMaterialParameters) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, ...p }); this.keep.push(m); return m; }, pile = relief(pc ? 256 : 128, (x, y) => 0.5 * hash(Math.floor(x * 256), Math.floor(y * 256)) + 0.5 * hash(Math.floor(x * 64), Math.floor(y * 128))), slats = relief(128, (x) => Math.min(1, Math.max(0, 6 * Math.abs((x * 4) % 1 - 0.5) - 0.4))); this.keep.push(pile, slats); pile.repeat.set(9, 14);
     // (velvet: dark where one looks straight at it, bright where it turns away)
     const velvet = mat({ color: new THREE.Color(WINE), roughness: 0.92, normalMap: pile, normalScale: new THREE.Vector2(0.35, 0.35), side: THREE.DoubleSide, vertexColors: true }); velvet.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float e = 1. - abs(dot(normalize(normal), normalize(vViewPosition))); outgoingLight *= .55 + 1.5 * pow(e, 1.6); outgoingLight += diffuseColor.rgb * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * pow(e, 3.) * 1.4; }\n#include <opaque_fragment>"); };
@@ -100,19 +103,77 @@ export class Hall {
   }
   /** What the film shows just now, left, middle and right: the hall's light. */
   private read(f: HallFrame) {
-    const r = this.r, was = r.getRenderTarget(), k = r.getPixelRatio(), w = 16, h = 9, W = Math.min(64, Math.floor(w * k)), H = Math.min(36, Math.floor(h * k)); r.setRenderTarget(this.rt); f.film({ aspect: f.rect.aspect, width: w, height: h, left: 0, top: 0, bottom: 0 } as FilmRect, true); r.readRenderTargetPixels(this.rt, 0, 0, W, H, this.px); r.setRenderTarget(was); const s = [V3(), V3(), V3()], c = [0, 0, 0]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const j = Math.min(2, Math.floor((x / W) * 3)), i = (y * W + x) * 4; s[j].x += this.px[i] / 255; s[j].y += this.px[i + 1] / 255; s[j].z += this.px[i + 2] / 255; c[j]++; } s.forEach((v, j) => this.want[j].copy(v.multiplyScalar(1 / Math.max(1, c[j]))));
+    const r = f.renderer, was = r.getRenderTarget(), k = r.getPixelRatio(), aspect = f.rect.aspect;
+    // On phones the film keeps the sandwich at least 29 CSS pixels wide. At 16 pixels
+    // it would fill the light sample and colour the entire hall like a loaf of bread.
+    const width = this.pc ? 16 : 160, height = Math.round(width / aspect);
+    const W = Math.max(1, Math.round(width * k)), H = Math.max(1, Math.round(height * k));
+    this.rt.setSize(W, H);
+    if (this.px.length < W * H * 4) this.px = new Uint8Array(W * H * 4);
+    try {
+      r.setRenderTarget(this.rt);
+      f.film({ aspect, width, height, left: 0, top: 0, bottom: 0 }, true);
+      r.readRenderTargetPixels(this.rt, 0, 0, W, H, this.px);
+    } finally { r.setRenderTarget(was); }
+    const count = [0, 0, 0];
+    for (const c of this.want) c.setScalar(0);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const j = Math.floor(x * 3 / W), i = (y * W + x) * 4, c = this.want[j];
+      c.x += this.px[i]; c.y += this.px[i + 1]; c.z += this.px[i + 2]; count[j]++;
+    }
+    this.want.forEach((v, j) => v.multiplyScalar(1 / (255 * Math.max(1, count[j]))));
   }
   draw(f: HallFrame) {
     const { renderer: r, width: W, height: H, rect: q, time: t } = f, now = performance.now(), dt = this.last && !f.still ? frameSeconds(now - this.last) : 0; this.last = now; const w = HIGH * q.aspect, s = q.height / HIGH, cam = this.cam; this.fit(w);
     // the eye looks straight ahead: so the screen is exactly where the film's picture lies on the glass
     const ax = q.left + q.width / 2, ay = q.top + q.height / 2 + (UP - EYE) * s; cam.position.set(0, EYE, 0); cam.rotation.set(0, 0, 0); cam.aspect = W / H; cam.fov = (2 * Math.atan(H / s / 2 / D) * 180) / Math.PI; cam.setViewOffset(W, H, W / 2 - ax, H / 2 - ay, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     // before: lamps on, the curtain closed; it opens as they go down. At the end the other way round
-    const open = f.still ? (t < 1 || t >= 80 ? 0 : 1) : Math.min(ss(0.12, 1.12, t), ss(80.75, 79.75, t)), lamps = Math.min(1, ss(1.0, 0.1, t) + ss(79.9, 80.9, t)); if (this.n++ % 4 === 0) this.read(f); { const c = Math.max(ss(1.0, 1.35, t) * ss(5.5, 5.35, t), ss(73, 73.2, t) * ss(75.5, 75.3, t)); if (c > 0) for (const q of this.want) q.lerp(CARD, c); } for (let i = 0; i < 3; i++) { this.col[i].lerp(this.want[i], dt ? 1 - Math.exp(-dt * 9) : 1); const x = (i - 1) * w * 0.32; for (const [L, k] of [[this.film, 8.5 * open], [this.filmF, 6 * open]] as const) { L[i].color.setRGB(this.col[i].x, this.col[i].y, this.col[i].z); L[i].intensity = k; L[i].position.set(x, UP, -D + (L === this.film ? 0.95 : 1.5)); } }
+    // A storyboard may have just one exposure for the entire title. Start it with the screen clear.
+    // Leave time to see the shared sandwich, then bring the lamps back before the last exposure.
+    const left = FILM_SECONDS - t;
+    const open = f.still ? 1 : Math.min(ss(0.12, 1.12, t), ss(0.15, 1.15, left));
+    const lamps = f.still ? 0 : Math.max(ss(1, 0.1, t), ss(1, 0.1, left));
+    // Keep the title and final fade behind the velvet too. The game positions its own controls and targets.
+    document.documentElement.style.setProperty("--cinema-mask", (50 * (1 - open)).toFixed(2) + "%");
+    // Sample by film time. A held picture, a slow frame or a new showing need not wait for four more draws.
+    if (f.still || t < this.sampled || t - this.sampled >= 0.15 || (this.sampled < BEATS.title && t >= BEATS.title)) {
+      this.read(f);
+      this.sampled = t;
+      if (t < BEATS.title) for (const c of this.want) c.lerp(CARD, 0.32);
+    }
+    for (let i = 0; i < 3; i++) {
+      this.col[i].lerp(this.want[i], dt ? 1 - Math.exp(-dt * 9) : 1);
+      const x = (i - 1) * w * 0.32;
+      for (const [L, k] of [[this.film, 8.5 * open], [this.filmF, 6 * open]] as const) {
+        L[i].color.setRGB(this.col[i].x, this.col[i].y, this.col[i].z);
+        L[i].intensity = k;
+        L[i].position.set(x, UP, -D + (L === this.film ? 0.95 : 1.5));
+      }
+    }
     for (const l of this.lamps) l.intensity = 26 * lamps; const lum = this.col.reduce((a, c) => a + c.x * 0.3 + c.y * 0.6 + c.z * 0.1, 0) / 3; this.house.intensity = 0.06 + (W < H ? 1.45 : 0.95) * lum * open + 2.6 * lamps; this.milk.color.setRGB(0.020 + 0.05 * lum * open + 1.55 * lamps, 0.018 + 0.06 * lum * open + 1.18 * lamps, 0.016 + 0.07 * lum * open + 0.78 * lamps); if (this.glow) this.glow.uniforms.uOn.value = open; this.lively(t); this.houseF.intensity = 0.05 + 1.5 * lamps; for (const l of this.feet) l.intensity = (l.userData.k as number) * 3.4 * lamps; this.bulb.color.setRGB(0.05 + 5 * lamps, 0.03 + 3.3 * lamps, 0.015 + 1.7 * lamps); const u = (this.beam.material as THREE.ShaderMaterial).uniforms; u.uT.value += dt; u.uC.value.set(0, 0, 0); for (const c of this.col) u.uC.value.add(c); u.uC.value.multiplyScalar(open / 3); this.screen.value.copy(u.uC.value).multiplyScalar(0.95); this.beam.visible = open > 0.01;
-    this.folk?.update(dt, cam, null, []);
-    const X = w / 2 + 0.45, end = mix(0.012, w / 2 + 0.20, open), sway = f.still ? 0 : 0.10 * Math.sin(open * Math.PI) ; this.halves[0].hang(-X, -end, -sway); this.halves[1].hang(X, end, sway);
-    const tone = r.toneMapping, ev = r.toneMappingExposure, auto = r.autoClear, shadows = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.5; r.shadowMap.enabled = false; r.setRenderTarget(null); r.autoClear = true; r.render(this.scene, cam); r.toneMapping = tone; r.toneMappingExposure = ev; f.film(q, true);
-    if (open < 0.999) { r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.5; r.autoClear = false; r.clearDepth(); r.render(this.front, cam); } r.toneMapping = tone; r.toneMappingExposure = ev; r.autoClear = auto; r.shadowMap.enabled = shadows;
+    if (this.folk) {
+      // The first view is a cut to a seated audience. Initialise all their poses together.
+      this.folk.update(this.seated ? dt : 0, cam, null);
+      this.seated = true;
+    }
+    const X = w / 2 + 0.45, end = mix(-0.02, w / 2 + 0.20, open), sway = f.still ? 0 : 0.10 * Math.sin(open * Math.PI) ; this.halves[0].hang(-X, -end, -sway); this.halves[1].hang(X, end, sway);
+    const tone = r.toneMapping, ev = r.toneMappingExposure, auto = r.autoClear, shadows = r.shadowMap.enabled;
+    try {
+      r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.5;
+      r.shadowMap.enabled = false; r.setRenderTarget(null); r.autoClear = true;
+      r.render(this.scene, cam);
+      r.toneMapping = tone; r.toneMappingExposure = ev;
+      f.film(q, true);
+      if (open < 0.999) {
+        r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.5; r.autoClear = false;
+        // Only the film used another camera. Keep the depth of the audience in front of the hem.
+        r.setScissor(q.left, q.bottom, q.width, q.height);
+        r.setScissorTest(true); r.clearDepth(); r.setScissorTest(false);
+        r.render(this.front, cam);
+      }
+    } finally {
+      r.toneMapping = tone; r.toneMappingExposure = ev; r.autoClear = auto; r.shadowMap.enabled = shadows;
+    }
   }
   dispose() { this.gone = true; this.folk?.dispose(); for (const o of this.keep) o.dispose(); this.glow?.dispose(); this.milk.dispose(); this.exit.map?.dispose(); this.exit.dispose(); for (const o of this.built) (o as THREE.Mesh).geometry.dispose(); for (const d of [...this.halves, ...this.legs]) d.mesh.geometry.dispose(); this.rt.dispose(); }
 }
@@ -120,5 +181,12 @@ export class Hall {
 /** Has the hall ready while one is in the museum; what it returns takes it away again. */
 export function openHall(tier: Tier, at: string): () => void {
   /* (on a wide screen the picture a little smaller: so one sees that one sits in a cinema) */ HALL.rect = (w, h) => { const q = filmRect(w, h); if (q.aspect < 1.5 || h < 560) return q; const height = Math.round(q.height * 0.78), width = Math.round(height * q.aspect), top = q.top + Math.round((q.height - height) * 0.52); return { aspect: q.aspect, width, height, left: Math.floor((w - width) / 2), top, bottom: h - top - height }; };
-  let hall: Hall | null = null, gone = false; HALL.draw = (f) => { if (!gone) (hall ??= new Hall(f.renderer, tier, at)).draw(f); }; return () => { gone = true; hall?.dispose(); HALL.draw = HALL.rect = null; };
+  // Load the audience while walking to the seats, before the opening shot.
+  const hall = new Hall(tier, at);
+  HALL.draw = (f) => hall.draw(f);
+  return () => {
+    hall.dispose();
+    document.documentElement.style.removeProperty("--cinema-mask");
+    HALL.draw = HALL.rect = null;
+  };
 }
