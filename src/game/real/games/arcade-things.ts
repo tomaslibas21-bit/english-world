@@ -4,7 +4,7 @@
 import { EDITION } from "../../../edition";
 import * as THREE from "three";
 import { paintCabinetArt, paintDestination } from "../../arcade/art";
-import { CABINETS, CABINET_Z, TOWN_GAMES, type Cabinet } from "../../arcade/cabinets";
+import { CABINETS, CABINET_ANGLE, CABINET_Z, TOWN_GAMES, type Cabinet } from "../../arcade/cabinets";
 import { TOWN_DETAILS } from "../../arcade/records";
 import type { ArcadeView } from "../../arcade/mode";
 import { rng, type PieceOpts, type V3 as P3 } from "../kit";
@@ -43,8 +43,8 @@ export const PLAY = { stick: deck(-0.205, 0.135), buttons: [[0.082, 0.150], [0.1
 export const RIM = { r: 0.133, t: 0.0135 }, STICK = { r: 0.0128, grip: 0.064 };
 /** The wheel's axis, towards whoever steers. */
 export const AXIS = new THREE.Vector3(0, 0.50, 0.866);
-/** Which way each machine is turned (rad): the game's stand straight. */
-export const YAW: Record<Cabinet, number> = { road: 0, billiards: 0 };
+/** The same turn as the player's approach, prompt and collision footprint. */
+export const YAW: Record<Cabinet, number> = { road: CABINET_ANGLE, billiards: CABINET_ANGLE };
 /** What is painted on the machines and what their screens say, in the language of the town. */
 const EN = EDITION.id === "en";
 export const place = (id: Cabinet) => new THREE.Matrix4().makeRotationY(YAW[id]).setPosition(CABINETS[id].x, 0.012, CABINET_Z);

@@ -1,4 +1,4 @@
-// The two machines in Cantina La Buchaca, and the learner playing at them: they step up, take the stick and lay their fingers on the
+// The two machines in the pool hall, and the learner playing at them: they step up, take the stick and lay their fingers on the
 // buttons, or take the wheel, and move them as they go through the menu; the picture shines on their hands and face. The machines
 // stand there all the time (this scene is loaded with the room). The game (arcade/mode.ts) says what is chosen; the things: arcade-things.ts.
 import * as THREE from "three";
