@@ -1,4 +1,4 @@
-no new light
+New light needed — town east (Brotecito exterior)
 
 # Puerto Colibrí outdoors · eyes-es-8
 
@@ -20,6 +20,8 @@ I checked the backs by projecting the fixed triangles from the kits, marking fir
 ## Repairs and checks
 
 1. **Bend and shop approach** · `town/east.ts`. I replaced the overlapping, hard-ended trail with a few soft-edged marks inside the kerb, following the bend. The eight in front also used the town's default 0.157 m on top of the shop's 0.15 m, so they floated 15.5 cm above the walk. They now use 0.005 m locally, 3 mm above the paving. 25 quads → 15. `npx tsx tools/real/check_brotecito.ts` finds zero misplaced soil patches. In particular S8, turning from the bike rack to look at the lighthouse, used to have a thick brown comb in the lower left.
+
+2. **Overhead timber and steel** · `town/east.ts`. I closed the eaves and back gable, bedded the standing seams into the roof and extended the downpipes to the underside. The canopy now bears on two braces against the masonry, with the three beams and 13 slats touching and closed below. Small caps meet the pendant cords and the brick trim sits against the wall. The same check now gets 16 bottoms for 16 boards (was 0). In 800×496 fixed views the counts of reverse-facing pixels at the eave, rear and under the shade went from 2,461 / 1,489 / 183,234 to 36 / 0 / 16,918. Most residual red in the last picture is beside the window at the edge of the projection. No daylight through the timber. Slightly fewer roof seams and hidden brick faces omitted. Original → revised triangles for this shop alone, including nearby detail, 10,252 → 10,214 on computer, 10,160 → 10,122 with phone thinning. Without fine detail both go from 5,946 to 5,932.
 
 ## Walk log
 
