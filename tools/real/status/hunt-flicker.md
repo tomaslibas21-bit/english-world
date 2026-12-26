@@ -206,6 +206,8 @@ no new light
 
 - **Gas stations.** Offset the steel counter 6 mm along each axis on the worktop. Stepped the wall rails 6 mm back from the door. Widening the top or shortening all the rails had changed packing. These moves kept the original widths. Both clear.
 
+- **Maple homes.** Lifted the overlapping pieces on the workbench by 8 and 10 mm. Gave the metal fitting in the apartments 6 mm of relief. Cleared eight pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
