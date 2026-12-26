@@ -272,6 +272,9 @@ html[data-look="film"] body { font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { [data-look="film"] .hud > .photo-finder::before { transform: none; transition: none; } }
 /* (what to do stands below the picture, never over the thing in it) */
 [data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: calc(100% + 18px) -14px auto; max-width: none; padding: 7px 14px; border-radius: 14px; background: rgba(10, 18, 22, .74); backdrop-filter: blur(8px); }
+@media (orientation: portrait) {
+  [data-look="film"] .hud > .photo-finder:lang(lt) .photo-finder-hint { inset: auto auto -6px 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); }
+}
 /* (the card: name and meaning on one line, below them the clue and one row of buttons. The reading tools come with "?", as the explanation does) */
 [data-look="film"] .hud .photo-target-card { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; background: rgba(12, 20, 24, .78); backdrop-filter: blur(10px); }
 [data-look="film"] .photo-target-card > :is(header, .photo-where, .photo-status, .photo-intro) { flex: 1 0 100%; }
