@@ -112,6 +112,8 @@ no new light
 
 - **Market.** Closed 12 Spanish shelf post overlaps by seating the posts 6 mm deeper. Six other pairs remain here at this stage.
 
+- **Office.** Staggered the Spanish workstation slips in four 4 mm steps. Twelve pairs gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
