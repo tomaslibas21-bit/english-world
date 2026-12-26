@@ -17,6 +17,30 @@ game dev server run CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/pict
 for the two consecutive bad responses with an existing query and fragment. Passed, as
 did tools/real/heavy.sh npx tsc --noEmit -p .
 
+**The other edition was packed with every build.** f21cfcfba kept the trial
+switch but dropped the voice, sticker, sound and title filters from f686c54af and
+de883e2a8, along with their checks. Both ordinary builds passed the shortened
+check. The original check caught card-slide-1 in es and pool-call-left in en.
+Both had all three audio directories. These are publication bytes, not a first visit.
+
+Restored the filters in vite.config.ts with the current realFiles overlay and the
+voice choice from content/voices.ts. Kept shared stickers, road skies, ball splashes
+and the English worker overlay. In tools/real/page-editions.mjs removed the stale
+English prefetch of the tropical birds (townSounds.ts is false, Game.ts passes it
+to audio.ambience). The English market no longer calls the Spanish card table
+(cinematic.ts, EDITION.id guard). Restored tools/real/check_dist.mjs and compared
+both learners, field and both startup lists byte for byte with the right edition.
+
+| Vite 8.3, bytes on disk | before, switch off | after, off | after, styles on |
+| --- | ---: | ---: | ---: |
+| es | 368772711 | 128597386 | 208535508 |
+| en | 297053139 | 47302655 | 127873823 |
+
+VITE_EDITION=es or en, npx vite build, with VITE_WORLD_STYLES unset or 1.
+All four passed node tools/real/check_dist.mjs DIR es or en (add --styles for
+the trial builds). 1526, 771, 2533 and 1789 files respectively. These numbers
+are for the filter change alone, before the picture retry code was rebuilt.
+
 ## Scope
 
 I took the assigned 50 minutes over the general 90. Starting tip edb71bce7 matches
