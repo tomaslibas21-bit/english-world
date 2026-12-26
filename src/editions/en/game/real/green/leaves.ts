@@ -1,4 +1,4 @@
-import { draws, sprigs as mapleSprigs } from "../maple/twigs";
+import { draws, small, sprigs as mapleSprigs } from "../maple/twigs";
 // Leaves, blossoms and grass as they grow on a twig. Each twig is modelled here in the round, leaf by leaf (blades with
 // a midrib and side veins, petals, stalks), and photographed once when the place loads: one sheet with their colours,
 // one with their relief. plants.ts hangs these pictures on trees, hedges, climbers and lawns, so a tree with thousands
@@ -114,7 +114,7 @@ const D: Record<keyof typeof SPRIG, Draw> = { ...draws,
 };
 
 /** The laurel's and the hibiscus' twigs for phones: there a card is twice as large (fewer of them), so its leaves are shorter, and more. */
-export const SMALLER: Partial<Record<keyof typeof SPRIG, Draw>> = {
+export const SMALLER: Partial<Record<keyof typeof SPRIG, Draw>> = { ...small,
   laurel: thick({ n: 60, loose: 0.03, out: 0.98, L: 0.108, W: 0.028, f: SPOON, c: LA, vein: [0.12, 0.17, 0.05], shoots: 14, fresh: [0.095, 0.15, 0.032] }),
   laurel2: thick({ n: 54, loose: 0.034, out: 0.96, L: 0.115, W: 0.030, f: SPOON, c: LA, vein: [0.12, 0.17, 0.05], shoots: 13, fresh: [0.09, 0.145, 0.03], bright: 1.12 }),
   hibiscus: thick({ n: 64, loose: 0.035, out: 0.98, L: 0.155, W: 0.049, f: DRIP, c: HI, vein: [0.11, 0.17, 0.045], shoots: 13, wood: GREENWOOD, wave: 0.12, fresh: [0.09, 0.17, 0.03] }),
