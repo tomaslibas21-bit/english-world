@@ -19,7 +19,7 @@ const KEEP = "puerto-colibri-picture";
 /** How large the scene is drawn just now (points): what the page shows, or less. */
 export const drawnSize = (r: THREE.WebGLRenderer, to: THREE.Vector2) => { r.getDrawingBufferSize(to); if (PACE.scale < 1) to.set(Math.max(2, Math.round(to.x * PACE.scale)), Math.max(2, Math.round(to.y * PACE.scale))); return to; };
 /** What holds now: whoever draws asks here. (Phones and the sample pages: always full, their own numbers are small enough.) `n` counts the changes in how finely things are made. */
-export const PACE: Step & { /** counts the changes */ n: number } = { ...FULL, n: 0 };
+export const PACE: Step & { /** counts the changes */ n: number } = { ...FULL, n: 0 }; (window as unknown as { __PACE: unknown }).__PACE = PACE;
 
 /** Where a machine begins, by what it says of itself: how finely, and with how many points (which of POINTS); then the most it may come to. A laptop that could just about do more isn't pushed there: with nothing in reserve the next full street makes it late. */
 export function guess(card: string, memory: number, cores: number): [Name, number, Name, number] {
@@ -48,7 +48,7 @@ export class Beat {
 }
 
 /** The game's own. */
-export const BEAT = new Beat();
+export const BEAT = new Beat(); (window as unknown as { __BEAT: unknown }).__BEAT = BEAT;
 
 export class Pace {
   /** what the learner has chosen, or null: by itself */ choice: Name | null; name: Name; /** which of POINTS */ px: number;
