@@ -4,6 +4,7 @@
 // (shore.ts), borrowed for the run. They stay where they are on the sheet of water and the world goes past below: the
 // sheet's textures and swell are worked out for the place in the world, so nothing slides.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
 import type { SeaGate } from "../../sea/buoys";
 import type { SeaView } from "../../sea/view";
 import { surface } from "../../sea/backdrop";
@@ -14,7 +15,7 @@ import { CLOUDS, FAR_R, MOVES, SEE, WALKER, type Tier } from "../materials";
 import { fieldOf } from "../person";
 import { LEVEL } from "../surf/water";
 import { Isles } from "./isles";
-import { Marks } from "./marks";
+import { Marks, answerSparks } from "./marks";
 import { HERE, type BayRide, type Shore } from "./shore";
 
 export interface SeaFilm { readonly ready: boolean; draw(r: THREE.WebGLRenderer, time: number, gate?: SeaGate, passing?: SeaGate): boolean; dispose(): void }
@@ -40,6 +41,7 @@ class Out {
     const { sky } = this; this.day = day; sky.set(day, dt); const S = AIR_U.uSunC.value, low = smoothstep(day, 0.15, 1); this.sunD.copy(sky.sun); this.sunC.copy(S); this.skyA.set(lerp(0.40, 0.34, low), lerp(0.58, 0.33, low), lerp(0.80, 0.42, low)); AIR_U.uGround.value.set(0.022 * (S.x * 0.2 + 0.5), 0.062 * (S.y * 0.2 + 0.6), 0.075 * (S.z * 0.2 + 0.7)); AIR_U.uHaze.value.set(lerp(2.6e-4, 5.2e-4, low), 1 / 300, 0, 0); if (sky.surround(force) || force) this.world.environment = sky.env;
     if (force || Math.abs(day - this.seen) > 0.03) { this.seen = day; const r = this.r, dome = sky.dome, p = dome.parent, c = new THREE.CubeCamera(0.3, 2000, this.shore.light.cube), tone = r.toneMapping, t = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; this.around.add(dome, c); S.multiplyScalar(0.05); /* (without the sun itself: the water has its own glitter) */ c.update(r, this.around); S.copy(this.sunC); this.around.remove(c); p?.add(dome); r.toneMapping = tone; r.setRenderTarget(t); }
   }
+  private cheered: SeaView["now"]["burst"];
   /** The run begins: sea, boat and learner come over. */
   private begin(view: SeaView) {
     const N = view.now, L = this.shore.light, W = L.water, last = this.shore.last, b = N.ride.mesh.getWorldPosition(this.v); this.from.p.copy(last.at).sub(b); this.from.fov = last.fov; const m = new THREE.Matrix4().lookAt(last.at, last.look, new THREE.Vector3(0, 1, 0)); this.from.q.setFromRotationMatrix(m); if (!(this.from.p.length() < 30)) { this.from.p.copy(N.camera.position).sub(b); this.from.q.copy(N.camera.quaternion); this.from.fov = N.camera.fov; }
@@ -57,11 +59,17 @@ class Out {
     cam.copy(view.camera, false); cam.position.z -= away.y; cam.position.y += LIFT; cam.near = 0.3; cam.far = 9000; const g = own.group.position, into = N.departure ? 1 - smoothstep(N.age, 0.15, 1.55) : 0; if (into > 0 && N.home === undefined) { v.copy(this.from.p).add(g); v.y -= 0.0; cam.position.lerp(v, into); cam.quaternion.slerp(this.from.q, into); cam.fov = lerp(cam.fov, this.from.fov, into); if (into > 0.02) cam.clearViewOffset(); }
     if (N.home !== undefined) { this.back = near(this.back, 1, dt, 4); const y = this.e.y, k = smoothstep(this.back, 0, 0.97), a = new THREE.Vector3(g.x - Math.sin(y) * 7.4, g.y + own.line + 2.3, g.z - Math.cos(y) * 7.4), to = new THREE.Matrix4().lookAt(a, new THREE.Vector3(g.x + Math.sin(y) * 4, g.y + own.line + 0.6, g.z + Math.cos(y) * 4), new THREE.Vector3(0, 1, 0)); cam.position.lerp(a, k); cam.quaternion.slerp(this.q.setFromRotationMatrix(to), k); cam.fov = lerp(cam.fov, cam.aspect < 0.9 ? 62 : 54, k); cam.clearViewOffset(); }
     { const y = W.at(cam.position.x, cam.position.z).y + 0.5; if (cam.position.y < y) cam.position.y = y; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    if (EDITION.id === "es" && N.burst && this.cheered !== N.burst && view["sparks"].count) {
+      this.cheered = N.burst;
+      shore.fan(N.burst.x, N.burst.z - away.y, boat?.heading ?? this.e.y);
+      if (!N.reduced) sky.flash();
+    }
     this.marks.update([gate, passing], away, LIFT, (x, z) => W.at(x, z), sky.eye, cam.position.z); shore.drops(dt, cam, h); if (this.birds) { const i = this.birds.userData.of as THREE.InstancedMesh; this.birds.visible = i.visible; this.birds.position.set(0, LIFT, -away.y); this.birdM!.color.setRGB(this.sunC.x * 0.07 + 0.16, this.sunC.y * 0.07 + 0.17, this.sunC.z * 0.07 + 0.22); }
     // ---- shade round the boat
     const l = this.sun; l.target.position.set(bx, 0, BOAT_Z - 2); l.position.copy(l.target.position).addScaledVector(sky.sun, 60); l.color.copy(sky.sunColor); l.updateMatrixWorld(); l.target.updateMatrixWorld(); if (this.tier === "pc" || this.of) shore.T.hero.shadow(r);
     const target = r.getRenderTarget(), back = this.stage(), low = smoothstep(N.day, 0.45, 1);
-    try { if (this.lens) { this.lens.size(this.size.x, this.size.y); this.lens.render(this.world, cam, target, { sun: sky.sun, time, heat: 0, rush: N.reduced ? 0 : clamp(N.load, 0, 1) * 0.5, dusk: low }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { back(); }
+    const restore = answerSparks(view, this.world, LIFT, away.y);
+    try { if (this.lens) { this.lens.size(this.size.x, this.size.y); this.lens.render(this.world, cam, target, { sun: sky.sun, time, heat: 0, rush: N.reduced ? 0 : clamp(N.load, 0, 1) * 0.5, dusk: low }); } else { r.render(this.world, cam); if (!target) this.solid(); } } finally { restore?.(); back(); }
     return true;
   }
   private solid() { const { state } = this.r, c = state.buffers.color, gl = this.r.getContext(); c.setMask(false); gl.colorMask(false, false, false, true); c.setClear(0, 0, 0, 1, false); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); c.setMask(true); }

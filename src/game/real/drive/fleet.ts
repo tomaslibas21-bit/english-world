@@ -4,7 +4,8 @@
 // what it does, dents come where the game has them, somebody sits at the wheel (cars/crowd.ts).
 import * as THREE from "three";
 import type { TrafficCar } from "../../ambient";
-import { PARKED_CARS, TAXI } from "../../world/layout";
+import { EDITION } from "../../../edition";
+import { CONVERTIBLE, PARKED_CARS, TAXI } from "../../world/layout";
 import { trafficPose } from "../../world/trafficRoad";
 import { lockAt } from "../../rides/drive";
 import type { Crowd } from "../cars/crowd";
@@ -31,10 +32,15 @@ const kind = (model: string, i: number) => (model === "hatchback" && i > 3 && i 
 // Keep it there when it becomes a ride and let it come down as it pulls away.
 const kerb = (x: number, z: number) => x === -42 && z === 41.46 ? 1.78 : 0;
 /** The town's parked cars as the game has them (its list, places and kinds; this town's paint). */
-export const parkedCars = (): Parked[] => HOMES.map(({ model, x, z, rot, color }, i) => {
+export const parkedCars = (): Parked[] => {
+  const cars = HOMES.map(({ model, x, z, rot, color }, i) => {
   const at = z + kerb(x, z);
   return { model: kind(model, i), x, z: at, rot: rot - Math.PI / 2, color: (model === "taxi" ? [1, 1, 1] : hex(near(x, z)?.[4] ?? color)) as RGB, y: onRoad(x, at) ? 0.02 : 0.152 };
 });
+  // Margarita’s car for sale has its own collider but no ride. Keep all the parked ride indices intact.
+  if (EDITION.id === "es") cars.push({ ...CONVERTIBLE, model: "convertible", rot: CONVERTIBLE.rot - Math.PI / 2, color: hex("#cf1f3a"), y: 0.152 });
+  return cars;
+};
 
 /** Something the game has just broken on a car: where in the world, which way it went in, how hard. */
 export interface Hit { car: Live; at: THREE.Vector3; dir: THREE.Vector3; k: number; scrape: number; side: string; mine: boolean }

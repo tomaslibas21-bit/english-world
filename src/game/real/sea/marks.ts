@@ -2,6 +2,8 @@
 // three boards of planks in a frame of the lane's colour. The boards hang exactly where the game has them (it lays the
 // words over them as text), stay bright enough to read against the sun, and show what the game says of an answer.
 import * as THREE from "three";
+import { EDITION } from "../../../edition";
+import type { SeaView } from "../../sea/view";
 import type { SeaGate } from "../../sea/buoys";
 import { SEA_BOARD_FRAME, SEA_LANE_PAINT, seaBoardRope } from "../../sea/buoys";
 import { LANE_WIDTH } from "../../sea/course";
@@ -12,6 +14,14 @@ type RGB = [number, number, number]; const hex = (c: string, k = 1): RGB => { co
 /** where the rope is tied on the mast, over the water */
 const EYE = 2.42 + 1.67;
 interface Set { gate: SeaGate | null; at: THREE.Vector3; buoys: THREE.Mesh[]; boards: { root: THREE.Group; face: THREE.MeshStandardMaterial; frame: THREE.MeshStandardMaterial }[] }
+
+/** The game's 16 sparks for a right answer, shifted with the boards for this picture. */
+export function answerSparks(view: SeaView, picture: THREE.Scene, lift: number, away: number) {
+  const sparks = view["sparks"];
+  if (EDITION.id !== "es" || !sparks.count) return;
+  sparks.position.set(0, lift, -away); picture.add(sparks);
+  return () => { sparks.position.set(0, 0, 0); view.scene.add(sparks); };
+}
 
 export class Marks {
   readonly group = new THREE.Group(); private made: { dispose(): void }[] = []; private sets: Set[] = []; private m4 = new THREE.Matrix4(); private e = new THREE.Euler();
