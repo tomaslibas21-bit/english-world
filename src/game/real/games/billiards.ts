@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { SHOT_VIEW, type BilliardsView } from "../../billiards/mode";
 import { aimGuide, FOOT as SPOT, HALF_LENGTH as B, HALF_WIDTH as A, HEAD as START, RADIUS as R, type Ball } from "../../billiards/physics";
 import { rack } from "../../billiards/rules";
-import { FELT_Y as Y } from "../../billiards/table";
+import { FELT_Y as Y, TINA_HOME } from "../../billiards/table";
 import { isCast, makeNpc, type Npc } from "../cast";
 import { breath, warm } from "../rooms/room";
 import { CALF, FOOT, HAND, HEAD, LOW, NECK, PEL, Q4, S1, S2, S3, SIDE, THIGH, UP, V3, clamp, frame, mix, near, ss, turn, type Puppet, type Q, type V } from "../cars/puppet";
@@ -146,9 +146,12 @@ class Player {
 export function billiardsScene(S: Stage): Scene<BilliardsView> {
   const { r, tier, room, hero, cast } = S, pc = tier === "pc", root = new THREE.Group(); root.name = "real-billiards"; const U = makeShade(tier), T = new Things(r, room, [0.46, 0.40, 0.33], ["gloss", "oak", "brass", "leather", "cloth", "felt", "linen", "rubber"], 256), balls = new Balls(U, tier, room.look.box!, TABLE_EYE.pos.clone().multiplyScalar(0.8)), marks = new Marks(room.exposure), shade = shadeOnTable(U, tier), frills = pockets(T), chalk = makeChalk(T), rest = makeRest(T);
   const cues = [makeCue(T, "cue-mine", CUE_LOOKS.mine), makeCue(T, "cue-theirs", CUE_LOOKS.theirs)], cubes = [chalk, chalk.clone()], rests = [rest, rest.clone()]; const calm = calmFloor(); root.add(calm.mesh, shade, frills, balls.mesh, balls.behind, marks.group, ...cues, ...cubes, ...rests); for (const o of [...cubes, ...rests]) o.visible = false; const start = rack(401);
-  const me = new Player(new Me(hero), cues[0], cubes[0], rests[0]); root.add(...me.under); for (const q of me.under) q.visible = false; let tina: Player | null = null, on = false; // Tina is a room stand-in until she has her own cast rig. The match needs a rig with hands.
+  const me = new Player(new Me(hero), cues[0], cubes[0], rests[0]); root.add(...me.under); for (const q of me.under) q.visible = false; let tina: Player | null = null, on = false;
+  // Tina is a room stand-in until she has her own cast rig. The match needs a rig with hands.
   // Claim the room figure only once the substitute is ready, so Inside doesn't wait for a missing cast entry.
-  const native = isCast(TINA), own = new Set(native ? [TINA] : []);
+  const legacy = room.plan.npcs.some((p) => p.npc === "memo");
+  const native = isCast(TINA) && room.plan.npcs.some((p) => p.npc === TINA);
+  const own = new Set(native ? [TINA] : []);
   let substitute: Npc | null = null;
   const prepareOpponent = async () => {
     if (native) return;
@@ -161,7 +164,9 @@ export function billiardsScene(S: Stage): Scene<BilliardsView> {
   /** Between two games: the balls racked, a cue lying on the table. */
   const quiet = () => { calm.mesh.visible = false; calm.k.value = 0; balls.forget(); balls.update(start, 0); marks.update(0, { aim: null, ball: null, pocket: null, targets: false, point: null }); for (const q of U.uCapA.value) q.w = 0; cues[1].visible = false; const c = cues[0], d = V3(0.03, -0.028, -1).normalize(); c.visible = true; c.position.set(0.37, Y + 0.0075, -0.72); /* (along the side: never over the triangle) */ c.quaternion.setFromUnitVectors(Z1, d); c.position.y += 0.012; vb.copy(c.position).addScaledVector(d, -CUE); U.uCapA.value[0].set(c.position.x, c.position.y, c.position.z, 0.006); U.uCapB.value[0].set(vb.x, vb.y, vb.z, 0.0145); };
   room.scene.add(root); quiet(); const others = () => room.scene.children.filter((o) => o !== room.group && !(o as THREE.Light).isLight);
-  const ready = (async () => { await prepareOpponent().catch((e) => console.warn("Pool partner", e)); if (!root.parent) return; await warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined); await breath(); if (root.parent === room.scene) balls.mirror(r, room.scene, others()); })();
+  // Making a guest must not hold up the whole table on slower devices.
+  void prepareOpponent().catch((e) => console.warn("Pool partner", e));
+  const ready = (async () => { await warm(r, pc, root, room.scene, new THREE.PerspectiveCamera()).catch(() => undefined); await breath(); if (root.parent === room.scene) balls.mirror(r, room.scene, others()); })();
   // ---- the camera: the game's own while one chooses and aims (its panels and taps go by it); lower down while the balls roll or Tina
   // plays; before and after the match one for the two of them
   const mineCam = new THREE.PerspectiveCamera(), kk = { low: 0, talk: 0 }; let from = 1, turnTo = 1; let said = 0; interface Shot { pos: V; q: Q; tan: number; x: number; y: number }
@@ -186,11 +191,49 @@ export function billiardsScene(S: Stage): Scene<BilliardsView> {
   /** The waiting place that is not in the other one's way. */
   const wait = (who: "me" | "tina", one: Player, other: Player | null) => { const L = SPOTS[who], [ox, oz] = other ? other.goal : [9, 9], off = (i: number) => Math.hypot(L[i][0] - ox, L[i][1] - oz); let i = spot[who]; /* (once the match runs Tina looks on from beside the middle of the table, as on the photograph; a phone held upright has no room for her there) */ if (who === "tina" && i === 0 && !opening && innerWidth > innerHeight && off(1) > 1.2) i = spot[who] = 1; if (off(i) < 0.95) { i = L.findIndex((_, j) => off(j) > 1.05); if (i < 0) i = 0; spot[who] = i; } one.go(L[i][0], L[i][1], other); };
   const face = (p: Player, x: number, z: number) => Math.atan2(x - p.at.x, z - p.at.z), eyes = V3();
+  const join = () => {
+    const n = cast.get(TINA) ?? substitute;
+    if (!n) return;
+    own.add(TINA);
+    n.root.visible = true;
+    place = n.place;
+    n.place = { pose: "stand" };
+    n.work = null;
+    if (!tina) {
+      tina = new Player(new Actor3(n, walkOf(hero), r), cues[1], cubes[1], rests[1]);
+      root.add(...tina.under);
+    }
+    tina.on();
+    tina.put(...SPOTS.tina[0], -0.3);
+  };
+  // In the old plan there is no Tina for the room to draw under the live name tag.
+  const idleEye = new THREE.PerspectiveCamera();
+  let idleTime = 0;
+  const idle = () => {
+    const n = substitute;
+    if (!n || !legacy) return;
+    n.root.visible = true;
+    n.root.position.set(TINA_HOME.x, 0, TINA_HOME.z);
+    n.root.rotation.y = TINA_HOME.rot;
+    n.look = hero.head;
+    idleEye.position.copy(hero.head);
+    idleEye.updateMatrixWorld(true);
+    n.update(Math.min(0.06, S.time.value - idleTime), idleEye, innerHeight);
+    idleTime = S.time.value;
+  };
   const scene: Scene<BilliardsView> & { who(): (Player | null)[] } = {
-    ready, own, who: () => [me, tina],
-    enter() { on = true; SHOT_VIEW.ready = waitsFor; root.visible = true; const n = cast.get(TINA) ?? substitute; if (n) { own.add(TINA); n.root.visible = true; place = n.place; n.place = { pose: "stand" }; } if (n && !tina) { n.work = null; tina = new Player(new Actor3(n, walkOf(hero), r), cues[1], cubes[1], rests[1]); root.add(...tina.under); } (me.fig as Me).on(); me.on(); tina?.on(); hero.things = false; hero.chat = false; was = side = ""; opening = true; after = 0; last = null; spot = { me: 0, tina: 0 }; me.put(...SPOTS.me[0], 1.9); if (tina) { tina.put(...SPOTS.tina[0], -0.3); } balls.forget(); },
-    leave() { if (!on) return; on = front.on = false; FELT.value = 0; if (SHOT_VIEW.ready === waitsFor) delete SHOT_VIEW.ready; me.off(); (me.fig as Me).off(); tina?.off(); if (substitute) { substitute.root.visible = false; own.delete(TINA); } if (tina && place) (tina.fig as Actor3).npc.place = place; hero.things = true; hero.look = null; hero.chat = false; quiet(); },
+    ready, own, idle, who: () => [me, tina],
+    enter() {
+      on = true; SHOT_VIEW.ready = waitsFor; root.visible = true;
+      // The baked plan still lists Memo. Once Tina is claimed, Talkers sees no other actors
+      // and would draw him beside her. Keep his old figure out of this match.
+      if (legacy) own.add("memo");
+      (me.fig as Me).on(); me.on(); join(); hero.things = false; hero.chat = false; was = side = ""; opening = true; after = 0; last = null; spot = { me: 0, tina: 0 }; me.put(...SPOTS.me[0], 1.9); balls.forget(); },
+    leave() { if (!on) return; on = front.on = false; FELT.value = 0; if (SHOT_VIEW.ready === waitsFor) delete SHOT_VIEW.ready; me.off(); (me.fig as Me).off(); tina?.off(); if (substitute) { substitute.say(null); substitute.root.visible = false; own.delete(TINA); } own.delete("memo"); if (tina && place) (tina.fig as Actor3).npc.place = place; hero.things = true; hero.look = null; hero.chat = false; quiet(); },
     update(f): Lens {
+      const old = cast.get("memo");
+      if (old) old.root.visible = false;
+      if (!tina) join();
       const v = f.now, dt = f.dt; if (v.stroke === null) drawn = false; const aiming = v.phase === "aim" || v.phase === "break", talk0 = v.phase === "reply" || v.phase === "result", cue = v.balls[0]; hero.ground = () => 0;
       // (a new rack: everybody back to the beginning)
       const racked = cue.z === START && cue.x === 0 && !cue.pocket && v.balls[1].z === SPOT; if (v.phase === "group" || (v.phase === "intro" && racked)) { if (!opening && was !== "break") { opening = true; me.down = false; if (tina) tina.down = false; balls.forget(); } } else opening = false; if (v.phase !== was) { if (was === "rolling" || v.phase === "rolling") after = 0; was = v.phase; }
