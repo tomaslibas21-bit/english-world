@@ -1,4 +1,4 @@
-no new light
+New light for Maple Harbor post-office
 
 # Maple Harbor · rooms-en-4 · round two
 
@@ -26,6 +26,7 @@ Marks judge the room as seen from the learner's position, including the view dur
 ## Repairs and return walk
 
 - Salon 8.0/10. The English overlay in src/editions/en/game/real/rooms/mirrors.ts uses the existing plane, crop, update schedule and shader for the two ovals and for the same fault at the fitting mirror in Threads. On a phone the reflected room keeps its large surfaces, omits small loose props and uses the existing asLight pass. A guest changing detail for that pass keeps the visible mesh's coverage. Draw ranges, callbacks and visibility are restored before the main view. The arrival picture now has the stylist and customer inside the right oval on both tiers. The woman in the cream sweater appears in the left oval on the phone, both at the probe and walking to (−2.85, −3.69), yaw 3.36. The phone arrival used 402958 triangles, the computer 1176903. The salon's room mesh and light coordinates match the old ones exactly.
+- Post office. In rooms/post.ts I shortened the four stems, taking the glass up from 2.39 m to 3.65 m under the 4.4 m ceiling. The lamps travel with their shades. The two rows of lettering stay put. tools/real/post_sight.ts reports 0 of 36 obstructed on the same approach, down from 36 of 36.
 
 ## Outside my part
 

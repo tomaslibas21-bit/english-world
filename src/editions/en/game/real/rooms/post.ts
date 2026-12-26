@@ -130,7 +130,8 @@ export const post: RoomSpec = {
     yield; garrafon(k, 6.55, 3.3, -P / 2, { stand: hex("#7c8a93") }); R.solids.push([6.3, 3.05, 6.8, 3.55]); yield; bin(R, 6.5, 0.35, -P / 2, "sorted"); R.solids.push([6.2, -0.2, 6.8, 0.9]); yield; gel(R, -1.75, 1.05, 4.95, { post: true, rot: P }); R.solids.push([-1.95, 4.75, -1.55, 5.15]); yield; camera(k, 0, R.h, 0.2); yield; camera(k, 3.0, R.h, 4.65);
     // Milk glass shades on long stems over the counter.
 
-    yield; for (const x of [-3.405, -.953, 1.24, 3.42]) milkPendant(R,x,2.39,-3.45,1.045,10); for (const [x, z, q, dead] of [[-3.6, 1.7, 0, 0], [3.6, 1.7, 0, 0], [-5.9, -1.0, P / 2, 0], [5.9, 1.6, P / 2, 0]] as [number, number, number, number][]) tubeLamp(R, x, 3.55, z, 1.5, { rot: q, power: 24, dead: !!dead, tint: hex("#e9e6de") }); for (const x of [-4.4, -1.5, 1.6, 4.4]) R.lamp([x, 3.9, -4.1], 20, [1, 0.94, 0.85], 0.35);
+    // Keep the bottoms of the milk glass shades above both lines of the name on the way in.
+    yield; for (const x of [-3.405, -.953, 1.24, 3.42]) milkPendant(R,x,3.65,-3.45,1.045,10); for (const [x, z, q, dead] of [[-3.6, 1.7, 0, 0], [3.6, 1.7, 0, 0], [-5.9, -1.0, P / 2, 0], [5.9, 1.6, P / 2, 0]] as [number, number, number, number][]) tubeLamp(R, x, 3.55, z, 1.5, { rot: q, power: 24, dead: !!dead, tint: hex("#e9e6de") }); for (const x of [-4.4, -1.5, 1.6, 4.4]) R.lamp([x, 3.9, -4.1], 20, [1, 0.94, 0.85], 0.35);
     yield; fan(R, 0, 1.3, { blades: BRONZE, size: 1.15 }); yield; fan(R, 5.5, -1.7, { blades: BRONZE, size: 1.2, drop: 0.6 });
     yield; barrel(k);
     yield; pot(k,6.4,4.85,.26,.45,NAVY,{mat:"gloss"}); yield; fern(k,6.4,.405,4.85,.51,4);
