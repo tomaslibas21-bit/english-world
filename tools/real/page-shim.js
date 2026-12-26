@@ -38,9 +38,10 @@
   // (the game gives up on what comes to a standstill, src/game/real/line.ts, and counts bytes for that; it can't see those of a pack, so it is told of them: `heard`, once a second at most)
   const unpack = async (url, TYPES, heard) => {
     const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
-    let last = 0; const all = new Response(r.body.pipeThrough(new TransformStream({ transform(part, on) { if (Date.now() - last > 1000) { last = Date.now(); heard(); } on.enqueue(part); } })));
+    const from = r.body.getReader(), read = new TextDecoder(); let text = "", last = 0;
+    for (;;) { const { done, value } = await from.read(); if (done) break; text += read.decode(value, { stream: true }); if (Date.now() - last > 1000) { last = Date.now(); heard(); } }
     const bytes = (t) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
-    return Object.entries(await all.json()).map(([name, text]) => [name, new Blob([bytes(text)], { type: TYPES[name.split(".").pop()] })]);
+    return Object.entries(JSON.parse(text)).map(([name, text]) => [name, new Blob([bytes(text)], { type: TYPES[name.split(".").pop()] })]);
   };
   const heard = () => window.__arrived?.(); // (page.config.mjs puts it there)
   const asked = new Map(), Plain = window.Worker, code = Plain && URL.createObjectURL(new Blob([`const unpack = ${unpack}; onmessage = ({ data: [id, url, types] }) => unpack(url, types, () => postMessage([id])).then((files) => postMessage([id, files]), (e) => postMessage([id, null, String(e)]));`], { type: "text/javascript" })); let worker = null, able = !!Plain, count = 0, rest = 0;
