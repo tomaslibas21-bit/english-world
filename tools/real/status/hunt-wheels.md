@@ -104,6 +104,17 @@ offers the driving lesson. Repeat with
 The collision host has the town's static colliders and car boxes, without
 moving neighbours except in the three directed cases above.
 
+## Wheels falling off the middle of the strip
+
+At (-103, 15.5042) on the same road, exitY returned null in the middle
+of the visible asphalt. A wheel there uses the ground underneath instead.
+The knots of the road lie 80 cm apart in x but as far as 10.80 m apart
+in space. The old check compared distance to a knot with half the width.
+real/drive/exits.ts now measures to the nearest point of the segments.
+No mesh changed. tools/real/exit_surface.ts samples 20 points per segment.
+Three misses became zero out of 4,500 in Puerto Colibrí. Zero in Maple
+Harbor too.
+
 ## Scope
 
 Base edb71bce7 from origin's realistic-sample. I took the requested fifty minutes
