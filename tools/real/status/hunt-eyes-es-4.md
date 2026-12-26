@@ -64,3 +64,5 @@ After moving the street furniture I rebuilt `src/game/real/town/ways.json` with 
 ### 6. The crossing at Estética Tijeras
 
 From (−8, 1.65, −2) the planter covered the end of the yellow tactile strip on the ramp. The outer rim of the bed came to z −0.765. The nearest tile corner was at (−5.910, −0.529). In `plants.ts` I shortened just this bed, leaving the same three plants in place. The 9 cm wide rim now ends at z −0.405, giving 12.4 cm of clearance, and its other edge stops at 0.485 before the shop wall at 0.50. It is a loose frame drawn by `green/grass.ts`. The crossing and slope are unchanged.
+
+On the return trip the boxes on the hand truck appeared to merge into one tall piece of wood. I gave the three boxes slightly different wood tones in `town/west.ts` so their joins show without any gap.
