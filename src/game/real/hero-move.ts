@@ -757,7 +757,9 @@ export class Mover {
     if (p === "shade") {
       const H = J[HEAD], hand = this.on(HEAD, -0.130, H.y + (M ? 0.085 : 0.078), H.z + (M ? 0.150 : 0.132));
       this.lead(1, hand, this.way(HEAD, 0.94, 0.20, 0.28), this.way(HEAD, 0.10, -0.96, 0.10), this.elbowAt(hand, this.way(HEAD, -1, -0.4, -0.08)), w); this.turnForearm(1, 0.85); take(1, "flat"); }
-    if (p === "heart") { const y = J[S3].y - 0.005 + br; this.lead(1, this.on(S3, -0.050, y - 0.030, this.deep(y) + 0.050), V(0.80, 0.52, 0.05), V(0.05, 0.05, -1), V(-0.75, -0.75, -0.15), w); take(1, "soft"); }
+    if (p === "heart") {
+      const y = J[S3].y + br, hand = this.on(S3, -0.050, y + 0.061, this.deep(y) + 0.070);
+      this.lead(1, hand, V(0.84, 0.46, 0.075), V(0.05, 0.05, -1), this.elbowAt(hand, V(-0.85, -1, 0.65)), w); take(1, "soft"); }
     if (p === "sit" || p === "stool") for (const s of both) { const g = s ? -1 : 1, hp = this.P[THIGH + s * SIDE], kn = this.P[CALF + s * SIDE], a = hp.clone().lerp(kn, M ? 0.74 : 0.60); a.y += (M ? 0.108 : 0.092); a.x += g * (M ? 0.004 : -0.030); a.z -= 0.055; this.lead(s, a, V(-g * (M ? 0.28 : 0.55), -0.10, 0.92), V(-g * 0.10, -1, 0.05), V(g * 0.9, -0.2, -0.75), w * this.sat); free[s] = Math.min(free[s], 1 - w * this.sat); this.shape[s] = "soft"; }
   }
   private inside = [0, 0]; private tip = 0; private nodTo = 0; /** on the phone: 0 they speak or wait, 1 the other one speaks (they listen) */ line = 0; /** how the right hand's fingers lie while it carries something (gifts.ts) */ carry: string | null = null;
