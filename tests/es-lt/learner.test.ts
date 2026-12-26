@@ -9,6 +9,7 @@ import { setVariety } from "@/convo/compose";
 import { ROAD_LINES, ROAD_MERGES } from "@/content/road-lines";
 import { STREET_CHATTER, STREET_MOMENTS } from "@/content/street";
 import { resolveStreetLine, streetText } from "@/game/street/lines";
+import { WORD_RIDE_TOUCH } from "@/content/word-ride";
 import { STRINGS } from "@/ui/strings";
 import { STREET_CHATTER as ES_CHATTER, STREET_MOMENTS as ES_MOMENTS } from "../../src/editions/es/content/street";
 import { localizeStreetRegions, streetLearnerContent } from "../../src/editions/es/learner/street";
@@ -28,6 +29,7 @@ describe("Puerto Colibrí for Lithuanians", () => {
     expect(EDITION.helper).toBe("lt");
     // the interface: Lithuanian originals, with polite address and instructions for Spanish
     expect(STRINGS["Parašyk angliškai…"]).toBe("Parašykite ispaniškai…");
+    expect(WORD_RIDE_TOUCH.seaHint).toEqual(["↑ Greitėti", "↓ Į krantą"]);
     expect(STRINGS["Tavo eilė"]).toBe("Jūsų eilė");
     expect(STRINGS["Po pavyzdžiais „Tavo eilė“ ir „Daugiau frazių“."]).toContain("„Jūsų eilė“ ir „Daugiau variantų“");
   });

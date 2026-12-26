@@ -319,6 +319,12 @@ html[data-look="film"] body { font-weight: 500; }
 /* The veil computes its pale ink before the stone reader switches to paper. */
 [data-look="film"] .glyph-card { color: var(--ink); }
 [data-look="film"] .loteria-play .loteria-shout { color: #fff9e7; }
+[data-look="film"] .road-overlay:lang(lt) .road-controls:not([data-ride-gesture]) {
+  width: max-content;
+  max-width: calc(100% - 32px);
+  white-space: normal;
+  text-align: center;
+}
 @media (orientation: portrait) {
   [data-look="film"] .stone-phrase-phone:not(.stone-phrase-docked) .glyph-card:lang(lt) { max-height: min(72dvh, 540px); }
 }
