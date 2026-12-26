@@ -41,6 +41,24 @@ All four passed node tools/real/check_dist.mjs DIR es or en (add --styles for
 the trial builds). 1526, 771, 2533 and 1789 files respectively. These numbers
 are for the filter change alone, before the picture retry code was rebuilt.
 
+**Speckles alongside a surfboard or boat.** In both surf/water.ts files 71be0a5df
+cuts out the water after the foam reads but before sunlight (two implicit ripple
+lookups) and flash (dFdx and dFdy of the normal in town/water.ts). A lost neighbour
+makes those gradients undefined. In the shared file 74890a7e7 also cuts out the
+same pixels at the end. The English overlay had only the earlier copy. The four
+startup lists had the same fault. Kept one copy after the last gradient in both
+sources. Only the six corresponding fragment sequences changed in the lists.
+The masks depend solely on uniforms and the interpolated position. Comparing one
+and two applications over 257 by 257 positions, five heights and both modes kept
+486652 of 660490 in each, with zero changes.
+
+EDITION=en node tools/real/check_glsl.mjs now checks both files. Two errors
+before, zero after. Decoded all changed texts, checked the exact removal or
+move, then linked all six with glslang 11.7 (zero warnings, at most 5 fragment
+textures, 5 varying rows, 42 fragment uniform vectors). Each es fragment lost
+1031 characters, en 95. Files gained 5 or 6 compressed bytes each. No vertex,
+attribute, sampler or draw state changed. TypeScript passed.
+
 ## Scope
 
 I took the assigned 50 minutes over the general 90. Starting tip edb71bce7 matches
