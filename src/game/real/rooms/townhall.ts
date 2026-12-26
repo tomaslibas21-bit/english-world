@@ -166,7 +166,9 @@ function flag(R: Parameters<RoomSpec["build"]>[0], x: number, z: number, rot: nu
   for (let c = 0; c < n; c++) {
     const rows = V.map((v) => Array.from({ length: m + 1 }, (_, i) => fold((c + i / m) / n, v)));
     k.grid("linen", rows, { tint: C[c], lm: 10, flip: back, shade: rows.flat().map(p => 0.88 + p[2] * (back ? -3.4 : 3.4)) });
-    k.grid("linen", rows, { tint: C[c], lm: 6, flip: !back, noCast: true });
+    // Linen already draws from both sides. Keep the second patch in the
+    // light map, but don't draw its dark reverse over the face.
+    k.grid("linen", rows, { tint: C[c], lm: 6, flip: !back, noCast: true, gone: true });
   }
   for (const y of [2.335, 1.345]) k.lathe("brass", 0, y, 0, [[0.024, 0], [0.024, 0.023]], 10, { tint: BRASS, lm: 2 });
   // Keep the embroidery on the same triangles as the folds underneath.
