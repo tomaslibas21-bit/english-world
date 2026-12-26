@@ -500,3 +500,27 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
   [data-look="film"] .coach:not(.coach-compact) .coach-text { max-height: max(72px, calc(100dvh - 182px)); overflow-y: auto; overscroll-behavior: contain; }
 }
 [data-look="film"] :is(.passport-layer, .overlay[data-pad-phase="phonebooth"]) > button[data-pad-back] { min-width: 44px; min-height: 44px; padding: 6px 12px; color: var(--ink); background: var(--panel-solid); border: 1px solid var(--control-edge); border-radius: 12px; }
+
+/* While Don Polo works, keep the block above the words. On a phone give the space
+   of the disabled microphone to the picture. The answer panel returns on his last line. */
+@media (min-width: 901px) and (min-height: 521px) {
+  [data-look="film"][data-cocos] .convo:not(:has(.scene-intro), [data-call-opening])::before {
+    height: calc(var(--talk-h) + 32px); background: linear-gradient(transparent, rgba(var(--veil), 0.87) 40px, rgba(var(--veil), 0.93));
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"][data-cocos] .convo[data-partner-turn][data-phase="npc"]:not([data-choice-reading], :has(.typebox)) { left: max(clamp(20vw, 100vw - 580px, 36vw), env(safe-area-inset-left)); }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  :root[data-look="film"][data-cocos]:not(:has(.typebox)) { --conversation-image-height: min(80vw, 40dvh, max(100px, 100dvh - 404px)); }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) { top: var(--conversation-image-height); --convo-height: calc(100dvh - var(--conversation-image-height)); }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) > .transcript-window { flex: 1 1 0; min-height: 0; }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) > .yourturn { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 64px; flex: 0 0 auto; max-height: none; }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) .yourturn .yt-title:has(.yt-read-switch:disabled) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) .yourturn .mic-control:has(.mic:disabled), [data-look="film"][data-cocos] .convo[data-phase="npc"]:not(:has(.typebox)) .yourturn .mic-transcript:empty { display: none; }
+}
+/* One long turn. In the folded preview put the present line first while he speaks.
+   Opening the full text restores the order of the whole conversation. */
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content:has(> .speaking) { display: flex; flex-direction: column; }
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content > .bubble-part.speaking { order: -1; margin: 0; }
+[data-look="film"][data-cocos] .convo[data-phase="npc"]:not([data-partner-expanded]) .bubble-content:has(> .speaking) > .bubble-part:not(.speaking) { visibility: hidden; }

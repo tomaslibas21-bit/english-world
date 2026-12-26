@@ -4184,6 +4184,11 @@ export class Game implements GameApi {
       place: () => this.room && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("photowalk") || (this.modes.owns("barista") && !this.barista?.active) || (this.modes.owns("gym") && !this.gym.view()) || (this.modes.owns(READING_SEAT) && this.libraryChair === null)) ? this.zone.id : null,
       game: () => this.modes.owns("karaoke") ? { id: "karaoke", now: this.karaoke?.view() ?? null } : this.modes.owns("barista") ? { id: "barista", now: this.barista?.view() ?? null } : this.modes.owns("gym") || (!this.modes.active && this.room && this.zone.id === "gym") ? { id: "gym", now: this.gym.view() } : this.modes.owns(READING_SEAT) || (!this.modes.active && this.room && this.zone.id === "library") ? { id: "reading", now: this.libraryChair === null ? null : { chair: this.libraryChair } } : this.modes.owns("arcade") || (this.modes.owns("road") && useArcade.getState().playing === "road") ? { id: "arcade", now: this.arcade?.view() ?? null } : this.billiards.active || (!this.modes.active && this.room && this.zone.id === BILLIARDS_PLACE) ? { id: "billiards", now: this.billiards.view() } : null,
       tour: () => this.cenoteTour?.view ?? null, finder: () => this.quests.aim(), spots: () => this.quests.spots,
+      cocos: () => {
+        const show = this.cocosShow, order = this.session?.conv.s;
+        return show?.root.parent ? { phase: show.phase, elapsed: show.elapsed, speechDuration: show["speechSeconds"],
+          straw: order?.straw === true, large: order?.size === "large" } : null;
+      },
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: !!this.coconutCloseUntil } : null; },
       friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
       strangers: (sight) => { this.streetWorld.sight = sight; return this.streetWorld.strangers; },
