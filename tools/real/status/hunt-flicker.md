@@ -9,6 +9,8 @@ no new light
 
 - **Window sills.** From beside the shops a line crawled along the sill under the window. The plaster reveal ended on its top face. Raised the sill and its drip together by 4 mm (8 mm over arcade paving) in `street.ts`, dropped two hotel vents 8 mm in `town/west.ts`. The first trial at 8 mm everywhere came too close to a steel grille. At 4 mm the 575 sill/lining and eight hotel grille pairs are gone without new ones.
 
+- **Las Palmas.** The 1 cm move looking down into Abarrotes swapped a broad triangle of cream plaster for paving and ran a white stripe through the upper step. At the arcade the sill now stands 8 mm above the lining, the tiles 4 mm above it, and the step 8 mm below it (`town/south.ts`). All 15 pairs between those four parts disappeared.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
