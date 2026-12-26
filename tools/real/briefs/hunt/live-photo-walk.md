@@ -1,18 +1,30 @@
-# Order: everything the photo walk and the way-askers look for stands in the look
+# Order: what the photo walk looks for stands in the look
 
 Read `live-README.md` first. Branch `hunt/live-photo-walk`.
 
-**Now**: on the photo walk (`src/game/photowalk/`) the learner is asked to find and photograph things in town: the lighthouse, the lobster truck, the fountain, the gazebo, a mailbox, a hydrant, a trash can, a red maple, a pumpkin, a boat, a beach umbrella, the bus stop. The game measures the picture against places of its **own** drawing
-(`photoSpots`: `photo("…", x, y, z)` in `src/game/world/town.ts` and `maple.ts`; sizes in `photowalk/subjects.ts`). The look's town was built from an older plan, so some of these stand elsewhere or don't exist there; one correction is in already (`src/game/real/finder.ts`, `PLACES`). People who are asked the way (`x03-ask-the-way`) send one to such places, too.
+**Now**: on the photo walk (`src/game/photowalk/`, Hana at the Visitor Center) the learner is asked to find things in town and photograph them. The game measures the picture against places of its **own** drawing (`photo("…", x, y, z)` in `src/game/world/town.ts` and `maple.ts`; sizes in `photowalk/subjects.ts`). The look's town was built from an older plan. Measured in the look's shapes:
+
+| asked for | the live game has it at | in the look |
+|---|---|---|
+| lighthouse, lobster truck, bus stop, 5 trash cans, maples | | there, at the same places |
+| **fountain** | (30, -30), the middle of the square | nowhere: the bandstand stands in the middle |
+| **gazebo** | (44, -22) | the bandstand, at (30, -30): `src/game/real/finder.ts` knows its outline (`GAZEBO_PARTS`), but not its place |
+| **mailbox** | (23, -1.5) | at (33.9, -0.25); already known (`PLACES` in `finder.ts`) |
+| **hydrants** | (44, -14.5), (-78, 43) are there | (-68, -1.5), (-2, -1.5), (66, 43) are missing |
+| **beach umbrellas** | (-80, -67) is there | (-60, -68), (70, -68) are missing; at (40, -67) only something low |
+| **pumpkins** (64) | on doorsteps, stalls and hay bales, `maple.ts` | the stalls at (20, -43.9) and (32, -44) have some, the doorsteps on Oak Avenue (z about 45, x -56, -28, 20, 87, 105) none |
+| **lobster boats** | (-43.6, -80.5), (76, -92) | another order (`live-harbor`) brings them there |
 
 **Wanted**
-1. A list, made by a small program and not by eye: for every photo spot of the live game what the look draws in its bounds (pieces of the town's kits, `tools/real/walkmap.ts` `shapes()` shows how to get them all). Known suspects: the **fountain** (the look has the bandstand in the middle of the square), the **gazebo** at (44, -22), the **mailbox**
-   at (23, -1.5), the pumpkins at (20, -43.9) and (32, -44.1), the umbrellas on the beach.
-2. For each that is missing: build it as a loose thing in the look at the live game's place, if the place is free and a town would have it there; else give the finder the look's own place (`PLACES`), so that aiming at the thing one sees counts, and the camera's hint points to it. A cast-iron fountain with a basin of granite and running water would do the square good.
-3. Seats: "Prisėsti ant suolelio" is offered at (-48, -17.5) (`VISITOR_BENCH`) and at the town's other benches: a bench must stand there and the learner sit on it, not in it.
+1. **The gazebo**: `PLACES` gets its place (the outline is measured from 3.6 m above the ground), and the hint of the camera points there.
+2. **The fountain**: build one, as a loose thing (rule 2): a cast-iron fountain of the 1880s, two bowls with a heron or a boy with a boot on top, in a round granite basin some 3 m across, water that runs over the rims and ripples below, coins on the bottom, a wet edge. It needs a free place on the square where one walks round it and sees it from Main Street; look first
+   (`town_at.mjs OUT '{"a":[[52,15,-12],[31,0,-31],58]}'`), good candidates lie west of the bandstand. The finder gets that place; one can't walk through it (`R.solids` has its counterpart in the streets: `src/game/real/play.ts` `Ground`; ask the walking map with `tools/real/maple/paths.ts --check` whether it must be made again).
+3. **The small ones**: hydrants, umbrellas and pumpkins at the live game's places, as instances, wherever the place is free; pumpkins on doorsteps with a pot of asters beside them.
+4. **The seat**: "Prisėsti ant suolelio" is offered at (-48, -17.5) (`VISITOR_BENCH`), a wooden bench stands there: does the learner sit on it, not in it, and get up again?
+5. A small check that finds every subject in the look's shapes and ends with an error if one is missing, so that this stays true: `tests/real-photo.test.ts`.
 
-**Your files**: `src/game/real/finder.ts`, new `src/game/real/maple/s9-square.ts` (fountain, bench, pumpkins, whatever is missing), one call for it; a check `tools/real/photo_spots.ts` that lists what is missing and ends with an error if something is.
+**Your files**: `src/game/real/finder.ts`, new `src/game/real/maple/s9-square.ts` and `s9-small.ts` with one call each, the test.
 
-**How to look**: start the walk in the game: `["js","window.__ew.game.modes.start('photowalk')",12]`; aim, take pictures; `town_at.mjs` for the things.
+**How to look**: `["js","window.__ew.game.modes.start('photowalk')",12]` in the game, aim, take pictures; `town_at.mjs` for the things from near and far.
 
-**Done when**: `photo_spots.ts` finds every subject, three different subjects were photographed in the game and accepted, one of them the fountain. First line of the report: `no new light`.
+**Done when**: fountain, gazebo and one hydrant were photographed in the game and accepted, on both shapes of screen, and the test passes. First line of the report: `no new light`.
