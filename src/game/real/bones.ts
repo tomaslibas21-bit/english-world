@@ -13,10 +13,21 @@ const listen = (o: Any) => { if (known.has(o)) return; known.add(o); o.addEventL
 /** Now and then, for whoever has come since. */
 export function restBones(root: THREE.Object3D) { for (const c of root.children as Any[]) if (!c.isBone) { if (c.children.length) restBones(c); } else if (!known.has(c)) { listen(c); judge(c); } }
 
-/** The same numbers as three.js puts together for every body in every picture and every shade (3300 bones a picture on the square), in a quarter of the time: nothing is copied to and fro, and the last row, always 0 0 0 1, isn't worked out. */
+/** Whoever is drawing a picture of the game just now (cinematic.ts). */
+let card: THREE.WebGLRenderer | null = null;
+export const drawing = (r: THREE.WebGLRenderer | null) => { card = r; };
+/** Numbers that are new in every picture (bones, animals' joints) go to the card at once, before the first thing that needs them is drawn. Left to three.js they went in the middle of the drawing, one body after the other: on a full street the page
+ *  waited there for two of its eight milliseconds. */
+export function bring(t: THREE.Texture) { t.needsUpdate = true; card?.initTexture(t); }
+
+/** The same numbers as three.js puts together for every body in every picture and every shade (3300 bones a picture on the square), in a quarter of the time: nothing is copied to and fro, and the last row, always 0 0 0 1, isn't worked out.
+ *  A body is asked for them two or three times a picture (for its own shade, for the street): where no bone has moved since, they stand already, here and on the card. */
 export function quickBones() {
+  const sums = new WeakMap<THREE.Skeleton, number>();
   THREE.Skeleton.prototype.update = function (this: THREE.Skeleton) {
-    const B = this.bones, I = this.boneInverses, M = this.boneMatrices!;
+    const B = this.bones, I = this.boneInverses, M = this.boneMatrices!; let sum = 0;
+    for (let i = 0, n = B.length; i < n; i++) { const a = (B[i] as THREE.Bone | null)?.matrixWorld.elements; if (a) sum += (i + 1) * (a[0] * 1.13 + a[1] * 2.31 + a[2] * 3.77 + a[4] * 5.21 + a[5] * 7.43 + a[6] * 9.11 + a[8] * 10.7 + a[9] * 12.3 + a[10] * 13.9 + a[12] * 15.1 + a[13] * 17.9 + a[14] * 19.3); }
+    if (this.boneTexture && sums.get(this) === sum) return; sums.set(this, sum);
     for (let i = 0, k = 0, n = B.length; i < n; i++, k += 16) {
       const b = I[i].elements, a = (B[i] as THREE.Bone | null)?.matrixWorld.elements; if (!a) { for (let j = 0; j < 16; j++) M[k + j] = b[j]; continue; }
       const a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10]; let x = b[0], y = b[1], z = b[2];
@@ -25,6 +36,6 @@ export function quickBones() {
       M[k + 8] = a0 * x + a4 * y + a8 * z; M[k + 9] = a1 * x + a5 * y + a9 * z; M[k + 10] = a2 * x + a6 * y + a10 * z; M[k + 11] = 0; x = b[12]; y = b[13]; z = b[14];
       M[k + 12] = a0 * x + a4 * y + a8 * z + a[12]; M[k + 13] = a1 * x + a5 * y + a9 * z + a[13]; M[k + 14] = a2 * x + a6 * y + a10 * z + a[14]; M[k + 15] = 1;
     }
-    if (this.boneTexture) this.boneTexture.needsUpdate = true;
+    if (this.boneTexture) bring(this.boneTexture);
   };
 }

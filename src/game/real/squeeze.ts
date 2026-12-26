@@ -135,7 +135,7 @@ export class Squeezer {
     for (const t of l) {
       const old = P.get(t).__webglTexture!; waiting.delete(t);
       const im = t.image as { width: number; height: number }, srgb = t.colorSpace === THREE.SRGBColorSpace; // (a drawn sheet's canvas is gone by now: the card is asked how large the picture is)
-      const s = this.size(t, im); if (!s || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || s.w * s.h < 16384 || s.w > this.large || s.h > this.large || (this.kind !== "astc" && (s.w % 4 || s.h % 4))) { this.clean(); continue; }
+      const s = this.size(t, im); if (!s || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || s.w * s.h < 16384 || s.w > this.large || s.h > this.large * 1.5 /* (the town's light, town/join.ts) */ || (this.kind !== "astc" && (s.w % 4 || s.h % 4))) { this.clean(); continue; }
       const pile = (t as THREE.DataArrayTexture).isDataArrayTexture ? (im as unknown as { depth: number }).depth : 0, buf = gl.createBuffer()!, small = this.lay(t, pile, s.w, s.h, s.levels, srgb), most = Math.max(this.pace, Math.min(this.large < 4096 ? RUSH / 4 : RUSH, Math.ceil((s.w * s.h * Math.max(1, pile)) / 12) + 512)); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, (most + this.large / 4) * 16, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.clean();
       return (this.job = { at: 0, did: 0, most, pile, layer: 0, t, old, w: s.w, h: s.h, levels: s.levels, srgb, lod: 0, row: 0, buf, bands: [], fence: null, small, step: 0 });
     }
