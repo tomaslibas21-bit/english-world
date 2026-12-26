@@ -123,8 +123,8 @@ export function buildAirport(k: Kit) {
     k.with({ lm: 4 }, () => { cornice(k, W, H + 0.02, C.red, 1.15, 4, true); k.extrude("stucco", [0, 7.95, 0], [W, 7.95, 0], [[0, -0.1], [0.05, -0.08], [0.05, 0.02], [0, 0.06]], { tint: C.red }); });
     k.at(0, 8.12, 0, 0, () => greca(k, W, 0, 0.92, C.red, 4));
     for (const [q, r2] of [[W, Math.PI / 2], [0, -Math.PI / 2]] as const) k.at(q, 0, q ? 0 : -36, r2, () => { facade(k, 36, H, Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 1.2, w: 2.2, h: 2.6, kind: "shop", frame: fr, mull: [2, 2] })).concat(Array.from({ length: 8 }, (_, i): Hole => ({ x: 2.6 + i * 4.4, y: 5.75, w: 1.8, h: 1.45, frame: fr, mull: [2, 1], sill: false }))), C.cream, { lm: 4, plinth: [0.55, C.red], round: 0.028 }); cornice(k, 36, H + 0.02, C.red, 1.15, 2, true); }); k.at(W, 0, -36, Math.PI, () => { facade(k, W, H, Array.from({ length: 9 }, (_, i): Hole => ({ x: 3.2 + i * 4.7, y: 0.5, w: 3.4, h: 3.6, kind: "shop", frame: fr, mull: [3, 2] })), C.cream, { lm: 3, plinth: [0.55, C.red], round: 0.028 }); cornice(k, W, H + 0.02, C.red, 1.15, 2, true); }); k.rect("concrete", [0, H, -0.2], [W, 0, 0], [0, 0, -35.8], { lm: 0.6, tint: [0.95, 0.52, 0.38] });
-    // uplights and the name board's frame
-    k.box("wood", 22, 6.25, 0.06, 0.02, 0.02, 0.02, { lm: 1 });
+    // Back the name above the thatch, just behind the lettering at 0.14.
+    k.box("wood", 22, 6.32, 0.066, 9.5, 1.23, 0.136, { tint: C.red, lm: 5, skip: "n" });
   });
   // the palapa over the drop-off: a hipped roof of palm thatch on round columns
   {
