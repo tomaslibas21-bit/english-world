@@ -70,13 +70,13 @@ function corn(k: Kit) {
   k.box("steel", 0, 0.1, 0, 0.5, 0.02, 0.5, { tint: IR, lm: 2, skip: "" }); for (const [a, b] of [[-0.23, 0.23], [0.23, 0.23], [-0.23, -0.23], [0.23, -0.23]]) k.tube("steel", [[a, 0.1, b], [a, 0.5, b]], 0.008, 4, { tint: IR, ...o }); k.lathe("gloss", 0, 0.12, 0, [[0.1, 0], [0.135, 0.03], [0.135, 0.22], [0.1, 0.27], [0.05, 0.285], [0.05, 0.32], [0, 0.32]], 14, { tint: hex("#c9ccc8"), lm: 2 });
 }
 /** A pushcart on two bicycle wheels. */
-function cartRoof(k: Kit, c: string) {
+function cartRoof(k: Kit, c: string, sag = .037) {
   // A single fly with a stitched hem, over a ridge and two pairs of stays.
   for(const x of [-.8,.8]) k.tube("steel",[[x,2.06,-.57],[x,2.305,0],[x,2.06,.57]],.018,6,{tint:IR,lm:1});
   k.tube("steel",[[-.94,2.3,0],[.94,2.3,0]],.02,6,{tint:IR,lm:1});
   for(const s of [-1,1]) {
     const X = (i:number) => (i/9 - .5)*1.92;
-    const edge = (i:number, t:number):V3 => [X(i), 2.337 - .257*t - .037*Math.sin(t*Math.PI) - .025*t*Math.cos(X(i)*3.9), s*.63*t];
+    const edge = (i:number, t:number):V3 => [X(i), 2.337 - .257*t - sag*Math.sin(t*Math.PI) - .025*t*Math.cos(X(i)*3.9), s*.63*t];
     const hem = (i:number, t:number):V3 => {
       const [x,y,z] = edge(i,1);
       return [x, y-t*(.148+.045*Math.sin(i*Math.PI)**2+.01*Math.sin(i*3)),z+s*t*(.011+.012*Math.sin(6*i))];
@@ -94,7 +94,7 @@ function cartRoof(k: Kit, c: string) {
 }
 function cart(k: Kit, x: number, z: number, rot: number, c: string, sign: string, seed: number, kind: "corn" | "fruit" | "coco") {
   const r = rng(seed); k.at(x, z < -62 ? Y : Y, z, rot, () => { k.box("steel", 0, 0.48, 0, 1.7, 0.42, 0.85, { tint: hex(c), lm: 7, bevel: 0.02, skip: "" }); k.box("chrome", 0, 0.9, 0, 1.76, 0.03, 0.92, { tint: [0.7, 0.7, 0.7], lm: 4, skip: "" }); for (const s of [-1, 1]) { for (const q of [1, -1]) k.at(s * 0.45, 0.33, 0.48 * q, 0, () => wheel(k, 0, 0, 0, 0.312)); /* (an axle from wheel to wheel, held under the box by two forks) */ k.tube("steel", [[s * 0.45, 0.33, -0.525], [s * 0.45, 0.33, 0.525]], 0.013, 7, { tint: [0.34, 0.33, 0.31], lm: 1.5 }); for (const q of [1, -1]) for (const d of [-0.09, 0.09]) k.tube("steel", [[s * 0.45, 0.33, 0.4 * q], [s * 0.45 + d, 0.49, 0.4 * q]], 0.011, 5, { tint: IR, lm: 1 }); } for (const s of [-1, 1]) k.tube("steel", [[0.85, 0.8, s * 0.3], [1.25, 0.92, s * 0.3]], 0.018, 5, { tint: IR, lm: 1 }); k.tube("steel", [[1.25, 0.92, -0.32], [1.25, 0.92, 0.32]], 0.02, 6, { tint: IR, lm: 1 });
-    for (const [a, b] of [[-0.8, 0.4], [0.8, 0.4], [-0.8, -0.4], [0.8, -0.4]]) k.tube("steel", [[a, 0.9, b], [a, 2.222, b]], 0.014, 5, { tint: IR, lm: 1 }); k.at(0, 0.09, 0, 0, () => cartRoof(k, c)); board(k, 0, 0.52, 1.3, 0.3, { text: sign, bg: "#fff6dc", fg: "#7a2a12", edge: c }, 0.45);
+    for (const [a, b] of [[-0.8, 0.4], [0.8, 0.4], [-0.8, -0.4], [0.8, -0.4]]) k.tube("steel", [[a, 0.9, b], [a, 2.222, b]], 0.014, 5, { tint: IR, lm: 1 }); k.at(0, 0.09, 0, 0, () => cartRoof(k, c, kind === "coco" ? .019 : undefined)); board(k, 0, kind === "coco" ? 0.505 : 0.52, 1.3, 0.3, { text: sign, bg: "#fff6dc", fg: "#7a2a12", edge: c }, 0.45);
     if (kind === "corn") corn(k);
     else heaps(k, kind === "coco", r); });
 }
