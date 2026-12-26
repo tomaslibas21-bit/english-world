@@ -27,6 +27,7 @@ import { Course, Follow, Pace, Swing, castWalker, talkShot, turnTo, windClouds }
 import { rising } from "./climb";
 import { HOME, learnerFor, rigoFor } from "./pair";
 import { dress, lowTalk, names } from "./ui/look";
+import { Pause } from "./ui/pause";
 import { begin, begun, supported, thrifty, type Early } from "./early";
 import { groundY } from "./town/ground";
 import { CEN as CENOTE, isWest } from "./west/plan";
@@ -80,6 +81,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
   // is back, behind pictures of it: `away`)
   if (T.signal?.aborted) throw new Unwanted();
   if (!supported(T.renderer) && !T.renderer.getContext().isContextLost()) { forget(); throw new Error("The cinematic look needs half-float targets and 4096px textures"); }
+  const doors = new Pause(T.renderer.domElement, `${import.meta.env.BASE_URL}real/`);
   mark("begins"); thrifty(T.renderer); const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false, losses = 0, well = () => {}, whole: Promise<void> = Promise.resolve(); const melt = new Melt(); const c = T.renderer.domElement; prewarm(`${import.meta.env.BASE_URL}real/`, THRIFT.phone, useStore.getState().settings.quality === "high"); /* (begun behind the title page as a rule: else now, beside the building) */
   /** The town, built on a context that stayed whole meanwhile. */
   let interrupt: (() => void) | undefined;
@@ -120,7 +122,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
   T.signal?.addEventListener("abort", dispose);
   c.addEventListener("webglcontextlost", lost); c.addEventListener("webglcontextrestored", back);
   try { live = await make(); } catch (e) { dispose(); throw e; }
-  return { arrival: ARRIVAL_SECONDS - 0.4, draw: () => { const ok = live?.draw() ?? false; if (ok) { solidPicture(T.renderer); if (T.flight() === null) melt.go(); else if (useStore.getState().hud.fade > 0) melt.keep(c); } return ok; }, room: (id) => live?.room(id) ?? false, prepare: async (id, all) => (await live?.prepare(id, all)) ?? false, ready: (id) => live?.ready(id) ?? false, rehearse: async (step) => { await live?.rehearse(step); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, ratio: () => live?.ratio() ?? null, roads: (nav, doors) => feet.roads(nav, doors), dispose };
+  return { arrival: ARRIVAL_SECONDS - 0.4, draw: () => { const ok = live?.draw() ?? false; if (ok) { solidPicture(T.renderer); if (T.flight() === null) melt.go(); else if (useStore.getState().hud.fade > 0) melt.keep(c); } return ok; }, room: (id) => live?.room(id) ?? false, prepare: async (id, all) => { const end = all || live?.ready(id) ? null : doors.door(id, () => useStore.getState().hud.fade > 0); try { return (await live?.prepare(id, all)) ?? false; } finally { end?.(); } }, ready: (id) => live?.ready(id) ?? false, rehearse: async (step) => { await live?.rehearse(step); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, ratio: () => live?.ratio() ?? null, roads: (nav, doors) => feet.roads(nav, doors), dispose };
 }
 
 type Drawing = Omit<Cinematic, "arrival" | "feet" | "hop" | "roads">;
@@ -231,12 +233,12 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   };
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet stays dark, never a moment of the drawn look. But nobody is left in the dark: after eight seconds the game draws its own until ours is there. */
-  let dark = 0, darkSeen = 0; const waiting = () => { const now = performance.now(); if (now - darkSeen > 600) dark = now; darkSeen = now; if (now - dark > 8000) return false; night(); return true; };
+  let dark = 0, darkSeen = 0; const pause = new Pause(r.domElement, at), waiting = (place = "") => { const now = performance.now(); if (now - darkSeen > 600) dark = now; darkSeen = now; if (now - dark > 8000) return false; night(); pause.wait(place); return true; };
   let swung = 0;
   let entered = false, shaded = false; // (whether Don Rigo has his own shade on the card: without it he isn't drawn at all)
   /** a frame in a room of ours */
   const indoors = (id: string): boolean => {
-    if (!rooms.has(id) || rooms.failed.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(); }
+    if (!rooms.has(id) || rooms.failed.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); }
      const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; T.follow(); r.getDrawingBufferSize(size); n++; stage.time.value += dt; if (id === "airport" && !greets) { greets = true; rigo.root.rotation.y = GREETS; shaded = false; }
     const who = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     try { return rooms.draw(id, T.player(), T.rig(), T.people(), who ? { id: who, free: (lowTalk() ?? T.free()) } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
@@ -245,7 +247,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   let since = 0, slept = false, out = false; const count = (ok: boolean) => { const now = performance.now(), here = T.outside(); if (here !== out) { out = here; since = 0; slept = false; } if (!ok) { since = 0; slept = false; return ok; } since ||= now; if (!slept && now - since > 4000) { slept = true; for (const o of T.old()) asleep(o); } return ok; };
   /** a frame of a small game in a room of ours */
   const playing = (g: Play): boolean => {
-    const id = rooms.stageOf(g.id); if (!rooms.has(id) || rooms.failed.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(); } const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; r.getDrawingBufferSize(size); n++; stage.time.value += dt;
+    const id = rooms.stageOf(g.id); if (!rooms.has(id) || rooms.failed.has(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); } const now = performance.now(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; r.getDrawingBufferSize(size); n++; stage.time.value += dt;
     const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     try { return rooms.play(g, T.camera(), T.people(), film, target, size, dt, fresh); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
   };
@@ -272,7 +274,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
     draw() {
       // (in rooms and caves, too, the turn's limit is set anew with every step: the last one from the street, kept, made every turn in a room take a second and a half)
       { const by = T.outside() ? null : T.gait(), now = performance.now(); if (by) { (mine = by).soft = 1; swing.set(by, frameSeconds(now - swung)); } swung = now; }
-      beforePicture(); drew = null; names(T.people(), T.player().position); const call = T.call(); hero.pose = call?.kind ?? finder.hands(T.finder()) ?? null; { const now = performance.now(); const gone = frameSeconds(now - rang); phone.tick(gone, call); lips.tick(gone, hero); rang = now; rooms.ring = call ? (c, f, free) => phone.shoot(c, call, f, size, free) : null; } const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false; const air = T.flight(); filming(air !== null); if (air !== null) return flying(air); const cave = T.cave(); if (cave) { bather.idle(); const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
+      beforePicture(); pause.turn(); drew = null; names(T.people(), T.player().position); const call = T.call(); hero.pose = call?.kind ?? finder.hands(T.finder()) ?? null; { const now = performance.now(); const gone = frameSeconds(now - rang); phone.tick(gone, call); lips.tick(gone, hero); rang = now; rooms.ring = call ? (c, f, free) => phone.shoot(c, call, f, size, free) : null; } const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false; const air = T.flight(); filming(air !== null); if (air !== null) return flying(air); const cave = T.cave(); if (cave) { bather.idle(); const ok = below(cave); if (ok) drew = grotto!.cam; else last = 0; return ok; } if (grotto?.inside) { grotto.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const game = T.game(); if (game) { rooms.call(game.id); if (game.now) { entered = true; bather.dressed(); const ok = playing(game); if (ok) drew = rooms.cam; else last = 0; return ok; } } const place = T.place(); if (place) { entered = true; bather.dressed(); rooms.gait = T.gait(); const ok = indoors(place); if (ok) { drew = rooms.cam; feet.life = true; } else last = 0; return ok; } if (entered || rooms.inside) { entered = false; rooms.leave(); stage.group.add(hero.root); hero.ground = street; last = 0; }
       const tour = T.outside() ? T.tour() : null; if (tour && !called) callShore(); if (tour?.bay) { const ok = drawTour(tour); if (ok && shore) drew = cam; return ok; } life?.rest();
       const lesson = T.outside() ? T.surf() : null; if (lesson?.active) { bather.dressed(); const ok = drawLesson(lesson); if (ok) drew = cam; return ok; } surfPace.hurry = false; if (surf?.on) { lookOver(false); surf.show(false); if (sea) sea.visible = true; last = 0; }
@@ -307,7 +309,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
     },
     dispose() { if (gone) return; gone = true; unwatch?.(); early?.dispose(); film?.dispose(); tight.dispose(); surfPace.hurry = false;
       const tools = window as unknown as { __tight?: Squeezer }; if (tools.__tight === tight) delete tools.__tight;
-      lens?.dispose(); row?.dispose(); heard.dispose(); only.end(); if (mine) { mine.soft = 0; swing.free(mine); } rooms.dispose(); grotto?.dispose(); surf?.dispose(); lot?.dispose(); pool?.dispose(); friend?.dispose(); gifts.dispose(); phone.dispose(); if (shore) shore.dispose(); else wet.dispose(); bather.dispose(); outing.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); life?.dispose(); about.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
+      pause.dispose(); lens?.dispose(); row?.dispose(); heard.dispose(); only.end(); if (mine) { mine.soft = 0; swing.free(mine); } rooms.dispose(); grotto?.dispose(); surf?.dispose(); lot?.dispose(); pool?.dispose(); friend?.dispose(); gifts.dispose(); phone.dispose(); if (shore) shore.dispose(); else wet.dispose(); bather.dispose(); outing.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); life?.dispose(); about.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
   }; const drawIt = own.draw, heard = hearing({ T, stage, hero, drive, rooms, feet, phone: !pc, grotto: () => !!grotto?.inside, away: () => !!surf?.on, under: () => !!shore?.below, eye: () => drew ?? cam }); /* (between two pictures a finished picture is made smaller, a phone has little room) */ const tight = new Squeezer(r, pc ? 4096 : 2048); (window as unknown as { __tight?: Squeezer }).__tight = tight; /* (tools/real/machine.mjs) */ let before = 0; own.draw = () => { if (gone || r.domElement.width < 2 || r.domElement.height < 2) return false; const ok = count(drawIt()); heard.after(ok); if (steps) { steps.frame(performance.now(), ok && !tight.busy && T.flight() === null && !T.talking() && !T.speaker()); row?.look(); } if (ok && tight) { const now = performance.now(), slow = now - before > 200; trickle(now - before); before = now; if (tight.tick() && slow) for (let i = 1; i < 16; i++) setTimeout(() => { if (!gone) tight.tick(); }, i * 9); /* (where a picture takes long, several steps between two) */ } return ok; };
   return own;
 }
