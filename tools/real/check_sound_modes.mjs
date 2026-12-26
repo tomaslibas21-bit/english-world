@@ -20,6 +20,8 @@ try {
       s.addEventListener("ended", () => active.delete(s));
       return s;
     };
+    const { WaveSound } = await import("/src/game/real/surf/sound.ts");
+    const surf = new WaveSound();
     const modes = new Set([...Object.keys(MODE_SAMPLES), "surf", "karaoke", "library-reading", "friend-meeting"]);
     a.base = "/no-course/";
     for (const id of modes) {
@@ -40,9 +42,14 @@ try {
         if (id === "sea") a.seaEngine(12, 16, 49, 0.5, 0.1, 0.4, true);
         await wait(150);
       }
+      if (id === "surf") {
+        surf.update(1 / 30, 0.9, 0.6, 0);
+        surf.update(1 / 30, 0.9, 0.6, 0);
+      }
       counts[id] = active.size;
-      const expected = Number(!!bed?.room) + Number(!!bed?.music) + (ride ? 3 : 0);
+      const expected = Number(!!bed?.room) + Number(!!bed?.music) + (ride ? 3 : id === "surf" ? 2 : 0);
       if (active.size !== expected) failures.push(id + " expected " + expected + ", got " + active.size);
+      if (id === "surf") surf.stop();
       if (ride) {
         a.pauseRideSound(id, true);
         a.stopRideSound(id);
