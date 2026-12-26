@@ -54,7 +54,7 @@ function test(place: string, a: Actor, clear: Clear, floor: (x:number,z:number)=
         const intro=phase==="scene", cut=phone||intro, margin=cut?10:0;
         const W=side?w*0.2:!phone&&intro?w-Math.min(500,0.42*w)-14:w;
         const H=phone&&!side?h*0.27:h, bottom=cut?H:h-Math.min(480,h*0.47);
-        const boxW=W-2*margin, boxH=cut?H-2*margin:Math.min(h,bottom+h*0.4), aspect=boxW/boxH;
+        const boxW=W-2*margin, boxH=cut?H-2*margin:Math.min(h,bottom*1.25), aspect=boxW/boxH;
         const say=phase==="pass"?"Aquí tiene su ticket.":"¿Qué desea?";
         const line=phase==="line"?1:phase==="close"?2:phase==="pass"?3:null;
         setConv({introOpen:intro, phase:phase==="answer"?"you":"npc",speaking:line,
