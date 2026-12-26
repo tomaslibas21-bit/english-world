@@ -1,4 +1,4 @@
-no new light
+New light needed — town east (Puerto Colibrí).
 
 # Puerto Colibrí on foot · eyes-es-2
 
@@ -7,6 +7,11 @@ I took the 50 minutes in the order over the general 90. Starting point `edb71bce
 ## Repairs and evidence
 
 1. **Rental garage, R4 and R5.** The same R4 camera on computer shows all eight oil cans. For players with house hiding on, the north edge of the rental block in `town/plan.ts` now starts at z 3.2, 10 cm behind the garage wall. The other three edges stay where they were. `npx tsx tools/real/check_garage.ts` failed at (79, 1.065) before. It now sees all 16 can bodies from both positions and still hides a box behind the wall. This changes rendering only. The first `heavy.sh npx tsc --noEmit -p .` passed.
+
+2. **Fixtures, R4/R5, C8, C6, G4/G7 and S9.** The bench leg ran 21 cm from the tyre centre through rubber at 16–34 cm. The tyres hung with 2 cm gaps. In `town/east.ts` the new stack clears that leg by over 14 cm. The flat tyre sides meet every 18 cm. The cabinet under the bench now reaches both floor and worktop. In `town/inside.ts` the blue coil has its missing hook and the shelves, tool board, tools and strip light meet their supports. The three green loops in the yard now lie on the paving, not 28 mm above each other.
+   - Clinic. A retaining rail between the front posts replaces the shelf through the four bottles. Its inner edge is 23 cm from the axes, the bottles reach 11 cm. A short steel link now spans the 6 cm between the bicycle stem and the basket.
+   - Station. The freezer plinth now starts at floor level instead of 5 cm up. The red case sits on the wall between the door and window. The air hose ends meet the housing.
+   - These are the fixed changes for the east light pass. No seats, tables, doors, people or paths moved. Local triangles on both tiers are down 196 at rental and up 10 at clinic. No change at the station.
 
 ## First walk · before touching the scene
 
@@ -48,6 +53,20 @@ Repro for the walk is `town_at.mjs`, eye at y 1.65, vertical field 56°. The fir
 | R4 D | 79.4,-2 → 79.4,1.35,1.5 | 6.5 | | On computer all eight cans are present. The leg runs through the first tyre and the hose has no support. |
 | G3 D | 111.2,6.6 → 110,1.4,7 | 5 | | A second view of pump 2. Both readouts blank. The gas sign hangs above the cage. |
 | C10 D | 105,32 → 101,2.5,28 | 7.5 | | Good depth to the flowers, but you can see the shelf through the side of the nearest bottle. |
+| G11 D | 111.6,8.3 → 110.85,1.52,6.1 | 5 | | Behind the learner, 52°. Chela is straight ahead but the meter at left is blank. |
+| R11 D | 84.8,-4.5 → 84,1.8,0.5 | 6 | | Behind the learner, the fern quite hides the offer and the rental sign says por above día. |
+| C11 D | 97.45,32.8 → 98,1.65,28 | 6.5 | | Behind the learner the break in the hours stands out. Good sightline to the glass door. |
+| S1 P | 71,6 → 76,1.6,15 | 8 | | Rental corner, grille and air conditioner firmly attached. Clear underfoot. |
+| S2 P | 74,16 → 92,1.5,15 | 7.5 | | Bare paving but good tyre contact and clear access to the side door. |
+| S3 P | 88,12.9 → 89,1.6,27 | 7.5 | | Sharp triangular reflection across the dark pickup tailgate. Painted bays clear. |
+| S4 P | 86,30 → 97,1.8,30 | 7.5 | | Walking up the path the tree briefly hides the door. Cross still visible. |
+| S5 P | 92,40 → 103,1.8,40 | 8 | | Plenty of room between the parked van and the road centre. Good broken shade. |
+| S6 P | 109,37 → 105,1.65,28 | 7.5 | | Power pole momentarily masks the name. The cross shows around it. |
+| S7 P | 119,28 → 106,1.6,27 | 8 | | Well worn edge to the grass. Good gap between the houses. |
+| S8 P | 123,19 → 114,1.7,24 | 8 | | Back of the garage shop. Grille in front of glass and dirt below sill. |
+| S9 P | 123,11 → 114,1.7,6 | 6.5 | | Side view exposes the floating ice cabinet above its shadow and another blank meter. |
+| S10 P | 101,13 → 101,1.8,6 | 7 | | Mast visible past the trailer, blank screen in full sun. |
+| S11 D | 86,27 → 83,1.55,20 | 7.5 | | Deliberately across the yard wall. Flowers hide the learner below the shoulders in this sample position. |
 
 ## Baseline checks
 

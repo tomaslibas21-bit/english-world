@@ -11,16 +11,16 @@ export function garage(k: Kit) {
   k.box("steel", 12.6, .95, -2.57, 4.58, .055, .05, { tint: gold, lm: 1 });
   for (const x of [10.33, 14.87]) k.box("stucco", x, 0, -1.54, .04, .93, 2.04, { tint: oil, lm: 2 });
   // Tool board and the row of spanners, sockets and screwdrivers above the chest.
-  k.box("steel", 11.6, .99, -2.505, 2, 1.07, .065, { tint: dark, lm: 3 });
+  k.box("steel", 11.6, .99, -2.5675, 2, 1.07, .065, { tint: dark, lm: 3 });
   k.box("wood", 11.6, 1, -2.05, 2.16, .055, .77, { tint: pine, lm: 4 });
   for (const z of [-2.32, -1.72]) k.box("steel", 12.59, 0, z, .045, 1, .045, { tint: dark, lm: 1 });
   for (let i = 0; i < 13; i++) {
     const x = 10.77 + .134 * i, l = .32 - .016 * (i % 7);
-    k.box("steel", x, 1.53 - l, -2.442, .022, l, .03, { tint: steel, lm: 1 });
-    k.box("steel", x, 1.5, -2.44, .064, i < 7 ? .052 : .124, .035, { tint: i < 7 ? steel : i % 2 ? gold : hex("#ba3921"), lm: 1 });
+    k.box("steel", x, 1.53 - l, -2.52, .022, l, .03, { tint: steel, lm: 1 });
+    k.box("steel", x, 1.5, -2.518, .064, i < 7 ? .052 : .124, .035, { tint: i < 7 ? steel : i % 2 ? gold : hex("#ba3921"), lm: 1 });
   }
   for (const y of [1.01,1.52]) {
-    k.box("wood", 13.77, y, -2.35, 1.86, .055, .4, { tint: pine, lm: 2 });
+    k.box("wood", 13.77, y, -2.4, 1.86, .055, .4, { tint: pine, lm: 2 });
     for (let i = 0; i < 8; i++) {
       const x = 13 + i * .213, t = i < 3 ? gold : i < 6 ? oil : hex("#a04123");
       k.box("gloss", x, y + .055, -2.33, .164, .272, .129, { tint: t, lm: 1, bevel: .015, fine: true });
@@ -29,9 +29,10 @@ export function garage(k: Kit) {
     }
   }
   // Blue air line left on a hook, with its coupling hanging down.
+  k.tube("steel", [[10.3,1.41,-1.02],[10.67,1.41,-1.02],[10.67,1.49,-1.02]], .017, 5, { tint: steel, lm: 1 });
   k.tube("rubber", Array.from({length: 50}, (_,i): V3 => [10.51 + .013 * i / 5, 1.08 + .36 * Math.sin(i * .49), -1.02 + .29 * Math.cos(i * .49)]).concat([[10.65,.17,-.87]]), .017, 5, { tint: hex("#2187aa"), lm: 1 });
   k.box("steel",10.65,.12,-.87,.045,.086,.045,{ tint: gold, lm: 1 });
-  k.box("glow", 11.62, 1.86, -2.36, 1.77, .05, .09, {tint: [1.18,1.08,.82], lm: 1});
+  k.box("glow", 11.62, 1.86, -2.49, 1.77, .05, .09, {tint: [1.18,1.08,.82], lm: 1});
 }
 
 export function bar(k: Kit) {
