@@ -58,7 +58,7 @@ function chair(k:Kit,seed:number){
   for(const s of [-1,1]){
     const x=s*.304;
     plank(k,[x,.386,-.32],[x,.015,.608],.052,.105,c);
-    k.box("drift",x,-.026,-.22,.058,.638,.096,{tint:u(3),lm:3});
+    k.box("drift",x+s*.012,-.026,-.22,.058,.638,.096,{tint:u(3),lm:3});
     plank(k,[x,.215,.183],[x,.621,.33],.058,.083,u(1));
     k.box("drift",s*.344,.607,.012,.144,.041,.738,{lm:4,tint:u(4),skip:"",bevel:.007});
     for(const z of [-.22,.297]) k.lathe("steel",x,.647,z,[[.007,0],[.007,.002],[0,.003]],6,{tint:hex(P.ink),lm:1,fine:true,pc:true});
@@ -80,11 +80,11 @@ function recliner(k:Kit,seed:number){
   const c:RGB=[.71,.66,.58], u=(i:number)=>mul(c,.88+((seed+i*3)%7)*.036);
   for(const s of [-1,1]){
     const x=s*.313;
-    plank(k,[x,.249,-.536],[x,.028,1.311],.067,.106,c);
-    k.box("drift",x,-.051,-.421,.061,.361,.089,{lm:2,tint:u(2)});
+    plank(k,[x-s*.004,.249,-.536],[x-s*.004,.028,1.311],.067,.106,c);
+    k.box("drift",x+s*.012,-.051,-.421,.061,.361,.089,{lm:2,tint:u(2)});
     // The feet rest at different levels on the slope. Keep the arms and seat fixed.
-    k.box("drift",x,-.044,.142,.061,.611,.089,{lm:2,tint:u(3)});
-    plank(k,[x,-.014,1.024],[x,.588,.991],.056,.086,u(1));
+    k.box("drift",x+s*.012,-.044,.142,.061,.611,.089,{lm:2,tint:u(3)});
+    plank(k,[x+s*.012,-.014,1.024],[x+s*.012,.588,.991],.056,.086,u(1));
     k.box("drift",s*.36,.562,.524,.156,.04,1.014,{lm:4,tint:u(4),skip:"",bevel:.007});
     k.box("drift",x,.216,.124,.06,.105,1.313,{lm:3,tint:c,skip:""});
   }
