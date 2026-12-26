@@ -149,7 +149,7 @@ export function buildProps(K: Kits) {
   for (const [i,x] of [-61.4,-54.6,-44,-38].entries()) cafeTable(K.west,x,-1.35,i+1);
   // the bus stop's shelter, the waiting benches at the station
   for (const x of [33.2, 37.8, 52.2, 56.9]) parkBench(K.south, x, 47.65, Math.PI);
-  coach(K.south, 31, 41.3, "#20324a", "#b7996b", "Downtown"); coach(K.south, 57.5, 41.3, "#243248", "#983e32", "Boston");
+  coach(K.south, 31, 41.3, "#20324a", "#b7996b", "12  Downtown"); coach(K.south, 57.5, 41.3, "#243248", "#983e32", "7  Downtown");
   // manholes and drains (drawn by streets.ts now; these keep their places in the light map)
   for (const [x, z] of [[92, -9.5], [58, -6], [23, -10], [-22, -6.2], [-52, -9.8], [-84, -7], [-30, -53], [18, -56.8], [58, -53.4], [96, -57], [1.6, 12], [-1.4, 58], [71.4, 8], [-68.6, -30], [24, 36.4], [-46, 39.6], [70.8, 56]]) { const q = k(x, z); q.lathe("steel", x, 0.021, z, [[0.36, 0], [0.36, 0.006], [0.33, 0.01], [0, 0.01]], 20, { tint: [0.11, 0.105, 0.1], lm: 5, noCast: true, gone: true }); } for (const [x, z] of [[84, -3.35], [36, -3.35], [-30, -3.35], [-82, -3.35], [16, -12.65], [-50, -12.65], [40, -50.85], [-24, -50.85], [90, 33.85], [20, 42.15]]) { const q = k(x, z); q.box("steel", x, 0.005, z, 0.9, 0.022, 0.42, { tint: [0.08, 0.08, 0.08], lm: 5, gone: true }); for (let i = 0; i < 9; i++) q.box("steel", x - 0.36 + i * 0.09, 0.027, z, 0.03, 0.006, 0.34, { tint: [0.2, 0.2, 0.2], lm: 1, fine: true, noCast: true, gone: true }); }
   parkAndInn(K);

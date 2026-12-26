@@ -196,7 +196,7 @@ export function boarding(R:RoomSet){
   soft(k,"lacquer",-.714,1.587,3.44,.015,.062,.062,{tint:hex("#ec241e"),lm:3,e:1,seg:10,rows:6});
   k.tube("linen",[[-.65,1.634,2.766],[-.65,1.656,3.44]],.005,6,{tint:C.brass,lm:2});
   k.box("steel",-1.27,2.43,-1.16,.04,.325,1.51,{tint:C.iron,lm:6,bevel:.007});
-  k.rect("pic-lit",[-1.292,2.445,-1.9],[0,0,1.48],[0,.295,0],{pic:R.pic(1.48,.295,enamel("Downtown","","#141913"),445),tint:[.43,.41,.38],lm:.5,noCast:true});
+  k.rect("pic-lit",[-1.292,2.445,-1.9],[0,0,1.48],[0,.295,0],{pic:R.pic(1.48,.295,enamel("7   Downtown","","#141913"),445),tint:[.43,.41,.38],lm:.5,noCast:true});
 }
 const inkRGB=hex("#1b2523");
 
