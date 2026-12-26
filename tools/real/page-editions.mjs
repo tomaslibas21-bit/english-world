@@ -4,10 +4,10 @@
 export const EDITION = (process.env.EDITION || process.env.VITE_EDITION) === "en" ? "en" : "es";
 
 // Both ask for these behind the title page; what only one town has stands with it below.
-const code = "Game cinematic veil shore characters carModelLoader GLTFLoader talks-s65 life animals airs wheels mode4 wheel-kit".split(" "), fonts = "script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`);
+const code = "Game cinematic veil shore characters carModelLoader GLTFLoader talks-s65 life animals airs wheels road-mode sea-mode wheel-kit".split(" "), fonts = "script hand tall next".split(" ").map((n) => `real/fonts/${n}.woff2`);
 const lights = (s = "") => "west south centre east beach".split(" ").map((n) => `real/light-${n}${s}.webp`);
 const before = {
-  both: ["real/places/airport.webp", "assets/cast-worker.js", "real/rigo.bin", "real/folk.bin", "real/field.webp", "real/field-side.webp", ...fonts],
+  both: ["real/places/airport.webp", "real/rooms/street.webp", "assets/cast-worker.js", "real/rigo.bin", "real/folk.bin", "real/field.webp", "real/field-side.webp", ...fonts],
   pc: ["real/shaders.bin" /* (the graphics card's programs, made behind the title page: shaders/prewarm.ts) */, "real/veil/sea.webp", "real/cars/bus.bin", "real/clouds.webp", ...lights(), "real/skin.webp", "real/skin-h.webp", "real/veil/square.webp", "real/life.bin"],
   phone: ["real/shaders-s.bin", "real/veil/sea-s.webp", "real/cars/bus-s.bin", "real/clouds-s.webp", ...lights("-s"), "real/skin-s.webp", "real/skin-h-s.webp", "real/veil/square-s.webp", "real/life-s.bin"],
   who: { m: ["real/hero-man.bin"], f: ["real/hero-woman.bin"] },
@@ -24,7 +24,7 @@ const TOWNS = {
     /** a file only this town's build has: a folder that holds the other town is noticed */ mark: "assets/pc-fleet.bin",
     /** the pictures of the talks: the folder with one folder for each situation */ scenes: "scenes-es",
     /** never asked for here: the other town's title pictures, the phrases for Lithuanians, the list of the recorded voices */ leave: /^title\/|^assets\/phrase-game\.pc-lt\.js$|^audio-es\/phrase-clip-index\.json$/,
-    start: { ...before, code: [...code, "world", "ads-pc", "chase", "mode5"], both: ["assets/pc-fleet.bin", "assets/game-town-collision.worker.js", "sfx/birds.mp3", ...before.both], then: after } /* (measured on 25 December at 22:58) */,
+    start: { ...before, code: [...code, "world", "ads-pc", "chase"], both: ["assets/pc-fleet.bin", "assets/game-town-collision.worker.js", "sfx/birds.mp3", ...before.both], then: after } /* (measured on 25 December at 22:58) */,
     /** what the page's own lines say (page-shim.js); `target`: the language one learns */
     say: {
       target: "es", off3d: "This browser has its 3D graphics switched off at the moment, so the town can't start. Quit the browser completely and open it again: that usually brings them back. Light mode works without them.",
@@ -37,7 +37,7 @@ const TOWNS = {
     sent: "page-sent-en.json", store: "english-world", voices: "audio-v2",
     mark: "assets/mh-fleet.bin", scenes: "scenes",
     /** never asked for here: Puerto Colibrí's advertisements, its photo walk's things, its phrases. (Its lotería is: the look calls the card table on the square in, cards and all, as soon as one is near.) */ leave: /^ads\/|^photowalk\/(?!(cover|lighthouse|mailbox)\.)|^assets\/phrase-game\.pc-/,
-    start: { ...before, code: [...code, "chase", "mode3"], both: ["assets/mh-fleet.bin", ...before.both], then: { ...after, code: [...after.code, "world"], both: [...after.both, "sfx/birds.mp3"] } } /* (measured on 26 December at 1:20) */,
+    start: { ...before, code: [...code, "chase"], both: ["assets/mh-fleet.bin", ...before.both], then: { ...after, code: [...after.code, "world"], both: [...after.both, "sfx/birds.mp3"] } } /* (measured on 26 December at 1:20 and 2:05) */,
     say: {
       target: "en", off3d: "Šioje naršyklėje dabar išjungta 3D grafika, todėl miestelis negali pasileisti. Visiškai uždaryk naršyklę ir atidaryk ją iš naujo – dažniausiai to pakanka. Lengvas režimas veikia ir be jos.",
       link: "Ši nuoroda veda į kursą, iš šio puslapio ji neveikia.", mic: "Mikrofonas čia išjungtas. Kad galėtum kalbėti, atidaryk šį puslapį naršyklėje ir leisk naudoti mikrofoną („Allow“).", again: "Paspausk dar kartą, jei tikrai to nori.",

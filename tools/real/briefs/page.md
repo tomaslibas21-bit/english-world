@@ -15,14 +15,17 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
        node tools/real/pack_game.mjs ../pgw/built ../pgw/o --sent=tools/real/page-sent.json
 
    The second one writes the page (`o/`), its list (`o.json`) and says which files have to be sent and which removed. "new folders without a rule of their own" and "START names a file
-   that isn't there" want a look into `RULES` and `START` in `pack_game.mjs`.
+   that isn't there" want a look into `RULES` in `pack_game.mjs` and `START` in `page-editions.mjs`.
+   (Files of the game that are all called `mode.ts` or `scene.ts` carry their folder's name in the page, `road-mode.js`, so that a new one moves no other.)
    `START` is what comes down behind the title page, in two parts: first what the flight waits for, then (`then`) what the airport and the first talk need; `who`: their own figure (1 MB), as soon as it is known which. When
    the start of the game has changed: empty that list in a copy of the page (`const START = {}` in its `index.html`), play up to the airport with little reading (`--read=2 --whole --steps=title,flight,airport`, on the Mac: with a
    real graphics card it takes a minute) and see in `requests.json` what is asked for before the flight begins and what after it (last done on 25 December at 22:58). What isn't in the list comes all the same, only later.
 2. Try it as it will run: `node tools/real/page-serve.mjs ../pgw/o` (the host's policy, a sandboxed frame), then `node tools/real/page-play.mjs http://localhost:5432/ OUT` and the same with
    `--phone`. ERRORS must be 0 and every talk go on by itself. After changes in `page.config.mjs` also `--steps=title,pieces` (each file of code loaded by itself: two
    that wait for each other say so).
-   A bad line: `page-serve.mjs … --drop=2` breaks it twice for every packed file and picture; the game must start all the same. A browser without 3D: `page-play.mjs … --nogl --steps=title,nogl`.
+   A bad line: `page-serve.mjs … --drop=2` breaks it twice for every packed file and picture; the game must start all the same. A slow one: `--line=60`, 60 KB a second for
+   all files together. (The game gives up what has come to a standstill, `src/game/real/line.ts`: a room after 50 seconds without a byte, the start after two minutes. It can't see the bytes of a pack, so the page's helper tells it of them:
+   `window.__arrived`, put there by `page.config.mjs`.) A browser without 3D: `page-play.mjs … --nogl --steps=title,nogl`.
    A sharp screen (`--dpr=2`, the large waiting pictures) and a phone's size in the cloud: there the browser gives a framed page only a half or a third of its place, so serve it with `--plain` and open
    `http://127.0.0.1:5432/_f/v1/`. Without a graphics card one doesn't get past the flight in useful time: the airport and what follows need the Mac.
    On the owner's Mac only while nobody sits at it, at low priority (`~/claude-work/_light/pgw/quiet.sh COMMAND`; `looks.sh` waits for that by itself).

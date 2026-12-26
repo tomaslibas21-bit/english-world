@@ -35,18 +35,21 @@
   }
 
   // ---- opening a pack: once, in a worker, so that the picture doesn't stop meanwhile
-  const unpack = async (url, TYPES) => {
+  // (the game gives up on what comes to a standstill, src/game/real/line.ts, and counts bytes for that; it can't see those of a pack, so it is told of them: `heard`, once a second at most)
+  const unpack = async (url, TYPES, heard) => {
     const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
+    let last = 0; const all = new Response(r.body.pipeThrough(new TransformStream({ transform(part, on) { if (Date.now() - last > 1000) { last = Date.now(); heard(); } on.enqueue(part); } })));
     const bytes = (t) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
-    return Object.entries(await r.json()).map(([name, text]) => [name, new Blob([bytes(text)], { type: TYPES[name.split(".").pop()] })]);
+    return Object.entries(await all.json()).map(([name, text]) => [name, new Blob([bytes(text)], { type: TYPES[name.split(".").pop()] })]);
   };
-  const asked = new Map(), Plain = window.Worker, code = Plain && URL.createObjectURL(new Blob([`const unpack = ${unpack}; onmessage = ({ data: [id, url, types] }) => unpack(url, types).then((files) => postMessage([id, files]), (e) => postMessage([id, null, String(e)]));`], { type: "text/javascript" })); let worker = null, able = !!Plain, count = 0, rest = 0;
+  const heard = () => window.__arrived?.(); // (page.config.mjs puts it there)
+  const asked = new Map(), Plain = window.Worker, code = Plain && URL.createObjectURL(new Blob([`const unpack = ${unpack}; onmessage = ({ data: [id, url, types] }) => unpack(url, types, () => postMessage([id])).then((files) => postMessage([id, files]), (e) => postMessage([id, null, String(e)]));`], { type: "text/javascript" })); let worker = null, able = !!Plain, count = 0, rest = 0;
   function start() {
     try { worker = new Plain(code); } catch { able = false; return; }
-    worker.onmessage = ({ data: [id, got, why] }) => { const q = asked.get(id); asked.delete(id); if (got) q.ok(got); else q.no(new TypeError(why)); clearTimeout(rest); if (!asked.size) rest = setTimeout(() => { if (!asked.size) { worker?.terminate(); worker = null; } }, 15e3); }; // (what it has read and taken apart goes with it)
-    worker.onerror = () => { able = false; worker = null; for (const q of asked.values()) unpack(q.url, TYPES).then(q.ok, q.no); asked.clear(); };
+    worker.onmessage = ({ data: [id, got, why] }) => { if (got === undefined) return heard(); const q = asked.get(id); asked.delete(id); if (got) q.ok(got); else q.no(new TypeError(why)); clearTimeout(rest); if (!asked.size) rest = setTimeout(() => { if (!asked.size) { worker?.terminate(); worker = null; } }, 15e3); }; // (what it has read and taken apart goes with it)
+    worker.onerror = () => { able = false; worker = null; for (const q of asked.values()) unpack(q.url, TYPES, heard).then(q.ok, q.no); asked.clear(); };
   }
-  const inWorker = (url) => new Promise((ok, no) => { if (!worker && able) start(); if (!worker) return void unpack(url, TYPES).then(ok, no); const id = ++count; asked.set(id, { ok, no, url }); worker.postMessage([id, url, TYPES]); });
+  const inWorker = (url) => new Promise((ok, no) => { if (!worker && able) start(); if (!worker) return void unpack(url, TYPES, heard).then(ok, no); const id = ++count; asked.set(id, { ok, no, url }); worker.postMessage([id, url, TYPES]); });
   function open(pack) {
     let p = opening.get(pack);
     if (!p) {
@@ -176,7 +179,7 @@
   const fetchAhead = (path) => {
     if (packOf.has(path)) return open(packOf.get(path));
     if (path.endsWith(".js") && !path.includes("worker")) return new Promise((ok) => { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = here + path; l.onload = l.onerror = ok; document.head.append(l); });
-    return again(() => realFetch(here + path, { priority: "low" }).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${path}`); return r.body.pipeTo(new WritableStream()); })); // (read to its end, not kept: it lies in the browser's store then; a worker's code, too, which this page itself never runs. As patient as the rest: for a font the browser asks only once)
+    return again(() => realFetch(here + path, { priority: "low" }).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${path}`); return r.body.pipeTo(new WritableStream({ write: () => heard() })); })); // (read to its end, not kept: it lies in the browser's store then; a worker's code, too, which this page itself never runs. As patient as the rest: for a font the browser asks only once)
   };
   addEventListener("load", () => setTimeout(async () => {
     if (navigator.connection?.saveData) return;
