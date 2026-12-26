@@ -200,6 +200,8 @@ no new light
 
 - **Station.** Moved the display 6 mm off the bracket in `rooms/station.ts`. Six contacts at counter height cleared.
 
+- **Market stall.** Shifted the rows of alegrías 6 mm inside the wooden tray. Six fewer pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
