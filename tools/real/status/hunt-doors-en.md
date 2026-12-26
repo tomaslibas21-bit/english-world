@@ -8,3 +8,9 @@ I used the 50 minutes and the English edition in the assignment. Base `origin/re
 
 - `reach.ts` found a way from the spawn to every listed approach (43 in 26 plans) and to every exit. This is the game's route finder with the plan and the look's extra boxes.
 - `check_camera.ts` stopped before the first room with “Cannot read properties of undefined (reading 'DEV')”. In `src/game/real/six.ts` I put the existing test for a browser location first so that Node never needs Vite's settings. The camera check now gets to the rooms. The browser setting and lighting are unchanged.
+
+## Losing the learner at Dan's house
+
+Stand by the short partition at (-3.17, -0.43), look west and tilt the rig to 0.12 on a 390 by 844 phone. The wall forces the lens upwards. Even as it looks down (vertical direction −0.558), Follow kept the full shoulder offset whenever centring the camera gained no extra distance. For the woman the head was beyond the left edge and both lower points below the frame. The robot's three points stayed out. This is a reproduction, not a claim to have the original robot's trace.
+
+In `src/game/real/play.ts`, on a narrow phone indoors the lens also eases behind the learner when both positions are tight. At the same spot the head is now at (−0.15, −0.59) in the frame (edges ±1) and the learner fully opaque after 60 frames. At Dan's, 223 floor points × 20 headings × 4 tilts with the woman gave 2 persistent misses before and 0 after in portrait, 0 before in either wide shape. The intentional fade of the learner closer than 0.74 m still occurs in some tight spots. `tools/real/maple/door_camera.ts` holds the partition case and checks the door with both heights.
