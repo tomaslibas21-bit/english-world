@@ -22,7 +22,7 @@ import { Talkers, expectTalkers, fetchTalkers, type Speaker } from "./talkers";
 import { ROOMS, hasRoom } from "./index";
 import { letters } from "./letters";
 import { Pads } from "./pads";
-import { PLANS, breath, createRoom, type RoomStage } from "./room";
+import { PLANS, breath, createRoom, type Plan, type RoomStage } from "./room";
 import { unseen } from "../shaders/stroke";
 import { warm, watch } from "../shaders/warm";
 import { standstill } from "../line";
@@ -52,7 +52,7 @@ export class Inside {
   room: RoomStage | null = null; private folk: Folk | null = null; private cast: Talkers | null = null; private pads: Pads | null = null; private stand = new Map<string, Spot>(); private asked = new Set<string>(); private inn = false; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private gone = false; private blocked = new Set<string>(); private meter: Meter | null = null; private eye = 1; /** the camera of a talk */ private film = new TalkCam(); /** what the learner does in it */ private acts = new Acts(); /** the chair they sit on in this talk, and how far down they are */ private chair: [number, number, number, number] | null = null; private sits = 0; private top = (x: number, z: number) => this.room?.block.top(x, z) ?? null;
   /** Is the way from a face to the camera free: of the room's things and of its guests? */
   private clear: Clear = (f, e) => { const R = this.room; if (!R || R.ground.open!(f, e) < 0.99 || !R.block.clear(f, e)) return false; for (const p of this.folk?.people ?? []) if (p.x < 1e3 && between(f, e, p.x, p.z, p.s.lie ? 0.6 : p.s.seat !== undefined ? 1.42 : 1.85)) return false; for (const r of this.cast?.roots ?? []) if (r.visible && Math.hypot(r.position.x - his.x, r.position.z - his.z) > 0.45 && between(f, e, r.position.x, r.position.z, 1.85)) return false; return true; };
-  constructor(private r: THREE.WebGLRenderer, private tier: Tier, private at: string, private hero: Hero, private field: Field | undefined, private time: { value: number }, private block: (id: string, boxes: number[][], stands?: Record<string, [number, number]>) => void = () => {}) { this.follow.reach = 0.76; }
+  constructor(private r: THREE.WebGLRenderer, private tier: Tier, private at: string, private hero: Hero, private field: Field | undefined, private time: { value: number }, private block: (id: string, boxes: number[][], stands: Record<string, [number, number]> | undefined, plan: Plan) => void = () => {}) { this.follow.reach = 0.76; }
   has(id: string | null): id is string { return !!id && hasRoom(id); }
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
   /** Near a door: the room's pictures come down already, so that the door opens quickly. */
@@ -108,7 +108,7 @@ export class Inside {
       if (off()) return false;
       const meter = new Meter(m.field, m.plan.w, m.plan.d);
       this.drop();
-      if (!this.blocked.has(id)) { this.blocked.add(id); /* (one walks round those who stand there, too) */ const B = [...m.set.solids, ...(m.spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]; const stands = m.spec.stands; if (B.length) this.tell.set(id, () => this.block(id, B, stands)); /* (told as one comes in: the game builds its own room for it) */ }
+      if (!this.blocked.has(id)) { this.blocked.add(id); /* (one walks round those who stand there, too) */ const B = [...m.set.solids, ...(m.spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]; const stands = m.spec.stands; const own = m.plan; this.tell.set(id, () => this.block(id, B, stands, own)); /* (told as one comes in: the game builds its own room for it) */ }
       marks(m.id, { tier: this.tier, at: this.at }); this.unwatch = watch(this.r, this.tier === "pc", m.scene, m.scene, this.cam);
       this.room = m; this.sights = sights; this.desks = desks; this.stand = stand; this.folk = folk; this.cast = cast; this.pads = pads; this.meter = meter;
       return true;
