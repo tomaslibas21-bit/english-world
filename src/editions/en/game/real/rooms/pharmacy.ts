@@ -13,7 +13,7 @@ import { fern, fig, trailing, within } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
 import { coldcase } from "@/game/real/rooms/machines";
 import { door, entrance, wall, ceiling, floor } from "@/game/real/rooms/parts";
-import { hex, mul, type RGB, type RoomSet, type RoomSpec, type V3 } from "@/game/real/rooms/set";
+import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "@/game/real/rooms/set";
 import { carousel, chest, waitSeat } from "@/game/real/rooms/store";
 import { rod, soft, turned } from "@/game/real/rooms/shapes";
 import { bin, camera, cardReader, crates, evacuation, exitSign, extinguisher, handCard, receipts, register, rubberMat } from "@/game/real/rooms/details";
@@ -202,7 +202,20 @@ export const pharmacy: RoomSpec = {
           const X=j?.485:-.485;
           for(let i=0;i<4;i++) k.at(X+(i-1.5)*.092,0,.161+Math.sin(i+j)*.016,-.1+.05*i,()=>pack(R,k,storeBottles[j],undefined,true));
         }
-        const label=plaque("Store brand\nIbuprofen $5.99  •  Acetaminophen $5.49","#1f3a30","#f7f0e0",{font:SERIF,size:.53,sub:.23,border:"#d9b56a",worn:.1});
+        // Keep the comparison legible on a phone even at the smaller bottle size.
+        const label:Draw=(g,w,h)=>{
+          g.fillStyle="#19372e"; g.fillRect(0,0,w,h);
+          g.strokeStyle="#d9b56a"; g.lineWidth=.014*h; g.strokeRect(.012*w,.035*h,.976*w,.93*h);
+          g.textBaseline="middle"; g.textAlign="center"; g.fillStyle="#ffe0a2";
+          fit(g,"Store brand",.5*w,.19*h,.88*w,.244*h,SERIF,"700");
+          for(const [j,{name,cents}] of storeBottles.entries()) {
+            const y=(.488+j*.297)*h;
+            g.textAlign="left"; g.fillStyle="#fffaf0";
+            fit(g,name,.054*w,y,.622*w,.258*h,SANS,"700");
+            g.textAlign="right";
+            fit(g,"$"+(cents/100).toFixed(2),.947*w,y,.235*w,.264*h,SANS,"800");
+          }
+        };
         k.box("lacquer",0,0,.271,.51,.149,.014,{tint:GREEN,lm:6,bevel:.003,skip:""});
         k.rect("pic",[-.248,.006,.279],[.496,0,0],[0,.137,0],{lm:9,noCast:true,pic:R.pic(.496,.152,label,940)});
         k.box("lacquer",0,0,.214,.3,.012,.1,{tint:GREEN,lm:3});
