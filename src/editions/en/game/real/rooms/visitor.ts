@@ -71,7 +71,7 @@ export const visitor: RoomSpec = {
       framed(k,2.26,2.26,1.84,1.16,R.pic(1.84,1.16,headland(),532),C.walnut,{f:.06,mount:.026});
       k.box("oak", 6.98, 0.98, 0.17, 4.6, 0.04, 0.32, { tint: OAK, lm: 14, bevel: 0.006, skip: "n" }); k.box("oak", 6.98, 0.1, 0.17, 4.5, 0.88, 0.3, { tint: mul(OAK, 0.88), lm: 7, skip: "bnt" }); for (let i = 0; i < 6; i++) k.box("oak", 4.73 + 0.75 * (i + 0.5), 0.14, 0.33, 0.73, 0.8, 0.02, { tint: OAK, lm: 7, bevel: 0.004, skip: "n", rot: true, off: [i * 0.7, i * 0.3] }); k.box("oak", 6.98, 0, 0.15, 4.4, 0.1, 0.24, { tint: mul(OAK, 0.5), lm: 3, skip: "bnt" }); books(k, 4.85, 5.7, 1.02, 0.16, 14, { h: 0.25 }); cup(k,6.05,1.02,.16,C.navy); basket(k, 6.45, 1.02, 0.17, 0.11, 0.14); for (let i = 0; i < 5; i++) k.box("paper", 6.4 + i * 0.025, 1.06, 0.14 + (i % 2) * 0.04, 0.02, 0.22, 0.1, { tint: [WHITE, SEA, SUN, CORAL, WHITE][i], lm: 2 }); pot(k, 7.95, 0.17, 0.085, 0.14, SEA, { y: 1.02, saucer: false, mat: "gloss" }); fern(k, 7.95, 1.14, 0.17, 0.3, 6); 
       clock(R,1.27,3.39,.30,{rim:C.walnut,mat:"oak"}); buoyRail(k,2.25,1.47);
-      sheetSign(R,4,1.66,1.15,.187,"← Restroom",SE,"#f8eaca",{px:426,font:SERIF}); glassOf(R,9.33,2.6);
+      sheetSign(R,4,1.66,1.15,.187,"← Lobster Buoys",SE,"#f8eaca",{px:426,font:SERIF}); glassOf(R,9.33,2.6);
       for (let i = 0; i < 3; i++) k.box("linen", 8.55, 1.02 + i * 0.03, 0.17, 0.3 - i * 0.02, 0.028, 0.22, { tint: [SEA, SAND, CORAL][i], lm: 4, bevel: 0.003 }); cup(k,8.98,1.02,.16,C.cream);
     });
     yield; yield* counter(k, R); yield; yield* model(k, R); yield; traps(k, R, 6.35, 4.05); R.solids.push([5.9, 3.7, 6.8, 4.4]); yield; fishing(k, R);
