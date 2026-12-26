@@ -171,6 +171,14 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo[data-reading-turn][data-phase="you"]:not([data-keyboard]) > .yourturn { min-height: min(254px, 35dvh); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  /* Share the bottom row so that the listening buttons never cover the story at double size. */
+  [data-look="film"] .scene-intro:has(.scene-story-play) { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; }
+  [data-look="film"] .scene-intro:has(.scene-story-play) .scene-intro-head,
+  [data-look="film"] .scene-story-reading { grid-column: 1 / -1; }
+  [data-look="film"] .scene-story:has(.scene-story-play) { display: contents; }
+  [data-look="film"] .convo .scene-intro:has(.scene-story-play) button { padding-inline: 5px; }
+  [data-look="film"] .convo .scene-intro:has(.scene-story-play) .btn { padding: 8px clamp(4px, 10vw - 70px, 18px); align-self: center; }
+  [data-look="film"] .scene-intro .scene-story-reading .scene-story-lines { padding-block: 4px 32px; max-block-size: none; }
   [data-look="film"] .convo .yt-title .yt-read-switch { letter-spacing: normal; gap: 4px; }
   [data-look="film"] .convo[data-partner-turn] .mic-status[data-reading-hint] { min-block-size: 0; }
 }
