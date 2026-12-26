@@ -13,11 +13,12 @@ I tried five cameras for each new subject with `exits=1&cove=1` before
 refining the views. The sand view keeps Harbor Surf's sign and boards
 together. The water view shows the whole jetty up to the lighthouse.
 I read (90, 47) as the subject and shot Town Hall from the street to its
-northwest, clear of the tree and parked car. The path leads into the main
-mouth at (−135, −63). I retook Harborview without a terrace
-and Harbor Market with its whole sign. From inside The Pier, the island
-is off to one side. I chose a view across the water with the restaurant,
+northwest so that the tree and parked car clear the sign and clock.
+The path leads into the main mouth at (−135, −63). I retook Harborview
+without a terrace and Harbor Market with its whole sign. From inside
+The Pier, the island is off to one side. I chose a view across the water with the restaurant,
 wharf and lighthouse in the same frame.
+
 The capture tool keeps street views when a room shares the ID. It uses
 the live asset directory and refuses to replace a card with a file of
 14,000 bytes or more.
@@ -45,15 +46,25 @@ kept their icons. The live list uses `panel: "scenarios"`. I marked the
 surf and keeper tasks complete in a test save and expanded the cave list.
 
 I exercised both Pause paths directly with the four IDs. Changing
-destinations while waiting now replaces the previous picture. The
-cinematic renderer decides when to wait. I added no delay to outdoor
-visits or the separate cave renderer.
+destinations while waiting now replaces the previous picture. This
+checkout has no cinematic Town Hall room yet. The cave has a separate
+renderer, and visiting the surf school or lighthouse normally takes place
+outdoors. These pictures are available when a load requests the ID.
+The existing renderer still decides when to wait.
 
 ## Verification
 
-`npx tsc --noEmit -p .` passed and `VITE_WORLD_STYLES=1 npx vite build`
-succeeded. I am repeating `npx vitest run tests/real-` on separate cores
-after real-town-in-parts timed out under simultaneous rendering.
+- `npx tsc --noEmit -p .` passed without diagnostics.
+- `npx vitest run tests/real-` passed all 44 tests in 12 files. Two earlier
+  runs timed out in real-town-in-parts with two renderers sharing the CPU.
+  I put the remaining browser and tests on separate cores and kept the
+  tests and timeouts unchanged.
+- `VITE_WORLD_STYLES=1 npx vite build` passed. Later retakes replace static
+  WebPs at the same paths.
+- The cards occupy 269,506 bytes, up 10,152 bytes from the original 32.
+  The biggest is Town Square at 11,074 bytes. There is no new 3D geometry.
+  The phone camera trials for the four new places stayed under 168,000
+  triangles.
 
 The beach light is present. If the scene changes after integration, rerun
 `REAL_PORT=5211 node tools/real/places.mjs harbor-surf,lighthouse,gruta,town-hall,hotel,the-pier,market`
