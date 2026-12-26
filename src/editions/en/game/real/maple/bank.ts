@@ -48,7 +48,7 @@ export function bank(k:Kit,b:Lot) {
     ...a.map(t=>sash(t,5.69,1.51,2.16))],o);
   for(const s of [-1,1]) k.at(s>0?w:0,0,s>0?0:-d,s*Math.PI/2,()=>{
     front(k,d,h,side.flatMap(t=>[sash(t,1.12,1.41,2.56),sash(t,5.69,1.36,2.16)]),o);
-    for(const [y,h,r] of [[4.39,.064,.125],[4.46,.552,.097],[5.01,.133,.16]]) k.box("trim",d/2,y,r/2,d+.21,h,r,{lm:5,tint:white,skip:"n"});
+    for(const [y,h,r] of [[4.39,.064,.125],[4.46,.552,.105],[5.01,.133,.16]]) k.box("trim",d/2,y,r/2,d+.21,h,r,{lm:5,tint:white,skip:"n"});
   });
   k.at(w,0,-d,Math.PI,()=>{
     front(k,w,h,[door(5,1.02,2.12,P.pine),...a.map(t=>sash(t,5.69,1.51,2.16)),
