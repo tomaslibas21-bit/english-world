@@ -13,7 +13,6 @@ When the learner helps, it follows the game's return path. The town reuses the
 dog and lead slots after departure. The game exposes the dog and search point
 read-only. Its own drawing and movement are unchanged with the look off.
 
-The type check printed nothing. Pictures and the other encounters are in progress.
 Maple Harbor's `pool/scene.ts` is a stub with no walking children. I am using
 the existing younger stand-ins, as the order allows.
 
@@ -37,8 +36,8 @@ stick out of the pail (656). I checked their bounds and index counts.
 
 In the first phone check the game declined the west-facing crossing calls.
 The marked point is in Main Street. The game won't put actors in traffic,
-and a windblown item must land only 1.65 m from the learner. I will check
-nearby pavement and headings as needed, and keep the game rules in place.
+and a windblown item must land only 1.65 m from the learner. I used
+nearby pavement and other headings, keeping the traffic rules in place.
 
 ## People, paths and birds
 
@@ -81,7 +80,43 @@ gets up. The young rider has a chain hanging off his crank (5,760 triangles
 for the bike). The woman has a flat front tyre. The boy sits with his
 hands braced beside the fallen small bicycle.
 
-All 24 phone encounters have appeared at the crossing or on its north
-pavement. The new kite and two sitting poses were visible in the rerun.
-The initial build completed successfully and the type check printed nothing.
-I am repeating the checks after the latest adjustments.
+## Verification and limits
+
+I called all 24 encounters in each area on both screen shapes in the
+cinematic game in Chromium. I inspected the pictures at their rendered
+size. I treated the two suggested places as areas because placement can
+refuse a heading. I used the following positions and camera headings.
+
+| Shape | Crossing | Waterfront |
+| --- | --- | --- |
+| 428 × 926 | (10, −9) at −2.43 for musician, dog walker and painter, then (11, −16) at 3.14 | (6, −64) at 1.8, then 3 for the lost dog |
+| 960 × 540 | (11, −16) at 3.14 | (6, −64) at 1.25 |
+
+I used streetNow, cleared the previous visitor and reset encounter progress
+between calls. I bypassed the neighbourhood requirement in the test page
+to see the waterfront visitors at the crossing. The game still chooses the
+actual positions. Both shapes used the lighter graphics setting and reduced
+pixel density under software rendering. I checked 23 full street renders
+on the narrow crossing run. To finish the other views I reused the rendered
+street background at each camera position and drew the visitors, props
+and animals over it with the game renderer. This checks appearance and
+framing but misses changes in shadows and static scenery hiding things.
+I repeated the wide views after waiting for the visitor materials to load.
+
+The largest measured visitor pass in those repeats was 9,394 triangles
+including the pigeons. The largest full street frame I measured was 228,162.
+The added source lines total about 47 KB before compression, about 17 KB
+gzipped. This is an estimate of size, not a measured bundle difference.
+
+The final type check was clean, all 44 tests across 12 real test files
+passed and the world-styles production build succeeded. I ran
+`npx tsc --noEmit -p .`, `npx vitest run tests/real-` and
+`VITE_WORLD_STYLES=1 npx vite build`.
+
+Remaining risks include low fixtures, passing townspeople and narrow
+phone margins. At the water facing 3, a passer-by overlapped the seated
+dog on the right, and the girl looked very close to the sea wall. Tiny
+items are easier to locate by their glint than by their silhouette at
+a distance. The repeated phone shots showed the kite, both seated falls
+and the three bicycle variants. I did not verify every dialogue branch,
+every 30-second departure or a full high-detail desktop street render.
