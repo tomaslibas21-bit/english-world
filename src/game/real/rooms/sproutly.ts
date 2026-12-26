@@ -86,26 +86,12 @@ const undergrowth: Draw = (g, w, h) => {
   }
 };
 
-// A folded blade. The colour of each vine shows through the pale ribs.
-const veins: Draw = (g, w, h) => {
-  const fold = g.createLinearGradient(0, 0, w, 0);
-  fold.addColorStop(0, "#adbda4"); fold.addColorStop(0.48, "#ebf1d8");
-  fold.addColorStop(0.5, "#ffffdc"); fold.addColorStop(0.52, "#b2c4ac"); fold.addColorStop(1, "#e5edcf");
-  g.fillStyle = fold; g.fillRect(0, 0, w, h);
-  g.lineWidth = w * 0.011; g.strokeStyle = "rgba(255,255,214,0.54)"; g.beginPath();
-  for (const s of [-1, 1]) for (let i = 1; i < 9; i++) {
-    const y = h * (0.11 * i + 0.024 * s);
-    g.moveTo(w / 2, y); g.quadraticCurveTo(w * (0.5 + s * 0.31), y - h * 0.04, w * (0.5 + s * 0.46), y - h * 0.17);
-  }
-  g.stroke();
-};
-
 /** The wall of living plants between the screen and the notes, the name in light on it. (back wall, x -4.3 to -1.4) */
 function* livingWall(R: RoomSet): Generator<void, void> {
   const k = R.k, q = rng(77); R.wall("back", () => { const a = 6.75, b = 9.75, y0 = 0.35, y1 = 4.1; for (const [x, y, w, h] of [[a - 0.04, y0 - 0.06, 0.05, y1 - y0 + 0.1], [b + 0.04, y0 - 0.06, 0.05, y1 - y0 + 0.1]]) k.box("steel", x, y, 0.07, w, h, 0.14, { tint: BLACK, lm: 4, skip: "n" }); for (const y of [y0 - 0.08, y1 + 0.02]) k.box("steel", (a + b) / 2, y, 0.07, b - a + 0.13, 0.05, 0.14, { tint: BLACK, lm: 4, skip: "n" }); k.rect("pic", [a, y0, 0.03], [b - a, 0, 0], [0, y1 - y0, 0], { pic: R.pic(b - a, y1 - y0, undergrowth, 200), lm: 7 });
     const T = [hex("#3f7a35"), hex("#5a9142"), hex("#2f5f33"), hex("#86ab52"), hex("#4a7f58"), hex("#a9bf6a")]; for (let i = 0; i < 1160; i++) { const x = a + 0.06 + q() * (b - a - 0.12), y = y0 + 0.05 + q() * (y1 - y0 - 0.08), n = Math.sin(x * 2.3 + 1) + Math.sin(y * 2.9 + x), kd = n > 0.6 ? 1 : n < -0.7 ? 2 : 0, L = (kd === 1 ? 0.24 : kd === 2 ? 0.13 : 0.17) * (0.7 + q() * 0.6), wd = L * (kd === 1 ? 0.1 : 0.24), g = -Math.PI / 2 + (q() - 0.5) * 2.6, out = 0.05 + q() * 0.09, C = Math.cos(g), S = Math.sin(g), z0 = 0.035, P = (t: number, s: number): V3 => [x + C * L * t - S * s, y + S * L * t + C * s, z0 + out * Math.sin(t * 2.2) + 0.012]; k.grid("leafy", [[P(0, 0), P(0, 0)], [P(0.4, -wd), P(0.4, wd)], [P(0.75, -wd * 0.7), P(0.75, wd * 0.7)], [P(1, 0), P(1, 0)]], { flip: true, lift: [1.35, 1.45, 1.25], tint: mul(T[(kd * 2 + Math.floor(q() * 2)) % 6], 0.65 + q() * q() * 2.2), shade: [0.46, 0.46, 0.74, 1, 0.84, 1.16, 1, 1], lm: 4, pc: i % 2 === 1 }); }
     // Heart-shaped leaves on trailers. They reach past the frame at the bottom.
-    const rib = R.pic(0.18, 0.28, veins, 640);
+    // The tips curl away. Keep both sides visible and pick out the fold at the middle vertex.
     for (const [i, [x, y, length]] of [[7, 2.29, 1.88], [7.56, 1.43, 1.11], [8, 2.42, 1.42],
       [8.52, 1.5, 1.22], [8.91, 2.36, 1.78], [9.47, 2.16, 1.97], [7.71, 4, 0.78], [9.1, 4.08, 0.91]].entries()) {
       const at = (t: number): V3 => [x + 0.11 * Math.sin(i + 8 * t), y - length * t, 0.158 + 0.052 * t];
@@ -115,9 +101,9 @@ function* livingWall(R: RoomSet): Generator<void, void> {
         const [X, Y, Z] = at(j / n), s = j % 2 ? -1 : 1, l = (0.17 + q() * 0.16) * (1 - 0.37 * j / n);
         const point = (t: number, w: number): V3 => [X + l * (t * 0.59 * s + w), Y - l * (t * 0.83 - w * s * 0.7),
           Z + l * (0.48 * Math.sin(t * 2.65) - 0.32 * Math.abs(w))];
-        k.grid("pic", [[0, 0.025], [0.2, 0.27], [0.54, 0.235], [1, 0.004]].map(([t, w]) => [-w, 0, w].map(v => point(t, v))),
-          { pic: rib, tint: mul(T[j === n - 1 ? 5 : (i + Math.floor(j / 4)) % 5], 1.42 + q()), lm: 6, flip: true,
-            shade: [0.5, 0.69, 0.54, 0.8, 1.18, 0.73, 1, 1.28, 0.88, 0.94, 1, 0.91] });
+        k.grid("leafy", [[0, 0.025], [0.2, 0.27], [0.54, 0.235], [1, 0.004]].map(([t, w]) => [-w, 0, w].map(v => point(t, v))),
+          { tint: mul(T[j === n - 1 ? 5 : (i + Math.floor(j / 4)) % 5], 1.22 + q() * 0.82), lm: 6, flip: true,
+            shade: [0.38, 0.64, 0.45, 0.66, 1.17, 0.82, 0.88, 1.32, 1.05, 0.94, 1, 0.95] });
       }
     }
     for (const x of [a + 0.59, b - 0.59]) {
