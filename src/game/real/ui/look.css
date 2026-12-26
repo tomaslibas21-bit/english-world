@@ -400,3 +400,16 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 @media (max-height: 520px) and (orientation: landscape) {
   [data-look="film"]:has(.minimap.inside) .toolbar.folds.phone-menu:not(.surf-toolbar) { right: calc(max(14px, env(safe-area-inset-right)) + 124px); }
 }
+
+/* Keep the passport's close button on the cover even with large bilingual headings. */
+[data-look="film"] .passport :is(header, footer) button:focus-visible { outline-color: #fff5df; }
+@media (max-width: 640px) {
+  [data-look="film"] .passport > header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+  [data-look="film"] .passport > header > .ui-icon { display: none; }
+  [data-look="film"] .passport h2 { font-size: 1.28em; overflow-wrap: anywhere; }
+  [data-look="film"] .passport .passport-close { grid-area: 1 / 2; }
+  [data-look="film"] .passport-total { grid-column: 1 / -1; margin: 0; text-align: left; }
+  [data-look="film"] .passport-total small { display: inline; margin-left: 8px; }
+  [data-look="film"] .passport[data-detail=false] .passport-grid { grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr)); }
+  [data-look="film"] .passport > footer { flex-wrap: wrap; }
+}
