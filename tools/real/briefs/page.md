@@ -1,6 +1,6 @@
 # The private page: the whole game in the new look, for the owner's phone and computers
 
-(Puerto Colibrí's. Maple Harbor gets one of its own, made with the same tools: see "Maple Harbor's page" below.)
+(Puerto Colibrí's. Maple Harbor has one of its own, made with the same tools: see "Maple Harbor's page" below.)
 
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
 see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
@@ -34,26 +34,30 @@ it runs and what goes wrong (it doesn't ask for the microphone then): the thing 
    off until it is restarted (the page then says "The game could not load" and, since 25 December, what helps: quit the browser and open it again; `#check` shows "GL_RENDERER = Disabled"). That happened in the Mac's own Chrome on 24 December at 19:46, 19:47 and 19:49.
 3. Send only what has changed, all in one call if it fits: the tool `publish_files` with slug, base_version (from `get_artifact`), the files, and what is gone under `remove`. (`list_files` gives the
    page's own files with their checksums: the first 16 signs of each are those in `o.json`.)
-4. Copy `o.json` to `tools/real/page-sent.json` and share it.
+4. Copy the list that was sent (`o-es.json`, `o-en.json`) to `tools/real/page-sent.json` or `page-sent-en.json` and share it.
 
-What the page has now is tagged `page-live` (on the Mac in `~/claude-work/_light/pagewt`, in the cloud in the common repository; not on the remote). The page as it was sent lies on the Mac in
-`~/claude-work/_light/pgw/o`, and `WHAT-THE-PAGE-HAS.txt` beside it says what went into it. The next page is made from there, or from a newer state whose light fits its shapes. Move the tag along.
+What the page has now is tagged `page-live`, Maple Harbor's `page-live-en` (on the Mac in `~/claude-work/_light/pagewt`, in the cloud in the common repository; not on the remote). The page as it was sent lies on the Mac in
+`~/claude-work/_light/pgw/o-es` and `o-en` (or is built again there in a minute: `./new.sh es page-live`), and `WHAT-THE-PAGE-HAS.txt` beside it says what went into it. The next page is made from there, or from a newer state whose light fits its shapes. Move the tag along.
 
 ## Maple Harbor's page
 
-The same tools with `EDITION=en` in front make the page of the English town (none is up yet). All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
+Address: https://claude.ai/artifact/WZev3YBqRDVw5Vg7wn2GWR (slug `ef682ffc-b51d-46c6-bc0d-4b94bd669c7e`), created on 26 December at 03:25. Its first whole version is `1798248429-8843` (03:27): 462 files, 149 MB, from 01d4f2d87. As
+with the other one: only Tomas can open it, and nobody but him changes who may see it.
+
+The same tools with `EDITION=en` in front make it. All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
 talks, what is never asked for, `START`, the page's own lines (Lithuanian there), and how the names of what it keeps in the browser begin (`english-world`, `puerto-colibri`; each page has an address of its own besides, so neither can read
 the other's progress). `pack_game.mjs` stops when a folder holds the other town. `page-serve.mjs` and `page-play.mjs` need no switch: the test reads the language from the page and answers in English there.
 
     EDITION=en npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built-en --emptyOutDir
     EDITION=en node tools/real/pack_game.mjs ../pgw/built-en ../pgw/o-en --sent=tools/real/page-sent-en.json
-    (both in one, on the Mac: EDITION=en ./new.sh COMMIT in ~/claude-work/_light/pgw)
+    (both in one, on the Mac, in ~/claude-work/_light/pgw: ./new.sh en COMMIT; ./new.sh es COMMIT for Puerto Colibrí)
 
 - Its own pictures, light and places (`public/real-en`) are laid over `public/real` by the build itself (`tools/real/maple/files.mjs`); its own shapes are made in the workers too, so whoever changes `worker` in `page.config.mjs` keeps what
   `vite.config.ts` gives it (without that the town came out half Mexican, and no error said so: look at the picture of the flight).
-- `page-sent-en.json` doesn't exist before the first version is up. Until then everything has to be sent, in several calls (the packer lists them).
+- `page-sent-en.json` is what it has now. (A whole new page goes up in several calls: the first one creates it, the others add to it. The first may not bring the microphone's permission along, the host refuses all of it then:
+  `declare_capabilities` with `{"speech": {}}` at the end, which is what Puerto Colibrí's has.)
 - Voices as in Puerto Colibrí's page: both lists of recordings are empty, so the device's own voice reads and nobody is asked for a recording. The strip that sends in mistakes stays away (its server can't be reached from a page).
-- Left out, because the English game never asks for it: the advertisements, ten of the photo walk's stickers, Puerto Colibrí's phrases. (The lotería's cards stay: the look calls the card table on the square in as soon as one is near.) Two of the twelve things of the English photo walk (lighthouse, mailbox) have a sticker in `public/photowalk`;
+- Left out, because the English game never asks for it: the advertisements, ten of the photo walk's stickers, Puerto Colibrí's phrases. (The lotería's cards are still in it, 1.8 MB, but nobody asks for them any more: Maple Harbor's square has had no card table since 4ba616ec6. `leave` in `page-editions.mjs` can name them, too.) Two of the twelve things of the English photo walk (lighthouse, mailbox) have a sticker in `public/photowalk`;
   for the others the album asks in vain and shows its icon, as the game does everywhere.
 
 ## What the host allows (measured 24 December)
