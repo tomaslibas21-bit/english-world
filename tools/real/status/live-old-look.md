@@ -131,4 +131,16 @@ The supplied camera and keys check passed again after repairs, same path hash an
 
 I bundled the actual store and speech modules in memory with esbuild and a 390 px touch device. In seven combinations of switch, default and query, explicit town/light choices survived. The unset switch ignored the cinematic default. Ordinary trials and a blocks default started light. Private cinematic started in town, a blocks save or URL restored light, and the URL won over saved style. Only the private build used the simulated denial reason, including when its style was overridden.
 
-I used the 50-minute budget from the assignment. Both full test commands are running. Main already reports timeouts, so I am comparing failing cases separately with a longer allowance.
+## Which files the game actually fetched
+
+The ordinary phone runs requested the same 98 paths under assets/ after stripping the hashes. On desktop one pass prefetched one more ordinary conversation, s33-small-talk.js. This was during play. The title sets above still match exactly. The full ordinary CSS is identical to main after removing the single 97-byte rule gated on the film attribute.
+
+I also ran all 24 phone views against the enabled build with a saved cinematic choice overridden by `?style=blocks`. Against the ordinary branch 20 pairs matched exactly, including all street, passport and cave pictures, the beach and the car at the exit. The other four have moving faces, captions or answer cards. The car reached the same place and speed and entered the word game.
+
+During that trial there were 108 paths under assets/. I traced every one of the 88 requested JavaScript URLs against the emitted modules from an in-memory Vite build with the same switch. 87 were chunks, none with a module under src/game/real/. The remaining town-collision worker is byte-identical on all three builds. No /real/ request. The ten extra assets relative to the ordinary phone game were the small-talk situation and shared pieces split out of the usual game (townCollisionCache, surf-signs, karaokeCopy, libraryRoom, hall, slateCave, wave, karaoke, openSea). In particular hall is the empty cinema hook, and karaoke is from road and kit, verified by the exact chunk names.
+
+## Verification
+
+- `npx tsc --noEmit -p .` passed without diagnostics. `npx vitest run tests/real-` passed all 44 tests in 12 files. I compared the paths in the review table with the git diff mechanically, 56 of 56 covered.
+- I ran `npx vitest run` on both checkouts. Timing is a problem on this software-rendered machine. Both report the bank script and the legacy picture setting as failures. In an isolated set of 19 early failures with one worker and 180-second test and hook allowances, 17 passed on the repaired build. The two remaining assertions are radio-scenes.test.ts:110 (s78-bank, “Here you go.” vs “I also have a driver's license.”) and settings-migration.test.ts:66 (main also unconditionally shows pictures in light mode). I did not change those behaviors or any test.
+- I took the 50-minute limit from the assignment. Full runs and checks of hardcoded timing limits are still in progress.
