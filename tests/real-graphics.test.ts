@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { materials } from "../src/game/real/materials";
 import { leafMaterial, barkMaterial } from "../src/game/real/green/look";
+import { Plants } from "../src/game/real/green/herd";
+import { shape, strip } from "../src/game/real/green/shape";
 import { Pictures } from "../src/game/real/green/pictures";
 import { Film } from "../src/game/real/stage";
 import { halfSamples } from "../src/game/real/thrift";
@@ -70,4 +72,43 @@ it("a zero-length line of sight has no obstruction", () => {
   const a = new THREE.Vector3(), out = { x: 1, z: 2 };
   scene.aside(a, a, out, out);
   expect(out).toEqual({ x: 0, z: 0 });
+});
+
+it("town foliage uses a single transition between fine and coarse shade on both tiers", () => {
+  const map = new THREE.Texture();
+  for (const tier of ["pc", "phone"] as const) {
+    const light = { tier, town: true, time: { value: 0 }, field: null, at: new THREE.Vector4() };
+    for (const m of [leafMaterial(light, { map, relief: map }), barkMaterial(light, { map, normal: map, s: 1 }, "smooth")]) {
+      const sh = { ...THREE.ShaderLib.standard, uniforms: {} } as Parameters<THREE.Material["onBeforeCompile"]>[0];
+      m.onBeforeCompile(sh, renderer([]));
+      // Fail too if a change in three.js leaves our replacement unapplied.
+      expect(sh.fragmentShader).toContain("mix(f, a, e)");
+      expect(sh.fragmentShader).not.toContain("float fsun = farSun");
+      m.dispose();
+    }
+  }
+  map.dispose();
+});
+
+it("town plants change over one second and reverse the same pattern when we turn back", () => {
+  const map = new THREE.Texture(), leaf = shape();
+  strip(leaf, [[0, 0, 0], [1, 1, 0]], () => .1, 0, [1, 1, 1], { s: () => [0, 0, 0, 0] });
+  const plants = new Plants({ tier: "phone", town: true, time: { value: 0 }, field: null, at: new THREE.Vector4() }, { map, relief: map }, {});
+  const k = plants.kind("twig", { lods: [{ leaf }, { leaf }], reach: [20], places: [{ p: [0, 0, 0], s: 1, yaw: 0 }] })!;
+  const from = (z: number, dt = .2) => plants.update(null, new THREE.Vector3(0, 0, z), dt);
+  from(22, 0);
+  from(15);
+  from(15);
+  expect(k.lod[0].I.getX(0)).toBeCloseTo(.4);
+  expect(k.lod[1].I.getX(0)).toBeCloseTo(-.4);
+  from(22);
+  expect(k.lod[0].I.getX(0)).toBeCloseTo(.2);
+  from(22);
+  expect(k.lod[0].mesh[0].count).toBe(0);
+  for (let i = 1; i <= 5; i++) {
+    from(15);
+    expect(k.lod[0].I.getX(0)).toBeCloseTo(i / 5);
+  }
+  expect(k.lod[1].mesh[0].count).toBe(0);
+  map.dispose();
 });
