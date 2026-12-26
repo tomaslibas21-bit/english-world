@@ -24,7 +24,7 @@ export function sheet(k = 1): THREE.Texture {
   put("blank", () => { x.fillStyle = "#8a8378"; x.fillRect(0, 0, 9, 9); });
   put("speedo", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(w / 2, w / 2); dial(x, w / 2, 2.4, 7.02, 8, 4, (i) => String(i * 20), 0, "MPH"); x.fillStyle = "#e9e2cf"; x.fillRect(-26, 48, 52, 14); x.fillStyle = "#14171a"; x.font = `700 12px ${FONT}`; x.fillText("87 412", 0, 56); });
   put("gauge1", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(64, 64); dial(x, 64, 3.6, 5.8, 2, 2, (i) => ["E", "½", "F"][i], 0.62, "FUEL"); });
-  put("gauge2", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(64, 64); dial(x, 64, 3.6, 5.8, 2, 2, (i) => ["40", "80", "120"][i], 0.45, "TEMP °C"); });
+  put("gauge2", (w) => { x.fillStyle = "#14171a"; x.fillRect(0, 0, w, w); x.translate(64, 64); dial(x, 64, 3.6, 5.8, 2, 2, (i) => ["104", "176", "248"][i], 0.45, "TEMP °F"); });
   put("radio", (w, h) => { x.fillStyle = "#23272a"; x.fillRect(0, 0, w, h); x.fillStyle = "#ece2c4"; x.fillRect(18, 14, w - 36, 34); x.fillStyle = "#3a3226"; x.font = `700 13px ${FONT}`; x.textAlign = "center"; for (let i = 0; i < 7; i++) x.fillText(String([54, 60, 70, 80, 100, 130, 160][i]), 34 + i * 31, 30); x.fillStyle = "#c33a26"; x.fillRect(142, 14, 3, 34); for (let i = 0; i < 5; i++) { x.fillStyle = "#d9d5c9"; x.fillRect(34 + i * 39, 60, 32, 20); } });
   put("cluster", (w, h) => { x.fillStyle = "#101214"; x.fillRect(0, 0, w, h); x.save(); x.translate(150, 82); dial(x, 70, 2.4, 7.02, 9, 2, (i) => String(i * 20), 0, "MPH"); x.restore(); x.save(); x.translate(296, 82); dial(x, 62, 2.6, 6.8, 7, 2, (i) => String(i), 0, "x1000"); x.restore(); x.save(); x.translate(46, 100); dial(x, 36, 3.6, 5.8, 2, 2, (i) => ["C", "", "H"][i], 0.45, ""); x.restore(); x.save(); x.translate(388, 100); dial(x, 32, 3.6, 5.8, 2, 2, (i) => ["E", "", "F"][i], 0.6, ""); x.restore(); });
   put("map", (w0, h0) => { // (a folded map of the coast, worn through at its folds)
@@ -42,7 +42,7 @@ export function sheet(k = 1): THREE.Texture {
   });
   word("busside","MAPLE HARBOR TRANSIT","#faf3df",78);
   word("taxi","Harbor Cab","#161915",154);
-  word("police","POLICE","#101923",96);
+  word("police","MAPLE HARBOR POLICE","#101923",78);
   word("routeside","HARBOR SHUTTLE","#1c3651",64);
   word("ambulance","AMBULANCE","#b3221c",54);
   word("bomberos","FIRE DEPT.","#f3efe2",54);
