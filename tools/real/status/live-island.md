@@ -47,11 +47,38 @@ townGround and View over the lighthouse kit kept the camera at least
 2.54 m above datum on desktop and 2.74 m on phone. The water camera is
 different and has a reproducible fault below.
 
-The game on a saved island visit showed the motorboat prompt at the outer
-landing. Full-size geometry views at 960×540 and 428×926 caught a detached
-downspout and loose grass on the gravel by the landing, both addressed.
-These views test mesh placement only. They omit the game, water, lighting
-and sign atlas. Full game picture checks are still in progress.
+I tested the beach and pier boats independently through Rides with the 3 m
+shore buffer. Both let the learner step from the berth (82.6, -83.1) to
+(85.75, 0.78, -83.1), remained in reach there and released the mooring
+on reboarding. The live game showed the motorboat prompt on a saved
+island visit during startup. All five scripted x05 conversations gave
+their expected completion status through playSim, including both early exits.
+
+I reviewed full-size geometry views of the landing, path, keeper approach,
+tower circuit, bench, return and swim at 960×540 and 428×926. The desktop
+and phone views caught a missing gutter connection and loose grass on the
+path. I corrected both and reviewed the new views. The swim fault remains.
+These local test renders used the game camera functions, untextured shapes
+and a flat sea. They omit the characters, game lighting and sign atlas.
+I verified the name board text and position in the sign list separately.
+
+The required six clean in-game pictures in each format are outstanding.
+The phone game timed out starting the look after 900 seconds. The desktop
+game was still preparing its first cinematic frame after 20 minutes.
+I could not confirm the keeper on screen, sitting, the full rendered triangle
+budgets, or the view from the pier. The earlier town_at jetty, cottage and
+promenade samples are baseline views.
+
+## Build and tests
+
+* `npx tsc --noEmit -p .` passed without diagnostics on the final source.
+* `VITE_WORLD_STYLES=1 npx vite build` passed. The build had started before
+  the final gutter and grass refinements.
+* `npx vitest run tests/real-` passed 42 of 44, including real-shore.
+  real-rooms took 5.39 s on a 5 s limit for the ten circuits test.
+  The read-ahead collision test in real-town-in-parts took 120.39 s on
+  a 60 s limit. A one-worker rerun also exceeded the 60 s limits for
+  read-ahead and passers-by. No repository tests or limits were changed.
 
 ## Findings outside the three files
 
@@ -68,9 +95,11 @@ and sign atlas. Full game picture checks are still in progress.
   The visible gravel there is 0.724 m.
 * Game.ts offers sitting only at VISITOR_BENCH in town. The island bench
   has a collider and no sit interaction. The keeper is a separate island
-  actor, outside the regular npcs list passed to the cinematic cast.
+  actor outside the regular npcs list passed to the cinematic cast.
+  The x05 keeper stand-in and talk camera belong to live-talks.
 * From the promenade (80, 1.8, -61) the original town_at picture showed
-  white against sky and foam along the ledge. The existing rockShore foam and rotating daylight flash belong to
-  town/water.ts and life/air-lamps.ts. The flash is at y 15.50, near
-  the sill of the tower glass in town/faro.ts, below its middle at 16.20.
-  I left those systems and the existing 3 m shore buffer intact.
+  white against sky and foam along the ledge. The foam uses rockShore
+  via town/ripples.ts. In life/air-lamps.ts the lens turns in nine seconds
+  and the flash runs by day. Both are centred at y 15.50, just below the
+  glass in town/faro.ts (15.53–16.88, centre 16.205). Check the flash from
+  low angles. I left those systems and the existing 3 m shore buffer intact.
