@@ -4,6 +4,12 @@ no new light
 
 Working from the requested `mh/live` fetch (818e6b94). I used the 50-minute limit and the supplied `/workspace/look` checkout. The older `sound.md` isn't on this branch. I used the sound tools here.
 
+## Result
+
+The new sounds are in the cinematic sound code only. No new recordings, geometry or lighting are needed. TypeScript was clean (`npx tsc --noEmit -p .`), all 44 tests in 12 files passed (`npx vitest run tests/real-`), and `VITE_WORLD_STYLES=1 npx vite build` passed. Vite reported the existing mixed static and dynamic import of `life/wheel-kit.ts`. I estimated the added JavaScript at 11,726 bytes minified and 5,022 gzipped by comparing esbuild output per file against the fetched revision and counting the bank and DSP twice for the worker and fallback.
+
+I measured speech suppression through the game bus. The voice recordings are absent from this checkout, so listening to the final voice mix on a device remains a release check. The WAVs and logs stay in the scratch workspace. The replay below writes a new WAV without adding recordings to the repository.
+
 ## Feet
 
 Both the learner and passersby use the same surface map. The worn centerlines use the widths in `west/cove.ts` and `maple/s2-island.ts`. I treated the inside of the ring from the gate onward as slate, the rest of the cove and island off the paths as short grass, and the hut and jetty as boards over joists. The asphalt follows the actual narrowed curb on the hotel's side of the bend.
@@ -22,11 +28,30 @@ The first walk exposed a −17.6 dBFS peak from an older paving step. The worker
 
 ## At the mixer
 
-I ran the real phone worker and game world bus on the sample page. During a simulated voice the world gain fell from 1 to 0.00022 and returned to 0.994 after release. The microphone brought it to zero. Each cave mouth had its own draft and the outside loops stopped on entry. The lamp was audible at the door and gone by the mast. Moving inland released all three local banks. The network log showed the existing worker and its five script dependencies, with no audio requests. No new asset, import-on-demand or library is needed.
+I ran the real phone worker and game world bus on the sample page. During a simulated voice the world gain fell from 1 to 0.00022 and returned to 0.994 after release. The microphone brought it to zero. Each cave mouth had its own draft and the outside loops stopped on entry. The lamp was audible at the door and gone by the mast. Moving inland released all three local banks. The network log showed the existing worker and its five script dependencies, with no audio requests. The game uses the same scripts and resources as before.
+
+## Walk and mix checks
+
+In the phone-shaped game I walked from the hotel lawn, onto the sidewalk, around Harbor Road, across the promenade, through the gap and into the ring, then climbed the stair to (−125.99, −55.69). The 1,396 frames at 24 Hz included 95 learner footfalls. There were 13 on turf, 4 on paving, 31 on asphalt, 4 on brick, 25 on shingle and 18 on slate. Both 48 kHz stereo WAVs played all 95. I logged other people's steps separately. Peak channel use on this replay was 26/40 desktop and 23/24 phone. No network request occurred during either offline replay.
+
+| Place | Desktop dBFS / LUFS | Phone dBFS / LUFS |
+|---|---:|---:|
+| Promenade, sea and waves alone | −22.9 / −40.1 | −23.8 / −40.6 |
+| Promenade, whole scene | −23.5 / −38.0 | −22.4 / −38.2 |
+| Hotel lawn to arch, whole walk | −23.5 / −40.0 | −22.6 / −39.9 |
+| Arch | −25.2 / −40.9 | −24.2 / −40.8 |
+| Main mouth | −27.5 / −40.5 | −25.7 / −41.1 |
+| Cleft | −23.0 / −40.1 | −23.5 / −40.5 |
+| Surf school | −25.4 / −40.9 | −23.6 / −41.1 |
+| Tower door | −26.4 / −40.4 | −26.9 / −40.4 |
+
+I took the level limit to apply to each source. Each new sound measured below the promenade sea and waves in both peak and integrated loudness. Whole scenes add many sounds together. They use independent runs with different waves and passing traffic. The loudest 400 ms on the walk reached −35.8 LUFS on desktop and −35.2 on phone, below the sea alone at −32.6 and −34.7.
+
+I checked 21 renders, including 72 seconds standing at each location, with separate jetty, mast, grass, rocks and inland checks on desktop. Both ends were zero after the normal scene fade. There were no silent 100 ms blocks between fades and no isolated sample jumps above 0.005 and five times the largest adjacent change in the surrounding millisecond on either side. Each new continuous sound's wrap was below its own 99.9th percentile sample change. The highest absolute normalized correlation of the stationary coastal mixes at delays from one to sixty seconds was 0.358 (mono at 800 Hz, excluding the two reference mixes). This checks for a returning waveform. Recognition of individual calls is subjective.
 
 ## Measurements by sound
 
-The table gives sample peak in dBFS, integrated LUFS and two measures of the spectrum's center in Hz. The first frequency divides the power equally, the second is the power-weighted mean. I used 4,096-sample Hann windows with 50% overlap and FFmpeg EBU R128 at 48 kHz. Each row joins every take of one recipe at its nominal close level before spatial filtering. Events use their strongest scheduled level before random reductions, wind uses the middle gust, and the radio uses its full existing program. The two reference sources are straight ahead of (−10, −62) with distance attenuation. A nominal wave here excludes the occasional 2.5 dB boost.
+The table gives sample peak in dBFS, integrated LUFS and two measures of the spectrum's center in Hz. The first frequency divides the power equally, the second is the power-weighted mean. I used 4,096-sample Hann windows with 50% overlap and FFmpeg EBU R128 at 48 kHz. Each row joins every take of one recipe at its nominal close level before spatial filtering. Outdoor events use their strongest scheduled level before random reductions. The room sounds use their listed base levels, wind uses a middle gust of 0.7, and the radio uses its full existing program. The two reference sources are straight ahead of (−10, −62) with distance attenuation. A nominal wave here excludes the occasional 2.5 dB boost.
 
 Boot steps use walk at 1.6 m/s, maximum run and hard landing, all with the coastal peak trim. The game uses boots in autumn. All new one-shots start and finish at zero. Continuous sounds overlap their own ends and follow changing gusts or slow changes of speed. Short events use different takes, pitches and irregular spacing. The existing 40-second radio program plays for 11–15 seconds at a time, advancing 18 seconds per window with starts 34–41 seconds apart.
 
@@ -73,3 +98,36 @@ Boot steps use walk at 1.6 m/s, maximum run and hard landing, all with the coast
 | paving · walk | -25.0 | -47.5 | 156 / 1012 | -25.0 | -47.6 | 662 / 1174 |
 | paving · run | -25.0 | -45.4 | 133 / 609 | -25.0 | -45.3 | 141 / 681 |
 | paving · land | -25.0 | -44.2 | 125 / 404 | -25.0 | -44.3 | 129 / 501 |
+
+## Replaying the walk
+
+Use the two local servers and shell variables in the hunt README. The film tool still uses the older town's save key. I changed the key and waited for the look to finish loading in a scratch copy. The following captures the hotel-side walk on the phone and writes a stereo WAV using the same offline renderer as `tools/real/sound.mjs`. Its command line offers sneakers and sandals, so I called the renderer with `boot` and ended with the ordinary scene fade. Street activity and the exact timing of the mix can vary.
+
+```sh
+d=$(mktemp -d /workspace/scratch/sound.XXXXXX)
+sed -e 's/puerto-colibri-progress-v1/english-world-progress-v1/g' \
+    -e "s|from \"./browser.mjs\"|from \"$PWD/tools/real/browser.mjs\"|" \
+    -e 's/() => window.__ew.game.cinematic,/() => !!window.__ew.game.cinematic \&\& !window.__ew.game.lookWaits,/' \
+    tools/real/sound-film.mjs > "$d/film.mjs"
+plan='[["at",[-87,-44.5],180],["stay",2],["go",[-87,-55],"slow"],["go",[-94,-55],"slow"],["go",[-99,-53],"slow"],["go",[-101.2,-47],"slow"],["go",[-107,-51],"slow"],["go",[-108,-62],"slow"],["go",[-110,-59],"slow"],["go",[-116,-59],"slow"],["go",[-115,-55],"slow"],["go",[-114.8,-48],"slow"],["go",[-120,-48],"slow"],["go",[-123.4,-48.2],"slow"],["go",[-126,-49],"slow"],["go",[-126,-55.95],"slow"],["stay",4]]'
+DRY=1 HZ=24 PHONE=1 SIZE=428x926 node "$d/film.mjs" "$d/hotel" "$plan"
+node --input-type=module - "$d/hotel" <<'JS'
+import fs from 'node:fs'
+import { open } from './tools/real/browser.mjs'
+const out = process.argv[2]
+const { page, close } = await open('http://localhost:5211/real-sound.html', { ready: 'window.ready' })
+try {
+  const r = await page.evaluate(async frames => {
+    const { Ears } = await import('/src/game/real/sound/ears.ts')
+    const hear = Ears.prototype.hear
+    Ears.prototype.hear = function (f, v) { return hear.call(this, f?.end ? null : f, v) }
+    const last = frames.at(-1)
+    for (const dt of [0.05, 0.15]) frames.push({ ...last, end: true, t: last.t + dt })
+    return window.play(frames, 'boot', true)
+  }, JSON.parse(fs.readFileSync(out + '.json', 'utf8')))
+  fs.writeFileSync(out + '.wav', Buffer.from(r.wav, 'base64'))
+  console.log(out + '.wav', r.steps, 'steps,', r.most, 'channels')
+} finally { await close() }
+JS
+ffmpeg -hide_banner -nostats -i "$d/hotel.wav" -af ebur128=peak=sample -f null -
+```
