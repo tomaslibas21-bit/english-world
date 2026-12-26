@@ -6,7 +6,43 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 
 ## First look
 
-I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples, not measurements on a physical phone.
+I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples. Museum and library computer renders are still in progress.
+
+
+### Biblioteca · 4/10
+
+| View | /10 | What gives it away |
+| --- | ---: | --- |
+| Desk | 2 | Both wrists of the woman typing pass through the illuminated screen. A visitor sees the whole keyboard. |
+| Cart | 5.5 | Featureless green book in front, the same reversed screen in the background. |
+| Table | 6 | Blank white laptop display and a keyboard without keys. |
+| Kids | 6.5 | Two very similar houses on the same table and a blank book beside them. |
+| Shelf | 7.5 | Spines are varied but small titles break up from an angle. |
+| Chair | 7.5 | Good impression in the cushion. Stark vacant wall around the socket. |
+| Left | 7.5 | Two copies of the same pale cover flank Sabor. |
+| Arrive | 8 | Three covers face the reader with convincing support and window shadows. |
+| Door | 8 | The aisle, turquoise seats and tile mural are clear, including on phone. |
+| Guide | 8.5 | Bird, type, ribbon and pencil are visible. Sunlight washes out a portion of the right page. |
+
+At (3.43, 1.65, 2.53) looking at (3.65, 1.06, 4.1), the staff member sits at z = 4.5 but the desk laptop at z = 3.9 faces −Z. Its screen stands between her and the keys. The study-table laptop has the same yaw and a reader on the opposite side, so its direction is correct.
+
+### Museo de la Costa · 5/10
+
+| View | /10 | What gives it away |
+| --- | ---: | --- |
+| Door | 4 | The cream sign by the stele has a pitch-black rectangle inside its frame. |
+| Guides | 5.5 | Seven identical glowing white screens. The headphones give the rack its only clue. |
+| Arturo | 7 | Strong light on one side of his face. |
+| Desk | 7.5 | The till and staff are distinct. The edge of the desk hides part of the top in portrait. |
+| Talk | 7.5 | Ben is clear. The learner covers some of the desk price sign. |
+| Ticket | 7.5 | Cinema sign is distinct. A hard stack of strips sits behind it. |
+| Jade | 7.5 | Dark joins in the mask. The glass edge crosses the caption from this angle. |
+| Chac | 8 | Stone and lettering read. Soft detail around the nose. |
+| Case | 8 | Green cut edges show the glass against the floor. The bowl and beads have weight. |
+| Stairs | 8 | Step lighting and the sign for the show are clear, handrail quite thin. |
+| Price | 8.5 | The admission categories and all prices fit, even on the small screen. |
+
+The inset is the translated 84% × 94% area erased by `story` inside the Estela 9 picture. A trace of the draw call on the 210 × 269 picture confirmed a 176.4 × 252.86 clear after filling the cream background. The other two uses of `story` start on transparent wall overlays. I checked the 1,318 support warnings in the hall against the miniature's plinth. The recessed foot and top both meet at y = 0.08 with hidden faces omitted. This is a limitation of checking for triangles directly under each object.
 
 ### Hotel Mar Azul · 5.4/10
 
@@ -25,10 +61,22 @@ I chose ten views per room on each tier, eleven in the museum to include both sp
 
 At eye height 1.65 m, from (−3.3, 1.45) towards (−5.7, 0.58, 2.4), the drinks start at y = 0.387. The books occupy 0.381–0.401 and 0.403–0.423. From (6.4, 1.3) towards (7.53, 0.81, 3.2) the cup and hat both start at 0.38, their centres just 10 cm apart inside a 17 cm brim. At spawn the easel's oak and its lettering both face away. The backing alone accounts for 70 rear hits with the print in `check_room.ts`. I checked enlarged crops of all three spots.
 
-### Información Turística · phone first look
+### Información Turística · 6/10
 
-- The open book at (−0.6, 1.08, −3.05) has two unmarked pieces of cloth over a dark gap. From (−0.48, 1.65, −2.25) both edges are visible. The leaflet fan beside it ends in five blank bars.
-- `check_room.ts` found one unsupported piece. The large pendant over the model at (−2, 1.5) has its bulb top at 2.76875 m and its socket bottom at 2.81 m. The 1.1-size counter shades do not have this gap.
+| View (both tiers) | /10 | What gives it away |
+| --- | ---: | --- |
+| Book | 4.5 | Plain linen arches away from the green cover. The pen looks like a cut stick. |
+| Map | 5 | The binoculars are open half-pipes and five leaflets end in blank bars of colour. |
+| Door | 7 | The green shade nearly touches the welcome. The chalk and coast times work. |
+| Desk | 7.5 | Face, tiles, town map and posters separate well. Lamp edges nearly meet the letters overhead. |
+| Model | 8 | Real streets, a tiny lighthouse, palm trees. From below the oversized pendant has a detached bulb. |
+| Shelf | 7.5 | Convincing shadows inside. Three identical bins along the foot. |
+| Shop | 7.5 | The animals have silhouettes, the hot sauce repeats along the top. |
+| Stand | 8 | The postcard carousel and water dispenser read well against the window. |
+| Exit | 8 | Street softer than the trim. Exit and mat are easy to find. |
+| Talk | 8.5 | Don Chuy's glasses, hand and counter read well with the posters behind him. |
+
+From (−0.48, 1.65, −2.25) both edges of the book show air underneath. From (0.72, 1.65, −2.18) the background shows through the lenses. The rubber tubes end without caps or glass. `check_room.ts` found one unsupported piece. The large pendant over the model at (−2, 1.5) has its bulb top at 2.76875 m and its socket bottom at 2.81 m. The 1.1-size counter shades do not have this gap.
 
 ## Checks
 
