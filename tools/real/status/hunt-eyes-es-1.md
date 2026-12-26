@@ -141,3 +141,11 @@ In `town/props.ts` I moved the board off the paving onto the small patch of gras
 For these last two eyes I added the near trees from `planting` to the phone and computer depth views, treating whole leaf cards as opaque. I clipped their triangles to the oriented frame box. **27 computer and 22 phone wood triangles** passed through the old frame. Zero do now on either tier, even counting the leaf cards. For R7 I cast 101 evenly spaced lines to the middle 92% of the sign against the trunk discs. 51 were blocked before and nine now. From (121, 1.65, −9) looking at (123.35, 1.5, −17) at 55 degrees, the entire front and both supports are clear on both tiers. These checks cover static plants. This last move happened after the textured shots.
 
 I rebuilt `town/ways.json` with the welcome posts in place. The file passed its read-back. I flood-filled the cells from (130, −8) with four neighbours, 34 cm of clearance and at most a 30 cm step, inside x 100–134 and z −30 to 5. All 12 probes connect on both maps, including the driver approach, T4, T9, the trolley and ATM eyes, both sides of the bend, and (105, −8) on the avenue. The earlier map also passed all 44 named routes in `walk_town.ts`. I stopped its random run for the second build.
+
+### The last leaves across the fares
+
+I shortened the sprays on the airport pergola in `plants.ts`, before any other climbers are populated. Same number of plants, same random draw order, same stem and bed. The shortest route past the board stays open.
+
+With the sign in its new position, the untrimmed near leaves still put 27 computer and 13 phone triangles through the wooden frame. I checked the frame and each printed rectangle separately against the transformed bougainvillea meshes, allowing 2.5 mm on each side of the ink. **Zero leaf triangles now intersect the near frame or any printed row** on either tier. T4 and T9 in the two depth views also show clear faces. The more distant phone mesh has three leaf triangles in the back of the frame, none reaching the printed face. I left those alone. This is a conservative test on full leaf rectangles without wind. The final trim was checked with geometry after the textured T9 close-up.
+
+The final `npx tsc --noEmit -p .` passed with no diagnostics.
