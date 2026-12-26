@@ -84,6 +84,8 @@ no new light
 
 - **Pharmacy cabinets.** The end of the coloured band was flush with the case. Moved the ends 5 mm out in `pharmacy-things.ts`. The two shop scans lost a further 13 and 13 pairs respectively.
 
+- **Maple pool hall.** The verticals of the panelling ended exactly on the rail ends. Inset the end stiles 6 mm in `r-pool-hall.ts` to keep the original light rectangles. The room now scans clean.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

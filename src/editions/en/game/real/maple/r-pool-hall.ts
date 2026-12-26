@@ -33,7 +33,7 @@ export function trim(R:RoomSet) {
           }
         }
         for(let i=0;i<=n;i++){
-          const x=a+.027+i*(w-.054)/n;
+          const x=a+.033+i*(w-.066)/n;
           k.box("oak",x,.154,.009,.054,1.11,.018,{tint:mul(oak, .9+(i%4)*.06),rot:true,lm:4,bevel:.003,skip:"nbt"});
         }
         for(const y of [.14,1.202]) k.box("oak",(a+b)*.5,y,.011,w,.057,.024,{tint:dark,lm:7,bevel:.005,skip:"n"});
