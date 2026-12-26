@@ -17,7 +17,9 @@ const CSS = `
 .real-veil.arriving b { display: none; }
 .real-look .hud, .real-look .tag-layer, .real-look .flight-skip { transition: opacity .8s ease; }
 .real-look .flight-words { transition: opacity 1.6s ease; }
-.real-wait .hud:not([data-pad-scope="flight"]), .real-wait .tag-layer, .real-wait .flight-skip { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
+/* The buttons have pointer-events of their own. Keep them out of the tab order and out from under a finger. */
+.real-wait .hud:not([data-pad-scope="flight"]), .real-wait .tag-layer, .real-wait .flight-skip { visibility: hidden; opacity: 0 !important; pointer-events: none !important; transition: none !important; }
+.real-wait .flight { pointer-events: none; interactivity: inert; }
 .real-far .flight-words { opacity: 0; }`;
 
 export class Veil {
