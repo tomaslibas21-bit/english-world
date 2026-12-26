@@ -106,6 +106,8 @@ no new light
 
 - **Moving and painted surfaces.** The checker includes the indexed sign, decal, patina and grime sheets, light-map pieces with picture atlases, and the actual contact patch footprints from `touch.ts`. Shadow stamps from `years.ts` are already pieces. Two non-writers cannot fight each other, and two units of relative polygon offset leave at least one unit clear inside the geometric limit. The `Pads` under people and the soles are transient, biased, non-writing and outside the light export. Building entrances transition by a fade in `rooms/inside.ts`; the fixed leaves and curtains are included at their authored positions. Sampled Kit's subdivided moving cloth with the wind and folds from `wind.ts` and `sway.ts` at 0, .7, 2.3, 5 and 9.1 seconds against fixed faces. No further contacts from the moving poses in either street scan or clothes shop. This does not establish clearance throughout a continuous animation.
 
+- **Rental office.** Staggered the vertical ends by 4 mm up and 6 mm out and back. The Spanish room went from 18 pairs to zero.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
