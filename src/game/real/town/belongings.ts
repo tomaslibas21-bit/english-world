@@ -45,7 +45,6 @@ export class Belongings {
     let d = this.displays.get(s);
     const item = d?.source ?? s.things.children[0];
     if (!id || !item || (!isFind(id) && !isWare(id))) return false;
-    if (id === "cart" && kind !== "pretzels" && kind !== "cider") return false;
     const drop = id === "glove" || id === "wallet" || id === "keys" || id === "sunglasses";
     if (!d) {
       this.displays.set(s, d = { source: item, pieces: [] });

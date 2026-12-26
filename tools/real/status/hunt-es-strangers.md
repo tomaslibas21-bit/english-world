@@ -33,3 +33,9 @@ Added folded sunglasses with a bridge and two lenses, a six-panel cap, a striped
 | Torn bag | 264 | 411 mm with handles |
 | Bike, small bike | 5,580 each | 1.78 m, 1.27 m |
 | Bucket with two fish | 656 | 352 mm wide |
+
+## The vendors
+
+The two corn orders and the crepe rolls all got the same ring and boxes in street/props.ts. The hammock rack held two lines and no hats, the shoeshine box had no stool. The full fixed cart in town/props.ts is 1.76 m across at the counter and adds a sign and steam to the fixed scene. At just 85 cm from the person it would run into them. I adapted its canopy, wheels, pot, cobs and grill for a 1.1 m counter. Each portable stall is one Kit gathered into a single moving mesh (town/puestos.ts, wares.ts and belongings.ts). The English carts still use their own kinds.
+
+Close views and index counts showed cobs and jars (4,280), cups of esquites (4,628), the open crepe press with rolls, cheese and a jar (4,014), hammocks with tassels and folded stock (1,570) or two hats (1,730), and the free stool with footrest, brush and polish tins (748). Don Rafa already used the paper pose but the cache key in strangers.ts didn't distinguish his two scripts. Calling a then b reused his empty hands, and b then a kept the newspaper. Now each has its own pose with the same identity.

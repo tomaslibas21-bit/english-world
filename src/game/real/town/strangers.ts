@@ -61,7 +61,7 @@ export class Strangers implements StreetSight {
   update(here: readonly Stranger[], me: { x: number; z: number }) {
     this.dogs.length = 0;
     for (const s of here) {
-      const key = `${s.key} ${s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) { q.of = s.person.root; q.o.x = 1e4; }
+      const key = `${s.key} ${s.cast.propKind === "newspaper" ? "paper" : s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) { q.of = s.person.root; q.o.x = 1e4; }
       if (q) { const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near ? { voice: p && !p.releasing ? 1 : 0 } : null; }
       if (s.cast.prop === "dog" && q) {
         // TownActor puts the dog first, then its lead. Keep the game's path, even

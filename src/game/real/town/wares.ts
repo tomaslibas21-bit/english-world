@@ -3,6 +3,7 @@
 import { DARK, STEEL, RUBBER, hex, mul, type N3, type RGB } from "../life/wheel-kit";
 import { bicycle } from "../life/wheel-shapes";
 import { Shapes } from "../sea/boats";
+import { stall } from "./puestos";
 
 const oak = hex("#a87447"), gold = hex("#e4a048"), red = hex("#b43228"), blue = hex("#245573");
 const white = hex("#fff3d4"), half = Math.PI / 2;
@@ -113,8 +114,9 @@ function bucket(s: Shapes) {
 }
 
 const makers: Record<string, (s: Shapes, kind?: string) => void> = { easel, cart, skateboard, fish_bucket: bucket };
-export function isWare(id: string) { return id === "bike" || Object.hasOwn(makers, id); }
+export function isWare(id: string) { return id === "bike" || id === "hammocks" || id === "shoeshine_box" || Object.hasOwn(makers, id); }
 export function wareShape(id: string, kind?: string) {
+  if (id === "hammocks" || id === "shoeshine_box" || (id === "cart" && (kind === "elotes" || kind === "esquites" || kind === "marquesitas"))) return stall(id,kind);
   if (id === "bike") {
     const k = kind === "small" ? 0.71 : 1;
     return bicycle(false, k < 1 ? "#be3c25" : "#268582", 0.86).rotateY(half).scale(k,k,k);
