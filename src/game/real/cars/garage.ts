@@ -92,7 +92,7 @@ export const TURNS = 2.25;
 export const LOCK = 0.56;
 
 function build(S: CarShape, model: string, shared: Shared, n: number, paint: THREE.ColorRepresentation, inside: THREE.ColorRepresentation | undefined, gone: () => void): RealCar {
-  const I: CarInfo = S.info, look = newLook(), M = modelLook(S), solid = solidMaterial(shared, look, M), turning = solidMaterial(shared, { ...look, uDents: { value: 0 } }, M, true), glass = glassMaterial(shared, look, M), going = { value: 1 }, root = new THREE.Group(), body = new THREE.Group(), plate = onePlate(n, shared.tier === "pc" ? 1 : 0.5); look.uPlate.value = plate; look.uCar.value.set(model === "taxi" ? RIGO : (n * 0.6180339) % 1, 0.32, 0.2, 0); root.name = "car-" + model; body.name = "car-body"; root.add(body);
+  const I: CarInfo = S.info, look = newLook(), M = { ...modelLook(S) }, solid = solidMaterial(shared, look, M), turning = solidMaterial(shared, { ...look, uDents: { value: 0 } }, M, true), glass = glassMaterial(shared, look, M), going = { value: 1 }, root = new THREE.Group(), body = new THREE.Group(), plate = onePlate(n, shared.tier === "pc" ? 1 : 0.5); look.uPlate.value = plate; look.uCar.value.set(model === "taxi" ? RIGO : (n * 0.6180339) % 1, 0.32, 0.2, 0); root.name = "car-" + model; body.name = "car-body"; root.add(body);
   const mesh = (g: THREE.BufferGeometry | undefined, m: THREE.Material, to: THREE.Object3D, name: string) => { if (!g) return null; const o = new THREE.Mesh(g, m); o.name = "car-" + name; o.receiveShadow = m !== glass; if (m === glass) o.renderOrder = 5; to.add(o); return o; };
   // ---- the levels: near one with doors, wheels and steering wheel that move, then ever simpler
   const near: THREE.Object3D[] = [], levels: THREE.Object3D[][] = [near], L0 = S.levels[0]; for (const g of ["solid", "glass"] as const) { const o = mesh(L0.body?.[g], g === "solid" ? solid : glass, body, g); if (o) near.push(o); }
@@ -131,6 +131,8 @@ function build(S: CarShape, model: string, shared: Shared, n: number, paint: THR
       look.uReverse.value = wire(look.uReverse.value, g.v < -0.15, dt);
       look.uSpin.value = Math.min(1.6, Math.abs(g.v) / I.stands.r / 140); clock += dt; const on = g.blink && clock % 0.72 < 0.36 ? 1 : 0; lamp.set(g.lights ?? 0, wire(lamp.y, g.brake, dt), on && g.blink! > 0 ? 1 : 0, on && g.blink !== 1 ? 1 : 0);
     },
+    band(above, color) { M.uBand = { value: new THREE.Vector4(above, 9, -9, 9) }; look.uPaint2.value.set(color); },
+    fade(k) { under.material.opacity = feet.material.opacity = k; if (was < 0) look.uFade.value = k; },
     paint(c) { look.uPaint.value.set(c); look.uTrim.value.set(c).multiplyScalar(0.8); }, own(k, d, a) { look.uCar.value.set(k, d, a, 0); const p = onePlate(400 + n, shared.tier === "pc" ? 1 : 0.5, Math.floor(k * 31.99) + 101); (look.uPlate.value as THREE.Texture).dispose(); look.uPlate.value = p; }, wear(age, dust) { look.uCar.value.z = age; look.uCar.value.y = dust; },
     door(s, open) { if (leaves.length) { if (s < 0) leaves.forEach((p, i) => { p.rotation.y = I.leaves![i].turn * open; }); return; } doors[s > 0 ? 0 : 1].rotation.y = -s * open * 1.12; },
     dent(at: V3, dir: V3, k: number, scrape = 0.5) {
