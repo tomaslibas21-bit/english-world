@@ -4156,7 +4156,14 @@ export class Game implements GameApi {
       cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
       block: (id, boxes, stands, plan) => { const z = this.getZone(id), it = z?.interior; if (!z || !it || blocked.has(it)) return; blocked.add(it); /* (what stands in the look's room is the look's own: its walls and its furniture instead of the game's, or one runs into tables nobody sees) */ if (plan) { const col = it.colliders; it.ledges = undefined; col.boxes = plan.boxes.map(([x0, z0, x1, z1, tag]) => ({ minX: +x0, minZ: +z0, maxX: +x1, maxZ: +z1, tag: tag as string | undefined })); col.circles = [...col.circles.filter((c) => "npc" in c || "extra" in c), ...plan.rounds.map(([x, z, r]) => ({ x, z, r }))]; } for (const n of it.npcs) if (stands?.[n.npc]) { [n.ax, n.az] = stands[n.npc]; const a = this.npcs.find((q) => q.id === n.npc && q.home.x === n.x && q.home.z === n.z); if (a) a.approach = new THREE.Vector3(n.ax, 0, n.az); } for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); /* (finer than the game's own: more furniture, narrower ways between it) */ z.nav = plan ? new m.RoomNav(it.w, it.d, it.colliders) : new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.2, it.colliders, 0.34); },
-      follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },
+      follow: (entry) => { if (this.rig.mode === "interior") {
+        const s = this.zone.interior?.spawn, p = this.player.root;
+        // Only at the ordinary door. A later load must leave someone already walking or talking where they are.
+        if (entry && s && entry.x !== s.x && !this.session?.active && !this.autoPath && Math.hypot(p.position.x - s.x, p.position.z - s.z) < 0.2) {
+          p.position.set(entry.x, p.position.y, entry.z); this.heading = p.rotation.y = entry.rot;
+        }
+        this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap();
+      } },
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
       woman: !!this.playerLook.female, gait: () => (this.gaitOn ? this.gait : null), rig: () => this.rig, still: () => this.pointer.down || !useStore.getState().settings.cameraFollow, free: () => this.talkLayout, guide: () => this.guidance.group,
       // (a lost graphics context, on phones whenever one has been in another app for a while: pictures of the town until it is all there again)

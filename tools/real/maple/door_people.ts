@@ -1,5 +1,6 @@
 // Check each Maple Harbor speaker, the route to them and the walk back from behind furniture.
 // VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/maple/door_people.ts
+import { Vector3 } from "three";
 import { rooms } from "../walk_rooms";
 import { PLANS } from "../../../src/game/real/rooms/room";
 
@@ -12,11 +13,14 @@ const corners: Record<string, [number, number]> = {
 };
 let doors = 0, speakers = 0;
 for await (const { id, plan, R, spec } of rooms()) {
-  const P = PLANS[id], built = P.npcs, col = new Colliders(), S = plan.spawn;
+  const P = PLANS[id], built = P.npcs, col = new Colliders(), S = P.spawn;
   for (const [a, b, c, d] of [...P.boxes, ...R.solids]) col.addBox((+a + +c) / 2, (+b + +d) / 2, +c - +a, +d - +b);
   for (const [x, z, r] of P.rounds) col.addCircle(x, z, r);
   for (const p of plan.npcs) if (p.npc !== "emma") col.addCircle(p.x, p.z, 0.45);
   for (const p of spec.people ?? []) if (p.seat === undefined && !p.way && !p.lie) col.addBox(p.x, p.z, 0.4, 0.4);
+  const foot = new Vector3(S.x, 0, S.z);
+  col.resolve(foot, 0.38);
+  if (Math.hypot(foot.x - S.x, foot.z - S.z) > 0.001) { console.error(id, "spawn overlap"); process.exitCode = 1; }
   const nav = new RoomNav(P.w, P.d, col), exit = (x: number, z: number) => nav.path(x, z, plan.exit.x, plan.exit.z - 0.6);
   if (!exit(S.x, S.z) || (corners[id] && !exit(...corners[id]))) { console.error(id, "no exit"); process.exitCode = 1; }
   for (const p of plan.npcs) {

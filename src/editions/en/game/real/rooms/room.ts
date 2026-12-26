@@ -62,6 +62,9 @@ speakers("gas-station", n => n.npc === "tienda" ? { ...n, npc: "dot", name: "Dot
 speakers("airport", n => n.npc === "aduana" ? null : n);
 speakers("trattoria", n => n.npc === "marco" ? { ...n, x: 2, z: -1, rot: Math.PI / 2, name: "Marco" } : n);
 speakers("dans-house", n => n.npc === "nora" ? { ...n, x: 4.2, z: -4.3, rot: 0.3, name: "Nora" } : n);
+// Step into the aisle to the left of the first table or shelf, facing the counter.
+PLANS["sunny-cup"] = { ...PLANS["sunny-cup"], spawn: { x: -0.9, z: 4.4, rot: Math.PI } };
+PLANS["gas-station"] = { ...PLANS["gas-station"], spawn: { x: -0.8, z: 3.4, rot: Math.PI + 0.38 } };
 /** Where the pictures of a room are: its light, the light for people, and what one sees from its windows. */
 export interface RoomAssets { light: string | null; field: string | null; view: (s: Side) => string }
 export interface RoomStage {

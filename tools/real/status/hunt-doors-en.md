@@ -38,6 +38,12 @@ The pool hall had Memo instead of Tina and the gas station had tienda instead of
 
 Tina and Dot use the existing female stand-in. Neither has a dedicated portrait file on this branch. `rooms/talkers.ts` and `rooms/inside.ts` now wait only for portraits actually in progress, so adding Tina to the plan cannot make the billiards scene wait 15 seconds for a nonexistent file. Her cue-playing model during a match still belongs to the cast and billiards work. I did not edit either.
 
+## Two arrivals started in furniture
+
+The 38 cm walking collision moved the new arrival by 5.8 cm beside Sunny Cup's chair at (0.4, 3.95) and 18 cm at Gas & Go's first shelf. On an upright phone the latter filled the foreground and Dot was off screen. In the English `rooms/room.ts` I put both arrivals in the left aisle and turned the gas-station arrival 0.38 rad towards the counter. `cinematic.ts` passes the plan to the existing follow hook in `Game.startCinematic`, the point where camera and heading are switched together. That hook only shifts someone still within 20 cm of the ordinary spawn, with no route or conversation active. An arrival elsewhere stays there. The room's walls, furniture and the original style are untouched.
+
+`door_people.ts` now tests the actual collision response at the new arrivals. All 26 passed, all 42 speaker destinations still had routes. Gas station speaker projection went from 4 of 6 frames to 6 of 6. Sunny Cup stayed at 6 of 6. The lit pool hall shots also show Tina at the table in both orientations. Dot was visible behind the counter in the landscape shot even before I changed the heading.
+
 ## Checks
 
 - `reach.ts` found a way from the spawn to every listed approach (43 in 26 plans) and to every exit. This is the game's route finder with the plan and the look's extra boxes.
