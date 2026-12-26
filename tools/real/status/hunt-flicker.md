@@ -284,6 +284,10 @@ no new light
 
 - **Remaining small pieces.** Stepped the meter rim and face together, pulled the tape ends forward and set the roof window 10 mm clear of the wall. The two five-district scans each report zero.
 
+## Regression check
+
+`npx tsx tools/real/flicker.ts --check` compares both editions to `tools/real/flicker-known.txt`. There are **no accepted pairs**. A new row or an extra occurrence returns status 1. `--list` prints the rows for comparison. The quick Vitest check also exercises the comparison with a removal, a replacement and a duplicate. All 25 tests passed across `real-flicker`, `real-graphics`, `real-rooms` and `real-runtime`.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

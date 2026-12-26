@@ -1,5 +1,5 @@
 // Same-facing triangles that can fight for one depth value. No browser, the same pieces as the light export.
-// npx tsx tools/real/flicker.ts [es|en] [town|west|far|ROOM] [--json]  (no arguments: both games)
+// npx tsx tools/real/flicker.ts [es|en] [town|west|far|ROOM] [--json|--check|--list]  (no arguments: both games)
 import { Vector3, Ray } from "three";
 import type { Piece, V3 } from "../../src/game/real/kit";
 
@@ -323,17 +323,38 @@ interface Pair {
   ids: number[]; faces: number[]; mats: string[];
 }
 
+type Finding = Pair & {place:string; edition:string};
+
+// A nearby edit can renumber every piece, so identify contacts by their geometry instead.
+// Keep separate rows for triangles that produce identical overlaps.
+export function fingerprint(h: Finding) {
+  const fmt = (v: V3) => v.map(x=>+x.toFixed(5)).join(",");
+  return [h.edition, h.place, h.mats.slice().sort().join("/"), fmt(h.at), fmt(h.normal),
+    (h.area*1e4).toFixed(3)+"cm²", (h.gap*1e3).toFixed(4)+"mm", h.time].join(" ").trim();
+}
+
+export function additions(known: string[], current: string[]) {
+  const counts = new Map<string,number>();
+  for (const row of known) counts.set(row,(counts.get(row) ?? 0)+1);
+  return current.filter(row => {
+    const n = counts.get(row) ?? 0;
+    if (!n) return true;
+    counts.set(row,n-1);
+    return false;
+  });
+}
+
 async function run(edition: string, args: string[]) {
   const { ROOMS } = await import("../../src/game/real/rooms/index");
   const { fill, RoomSet } = await import("../../src/game/real/rooms/set");
   const { default: plans } = await import("../../src/game/real/rooms/plans.json", {with:{type:"json"}});
   const names = args.filter(q=>!q.startsWith("--"));
   const chosen = (id: string) => !names.length || names.includes(id);
-  const hits: (Pair & {place:string; edition:string})[] = [];
+  const hits: Finding[] = [];
   function check(place: string, pieces: Face[], floor: Eye, range: number) {
     for (const pose of wind(pieces)) pieces.push(pose);
     const pairs = scan(pieces,floor,range);
-    console.error(edition, place, pieces.reduce((n,p)=>n+p.idx.length/3,0),"triangles",pairs.length,"pairs");
+    console.error(edition, place==="town" ? ["town","west","far"].filter(chosen).join("+") : place, pieces.reduce((n,p)=>n+p.idx.length/3,0),"triangles",pairs.length,"pairs");
     for (const pair of pairs) hits.push({edition,place,...pair});
   }
   if (chosen("town") || chosen("west") || chosen("far")) {
@@ -385,6 +406,17 @@ async function run(edition: string, args: string[]) {
       if (Math.abs(x)<plan.w/2-.2 && Math.abs(z)<plan.d/2-.2 &&
         !boxes.some(([a,b,c,d])=> x>a-.2 && x<c+.2 && z>b-.2 && z<d+.2)) return 0;
     },Math.hypot(plan.w,plan.d,spec.h));
+  }
+  if (args.includes("--check") || args.includes("--list")) {
+    const rows = hits.map(fingerprint).sort();
+    if (args.includes("--check")) {
+      const known = readFileSync(new URL("./flicker-known.txt", import.meta.url), "utf8").split(/\r?\n/).filter(l=>l && !l.startsWith("#"));
+      const added = additions(known, rows);
+      console.error(edition, added.length, "new pairs out of", hits.length);
+      for (const row of added) console.error("+",row);
+      if (added.length) process.exitCode = 1;
+    } else for (const row of rows) console.log(row);
+    return;
   }
   for (const h of hits.sort((a,b)=>b.score-a.score)) {
     const fmt = (v: V3) => v.map(x=>+x.toFixed(4)).join(",");

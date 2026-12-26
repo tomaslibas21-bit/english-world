@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import { Kit } from "../src/game/real/kit";
 import { COLORS, facade } from "../src/game/real/street";
-import { scan } from "../tools/real/flicker";
+import { additions, scan } from "../tools/real/flicker";
 
 const ground = () => 0;
 
@@ -47,4 +47,11 @@ test("the red ends of a Palacio plinth no longer share the plaster inside an arc
     cream, { plinth: [.8, red] });
   expect(k.pieces.some(p => p.o.tint === red)).toBe(true);
   expect(scan(k.pieces, ground, 12)).toEqual([]);
+});
+
+test("the scene check accepts removals but flags replacements and duplicate contacts", () => {
+  const known = ["door", "door", "frame"];
+  expect(additions(known, ["frame", "door"])).toEqual([]);
+  expect(additions(known, ["frame", "shutter", "door"])).toEqual(["shutter"]);
+  expect(additions(known, ["door", "door", "door"])).toEqual(["door"]);
 });
