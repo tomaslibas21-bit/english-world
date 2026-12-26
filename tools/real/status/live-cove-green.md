@@ -2,12 +2,12 @@ no new light
 
 # Slate Cove · live-cove-green
 
-Built on the requested mh/live checkout at 818e6b94. Only the cove's loose kit and materials are involved. The game’s own floors, colliders and interactions stay as they were.
+Built on the requested mh/live checkout at 818e6b94. All the new work loads with the existing cinematic west hook. The fixed pieces enter the cove kit before `shaded()`. The moving meshes use the same open-air materials and stage clock. The game’s floors, colliders and interactions stay as they were.
 
 - The trail blends into short turf, shingle and moss. Pale scuffs lead round the standing stones and to the stairs and bench. Clover, split slate and seed heads break up the grass, longer in the shelter of the dry wall.
 - Bayberry and beach rose with hips grow along the road. Crimson blueberry sits in the headland slate, ferns beside both caves and drifts of asters and goldenrod outside the ring. Orange and grey-green lichen follows the north faces. Virginia creeper climbs the gable.
 - Three gulls lift off when the walker approaches within about five metres, circle offshore and return after the walker leaves. A wren watches from the wall. Four bees visit the asters. Spray follows the crest phase and strength from `town/swell.ts`.
-- I read “where it is steep” as the existing climb. All other paths have a level walking surface. The wooden treads cap the first three steps and the handrail follows the rise on the east side. The notice stands outside the north gatepost and the cedar bench at (−117.5, −45.5) looks northwest. These are scenery only.
+- I read “where it is steep” as the existing climb. All other paths have a level walking surface. The wooden treads cap the first three steps and the handrail follows the rise on the east side. The notice outside the north gatepost reads “Please do not climb the stones”. The cedar bench at (−117.5, −45.5) looks northwest. These are scenery only.
 
 ## Checks
 
@@ -16,10 +16,18 @@ Built on the requested mh/live checkout at 818e6b94. Only the cove's loose kit a
 | Desktop | 125,944 | 173,100 | 47,156 | 60,000 |
 | Phone | 83,188 | 100,334 | 17,146 | 20,000 |
 
-I summed the draw ranges of all meshes from `makeCove`, excluding alternate levels of detail. Checked the added vertices against the trail segments and cave centres. The nearest new details were over 1.30 m and 2.47 m away respectively. No new freestanding obstacles inside the ring. All buffer attributes were finite and matched their vertex counts.
+I summed the draw ranges of all meshes from `makeCove`, excluding alternate levels of detail. The new buffer attributes were finite and matched the vertex counts. The nearest edges of the new plants, slate flakes and furniture were 1.308 m from the trail centre lines on desktop, 1.332 m on phone, and 2.471 m from the cave centres on both. No new freestanding obstacles inside the ring.
 
-Reviewed the five named views at desktop and phone proportions, including the gate lettering and tread heights. The first pass showed dark outlines in distant grass. The new leaf sheet keeps partial coverage separate from colour and clumps now have smaller surrounding shoots. The flight check stepped the clock at 60 Hz with the learner far away, near, then far again. The gull stayed away during the approach and returned to the starting position.
+Reviewed the five named views at desktop and phone proportions, including the gate lettering and tread heights. The first pass showed dark outlines in distant grass. The new leaf sheet keeps partial coverage separate from colour and clumps now have smaller surrounding shoots. I moved the spray to the seaward edge after a side view showed most of it disappearing inside the cliff.
 
-The real suite passed all 44 tests in 12 files with the renderers idle. With two simultaneous software renders the first run timed out on the 60-second town-collision test.
+For each gull on each tier I stepped the clock at 60 Hz with the learner far away, near, then far again. I checked the flight path against the rock triangles. The gull from the lowest perch crossed the rocks on the first pass, so it now climbs more sharply and turns back inside the high shelf. All six replays cleared the rock surface, stayed offshore during the approach and ended back on the starting ledge.
 
-The 40 ms limit remains a concern on this CPU. I profiled each generator step with the game's `bits` scheduler in Chromium. With both additions bypassed, I also saw steps over 40 ms in the original rock construction and the final `View` index. I kept the two call sites small and left that code alone. Planting writes to shared buffers in small batches. The bench, procedural sheets, spray, birds and ledge searches yield separately. Final checks on the latest cuts, desktop and phone frames and production output are in progress.
+TypeScript passed with `npx tsc --noEmit -p .`. The real suite (`npx vitest run tests/real-`) passed all 44 tests in 12 files with the renderers idle. With two simultaneous software renders the first run timed out on the 60-second town-collision test. The tests preceded the last geometry batching and flight refinements.
+
+`VITE_WORLD_STYLES=1 npx vite build` succeeded. After the takeoff adjustment I rebuilt the cinematic bundle with Vite’s JS API, skipping the unchanged public directory. The whole lazy cove chunk is 41.54 kB, 18.50 kB gzip, including the original cove. The cove adds no external assets or runtime dependencies.
+
+## Remaining limit
+
+I could not meet the 40 ms maximum on every generator step on this machine. In Chromium I timed `next()` through the game’s `bits` scheduler with stand-in surface textures, then repeated with both additions bypassed. The original rock construction and the final `View` index already crossed 40 ms. The latter alone took 157 ms on desktop and 78 ms on phone in one baseline run. I kept the two call sites small and left that code alone.
+
+The new planting writes to shared buffers in small batches. The bench, procedural sheets, spray, birds and ledge searches yield separately. The new steps can also exceed 40 ms on a cold start or under load.The remaining check is profiling on the target hardware.
