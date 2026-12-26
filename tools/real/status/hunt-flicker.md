@@ -228,6 +228,8 @@ no new light
 
 - **Terminal.** Set the little aeroplane 8 mm farther out. All 20 metal and cream contacts gone.
 
+- **Glazing.** Increased the dark bead’s projection by 6 mm. Set the frame edges 6 mm back where they meet granite. Both groups clear.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

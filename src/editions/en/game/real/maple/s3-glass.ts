@@ -20,7 +20,7 @@ export function panes(x:number,y:number,w:number,h:number,n:number,rows:number,
     const edge=sliding?.086:.057;
     for (const s of [-1,1]) {
       const t=s*(w/2-.009);
-      bar(t,0,.108,h,depth+.037);
+      bar(t,0,.108,h,depth+.031);
       bar(s*(w/2-.071),0,.016,h,.037,iron);
       bar(0,s<0?0:h-edge,w-.126,edge,depth+.023);
       if(!sliding) k.box("trim",t+s*.045,-.022,.052,.025,h+.044,.03,{tint:dark,lm:2,skip:"n",fine:true,pc:true});
@@ -30,7 +30,7 @@ export function panes(x:number,y:number,w:number,h:number,n:number,rows:number,
       const u=w*(i/n-.5);
       if(sliding) {
         bar(u,edge,.089,h-2*edge,.113);
-        bar(u,edge,.014,h-2*edge,.119,iron);
+        bar(u,edge,.014,h-2*edge,.125,iron);
       } else bar(u,edge,b,h-2*edge,.071);
     }
     for(let j=1;j<rows;j++) for(let i=0;i<n;i++) {
