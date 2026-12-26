@@ -1,8 +1,12 @@
-no new light
+New light needed in Maple Harbor west (Visitor Center porch).
 
 # Main Street on foot · Maple Harbor · eyes-en-4
 
 I used realistic-sample at edb71bce7 (the fetched tip). The fifty-minute order sets the time for this pass. I took the coordinate box and the separate room assignments to mean the street, porches, windows, entrances and approaches. All source paths below are under `src/editions/en/game/real/` unless stated.
+
+## Repairs
+
+1. **Visitor Center rentals, 4/10 before.** In the phone view from (−58, −11) the tires hang over the roadway and the feet of the hoops have nothing under them. Moved all four bikes and five hoops onto the west end of the porch, the price board beside them and the map to the east wall in `town/west.ts`. Both ends leave the original door line and rocking chairs in place. Eight small soft patches use the existing patina pass under the wheel contacts. In `tools/real/maple/visitor.ts`, before → after, 38 → 0 low pieces over the road, curb clearance −1.243 → +0.834 m, largest gap at any of the eight tires 132 → 2 mm. Run with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/visitor.ts`. The collision map is to be rebuilt once for the fixed street changes together.
 
 ## First measurements
 
