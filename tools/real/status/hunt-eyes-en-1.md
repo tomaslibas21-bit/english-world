@@ -24,6 +24,10 @@ In `town/east.ts` I parked two carts separately in the gap between the same tubs
 
 I cast 101 rays across the middle of the painted face against the shelter, sign supports and street lamp. T3 went from 17 cuts to 0, T8 from 11 to 0, (121.9, 1.65, −1.2) from 9 to 0. From the terminal T1 stayed clear. The stand and lamp use 112 fewer triangles. The pavement check found no object or path conflicts. Type check clean.
 
+**ATM by the door.** At less than a metre in A6, the machine was a plain blue box with a blank face and a black bar. In `town/east.ts` I kept the housing and added the Harbor Bank welcome from `rooms/bank.ts`, a keypad, a card reader and the cash slot. This is still scenery. The reader shows no instruction to interact.
+
+With the new face the sign sheet still packs at 112.72 pixels per metre on phone and 234.83 on computer (386 to 387 town signs). From twelve nearby positions the casing blocked 0 of 540 sample rays to the display and 0 of 540 to the ATM label. Type check clean.
+
 ## Walk in progress
 
 The English walking map matched 1,056,698 triangles at the start. The four destinations on the Harbor Cab board match the English s66 fares in cents (2450, 1850, 2175, 2050).
@@ -49,3 +53,11 @@ I used the same cameras with `tools/real/town_at.mjs` on phone and computer.
 | T6 | 129, 1.65, 1.13 → 128, 0.85, 2.8, 60° | 7.6 | — | Case sits on its wheels. Back of the bench looks thin. |
 | T7 | 124.3, 1.65, 0.42 → 120, 1.1, -1.5, 56° | 8.3 | — | Marked cabs sit in their bays and leave the footway clear. |
 | T8 | 116.5, 2.2, -7.4 → 125, 1.7, -1, 42° | 6.7 | — | From across the lane the standard hides the i of Taxi. |
+| R1 | 130.8, 1.65, -8 → 116, 1.28, -8, 61° | 8.3 | — | The paving changes cleanly to asphalt in front of the cab bay. |
+| R2 | 125.1, 1.65, -4.55 → 120, 0.26, -3.4, 55° | 8.1 | — | Behind the cab, visible tail lights and tyre shade, clear kerb. |
+| R3 | 122.9, 1.65, -12.75 → 115, 1.6, -14.2, 60° | 8.0 | — | Tree and fern sit in a soil well at the bend. |
+| R4 | 117.4, 1.65, -7 → 108, 1.45, -7, 55° | 6.5 | — | Price board on the left contradicts the lesson. |
+| R5 | 112, 1.65, -3.63 → 105, 1.55, -0.25, 53° | 5.3 | — | Close to the mast, two prices each 10 cents too high. |
+| R6 | 105.5, 1.65, -13.65 → 113, 1.5, -13.6, 59° | 6.6 | — | Maple trunks cut the welcome board. |
+| R7 | 100.1, 1.65, -3.9 → 128, 2.25, -8, 45° | 7.6 | — | Taxi bay paint reads clearly. Tree hides the end of the high airport name. |
+| R8 | 101.75, 1.65, -11 → 85, 1.8, -8, 54° | 8.1 | — | Unbroken kerb and a clear view into town past the rental shop. |

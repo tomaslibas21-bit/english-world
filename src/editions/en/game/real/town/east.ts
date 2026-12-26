@@ -120,7 +120,24 @@ export function along(K: Kits) {
       SIGNS.push({...k.place([0,2.488,.073]),w:1.297,h:.463,text:"Taxi",font:"serif",bg:PAINT.pine,fg:PAINT.white,edge:PAINT.gilt});
     });
     for(const z of [-12.17,-13.32]) k.at(133.25,0,z,Math.PI/2,()=>trolley(k));
-    bench(k, 133.35, -3.4, -Math.PI / 2, 0, TE); for (const [x, z, a, c, s] of [[132.75, -2.75, 0.4, "#24406b", 1], [132.6, -3.4, -0.2, "#e8a02c", 0.8]] as [number, number, number, string, number][]) suitcase(k, x, z, a, hex(c), s); k.at(133.4, 0, -5.55, -Math.PI / 2, () => { k.box("steel", 0, 0, 0, 0.72, 1.62, 0.42, { tint: hex("#1f5f9b"), lm: 6, bevel: 0.03 }); k.box("gloss", 0, 1.1, 0.215, 0.44, 0.3, 0.012, { tint: [0.3, 0.55, 0.75], lm: 3, skip: "n" }); k.box("rubber", 0, 0.92, 0.24, 0.42, 0.05, 0.1, { tint: BLACK, lm: 1, skip: "" }); paper(k, 0, 1.44, 0.6, 0.14, { text: "ATM", bg: "#1f5f9b", fg: "#ffffff" }, 0.224); });
+    bench(k, 133.35, -3.4, -Math.PI / 2, 0, TE); for (const [x, z, a, c, s] of [[132.75, -2.75, 0.4, "#24406b", 1], [132.6, -3.4, -0.2, "#e8a02c", 0.8]] as [number, number, number, string, number][]) suitcase(k, x, z, a, hex(c), s);
+    k.at(133.4, 0, -5.55, -Math.PI / 2, () => {
+      k.box("steel", 0, 0, 0, 0.72, 1.62, 0.42, { tint: hex("#1f5f9b"), lm: 6, bevel: 0.03 });
+      paper(k, 0, 1.44, 0.6, 0.14, { text: "ATM", bg: "#1f5f9b", fg: "#ffffff" }, 0.224);
+      k.box("rubber", 0, 1.09, 0.221, 0.47, 0.32, 0.024, { tint: BLACK, lm: 2, skip: "n" });
+      paper(k, 0, 1.12, 0.41, 0.26, { text: "Harbor Bank|Welcome", bg: "#10385a", fg: "#ffffff", edge: "#85c4cd" }, 0.237);
+      // A keypad on the shelf, card reader on the right, cash slot below.
+      k.box("steel", -0.08, 0.925, 0.29, 0.28, 0.046, 0.17, { tint: ZINC, lm: 2, skip: "n" });
+      k.box("rubber", -0.08, 0.971, 0.295, 0.234, 0.008, 0.144, { tint: BLACK, lm: 1, skip: "b" });
+      for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+        const tint = col < 3 ? PLASTIC : hex(["#d94c37", "#f7b733", "#568f89", "#46b177"][row]);
+        k.rect("gloss", [-0.181 + col * 0.054, 0.981, 0.35 - row * 0.031], [0.04, 0, 0], [0, 0, -0.021], { tint, lm: 1, fine: true, noCast: true });
+      }
+      k.box("rubber", 0.16, 0.954, 0.23, 0.15, 0.071, 0.042, { tint: BLACK, lm: 1, skip: "n" });
+      k.rect("gloss", [0.103, 1, 0.253], [0.114, 0, 0], [0, 0.009, 0], { tint: hex("#63e9a1"), lm: 1, noCast: true });
+      k.box("steel", 0, 0.705, 0.22, 0.42, 0.1, 0.028, { tint: ZINC, lm: 2, skip: "n" });
+      k.rect("rubber", [-0.182, 0.731, 0.236], [0.364, 0, 0], [0, 0.043, 0], { tint: BLACK, lm: 1, noCast: true });
+    });
     k.box("rubber", 132.9, 0, -8, 1.5, 0.014, 4.4, { tint: [0.06, 0.06, 0.065], lm: 4 });
     // The stone bands follow the crown of the road.
     const left=123.9,right=131.24;
