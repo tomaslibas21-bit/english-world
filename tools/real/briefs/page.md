@@ -5,9 +5,10 @@
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
 see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
 it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
-Its version now: `1798264577-11cb`, 26 December, 07:56, from 954ec13e6, 480 files: fourteen of the people one talks to have photographed heads, hair and clothes, with softer necks and collars; pictures are packed before the drawing begins,
-so nobody waits for them; less work in a busy street; fewer white grains behind blurred hair. The townspeople travel four to a pack now (`x/people/folk-pc-N`, `folk-phone-N`): there would have been 530 files. (Before it: `1798259209-4cc8`,
-26 December, 06:26, from 704223668.)
+Its version now: `1798268931-caab`, 26 December, 09:08, from 7955b05b1, 490 files: the town's light in two pictures for each part, brightness and colour, so thin things no longer take on their neighbours' colour; leaves in the shade shine
+pale, not teal; the ring at the ticket window no longer stands before Don Raúl's face. (Before it: `1798264577-11cb`, 07:56, from 954ec13e6, 480 files: fourteen people with photographed heads, the townspeople four to a pack.)
+Known in both: at the lotería Don Beto and Doña Toña are missing. They borrow Patel's and Gloria's bodies (`cast/people.ts`), which have photographed heads since 5826bbe22, and `cast.ts` then asks for `beto-face.webp` and so on, which nobody made:
+"ERRORS 48" in the test, a passer-by at the table.
 
 ## Bringing it up to date
 
