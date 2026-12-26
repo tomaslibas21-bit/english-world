@@ -30,6 +30,8 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 - **Deck tree, 6.9/10 → 8/10 for fit.** Looking down from (-102, 1.65, -33.95), the iron at the foot of the tree ran into the new post and previously ran beyond the paving. In `plants.ts`, s = 1.1 makes the original half-width .962. Add .0275 for half the frame in `src/game/real/green/grass.ts`. That puts it 89.5 mm over the edge of the deck and 12.5 mm inside the post near z -35.11. Added a .77 × .87 half-size to the existing list in `maple/s5-walks.ts` used by `s5-land.ts`. This leaves 102.5 mm of paving and 179.5 mm to the post. Same tree, no change to triangles or paths.
 
+- **Cask bases.** The top of the brick is .147 m at (-97.31, -17.28), (-79.54, 1.58) and (-79.56, 2.22). Default bases at .152 left 5 mm of air under one hotel and two pharmacy casks. `maple/planting.ts` records this height for the brick sites. `maple/garden.ts` seats the containers and their flowers together. Downward rays at the centres vs lowest mesh vertices after repair give 0 mm to rounding for all seven hotel and six pharmacy containers.
+
 ## To pass on
 
 - In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.
