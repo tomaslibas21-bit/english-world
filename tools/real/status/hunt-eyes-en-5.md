@@ -24,6 +24,8 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 - **Pool fence and buoy** in `town/props.ts`. Both ends of the opening now have capped posts. The fence touches the lawn at .14, down from .15. Omit the duplicate post at each of the four corners. Build the coloured panels with the same radial sections, return the cord into the ring at four points and turn the two hangers under the inner lip from the rail. The ring skin drops from 672 to 560 triangles. New `tools/real/check_harborview.ts` measures 12.991 → 0 mm mismatch in the built mesh and checks the end posts. Run it from the root with the command on its second line.
 
+- **Pharmacy corner** in `maple/main.ts`. Shift the pumpkin 40 cm across and 9 cm toward the window to (-81.27, -.35) and put the base on the paving at .152. The same check now includes the pumpkin. The closest of 32 staves clears the full pumpkin radius by 59.7 mm at the vertices, up from −169.8 mm. It takes up less pavement than before.
+
 ## To pass on
 
 - In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.

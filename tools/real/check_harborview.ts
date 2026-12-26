@@ -1,4 +1,4 @@
-// Joints on the Harborview lifebuoy and both posts in the pool fence.
+// Harborview lifebuoy joints, pool gate posts and the Harbor Pharmacy pumpkin.
 // EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_harborview.ts
 import assert from "node:assert/strict";
 import { buildTown } from "../../src/game/real/town/build";
@@ -25,3 +25,16 @@ for (const x of [-105.8,-103.3]) {
   assert.ok(pts.some((v,i)=>i%3===1 && Math.abs(v-.14)<1e-6) &&
     pts.some((v,i)=>i%3===1 && Math.abs(v-1.35)<1e-6), "Missing gate post at " + x);
 }
+
+const windowBed = near(-81.25, -.23, 1.1);
+const squash = windowBed.find(p => p.mat === "trim" && p.wide && p.wide > 16);
+assert.ok(squash, "No pumpkin found");
+const staves = windowBed.filter(p => p.mat === "wood" && p.wide === 2 && p.pos.length === 30);
+assert.ok(staves.length >= 32, "Missing barrel staves");
+// The first ring of the squash is almost a point. Average the opposite vertices for its axis.
+const opposite = 3 * (squash.wide!-1) / 2;
+const x = (squash.pos[0]+squash.pos[opposite])/2, z = (squash.pos[2]+squash.pos[opposite+2])/2;
+const radii = (p: Piece) => p.pos.flatMap((v,i) => i%3 ? [] : [Math.hypot(v-x, p.pos[i+2]-z)]);
+const space = Math.min(...staves.flatMap(radii)) - Math.max(...radii(squash));
+console.log("Clearance to staves (mm)", space * 1000);
+assert.ok(space > .02, "Pumpkin too close to the barrels");
