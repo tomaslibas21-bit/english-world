@@ -27,6 +27,8 @@ no new light
 
 - **Office partitions.** The glass terminated in the plane of the end of the next post at a corner. Moved the pane 6 mm within the channel in `rooms/work.ts`. Both offices lost the line at z −1.8.
 
+- **Maple office.** The kitchen sign had two colours sharing the reverse. Brought the blue backing out 6 mm in `linea.ts`. Between the partitions and sign the offices lost 16 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
