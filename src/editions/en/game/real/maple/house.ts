@@ -264,8 +264,9 @@ function shakes(k:Kit,x:number,y:number,z:number,w:number,rise:number,run:number
   row(0,0,0,1.08);
   for(let i=1;i<=count;i++){
     const wear=(i*17%11)/10;
-    row(i,.085,.014+wear*.004,.68+wear*.1);
-    row(i,0,0,1.03+wear*.12);
+    // Low contrast at the lip keeps a subpixel row from flashing at sea level.
+    row(i,.085,.014+wear*.004,.83+wear*.08);
+    row(i,0,0,1.01+wear*.08);
   }
   k.grid("cedar",rows,{uvs,shade,lm:4});
 }
