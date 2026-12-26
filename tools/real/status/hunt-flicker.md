@@ -37,6 +37,8 @@ no new light
 
 - **Pharmacies.** Seen from above the top glass ran through the metal rails. Set it 6 mm above the rails in both `pharmacy.ts` files. Removed 24 pairs.
 
+- **Sproutly.** At the ends of the benches the cream ends of a board could replace the dark steel of a leg. Hid 6 mm of the board inside each leg in `sproutly.ts`. Removed 16 pairs.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
