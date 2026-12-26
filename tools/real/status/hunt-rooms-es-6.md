@@ -1,4 +1,4 @@
-New light needed — gym, pool-hall, dans-house.
+New light needed — gym, pool-hall, dans-house, apartments.
 
 # Puerto Colibrí • rooms-es-6 • round two
 
@@ -20,6 +20,10 @@ I used the 50 minutes in the assignment and the rooms at `edb71bce7` (origin/rea
 
 - From (4.46, 0.86, −4.4) the oven pull came out through the middle of the towel. The cloth was folded 9.5 cm above the steel. Wrapped it round the actual 8 mm radius pull at y = 0.685, z = −5.175 and turned the outside towards the kitchen. The handle is visible only to either side now.
 - From (−0.75, 0.55, −0.82), two black corners showed through on phone. The top stripe was a cylinder wider than the narrowing bag. Inset the dark insert, tied the handles into the sides and followed the taper and wave in each stripe. Kept the first round's position, fruit and bread. No new triangles.
+
+**Las Palmas, in the kitchen and on the landing.** In `rooms/palmas.ts` the basket had 2 cm of air underneath and the last 7 cm of it disappeared into the next set of drawers. From (5.97, 0.41, −5.51) the whole rim now fits, with 8 cm of space either side. Its base is at shelf height 0.11 m, centre x = 6.05. Moved the sink 6 cm forward within the counter to get the tap out of the sill and brought the spray bottle 9 cm forward for the same reason. Both stems clear the front at z = −6.83.
+
+- Across from the rental notice, a bank of eight blank doors on phone. The computer version had numbers and locks but nowhere to put the mail. The whole unit stood 3 cm off the wall. In `rooms/office.ts` added a letterbox option used only by Las Palmas. In `rooms/palmas.ts` took the back to the wall and used the number plates for slots and locks too. Traded the frame bevel for the plates on phone. From (−5.3, 1.65, −4.65) PB through 3A read on both, including 1B as on the door and rental sign. Room down 10 / 42 triangles.
 
 ## First look
 
@@ -81,3 +85,18 @@ First marks out of ten for each pair, taking the weaker view where they differ. 
 | Walk in | 8.1 | 8.1 | Wide bare tile foreground, arch, beam rhythm and table lead the eye. |
 | Table | 8.3 | 8.3 | Tiny flowers a little stiff, distinct settings and drinks. |
 | Natalia | 8.4 | 8.4 | Light shade close above hair on phone, eyes and face read well. |
+
+### Las Palmas
+
+| View | First | Again | What shows |
+|---|---:|---:|---|
+| Kitchen and shelf | 5.4 | 8 | Basket cut off at right, tap and cleaner inside sill. |
+| Landing and mail | 6 | 7.9 | Eight small blank panels on phone, slot missing on computer. |
+| Ladder | 7.5 | 7.5 | Directly behind it the wood blocks the kitchen, one step aside clears it. |
+| Wall | 7.7 | 7.7 | Edge of the cactus a thin line, good variation in the pots. |
+| Front | 7.7 | 7.7 | Bare corner beside a convincing view of the street. |
+| Ernesto | 7.8 | 7.8 | Hanger just above hair, rolled rug and wall readable. Collar defect separate below. |
+| Door | 8 | 8 | Fine hanging wire almost gone at phone size, clear exit. |
+| Sofa | 8.2 | 8.2 | Small jaggies on the folds, ghost rectangles on the freshly stripped wall. |
+| Walk in | 8.2 | 8.2 | Plain bulb, convincing boxes marked Libros and Cocina. |
+| Lupita | 8.3 | 8.3 | Little space between pots and bike in projection, yellow mug reads clearly. |
