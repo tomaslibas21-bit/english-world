@@ -13,7 +13,21 @@ checked their coordinates, including both cave mouths and the jetty,
 on a canvas at six pixels per metre. Switching the look off restored the
 original canvas exactly.
 
-I retook the hotel lobby with the new view out to the water. Camera trials
-and the in-game checks are underway. The first type check passed. The first
-test run had one timeout in real-town-in-parts while both browsers rendered.
-I will repeat it without that load.
+There are now 34 cards. I tried five street cameras for each of Harbor Surf,
+the lighthouse, Slate Cove and Town Hall with exits and the cove present.
+The first selections are in, plus fresh views of Harborview and Harbor
+Market. I'm comparing wider film shots for the clock, the cave and the
+jetty, and the pier from inside and out. The beach light files are here.
+
+I tested 177 CSS assignments in Chromium across all 59 situations in both
+pickers and at the end of a conversation. All 52 set at a place resolved
+to the expected image and the seven calls kept their icons. I decoded all
+34 images at 240 by 160 and exercised both Pause paths with all four IDs.
+Changing destinations while waiting now replaces the previous picture.
+These checks call Pause directly. When a destination has no wait, no new
+pause is introduced. I sampled 8,654 points inside the west bend against
+onRoad, with zero misses.
+
+TypeScript passed. A first test run timed out in real-town-in-parts while
+two browsers rendered. I will repeat it under less load. Full game checks
+and the production build are still in progress.
