@@ -13,7 +13,9 @@ export async function loadPicture(url: string): Promise<THREE.Texture> {
     try {
       return await new Promise<THREE.Texture>((ok, no) => {
         const end = standstill(() => { still = true; no(new Error("no answer for " + url)); });
-        new THREE.TextureLoader().load(url, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
+        // A cacheable error page can have status 200. Give each retry its own address.
+        const src = i ? url.replace(/^[^#]*/, (path) => path + (path.includes("?") ? "&" : "?") + "retry=" + i) : url;
+        new THREE.TextureLoader().load(src, (t) => { end(); arrived(); if (still) t.dispose(); else ok(t); }, undefined, () => { end(); no(new Error("no picture " + url)); });
       });
     } catch (e) { if (still || !AGAIN[i]) throw e; }
     await rest(AGAIN[i]);
