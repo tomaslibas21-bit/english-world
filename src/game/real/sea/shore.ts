@@ -14,7 +14,7 @@ import { FLOATS, seaY } from "../town/standing";
 import { LEVEL, makeSurfWater, profileFor, type SurfWater } from "../surf/water";
 import { makeSpray, type Spray } from "../surf/spray";
 import { Afloat } from "./afloat";
-import { Boats, SEATS, type Boat } from "./boats";
+import { Boats, LOCK, SEATS, type Boat } from "./boats";
 import { makeSeafarer, type Seafarer } from "./crew";
 import { bedY, DEEP, MURK, Under } from "./under";
 import { Wet, soak } from "./wet";
@@ -65,7 +65,7 @@ export class Fleet {
         g.rotation.set(mix(o.x, q.pitch, float), o.y, mix(o.z, q.roll, float), "YXZ");
         near4.push({ d: (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2, r, b });
       }
-      b.motor.rotation.y = r.m.steer * 0.5;
+      b.motor.rotation.y = r.m.steer * LOCK;
     }
     // (the water knows the nearest four: town/standing.ts; whoever steers one asks for it alone)
     if (rides.length > 1) { near4.sort((a, b) => a.d - b.d); for (let i = 0; i < 4; i++) { const q = near4[i], A = FLOATS.uFloat.value[i], B = FLOATS.uFloatB.value[i]; if (!q) { B.w = 0; continue; } const g = q.b.group; A.set(g.position.x, g.position.z, Math.sin(g.rotation.y), Math.cos(g.rotation.y)); B.set(q.b.half * 0.97, q.b.wide * 0.9, q.b.model === "motor" ? 0.55 : 0.62, Math.max(0, 1 - Math.abs(q.r.m.speed) / 1.5)); FLOATS.uFloatC.value[i].copy(this.tint(q.r)); } }
@@ -84,7 +84,7 @@ export async function ready(tier: Tier) { profileFor(tier); await new Promise((o
 export class Shore {
   readonly water: SurfWater; private spray: Spray; private who: Seafarer; private under: Under; private cube: THREE.WebGLCubeRenderTarget; on = false; /** the camera is under the water now */ below = false; /** they are in or on the water: the learner and the camera are this one's */ busy = false;
   private fog: THREE.FogExp2; private air: { color: THREE.Color; density: number }; private was = new V3(1e6, 0, 0); private lastV = 0; private lastH = 0; private lastY = 0; private side = 0; private ahead = 0; private bend = 0; private aboard = 0; private a = new V3(); private b = new V3(); private c = new V3(); private at = new V3(); private look = new V3(); private camP = new V3(); private ready = false; private acc = 0; private breath = 1; private step = 0; private wasSwim = 0; private dive = 0; private down = 0; private heights = [-1, -1, -1, -1]; private wasMouth = 0; private since = 0; private hidden: THREE.Object3D[] = []; private afar: THREE.Object3D[] = []; private bob = 0; private fov = 52;
-  private wet: Wet; private helm = { frame: new THREE.Object3D(), seat: new V3(), floor: 0, grip: new V3(), along: new V3(), rail: new V3(), steer: 0, side: 0, ahead: 0, bump: 0, speed: 0 };
+  private wet: Wet; private helm = { frame: new THREE.Object3D(), seat: new V3(), floor: 0, grip: new V3(), along: new V3(), steer: 0, side: 0, ahead: 0, bump: 0, speed: 0 };
   constructor(readonly T: ShoreHost) {
     HERE.shore = this;
     const pc = T.tier === "pc"; this.fog = T.scene.fog as THREE.FogExp2; this.air = { color: this.fog.color.clone(), density: this.fog.density }; this.cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -203,7 +203,7 @@ export class Shore {
     this.wet.off(this.water);
     const W = this.water, b = this.T.fleet.of(r), m = r.m, H = this.helm, S = SEATS[b.model], hero = this.T.hero, sp = Math.abs(m.speed), i = 1 / Math.max(dt, 1e-3); let dh = m.heading - this.lastH; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const yr = dt > 0 ? clamp(dh * i, -2, 2) : 0; this.side = near(this.side, yr * m.speed, dt, 6); this.ahead = near(this.ahead, dt > 0 ? clamp((m.speed - this.lastV) * i, -9, 9) : 0, dt, 5); this.bend = near(this.bend, sp > 1.5 ? clamp(yr / m.speed, -0.2, 0.2) : 0, dt, 3); this.lastH = m.heading; this.lastV = m.speed;
     this.T.fleet.update([r], v, W); const g = b.group; g.updateMatrixWorld(true); const bump = this.ready && dt > 0 ? (g.position.y - this.lastY) * i : 0; this.lastY = g.position.y; this.ready = true; b.prop.rotation.z += dt * (6 + sp * 9) * (m.speed < -0.1 ? -1 : 1);
-    const u = st.phase === "in" ? clamp(st.t / HOP, 0, 1) : st.phase === "out" ? 1 - clamp(st.t / HOP, 0, 1) : 1; this.aboard = u; H.frame = g; H.seat.set(...S.seat); H.floor = S.floor; b.grip(H.grip, H.along); H.rail.set(S.seat[0] - 0.13, S.seat[1] + 0.17, S.seat[2] + 0.44); H.steer = m.steer; H.side = this.side; H.ahead = this.ahead; H.bump = bump; H.speed = sp; if (u < 1) { hero.root.position.set(v.x, v.y + 0.1, v.z); hero.root.rotation.set(0, heading, 0); hero.root.updateMatrixWorld(true); } this.who.helm(dt, u, H, cam, h);
+    const u = st.phase === "in" ? clamp(st.t / HOP, 0, 1) : st.phase === "out" ? 1 - clamp(st.t / HOP, 0, 1) : 1; this.aboard = u; H.frame = g; H.seat.set(...S.seat); H.floor = S.floor; b.grip(H.grip, H.along); H.steer = m.steer; H.side = this.side; H.ahead = this.ahead; H.bump = bump; H.speed = sp; if (u < 1) { hero.root.position.set(v.x, v.y + 0.1, v.z); hero.root.rotation.set(0, heading, 0); hero.root.updateMatrixWorld(true); } this.who.helm(dt, u, H, cam, h);
     // ---- what the boat does to the water
     const k = ss(0.4, 7, sp), fx = Math.sin(m.heading), fz = Math.cos(m.heading), afloat = !r.beach && g.position.z < -70.5; if (afloat) { W.hull = { x: g.position.x, z: g.position.z, yaw: m.heading, v: sp, half: b.half, wide: b.wide, bend: this.bend }; W.boards.push({ x: g.position.x, z: g.position.z, yaw: m.heading, len: b.half * 2 * 0.96, wid: b.wide * 2 * 1.02, k: 0.16 + 0.95 * k, lean: clamp(-this.side * 0.12, -1, 1) }); const place = (x: number, z: number, o: THREE.Vector3) => o.set(x, 0, z).applyMatrix4(g.matrixWorld); if (sp > 0.5) { /* (the screw throws the water up in heaps, now to one side, now to the other: white and green in turn, not one strip) */ { const T = this.acc, beat = 0.60 + 0.24 * Math.sin(T * 13.1) * Math.sin(T * 4.7 + 1) + 0.16 * Math.sin(T * 21.7 + 2); place(b.wide * 0.34 * Math.sin(T * 7.3) * Math.sin(T * 2.9 + 0.6), -b.half - 0.35, this.a); W.splats.push({ x: this.a.x, z: this.a.z, r: (0.46 + 0.32 * k) * (0.85 + 0.25 * beat), k: (0.45 + 0.55 * k) * beat }); } for (const s of [1, -1]) { place(s * b.wide * 0.9, b.half * 0.22, this.b); W.splats.push({ x: this.b.x, z: this.b.z, r: 0.34, k: 0.8 * k * clamp(1 - s * this.side * 0.12, 0.3, 1.3) }); } }
       // spray from the shoulders of the bow and the propeller's wash
