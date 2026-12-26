@@ -13,6 +13,8 @@ I took the 50 minutes in the order over the general 90. Starting point `edb71bce
    - Station. The freezer plinth now starts at floor level instead of 5 cm up. The red case sits on the wall between the door and window. The air hose ends meet the housing.
    - These are the fixed changes for the east light pass. No seats, tables, doors, people or paths moved. Local triangles on both tiers are down 196 at rental and up 10 at clinic. No change at the station.
 
+3. **Chela’s pumps, G2/G3/G11.** In `town/east.ts`, `town/parts.ts` and `town/signs.ts` the six panels now read $ 0.00 and 0.000 L with a keypad beside them. These show the reset state in s71b, not a live transaction. In the previous-sale variant Chela resets it in the same reply (s71b:361–373). One panel per grade and price on each side of the mast frees all six rectangles. The three prices still come from `FUEL`. Measured the faces 2 mm in front of the keys, still 22 faces at the pumps.
+
 ## First walk · before touching the scene
 
 - On phone at R4 and R5 the caps hang by themselves. In `town/plan.ts` the solid core used to hide things inside rental starts at z 2.1. The open bay goes to 3.1. The oil cans at z 2.83 are inside that core. The 6 m squares in `squares.ts` split the row at x 78.
