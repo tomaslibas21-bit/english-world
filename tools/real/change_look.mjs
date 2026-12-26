@@ -24,7 +24,7 @@ try {
     if (style === "blocks") await page.evaluate(() => window.__ew.game.startScenario("s65a-passport"));
     await page.waitForFunction(() => window.__ew.store.getState().conv.active);
     await page.evaluate(() => window.__ew.store.getState().setHud({ panel: "settings" }));
-    const buttons = page.getByText("Cinematic", { exact: true }).locator("..").locator("button");
+    const buttons = page.getByText(/^(Cinematic|Kaip kine)$/).locator("..").locator("button");
     assert.match(await buttons.nth(style === "cinematic" ? 0 : 4).getAttribute("class"), /\bon\b/);
     const reload = page.waitForNavigation({ waitUntil: "domcontentloaded" });
     const [x, visits] = await buttons.nth(style === "cinematic" ? 4 : 0).evaluate((b) => {

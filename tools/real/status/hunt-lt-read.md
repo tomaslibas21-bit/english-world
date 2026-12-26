@@ -7,10 +7,18 @@ I took the new brief's polite address to supersede the November note about *tu* 
 Quoted speech, Spanish names and town signs stay in character. No edits to conversation tables.
 I am checking the real Vite game with es / lt / cinematic in Chromium at 360×740 touch and 1280×720 desktop.
 
+## Repairs
+
+- **Settings in the wrong language.** src/ui/Panels.tsx printed “Cinematic” for everyone. Only the heading of the desktop graphics selector used L(). src/game/real/ui/steps.ts chose its own translations, including the awkward “Pasirinkta tavo”. The style now reads “Kaip kine”. L() supplies all 4 choices and both automatic and manual explanations. src/editions/es/ui/strings.ts preserves the English wording. tools/real/change_look.mjs and page-play.mjs accept either label. Both pass node --check. The new npx tsx tools/real/lt_read.ts checked 7 distinct graphics strings and the style against the English dictionary. It checks Lithuanian placeholders, including repeated icons, too.
+
 ## First checks
 
+The letter and layout checks use the live DOM and the film fonts. I filled the form, chose Moteris and 3D miestas and started both games. For repeated checks I suppressed WebGL draws on this software-only machine and used the development hooks for travel and silent playback. These checks cover what one reads, not the scenery or the recordings.
+
+- Both flight overlays fit, with the tap instruction on touch and keyboard wording on desktop. The old flight text still said “Tavo lėktuvas” and “prieik ir pasikalbėk”.
+
 - The fresh form asks “Kaip į Tave kreiptis?” and says “Tavo vardas”. Both sizes render the Spanish greeting and Lithuanian reply, with the short “Neutro” on the phone.
-- The style picker in src/ui/Panels.tsx prints “Cinematic” verbatim. src/game/real/ui/steps.ts translates only the heading through L() and selects the rest by hand.
+- The other cinematic overlays draw the map, decorate existing words or display the town name. Startup recovery in Game.ts already uses L(). The graphics row is desktop only (real/cinematic.ts). I left the artwork and town signs alone.
 - Baseline after merge: EDITION=es LEARNER=lt npx tsx tools/es-learner/check.ts fails with ERR_MODULE_NOT_FOUND. There is no check.ts in tools/es-learner on this revision. tests/es-lt/learner.test.ts checks LEARNER_MISSING and runs the simulations.
 
 ## What Maple Harbor alone offers here (comparison only)
