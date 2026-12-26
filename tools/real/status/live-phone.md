@@ -2,6 +2,8 @@ no new light
 
 # live-phone · Maple Harbor
 
+All eight standard phone views fit the triangle and draw budgets. The busiest view fell from 161,251 triangles and 274 draws to 134,433 and 260. The wider stair view still exceeds 420 draws. The sixfold slowdown test still exceeds 60 ms. Three returns after warm-up stayed under 3 MB of growth in the isolated renderer. A cold comparison and full game timing need separate treatment below.
+
 I used the supplied live cameras on mh/live (818e6b94) as the eight fixed views. The pair of cave entrances shares one view, as in the brief. I interpret the budget as the visible pass in heavy_places.mjs, separate from the sun's pass. Textures are all resident textures reported by Three.js after a shot.
 
 The eight names now work in PLACES and in the picture tool. Try `REAL_PORT=5211 node tools/real/town_shots.mjs OUT live --phone --size=430x932` or replace live with a comma-separated selection. It loads the Cove and the roads together. Use `node tools/real/heavy_places.mjs live` for the repeatable count without waiting for window interiors.
@@ -13,9 +15,6 @@ Initial inspection found 83,188 triangles in the phone Cove before culling and 4
 Phones keep the original distant town shadow. The Cove has its own height-map shading and casts close shadows through the existing incremental SunShade as one approaches. This avoids redrawing the entire town on arrival, at the cost of distant cast shadows outside that map. Computers extend the stage shadow once. Twenty seconds after leaving the phone fetch line by another ten metres, once invisible, the Cove detaches and disposes its own geometry and materials. The camera index, fade and promise are released too. Coming near starts the same build and shader warm-up again. Coming straight to a cave by a jump still uses the game's cover.
 
 A local lifecycle exercise used Out with a stub renderer, the real generator and an advanced away clock. In three rounds it verified a turn back before expiry, removal after expiry, a single replacement, a clear group on departure, the stair height, and one distant shadow update before the phone-specific shadow change. Before batching it freed 36 geometries each time and after batching 10 each time. The 10 use the town's own square visibility and detail rules. Only fine detail such as grass and rune highlights gets a distance cut-off. The paths, steps and mouths have none.
-
-The first full heavy_places phone pass at 430 × 932 peaked at 161,251 triangles and 274 draws on the stair. A supplementary sideways run with rasterization skipped reached 480 draws there.
-
 
 ## Phone measurements
 
@@ -32,7 +31,7 @@ Visible triangles / draws / resident textures. Same eight named views, 430 × 93
 | Keeper | 77176 / 64 / 144 | 77176 / 64 / 144 |
 | Harbor Road | 132923 / 119 / 144 | 109091 / 94 / 144 |
 
-Two type checks, all 44 tests in 12 real- files and the cinematic production build passed. A separate import check caught a dependency on the game entry (document) in a first worker implementation. The worker now runs only the arithmetic for shading and the camera grid. Its inputs and results travel as typed arrays. If workers are unavailable the same generator runs in steps on the page. I rebuilt with the public asset copy disabled and executed the minified worker function in isolation. It returned shading and the camera grid without importing the page. The final Cove chunk is 8.08 KB gzipped. The final asset-free rebuild also passed, and the isolated minified worker again returned the expected arrays.
+The final npx tsc --noEmit -p . passed. All 44 tests in 12 real- files and the full cinematic production build passed earlier in the hunt. A separate import check caught a dependency on the game entry (document) in a first worker implementation. The worker now runs only the arithmetic for shading and the camera grid. Its inputs and results travel as typed arrays. If workers are unavailable the same generator runs in steps on the page. I rebuilt with the public asset copy disabled and executed the minified worker function in isolation. It returned shading and the camera grid without importing the page. The final Cove chunk is 8.08 KB gzipped. The final asset-free rebuild also passed, and the isolated minified worker again returned the expected arrays.
 
 ## Cove on its own
 
@@ -94,6 +93,8 @@ The full visible-pass tables and the four departure measurements above were take
 
 I also tested the final assembly cold at 6×, including first imports. This is a different starting point from the warm 6× return above. Under load it took 74.43 s to assemble and 80.45 s to finish the fade. The longest approach gap was 4,006 ms, still dominated by sketched within Kit.making. The longest gap at the hotel was 3,772 ms, including square selection and initial buffer uploads. The isolated renderer has no compiled Cove shaders for unseen to prime. The ring, stair, mouths and beach had up to 109.7, 481.3, 91 and 89.6 ms respectively of work inside the measured frame. The first departure cleared all geometries and left the two shared textures used by the shader stroke helper. The 60 ms criterion remains open. A useful next change in kit.ts would be to yield within the distance-list loop itself, including within a single crowded square.
 
+On one further unthrottled return with the final code, the Cove was ready after 21.72 s and fully shown after 23.47 s. After release the renderer again had zero geometries and two shared textures. Collected heap plus backing stores went from 18,854,706 to 18,927,442 bytes, an increase of 72,736 bytes. Backing stores were unchanged.
+
 ## Game controls
 
-The cinematic game startup exceeded the wait here. For the shared controls I used the game with the block look, touch enabled and the learner at (-121, -63.3) facing the cleft. At 390 × 844 the Slate cleft prompt and entry button are to the lower right, clear of the learner, jump and movement pad. This checks the shared UI only. No UI, game logic or lighting assets changed.
+The cinematic game startup exceeded the wait here. For the shared controls I used the game with the block look, touch enabled and the learner at (-121, -63.3) facing the cleft. At 390 × 844 the Slate cleft prompt and entry button are to the lower right, clear of the learner, jump and movement pad. At 844 × 390 the prompt sits on the right above the entry button and the learner is clear in the centre. The jump and movement controls are separate. This checks the shared UI only. No UI, game logic or lighting assets changed.
