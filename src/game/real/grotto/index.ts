@@ -1,4 +1,4 @@
-// The grotto of the aluxes in the realistic look: its five halls, each with its own shapes and light, loaded as one comes
+// The caves behind Slate Cove in the realistic look: its five halls, each with its own shapes and light, loaded as one comes
 // near; the sun through the roof; water that mirrors it all; and whoever walks there, lit by the hall's own light. The
 // game's plan (src/game/cave/plan.ts) and its state decide everything: this only draws.
 import * as THREE from "three";
@@ -30,7 +30,7 @@ export const cellAt = (x: number, z: number) => CUTS.reduce((n, c) => n + ((x - 
 /** how much stronger each hall's light is written down (tools/real/grotto/pack.py GAIN) */
 const THIN = 0.02 /* (how far the mirrored rock may lie off the real one, m: a point of what the water shows, four metres away) */;
 const GAIN = [1, 2.5, 3.2, 1.9, 1.45], EV = 6.6, OPEN_EYES = [1, 1, 1, 1, 1];
-/** Small warm lights of their own: the door of Kin's hut, a glow by Nikté's place on the bridge. */
+/** Small warm lights of their own: the door of Bram's hut, a glow by Fern's place on the bridge. */
 const EXTRA: { cell: number; p: [number, number, number, number]; c: [number, number, number]; k: number }[] = [{ cell: 0, p: [2.0, 0.55, -5.35, 5.5], c: [1, 0.62, 0.30], k: 0.11 }, { cell: 0, p: [0.7, 1.35, -2.9, 4.2], c: [1, 0.84, 0.62], k: 0.17 }, { cell: 2, p: [-5.9, 1.9, -99.4, 4.5], c: [1, 0.82, 0.58], k: 0.12 }];
 /** The light over the floor, for whoever walks there (field): x from, z from, 1 / width, 1 / depth. */
 export const FIELD_AT = new THREE.Vector4(-34, -198, 1 / 68, 1 / 214);
@@ -40,6 +40,16 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true; void black;
   const fieldPic = await picture(`${base}grotto-field.webp`).catch(() => null), field: Field | undefined = fieldPic ? { map: fieldPic, at: FIELD_AT } : undefined; if (field) { const u = fieldOf(field); u.uFieldSix.value = 1; u.uFieldK.value = 9.42 * S.uEV.value ** (1 / 0.88); }
   const sunLamp = new THREE.DirectionalLight(new THREE.Color(7.0, 6.1, 4.7), 0); scene.add(sunLamp, sunLamp.target);
+  // Cool daylight spills in from both mouths. Keep it steady beside the warm,
+  // flickering light at Bram's door. The learner uses the scene lights, the
+  // rock and the keepers use the six nearest lamps.
+  const daylight = new THREE.HemisphereLight(0xd2e6ff, 0x998e7c, 0);
+  scene.add(daylight);
+  const spill = [
+    new THREE.Vector4(-0.9, 3.5, 3.1, 10),
+    new THREE.Vector4(0.7, 3.0, -3.4, 9),
+    new THREE.Vector4(7.6, 2.7, -1.7, 8),
+  ];
   const make = (i: number, shape: CellShape, light: THREE.Texture, air: THREE.Data3DTexture): Cell => {
     light.minFilter = THREE.LinearMipmapLinearFilter; light.generateMipmaps = true; light.anisotropy = 4; light.needsUpdate = true;
     const room = roomUniforms(air, shape.info.room), env: { value: THREE.Texture | null } = { value: null }, mat = rockMaterial(tier, S, books, light, room, env, i === 4 ? 4.5 : 1, [CUTS[i - 1], CUTS[i]].map((c) => (c ? new THREE.Vector4(c.x, c.z, c.dx, c.dz) : new THREE.Vector4(1e5, 1e5, 1, 0))), [GAIN[i - 1], GAIN[i + 1]].map((g) => (g ? Math.max(1, g / GAIN[i]) ** 1.25 : 1))), group = new THREE.Group(), parts: Cell["parts"] = [], ix = shape.geo.index!, pos = shape.geo.attributes.position; group.name = "cell" + i;
@@ -81,7 +91,9 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
       const want0 = EV * OPEN_EYES[ci]; eyes.ev = !eyes.ev || !dt ? want0 : eyes.ev + (want0 - eyes.ev) * (1 - Math.exp(-dt * 0.9)); S.uEV.value = eyes.ev; if (field) fieldOf(field).uFieldK.value = 9.42 * eyes.ev ** (1 / 0.88);
       for (const c of cells) if (c) { const q = CUTS[Math.min(c.i, ci, CUTS.length - 1)], near = c.i === ci || (Math.abs(c.i - ci) === 1 && Math.hypot(cam.position.x - q.x, cam.position.z - q.z) < 42 && seen.intersectsSphere(gate.set(aim.set(q.x, 2.4, q.z), 4.2))); c.group.visible = near; const fine = c.i === ci || Math.hypot(cam.position.x - q.x, cam.position.z - q.z) < 15; for (const o of c.small) o.visible = fine; if (near) { c.sun?.update(cam, h); if (c.sun) c.sun.group.visible = c === main; } }
       // the lamps that count most from here: what the stones and the gates give off
-      const want: Parameters<Relics["update"]>[2] = []; for (const c of cells) if (c?.group.visible) { c.relics.px.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360)); c.relics.update(state, S.uTime.value, want); } for (const l of EXTRA) if (cells[l.cell]?.group.visible) want.push({ p: new THREE.Vector4(...l.p), c: l.c, k: l.k * (0.94 + 0.06 * Math.sin(S.uTime.value * 7.1 + l.p[0])) }); if (state.heart > 0.01 && cells[4]?.group.visible) for (const [x, z] of [[3.4, -177], [9, -182.5]]) want.push({ p: new THREE.Vector4(x, 4.6, z, 11), c: [1, 0.66, 0.72], k: 0.5 * state.heart }); want.sort((a, b) => cam.position.distanceToSquared(a.p as unknown as THREE.Vector3) - cam.position.distanceToSquared(b.p as unknown as THREE.Vector3)); for (let k = 0; k < LAMPS; k++) { const w = want[k]; if (w) { S.uLamp.value[k].copy(w.p); S.uLampC.value[k].set(w.c[0] * w.k, w.c[1] * w.k, w.c[2] * w.k); } else S.uLamp.value[k].w = 0; }
+      const want: Parameters<Relics["update"]>[2] = []; for (const c of cells) if (c?.group.visible) { c.relics.px.value = h / (2 * Math.tan((cam.fov * Math.PI) / 360)); c.relics.update(state, S.uTime.value, want); } daylight.intensity = 1.65 * THREE.MathUtils.smoothstep(me.z, -11, -4) * (1 - THREE.MathUtils.smoothstep(me.z, 5, 10));
+      if (cells[0]?.group.visible) for (const p of spill) want.push({ p, c: [0.68, 0.84, 1], k: 2.1 });
+      for (const l of EXTRA) if (cells[l.cell]?.group.visible) want.push({ p: new THREE.Vector4(...l.p), c: l.c, k: l.k * (0.94 + 0.06 * Math.sin(S.uTime.value * 7.1 + l.p[0])) }); if (state.heart > 0.01 && cells[4]?.group.visible) for (const [x, z] of [[3.4, -177], [9, -182.5]]) want.push({ p: new THREE.Vector4(x, 4.6, z, 11), c: [1, 0.64, 0.22], k: 0.5 * state.heart }); want.sort((a, b) => cam.position.distanceToSquared(a.p as unknown as THREE.Vector3) - cam.position.distanceToSquared(b.p as unknown as THREE.Vector3)); for (let k = 0; k < LAMPS; k++) { const w = want[k]; if (w) { S.uLamp.value[k].copy(w.p); S.uLampC.value[k].set(w.c[0] * w.k, w.c[1] * w.k, w.c[2] * w.k); } else S.uLamp.value[k].w = 0; }
       S.uFeet.value[0].set(me.x, me.y, me.z, 0.3); const sun = main?.sun?.sun(new THREE.Vector3(me.x, me.y + 1.2, me.z)) ?? 0; sunLamp.intensity = sun * S.uEV.value * 0.62; /* (it falls through leaves: full on, it burned white patches into shirt and trousers) */ sunLamp.position.set(me.x - 2.5, 10, me.z - 1); sunLamp.target.position.copy(me); sunLamp.updateMatrixWorld(); sunLamp.target.updateMatrixWorld(); around = main?.envRt.texture ?? null;
     },
     /** what the hall looks like all round (for what shines on whoever is there) */ around: () => around,
