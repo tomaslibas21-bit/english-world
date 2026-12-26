@@ -23,8 +23,9 @@ const LIME = C.chalk, NAVY = hex("#254562"), OAK = C.walnut, ROPE = hex("#cdb283
 const EAVE = 3.3, RIDGE = 6.0, RX = 4.2;
 const catchOfDay = slate("Tonight’s specials", ["Cold beet soup|$8", "Hot potatoes|$5", "Clam chowder|$11", "Grilled haddock|$24", "Lobster roll|$29"],{bg:"#182327",accent:"#ecc48a"});
 
+// The west view includes a cormorant on a near piling. Keep the whole neck at the same depth.
 export const pier: RoomSpec = {
-  id: "the-pier", face: "s", stands: { sam: [0.66, -2.3], emma: [0.66, -2.3] }, chairs: { sam: [0, -2.53, Math.PI, 0.485], emma: [0, -2.53, Math.PI, 0.485] }, h: 6.15, day: 3.2, exposure: 4.0, outside: 1.15, polish: .85, deep: 0.15, views: { front: 16, back: 25, left: 30, right: 30 }, sea: { back: 0.5, left: 0.5, right: 0.5 },
+  id: "the-pier", face: "s", stands: { sam: [0.66, -2.3], emma: [0.66, -2.3] }, chairs: { sam: [0, -2.53, Math.PI, 0.485], emma: [0, -2.53, Math.PI, 0.485] }, h: 6.15, day: 3.2, exposure: 4.0, outside: 1.15, polish: .85, deep: 0.15, views: { front: 16, back: 25, left: 6.6, right: 30 }, sea: { back: 0.5, left: 0.5, right: 0.5 },
   *build(R) {
     const { k } = R;
     // Wide windows on three sides. Keep the west counter just above its sill.

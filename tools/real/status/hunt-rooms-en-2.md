@@ -6,11 +6,13 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 ## Repairs
 
-**Market · the dairy case.** From the aisle and from arm’s length the milk was grey and the handles disappeared. The six existing glass doors had 7% opacity against dark uprights. In `maple/r-market-shelves.ts` I used the 17% pane, silver edges, pale pulls and cooler highlights on the jugs. I drew a perforated liner on the existing back to catch the light beneath each shelf. Same lamps, cartons, jugs and doors. Looking down the aisle, the pale handles and cool door edges now stand out. In the 552 × 220 crop at pixel (138, 172) of the phone view, the share of pixels under grey level 24/255 fell from 45.1% to 3.0%.
+**Market · the dairy case.** From the aisle and from arm’s length the milk was grey and the handles disappeared. The six existing glass doors had 7% opacity against dark uprights. In `maple/r-market-shelves.ts` I used the 17% pane, silver edges, pale pulls and cooler highlights on the jugs. I drew a perforated liner on the existing back to catch the light beneath each shelf. Same lamps, cartons, jugs and doors. Looking down the aisle, the pale handles and cool door edges now stand out. In the 552 × 220 crop at pixel (138, 172) of the phone view, the share of pixels under grey level 24/255 fell from 45.1% to 3.0%. The computer close-up shows the cap colours, jugs and their handles through the glazing.
 
 **Trattoria · the wine rack.** Five rows of labels looked detached behind the host. At (−6.92, 3.17) it was hard to follow the shoulders up to the corks. The median centre sample in the computer light map was 33/255 on the glass and 65/255 on the printed labels (RGB weighted 3:6:1, before the room shader). I used a pale pine backing and oak returns in `rooms/trattoria.ts` and lifted the colour of the 60 bottles inside that recess. The display in the kitchen keeps its original finish.
 
-**Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost. From the till the two runs are continuous. In the 243 × 55 crop at (455, 192) beside the cashier, mean grey rose from 52 to 80 out of 255.
+**The Pier · bird outside the window.** From (−6.70, −1.57) the cormorant’s head and neck made a black streak across the water. In the actual west panorama it is upright on a nearby piling. The 30 m projection let the ground projection put the head much farther away than the neck. In `rooms/pier.ts` I set the west distance to 6.6 m, just beyond the farthest corner of the windows (6.42 m from the projection centre). Two points on the bird, (591, 246) and (585, 286) in a 750 × 500 preview of that panorama, projected 135 pixels apart horizontally in the phone view. The same calculation gives 6 pixels now. I checked the other water views for foreground birds. I left the distant views on those sides alone.
+
+**Market · checkout shelves.** The gaps appeared on the phone because every fourth packet on long rows and two bottles in seven vanished. The missing goods left their baked shadows behind. Counting the whole aisle display gave 307 omitted printed faces out of 1,718, including 24 of 84 milk labels. I kept all the stock in `maple/r-market-shelves.ts`, lightened the dry backing and lifted the print on bags and packets, especially those set back by 8 cm. In `rooms/market.ts` the existing phone curve cleanup removes zero-area triangles to cover the cost. From the till the two runs are continuous. In the 243 × 55 crop at (455, 192) beside the cashier, mean grey rose from 52 to 80 out of 255. On computer at (115, 238), 830 × 122, it rose from 64 to 83. The recessed chips now have legible names in the conversation with Marcus.
 
 **Sunny Cup · hidden Wi-Fi password.** From both the door and the follow camera a pendant clipped the end of `sunnycup22`. In `src/content/situations/s72-cafe.ts` the guest is told the password is on the board and asked to spell it. I kept its spelling and the network name and enlarged the password in `rooms/cafe.ts`. On the sampled lines the shade starts at 80% of the card on the walk in and 87% at the door. The final digit now fits within 72.8%. The far end carries a signal symbol.
 
@@ -18,13 +20,13 @@ I took the assigned 50 minutes as the limit for round two and checked the four E
 
 ## Open observations
 
-At the extreme right of the computer market doorway picture a single orange appears against the wall. The café window picture includes an open newspaper without a visible reader at the left. The scenes assign fruit to Ines and a paper to Teo. These may be guest props at the edge of view. I left them for the people pass.
+At the extreme right of the computer market doorway picture a single orange appears against the wall. The café window picture includes an open newspaper without a visible reader at the left. The scenes assign fruit to Ines and a paper to Teo. These may be guest props at the edge of view. Sam’s fingers overlap the rim of the plate at The Pier in the phone table picture. The conversation angle shows both hands resting above it. I left guest props and poses for the people pass.
 
 ## Sound on inspection
 
 **Market door.** At (0, 1.65, 7.77) the full Self-Checkout sign, the ATM name and part of the 24-hour notice are visible. The follow view from (0, 5.25) and computer view at (0, 1.65, 6.42) also leave the sign clear. The cabinet tops out at 1.69 m and the sign starts at 2.53 m. The ATM was already lettered on both sides in `e10823fcf` and relit in `0c02796fd`. I kept that fix.
 
-The café prices, pastry labels, payment display and table settings read well from the counter. The Trattoria’s order slips and pans meet their supports. Its kitchen, dining tables and approach to the host are clear.
+The café prices, pastry labels, payment display and table settings read well from the counter. The Trattoria’s order slips and pans meet their supports. Its kitchen, dining tables and approach to the host are clear. From The Pier’s entrance the dock lights frame the name. On the walk the cord crosses the empty left margin at 17.5%. The labels on the ice are legible, with a different fish or shellfish behind each.
 
 ## Checks
 
@@ -40,6 +42,7 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 - These counts include loose pieces before people and shadow passes. I compared the fixed positions, indices, light coordinates and packed rectangles together with the lamps, windows, fans, obstacles and people. The before and after digests match for all four rooms.
 - `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/market_shelves.ts` failed before and now reports zero omitted printed faces out of 1,719 including the liner. It also checks the phone triangle cost after the room detail pass.
 - `check_room.ts` found no unsupported pieces. It reported 23, 42, 45 and 21 possible back faces respectively, including from inside furniture. I used player views to judge them.
+- Follow-up checks keep the same lens and position. I limited the extra cast to Marcus on the phone at the market and left out bystanders for the other repeats. Scores in the After column refer to the room surfaces. An em dash means there is no separate follow-up score for that view.
 
 ## Marks out of ten
 
@@ -49,12 +52,12 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 | --- | ---: | ---: | --- |
 | Phone lanes (-2.6, 3.35) | 5.6 | 8.2 | Checkout gaps cut through the display behind the cashier. |
 | Phone dairy (3.3, -4.08) | 5.2 | 8.1 | A dark wall with grey jugs. Glass, pulls and chilled edges disappear. |
-| Phone atm (0, 7.77) | 8.3 | — | Lettered ATM at right. Full overhead sign through the door. |
-| Phone walk (0, 5.25) | 6.1 | — | A good route to the counters, but two black bands beyond the apples. |
-| Phone grains (-0.3, -2.81) | 5.9 | — | Alternating missing pasta and rice, with innermost boxes nearly black. |
-| Phone marcus (-2.6, 2.89) | 6.1 | — | Cashier and terminal clear. Near-black chips and missing juice flank the face. |
-| PC shelves (-1.56, 2.88) | 6.7 | — | All positions filled but recessed bags and rice fronts turn black. |
-| PC milk (0.04, -6.14) | 6.3 | — | Caps and handles nearly vanish. Grey milk by the cheese. |
+| Phone atm (0, 7.77) | 8.3 | 8.4 | Lettered ATM at right. Full overhead sign through the door. |
+| Phone walk (0, 5.25) | 6.1 | 8.1 | A good route to the counters, but two black bands beyond the apples. |
+| Phone grains (-0.3, -2.81) | 5.9 | 8.3 | Alternating missing pasta and rice, with innermost boxes nearly black. |
+| Phone marcus (-2.6, 2.89) | 6.1 | 8.4 | Cashier and terminal clear. Near-black chips and missing juice flank the face. |
+| PC shelves (-1.56, 2.88) | 6.7 | 8.3 | All positions filled but recessed bags and rice fronts turn black. |
+| PC milk (0.04, -6.14) | 6.3 | 8.1 | Caps and handles nearly vanish. Grey milk by the cheese. |
 | PC door (0, 6.42) | 8.1 | — | Self-Checkout reads fully. A column overlaps Wine at this angle. |
 | PC produce (-6.99, 2.5) | 6.7 | — | Good produce labels, but black and jagged lettuce centres. |
 
@@ -87,3 +90,14 @@ I ran the sample with `REAL_EDITION=en` and took the baseline views with `tools/
 | PC menu (-2.91, -1.74) | 8.8 | — | Drink sizes line up with prices. Pastries below the food list are easy to pick out. |
 | PC espresso (-4.31, -1.76) | 8.2 | — | Espresso badge, feet and cup rack stand out. Grinder bodies are quite flat. |
 | PC window (-3.61, 3.74) | 7.6 | — | Brackets, sockets and stool spacing work. Upright newspaper at the left edge, no visible reader. |
+
+### the-pier
+
+| View and eye or learner (x, z) | Before | After | First impression |
+| --- | ---: | ---: | --- |
+| Phone walk (-1.01, 5.16) | 8.2 | — | Four lights over the counter. The wire passes through the left margin, clear of the name. |
+| Phone counter (0.46, 5.24) | 7.8 | — | Readable seafood cards on the ice. Oyster halves repeat a flat pale centre. |
+| Phone table (1.09, -2.86) | 7.6 | — | Detailed place settings against the sun. Sam’s fingers overlap the plate in this pose. |
+| Phone kitchen (6.14, -0.33) | 7.8 | — | Tickets and grill are visible behind the chef. Dark doors lose their edges. |
+| Phone sea (-6.7, -1.57) | 5.3 | — | A bird on the near wharf stretches into a black streak across the water. |
+| Phone sam (0.66, -2.3) | 8.2 | — | Sam’s face and sea horizon stay clear. Fingers rest across the plate edge. |
