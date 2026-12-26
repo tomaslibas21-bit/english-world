@@ -100,6 +100,15 @@ try {
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
           // Match the pictures to the visible actor. The game also keeps a hidden version of its own.
           const check = () => {
+            const prop = a.cast.prop;
+            const has = name => items.some(m => m.visible && m.name === "street-" + name);
+            if (!(window.tri > 2)) return "empty camera pass";
+            if (["cart","hammocks","bike","shoeshine_box","fish_bucket","wallet","keys","sunglasses","hat","scarf","cap"].includes(prop) && !has(prop)) return prop;
+            if (prop === "fruit" && (!has("torn") || items.filter(m=>m.visible && m.name==="street-fruit").length !== 6)) return "spill";
+            if (prop === "chair_fan" && !has("seat")) return "chair";
+            if (prop === "kite" && (!has("sail") || !has("thread"))) return "kite";
+            if (["chair_fan","net","kite","microphone","map","bracelet","fruit_cup","cake_box","tablet","water_jug","watering_can"].includes(prop) &&
+                !o?.life?.things.some(h=>h.m.visible && h.m.name==="street-"+prop)) return "missing " + prop;
             if (a.cast.prop === "chair_fan" && o?.s.seat === undefined) return "standing";
             if (a.cast.prop === "dog" && (!s.dogs.length || !!s.dogs[0].o !== (id === "r_dogwalker"))) return "lead";
             if (a.cast.propKind === "newspaper" && o?.busy.do !== "paper") return "paper";
