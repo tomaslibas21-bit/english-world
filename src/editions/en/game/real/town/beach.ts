@@ -129,7 +129,7 @@ export function elMuelle(k: Kit) {
           const x=5.13+i*.855+j*.123, z=-11.616+.047*(batch()-.5);
           if(Math.abs(x-7.6)<.09 || x>10.1) continue;
           k.lathe("gloss",x,y,z,[[q,0],[q,t*.6],[q*.35,t*.78],[q*.35,t],[0,t]],7,{tint});
-          k.lathe("trim",x,y+t*.15,z,[[q+.001,0],[q+.001,t*.275]],7,{tint:hex(i%2?"#dfc99e":"#b9afa2"),pc:true});
+          k.lathe("trim",x,y+t*.15,z,[[q+.005,0],[q+.005,t*.275]],7,{tint:hex(i%2?"#dfc99e":"#b9afa2"),pc:true});
         }
       }
     });

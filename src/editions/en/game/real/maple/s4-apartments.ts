@@ -122,7 +122,7 @@ function pantry(k:Kit,w:number,h:number) {
       const tint=hex(["#b66a24","#69272a","#636036"][a]);
       k.lathe("gloss",t,y,-.273,[[.061,0],[.066,.023],[.066,.155],[.054,.185]],7,{tint,lm:2});
       k.lathe("lampBrass",t,y+.184,-.273,[[.059,0],[.061,.026],[0,.026]],7,{tint:brass,lm:1});
-      k.lathe("trim",t,y+.035,-.273,[[.068,0],[.068,.086]],7,{lm:1,tint:hex("#e7d0ac"),fine:true});
+      k.lathe("trim",t,y+.035,-.273,[[.072,0],[.072,.086]],7,{lm:1,tint:hex("#e7d0ac"),fine:true});
     }
   }
 }

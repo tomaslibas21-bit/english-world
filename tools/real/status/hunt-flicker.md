@@ -98,6 +98,8 @@ no new light
 
 - **Maple clocks.** The painted strokes of Roman numerals shared a depth value with the dial at a distance. In `s4-masonry.ts` adjusted for the radius of each clock to bring the numbers forward by 6 mm on every copy. The first local adjustment missed the smaller clocks. All 525 initial hits now gone.
 
+- **Maple displays.** Bands and tags sat almost flat on glass and cloth in `town/beach.ts`, `maple/display.ts` and `s4-apartments.ts`. Moved wraps out 4 mm and tags 6 mm. Cleared 788 beach, 629 display and 306 apartment hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
