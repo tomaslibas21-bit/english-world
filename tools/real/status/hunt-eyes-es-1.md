@@ -56,3 +56,27 @@ I checked the meshes at the listed eyes with a separate depth pass, then checked
 - A6 · 8/10. The bags and bench sit down well on the paving.
 - A7 · 5/10. A post takes the end of the arrivals board when approaching from the side.
 - A8 · 7/10. Repeated arches, but the openings and the line of the walk are clear.
+- T1 · 7/10. The rank has a strong silhouette and flowers against the shade. The Salidas frame disappears into the column.
+- T2 · 6/10. Even the back of Salidas cuts the round shaft beside the driver.
+- T3 · 8/10. From the talk approach the driver, taxis sign and shaded seats are easy to pick out.
+- T4 · 2/10. From 1.5 m the phone shows the ends of two prices and no complete destination. The climber hides even the heading.
+- T5 · 8/10. Suitcase and chairs by the bench sit well in the shade. The legs clear the posts.
+- T6 · 6/10. Looking up through the shelter, blue sky shines between boards under the tiles.
+- T7 · 6/10. Clear view to the driver, but the transition between brick and stone breaks up on the approach.
+- T8 · 7.5/10. The side view catches a column across SITIO, a normal occlusion. The driver and cars are easy to see.
+- R1 · 8/10. A straight view from under the eaves through the open centre of the crossing.
+- R2 · 6/10. Low diagonal across the other end of the apron. Here too the stone sinks below the brickwork.
+- R3 · 8/10. A tidy corner and a clear turn onto the avenue.
+- R4 · 8/10. The stripes stand out even at a distance and land on the two walks.
+- R5 · 7.5/10. Plain paving in front, with a clear kerb and the street lamp at the corner.
+- R6 · 6/10. The roof and frieze read from the avenue. The high name has only a 2 cm cube behind a 9.4 m sign.
+- R7 · 7.5/10. The front follows the bend well. The same three windows repeat but have real reveals.
+- R8 · 8/10. The return towards the rank gives a clear line around the columns into the street.
+
+These are paired marks for the phone and computer geometry, checked with the full game as the views finish drawing. The comparison pass at 640×360 includes the paving, building and fixtures. It omits vegetation and actors. In particular T4 would score too high without the normal phone picture. The support at (126.75, 4.48) hides one edge, and the flower sprays centred at (126.6, 4.62) cover all the names on the sign behind it at x 126.944. No prices or dialogue need changing.
+
+## A closer look before the changes
+
+T4 comes first. The fare board hides the information a learner is likely to look up before speaking to the driver. Its lettering is 34.4 cm **behind** the centre of the climber. Both the steelwork and the plant are in the way. A4 is next, then the overhead signs and wall fixtures, the crossing, the ATM and the roof seams. The original geometry fails all eight assertions in `npx tsx tools/real/check_forecourt.ts`.
+
+The complete phone render changes the interpretation of two of the road views. R5 is **8/10** with the mural and tree pits visible. R7 is **5/10** looking into the welcome sign from the bend. A trunk crosses the middle of “¡Bienvenidos a Puerto Colibrí!” and hides the middle of “Caribe Mexicano”. The geometry pass alone misses that obstruction.
