@@ -36,6 +36,10 @@ I ran five seconds of repeated waves with peak pitch 0.16 rad, roll 0.21 rad and
 
 In the bay a positive steer turns the bow to the right (rides/drive.ts subtracts yaw from heading), but the head followed the tiller to the left. On the run positive lateral velocity also turns the bow right (sea/boat.ts), yet the outboard went the other way from the bay. In real/sea/run.ts I made the steering signal agree with the bay. In real/sea/crew.ts the eyes lead the bow a little and the gaze starts fresh on boarding. With both rigs and hulls at full lock for 38 frames at 30 Hz, head yaw was +13 to +14° left and −10 to −12° right, within 1° of straight at rest.
 
+## Fitting the gear around the moved bench
+
+I checked the existing things on the other end of the seat as well. With the new bench, the lancha's oar ended 47 cm short of the near edge and the fuel can reached 3 cm into the space of the side support. The can already floated 13 mm off the planks and 34 mm above the ribbed deck. In sea/boats.ts I took the shaft length and the height at both ends from the bench positions, slid the can 9 cm aft, put its base on the deck and led the hose round the back. Its forward face now ends 1 cm before the bench edge, the shaft crosses the aft bench and the blade rests on the forward one. The shapes use the same vertex and triangle counts.
+
 ## Repeatable check
 
 From either town's running studio use `REAL_PORT=5211 CHROME=/usr/bin/chromium node tools/real/tiller.mjs`, adding `--pc` for the computer. It feeds the actual outboard's grip to the actual rider, including the swimwear update. It checks the grip in wrist coordinates, palm and thumb orientation, visible bounds, short movements through lock, bend at both elbows, tilt of the head and distance from the free hand to the knee. In the 328 moving poses on the Puerto Colibrí phone setup the maximum wrist bend was 9.1° for him and 16.9° for her, head tilt 2.6°, largest joint step 3.7°.
