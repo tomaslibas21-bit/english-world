@@ -1,9 +1,9 @@
 // The game (Puerto Colibrí or Maple Harbor: page-editions.mjs) as one page. A page may only have so many files, so most of the game's small ones travel together in packs
-// (x/*.json: name -> the file as base64 text). This script comes before the game and answers for them: whatever the game asks for by its
+// (x/*.json: name -> the file as base64 text; x/*.webp: a strip, whose frames are the pictures). This script comes before the game and answers for them: whatever the game asks for by its
 // usual address (fetch, pictures) comes out of its pack, and the game needn't know. tools/real/pack_game.mjs writes the packs
 // and puts this file, with the two lists below, into index.html.
 (() => {
-  const PACKS = /*PACKS*/{};  // pack -> { folder: "file file file" }
+  const PACKS = /*PACKS*/{};  // pack -> { folder: "file file file" }; a name that ends in .webp: a strip of pictures, in this order
   const START = /*START*/{};  // what the game needs right after the title page: { both: [...], pc: [...], phone: [...], who: { m: [...], f: [...] }, then: the same once more, for what can come a little later }
   const SAY = /*SAY*/{};      // what the page's own lines say, the language one learns (`target`), and how the names of what this town keeps in the browser begin (`store`)
   const TYPES = { webp: "image/webp", png: "image/png", mp3: "audio/mpeg", bin: "application/octet-stream", glb: "model/gltf-binary" };
@@ -36,25 +36,34 @@
 
   // ---- opening a pack: once, in a worker, so that the picture doesn't stop meanwhile
   // (the game gives up on what comes to a standstill, src/game/real/line.ts, and counts bytes for that; it can't see those of a pack, so it is told of them: `heard`, once a second at most)
-  const unpack = async (url, TYPES, heard) => {
+  const unpack = async (url, TYPES, heard, names) => {
     const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
-    const from = r.body.getReader(), read = new TextDecoder(); let text = "", last = 0;
-    for (;;) { const { done, value } = await from.read(); if (done) break; text += read.decode(value, { stream: true }); if (Date.now() - last > 1000) { last = Date.now(); heard(); } }
+    const from = r.body.getReader(), read = new TextDecoder(), parts = []; let text = "", last = 0;
+    for (;;) { const { done, value } = await from.read(); if (done) break; if (names) parts.push(value); else text += read.decode(value, { stream: true }); if (Date.now() - last > 1000) { last = Date.now(); heard(); } }
+    if (names) { // (a strip: each of its frames is one picture's file without the first twelve bytes)
+      const all = await new Blob(parts).arrayBuffer(), v = new DataView(all), got = [];
+      for (let at = 12, n = 0; at + 8 <= all.byteLength; at += 8 + n + (n & 1)) {
+        n = v.getUint32(at + 4, true); if (v.getUint32(at) !== 0x414e4d46 /* ANMF */) continue;
+        const head = new DataView(new ArrayBuffer(12)); head.setUint32(0, 0x52494646); head.setUint32(4, n - 12, true); head.setUint32(8, 0x57454250); got.push([names[got.length], new Blob([head, new Uint8Array(all, at + 24, n - 16)], { type: TYPES.webp })]);
+      }
+      if (got.length !== names.length) throw new Error(`${got.length} of ${names.length} pictures in ${url}`); return got;
+    }
     const bytes = (t) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
     return Object.entries(JSON.parse(text)).map(([name, text]) => [name, new Blob([bytes(text)], { type: TYPES[name.split(".").pop()] })]);
   };
   const heard = () => window.__arrived?.(); // (page.config.mjs puts it there)
-  const asked = new Map(), Plain = window.Worker, code = Plain && URL.createObjectURL(new Blob([`const unpack = ${unpack}; onmessage = ({ data: [id, url, types] }) => unpack(url, types, () => postMessage([id])).then((files) => postMessage([id, files]), (e) => postMessage([id, null, String(e)]));`], { type: "text/javascript" })); let worker = null, able = !!Plain, count = 0, rest = 0;
+  const asked = new Map(), Plain = window.Worker, code = Plain && URL.createObjectURL(new Blob([`const unpack = ${unpack}; onmessage = ({ data: [id, url, types, names] }) => unpack(url, types, () => postMessage([id]), names).then((files) => postMessage([id, files]), (e) => postMessage([id, null, String(e)]));`], { type: "text/javascript" })); let worker = null, able = !!Plain, count = 0, rest = 0;
   function start() {
     try { worker = new Plain(code); } catch { able = false; return; }
     worker.onmessage = ({ data: [id, got, why] }) => { if (got === undefined) return heard(); const q = asked.get(id); asked.delete(id); if (got) q.ok(got); else q.no(new TypeError(why)); clearTimeout(rest); if (!asked.size) rest = setTimeout(() => { if (!asked.size) { worker?.terminate(); worker = null; } }, 15e3); }; // (what it has read and taken apart goes with it)
-    worker.onerror = () => { able = false; worker = null; for (const q of asked.values()) unpack(q.url, TYPES, heard).then(q.ok, q.no); asked.clear(); };
+    worker.onerror = () => { able = false; worker = null; for (const q of asked.values()) unpack(q.url, TYPES, heard, q.names).then(q.ok, q.no); asked.clear(); };
   }
-  const inWorker = (url) => new Promise((ok, no) => { if (!worker && able) start(); if (!worker) return void unpack(url, TYPES, heard).then(ok, no); const id = ++count; asked.set(id, { ok, no, url }); worker.postMessage([id, url, TYPES]); });
+  const inWorker = (url, names) => new Promise((ok, no) => { if (!worker && able) start(); if (!worker) return void unpack(url, TYPES, heard, names).then(ok, no); const id = ++count; asked.set(id, { ok, no, url, names }); worker.postMessage([id, url, TYPES, names]); });
+  const list = (pack) => Object.entries(PACKS[pack]).flatMap(([folder, names]) => names.split(" ").map((f) => folder + f));
   function open(pack) {
     let p = opening.get(pack);
     if (!p) {
-      p = again(() => inWorker(`${here}x/${pack}.json`)).then((got) => { let size = 0; for (const [name, blob] of got) { files.set(name, blob); size += blob.size; } used.set(pack, { size, at: Date.now(), wanted: false }); tidy(pack); });
+      p = again(() => (pack.endsWith(".webp") ? inWorker(`${here}x/${pack}`, list(pack)) : inWorker(`${here}x/${pack}.json`))).then((got) => { let size = 0; for (const [name, blob] of got) { files.set(name, blob); size += blob.size; } used.set(pack, { size, at: Date.now(), wanted: false }); tidy(pack); });
       p.catch(() => opening.delete(pack)); opening.set(pack, p); // (one that didn't come is asked for again the next time)
     }
     return p;

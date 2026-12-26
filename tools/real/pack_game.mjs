@@ -1,6 +1,6 @@
 // Makes a folder ready for the private page out of the built game (briefs/page.md):
 //     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]
-// BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json), what the start needs
+// BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json, x/*.webp), what the start needs
 // and the host serves by itself stays as it is, what the game never asks for is left out. OUT.json lists every file with its
 // size and hash; with --sent (the list of what the page has now: page-sent.json) it says which files have to be sent and which to be removed.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { EDITION, TOWN } from "./page-editions.mjs";
@@ -18,8 +18,9 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   // what a style sheet, the title page or the first minute asks for, and what the host serves as it is
   [/^scenes-es\/s63-party\/welcome\.webp$|^title\/|^loteria\/back\.webp$|^scenes\/road\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
   [/^assets\/(pc|mh)-.*\.bin$/, "town"],
-  // (the talks as film, off unless chosen: both clips of a person at once, as soon as one is near them)
-  [/^real\/talk\/\w+\.json$/, "talk/sheets"], [/^real\/talk\/(\w+)-(?:hear|say)(-s)?\.mp4$/, (m) => `talk/${m[1]}-${tier(m.input)}`, 12 * MB],
+  // (the talks as film are off unless the game's address says `?talk=film`, and a page can't be given that. Once they are on for everybody: both clips of a person in one pack, as soon as one is near them,
+  // [/^real\/talk\/\w+\.json$/, "talk/sheets"], [/^real\/talk\/(\w+)-(?:hear|say)(-s)?\.mp4$/, (m) => `talk/${m[1]}-${tier(m.input)}`, 12 * MB], and look at the page's size: 15 MB more)
+  [/^real\/talk\//, null],
   [/\.(html|js|css|woff2|json|svg)$/, ""],
   // the pictures of the talks, situation by situation
   [new RegExp(`^${TOWN.scenes}/([^/]+)/`), (m) => `scenes/${m[1]}`, 1.5 * MB],
@@ -62,10 +63,22 @@ for (const p of all) {
 }
 for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, "{}\n"); // (the lists of the recorded voices, empty: the game uses the device's own voice then, and asks nobody for a recording)
 if (fs.existsSync(path.join(OUT, "loteria/back.webp"))) put("assets/loteria/back.webp", read("loteria/back.webp")); // (a relative address inside a CSS variable counts from the style sheet)
+// A pack of pictures only travels as one WebP file whose frames are those pictures, none of them encoded anew: page-shim.js takes them out again byte for byte. (As text they would be a third
+// larger, and a version of a page may hold 256 MiB: Puerto Colibrí came to 283 on 26 December.) A picture with more in its file than the picture itself (see-through ones) stays in a pack of text.
+const plain = (b) => b.toString("latin1", 0, 4) === "RIFF" && b.readUInt32LE(4) === b.length - 8 && /^VP8[ L]$/.test(b.toString("latin1", 12, 16)) && b.readUInt32LE(16) + (b.readUInt32LE(16) & 1) === b.length - 20;
+const sides = (b) => { if (b[15] === 0x20) return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; };
+const strip = (list) => {
+  const few = (n, k) => Buffer.from(Array.from({ length: k }, (_, i) => (n >>> (8 * i)) & 255)), chunk = (id, ...parts) => { const d = Buffer.concat(parts); return Buffer.concat([Buffer.from(id), few(d.length, 4), d, Buffer.alloc(d.length & 1)]); };
+  const size = list.map(sides), most = (k) => few(Math.max(...size.map((s) => s[k])) - 1, 3), clear = list.some((b) => b[15] !== 0x20) ? 0x10 : 0;
+  const body = Buffer.concat([Buffer.from("WEBP"), chunk("VP8X", few(clear | 2, 4), most(0), most(1)), chunk("ANIM", Buffer.alloc(6)), ...list.map((b, i) => chunk("ANMF", Buffer.alloc(6), few(size[i][0] - 1, 3), few(size[i][1] - 1, 3), few(1000, 3), few(2, 1), b.subarray(12)))]);
+  return Buffer.concat([Buffer.from("RIFF"), few(body.length, 4), body]);
+};
 const index = {};
 for (const [name, q] of packs) {
-  put(`x/${name}.json`, "{\n" + q.files.map((p) => `${JSON.stringify(p)}: "${read(p).toString("base64")}"`).join(",\n") + "\n}\n");
-  const by = (index[name] = {}); for (const p of q.files) { const i = p.lastIndexOf("/") + 1, d = p.slice(0, i); by[d] = by[d] ? `${by[d]} ${p.slice(i)}` : p.slice(i); }
+  const by = {}; for (const p of q.files) { const i = p.lastIndexOf("/") + 1, d = p.slice(0, i); by[d] = by[d] ? `${by[d]} ${p.slice(i)}` : p.slice(i); }
+  const order = Object.entries(by).flatMap(([d, l]) => l.split(" ").map((n) => d + n)), pictures = TOWN.strips && order.length > 1 && order.every((p) => p.endsWith(".webp")) ? order.map(read) : null;
+  if (pictures?.every(plain)) { index[`${name}.webp`] = by; put(`x/${name}.webp`, strip(pictures)); continue; }
+  index[name] = by; put(`x/${name}.json`, "{\n" + q.files.map((p) => `${JSON.stringify(p)}: "${read(p).toString("base64")}"`).join(",\n") + "\n}\n");
 }
 
 // index.html: its own title, what the page is, and the helper before everything else
@@ -83,7 +96,7 @@ put("index.html", html);
 // the list, and what has changed since the last time
 const files = {}; let bytes = 0; (function walk(d) { for (const e of fs.readdirSync(path.join(OUT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else { const b = fs.readFileSync(path.join(OUT, p)); bytes += b.length; files[p] = [b.length, crypto.createHash("sha256").update(b).digest("hex").slice(0, 16)]; } } })("");
 fs.writeFileSync(`${OUT.replace(/\/$/, "")}.json`, "{\n" + Object.keys(files).sort().map((p) => `${JSON.stringify(p)}: ${JSON.stringify(files[p])}`).join(",\n") + "\n}\n");
-const n = Object.keys(files).length; if (n > 500) console.log(`CAREFUL: ${n} files; a version of a page may hold 512`); const big = Object.entries(files).sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([p, [s]]) => `${p} ${(s / MB).toFixed(1)}`).join(", ");
+const n = Object.keys(files).length; if (n > 500) console.log(`CAREFUL: ${n} files; a version of a page may hold 512`); if (bytes > 255 * MB) console.log(`CAREFUL: ${(bytes / MB).toFixed(1)} MB; a version of a page may hold 268.4 (256 MiB), and so must the one halfway, when it goes in several calls`); const big = Object.entries(files).sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([p, [s]]) => `${p} ${(s / MB).toFixed(1)}`).join(", ");
 console.log(`${all.length} files of the game: ${packs.size} packs with ${[...packs.values()].reduce((a, q) => a + q.files.length, 0)}, ${single} as they are, ${left.length} left out. The page: ${n} files, ${(bytes / MB).toFixed(1)} MB; the biggest: ${big} MB`);
 if (fresh.size) console.log("new folders without a rule of their own:", [...fresh].join(", "));
 const sent = flags.find((f) => f.startsWith("--sent="))?.slice(7);
