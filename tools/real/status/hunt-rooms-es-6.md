@@ -15,3 +15,37 @@ I used the 50 minutes in the assignment and the rooms at `edb71bce7` (origin/rea
 - The gym's lowest rope bows about 15 cm inwards at the pair. `check_folk.ts gym --moments=24` reports zero counted penetration for seated guests 2 and 3. Lucy compresses the seat by 0.4 mm.
 - The striped bag is at (0.35, −1.23) under the left end of the dining table. The two onions are inside the table footprint too. The nearest trestle foot starts at x = 0.52.
 - `check_ways.ts pool-hall gym dans-house apartments sunny-cup` passed. `check_room.ts` found no disconnected fixed pieces at 3 cm in any of the five rooms.
+
+## Picture log
+
+First marks out of ten for each pair, taking the weaker view where they differ. Main passes with guests, phone 608 × 342, computer 800 × 450. Extra close probes without people to isolate contacts.
+
+### Gimnasio Colibrí
+
+| View | First | Again | What shows |
+|---|---:|---:|---|
+| Mirror and tyre | 5.5 | | Grey disc with the inside facing out, tread blocks sticking out at odd angles on computer. |
+| Bags and chain | 6.1 | | At the red bag, daylight between the four stays and the leather. Thin gap below the last link too. |
+| Treadmills | 6.6 | | Even the empty one reads 5.0 km/h and 24:10. |
+| Seats | 7.5 | | Correct contact at the apron, spare boots look like two posts on phone. |
+| Mat | 7.6 | | Slight facets on the balls, convincing floor shade. |
+| Rope end on | 7.7 | | Binding hides one elbow, gentle bend visible past both backs. |
+| Walk in | 8 | | Good shafts of light, frame cuts the painted motto from here. |
+| Desk | 8 | | Squared off reader, convincing towels with visible spirals. |
+| Inside ring | 8.1 | | Space at both backs, rope continuous across the repair tape. |
+| Mónica | 8.5 | | Badge, braid and eyes clear, good separation from the wall. |
+
+### La Buchaca
+
+| View | First | Again | What shows |
+|---|---:|---:|---|
+| Darts and cues | 5.6 | | Oversize target high overhead, seven shafts through the top rail. |
+| Machines | 6 | | Bin hides the red tank and blocks access, plain sides on the cabinets. |
+| Lamps from side | 7.6 | | Bright daylight at near end, arcade crops the lettering from this angle. |
+| Looking out | 7.8 | | Hard to see glass, convincing view through to the street. |
+| Bar | 7.8 | | Repeated bottle rows, small dishes and painted tiles break it up. |
+| Lounge | 7.9 | | Crowded calendar corner, distinct Dominó print and tiles in play. |
+| Memo | 8.1 | | Face clear of the plant and board, soft background. |
+| Walk in | 8.1 | | Learner hides far rail, approach to Memo clear. |
+| Felt | 8.1 | | Grain and oval of light legible, chalk both sides. |
+| Door | 8.3 | | All three shades in line with table, between lettering and bar. |
