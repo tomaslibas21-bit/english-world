@@ -25,3 +25,55 @@ The gap placement for the leaves shading the three café windows did 391,001, 42
 `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_squares.mts 3600 /tmp/plan.png` on both versions. One numerical hour, 60 Hz, 25 boxes each frame. Only 13.4% of sampled pairs overlap in plan. Exactly 2,928,100 of 5,400,000 boxes hidden, identical bit sequence (SHA-256 `057c2f6fab0f280c4614d45c1888ea9ae5e81ca187ceb015ae0b45c06723e74f`). The 640 × 400 pictures of visibility from the avenue are byte identical. These are diagnostic plans, with grey houses and dark hidden ground.
 
 Separate full walks took 15.7 and 20.9 s here. To control for changing machine load I alternated the order of the two implementations in **one process**, eight pairs of the same 80,000 seeded boxes near walkers on the avenue. All 16 passes hid 34,243 boxes. Median time fell from 408.5 to 242.5 ms, faster in every pair. These are timings of this test alone.
+
+## First approach to each door
+
+I timed each individual generator step of the real phone builders in Node. Columns show the single worst uninterrupted step in ms in each phase. A dash means no separate detail step. The first column is the biggest risk for a walker who approaches the door while the room is being made. These are elapsed times on the shared machine, including scheduling and garbage collection. They exclude shader compilation, textures and people. The untimed hash covers mesh names, all exported vertex buffers and indices in order.
+
+| Room | Build | Light layout | Detail | Mesh buffers |
+| --- | ---: | ---: | ---: | ---: |
+| market | 4263 | 507 | 497 | 439 |
+| gas-station | 4103 | 1186 | 1199 | 944 |
+| post-office | 4018 | 303 | 228 | 511 |
+| hotel | 3637 | 128 | 121 | 122 |
+| sproutly | 3310 | 882 | 591 | 678 |
+| clinic | 2940 | 261 | 680 | 317 |
+| sunny-cup | 2678 | 420 | 288 | 538 |
+| threads | 2407 | 230 | 1417 | 491 |
+| salon | 2165 | 74 | – | 174 |
+| trattoria | 1994 | 505 | 346 | 178 |
+| police | 1874 | 13 | – | 256 |
+| car-rental | 1781 | 193 | 196 | 177 |
+| museum | 1748 | 53 | 142 | 222 |
+| library | 1278 | 393 | – | 407 |
+| dans-house | 1261 | 84 | 142 | 38 |
+| station | 1240 | 137 | – | 337 |
+| pool-hall | 1198 | 82 | 428 | 515 |
+| visitor-center | 1196 | 304 | – | 689 |
+| the-pier | 1078 | 78 | 203 | 263 |
+| pharmacy | 1005 | 496 | 303 | 373 |
+| gym | 885 | 22 | – | 293 |
+| apartments | 855 | 35 | 120 | 123 |
+| office | 744 | 282 | 300 | 228 |
+| town-hall | 674 | 48 | – | 104 |
+| airport | 531 | 144 | 183 | 274 |
+| bank | 346 | 53 | 208 | 54 |
+
+## Ten heaviest street views by triangles
+
+`REAL_PORT=5211 node tools/real/heavy_places.mjs`, 24 standard positions, Spanish phone tier, folks present, no learner. This table is the second shot as that tool takes it, 64 × 139 at the upright phone aspect. Distance detail and shadow refresh depend on framing, resolution and movement. A drawing here is one nonempty Three mesh pass. A phone without multi-draw may submit several element ranges for that pass.
+
+| Place | Triangles | Drawings | Shade triangles | Shade drawings |
+| --- | ---: | ---: | ---: | ---: |
+| taxi | 231237 | 176 | 26726 | 12 |
+| square | 225989 | 211 | 33855 | 20 |
+| bandstand | 204493 | 201 | 33916 | 17 |
+| beach | 176212 | 109 | 7996 | 6 |
+| avenue-east | 156183 | 252 | 3757 | 4 |
+| sea | 132198 | 136 | 3040 | 4 |
+| south | 128908 | 200 | 908 | 1 |
+| gas | 117065 | 162 | 1064 | 2 |
+| side-street | 108979 | 145 | 1964 | 2 |
+| market | 107946 | 167 | 961 | 1 |
+
+The airport had the largest separate shadow work (124,280 triangles in 11 drawings). Avenue east had the most main passes at 252. The brief's 949 does not reproduce under these exact conditions. The all-view means flag `real-far-jungle` (16.8 drawings for 1,663 triangles), `real-streets` (13.2 for 1,489) and `real-offing` (8 for 4,860). The first two share materials within their type, but need their spatial culling. Streets also have two draw orders. Grouping by order and using visible ranges as the districts already do could combine them. The sea itself is already one drawing. All seven distant vessels plus the buoy mesh go through even with the camera pointing inland. The first boat currently moves all the others in its draw callback, so simply switching on culling risks frozen boats.
