@@ -107,3 +107,7 @@ Compared four passes at three plaza positions and seven encounters each. At [24,
 ## Only the tail in the picture
 
 On the phone at [20, -62, 1.57] Mateo stood 18% across the screen. The fish flew 1.14 m to the side and 1.6 m behind him, leaving only the tail in view. In belongings.ts I brought the sail towards the learner on a phone. Both kites were visible in the repeated pictures. One trial put the line just 27 mm from his head, so I tried several positions and repeated the 240-pose checks for both sails on both tiers. The final phone line stayed at least 173 mm from his head and 253 mm from the body axis.
+
+## A second look at the shared dogs
+
+Fetched hunt/live-strangers again at 10:06 UTC, from e3f2b6321 to 686423c81. Took its life/part.ts and life/pets.ts and marked the visitors in town/strangers.ts. This keeps the extra close fur off the visiting dog on PC so it shares the limit with its owner. Passing and wild dogs still keep their own levels of detail. The project type check was clean.

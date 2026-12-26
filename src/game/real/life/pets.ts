@@ -33,7 +33,7 @@ export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THRE
   // and bones when they go. A lost dog has no hand at the other end of its lead.
   const theirs = Array.from({ length: 4 }, (_, i) => {
     const hold = new Lead(K); hold.mesh.visible = false; group.add(hold.mesh);
-    return { hold, seed: 31 + i * 6, q: null as Pet | null, at: null as { x: number; z: number } | null };
+    return { hold, visitor: false, seed: 31 + i * 6, q: null as Pet | null, at: null as { x: number; z: number } | null };
   });
   const follow = (n: Now) => {
     const L = K.leads?.() ?? [], dt = Math.max(1e-3, n.dt);
@@ -44,6 +44,7 @@ export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THRE
         if (slot.q) slot.q.b.seen = false;
         slot.at = null; hold.hold(null); continue;
       }
+      slot.visitor = !!l.visitor;
       const q = slot.q ??= put(l.at.x, l.at.z, l.heading, l.coat % DOGS.length, l.size, seed);
       const b = q.b, w = q.walk;
       if (slot.at !== l.at) {
@@ -73,7 +74,13 @@ export function dogs(K: LifeKit, Y: Yard, zoo: Record<string, Kind>, group: THRE
         const h = who.rot, s = 0.62, a = 0.42, x = who.x + Math.sin(h) * a - Math.cos(h) * s * -1, z = who.z + Math.cos(h) * a + Math.sin(h) * s * -1, d = Math.hypot(x - led.b.x, z - led.b.z); led.ease(n, 0.4); led.left -= dt; if (d > 6) { led.b.x = x; led.b.z = z; } const sniffs = led.mood === "sniff"; if (sniffs && (led.left < 0 || d > 1.15)) led.now("go", 9, { tail: 0.72, wag: 0.12 }); else if (!sniffs && led.left < 0 && who.v > 0.3) led.now("sniff", 1.1, { sniff: 1, tail: 0.6 });
         if (who.v < 0.15 && d < 0.8) { led.walk.halt(dt); led.aim = { sit: 1, tail: 0.4, wag: 0.3, pant: 1 }; } else { if (led.aim.sit) led.aim = { tail: 0.72, wag: 0.12 }; if (sniffs) led.walk.halt(dt); else led.walk.to(x + Math.sin(h) * 0.6, z + Math.cos(h) * 0.6, Math.min(3, who.v * 0.6 + d * 1.6), dt, 0.45); } lead.hold(who); } else lead.mesh.visible = false;
     },
-    pose(b, n) { const q = all.find((o) => o.b === b)!; pose(b, q.p, DOG); if (q === led) lead.draw(b, n); else theirs.find((t) => t.q === q)?.hold.draw(b, n); } };
+    pose(b, n) { const q = all.find((o) => o.b === b)!; pose(b, q.p, DOG); if (q === led) lead.draw(b, n); else {
+      const slot = theirs.find(t => t.q === q);
+      // The wild dogs grow extra layers of fur near the lens. A visitor
+      // shares a 20,000 triangle budget with its owner.
+      if (pc && slot?.visitor && b.lod === 0) b.lod = 1;
+      slot?.hold.draw(b, n);
+    } } };
   function roam(q: Pet, n: Now) {
     const dt = n.dt, b = q.b, d = q.ease(n, q.mood === "greet" || q.mood === "wait" ? 1 : 0.35); q.left -= dt; const next = () => { const r = q.dice(); if (r < 0.18) q.now("rest", 7, { sit: 1, pant: 1, tail: 0.35, wag: 0.15 }); else if (r < 0.26) q.now("lie", 16, { down: 1, pant: 0.8, tail: 0.3 }); else if (r < 0.42) q.now("sniff", 2.4, { sniff: 1, tail: 0.65 }); else { q.now("go", 12, { tail: 0.7, wag: 0.08 }); for (let i = 0; i < 12; i++) { q.tx = LAND[0] + q.dice() * (LAND[1] - LAND[0]); q.tz = q.dice() < 0.55 ? LAND[3] - q.dice() * 3.5 : LAND[2] + q.dice() * 2.6; q.tx = b.x + Math.max(-13, Math.min(13, q.tx - b.x)); if (Y.room(q.tx, q.tz, Y.floor(q.tx, q.tz)) > 0.4) break; } } };
     // (it has seen you: up to you, a look, a wag; after a while it has enough and stays away for a bit)
