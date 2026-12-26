@@ -9,6 +9,7 @@ import { BRASS, WHITE, cafeTable, caneChair, cup, framed, jar, napkins, plate, p
 import { books } from "@/game/real/rooms/goods";
 import { bin, camera, evacuation, exitSign, extinguisher, fuseBox, rubberMat } from "@/game/real/rooms/details";
 import { cardReader, donation, ladder, leaflets, lectern, papers, screenWall, shipping } from "@/game/real/rooms/halls";
+import { lay, topOf } from "@/game/real/rooms/mostrador";
 import { SANS, SCRIPT, SERIF, fit, menu, plaque } from "@/game/real/rooms/letters";
 import { espresso, grinder } from "@/game/real/rooms/machines";
 import { door, entrance, floor, wall, windowIn } from "@/game/real/rooms/parts";
@@ -103,6 +104,53 @@ function permanent(R: RoomSet) {
   for (let i = 0; i < 7; i++) { const x = -8.9 + i * 2.07; k.lathe("steel", x, 0, -8.4, [[0.13, 0], [0.13, 0.01], [0.03, 0.024], [0.014, 0.05], [0.014, 0.78], [0.026, 0.79], [0.026, 0.83], [0, 0.835]], 16, { tint: BRONZE, lm: 3 }); if (i < 6) k.tube("leather", Array.from({ length: 9 }, (_, j): V3 => { const t = j / 8; return [x + 2.07 * t, 0.77 - Math.sin(t * P) * 0.13, -8.4]; }), 0.013, 7, { tint: hex("#6a3420"), lm: 3 }); }
 }
 
+/** The green reverse, big enough to read through the glass. */
+const dollar: Draw = (g, w, h) => {
+  g.scale(w / 156, h / 66);
+  const paper = "#e0e0c3", ink = "#214c36";
+  g.fillStyle = paper; g.fillRect(0, 0, 156, 66);
+  g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(4, 4, 148, 58);
+  g.lineWidth = .7; g.strokeRect(7, 7, 142, 52);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  for (const x of [37, 119]) {
+    g.lineWidth = .55;
+    for (let i = 0; i < 12; i++) {
+      g.beginPath(); g.ellipse(x, 33, 14, 9, i * P / 12, 0, 2 * P); g.stroke();
+    }
+    g.fillStyle = ink; fit(g, "$", x, 34, 14, 16, SERIF, "700");
+  }
+  for (const x of [14, 142]) for (const y of [15, 51]) {
+    g.fillStyle = ink; g.beginPath(); g.arc(x, y, 9, 0, 2 * P); g.fill();
+    g.fillStyle = paper; fit(g, "1", x, y + 1, 13, 16, SERIF, "700");
+  }
+  g.fillStyle = ink;
+  fit(g, "UNITED STATES OF AMERICA", 78, 13, 93, 7, SERIF, "700");
+  fit(g, "ONE", 78, 34, 51, 26, SERIF, "900");
+  fit(g, "ONE DOLLAR", 78, 54, 72, 10, SERIF, "700");
+};
+
+function giftBox(R: RoomSet) {
+  const k = R.k, x = 1.95, z = 7.7, turn = -.25, base = .894, first = k.pieces.length;
+  donation(R, x, z, turn, ASH, "Thank you for your gift");
+  // Keep the shared box, coins and light rectangles. Lay folded singles on its brass floor.
+  for (const p of k.pieces.slice(first)) if (p.mat === "linen") p.o.gone = true;
+  const pic = R.pic(.156, .066, dollar, 1450);
+  k.at(x, base, z, turn, () => lay(k, topOf(k, 0, 0, 0), () => {
+    const bill = (a: number, b: number, angle: number, heights: number[]) => {
+      k.at(a, 0, b, angle, () => {
+        k.grid("pic", [.033, -.033].map(v => heights.map((y, i): V3 => [i * .052 - .078, y, v])),
+          { pic, tint: [.64, .69, .62], noCast: true });
+        shade(k, 0, 0, 0, .15, .066, 0, .73, .012);
+      });
+    };
+    bill(-.037, .068, .14, [.003, .005, .003, .008]);
+    bill(.034, -.066, .31, [.007, .003, .006, .003]);
+    bill(-.058, -.012, -1.24, [.003, .026, .019, .006]);
+    bill(.052, .004, 1.18, [.009, .029, .034, .007]);
+    bill(-.006, .004, -.12, [.027, .04, .037, .035]);
+  }));
+}
+
 function between(R: RoomSet) {
   const k=R.k,x=-2.4,z=-3.95,h=2.95,T=.32;
   screenWall(R,x,z,5.2,h,DEEP,{t:T,cap:BRONZE,back:LIME});
@@ -122,7 +170,7 @@ function between(R: RoomSet) {
   // the new exhibition isn't quite hung yet: crates from the lorry, one open, a ladder, tape and a roll of padding by the way to the stairs
   shipping(R, 9.75, -7.6, 0.06, 1.35, 0.95, 0.8, { open: true, text:"FINE ART", seed: 3 }); shipping(R, 8.35, -8.9, 0.02, 1.15, 0.72, 0.62, { seed: 5, text: "THIS SIDE UP" }); shipping(R, 10.35, -5.75, P / 2 - 0.05, 0.9, 1.3, 0.24, { seed: 6, text:"FRAGILE" }); ladder(k, 7.05, -7.6, -P / 2 + 0.1, 6); R.solids.push([6.5, -7.95, 7.6, -7.25]); k.lathe("linen", 9.0, 0, -6.2, [[0.03, 0], [0.17, 0.002], [0.17, 0.9], [0.03, 0.902]], 18, { tint: [0.62, 0.72, 0.74], lm: 4 }); R.solids.push([8.8, -6.4, 9.2, -6.0]);
   // by the door: the box for donations, the visitors' book, leaflets
-  donation(R,1.95,7.7,-.25,ASH,"Thank you for your gift");
+  giftBox(R);
   lectern(R,-3.1,7.1,.35,OAK);
   leaflets(R,-4.55,3.55,.25,[["Floor|Plan","#735740","#f6e5c4"],["The Colors|of the Night",NIGHT,GOLD],["Paintings|of the Sea","#476359","#f3dfb2"],["Family|Guide","#914c33","#fff3da"],["Museum|Cinema","#763646","#f6dfa8"]],{cols:3,rows:3});
 }
