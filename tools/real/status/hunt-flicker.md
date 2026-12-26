@@ -216,6 +216,8 @@ no new light
 
 - **Pool hall.** Stepped the hanging pictures 4 mm apart. The brass and wood frames no longer share a plane.
 
+- **Post office.** Moved the small labels 4 mm clear of the other stickers, removing the last three hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
