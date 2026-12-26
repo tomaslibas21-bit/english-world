@@ -468,7 +468,11 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   }, []);
   const keepOpen = useCallback(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMenuOpen(false), 5000);
+    timer.current = setTimeout(function fold() {
+      if (document.documentElement.dataset.look === "film" && toolbar.current?.querySelector(":focus-visible")) {
+        timer.current = setTimeout(fold, 5000);
+      } else setMenuOpen(false);
+    }, 5000);
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -479,8 +483,16 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
       if (target.closest?.(".coach-row, .coach-toggle")) setMenuOpen(false);
       else closeMenu();
     };
-    const escape = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") closeMenu(); };
     const bar = toolbar.current;
+    const escape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.documentElement.dataset.look === "film") {
+        e.preventDefault();
+        e.stopPropagation();
+        bar?.querySelector<HTMLButtonElement>(".ride-menu")?.focus({ preventScroll: true });
+      }
+      closeMenu();
+    };
     bar?.addEventListener("padnavigate", keepOpen);
     document.addEventListener("pointerdown", outside, true);
     window.addEventListener("keydown", escape, true);

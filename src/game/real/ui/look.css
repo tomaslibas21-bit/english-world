@@ -239,7 +239,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .overlay { background: rgba(6, 10, 12, 0.62); backdrop-filter: blur(6px); }
 [data-look="film"] .sheet { border-radius: 16px; box-shadow: 0 0 0 1px var(--glass-edge), var(--shadow); animation-duration: 200ms; }
 [data-look="film"] .sheet-head { background: none; }
-[data-look="film"] .sheet-head h2 { font-weight: 700; }
+[data-look="film"] .sheet-head h2 { font-weight: 700; overflow-wrap: anywhere; }
 [data-look="film"] .btn { border-radius: 999px; font-weight: 700; }
 [data-look="film"] .btn:not(.soft, .ghost, :disabled) { color: var(--accent-ink); }
 [data-look="film"] .btn:disabled { background: rgba(248, 241, 227, 0.08); color: var(--ink-faint); box-shadow: none; opacity: 1; }
@@ -248,6 +248,8 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .chapter h3 { text-transform: none; letter-spacing: 0; font-size: 1.06em; font-weight: 700; color: var(--warm); }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Pictures checks the preference on arrival. Stop the drift already in progress too. */
+  .film-pictures > div { transform: none !important; }
   [data-look="film"] :is(.convo, .objective-card, .cave-card, .prompt, .toast, .coach, .sheet, .overlay) { animation: none !important; transition: none !important; }
 }
 
@@ -400,3 +402,64 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 @media (max-height: 520px) and (orientation: landscape) {
   [data-look="film"]:has(.minimap.inside) .toolbar.folds.phone-menu:not(.surf-toolbar) { right: calc(max(14px, env(safe-area-inset-right)) + 124px); }
 }
+
+/* Keep the passport's close button on the cover even with large bilingual headings. */
+[data-look="film"] .passport :is(header, footer) button:focus-visible { outline-color: #fff5df; }
+@media (max-width: 640px) {
+  [data-look="film"] .passport > header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+  [data-look="film"] .passport > header > .ui-icon { display: none; }
+  [data-look="film"] .passport h2 { font-size: 1.28em; overflow-wrap: anywhere; }
+  [data-look="film"] .passport .passport-close { grid-area: 1 / 2; }
+  [data-look="film"] .passport-total { grid-column: 1 / -1; margin: 0; text-align: left; }
+  [data-look="film"] .passport-total small { display: inline; margin-left: 8px; }
+  [data-look="film"] .passport[data-detail=false] .passport-grid { grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr)); }
+  [data-look="film"] .passport > footer { flex-wrap: wrap; }
+}
+
+/* Let the task yield space to a call or hint before it reaches the stick. */
+[data-look="film"] .phone-ring[data-call] { display: flex; flex-direction: column; max-height: calc(100dvh - 2 * var(--card-top)); overflow-y: auto; }
+[data-look="film"] .phone-ring p { overflow-y: auto; min-height: 1.4em; }
+[data-look="film"] .phone-ring-id > div { min-width: 0; overflow-wrap: anywhere; }
+[data-look="film"] .phone-ring-actions { flex-wrap: wrap; }
+[data-look="film"] .phone-ring-actions .btn { flex: 1 1 auto; padding: 0.4em 0.6em; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 900px) {
+  [data-look="film"] .phone-ring[data-call] { max-height: calc(100dvh - max(28%, 112px) - 12px); }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  [data-look="film"] .phone-ring[data-call] { top: 64px; max-height: calc(100dvh - 76px); width: min(450px, 54vw); }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  [data-look="film"] .objective-notes:has(> :is(.phone-ring[data-call], .coach)) .objective-card:not(.collapsed) { flex-shrink: 100; min-height: 60px; }
+  [data-look="film"] .objective-notes > :is(.phone-ring[data-call], .coach) { width: var(--note-width); flex-shrink: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  [data-look="film"] .coach-row { flex-wrap: wrap; }
+}
+
+[data-look="film"] .map-pin-count { font-size: 15px; }
+[data-look="film"] .map-member small { font-size: max(15px, calc(14px * var(--scale))); }
+
+/* Unscaled phone copy stays readable. Larger type still follows the chosen size. */
+@media (max-width: 600px), (max-height: 520px) {
+  [data-look="film"] :is(.sit-card, .set-row) .txt span { font-size: max(15px, 0.82em); }
+  [data-look="film"] .scn-card .txt span,
+  [data-look="film"] .phone .contact .txt > span { font-size: max(15px, 0.8em, calc(14px * var(--scale))); }
+  [data-look="film"] .phone-status { font-size: max(15px, 0.8em); }
+  [data-look="film"] :is(.phone-ring-id, .text-thread) small { font-size: max(15px, 0.833em); }
+  [data-look="film"] :is(.text-hint, .objective-card p, .coach-text p) { font-size: max(15px, 0.86em); }
+  [data-look="film"] .objective-card .kicker { font-size: max(15px, calc(12px * var(--scale))); }
+  [data-look="film"] .nb-tabs button { font-size: max(15px, .78em); }
+  [data-look="film"] .nb-tabs button span { font-size: max(15px, .83em); }
+  [data-look="film"] .passport :is(.passport-total, .passport-condition) { font-size: max(15px, .82em); }
+  [data-look="film"] .passport small { font-size: max(15px, .79em); }
+  [data-look="film"] .passport h2 small { font-size: max(15px, .47em); }
+  [data-look="film"] .passport h3 small { font-size: max(15px, .55em); }
+  [data-look="film"] .passport .passport-cell strong small { font-size: max(15px, .73em); }
+  [data-look="film"] .passport :is(footer, .passport-pagination) button { font-size: max(15px, .88em); }
+  [data-look="film"] .passport-pages { font-size: max(15px, .85em); }
+}
+/* A missing portrait leaves a single initial in the 34 or 38 px disc. */
+[data-look="film"] .phone-ring-avatar.text-face { font-size: min(1em, 24px); line-height: 1; }
+/* A guide can grow up into the task in landscape. Let its explanation scroll first. */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-look="film"] .coach:not(.coach-compact) .coach-text { max-height: max(72px, calc(100dvh - 182px)); overflow-y: auto; overscroll-behavior: contain; }
+}
+[data-look="film"] :is(.passport-layer, .overlay[data-pad-phase="phonebooth"]) > button[data-pad-back] { min-width: 44px; min-height: 44px; padding: 6px 12px; color: var(--ink); background: var(--panel-solid); border: 1px solid var(--control-edge); border-radius: 12px; }

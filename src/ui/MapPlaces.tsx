@@ -85,7 +85,7 @@ function reveal(el: HTMLElement | null | undefined) {
 }
 
 /** Let the map marks show through the cream face while keeping the whole square clickable. */
-export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null | undefined)[], count = 0, normalGlyph = 18) {
+export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null | undefined)[], count = 0, normalGlyph = 18, digitWidth = 8) {
   const half = bounds.size / 2;
   const nearby = marks.flatMap((mark, i) => {
     if (!mark) return [];
@@ -97,7 +97,7 @@ export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null |
   });
   if (!nearby.length) return;
   // Reserve the icon, the gap, and the rendered tabular count cell together.
-  const countWidth = count ? String(count).length * 8 : 0;
+  const countWidth = count ? String(count).length * digitWidth : 0;
   const clearance = (x: number, y: number, halfWidth: number, halfHeight: number) => Math.min(...nearby.map((mark) => Math.hypot(
     Math.max(0, Math.abs(x - mark.x) - halfWidth),
     Math.max(0, Math.abs(y - mark.y) - halfHeight),
@@ -178,6 +178,7 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
   const townWidth = townBounds.maxX - townBounds.minX, townDepth = townBounds.maxZ - townBounds.minZ;
   const light = !!town?.light;
   const doors = light ? undefined : town?.doors;
+  const film = typeof document !== "undefined" && document.documentElement.dataset.look === "film";
   const touch = useStore((s) => s.hud.showTouch);
   const sits = useStore((s) => s.progress.sits);
   const savedTask = useStore((s) => s.progress.objective);
@@ -199,7 +200,7 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
   useLayoutEffect(() => {
     const c = canvas.current!;
     const media = matchMedia("(any-pointer: coarse)");
-    const size = () => touch || media.matches ? 44 : 30;
+    const size = () => film || touch || media.matches ? 44 : 30;
     const measure = (width: number, height: number) => {
       const pin = size();
       setBounds((old) => old?.width === width && old.height === height && old.size === pin ? old : { width, height, size: pin });
@@ -209,7 +210,7 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
     observer.observe(c);
     media.addEventListener("change", onMedia);
     return () => { observer.disconnect(); media.removeEventListener("change", onMedia); };
-  }, [touch]);
+  }, [film, touch]);
 
   const places = useMemo(() => resolveMapPlaces(doors, light, data, adPlace), [doors, light, data, adPlace]);
   const completed = useMemo(() => new Set(places.filter(({ sits: atPlace }) => {
@@ -278,7 +279,7 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
             const expanded = active === pin;
             const tour = place.tour;
             const glyphSize = group && pin.size === 30 ? 13 : 18;
-            const face = pinFace(pin, { ...bounds, size: pin.size }, [player, objective, selectedPoint], group ? pin.members.length : 0, glyphSize);
+            const face = pinFace(pin, { ...bounds, size: pin.size }, [player, objective, selectedPoint], group ? pin.members.length : 0, glyphSize, film ? 10 : 8);
             const dx = pin.x - place.x * bounds.width, dy = pin.y - place.y * bounds.height;
             return (
               <Fragment key={pin.key}>
@@ -326,7 +327,10 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
                   {completed.has(id) && check}
                 </button>)}
             </div>)}
-          {!chosen && <div className="info-box">{L("Pasirink vietą žemėlapyje. Geltonas taškas – tavo užduotis, raudonas – tu.")}<br /><br /><InlineIcon name="smartphone" /> {L("Kai kurios užduotys atliekamos telefonu (P).")}</div>}
+          {!chosen && <div className="info-box">{film
+            ? HL === "lt" ? "Pasirink vietą žemėlapyje. Geltonas rombas žymi tavo užduotį, raudonas taškas – tavo vietą."
+              : "Pick a place on the map. The yellow diamond marks your task. The red dot shows where you are."
+            : L("Pasirink vietą žemėlapyje. Geltonas taškas – tavo užduotis, raudonas – tu.")}<br /><br /><InlineIcon name="smartphone" /> {L("Kai kurios užduotys atliekamos telefonu (P).")}</div>}
           {chosen && <>
             <h3 className="place-title" tabIndex={-1} ref={title} lang={TL}>
               <span className="place-ico"><Icon name={locIcon(chosen.id)} size={22} /></span>{chosen.name}

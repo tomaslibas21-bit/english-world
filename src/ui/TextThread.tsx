@@ -106,6 +106,8 @@ export function TextThread({ thread, entry }: { thread: Thread; entry: TextProgr
   useLayoutEffect(() => {
     const scroller = body.current;
     if (scroller) scroller.scrollTop = reply ? scroller.scrollHeight : 0;
+    if (typing && document.documentElement.dataset.look === "film" && document.activeElement === document.body)
+      scroller?.querySelector<HTMLButtonElement>(".mine .text-bubble")?.focus();
   }, [thread.id, reply, typing]);
 
   const send = (index: number) => {

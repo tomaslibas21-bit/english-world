@@ -5,7 +5,7 @@ import { clearPhotos } from "../game/photowalk/photos";
 import { PhotoBookContact } from "./PhotoWalkHud";
 import { useKeyboardHints } from "./keyboardHints";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { picturesOn, useStore } from "../state/store";
+import { picturesOn, useStore, type HudState } from "../state/store";
 import { game } from "../game/gameRef";
 import { switchPlayMode } from "./playMode";
 // The route is the town's tasks. Off-route conversations appear in the journal once completed.
@@ -59,19 +59,20 @@ function mainNpc(s: SituationMeta) {
 
 /** The Spanish edition: Mexican Spanish (the default), neutral Latin American Spanish or Spain's Spanish
  *  (docs/es/STYLE.md). Its words are English: it is only shown in that edition. */
-function VarietyToggle() {
+function VarietyToggle({ film }: { film: boolean }) {
   const [v, setV] = useState(loadVariety);
   const OPTIONS = [["default", "México"], ["neutral", "Latinoamérica"], ["spain", "España"]] as const;
   return (
     <div className="set-row">
       <div className="txt"><b>{L("Kokia ispanų kalba")}</b><span>{L("Meksikietiška (ahorita, el camión, ¿mande?), neutrali Lotynų Amerikos arba Ispanijos (vosotros, coche, vale; kavinėje ir parduotuvėse – tú). Kartu keičiasi ir balsai. Tavo atsakymai suprantami bet kuria iš jų.")}</span></div>
-      <div className="seg seg-variety">{OPTIONS.map(([k, n]) => <button key={k} className={v === k ? "on" : ""} aria-pressed={v === k} onClick={() => { chooseVariety(k); setV(k); game?.refreshNameTags(); }}>{n}</button>)}</div>
+      <div className="seg seg-variety" role={film ? "group" : undefined} aria-label={film ? L("Kokia ispanų kalba") : undefined}>{OPTIONS.map(([k, n]) => <button key={k} className={v === k ? "on" : ""} aria-pressed={v === k} onClick={() => { chooseVariety(k); setV(k); game?.refreshNameTags(); }}>{n}</button>)}</div>
     </div>
   );
 }
 
 export function Panels() {
   const panel = useStore((s) => s.hud.panel);
+  const overlay = usePanelFocus(panel);
   useEffect(() => {
     if (!panel || panel === "phonebooth") return;
     if (panel === "passport") return () => {
@@ -97,7 +98,7 @@ export function Panels() {
     <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>{L("Uždaryti")}</button>}><Passport close={close} /></Suspense>
   </div>;
   return (
-    <div className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
+    <div ref={overlay} className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
       {panel === "map" && <MapPanel close={close} />}
       {panel === "journal" && <Journal close={close} />}
       {panel === "phone" && <Phone close={close} />}
@@ -359,54 +360,72 @@ function TruckAdStrip() {
   return subtitle ? <Suspense fallback={null}><TruckSubtitle {...subtitle} /></Suspense> : null;
 }
 
-function MapPanel({ close }: { close: () => void }) {
-  const sheet = useRef<HTMLDivElement>(null);
+/** The map already keeps the keyboard inside. In the film use the same rules for the other plain sheets. */
+function usePanelFocus(panel: HudState["panel"]) {
+  const frame = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const map = sheet.current!;
-    const overlay = map.parentElement!;
-    const opener = takeMapOpener() ?? document.activeElement;
+    const overlay = frame.current;
+    if (!overlay || !panel) return;
+    const isMap = panel === "map";
+    if (!isMap && (document.documentElement.dataset.look !== "film" || !["settings", "scenarios", "journal", "phone"].includes(panel))) return;
+    const sheet = overlay.querySelector<HTMLElement>(".sheet, .phone")!;
+    const opener = (isMap ? takeMapOpener() : null) ?? document.activeElement;
+    if (!isMap) {
+      sheet.setAttribute("role", "dialog");
+      sheet.setAttribute("aria-modal", "true");
+      const heading = sheet.querySelector(".sheet-head h2");
+      if (heading) { heading.id = "sheet-title"; sheet.setAttribute("aria-labelledby", heading.id); }
+    }
     const others = [...overlay.parentElement!.children].filter(
       // Notices stay above the map and keep their save and close buttons.
       (el): el is HTMLElement => el instanceof HTMLElement && el !== overlay && !el.inert && !el.classList.contains("toasts"),
     );
-    const closeButton = map.querySelector<HTMLButtonElement>(".close-x")!;
+    const closeButton = sheet.querySelector<HTMLButtonElement>(".close-x, .phone-close")!;
     const focusClose = () => closeButton.focus({ preventScroll: true });
     focusClose();
     for (const el of others) el.inert = true;
     const keepFocus = (e: FocusEvent) => {
       const target = e.target as Element;
-      if (!map.contains(target) && !target.closest?.(".toasts")) focusClose();
+      if (!sheet.contains(target) && !target.closest?.(".toasts")) focusClose();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        close();
+        const back = sheet.querySelector<HTMLButtonElement>(".text-thread [data-pad-back]");
+        if (back) back.click();
+        else if (isMap || !e.repeat) useStore.getState().setHud({ panel: null });
       }
       if (e.key !== "Tab") return;
-      const controls = [...map.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")].filter((el) => el.getClientRects().length);
+      const controls = [...sheet.querySelectorAll<HTMLElement>("button:enabled, input:enabled, a[href], summary")].filter((el) => el.getClientRects().length && !el.closest("[inert]"));
       const first = controls[0], last = controls.at(-1);
       if (document.activeElement !== (e.shiftKey ? first : last)) return;
       e.preventDefault();
       (e.shiftKey ? last : first)?.focus();
     };
     document.addEventListener("focusin", keepFocus);
-    map.addEventListener("keydown", onKey);
+    sheet.addEventListener("keydown", onKey);
     return () => {
-      map.removeEventListener("keydown", onKey);
+      sheet.removeEventListener("keydown", onKey);
       document.removeEventListener("focusin", keepFocus);
       for (const el of others) el.inert = false;
       queueMicrotask(() => {
         const { hud, conv } = useStore.getState();
-        if (hud.panel || conv.active) return;
+        if (hud.panel || (conv.active && (isMap || !opener?.closest(".convo")))) return;
         const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected
           && !opener.closest("[inert]") && opener.getClientRects().length ? opener
+          : !isMap ? document.querySelector<HTMLElement>(`.toolbar .ride-menu, .toolbar [data-pad-tool="${panel}"]`)
           : document.querySelector<HTMLElement>(opener?.closest(".toolbar") || opener?.matches("[data-map-tool]")
             ? ".toolbar .ride-menu, .toolbar [data-map-tool]" : ".minimap");
         target?.focus({ preventScroll: true });
       });
     };
-  }, []);
+  }, [panel]);
+  return frame;
+}
+
+function MapPanel({ close }: { close: () => void }) {
+  const sheet = useRef<HTMLDivElement>(null);
   // Keep the map's shared game and UI dependencies in their existing chunks.
   const data = useMemo(() => ({
     locations: LOCATIONS, route: mapSituations, catalog: CATALOG, outdoor: OUTDOOR_NPCS, airport: AIRPORT_EXIT,
@@ -445,12 +464,21 @@ function Phone({ close }: { close: () => void }) {
   const thread = TEXT_THREADS.find(({ id, from }) => id === textId && NPCS[from] && progress.texts?.got[id]);
   const missed = calls.filter((sit) => progress.phone?.missed[sit.id]);
   const closeButton = useRef<HTMLButtonElement>(null);
+  // Opening a text replaces its contact button. Back returns to that same contact.
+  const lastThread = useRef<string | undefined>(undefined);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     if (callback.current) callback.current.focus();
     else closeButton.current?.focus({ preventScroll: true });
     return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
+  useEffect(() => {
+    if (document.documentElement.dataset.look !== "film") return;
+    const phone = closeButton.current?.closest(".phone");
+    if (thread) phone?.querySelector<HTMLButtonElement>(".text-thread [data-pad-back]")?.focus({ preventScroll: true });
+    else if (lastThread.current) phone?.querySelector<HTMLButtonElement>(`.text-contact[data-thread="${CSS.escape(lastThread.current)}"]`)?.focus();
+    lastThread.current = thread?.id;
+  }, [thread]);
   return (
     <div className={"phone" + (thread ? " thread-open" : "")} role="dialog" aria-label={L("Telefonas")}>
       <div className="phone-status">
@@ -503,8 +531,11 @@ function Settings({ close }: { close: () => void }) {
   const showHelp = useSectionHelp();
   const s = useStore((st) => st.settings);
   const activeStyle = selectedStyle(s.worldStyle);
+  const film = typeof document !== "undefined" && document.documentElement.dataset.look === "film";
+  const group = (name: string) => film ? { role: "group", "aria-label": name } : {};
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
+  const partner = profile?.datePartner ?? (profile?.gender === "f" ? "sam" : "emma");
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
   useEffect(() => { void refreshLocalState().then(setLocal); }, []);
   const [audioLog, setAudioLog] = useState(recoveryLogOptedIn);
@@ -532,13 +563,13 @@ function Settings({ close }: { close: () => void }) {
         <Toggle on={s.hintsOpen} onChange={(v) => set({ hintsOpen: v })} label={L("Frazės atidarytos iš karto")} sub={Lx("Kitaip atsidaro paspaudus {bulb} (H).", { bulb: <InlineIcon name="bulb" label={L("lemputę")} /> })} />
         <Toggle on={s.confirmSpeech} onChange={v=>set({confirmSpeech:v})} label={L("Patvirtinti atpažintą tekstą")} sub={L("Prieš išsiunčiant atsakymą parodyti, ką išgirdo. Galėsi pataisyti praleistą „ne“ ar kitą žodį.")} />
         <Toggle on={s.slowVoice} onChange={(v) => set({ slowVoice: v })} label={L("Žmonės kalba lėčiau")} />
-        {EDITION.id === "es" && <VarietyToggle />}
+        {EDITION.id === "es" && <VarietyToggle film={film} />}
         {(local === "available" || local === "downloadable" || local === "downloading") && (
           <Toggle on={s.onDevice} onChange={(v) => set({ onDevice: v })} label={L("Atpažinti kalbą šiame įrenginyje")} sub={L("Privačiau ir veikia be interneto, bet akcentą supranta prasčiau. Įprastai geriau palikti išjungtą.")} />
         )}
         <div className="set-row">
           <div className="txt"><b>{L("Režimas")}</b><span>{L("Lengvas – be 3D miesto, tik pokalbiai su piešiniais. Pakeitus puslapis persikrauna.")}</span></div>
-          <div className="seg">{([["light", L("Lengvas")], ["town", L("3D miestas")]] as const).map(([v, n]) => <button key={v} className={s.play === v ? "on" : ""} onClick={() => { if (s.play !== v) switchPlayMode(v); }}>{n}</button>)}</div>
+          <div className="seg" {...group(L("Režimas"))}>{([["light", L("Lengvas")], ["town", L("3D miestas")]] as const).map(([v, n]) => <button key={v} className={s.play === v ? "on" : ""} aria-pressed={film ? s.play === v : undefined} onClick={() => { if (s.play !== v) switchPlayMode(v); }}>{n}</button>)}</div>
         </div>
         {s.play !== "light" && <Toggle on={s.phoneCalls} onChange={(v) => set({ phoneCalls: v })} label={L("Skambučiai einant po miestą")} sub={L("Telefonas kartais suskamba, kai vaikštai.")} />}
         {s.play !== "light" && <Toggle on={s.textMessages} onChange={(v) => set({ textMessages: v })} label={L("Žinutės einant po miestą")} sub={L("Draugai kartais parašo trumpą žinutę.")} />}
@@ -546,7 +577,7 @@ function Settings({ close }: { close: () => void }) {
         {s.play !== "light" && <Toggle on={picturesOn(s)} onChange={(v) => set({ scenes: v })} label={L("Iliustruotos scenos")} sub={L("Pokalbio metu vietoje 3D vaizdo rodomas piešinys, kuris keičiasi pagal pokalbio etapą. Per pokalbį perjungsi mažu paveikslėliu vaizdo kampe arba klavišu P.")} />}
         <div className="set-row">
           <div className="txt"><b>{L("Teksto dydis")}</b></div>
-          <div className="seg">{[1, 1.15, 1.3].map((z, i) => <button key={z} className={s.textSize === z ? "on" : ""} onClick={() => set({ textSize: z })}>{["A", "A+", "A++"][i]}</button>)}</div>
+          <div className="seg" {...group(L("Teksto dydis"))}>{[1, 1.15, 1.3].map((z, i) => <button key={z} className={s.textSize === z ? "on" : ""} aria-pressed={film ? s.textSize === z : undefined} onClick={() => set({ textSize: z })}>{["A", "A+", "A++"][i]}</button>)}</div>
         </div>
         <div className="set-row">
           <div className="txt"><b id="settings-volume">{L("Garsumas")}</b></div>
@@ -562,8 +593,8 @@ function Settings({ close }: { close: () => void }) {
         </div>}
         {s.play !== "light" && STYLES_ENABLED && <div className="set-row">
           <div className="txt"><b>{L("Pasaulio stilius")}</b><span>{L("Bandomieji 3D miesto stiliai. Pakeitus puslapis persikrauna.")}</span></div>
-          <div className="seg">{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
-            <button key={v} className={activeStyle === v ? "on" : ""} onClick={() => {
+          <div className="seg" {...group(L("Pasaulio stilius"))}>{([["blocks", L("Kaladėlės")], ["toon", L("Animacija")], ["storybook", L("Iliustracija")], ["realistic", L("Tikroviškas")], ["cinematic", "Cinematic"]] as const).map(([v, n]) => (
+            <button key={v} className={activeStyle === v ? "on" : ""} aria-pressed={film ? activeStyle === v : undefined} onClick={() => {
               const u = new URL(location.href), forced = u.searchParams.has("style");
               if (s.worldStyle === v && !forced) return;
               game?.savePlace?.();
@@ -575,12 +606,12 @@ function Settings({ close }: { close: () => void }) {
         </div>}
         {s.play !== "light" && <div className="set-row">
           <div className="txt"><b>{L("Grafika")}</b><span>{L("„Paprasta“ – jei kompiuteris lėtas.")}</span></div>
-          <div className="seg">{(["high", "low"] as const).map((q) => <button key={q} className={s.quality === q ? "on" : ""} onClick={() => { set({ quality: q }); game?.setQuality(q); }}>{q === "high" ? L("Graži") : L("Paprasta")}</button>)}</div>
+          <div className="seg" {...group(L("Grafika"))}>{(["high", "low"] as const).map((q) => <button key={q} className={s.quality === q ? "on" : ""} aria-pressed={film ? s.quality === q : undefined} onClick={() => { set({ quality: q }); game?.setQuality(q); }}>{q === "high" ? L("Graži") : L("Paprasta")}</button>)}</div>
         </div>}
         {profile && (
           <div className="set-row">
             <div className="txt"><b>{L("Pasimatymas (daina 84)")}</b><span>{L("Su kuo eini į pasimatymą.")}</span></div>
-            <div className="seg">{[["emma", NPCS.emma?.name ?? "Emma"], ["sam", NPCS.sam?.name ?? "Sam"]].map(([id, n]) => <button key={id} className={(profile.datePartner ?? (profile.gender === "f" ? "sam" : "emma")) === id ? "on" : ""} onClick={() => useStore.getState().updateProgress((p) => { if (p.profile) p.profile.datePartner = id; })}>{n}</button>)}</div>
+            <div className="seg" {...group(L("Pasimatymas (daina 84)"))}>{[["emma", NPCS.emma?.name ?? "Emma"], ["sam", NPCS.sam?.name ?? "Sam"]].map(([id, n]) => <button key={id} className={partner === id ? "on" : ""} aria-pressed={film ? partner === id : undefined} onClick={() => useStore.getState().updateProgress((p) => { if (p.profile) p.profile.datePartner = id; })}>{n}</button>)}</div>
           </div>
         )}
         <div className="info-box">
