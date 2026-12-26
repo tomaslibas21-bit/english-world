@@ -42,7 +42,7 @@ Spanish game at `origin/realistic-sample` (`44a57e0fd`). I count the things a pl
 | New message | textsDueNow, read | yes | Game.texts, shared HUD |
 | Friend meeting | following an invitation | yes | phone/meeting.ts → real/town/friend.ts via TownView.friend |
 | Gift in hand | session earns a keepsake | yes | keepsake.ts → real/gifts.ts via TownView.gift |
-| Visitor bench | Sit, Stand up next to Renata | bench only | Game.benchReturn, real/town/props.ts and parts.ts |
+| Visitor bench | Sit, Stand up next to Renata | now | Game.benchReturn, real/town/props.ts, parts.ts and real/cinematic.ts |
 | Notice board | approach its front | separate | Game.nearest, noticeboard/posting.ts, es-boards |
 | Poster | face a board, Read | separate | ads/board.ts, ads/world.ts and readingView.ts, es-boards |
 | Loudspeaker truck | passes on the road | separate | ads/truck.ts, es-truck |
@@ -78,6 +78,70 @@ The action inventory follows `Game.updateHud`, `interact`, the mode prompts and 
 | Road game | road exit, choice and run | yes | road/props, track, gates, view, lift → drive/lift.ts and real/desert |
 | Sea game | offshore word course | yes | sea/view, backdrop, buoys → real/sea/run.ts, isles.ts and marks.ts lane boards and word overlay |
 | Camera and answers | photowalk find, aim and snap | yes | Game passes quests.aim and spots to real/cinematic.ts finder |
+
+### Outdoors
+
+The sources are Game.ts, ambient.ts, world/town.ts and world/mexican.ts unless named. Paths in the last column are under real/. “Yes” means the thing or its local equivalent is visible. It does not imply the same placement of every chair, plant or shop decoration.
+
+| What | Where and when | Seen | Evidence |
+| --- | --- | --- | --- |
+| Red convertible for sale | P25 at (99.25, 50.9), also outside the lesson | now | addMaggiesCar → drive/fleet.ts, stage.ts |
+| SE VENDE | by Margarita | now | Spanish theme.ts → town/south.ts, town/signs.ts |
+| Party directions | between 12 and 24, street approach | now | addBackyard → town/south.ts |
+| Garden gathering | Ximena and Marcos, s63 | yes | town/south.ts gate and stepping stones, town/props.ts garden table and flags, town/people.ts |
+| Balloon arch and pitcher service | party decorations | no | no equivalent set at the side gate and on the cloth in town/props.ts. There is a grill and drinks table in the approach yard |
+| First arrival, plane | airport, fly-in | yes | arrival.ts, arrive.ts, air.ts and town/east.ts |
+| Airport forecourt, taxi queue and dispatch booth | outside arrivals | yes | town/east.ts, town/props.ts |
+| Sky, sun, clouds, haze | town, flight, light in rooms | yes | stage.ts, far/, rooms/inside.ts. Own environment and shadows |
+| Pavements, crossings, road paint, speed bumps | town | yes | town/ground.ts, streets.ts and decals.ts |
+| Road exit markers | east and west | yes | world/roadExit.ts → drive/exits.ts, lift.ts and desert/ |
+| Bus stop, shelter, seats | stop and terminal | yes | town/props.ts, south.ts |
+| Parked coaches | station platforms | yes | town/props.ts coach at (31, 41.3) and (57.5, 41.3) |
+| Moving buses and traffic | road routes | yes | drive/fleet.ts reads ambient.traffic, cars/crowd.ts drivers and passengers |
+| Trees, palms, bushes, flowers | streets, gardens and shore | yes | plants.ts, green/, town/buildings.ts, west/green.ts |
+| Benches, seats, café tables | street fronts and square | yes | town/parts.ts, props.ts, west.ts |
+| Walls, facades, doors, windows and display stock | every building | yes | town/plan.ts, buildings.ts, fronts.ts, inside.ts, peek.ts, district files |
+| Names, menus and chalkboards | shops and food carts | yes | town/signs.ts, west.ts, south.ts, centre.ts. Local wording. Poster reading is separate |
+| Fire hydrants, bins, lamps, stop signs, street names | junctions | yes | town/props.ts, parts.ts |
+| Mailbox | post office | yes | town/centre.ts post |
+| Park and playground | Las Palmas | yes | town/south.ts, props.ts |
+| Stalls, goods, vendors and carts | tianguis | yes | town/props.ts stall, cart, town/produce.ts, centre.ts |
+| Kiosco, steps, hanging flags | square | yes | town/square.ts and centre.ts, world/papelPicado.ts → town/papel.ts |
+| Church and flowers | behind stalls | yes | town/buildings.ts and centre.ts |
+| Promenade, beach, sand and rocks | malecón | yes | town/beach.ts, shore.ts, rocks.ts |
+| Sunshades, beach beds and hammock | shore | yes | world/beachHammock.ts → town/beach.ts |
+| Fishing gear, kayak and tour hut | beach | yes | town/beach.ts nets, kayak and toursHut |
+| Surf shack and equipment | by Nayeli | yes | town/beach.ts laOla and surfboard |
+| Pier and lighthouse | harbour | yes | town/shore.ts, faro.ts and buildings.ts |
+| Gulls and pelicans | harbour | yes | life/wings.ts, town/shore.ts |
+| Hotel pool and water | hotel grounds | yes | town/props.ts pool, pool/scene.ts |
+| Swimming, diving, bubbles, light, reef and fish | bay | yes | rides/undersea.ts → sea/under.ts, shore.ts and wet.ts |
+| Splashes and rings | swimming, stepping into water | yes | water.ts → sea/shore.ts, west/swim.ts and pool/scene.ts |
+| Dust, tyre smoke, water recovery | driving | yes | dust.ts, rides/carWaterEffects.ts → drive/effects.ts |
+| Crash debris and dents | after impact | yes | rides/crash.ts → drive/effects.ts and fleet.ts |
+| Car and boat passengers | rides | yes | world/carVisuals.ts and rides/Rides.ts → cars/owners.ts and sea/crew.ts |
+| Portraits and cutouts | learner, caller and NPC cards | yes | portrait.ts, cutout.ts and styleScene.ts are separate from the town render |
+| Character bodies, equipment and hand poses | actors, gesture, work and activity rigs | yes | characters/Character.ts, StyledCharacter.ts, builders.ts, hands.ts → hero.ts, person.ts, hands.ts and individual modes. No cast edits |
+| Material test probes | developer view | neither | Game adds these to inspect the old renderer. No learner prompt |
+| Maple quest objects | English-only | neither | world/mapleQuestProps.ts, outside Puerto Colibrí |
+
+### Ruins, cenote and grotto
+
+| What | Where and when | Seen | Evidence |
+| --- | --- | --- | --- |
+| Mirador and barrier posts | on the way west | yes | real/west/ends.ts, where.ts and real/about.ts |
+| Site, pyramid, painter’s canvas and carved stones | ruins | yes | world/mexican.ts → real/west/site.ts, castillo.ts, ruins.ts and carving.ts |
+| Pepe on the rock | Rosario, x08, west lawn | yes | First stationary LIE entry in real/west/ruins.ts and west/iguana.ts, visible from (−133.65, −67.3) |
+| Other iguanas | kerb, platform, terraces | yes | Same list and west/iguana.ts |
+| Cenote deck, rails, floats, water | west end | yes | real/west/cenote.ts, pool.ts and alive.ts |
+| Cave glow and moving fireflies | look across from deck, even by day | now | cave/index.ts caveLure, cave/grounds.ts → real/west/alive.ts glows |
+| Enter the grotto | boca by water, grieta and ojo on land | yes | Game.nearWay, real/west/alive.ts glyphs, shared Enter and jump prompts |
+| Cave ceiling, rocks, roots and luminous vegetation | underground | yes | cave/Cave.ts → real/grotto/rock.ts, dress.ts and relics.ts |
+| Water, drops, falls and shafts of light | pools and openings | yes | real/grotto/water.ts, beams.ts |
+| Guardians and gate veils | talk then pass | yes | Game.cave.pass, real/grotto/alux.ts and show.ts reader |
+| Stones, halos, glyphs and bursts | examine and solve | yes | Game glyph prompt, real/grotto/show.ts reads the stone state and real/grotto/relics.ts draws it |
+| Great tree | approach Yaxché | yes | Game tree prompt and tree-heard, real/grotto/show.ts and dress.ts |
+| Leaving the grotto | exit by a way | yes | Game cave exit and real/grotto/show.ts |
 
 ### Things said or done during a conversation
 
@@ -137,3 +201,11 @@ I checked Spanish situation calls to `c.event` against `session.ts`, `Game.onSes
 **Did my tap land?** At (17, −21.5), tapping the paving at (17, −25) put a white ring into the main scene for 600 ms. The town draws only the guide and ride marks on top of its own picture. Its regular ring shader also expects a radius of 0.93 m, well outside this ring’s 0.25–0.40 m. Game.clickMarker now sends this one to the guide when the Spanish cinematic camera is in use, removes it from its actual parent, and real/guide.ts preserves the scale, fade and floor height. The check exercises both a room and raised pavement, including restoration after drawing.
 
 **Where does the lesson start?** surf/mode.ts adds the ring and halo through the old scene host. The look only requested the scene of an active surf lesson. Game.ts now passes the existing marker beside the ride markers in real/drive/game.ts. real/drive/marks.ts includes it when the game shows it. No copy of the marker, timer or lesson rules. The same check failed on “surf school start” before the change. It passes both editions for visible, hidden and restored state.
+
+**Margarita was selling an invisible car.** In P25 the learner hears about a red convertible. The old car in world/town.ts even has a solid collider. The standalone town plan puts a sedan here, but early.ts supplies a different list to stage.ts. The running game had zero cars within 4 m of (99.25, 50.9) and showed an empty drive behind the seller. real/drive/fleet.ts now appends CONVERTIBLE after all 18 Spanish parked rides. It shares the existing car model and garage file cache. It has no keys or Drive button. The red-on-cream notice reads SE VENDE as in the Spanish theme. I put it on the carport’s existing front post, clear of the glass as the model changes with distance. real/town/south.ts uses the existing paper sign sheet. The regression check failed with 18 instead of 19. It now matches every old index and the new coordinates, heading and colour in Spanish and leaves the English list alone.
+
+**Where is the way down?** From the boardwalk at (−129.8, −6) the entrance was dark behind the blue water. There already were three glow quads, three glyphs and 46 fireflies, including 16 in the mouth. Draw callbacks fired on all three meshes. The light was deep in the recess and the smallest sparks only 1.5 pixels. In real/west/alive.ts I widened and moved the mouth glow toward the waterline and brought its flies slightly forward. Set a 4 px floor for the flies and reduced the close cap to 23. No change to sun, terrain, other glow positions, counts or shader length increase. I compared the same phone camera, daylight and time from deck, water and rocks. The dim cyan light and individual gold specks stand out from the dark now. A stronger test looked like a disc, so I kept the original intensity. At (−132, 1.48, −6) looking toward (−144, 0.6, −6) the isolated west frame stayed at 451,624 triangles and 104 calls. At (−138, 1.06, −5.8) it stayed at 391,048 and 95.
+
+**The Stand up button appeared while I was still standing.** In the visitor yard at (−47.5, −16.3), Sit moved the player to (−47.55, −17.5) and turned them. The old character sat down. The new one stayed upright in the bench. Game.ts now passes the existing Spanish bench state through TownView. real/cinematic.ts asks the same hero to sit facing the street, on this bench’s 0.457 m seat, with the pelvis over the slats. A 60-step pose check using the gait tool’s mover on each body gave hip heights of 1.172 → 0.721 → 1.172 m and 1.073 → 0.713 → 1.076 m, feet still down. Stand up returns to the approach.
+
+**Directions to the party.** At the Las Palmas gate the game has a “Fiesta → al patio” notice. Only the opening in the wall and distant flags showed where to go. real/town/south.ts now puts the same words on the wall left of the opening as seen from the street. I checked the generated paper signs. The arrow at (−41.34, 0.646, 46.064) points right toward the gate, between the posts and 6 mm clear of the existing wall finish. Both new notices face the street (π). Neither adds to the baked shapes.
