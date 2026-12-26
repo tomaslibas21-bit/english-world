@@ -126,6 +126,8 @@ no new light
 
 - **Fruit crates.** The end grain and sloping side shared a 6 mm strip at every corner. Trimmed the ends by 6 mm each side. Moving the boards lengthways instead had brought them too close to the fruit stand.
 
+- **Usted está aquí.** Recessed the board 8 mm and moved the printed blocks and pin together 4 mm forward. No more map hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
