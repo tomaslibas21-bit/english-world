@@ -13,3 +13,5 @@ export function selectedStyle(saved: WorldStyle): WorldStyle {
   if (q && STYLES.includes(q)) return q;
   return STYLES.includes(saved) ? saved : "blocks";
 }
+/** The "cinematic" style on a computer smooths its picture by itself (real/shaders/steady.ts): its canvas is made without the card's own smoothing, which would cost a tenth of each picture for nothing. */
+export const smoothsItself = (saved: WorldStyle) => selectedStyle(saved) === "cinematic" && !matchMedia("(pointer: coarse)").matches;

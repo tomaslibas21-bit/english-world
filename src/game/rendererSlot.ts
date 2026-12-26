@@ -2,4 +2,4 @@
 // Nobody else puts anything in here, and then the game makes its own as ever.
 import type * as THREE from "three";
 /** `take`: hands the canvas over, if there is one of this kind. */
-export const rendererSlot: { take: ((kind: THREE.WebGLRendererParameters) => THREE.WebGLRenderer | null) | null } = { take: null };
+export const rendererSlot: { take: ((kind: THREE.WebGLRendererParameters, /** the game's best pictures (its settings) */ best: boolean) => THREE.WebGLRenderer | null) | null } = { take: null };

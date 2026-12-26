@@ -16,7 +16,7 @@ html[data-look="film"] {
   --due-plate: #f6c86b; --due-ink: #2b1d05; --radius: 12px;
   --ui: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif; --en: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif;
   /* what stands straight on the picture */
-  --glass: rgba(12, 19, 21, 0.72); --glass-edge: rgba(248, 241, 227, 0.16); --veil: 9, 14, 16; --quick: 160ms; --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  /* (without blurring what is behind: the whole picture under it would have to be worked over again sixty times a second, a fifth of all the card has to do) */ --glass: rgba(12, 19, 21, 0.80); --glass-edge: rgba(248, 241, 227, 0.16); --veil: 9, 14, 16; --quick: 160ms; --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   color-scheme: dark;
 }
 /* (turning the view with the mouse or a thumb must not mark the words that lie over the picture) */
@@ -26,7 +26,7 @@ html[data-look="film"] body { font-weight: 500; }
 
 /* ---------- walking: almost nothing on the picture ---------- */
 [data-look="film"] .objective-card, [data-look="film"] .cave-card {
-  background: var(--glass); border-color: transparent; box-shadow: none; backdrop-filter: blur(10px);
+  background: var(--glass); border-color: transparent; box-shadow: none;
   animation: film-in var(--quick) var(--ease);
 }
 [data-look="film"] .objective-card:not(.collapsed) { background: rgba(12, 19, 21, 0.86); }
@@ -78,7 +78,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .zone-banner { background: none; box-shadow: none; color: #fff; text-shadow: 0 2px 14px #000c, 0 0 3px #0009; }
 [data-look="film"] .zone-banner::before { content: none; }
 [data-look="film"] .zone-banner h2 { font-weight: 700; letter-spacing: 0.01em; }
-[data-look="film"] .toast, [data-look="film"] .coach { background: rgba(14, 21, 24, 0.9); border-color: transparent; backdrop-filter: blur(10px); animation-duration: 200ms; }
+[data-look="film"] .toast, [data-look="film"] .coach { background: rgba(14, 21, 24, 0.9); border-color: transparent; animation-duration: 200ms; }
 [data-look="film"] .toast .x { background: transparent; border-color: transparent; color: var(--ink-soft); }
 [data-look="film"] .joy { background: rgba(12, 19, 21, 0.26); border-color: rgba(248, 241, 227, 0.4); }
 [data-look="film"] .hud.has-touch .joy, [data-look="film"] .hud.has-touch .jump-btn:not(.brake-btn) { box-shadow: none; }
@@ -304,7 +304,7 @@ html[data-look="film"] body { font-weight: 500; }
 }
 
 /* ---------- pages ---------- */
-[data-look="film"] .overlay { background: rgba(6, 10, 12, 0.62); backdrop-filter: blur(6px); }
+[data-look="film"] .overlay { background: rgba(6, 10, 12, 0.72); }
 [data-look="film"] .sheet { border-radius: 16px; box-shadow: 0 0 0 1px var(--glass-edge), var(--shadow); animation-duration: 200ms; }
 [data-look="film"] .sheet-head { background: none; }
 [data-look="film"] .sheet-head h2 { font-weight: 700; overflow-wrap: anywhere; }
@@ -335,12 +335,12 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .hud > .photo-finder[data-ready="true"]::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { [data-look="film"] .hud > .photo-finder::before { transform: none; transition: none; } }
 /* (what to do stands below the picture, never over the thing in it) */
-[data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: calc(100% + 18px) -14px auto; max-width: none; padding: 7px 14px; border-radius: 14px; background: rgba(10, 18, 22, .74); backdrop-filter: blur(8px); }
+[data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: calc(100% + 18px) -14px auto; max-width: none; padding: 7px 14px; border-radius: 14px; background: rgba(10, 18, 22, .82); }
 @media (orientation: portrait) {
   [data-look="film"] .hud > .photo-finder:lang(lt) .photo-finder-hint { inset: auto auto -6px 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); }
 }
 /* (the card: name and meaning on one line, below them the clue and one row of buttons. The reading tools come with "?", as the explanation does) */
-[data-look="film"] .hud .photo-target-card { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; background: rgba(12, 20, 24, .78); backdrop-filter: blur(10px); }
+[data-look="film"] .hud .photo-target-card { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; background: rgba(12, 20, 24, .84); }
 [data-look="film"] .photo-target-card > :is(header, .photo-where, .photo-status, .photo-intro) { flex: 1 0 100%; }
 [data-look="film"] .photo-target-name > :is(h3, .photo-name-helper) { display: inline-block; margin: 0 7px 0 0; }
 [data-look="film"] .photo-target-card .photo-where { margin-top: 4px; }
@@ -350,12 +350,12 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .photo-target-card[data-help="true"] .photo-tools-row { flex: 1 0 100%; }
 [data-look="film"] .photo-target-card .photo-intro { order: 3; }
 /* (the button for the picture: a shutter with a white ring; pale while there is nothing to take) */
-[data-look="film"] .photo-controls button { border-radius: 24px; background: rgba(12, 20, 24, .72); backdrop-filter: blur(8px); }
+[data-look="film"] .photo-controls button { border-radius: 24px; background: rgba(12, 20, 24, .80); }
 [data-look="film"] .photo-controls .photo-chip:not([data-near]) { flex: 0 0 58px; color: #e9f0ee; opacity: .78; }
 [data-look="film"] .photo-controls .photo-chip[data-near] { background: #ffe29a; color: #2f2610; border: 3px solid #fff; box-shadow: 0 0 0 2px #0b0e10, 0 8px 22px -8px #000a; }
 
 /* ---------- the snorkel tour: a low pane of dark glass, the sea stays in sight round it ---------- */
-[data-look="film"] .cenote-tour-card { color: var(--ink); background: rgba(8, 20, 25, .66); backdrop-filter: blur(9px); border-radius: 18px; box-shadow: 0 0 0 1px var(--glass-edge), 0 14px 34px -14px #000a; }
+[data-look="film"] .cenote-tour-card { color: var(--ink); background: rgba(8, 20, 25, .78); border-radius: 18px; box-shadow: 0 0 0 1px var(--glass-edge), 0 14px 34px -14px #000a; }
 [data-look="film"] .cenote-tour-card button { color: var(--ink); border-color: var(--glass-edge); background: rgba(255, 255, 255, .05); }
 [data-look="film"] .cenote-tour-heading button { color: var(--accent); border-radius: 50%; }
 [data-look="film"] .cenote-tour-heading button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }

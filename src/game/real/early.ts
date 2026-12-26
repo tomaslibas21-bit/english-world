@@ -41,7 +41,7 @@ export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, of
   const stage = heard(createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars(), gone, waits: light })), programs = heard(stage.then((q) => { light(q.field); /* (phones: only now are its programs asked for) */ return gone?.() ? undefined : warm(r, tier === "pc", world, world, new THREE.PerspectiveCamera()); }));
   void stage.catch(dark);
   const leave = () => { void me?.it.then((x) => { x.wet.dispose(); x.hero.dispose(); }, () => {}); me = null; };
-  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, about: () => (others ??= heard(stage.then((q) => makeAbout(r, tier, world, q, gone)))), film: () => (tier === "pc" ? (film ??= new Film(r, 2, 2, 4)) : null), done: false, drop() { if (dropped) return; dropped = true; dark(new Unwanted()); film?.dispose(); void stage.then((s) => s.dispose(), () => {}); void rigo?.then((x) => x.dispose(), () => {}); void others?.then((x) => x.dispose(), () => {}); leave(); } };
+  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, about: () => (others ??= heard(stage.then((q) => makeAbout(r, tier, world, q, gone)))), film: () => { if (tier === "pc" && !film) { film = new Film(r, 2, 2, 0); film.flow = true; } return film; }, done: false, drop() { if (dropped) return; dropped = true; dark(new Unwanted()); film?.dispose(); void stage.then((s) => s.dispose(), () => {}); void rigo?.then((x) => x.dispose(), () => {}); void others?.then((x) => x.dispose(), () => {}); leave(); } };
 }
 
 interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void; /** settles when the town, Don Rigo and everybody about are through */ whole: Promise<unknown> }
@@ -50,7 +50,7 @@ const USED = ["keydown", "pointerdown", "input", "touchmove", "scroll", "wheel"]
 
 /** Begins behind the title page, once. `smooth`: the game's best pictures (its settings: smoothed edges, shadows); `who`: who they will be, as soon as that is known (they may still change their mind). */
 export function early(smooth: boolean, who: Who | null) {
-  if (now) { if (who) now.meet(who); return; } let r: THREE.WebGLRenderer; try { r = new THREE.WebGLRenderer({ antialias: smooth, powerPreference: "high-performance" }); } catch { return; }
+  if (now) { if (who) now.meet(who); return; } let r: THREE.WebGLRenderer; try { r = new THREE.WebGLRenderer({ antialias: smooth && matchMedia("(pointer: coarse)").matches, powerPreference: "high-performance" }) /* (../worldStyles.ts, `smoothsItself`) */; } catch { return; }
   if (!supported(r)) { r.dispose(); r.forceContextLoss(); return; }
   // (as Game.ts dresses its own, and in the same order: what it changes in three.js itself comes before the look's own changes, or the programs would be others)
   mark("ahead: canvas"); installStableSunShadowFilter(); r.shadowMap.enabled = smooth; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.outputColorSpace = THREE.SRGBColorSpace; thrifty(r);
@@ -79,8 +79,8 @@ export function early(smooth: boolean, who: Who | null) {
 /** When the town made behind the title page stands, and when everything made there is through (or nothing is). */
 export const stands = (): Promise<unknown> => now?.stage.catch(() => 0) ?? Promise.resolve(), whole = (): Promise<unknown> => now?.whole ?? Promise.resolve();
 /** The game starts: from now on everything goes at full speed. */
-function take(kind: THREE.WebGLRendererParameters): THREE.WebGLRenderer | null {
-  const n = now; rendererSlot.take = null; if (!n) return null; if (!!kind.antialias !== n.smooth || kind.logarithmicDepthBuffer || kind.reversedDepthBuffer || n.r.getContext().isContextLost()) { letGo(); return null; } n.stop(); return n.r;
+function take(kind: THREE.WebGLRendererParameters, best: boolean): THREE.WebGLRenderer | null {
+  const n = now; rendererSlot.take = null; if (!n) return null; if (best !== n.smooth || !!kind.antialias !== !!n.r.getContextAttributes()?.antialias || kind.logarithmicDepthBuffer || kind.reversedDepthBuffer || n.r.getContext().isContextLost()) { letGo(); return null; } n.stop(); return n.r;
 }
 /** What has been begun on this canvas (only once: whoever has to build again begins anew). */
 export function begun(r: THREE.WebGLRenderer): Early | null { const n = now; if (!n) return null; if (n.r !== r || r.getContext().isContextLost()) { letGo(); return null; } now = null; return n; }

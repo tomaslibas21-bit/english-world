@@ -9,7 +9,7 @@ import { RIDES } from "../../world/rides";
 import type { Hero } from "../hero";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
-import type { Follow } from "../play";
+import { REST, REST_TALL, type Follow } from "../play";
 import { FLOATS, seaY } from "../town/standing";
 import { LEVEL, makeSurfWater, profileFor, type SurfWater } from "../surf/water";
 import { makeSpray, type Spray } from "../surf/spray";
@@ -212,7 +212,7 @@ export class Shore {
   }
   /** The camera for whoever is in or on the water. */
   film(dt: number, cam: THREE.PerspectiveCamera, follow: Follow, rig: { yaw: number; pitch: number }, lean: number, aspect: number, free: (a: THREE.Vector3, b: THREE.Vector3) => number, heading: number, fresh: boolean) {
-    const tall = aspect < 0.9, W = this.water; follow.yaw = rig.yaw; follow.pitch = clamp(0.12 + (rig.pitch - lean) * 0.9, -0.35, 0.95);
+    const tall = aspect < 0.9, W = this.water; follow.yaw = rig.yaw; follow.pitch = clamp((tall ? REST_TALL : REST) + (rig.pitch - lean) * 0.9, -0.35, 0.95);
     if (this.aboard > 0) { const yaw = rig.yaw, pt = clamp(0.17 + (rig.pitch - 0.47) * 0.85, 0.03, 1), sp = this.helm.speed, d = (tall ? 9.2 : 6.6) + 0.10 * sp, a = this.a.copy(this.at).addScaledVector(this.b.set(Math.sin(yaw), 0, Math.cos(yaw)), 0.6); a.y += 0.35; this.c.set(a.x - Math.sin(yaw) * Math.cos(pt) * d, a.y + Math.sin(pt) * d, a.z - Math.cos(yaw) * Math.cos(pt) * d); const f = clamp(free(a, this.c), 0.35, 1); this.c.lerpVectors(a, this.c, f); if (fresh) { this.camP.copy(this.c); this.look.copy(a); this.fov = tall ? 60 : 50; } else if (this.aboard < 0.02) this.camP.copy(cam.position); const w = this.aboard < 1 ? 3 : 9; this.camP.x = near(this.camP.x, this.c.x, dt, w * 1.4); this.camP.z = near(this.camP.z, this.c.z, dt, w * 1.4); this.camP.y = near(this.camP.y, this.c.y, dt, 3.2); this.look.x = near(this.look.x, a.x + Math.sin(yaw) * 3, dt, w * 1.6); this.look.z = near(this.look.z, a.z + Math.cos(yaw) * 3, dt, w * 1.6); this.look.y = near(this.look.y, a.y - (tall ? 0.35 : 0.1), dt, 5); this.fov = near(this.fov, (tall ? 60 : 50) + sp * 0.75, dt, 2.5); const t = W.uniforms.uT.value as number, sh = 0.0022 * sp; cam.position.copy(this.camP); cam.position.x += sh * Math.sin(t * 13.1); cam.position.y = Math.max(this.camP.y + sh * Math.sin(t * 17.3 + 1), W.at(this.camP.x, this.camP.z).y + 0.4); cam.lookAt(this.look); cam.fov = this.fov; cam.aspect = aspect; follow.snap(); this.since = 0; /* (whoever leaves the boat is filmed from here on, not from where they went aboard) */ }
     else {
       // (near and low behind whoever swims, high enough to see them through the water; with them under it)

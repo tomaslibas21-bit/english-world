@@ -1,6 +1,7 @@
 // What grows and hangs in the grotto: ferns where the day comes in, roots that have come down through the roof, vines,
 // the crowns of the two great trees, soda straws, water lilies, and the small mushrooms that shine. Where each stands is
 // in the cell's file (tools/real/grotto/dress.py); what it looks like is here.
+import { BY_TURNS, MANY } from "../light";
 import * as THREE from "three";
 import type { Tier } from "../materials";
 import { FEET, NOISE3, OUT_GLSL, lightGlsl, type Shared } from "./shade";
@@ -49,14 +50,14 @@ const SWAY = `uniform vec4 uFeet[${FEET}]; vec3 swayed(vec3 w, float k){ if (k >
 const VERT = (inst: boolean) => `attribute vec4 aC; attribute float aW; varying vec3 vW, vN; varying vec2 vT; varying vec4 vC; uniform float uTime; ${SWAY} void main(){ vT = uv; vC = aC; vec4 w = vec4(position, 1.); vN = normal; ${inst ? "w = instanceMatrix * w; vN = mat3(instanceMatrix) * vN; \n#ifdef USE_INSTANCING_COLOR\nvC.rgb *= instanceColor;\n#endif\n" : ""} vN = normalize(vN); vW = swayed(w.xyz, aW); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
 /** `soft`: how much light comes through (leaves), `gloss`: how wet it is. */
 export function growthMaterial(tier: Tier, S: Shared, room: Record<string, THREE.IUniform>, o: { inst?: boolean; soft?: number; gloss?: number; cut?: boolean; heart?: boolean }): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ side: o.cut ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.cut, uniforms: { ...S, ...room, uSheet: { value: leaves(tier === "pc" ? 512 : 256) } } as unknown as Record<string, THREE.IUniform>, vertexShader: VERT(!!o.inst),
-    fragmentShader: `varying vec3 vW, vN; varying vec2 vT; varying vec4 vC; uniform sampler2D uSheet; uniform float uEV, uHeart; ${NOISE3} ${lightGlsl(4)}
+  return new THREE.ShaderMaterial({ side: o.cut ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.cut, uniforms: { ...S, ...room, ...(o.cut ? { uMany: MANY } : {}), uSheet: { value: leaves(tier === "pc" ? 512 : 256) } } as unknown as Record<string, THREE.IUniform>, vertexShader: VERT(!!o.inst),
+    fragmentShader: `varying vec3 vW, vN; varying vec2 vT; varying vec4 vC; uniform sampler2D uSheet; uniform float uEV, uHeart; ${o.cut ? "uniform float uMany[1];" : ""} ${NOISE3} ${lightGlsl(4)}
       void main(){ vec4 t = texture2D(uSheet, vT); ${o.cut ? "vec2 q = vT * vec2(textureSize(uSheet, 0)), da = dFdx(q), db = dFdy(q); float a = t.a * (1. + .24 * .5*log2(max(1.,max(dot(da,da),dot(db,db))))); a = clamp((a - .5) / max(fwidth(a), .0001) + .5, 0., 1.); if (a < .02) discard;" : "float a = 1.;"}
         vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vW), alb = t.rgb * t.rgb * vC.rgb; ${o.cut ? "" : "alb *= .7 + .6 * gn(vW.xz * 23. + vW.y * vec2(7., 31.));"} float soft = ${(o.soft ?? 0).toFixed(2)};
         vec3 li = air6(vW, N) * (1. - soft * .5) + air6(vW, -N) * soft * .5, spec = vec3(0.); float sh = sunAt(vW), d = dot(N, SUND); li += SUNL * sh * (max(d, 0.) + soft * .75 * max(-d, 0.) ); li += lamps(vW, N, V, ${(o.gloss ?? 0.2).toFixed(2)}, spec); li *= mix(.55, 1., smoothstep(-.1, .5, vW.y + 1. - feet(vW, vec3(0., 1., 0.))));
         vec3 c = alb * li * (soft > 0. ? vec3(1.05, 1.05, .9) : vec3(1.)); float F = .03 + .5 * pow(1.-clamp(dot(N,V),0.,1.),5.); c += air6(vW, reflect(-V, N)) * F * ${(o.gloss ?? 0.2).toFixed(2)} + SUNL * sh * pow(max(dot(N, normalize(V + SUND)), 0.), 40.) * ${((o.gloss ?? 0.2) * 0.6).toFixed(3)} + spec * .3;
         // (what shines does so from inside: thin parts more, and it breathes a little)
-        c += vC.rgb * t.rgb * vC.a * min(1., pow(6.6 / uEV, .75)) * (.86 + .14 * sin(uTime * .9 + vW.x * 1.7 + vW.z * 2.1)) * (.65 + .35 * pow(1.-clamp(dot(N,V),0.,1.),1.5))${o.heart ? " * (.18 + 1.0 * smoothstep(0., 1., uHeart * 1.7 - .7 * fract(vW.x * .31 + vW.z * .17)))" : ""}; gl_FragColor = vec4(hazed(c, vW) * uEV, a);
+        c += vC.rgb * t.rgb * vC.a * min(1., pow(6.6 / uEV, .75)) * (.86 + .14 * sin(uTime * .9 + vW.x * 1.7 + vW.z * 2.1)) * (.65 + .35 * pow(1.-clamp(dot(N,V),0.,1.),1.5))${o.heart ? " * (.18 + 1.0 * smoothstep(0., 1., uHeart * 1.7 - .7 * fract(vW.x * .31 + vW.z * .17)))" : ""}; gl_FragColor = vec4(hazed(c, vW) * uEV, a); ${o.cut ? BY_TURNS : ""}
         ${OUT_GLSL} }` });
 }
 /** The same shapes for the sun's depth picture. */

@@ -31,6 +31,7 @@ import { Character } from "./characters/Character";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
 import { depthMode, depthRendererOptions } from "./depth";
+import { smoothsItself } from "./worldStyles";
 import { rendererSlot } from "./rendererSlot";
 import { townSlot, type MadeTown } from "./townSlot";
 import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
@@ -176,6 +177,9 @@ interface ZoneState { id: string; group: THREE.Group; colliders: import("./world
 
 /** Walking, the jog one falls into outdoors after a moment on the move, and running (Shift, the stick at its edge). */
 const WALK = 4.4, JOG = 6.0, RUN = 7.4;
+/** The realistic look's rooms: there one sees how fast that walk is, so a walk indoors is one (the stick at its edge: a
+ *  brisk one), and Shift is the pace of the street's first steps. */
+const STROLL = 1.95, BRISK = 2.2;
 /** How long one walks steadily one way before the jog (s), and how long it takes to come on. */
 const JOG_AFTER = 1.5, JOG_EASE = 0.9;
 
@@ -568,8 +572,8 @@ export class Game implements GameApi {
     const q = useStore.getState().settings.quality;
     const depth = depthMode();
     if (this.snapSunShadow) installStableSunShadowFilter();
-    const kind: THREE.WebGLRendererParameters = { antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth) };
-    this.renderer = rendererSlot.take?.(kind) ?? new THREE.WebGLRenderer(kind); // (made before the game: the realistic look, behind the title page)
+    const kind: THREE.WebGLRendererParameters = { antialias: q === "high" && !smoothsItself(useStore.getState().settings.worldStyle), powerPreference: "high-performance", ...depthRendererOptions(depth) };
+    this.renderer = rendererSlot.take?.(kind, q === "high") ?? new THREE.WebGLRenderer(kind); // (made before the game: the realistic look, behind the title page)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "high" ? 1.75 : 1));
     this.renderer.shadowMap.enabled = q === "high";
     // soft edges come from the sun's shadow.radius (three.js no longer has PCFSoftShadowMap)
@@ -5101,7 +5105,8 @@ export class Game implements GameApi {
       this.jogT += dt;
     } else { this.jogT = 0; this.jogDir = null; }
     const pace = indoor ? 1 : Wading.pace(this.wading.depth);
-    let speed = (room ? WALK : this.keys.has("shift") || stickRun ? RUN : WALK + (JOG - WALK) * smoothstep(JOG_AFTER, JOG_AFTER + JOG_EASE, this.jogT)) * pace;
+    const stroll = room && this.cinematic?.room(this.zone.id) ? (this.keys.has("shift") ? WALK : stickRun ? BRISK : STROLL) : 0;
+    let speed = stroll || (room ? WALK : this.keys.has("shift") || stickRun ? RUN : WALK + (JOG - WALK) * smoothstep(JOG_AFTER, JOG_AFTER + JOG_EASE, this.jogT)) * pace;
     // (in deep water: a calm stroke, quicker with Shift or the stick at its edge; slower under water)
     if (this.swimming) speed = this.diveK > 0.5 ? SWIM.speed * 0.85 : this.keys.has("shift") || stickRun ? SWIM.fast : SWIM.speed;
     const before = p.clone();
@@ -5115,7 +5120,7 @@ export class Game implements GameApi {
         this.gaitOn = true;
       }
       let dir = steer.dir, goal = speed * (stick && !stickRun ? Math.min(1, steer.mag / 0.9) : 1);
-      if (dir === null && this.stepOut > 0) { dir = this.heading; goal = 2.6; }
+      if (dir === null && this.stepOut > 0) { dir = this.heading; goal = stroll ? STROLL : 2.6; }
       const v = this.gait.step(dt, dir, dir === null ? 0 : goal);
       this.vel.set(v.vx, 0, v.vz);
       if (dir === null && this.gait.speed === 0) this.gaitOn = false;
@@ -5139,13 +5144,14 @@ export class Game implements GameApi {
             const [ax, az] = this.autoPath[i - 1], [bx, bz] = this.autoPath[i];
             remaining += Math.hypot(bx - ax, bz - az);
           }
-          if (!this.swimming) speed = (remaining > 12 && !room ? RUN : WALK) * pace;
+          if (stroll) speed = this.keys.has("shift") ? WALK : remaining > 5 ? BRISK : STROLL;
+          else if (!this.swimming) speed = (remaining > 12 && !room ? RUN : WALK) * pace;
           // arrive next to an NPC rather than on top of them (a spot of their own to talk from, across a counter or a
           // table, is walked onto); and, held up on the way (walking but getting nowhere: someone in the way), as soon
           // as they are close enough to talk to
           const npc = this.autoTarget?.kind === "npc" ? this.npcs.find((n) => n.id === this.autoTarget?.id) : undefined;
           const nearNpc = npc && talkDist(npc, p) < TALK_RANGE;
-          const heldUp = this.vel.lengthSq() > 4 && this.lastSpeed < 0.5;
+          const heldUp = this.vel.lengthSq() > (stroll ? 1.2 : 4) && this.lastSpeed < 0.5;
           const check = this.walkCheck;
           if (nearNpc && (heldUp || (this.autoPath.length === 1 && d < 1.6 && !npc.approach))) {
             this.arrived();

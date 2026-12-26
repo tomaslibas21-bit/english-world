@@ -58,7 +58,7 @@ function test(place: string, a: Actor, clear: Clear, floor: (x:number,z:number)=
     for (const [w,h] of sizes) {
       // The short side of the panel on a phone, the left edge of the scene card and top of the transcript on a computer.
       const phone = w<=900, side = w>h && phone, cam = new PerspectiveCamera(), film = new TalkCam();
-      film.near = place !== "town" || npc === "vinnie"; film.sits = !!chair;
+      film.sits = !!chair;
       setConv({...EMPTY_CONV,active:true,run:1,introOpen:true});
       for (const phase of ["scene","line","close","answer","pass"]) {
         const intro=phase==="scene", cut=phone||intro, margin=cut?10:0;
