@@ -19,8 +19,8 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
 - The beach has a fixed rack by the hut and a second display in the lesson.
   Neither removes the chosen board. The mode’s ring lives in the plain scene.
 - The supplied capture tool uses the old town’s save key, spot and input API.
-  For game checks I use a temporary adaptation with `english-world-progress-v1`,
-  the start coordinates above, the live level picker and keys or pad actions.
+  The initial full-town capture was adapted to use the current profile
+  key and start coordinates, but did not make it through town startup.
 
 ## Repairs and checks
 
@@ -42,10 +42,6 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
   Both tiers produced the two sets of individually tagged boards,
   including fins and stripes, and the 96-triangle ring. Checked the
   ring’s upward normals and both radii (0.62 and 0.84) at the live start.
-
-The initial simultaneous game runs exceeded the capture tool’s 600 s
-wait for the renderer. Retrying with a longer allowance. Playback and
-project checks in progress.
 
 - The realistic board used to move sideways during the last 0.7 seconds
   of gliding, before the step, then keep sliding into the next question.
@@ -80,3 +76,24 @@ project checks in progress.
   wheel-kit import. The first realistic test run passed 42/44, with two
   town tests exceeding their 60-second timeout under parallel load.
   Retrying with a single worker. Three live tests exceeded 5 seconds.
+
+## Cinematic verification
+
+- Full-town runs exceeded the original 600 s wait for the renderer. The
+  longer run was still preparing the town after 15 minutes. I used the
+  surf sample page with a temporary host for SurfPlay, the live overlay
+  and makeSurfScene, retaining the actual camera, arms, boards and sea.
+  This isolates the lesson. It does not check the walk to or away from
+  the hut. For the rack I checked layer masks with stand-in objects using
+  the part names from the separate geometry test.
+- Chromium completed the beginner round with the cinematic scene at
+  960×540, 4/4 first attempts and successful restoration. I logged a
+  position every 0.25 s, from the first pop through stepping off. Across
+  28 samples the hull centre stayed within 6 cm of the surface.
+- On the advanced retry, the crest overtook the shortboard during the pop.
+  At 0.10 s the hull was 35 cm below the surface. I limited the spring
+  travel to keep the middle of the deck out of the water. A separate
+  steep-rise test at 15, 20, 30, 60 and 120 fps passed for both actual
+  board sizes. Maximum immersion was 4.68 cm short and 6.48 cm long.
+  This last guard was checked numerically after the browser loaded.
+- The second TypeScript run passed after the landing and camera changes.
