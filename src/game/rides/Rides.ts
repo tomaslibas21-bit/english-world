@@ -33,6 +33,8 @@ export interface RideHost {
   /** The town's ground plan and its way-finding. */
   colliders: Colliders;
   ledges?: Ledges | null;
+  /** A look with its own pier may have a railing or no boards at the proposed landing. */
+  canStepOnDeck?(p: THREE.Vector3): boolean;
   nav: NavGrid;
   ambient: Ambient;
   player: GameCharacter;
@@ -873,7 +875,7 @@ export class Rides {
       if (d.y === undefined || d.z0 > SHORE.limit) continue;
       const x = Math.max(d.x0 + 0.7, Math.min(m.x, d.x1 - 0.7)), z = Math.max(d.z0 + 0.7, Math.min(m.z, d.z1 - 0.7));
       const dist = this.reach(r, x, z);
-      if (dist < bd && !col.blocked(x, z, 0.4)) { bd = dist; best = _v.set(x, d.y, z); }
+      if (dist < bd && !col.blocked(x, z, 0.4) && this.host.canStepOnDeck?.(_w.set(x, d.y, z)) !== false) { bd = dist; best = _v.set(x, d.y, z); }
     }
     if (best) return best;
     // in the shallows: over the side nearest the beach, onto one's feet in the water (or onto the sand, run right in)

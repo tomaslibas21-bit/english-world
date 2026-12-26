@@ -179,7 +179,13 @@ export class Inside {
     withGuide(guide, cam.position, v, () => { if (film) { film.size(size.x, size.y); film.focus = k > 0.05 && who ? cam.position.distanceTo(this.film.sharp) - 0.06 : 0; film.aperture = 0.0105 * k * this.film.open; if (this.rung) { film.focus = this.rung.focus; film.aperture = this.rung.aperture; } film.extra = who ? null : guide; film.render(R.scene, cam, target); } else { /* (whoever stands before the lens in a talk is out of focus: soft.ts) */ const F = who && k > 0.05 && !target ? cam.position.distanceTo(this.film.sharp) - 0.06 : 0, o = F ? this.cast?.get(who!.id) : null, mine = F ? Soft.circle(h.head, cam, F, 0.0105 * k * this.film.open) : 0, their = o ? Soft.circle(his, cam, F, 0.0105 * k * this.film.open) : 0, soft = F && (this.soft ??= new Soft(r)).apart(their > mine ? o!.root : h.root, R.scene, cam, size, Math.max(mine, their)); r.setRenderTarget(target); r.render(R.scene, cam); if (soft) this.soft!.over(); if (!who) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }, ev, 0.3); return true;
   }
   /** Back in the street. */
-  leave() { this.opening?.cancel(); this.failed.clear(); this.unavailable.clear(); if (this.inn) this.exit(); }
+  leave() {
+    this.opening?.cancel(); this.failed.clear(); this.unavailable.clear(); if (this.inn) this.exit();
+    // A quick return may reuse the room. Keep finished games, but a late failure must not block the next visit.
+    for (const [id, game] of this.scenes) if (!game.s) {
+      this.scenes.delete(id); if (this.scene === game) this.scene = null; game.cancel?.();
+    }
+  }
   private exit() {
     this.inn = false; this.seen = ""; this.unplay(); this.back = null; this.held = 0; this.room?.leave(this.field);
     if (this.talk || this.chair) this.acts.stop(this.hero);

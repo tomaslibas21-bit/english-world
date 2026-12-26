@@ -33,7 +33,7 @@ import { rendererSlot } from "./rendererSlot";
 import { townSlot, type MadeTown } from "./townSlot";
 import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
 import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
-import { LAND, type Ledges } from "./ledges";
+import { LAND, Ledges } from "./ledges";
 import { coach } from "./coach";
 import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
 import { Rides, SHALLOWS, type Ride } from "./rides/Rides";
@@ -654,6 +654,7 @@ export class Game implements GameApi {
     this.rides = new Rides({
       cam: this.rig.cam, colliders: this.town.colliders, ledges: this.ledges, nav, ambient: this.ambient, quality: st.settings.quality,
       get player() { return game.player; },
+      canStepOnDeck: p => this.cinematic?.feet(p)?.canStepOnDeck(p) ?? true,
       people: () => (this.zone.interior ? [] : this.npcs.filter((n) => n.ch.root.visible).map((n) => n.home)),
       say: (line, voice, female, ch) => {
         if (this.modes.active?.id !== "taxi") this.saysAloud(line, female, ch, voice);
@@ -4088,9 +4089,11 @@ export class Game implements GameApi {
     if (import.meta.env.PROD && import.meta.env.VITE_WORLD_STYLES !== "1") return;
     this.lookWaits = true;
     const controller = new AbortController(), { signal } = controller, originalHop = this.hop;
-    document.addEventListener("focusin", (e) => {
+    // The player can still type after a small graphics card falls back to the usual look.
+    const focus = (e: FocusEvent) => {
       if (this.typingInField(e) || (e.target as HTMLElement)?.tagName === "SELECT") this.keys.clear();
-    }, { signal });
+    };
+    document.addEventListener("focusin", focus);
     const canvas = this.renderer.domElement, blocked = new WeakSet<object>();
     let warning: HTMLElement | undefined, lostTimer = 0, coverTimer = 0, current: import("./real/veil").Veil | undefined;
     const restored = () => { clearTimeout(lostTimer); warning?.remove(); warning = undefined; };
@@ -4118,6 +4121,7 @@ export class Game implements GameApi {
     let patience = () => clearTimeout(limit); // (what ends the watch)
     this.stopLook = () => {
       patience(); restored(); abandon(); finish();
+      document.removeEventListener("focusin", focus);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
     };
@@ -4156,7 +4160,7 @@ export class Game implements GameApi {
       call: () => { const s = this.session?.active ? this.session.sit : null; return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: this.callVoice && this.t < this.callVoice.until ? this.callVoice.id : null }; },
       cave: () => this.zone.cave && this.wild && !this.flight ? { group: this.zone.group, heart: !!useStore.getState().progress.cave?.heart } : null,
       people: () => this.npcs, speaker: () => this.session?.active ? this.talkSpeaker?.id ?? null : null,
-      block: (id, boxes, stands, plan) => { const z = this.getZone(id), it = z?.interior; if (!z || !it || blocked.has(it)) return; blocked.add(it); /* (what stands in the look's room is the look's own: its walls and its furniture instead of the game's, or one runs into tables nobody sees) */ if (plan) { const col = it.colliders; it.ledges = undefined; col.boxes = plan.boxes.map(([x0, z0, x1, z1, tag]) => ({ minX: +x0, minZ: +z0, maxX: +x1, maxZ: +z1, tag: tag as string | undefined })); col.circles = [...col.circles.filter((c) => "npc" in c || "extra" in c), ...plan.rounds.map(([x, z, r]) => ({ x, z, r }))]; } for (const n of it.npcs) if (stands?.[n.npc]) { [n.ax, n.az] = stands[n.npc]; const a = this.npcs.find((q) => q.id === n.npc && q.home.x === n.x && q.home.z === n.z); if (a) a.approach = new THREE.Vector3(n.ax, 0, n.az); } for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); /* (finer than the game's own: more furniture, narrower ways between it) */ z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.2, it.colliders, 0.34); },
+      block: (id, boxes, stands, plan) => { const z = this.getZone(id), it = z?.interior; if (!z || !it || blocked.has(it)) return; blocked.add(it); /* (what stands in the look's room is the look's own: its walls and its furniture instead of the game's, or one runs into tables nobody sees) */ if (plan) { const col = it.colliders; it.ledges = Ledges.restore([], []); /* (no old furniture, but keep moveInside for these walls) */ col.boxes = plan.boxes.map(([x0, z0, x1, z1, tag]) => ({ minX: +x0, minZ: +z0, maxX: +x1, maxZ: +z1, tag: tag as string | undefined })); col.circles = [...col.circles.filter((c) => "npc" in c || "extra" in c), ...plan.rounds.map(([x, z, r]) => ({ x, z, r }))]; } for (const n of it.npcs) if (stands?.[n.npc]) { [n.ax, n.az] = stands[n.npc]; const a = this.npcs.find((q) => q.id === n.npc && q.home.x === n.x && q.home.z === n.z); if (a) a.approach = new THREE.Vector3(n.ax, 0, n.az); } for (const [x0, z0, x1, z1] of boxes) it.colliders.addBox((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, "counter"); /* (finer than the game's own: more furniture, narrower ways between it) */ z.nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.2, it.colliders, 0.34); },
       follow: () => { if (this.rig.mode === "interior") { this.rig.mode = "follow"; this.rig.yaw = this.heading; this.rig.snap(); } },
       rigo: () => this.npcs.find((n) => n.id === "vinnie")?.ch, talking: () => !!this.session?.active && this.talkSpeaker?.id === "vinnie",
       woman: !!this.playerLook.female, gait: () => (this.gaitOn ? this.gait : null), rig: () => this.rig, still: () => this.pointer.down || !useStore.getState().settings.cameraFollow, free: () => this.talkLayout, guide: () => this.guidance.group,

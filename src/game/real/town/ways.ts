@@ -84,10 +84,25 @@ export class Ways {
   floor(x: number, z: number): number | null {
     const m = this.m, u = (x - m.x0) / CELL, v = (z - m.z0) / CELL, j = Math.floor(u), k = Math.floor(v); if (j < 0 || k < 0 || j >= m.w || k >= m.h) return null; const i = k * m.w + j, o = m.at[i];
     if (o) {
-      const y = m.sub[o * 16 + Math.floor((v - k) * 4) * 4 + Math.floor((u - j) * 4)];
+      const row = Math.floor((v - k) * 4), col = Math.floor((u - j) * 4), q = row * 4 + col, y = m.sub[o * 16 + q];
       // A narrow seam in open ground (the sandpit border, a steep patch of gravel).
       // Keep the cell's floor there, but never bridge a wall or a ledge.
-      if (y === NO && m.high[i] !== NO && m.wall[i] === FAR && m.low[i] >= 30) return m.high[i] / 100;
+      if (y === NO && m.high[i] !== NO && m.wall[i] === FAR && m.low[i] >= 30) {
+        // At a missing corner on a slope the centre can be a whole tread too high.
+        // Only interpolate between samples 10 cm either side if the slope continues for three samples.
+        if ((col === 0 || col === 3) && (row === 0 || row === 3)) {
+          for (const d of [col === 0 ? 1 : -1, row === 0 ? 4 : -4]) {
+            const n = i - Math.sign(d) * (Math.abs(d) === 1 ? 1 : m.w);
+            if (m.wall[n] !== FAR || m.low[n] < 30 || Math.abs(n % m.w - j) > 1) continue;
+            const a = m.sub[o * 16 + q + d], b = m.sub[o * 16 + q + 2 * d], c = m.sub[o * 16 + q + 3 * d];
+            const other = m.at[n] ? m.sub[m.at[n] * 16 + q + 2 * d] : m.high[n];
+            if (a === NO || b === NO || c === NO || other === NO || (b - a) * (c - b) < 4 || (b - a) * (b - other) <= 0) continue;
+            const mid = (b + other) / 2;
+            if (Math.abs(b - other) <= 20 && Math.abs(mid - m.high[i]) <= 10) return mid / 100;
+          }
+        }
+        return m.high[i] / 100;
+      }
       return y === NO ? null : y / 100; }
     const y = m.high[i]; if (y === NO) return null;
     // (between the middles of even cells it goes over gently: slopes, sand)
