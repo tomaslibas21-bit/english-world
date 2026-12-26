@@ -14,11 +14,12 @@ const { parents, folk: { st_polo: f } } = JSON.parse(pack.toString("utf8", 4, 4 
 const life = new Life(f, parents, new Uint8Array(1200), { do: "free" },
   { size: 1, exact: true, seed: 0, walks: false, m: null!, x: 0, z: 0, rot: 0 });
 const one = { f, K: { parents }, live: () => life, bones: f.joints.map(() => new Bone()) } as One;
-let short = 0, clearance = 1, frames = 0;
+let short = 0, clearance = 1, free = 1, frames = 0;
 for (const large of [false, true]) {
   const m = new Polo(one, large), p = m.p, reach = p.limb.bind(p);
   p.limb = (...args) => { const gap = reach(...args); short = Math.max(short, gap); return gap; };
-  for (const speechDuration of [0.9, 1.2, 2.4, 4.1]) for (const straw of [false, true]) {
+  // Include the 4.77 s count in the Spanish lesson.
+  for (const speechDuration of [0.9, 1.2, 2.4, 4.1, 4.77]) for (const straw of [false, true]) {
     const pose = (phase: Cue["phase"], elapsed: number) => m.pose({ phase, elapsed, speechDuration, straw, large });
     for (const phase of ["machete", "show", "chops", "straw_show", "named"] as const) {
       if (phase === "straw_show" && !straw) continue;
@@ -34,7 +35,9 @@ for (const large of [false, true]) {
           const h = p.hands[s]!, b = HAND + s * SIDE;
           for (let finger = 0; finger < 5; finger++) for (const v of h.chain(finger)) {
             v.applyQuaternion(p.G[b]).add(p.P[b]).sub(m.knife).applyQuaternion(inverse);
-            const gap = Math.hypot(Math.max(0, 0.074 - v.x, v.x - 0.406), Math.max(0, -EDGE - v.y, v.y - 0.049), v.z);
+            // Bound the entire blade, including the part behind the brass guard and the bevel.
+            const gap = Math.hypot(Math.max(0, 0.062 - v.x, v.x - 0.406), Math.max(0, -EDGE - v.y, v.y - 0.049), Math.max(0, Math.abs(v.z) - 0.0018));
+            if (s === 0 && phase === "chops" && m.since >= 0 && m.since <= 1 / 60) free = Math.min(free, gap);
             clearance = Math.min(clearance, gap);
           }
         }
@@ -68,4 +71,5 @@ for (const large of [false, true]) {
   }
 }
 console.log(frames, "poses, worst shortfall", short * 1000, "mm, finger joints to blade", Math.floor(clearance * 1000), "mm");
-assert.ok(short < 1e-5 && clearance > 0.015);
+console.log("Free hand at impact", Math.floor(free * 1000), "mm");
+assert.ok(short < 1e-5 && clearance > 0.015 && free > 0.08 && free < 1);

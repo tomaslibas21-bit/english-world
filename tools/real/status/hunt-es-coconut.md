@@ -2,138 +2,98 @@ no new light
 
 # Don Polo opens a coconut · Puerto Colibrí
 
-At `44a57e0fd`, paying in `x16-cocos` cues each line and puts the props in the game's scene
-(`Game.ts`, `cocos-show`). The cinematic camera renders a separate world. It receives the
-keepsake but no show. The standing st_polo at the cart comes from
-`town/people.ts` (-13.9, -64.52). `town/extras.ts` skips him because he is already there.
-The learner hears about a machete, a toss and three cuts without seeing them.
+## The missing show
 
-Added one read-only entry to `TownView` in `real/cinematic.ts` and the matching answer in
-`Game.ts`. It reads the live phase, elapsed time, duration set by `speechDuration` and both
-choices. It returns null after stop, including an early exit. No second clock or change to
-the conversation. The first round's price sign and the existing keepsake stay as they are.
+At `44a57e0fd`, paying in `x16-cocos` cues each line and puts the props in the game's
+scene (`Game.ts`, `cocos-show`). The cinematic view renders a separate world. It received
+the keepsake but no show. The learner watched a man stand there through all three cuts.
 
-I read “both shapes” as portrait phone and landscape computer, each with both sizes and
-both straw choices. The show should use loose props, leaving the cart and its baked light intact.
+Added one read-only entry to `TownView` in `real/cinematic.ts` and the answer in
+`Game.ts` inside startCinematic. It reads phase, elapsed, the duration set by
+`speechDuration` and the two choices. It returns null after stop. No second clock.
+I used the conversation host at the cart (−13.9, −64.52). He comes from
+`town/people.ts`, so `town/extras.ts` skips him. The same model sells corn elsewhere.
 
-The same model also sells corn across town. I used the actual conversation host by the
-cart, so there is no duplicate figure or change to the corn seller.
+`town/cocos.ts` borrows that host's pose. `town/polo.ts` uses his own skeleton and
+the grips from `folk/doing.ts`. He shows the machete, tosses (0.57 s in the air,
+0.398 m rise), catches, sets down and withdraws his free hand. The edge comes down
+across the block at 13%, 40% and 86% of the reading, then rests beside the fruit.
+The lid lands upside down, the straw goes in only on request and he offers Pancho.
+`town/coco-props.ts` makes the worn steel, wood, uneven green husk, stem scar,
+flesh, water, chips, drops and straw. I took 0.17 m as small diameter and used
+the keepsake's 1.14 multiplier for large. The loose block fits behind the tray.
 
-## Motion and contact
+## What the learner sees
 
-`town/polo.ts` uses the seller's own skeleton and the same measured grips as `folk/doing.ts`.
-He cups the coconut for a 0.57 s flight (0.398 m rise), catches it and pulls that hand away.
-The edge comes down across the block at 13%, 40% and 86% of the game's reading, then rests
-beside the fruit. The other hand takes the straw only on request and offers Pancho.
-I took 0.17 m as the small diameter and used the keepsake's 1.14 multiplier for large.
+* At 960×600 the wide panel covers the window, so the usual free rectangle was null
+  and the text hid the work. At 390×700 the dock left 120 px high after padding.
+  `town/cocos.ts` fits face, hands, block and the full toss above the transcript
+  and clear of Picture. `real/ui/look.css` lowers the veil and borrows space from
+  disabled controls only during the show. Retest gave 260 clear pixels high on
+  that phone, 258 on desktop. The shot stays still through the offer.
+* The folded turn kept “Justo. ¡Gracias!” while he cut and could lose Pancho's name.
+  Measuring with the footer hidden also clipped half a row of translation.
+  Scoped the preview in `real/ui/look.css` to the speaking line and expanded state.
+  Checked the count, straw line and name with their translations. Show full text
+  restored all parts of the turn in order. The usual layout returns for answers.
+* The first picture had empty gripping hands on both screens. `shaders/warm.ts`
+  zeroes the layer masks until the set is ready. In `cinematic.ts`, `town/cocos.ts`
+  and `town/coco-props.ts` prepare it out of sight during the order and wait for
+  the masks before switching pose or lens. Checked cold and warm starts. Zero
+  pieces drew while ordering, then 14 without straw or 18 with it in the first
+  working picture. Stop hides the set and restores the seller. Exit disposes it.
+* The camera spent most of the two-second keepsake close-up turning to the learner.
+  Six phone pictures showed the cart, a boat and sunbeds. Even a second in, half
+  the large coconut was outside the right edge. `cinematic.ts` ends the blend once
+  `gifts.ts` reports a drawable piece. The existing grip, order and two seconds
+  are unchanged. Retested both sizes, whole fruit in hand with 1.8 s to go.
 
-`npx tsx tools/real/check_cocos.ts` tests the packed st_polo joints at 60 Hz with both
-choices of size and straw and four speech durations (0.9 to 4.1 s). First sweep of
-12,906 poses reached every target, with 34 mm or more from finger joints to steel.
-A separate spot check of 1,096 hand vertices in the finer mesh put the nearest part of the
-other hand 102 mm from the cutting blade at impact. It also showed up to 5 mm of overlap
-on the underside of the large coconut at release, so I lowered the cupped hand 5 mm.
+## Hands and steel
 
-## What the camera shows
+The first pictures put the raised tip against his chin in projection. In `town/polo.ts`
+I stood it more upright to his right and moved the wrist across later. Face and point
+are separate on both screens, even at the top of the toss. The blade stays crosswise.
 
-`town/coco-props.ts` builds the worn blade, wooden block, uneven green husk, stem scar,
-flesh, water, chips, drops and the optional pink straw. The block stands in the gap behind
-the full tray. `town/cocos.ts` borrows the host's pose and returns it when the cue stops.
-`cinematic.ts` fits the view under the awning to the conversation's free area.
+A separate sweep of 1,096 weighted hand vertices from the finer mesh showed the
+usual glass grip leaving the thumb 18–22 mm off the round husk. Withdrawing
+straight from the straw took the little finger 19 mm into the large fruit. I curled
+the thumb for each size, lowered the cupped hand 5 mm, moved the lid landing spot
+and lifted the returning fingers over both. At 25 ms intervals the little finger
+now clears the husk by 13 mm on large and 22 mm on small, the thumb comes within
+4 mm in the offer, and fingers clear the straw holder by 7 mm.
 
-I projected the props and finger joints from the lens over the five phases at 50 Hz.
-With the large order, horizontal extents were −0.345 to 0.410, vertical −0.368 to
-0.421 (offset divided by depth), inside the camera's minimum ±0.515 and ±0.465.
-The visible props peaked at 1,386 triangles with the straw and 1,210 without.
-Disposing after each of the four orders removed the prop group and the pose override.
-The five runtime files together, minified separately with esbuild and compressed together
-with gzip -9, grew by 4,410 bytes against `origin/realistic-sample`. No new assets or shaders.
+`npx tsx tools/real/check_cocos.ts` runs the packed st_polo joints at 60 Hz with all
+four orders and five durations from 0.9 to 4.77 s. All 18,828 poses reached their
+targets. Including the steel behind the guard and the bevel, the nearest finger
+joint was 22 mm clear and the free hand stayed 92 mm clear at impact. Also checks
+point direction, flight, cut heights and counts, lid and insertion from above.
 
-## Checks during integration
+## Verification
 
-TypeScript was clean with `npx tsc --noEmit -p .` and with the incremental build of the
-integrated show. The joint sweep also checks the free flight parabola, attached lid,
-landing on the block, cut heights and counts, upturned lid and insertion from above.
-It still passes all 12,906 poses. Seven of the existing 17 coconut tests exceeded
-Vitest's five-second limit while the game loaded on two software renderers. I am
-repeating those with a longer timeout.
+I read both shapes as portrait phone and landscape computer. Played the lesson
+through exact payment and the last answer with `steps.mjs` in the Spanish cinematic
+game at the cart. Used a scratch copy for slow startup and four 50 ms steps per
+0.2 s picture. Held caption pauses and stepped the game's elapsed value for stills.
+No recordings here, so I checked against the game's cue times. During integration
+I loaded revised poses, framing and styles into the running pages between runs.
 
-The finer hand mesh revealed two things a joint check missed. The usual glass grip
-leaves the thumb 18–22 mm off the round husk. Lowering the straw from a straight grip
-then moving straight back takes the little finger about 19 mm into the large fruit.
-I checked the same movements on the small order and the path over the fallen lid.
+| Screen | Small plain | Small with straw | Large plain | Large with straw |
+| --- | --- | --- | --- | --- |
+| Phone 390×700 | finished | finished | finished | finished |
+| Computer 960×600 | finished | finished | finished | finished |
 
-In `town/polo.ts` I brought his thumb in separately for each size, seated the straw
-inside the holder, moved the landing place of the lid along the board and lifted
-the returning hand over the open fruit and lid. Sampling the weighted hand vertices
-every 25 ms against the profile of the husk gives 13 mm clearance for the returning
-little finger on large, 22 mm on small, and a thumb within 4 mm of the husk in the offer.
-Nearest finger to the holder is 7 mm clear. A few mm of contact remain where fingers
-grip the straw and the soft underside of the fruit. The joint sweep still passes.
+All eight logged the expected phases through done, no drawing error and no fallback.
+Checked rows 0.2 s apart for cupping, flight, catch, cuts, lid, straw and offer.
+Repeated large with straw from a fresh page at 390×640. The count was 4.77 s,
+with contacts at 0.62, 1.91 and 4.10 s. The tools disappeared for the pulp question
+and the right keepsake appeared in hand.
 
-All 17 existing tests passed with `npx vitest run --project es tests/es/cocos.test.ts
---testTimeout=120000 --hookTimeout=120000`. No test files or timeouts in the game changed.
-
-## Reading and watching
-
-I tried the purchase in the game with steps.mjs. At 960×600 the wide panel covers the
-whole window, so the ordinary free rectangle was null and the coconut was behind the text.
-The usual wide shot also lets the words cover the speaker's chest. At 390×700 the dock
-left just 120 px of clear height after padding, less where the Picture button stands.
-
-In `town/cocos.ts` I fit the whole action between the top controls and the transcript,
-and pick the space beside the Picture button by how much of the shot it can fit.
-`ui/look.css` moves the veil down and on a phone reclaims space from the disabled
-speaking controls only while he performs. Typing, choosing an answer and every other
-conversation keep their own layout. The trigger comes off with the props on exit.
-
-Retest with the same screens and both sizes shows the work against the apron and block,
-above the words (y=314 on desktop), with 260 clear pixels high on the phone. The picture
-stays in place through the throw, cuts and offer. The projected bounds check and incremental
-type check pass again. I am checking the first frame and the view of the handoff separately.
-
-In the first pictures the waiting machete appeared to touch the seller's chin even
-though it was well in front of him. `town/polo.ts` holds it more upright to his right
-and moves the wrist across later in the stroke. Point and face are now separate on both
-screens, including at the peak of the toss. Added a clearance check for the raised point
-to `check_cocos.ts`. All 12,906 poses still reach their targets.
-
-At 960×600 the grouped turn still read “Justo. ¡Gracias!” while he cut and offered
-the coconut. The current line was below the preview cut. On the phone the preview
-sometimes kept only the last sentence (“¡Ya puede tomar!”), losing Pancho's name.
-`ui/look.css` now puts the line being spoken first in the folded preview. Checked the
-count at impact, the straw line and the name. Pressing Show full text restored all five
-parts of the turn in their original order. No lesson text or controls changed.
-
-On both screens the first picture of the show had gripping hands with nothing in
-them. The meshes projected inside the shot but the renderer drew zero of them.
-`shaders/warm.ts` sets the layer masks of newly attached objects to zero until the
-whole set is ready. The second picture then showed all the tools.
-
-In `cinematic.ts`, `town/cocos.ts` and `town/coco-props.ts` prepare them out of sight
-when the conversation starts. Wait for the masks before changing hands or lens.
-Show only the ordered pieces and hide everything as soon as the cue stops. Release
-the set on leaving, including leaving before paying. Tested a cold set and a warm
-one in the game. With a small order and no straw, zero pieces drew while ordering
-and 14 drew in the very first working picture, including blade and husk. A separate
-check of the four orders covered the unready case, normal stop and disposal. The
-new leftmost extent is −0.360, still inside −0.515. TypeScript was clean.
-
-One more phone run exposed clipped descenders and half a row of translation in
-the folded preview. The row measurement temporarily hides the footer, which was
-also the selector for the layout change. `ui/look.css` now keys it on the panel's
-expanded state instead. Retested the same toss and count with complete translations.
-
-## Handoff
-
-The existing keepsake matches the order. The conversation camera could lose most
-of its two seconds by blending to the reverse angle. The first six frames on a
-phone showed a cart rail, a boat, then sunbeds. Even a second in, half the large
-coconut was outside the right edge. Immediately cutting to the hand exposed the
-same first-frame material delay as the seller's props.
-
-In `cinematic.ts` I end the blend for the coconut close-up once `gifts.ts` reports
-a drawable piece. The existing grip, order and two seconds are unchanged. Tested
-the cut in the game with a small coconut without a straw and a large one with it.
-Both showed the whole fruit in hand with 1.8 s of the close-up still to go.
-The integrated type check is clean.
+* At 50 Hz the projected extents of the large order were −0.360 to 0.410 across,
+  −0.368 to 0.421 up (offset divided by depth), inside ±0.515 and ±0.465.
+  Props peaked at 1,386 triangles with straw and 1,210 without. Highest observed
+  town draws during testing were 394,634 on phone and 1,522,360 on computer.
+* The seven runtime files minified separately with esbuild and compressed together
+  with gzip -9 grew by 4,923 bytes against `origin/realistic-sample` (13,104 before
+  compression). No new assets, lights or shaders.
+* `npx tsc --noEmit -p .` passed. Seven tests first exceeded five seconds under load.
+  All 17 passed twice with `npx vitest run --project es tests/es/cocos.test.ts --testTimeout=120000 --hookTimeout=120000`.
