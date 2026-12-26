@@ -26,12 +26,20 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 - **Pharmacy corner** in `maple/main.ts`. Shift the pumpkin 40 cm across and 9 cm toward the window to (-81.27, -.35) and put the base on the paving at .152. The same check now includes the pumpkin. The closest of 32 staves clears the full pumpkin radius by 59.7 mm at the vertices, up from −169.8 mm. It takes up less pavement than before.
 
+- **Window displays** in `maple/display.ts`. On the pharmacy branch alone, vary heights and stock on small oak stands. At the door, a white mortar with its wooden pestle echoes the hanging sign. The window names First Aid and Vitamins match the two departments inside. Joined paper bands replace the dashes on the bottles. The two 6.38 m display builds together drop from 3,128 → 1,966 triangles including lamps and reveals, or 1,968 → 1,912 with fine pieces removed, before the two little signs. Contents extend 11.5–46.7 cm into the wall within the 7–52 cm recess.
+
 ## To pass on
 
 - In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.
 
+## Recheck
+
+After changes to fixed outdoor geometry I used the same sample renderer and cameras with `light=0`, keeping the old sheets off the new shapes. Treat these as shape, clearance and readability checks. The final light and colour need a pass after the bake. The rooms use the supplied lighting.
+
+- The phone trolley view now shows three different closures and grips. From the lamp post and across Main the two low urns leave the gold lights and lobby sign unobstructed. In the oblique view at (-93, 1.65, -16.35) the plants beyond the cart change from pale asters to yellow to rust. Also checked at hand height and from .49 m for wheel contact.
+
 ## Checks
 
-First pass at 768 × 432 with `town_at.mjs` (8 hotel front, 10 pool and garden, 10 street and shop) and `room.mjs --guests --hero=woman` (10 per room, lit true). Both room walks include the follow camera, the conversation at the plan's approach point, the counter, opposite seating or aisles, a look back at the exit and details at 1.65 m. Phone pass and both desktop room walks complete. Desktop street walk in progress. English `check_pavements.mjs` on the existing map reports 0 objects and 0 paths in conflict.
+First pass at 768 × 432 with `town_at.mjs` (8 hotel front, 10 pool and garden, 10 street and shop) and `room.mjs --guests --hero=woman` (10 per room, lit true). Both room walks include the follow camera, the conversation at the plan's approach point, the counter, opposite seating or aisles, a look back at the exit and details at 1.65 m. All 48 locations checked on both tiers. English `check_pavements.mjs` on the existing map reports 0 objects and 0 paths in conflict.
 
 Both English interiors returned zero unsupported pieces with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_room.ts ROOM`. Back-face candidates (25 hotel and 27 pharmacy) are ray hits to inspect, not a count of visible holes. I left the first round's pool climb and map work alone.

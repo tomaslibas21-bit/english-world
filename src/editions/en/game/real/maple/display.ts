@@ -91,6 +91,48 @@ function bakery(k:Kit,i:number) {
   }
 }
 
+// The mortar from the hanging sign, then the same departments as on the shelves inside.
+function pharmacy(k:Kit,i:number) {
+  const pine=hex("#265445"), blue=hex("#365675"), amber=hex("#a45524");
+  const h=[.143,.312,.156,.207,.286,.138,.26,.18][i];
+  plinth(k,.918,h);
+  if(i===1||i===4) {
+    SIGNS.push({...k.place([0,(h-.035)/2,.161]),w:.77,h:.188,text:i===1?"First Aid":"Vitamins",
+      bg:"#234439",fg:"#faebc8",edge:"#d7bb89",font:"serif"});
+  }
+  const bottle=(x:number,t:number,tint:RGB)=>{
+    const label=.23*t;
+    k.lathe("gloss",x,h,0,[[.076,0],[.083,label]],6,{tint,lm:2});
+    k.lathe("trim",x,h,0,[[.083,label],[.083,.61*t]],6,{tint:pearl,lm:2});
+    k.lathe("gloss",x,h,0,[[.083,.61*t],[.083,t-.079],[.041,t-.029],[.041,t]],6,{tint,lm:2});
+    k.lathe("lampBrass",x,h+t,0,[[.047,0],[.047,.042],[0,.042]],6,{tint:metal,lm:1});
+  };
+  const carton=(x:number,t:number,tint:RGB)=>{
+    k.box("trim",x,h,0,.165,t,.133,{tint:pearl,lm:2});
+    k.rect("trim",[x-.0825,h+t-.052,.068],[.165,0,0],[0,.052,0],{tint,lm:1});
+    k.rect("trim",[x-.047,h+t*.44-.016,.068],[.094,0,0],[0,.032,0],{tint,lm:1,fine:true});
+    for(const s of [-1,1]) k.rect("trim",[x-.016,h+t*.44+s*.016,.068],[.032,0,0],[0,s*.031,0],{flip:s<0,tint,lm:1,fine:true});
+  };
+  if(i===3) {
+    k.lathe("gloss",-.068,h,0,[[.118,0],[.105,.036],[.075,.05],[.144,.156],[.16,.205],
+      [.137,.206],[.086,.096],[0,.081]],12,{tint:pearl,lm:3});
+    k.tube("wood",[[-.068,h+.087,0],[-.194,h+.336,0],[-.207,h+.367,0],[-.211,h+.376,0]],
+      t=>t===1?0:.032+.009*t,8,{tint:oak,lm:2});
+    bottle(.246,.293,amber);
+  } else if(i===1||i===4||i===7) {
+    const s=i===4?-1:1, c=i===1?pine:i===4?amber:blue;
+    carton(-s*.234,.268,c);
+    carton(0,i===7?.218:.385,c);
+    if(i===1) carton(.234,.268,c);
+    else bottle(s*.234,.314,i===7?pine:amber);
+  } else {
+    const s=i<3?-1:1;
+    bottle(s*.167,i%2?.285:.378,i===0||i===5?amber:pine);
+    if(i===2||i===5) bottle(-s*.124,i===2?.247:.395,i===2?blue:pine);
+    else carton(-s*.145,i===6?.322:.222,i===6?blue:pine);
+  }
+}
+
 /** The first half metre of a window has real depth. The glass behind it draws the room and reflects the street. */
 export function display(k: Kit, w: number, bays: number, name: string, right=false) {
   const brass=hex("#bc8b49"), c=hex("#473023"), width=w/bays;
@@ -108,18 +150,11 @@ export function display(k: Kit, w: number, bays: number, name: string, right=fal
     }
     const index=i+(right?bays:0);
     k.at(x,0,-.291,0,()=>k.with({lift:[1.32,1.26,1.18]},()=>{
+      if(drugs) pharmacy(k,index);
       if(name==="Threads") knitwear(k,index);
       if(name==="Snip & Style") hairCare(k,index);
       if(name.includes("Sunny Cup")) bakery(k,index);
     }));
-    if (drugs) for (let j=-1;j<2;j++) {
-      if((index===1||index===6)&&j!==0) continue;
-      const t=x+j*(index%2?.231:.286),h=(j===0?.34:.24)*(.8+((index+2*j+5)%4)*.123);
-      k.lathe("gloss",t,0,-.26,[[.09,0],[.096,.04],[.096,h*.84],[.061,h],[0,h]],8,{tint:hex(j===1?"#914e26":"#d6c5a4"),lm:2});
-      k.lathe("trim",t,h*.28,-.26,[[.097,0],[.097,h*.35]],8,{tint:hex("#faedcf"),lm:2,fine:true});
-      k.box("trim",t,h*.425,-.161,.096,.014,.006,{tint:hex("#613b29"),lm:1,fine:true,skip:"n"});
-      k.lathe("lampBrass",t,h,-.26,[[.072,0],[.074,.042],[0,.05]],8,{tint:brass,lm:1,fine:true});
-    }
   }
   if (diner) {
     k.tube("lampBrass",[[-w/2,.683,-.201],[w/2,.683,-.201]],.011,6,{tint:brass,lm:1});
