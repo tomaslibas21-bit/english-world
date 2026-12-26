@@ -11,7 +11,7 @@ import type { Tier } from "../materials";
 import type { Field } from "../person";
 import { fieldOf } from "../person";
 import { Sunlight } from "./beams";
-import { loadRoom, loadShape, picture, type CellShape } from "./data";
+import { large, loadRoom, loadShape, picture, type CellShape } from "./data";
 import { makeDress, type Rows } from "./dress";
 import { glyphs, Relics } from "./relics";
 import { rockMaterial } from "./rock";
@@ -78,7 +78,7 @@ export async function loadGrotto(r: THREE.WebGLRenderer, tier: Tier, base: strin
   /** a look round from the middle of the hall, for what is wet and shines */
   const lookRound = (c: Cell) => { const spots = [[4.5, 3.4, -17], [-15, 2.6, -64], [-6, 2.8, -97], [13, 2.8, -136], [6, 3.2, -169]][c.i], e = new THREE.CubeCamera(0.1, 120, c.envRt), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; e.position.set(spots[0], spots[1], spots[2]); const vis = cells.map((q) => q?.group.visible), ev = S.uEV.value; S.uEV.value = 1; cells.forEach((q) => q && (q.group.visible = q === c)); c.group.visible = true; const w = c.water.group.visible; c.water.group.visible = false; useSun(c); if (c.sun) c.sun.group.visible = false; scene.add(e); e.update(r, scene); scene.remove(e); if (c.sun) c.sun.group.visible = true; c.water.group.visible = w; cells.forEach((q, i) => q && (q.group.visible = vis[i] ?? true)); r.toneMapping = tone; S.uEV.value = ev; c.env.value = c.envRt.texture; };
   const retry: number[] = [];
-  const need = (i: number): Promise<void> => gone || performance.now() < retry[i] ? Promise.resolve() : (wait[i] ??= (async () => { const shape = await loadShape(`${base}grotto-${i}${s}.bin`), [light, air] = await Promise.all([picture(`${base}grotto-light-${i}${s}.webp`), loadRoom(`${base}grotto-room-${i}.webp`, shape.info.room)]); if (gone) { shape.geo.dispose(); light.dispose(); air.dispose(); return; } const c = await bits(make(i, shape, light, air)); if (gone) { c.dispose(); return; }
+  const need = (i: number): Promise<void> => gone || performance.now() < retry[i] ? Promise.resolve() : (wait[i] ??= (async () => { const shape = await loadShape(`${base}grotto-${i}${s}.bin`), [light, air] = await Promise.all([large(`${base}grotto-light-${i}${s}.webp`), loadRoom(`${base}grotto-room-${i}.webp`, shape.info.room)]); if (gone) { shape.geo.dispose(); light.dispose(); air.dispose(); return; } const c = await bits(make(i, shape, light, air)); if (gone) { c.dispose(); return; }
     /* (its programs, then a stroke of each thing: they came all at once with the look round, half a second in which nothing moved) */ const cam = new THREE.PerspectiveCamera(); await warm(r, pc, c.group, scene, cam).catch(() => {}); if (!gone) await unseen(r, pc, c.group, scene, cam, true, () => gone).catch(() => {}); if (gone) { c.dispose(); return; } cells[i] = c; scene.add(c.group); lookRound(c); })().catch((e) => { retry[i] = performance.now() + 15000; wait[i] = null; console.warn("grotto", i, e); }));
   const eyes = { ev: 0 }, seen = new THREE.Frustum(), PV = new THREE.Matrix4(), gate = new THREE.Sphere(), aim = new THREE.Vector3();
   const spare: ((on: boolean) => void)[] = []; let here = -1, around: THREE.Texture | null = null;

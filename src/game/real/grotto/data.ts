@@ -1,7 +1,7 @@
 // Reads the grotto's own files (tools/real/grotto/pack.py makes them): the skin of a cell's rock, the light on it, and
 // the light in its air as a book of small pictures the graphics card can look up anywhere.
 import * as THREE from "three";
-import { loadPicture } from "../thrift";
+import { loadPicture, pictureBeside } from "../thrift";
 import { fetchFile } from "../line";
 
 export interface RoomInfo { n: [number, number, number]; o: [number, number, number]; s: [number, number, number] }
@@ -24,6 +24,7 @@ export async function loadShape(url: string): Promise<CellShape> {
   const lo = raw("ilo") as Uint8Array, hi = raw("ihi") as Uint16Array, idx = n > 65535 ? new Uint32Array(lo.length) : new Uint16Array(lo.length); for (let i = 0, h = 0; i < lo.length; i++) { const v = h - (lo[i] | (hi[i] << 8)); idx[i] = v; if (v === h) h++; }
   const g = new THREE.BufferGeometry(), M = new THREE.InterleavedBuffer(mix, 8); g.setAttribute("position", new THREE.BufferAttribute(at3, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true)); g.setAttribute("uv", new THREE.BufferAttribute(st, 2)); g.setAttribute("aA", new THREE.InterleavedBufferAttribute(M, 4, 0, true)); g.setAttribute("aB", new THREE.InterleavedBufferAttribute(M, 4, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return { info, geo: g, raw };
 }
+/** (the large ones, the light on the rock, unpacked beside the page: nobody reads them) */ export const large = (url: string) => pictureBeside(url, false).then((t) => { t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; });
 export const picture = (url: string) => loadPicture(url).then((t) => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; });
 /** The light in the air: a block of places, one for each of the six ways one can look, one over the other. */
 export async function loadRoom(url: string, r: RoomInfo): Promise<THREE.Data3DTexture> {

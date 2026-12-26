@@ -1,7 +1,7 @@
 // Saves memory without anybody seeing it. A phone closes a page that takes too much: so whatever is on the graphics card isn't kept a second time in the
 // page's own memory, numbers are only as long as they have to be, and pictures nobody looks at (the colour behind a shadow) are as small as they can be.
 import * as THREE from "three";
-import { AGAIN, arrived, rest, standstill } from "./line";
+import { AGAIN, arrived, fetchFile, rest, standstill } from "./line";
 import { clearWaiting, still } from "./squeeze";
 
 /** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
@@ -20,6 +20,18 @@ export async function loadPicture(url: string, fresh = false): Promise<THREE.Tex
     } catch (e) { if (still || !AGAIN[i]) throw e; }
     await rest(AGAIN[i]);
   }
+}
+/** Computers with a browser of Chromium's family: a picture can be unpacked beside the page. */
+const BESIDE = typeof createImageBitmap === "function" && typeof navigator !== "undefined" && /Chrom(e|ium)\/\d/.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent);
+/** The same for large pictures that come while somebody walks about. Out of an <img> the card gets its points only when it first wants them, and the page unpacks them there and then: thirty milliseconds for 2048 x 2048 points,
+ *  two late pictures for each. Here they are unpacked beside the page and handed over finished; then the page lets go of them, so nobody can read them later. `over`: whether it is turned over (three.js: `flipY`, which has no say in
+ *  a finished picture: say it here, not afterwards). */
+export async function pictureBeside(url: string, over = true, fresh = false): Promise<THREE.Texture> {
+  if (BESIDE && THRIFT.on && !THRIFT.phone) try {
+    const got = await fetchFile(url); if (!got.ok) throw new Error("no picture " + url); const im = await createImageBitmap(await got.blob(), { imageOrientation: over ? "flipY" : "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    const size = { width: im.width, height: im.height }, t = new THREE.Texture(im as unknown as HTMLImageElement), away = () => { im.close(); (t.source as { data: unknown }).data = size; }; t.flipY = over; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; away(); }; t.addEventListener("dispose", away); return t;
+  } catch (e) { console.warn("beside", url, e); }
+  const t = await loadPicture(url, fresh); t.flipY = over; return t;
 }
 /** Three clamps to MAX_SAMPLES, but multisampling may be absent specifically for RGBA16F. */
 export function halfSamples(r: THREE.WebGLRenderer, requested: number) {
