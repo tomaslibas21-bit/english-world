@@ -10,9 +10,26 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 - **Door furniture.** The two casks are 1.10 and 1.09 times the same model, with different flowers. Both sills carry the same 2.63 m clay box. In the English planting pass both sets of blooms become daisies.
 - **Coast road.** In `town/ground.ts` the sand from x 134 starts at z −71.98, y .03 and drops straight to −.42 at z −75. At z −72.4 that puts it some 15 cm above the bed the water uses for foam. The rocks are six-sided rings with vertical skirts in `far/things.ts`.
 
+## First phone views
+
+| View | Before / 10 | After / 10 | What gave it away |
+| --- | ---: | ---: | --- |
+| front | 6.3 | — | Twin boxes and casks frame a clump right in the entrance. |
+| lawn | 5.5 | — | A hydrangea and straw grow straight through the route from the pond. |
+| door | 6.9 | — | Through the safety strip the sample cartons are a repeated row of blank blocks. |
+| left | 6.6 | — | Identical white sprays hang above a bare clay face. The mill looks out on square rocks. |
+| right | 6.7 | — | A duplicate box behind the second cask makes a mirror of the west front. |
+| cycles | 6.2 | — | A clean diagonal slices the pale ground off at the water. Tan blocks rise beyond it. |
+| picnic | 7.1 | — | The table casts a good shadow. Behind it the second identical window box stands out. |
+| side | 6.5 | — | The north glass catches the clouds, but the road shoulder is an abrupt seam lined in blocks. |
+| rear | 7.8 | — | Consistent brick, stone sills and reflected sky. The tree brushes the high brickwork. |
+| approach | 6.5 | — | Legible mill sign and tall steel glazing, but the lawn boils down to two isolated tufts. |
+
 ## Cameras
 
 Use the following JSON with `tools/real/town_at.mjs`, once with `--phone --size=640x360` and once with `--size=960x540`. Eyes at 1.65 m except the approach and two views from the air. Angles in degrees.
+
+The first computer load hit the 400 s timeout in `town_at`. For the computer pass I used `CHROME=/usr/bin/chromium REAL_PORT=5212 node tools/real/eastern-pass.mjs OUT CAMS.json` with the same cameras, sample page, people and film. It gives the page longer to open and renders scenery once after the windows load. The phone option uses the game's thrift setting. Incidental passers-by can differ between passes.
 
 <details>
 <summary>Positions, targets and fields of view</summary>
