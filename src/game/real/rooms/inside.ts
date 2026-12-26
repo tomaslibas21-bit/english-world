@@ -15,6 +15,7 @@ import { Acts } from "../talkacts";
 import { TalkCam, type Clear } from "../talkcam";
 import { between } from "./block";
 import { Seat } from "./seat";
+import { LIBRARY_CHAIRS } from "../../world/libraryRoom";
 import { Melt } from "../melt";
 import { Pace, Follow, castWalker, talkShot, turnTo } from "../play";
 import type { Film } from "../stage";
@@ -154,11 +155,34 @@ export class Inside {
   private unplay(all = false) { const q = this.scene; if (q?.on) { q.on = false; if (q.s?.soft && !all) this.back = { cam: this.cam.clone(), at: this.hero.root.position.clone(), t: 0 }; q.s?.leave(); for (const [p, x] of this.away.splice(0)) p.x = x; this.hero.root.visible = true; } if (all) { for (const o of this.scenes.values()) { o.cancel?.(); o.s?.dispose(); } this.scenes.clear(); this.scene = this.back = null; } }
   /** Draws a game's picture; the room alone while its scene is still on its way. */
   play(g: Play, eye: THREE.PerspectiveCamera, actors: Actor[], film: Film | null, target: THREE.WebGLRenderTarget | null, size: THREE.Vector2, dt: number, fresh: boolean): boolean {
-    const R = this.room, h = this.hero, r = this.r, cam = this.cam; if (!R || !g.now) return false; this.call(g.id); if (this.unavailable.has(g.id)) return false; if (!this.inn) { this.inn = true; this.tell.get(R.id)?.(); this.tell.delete(R.id); R.scene.add(h.root); R.enter(this.field); h.ground = () => 0; } const q = this.scene, s0 = q?.id === g.id ? q.s : null, /* (whom one plays with is being made still: the game waits for them behind the fade, instead of beginning with a stand-in) */ late = !!s0 && !!q && !q.on && [...(s0.own ?? [])].some((id) => this.stand.has(id) && !this.cast?.get(id)) && (this.held ||= performance.now()) + 15000 > performance.now(), s = late ? null : s0; if (!late) this.held = 0; let from: THREE.PerspectiveCamera | undefined; if (q && s && !q.on) { q.on = true; if (s.soft && !fresh) from = cam.clone(); this.back = null; s.enter(); fresh = true; for (const p of this.folk?.people ?? []) if (s.keep && !s.keep(p.x, p.z)) { this.away.push([p, p.x]); p.x = 1e4; } } this.was.set(1e6, 0, 0); this.talk = 0; this.follow.snap(); SEE.a.value.w = 0; for (const o of this.scenes.values()) if (o !== q) o.s?.idle?.();
+    const R = this.room, h = this.hero, r = this.r, cam = this.cam; if (!R || !g.now) return false; this.call(g.id); if (this.unavailable.has(g.id)) return false; if (!this.inn) { this.inn = true; this.tell.get(R.id)?.(); this.tell.delete(R.id); R.scene.add(h.root); R.enter(this.field); h.ground = () => 0; }
+    // Reading has its own hands, book and lens. Walk to the armchair while
+    // these load, and let the scene take over only once on the cushion.
+    let melt = false;
+    if (g.id === "reading") {
+      const c = LIBRARY_CHAIRS[g.now.chair] ?? LIBRARY_CHAIRS[0], p = h.root.position;
+      if (this.chair && this.chair.chair[0] !== c.x) this.letGo();
+      if (!this.chair) {
+        const near = this.seen === R.id && Math.hypot(p.x - c.approach.x, p.z - c.approach.z) < 0.5;
+        this.chair = new Seat(R, [c.x, c.z, c.rot, 0.46], near ? p : c.approach, near ? h.root.rotation.y : c.rot + Math.PI, this.aroundChair(actors), true);
+        melt = near && this.chair.cut;
+      }
+    } else if (this.chair) this.letGo();
+    const seat = this.chair, taking = seat && seat.time < seat.total;
+    if (seat && !taking) h.pose = "sit";
+    const q = this.scene, s0 = q?.id === g.id ? q.s : null, /* (whom one plays with is being made still: the game waits for them behind the fade, instead of beginning with a stand-in) */ late = !!s0 && !!q && !q.on && [...(s0.own ?? [])].some((id) => this.stand.has(id) && !this.cast?.get(id)) && (this.held ||= performance.now()) + 15000 > performance.now(), s = late || taking ? null : s0; if (!late) this.held = 0; let from: THREE.PerspectiveCamera | undefined; if (q && s && !q.on) { q.on = true; if (s.soft && !fresh) from = cam.clone(); this.back = null; s.enter(); fresh = true; for (const p of this.folk?.people ?? []) if (s.keep && !s.keep(p.x, p.z)) { this.away.push([p, p.x]); p.x = 1e4; } } this.was.set(1e6, 0, 0); this.talk = 0; this.follow.snap(); SEE.a.value.w = 0; for (const o of this.scenes.values()) if (o !== q) o.s?.idle?.();
     /* (its scene isn't there yet: the room as one saw it last, until it is) */ if (!s && this.seen !== R.id) { /* (one has only just come in: from the door, over the learner's shoulder) */ const P = R.plan.spawn; this.seen = R.id; h.root.position.set(P.x, 0, P.z); h.root.rotation.y = P.rot; cam.position.set(P.x - Math.sin(P.rot) * 1.5 - Math.cos(P.rot) * 0.45, 1.72, P.z - Math.cos(P.rot) * 1.5 + Math.sin(P.rot) * 0.45); cam.up.set(0, 1, 0); cam.lookAt(P.x + Math.sin(P.rot) * 3, 1.25, P.z + Math.cos(P.rot) * 3); cam.fov = size.x < size.y ? 62 : 46; cam.zoom = 1; }
-    const wait = !s; if (!wait) cam.copy(eye, false); else { cam.aspect = size.x / size.y; if (cam.view) cam.clearViewOffset(); h.update(dt, 0, 0, cam, size.y); } cam.near = 0.06; cam.far = 90; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); h.root.visible = !!s || wait; /* (no stand-in for whom the scene moves) */ for (const id of this.stand.keys()) { if (!s?.own?.has(id) && !this.cast?.get(id)) continue; const w = this.stand.get(id), one = w && this.folk?.people.find((p) => p.s === w); if (one) one.x = 1e4; } const lens = s?.update({ dt, fresh, now: g.now, cam, size, actors, from }) ?? {}; cam.updateMatrixWorld(true); eyes.copy(h.head).setY(h.head.y + 0.055); R.update(dt); h.root.userData.floor = undefined; this.folk?.update(dt, cam, h.root.position, [h.root, ...(this.cast?.roots ?? [])]); this.cast?.update(dt, cam, size.y, eyes, actors.filter((a) => !s?.own?.has(a.id)), null, s?.own);
+    const wait = !s; if (!wait) cam.copy(eye, false); else { cam.aspect = size.x / size.y; if (cam.view) cam.clearViewOffset();
+      if (seat && !melt) {
+        seat.step(h, dt, true); h.look = null; h.chat = false;
+        h.update(dt, seat.speed, seat.spin, cam, size.y);
+        cam.zoom = 1; seat.view(cam, h, cam.aspect, this.clear);
+      } else h.update(dt, 0, 0, cam, size.y);
+    } cam.near = 0.06; cam.far = 90; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); h.root.visible = !!s || wait; /* (no stand-in for whom the scene moves) */ for (const id of this.stand.keys()) { if (!s?.own?.has(id) && !this.cast?.get(id)) continue; const w = this.stand.get(id), one = w && this.folk?.people.find((p) => p.s === w); if (one) one.x = 1e4; } const lens = s?.update({ dt, fresh, now: g.now, cam, size, actors, from }) ?? {}; cam.updateMatrixWorld(true); eyes.copy(h.head).setY(h.head.y + 0.055); R.update(dt); h.root.userData.floor = undefined; this.folk?.update(dt, cam, h.root.position, [h.root, ...(this.cast?.roots ?? [])]); this.cast?.update(dt, cam, size.y, eyes, actors.filter((a) => !s?.own?.has(a.id)), null, s?.own);
     if (this.pads) { const D = this.pads; D.begin(); for (const [id2, p] of this.stand) { const o = this.cast?.get(id2)?.root; if (o?.visible && !s?.own?.has(id2)) D.add(o.position.x, o.position.z, o.rotation.y, p.seat !== undefined); } for (const f of s?.feet?.() ?? []) D.add(...f); D.end(); } MOVES.on.value = 0; if (h.root.visible) { const lit = h.lamp.fill.value < 0.999; if (lit) { mix.copy(SUN); SUN.copy(h.lamp.dir.value); } castWalker(r, h); if (lit) SUN.copy(mix); } s?.shades?.(); r.toneMappingExposure = adapted(R.exposure * (lens.stop ?? 1), R.white);
-    if (film) { film.size(size.x, size.y); film.focus = lens.focus ?? 0; film.aperture = lens.aperture ?? 0; film.extra = null; film.render(R.scene, cam, target); } else { r.setRenderTarget(target); r.render(R.scene, cam); } return true;
+    if (film) { film.size(size.x, size.y); film.focus = lens.focus ?? 0; film.aperture = lens.aperture ?? 0; film.extra = null; film.render(R.scene, cam, target); } else { r.setRenderTarget(target); r.render(R.scene, cam); }
+    if (melt && !target) { this.melt.keep(r.domElement); this.melt.go(true); }
+    return true;
   }
   private drop() { this.unwatch?.(); this.unwatch = undefined; this.unplay(true); this.unavailable.clear(); if (this.room) marks(null); if (this.inn) this.exit();
     this.meter = null; this.sights = []; this.desks = []; this.stand.clear(); this.follow.inside = null; /* (straight from one room into another: the learner comes along) */ this.pads?.dispose(); this.pads = null; this.cast?.dispose(); this.cast = null; this.folk?.dispose(); this.folk = null; this.room?.dispose(); this.room = null; }

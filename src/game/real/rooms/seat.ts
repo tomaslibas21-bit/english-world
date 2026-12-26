@@ -39,6 +39,7 @@ export class Seat {
   private start: number;
   private last = new THREE.Vector3();
   private heading: number;
+  private outward = false;
   time = 0;
   speed = 0;
   spin = 0;
@@ -107,6 +108,9 @@ export class Seat {
 
   /** One clock also drives the sit in hero-move. Turning back halfway is safe. */
   step(h: Hero, dt: number, inwards: boolean) {
+    // After reading, the way ahead is already open. Walk out facing
+    // the aisle, as the game does on returning the walking controls.
+    if (this.reading && this.time === this.total) this.outward = !inwards;
     this.time = Math.max(0, Math.min(this.total, this.time + (inwards ? dt : -dt)));
     const t = this.time - this.approach, s = this.side, a = this.chair[2], p = h.root.position;
     const down = unit((t - across) / lower), slide = ease((t - across - 0.78) / (settle - 0.78));
@@ -124,6 +128,7 @@ export class Seat {
       f += turn(f, toward) * ease(t / 0.36);
       f += turn(f, a) * ease((t - 0.48) / 0.49);
     }
+    if (this.outward) f = a;
     this.speed = t >= across ? 0 : this.last.distanceTo(p) / Math.max(dt, 0.001);
     this.spin = turn(this.heading, f) / Math.max(dt, 0.001);
     this.heading = h.root.rotation.y = f;
@@ -135,13 +140,19 @@ export class Seat {
     // Step across the open space one foot at a time. Both heels must clear
     // the front legs before the chair can join the table.
     const feet = [1, -1].map(g => {
+      if (this.reading) {
+        const u = ease((t - (g > 0 ? 0.19 : 0.43)) / 0.45), angle = f - a;
+        const x = g * 0.126 * Math.cos(angle);
+        const z = 1.29 - 0.59 * ease(t / 0.61) - g * 0.123 * Math.sin(angle) - slide * (0.075 + g * 0.035);
+        return this.at(x, z).setY(0.062 * Math.sin(Math.PI * u));
+      }
       const first = g !== s, u = ease((t - (first ? 0.28 : 0.55)) / 0.42);
       const x = s * (first ? 0.59 : 0.75) * (1 - u) + g * 0.112 * u;
       const around = first ? 0.11 * Math.sin(Math.PI * u) : 0;
       const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.pull * slide + around;
       return this.at(x, z).setY(0.074 * Math.sin(Math.PI * u));
     });
-    h.move.chair = { down, feet, plant: this.reading ? 0 : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease(t / 0.17) * (1 - ease((t - 0.46) / 0.23)),
+    h.move.chair = { down, feet, plant: this.reading ? ease((t - 0.14) / 0.2) : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease(t / 0.17) * (1 - ease((t - 0.46) / 0.23)),
       rail: this.at(s * 0.247, 0.075 - out).setY(h.seat + 0.255) };
   }
 

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { mover } from "./gait";
-import { CALF, FOOT, HAND, PEL, S1, SIDE, THIGH } from "../../src/game/real/hero-move";
+import { BALL, CALF, FOOT, HAND, PEL, S1, SIDE, THIGH } from "../../src/game/real/hero-move";
 import type { Hero } from "../../src/game/real/hero";
 import { ROOMS } from "../../src/game/real/rooms";
 import { Block } from "../../src/game/real/rooms/block";
@@ -56,7 +56,18 @@ for (const [id, load] of Object.entries(ROOMS)) {
           const p = local(hips);
           error = Math.max(error, Math.hypot(p.x, p.z - (reading ? 0.1 : 0)));
         }
-        if (reading) continue;
+        if (reading) {
+          for (const o of [0, SIDE]) {
+            const ankle = local(at(FOOT + o)), knee = local(at(CALF + o)), toe = local(at(BALL + o));
+            // Outer edge of the armchair's base at .44 and cushion at .40.
+            leg = Math.min(leg, Math.min(ankle.z, toe.z) - 0.44 - 0.075);
+            for (const y of [0.23, 0.31, 0.38, 0.42]) {
+              const p = ankle.clone().lerp(knee, (y - ankle.y) / (knee.y - ankle.y));
+              leg = Math.min(leg, p.z - (y < 0.32 ? 0.44 : 0.40) - 0.057);
+            }
+          }
+          continue;
+        }
         const edge = (p: THREE.Vector3) => id === "the-pier" ? Math.hypot(p.x, p.z + 3.5) - 0.74 : Math.hypot(Math.max(0, Math.abs(p.x - 8.6) - 1.25), Math.max(0, Math.abs(p.z + 5.7) - 0.5));
         for (const [j, r] of [[PEL, 0.14], [S1, 0.14], [THIGH, 0.095], [CALF, 0.072], [HAND, 0.04]]) {
           for (const o of j < THIGH && j !== HAND ? [0] : [0, SIDE]) {
@@ -76,7 +87,7 @@ for (const [id, load] of Object.entries(ROOMS)) {
           }
         }
       }
-      console.log(key, who, seat.side, seat.cut ? "cut" : "walk", seat.total.toFixed(2), "s, m/s, rad/s", speed.toFixed(2), spin.toFixed(2), "mm pull, seat error, table, leg, rail", ...[pull, error, table, leg, rail].map(v => Math.round(v * 1000)));
+      console.log(key, who, seat.side, seat.cut ? "cut" : "walk", seat.total.toFixed(2), "s, m/s, rad/s", speed.toFixed(2), spin.toFixed(2), "mm pull, seat error, table, leg, rail", ...[pull, error, table, leg, rail].map(v => v === 10 ? "—" : Math.round(v * 1000)));
       assert(!seat.cut && seat.total <= 2.5 && speed < 1.6 && error < 0.03);
       assert(Math.min(table, leg, rail) >= 0);
       assert(Math.hypot(root.position.x - x, root.position.z - z) < 1e-5);

@@ -57,3 +57,9 @@ In hero-move.ts the existing sit and hand controls now also carry the feet with 
 ### The camera on the way back
 
 The first pier film lost sight of the feet on standing up. A visibility test starting near the hips saw the chair's own backrest and switched to the high fallback. In `rooms/seat.ts` I test from the chest and head while framing the whole body. Replayed Camila at 30 Hz, inspected frames every .2 s. The eye stays at (2.59, 1.82, −1.80) throughout both movements, with a cut to the conversation and back. No flight through the guest. TypeScript clean.
+
+### Library armchairs
+
+On `readingSeat.arrive` the game's player moves 1.62 m in a frame. The old reading film put the learner straight into the book pose. In `rooms/inside.ts` I now begin from the last visible approach. The reader and book take over when the shared sit in `rooms/seat.ts` has finished. The armchairs stay put. On leaving, stand and walk out facing the aisle. The first test film showed a heel disappearing under the cushion when the book went away. The extended leg check measured 27 mm of overlap on chair 1. With both feet guided through the change of pose the minimum is 47 mm clear on both chairs, 2.41 s each. Both editions, both learners, 60 Hz. TypeScript clean.
+
+`tools/real/seat_rows.mjs` runs the real room renderer and `Inside.draw` / `Inside.play` at 30 Hz for both learners and phone proportions, saving every sixth frame outside the repository. It includes the book and the return to walking. I saw the man stand with both shoes still in front of the blue armchair. The rows for the other combinations are being checked too.
