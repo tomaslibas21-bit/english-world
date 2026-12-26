@@ -19,6 +19,8 @@ I took the 50 minutes in the order over the general 90. Starting point `edb71bce
 
 5. **Hours and offers, C3/C11, R2/R3/R11.** The clinic notice stranded the h for Friday's closing time on Saturday’s line. The narrow yellow board broke “por día” in two. In `town/east.ts` each unit stays with its number and the day rate stays together. The clinic card is 8 cm wider. `town/decals.ts` puts “Kilómetros libres” one pane over and 55 cm higher, above the fern. No amounts or opening times changed.
 
+6. **Bench, C4/S4.** In `plants.ts` the orange ixora stood at x 93.72 with the bench arm at 93.85. Moved just that plant 42 cm west toward the centre of its bed. Same seed, size, bed and bench.
+
 ## First walk · before touching the scene
 
 - On phone at R4 and R5 the caps hang by themselves. In `town/plan.ts` the solid core used to hide things inside rental starts at z 2.1. The open bay goes to 3.1. The oil cans at z 2.83 are inside that core. The 6 m squares in `squares.ts` split the row at x 78.
