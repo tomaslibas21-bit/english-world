@@ -97,3 +97,14 @@ and the right keepsake appeared in hand.
   compression). No new assets, lights or shaders.
 * `npx tsc --noEmit -p .` passed. Seven tests first exceeded five seconds under load.
   All 17 passed twice with `npx vitest run --project es tests/es/cocos.test.ts --testTimeout=120000 --hookTimeout=120000`.
+
+## Leaving the cart
+
+On a fresh 390×640 phone I closed once while ordering and once during the toss.
+Both removed the prop group and the show layout. Before payment there was no
+keepsake. After payment the game awarded the chosen coconut, as specified by
+`Game.ts` even on an early exit. A late speech callback left the show off.
+
+Both the normal and early paid exits still flashed the cart rail or pavement
+in the one frame before the close-up became drawable. In `cinematic.ts` hold
+the previous camera unchanged through that wait. Then cut straight to the hand.
