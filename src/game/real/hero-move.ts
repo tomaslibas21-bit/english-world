@@ -8,6 +8,7 @@ import { Gait as Steer } from "../movement";
 import { STEPS_UP, rising, type Rise } from "./climb";
 import { gaits, makeRun, type Gait } from "./hero-run";
 import { TOLD, fits, take, type Take } from "./hero-take";
+import { SEASON } from "./hero-season";
 import { atOnce } from "./turns";
 
 type V3 = THREE.Vector3; type Qt = THREE.Quaternion; type N3 = [number, number, number];
@@ -757,7 +758,7 @@ export class Mover {
     for (const f of this.feet) { yield; const a = J[FOOT + f.s * SIDE], b = J[BALL + f.s * SIDE], u = V(b.x - a.x, 0, b.z - a.z).normalize(), S: number[] = []; let low = 9; for (let i = 0; i < n; i++) if (of[i] === FOOT + f.s * SIDE || of[i] === BALL + f.s * SIDE) { S.push(i); low = Math.min(low, pts[i * 3 + 1]); } if (!S.length) continue; let lo = 0, hi = 0, far = 0, up = 9; const along = (i: number) => (pts[i * 3] - a.x) * u.x + (pts[i * 3 + 2] - a.z) * u.z; for (const i of S) { const t = along(i); far = Math.max(far, t); if (pts[i * 3 + 1] < low + 0.0016) { lo = Math.min(lo, t); hi = Math.max(hi, t); } } far -= 0.006; for (const i of S) if (along(i) > far) up = Math.min(up, pts[i * 3 + 1]); const t = (b.x - a.x) * u.x + (b.z - a.z) * u.z; f.rel[0].set(u.x * lo, low - a.y, u.z * lo); f.rel[1].y = low - a.y; f.tip.set(u.x * (hi - t), low - b.y, u.z * (hi - t)); f.end.set(u.x * (far - t), up - b.y, u.z * (far - t)); }
     yield* this.makeRuns();
     // (a few points spread over each hand and forearm stand for all of them)
-    for (const s of [0, 1]) for (const [b, k] of [[HAND + s * SIDE, 28], [LOW + s * SIDE, 10]]) { yield; const own: V3[] = []; for (let i = 0; i < n; i++) if (of[i] === b || (b % SIDE === HAND % SIDE && of[i] >= BODY && Math.floor((of[i] - BODY) / 15) === s)) own.push(V(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2])); if (!own.length) continue; const pick = [own[0]], d = own.map((q) => q.distanceTo(own[0])); while (pick.length < k) { let m = 0; for (let i = 1; i < own.length; i++) if (d[i] > d[m]) m = i; pick.push(own[m]); own.forEach((q, i) => (d[i] = Math.min(d[i], q.distanceTo(own[m])))); } for (const q of pick) this.hands[s].push({ p: q.clone().sub(J[b]), b }); }
+    for (const s of [0, 1]) for (const [b, k] of [[HAND + s * SIDE, SEASON ? 40 : 28], [LOW + s * SIDE, SEASON ? 28 : 10]] /* (a wide sleeve needs more of them) */) { yield; const own: V3[] = []; for (let i = 0; i < n; i++) if (of[i] === b || (b % SIDE === HAND % SIDE && of[i] >= BODY && Math.floor((of[i] - BODY) / 15) === s)) own.push(V(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2])); if (!own.length) continue; const pick = [own[0]], d = own.map((q) => q.distanceTo(own[0])); while (pick.length < k) { let m = 0; for (let i = 1; i < own.length; i++) if (d[i] > d[m]) m = i; pick.push(own[m]); own.forEach((q, i) => (d[i] = Math.min(d[i], q.distanceTo(own[m])))); } for (const q of pick) this.hands[s].push({ p: q.clone().sub(J[b]), b }); }
   }
 
   // ---- the head
