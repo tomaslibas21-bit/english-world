@@ -168,8 +168,10 @@ export class Seat {
         const z = 1.29 - 0.59 * ease(t / 0.61) - g * 0.123 * Math.sin(angle) - slide * (0.075 + g * 0.035);
         return this.at(x, z).setY(0.062 * Math.sin(Math.PI * u));
       }
-      const first = g !== s, u = ease((t - (first ? 0.28 : 0.55)) / 0.42);
-      const x = s * (first ? 0.59 : 0.75) * (1 - u) + g * 0.112 * u;
+      // Let a crossing chair leg pass the toe before lifting that foot.
+      const first = g !== s, start = first ? (this.aside ? 0.345 : 0.28) : 0.55;
+      const u = ease((t - start) / 0.42);
+      const x = s * (first ? (this.aside ? 0.64 : 0.59) : 0.75) * (1 - u) + g * 0.112 * u;
       const around = first ? 0.11 * Math.sin(Math.PI * u) : 0;
       const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.slide * slide + around;
       return this.at(x + offset * u, z).setY(0.074 * Math.sin(Math.PI * u));

@@ -697,7 +697,7 @@ export class Mover {
     this.speaking(dt, free); if (this.rose) this.hoist(this.rose, this.own1, free); { const on = this.front !== null && this.front > 0.2 && this.front < 0.62 && this.sat < 0.1 && !this.pose; if (on) this.at0 = this.front!; this.touch = clamp(this.touch + (on ? dt / 0.28 : -dt / 0.35), 0, 1); if (this.touch > 0) { const w = this.touch * this.touch * (3 - 2 * this.touch), y = this.J[S3].y + (this.man ? 0.05 : 0.03); this.lead(1, V(-0.17, y, this.at0 - 0.045 - 0.6 * w * (1 - w)), V(-0.12, 1, 0.12), V(0.05, 0, 1), V(-0.6, -1, -0.1), w); free[1] = Math.min(free[1], 1 - w); if (w > 0.4) this.shape[1] = "open"; } } if (this.wall) this.brace();
     if (this.chair?.hold) {
       const { side, rail, hold } = this.chair, s = side < 0 ? 0 : 1, p = this.own1(rail.clone());
-      p.y += (this.man ? 0.131 : 0.113) + 0.20 * Math.sin(Math.PI * hold); p.z -= 0.065;
+      p.y += (this.man ? 0.131 : 0.113) + (side > 0 ? 0.38 : 0.20) * Math.sin(Math.PI * hold); p.z -= 0.065;
       this.lead(s, p, V(0, -0.48, 0.88), V(0, -0.88, -0.48), V(-side, -0.1, -0.6), hold);
       free[s] *= 1 - hold; this.shape[s] = "soft";
     }
@@ -737,7 +737,7 @@ export class Mover {
     if (p === "shade") { const H = J[HEAD]; this.lead(1, this.on(HEAD, -0.130, H.y + (M ? 0.085 : 0.078), H.z + 0.088), V(0.90, 0.16, 0.36), V(0.10, -0.96, 0.10), V(-1, -0.35, 0.35), w); take(1, "flat"); }
     if (p === "clasp") { const c = J[PEL], y = J[S1].y - 0.070, z = this.deep(c.y) + 0.052; this.lead(0, this.on(PEL, 0.052, y, z + 0.012), V(-0.62, -0.72, 0.26), V(-0.35, 0.1, -0.92), V(0.95, -0.2, -0.45), w); this.lead(1, this.on(PEL, -0.030, y + 0.018, z + 0.045), V(0.70, -0.62, 0.20), V(0.20, 0.12, -0.96), V(-0.95, -0.2, -0.45), w); take(0, "soft"); take(1, "soft"); }
     if (p === "heart") { const y = J[S3].y - 0.005 + br; this.lead(1, this.on(S3, -0.050, y - 0.030, this.deep(y) + 0.050), V(0.80, 0.52, 0.05), V(0.05, 0.05, -1), V(-0.75, -0.75, -0.15), w); take(1, "soft"); }
-    if (p === "sit" || p === "stool") for (const s of both) { const g = s ? -1 : 1, hp = this.P[THIGH + s * SIDE], kn = this.P[CALF + s * SIDE], a = hp.clone().lerp(kn, M ? 0.74 : 0.60); a.y += (M ? 0.108 : 0.092); a.x += g * (M ? 0.004 : -0.030); a.z -= 0.055; this.lead(s, a, V(-g * (M ? 0.28 : 0.55), -0.10, 0.92), V(-g * 0.10, -1, 0.05), V(g * 0.9, -0.2, -0.75), w * this.sat); free[s] = Math.min(free[s], 1 - w * this.sat); this.shape[s] = "soft"; }
+    if (p === "sit" || p === "stool") for (const s of both) { const g = s ? -1 : 1, hp = this.P[THIGH + s * SIDE], kn = this.P[CALF + s * SIDE], a = hp.clone().lerp(kn, M ? 0.74 : 0.60); a.y += (M ? 0.108 : 0.092); a.x += g * (M ? 0.004 : -0.030); const arms = this.chair?.side && !M; a.z -= arms ? 0.017 : 0.055; this.lead(s, a, V(-g * (M ? 0.28 : 0.55), -0.10, 0.92), V(-g * 0.10, -1, 0.05), V(g * (arms ? 0.36 : 0.9), -0.2, -0.75), w * this.sat); free[s] = Math.min(free[s], 1 - w * this.sat); this.shape[s] = "soft"; }
   }
   private inside = [0, 0]; private tip = 0; private nodTo = 0; /** on the phone: 0 they speak or wait, 1 the other one speaks (they listen) */ line = 0; /** how the right hand's fingers lie while it carries something (gifts.ts) */ carry: string | null = null;
   /** half the body's width with its clothes at this height, and how far it reaches forward from its middle (at rest) */
