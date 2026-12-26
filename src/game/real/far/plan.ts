@@ -20,7 +20,13 @@ export function H(x: number, z: number): number {
   y += hill(x, z, 8, 322, 105, 78, 23) * ss(168, 214, z) + hill(x, z, -190, 430, 170, 110, 22) * ss(200, 300, z) + hill(x, z, 270, 420, 190, 120, 17) * ss(230, 320, z) + hill(x, z, 640, 260, 220, 150, 20) * ss(420, 520, x) + hill(x, z, -640, 180, 190, 160, 24) * ss(-430, -520, x) + hill(x, z, -640, -190, 130, 60, 13) * ss(-520, -590, x) + hill(x, z, 700, -190, 120, 60, 9) * ss(560, 640, x);
   const far = Math.max(IN.x0 - x, x - IN.x1, z - IN.z1, 0); y += ss(60, 260, far) * (0.7 * Math.sin(x * 0.021 + z * 0.008) + 0.6 * Math.sin(z * 0.026 - x * 0.011)) * (z > -30 || x < 0 ? 1 : 0.3) * flatness(x, z);
   const l = lagoon(x, z); if (l < 1.25) y = Math.min(y, -0.9 + ss(0.8, 1.22, l) * 1.6);
-  if (up < 34 && (x > 181 || x < -190)) { /* (at first the coast road runs right by the water, then a beach begins) */ const k = x < 0 ? 1 : ss(236, 300, x), b = up < 0 ? up * 0.09 : (ss(0, 26, up) * 1.1 + up * 0.012) * k + ss(0, 2.4, up) * 0.2 * (1 - k); y = up < 0 ? b - 0.12 : Math.min(y + 0.9 * k, b - 0.12) + ss(20, 34, up) * Math.max(0, y - b + 0.12); }
+  if (up < 34 && (x > 181 || x < -190)) {
+    // The beach rises towards the dunes. Ease the ridge back down at
+    // both ends, especially under Harbor Road west of Slate Cove.
+    const k = x < 0 ? 1 : ss(236, 300, x), ridge = k * ss(34, 18, up) * (x < 0 ? ss(-190, -218, x) : 1);
+    const b = (ss(0, 26, up) * 1.1 + up * 0.012) * k + ss(0, 2.4, up) * 0.2 * (1 - k);
+    y = up < 0 ? up * 0.09 - 0.12 : Math.min(y + 0.9 * ridge, b - 0.12) + ss(20, 34, up) * Math.max(0, y - b + 0.12);
+  }
   return y + hill(x,z,353,-177,57,38,7.6)*ss(1,21,up);
 }
 /** 0 on the airfield, 1 elsewhere. */
@@ -35,7 +41,7 @@ export const ROADS: Road[] = [
   { id: "sur", p: [[0, 98], [0, 186], [-2, 214], [-12, 236], [-30, 252], [-58, 264], [-88, 280]], w: 9, walk: 2.2, wires: -1, dash: true },
   { id: "poniente", p: [[-143.6, 38], [-153, 37.6], [-164, 35.6], [-176, 32.4], [-186, 30.2], [-196, 29.7], [-206, 30.2], [-222, 31.7], [-242, 33.9], [-262, 36], [-300, 43], [-352, 66], [-430, 84], [-560, 92], [-700, 84]], w: 9, walk: 0, wires: -1, dash: true },
   { id: "norte", p: [[-190, 76], [-222, 75], [-248, 66], [-270, 50], [-277, 46]], w: 8, walk: 0, wires: 0 },
-  { id: "juarez", p: [[-184, -15.3], [-190, -16.1], [-197, -16.1], [-206, -15.8], [-222, -14.4], [-242, -12.2], [-258, -10.4], [-274, -5], [-288, 6], [-298, 24], [-303, 44]], w: 10, walk: 0, wires: 0, dash: true }, { id: "puerto", p: [[-184, -42.3], [-190, -43.1], [-197, -43.1], [-206, -42.8], [-222, -41.4], [-242, -39.8], [-262, -41.5], [-284, -48], [-312, -60], [-350, -74], [-440, -118], [-560, -198], [-660, -244]], w: 8.6, walk: 0, wires: 0, dash: true },
+  { id: "juarez", p: [[-184, -15.3], [-190, -16.1], [-197, -16.1], [-206, -15.8], [-222, -14.4], [-242, -12.2], [-258, -10.4], [-274, -5], [-288, 6], [-298, 24], [-303, 44]], w: 10, walk: 0, wires: 0, dash: true }, { id: "puerto", p: [[-184, -42.3], [-190, -43.1], [-197, -43.1], [-206, -42.8], [-222, -41.4], [-242, -39.2], [-262, -37.9], [-272, -38.2], [-291, -48], [-312, -60], [-350, -74], [-440, -118], [-560, -198], [-660, -244]], w: 9, walk: 0, wires: 0, dash: true },
   { id: "cedro", p: [[126, 76], [184, 76], [262, 76], [326, 78]], w: 8, walk: 2.2, wires: 1, dash: true },
   { id: "e2", p: [[196, 118], [330, 118]], w: 6.5, walk: 1.6, wires: 1 }, { id: "e3", p: [[198, 158], [318, 158]], w: 6, walk: 1.2, wires: 1, earth: true },
   { id: "n1", p: [[215, 45], [215, 176]], w: 7, walk: 1.6, wires: -1 }, { id: "n2", p: [[262, 53], [262, 178]], w: 6.5, walk: 1.6, wires: 0 }, { id: "n3", p: [[310, 48], [310, 160]], w: 6.5, walk: 1.4, wires: -1 },
@@ -45,7 +51,7 @@ export const ROADS: Road[] = [
 /** How high a road lies: where the town's street ends as low as that, a hand over the land further on. (cedro runs on over the town's meadow first, level with it.) */
 export const rise = (x: number, z: number) => (x > 120 && x < IN.x1 && z > 70 ? 0.02 + 0.08 * Math.min(1, (x - 126) / 7) : H(x, z) - 0.06 + (x >= IN.x1 && z > 70 && z < 82 && x < 200 ? 0.08 : 0) + 0.16 * Math.min(1, Math.max(0, (z > 24 && z < 60 ? -143.6 : IN.x0) - x, x - IN.x1, z - IN.z1) / 14) ** 0.7);
 /** Where the land is left out, for a road that begins as low as the town's streets lies there (x0, z0, x1, z1). */
-export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-190.5, -21.6, -180, -9.8], [-190.5, -48.8, -180, -36.8], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82]];
+export const LOW: [number, number, number, number][] = [[-157, 33.4, -140, 42.6], [-195, -21, -180, -11.2], [-195, -47.5, -180, -38.7], [-6.6, 90, 6.6, 116], [170, 30.4, 200, 45.6], [170, -44, 200, -34], [170, -72, 200, -63], [-206, 72, -180, 80], [170, 70, 200, 82]];
 /** Leave the drive to the crest clear, including the path of through traffic on Oak Avenue. Parked cars beyond: model, colour, x, z, the way they point. */
 export const STANDING: [string, string, number, number, number][] = [["sedan", "#2f4f7f", 3.4, 148, -Math.PI / 2], ["pickup", "#5f8f3a", 196, 78.8, 0], ["sedan", "#7a2f2a", 236, 73.2, Math.PI], ["suv", "#d9d4c6", 218, 58, -Math.PI / 2]];
 /** The airfield: apron and runway (x0, z0, x1, z1). */
