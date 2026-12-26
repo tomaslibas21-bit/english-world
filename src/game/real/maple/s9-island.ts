@@ -57,7 +57,7 @@ export function tideMark(k: Kit, post: Piece, x: number, z: number, lean: number
       for (let i = 0; i < 6; i++) {
         const a = (r() - .5) * .085, h = r() * .074, w = .012 + r() * .016;
         q.tube("hammered", [[a, h, .126], [a, h + .004, .149], [a, h + .009, .149 + w * .6]],
-          t => w * (1 - t * .61), 5, { tint: mul(shell, .48 + r() * .6), fine: true, pc: i > 2, noCast: true });
+          t => w * (1 - t * .61), 5, { tint: mul(shell, .48 + r() * .6), fine: true, pc: i > 1, noCast: true });
       }
       for (let i = 0; i < 4; i++) {
         const a = (i - 1.5) * .019, h = .16 + r() * .21, w = .009 + r() * .014;
@@ -87,7 +87,7 @@ export function fender(k: Kit, post: Piece, z: number) {
         const radius = (j === 0 || j === 12 ? .058 : .114) + .008 * s * Math.cos(j * Math.PI);
         return [radius * Math.cos(a), -.62 + j * .04, radius * Math.sin(a)];
       });
-      q.tube("cloth", path, .018, 5, { tint: mul(hemp, .94 + .12 * s), fine: true });
+      q.tube("cloth", path, .018, 5, { tint: mul(hemp, .94 + .12 * s), fine: true, pc: i % 4 >= 2 });
     }
     for (const h of [-.607, -.142]) {
       q.lathe("cloth", 0, h, 0, [[.068, -.024], [.091, -.015], [.092, .019], [.066, .027]], 12,
@@ -100,7 +100,7 @@ export function fender(k: Kit, post: Piece, z: number) {
 // The windows keep their panes, glazing bars and light rectangles. Look
 // through clear glass into shallow bays. Their splayed sides also close off
 // the view at grazing angles, where a flat picture would give the game away.
-export function lightWindows(k: Kit, walls: Piece[]) {
+function lightWindows(k: Kit, walls: Piece[]) {
   let index = 0;
   for (const pane of walls) {
     if (pane.mat !== "glass" || pane.h < 1) continue; // leave the transom alone
@@ -297,13 +297,14 @@ function lavender(k: Kit, r: () => number) {
       k.grid("buntingCloth", [[[-.006, 0, 0], [.006, 0, 0]], [[-.003, h, lean], [.003, h, lean]]],
         { tint: leaf, noCast: true });
       for (let i = -1; i <= 1; i++) {
+        const pc = j > 3 && i !== 0;
         const a = i * .058, b = h - .036 * Math.abs(i), c = lean * b / h;
-        if (i) k.rect("buntingCloth", [0, b - .05, c - .02], [.005, 0, 0], [a, .05, .02], { tint: leaf, noCast: true });
+        if (i) k.rect("buntingCloth", [0, b - .05, c - .02], [.005, 0, 0], [a, .05, .02], { tint: leaf, noCast: true, pc });
         k.grid("buntingCloth", [
           [[a - .015, b - .011, c], [a + .016, b - .009, c]],
           [[a - .026, b + .012, c - .01], [a + .021, b + .022, c + .012]],
           [[a - .003, b + .033, c], [a + .004, b + .038, c]],
-        ], { tint: head[Math.floor(r() * 3)], shade: [.41, .5, 1, .84, 1.43, 1.31], noCast: true });
+        ], { tint: head[Math.floor(r() * 3)], shade: [.41, .5, 1, .84, 1.43, 1.31], noCast: true, pc });
       }
     });
   }

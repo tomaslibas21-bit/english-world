@@ -30,10 +30,19 @@ and confirmed three separate supports and the sign at (112.16, 3.573, -85.885).
 
 Feet.here excludes the island, so the town walking grid is not a test of this
 route. In a separate local check I sampled 1,500 points at most 6 cm apart
-from (85.75, -83.1) along the path to (108.4, -83.55), clockwise on the map
+from (85.75, -83.1) along the path to (108.4, -83.55), counterclockwise on the map
 via the north side and back south of the tower, around to the sea side of the
 bench, then back to the jetty. Using floorY, groundY and the four live island
 colliders from world/town.ts at radius 0.38, none were blocked and all
 sampled floor heights matched. Separate exact join probe at (95, -83.15)
 has groundY 0.72 versus islandGroundY 0.78. town/ground.ts uses strict
 inequalities for the jetty, world/island.ts inclusive. Outside this order.
+
+A ray check of the actual triangles found a clump 12 cm from the keeper's
+legs. Hiding that one non-shadowing clump (retaining all light slots) gave
+at least 62 cm of clearance at sampled leg heights. The keeper stands over
+turf at 0.712 m, the game at 0.72 m. Across the route the boards were exactly
+0.78 m with 11 mm joints, gravel 4 to 8 mm above turf level before the small
+stones, and the grass surfaces 8 to 16 mm below. The bare rock shoulder
+under the last 6 cm of the jetty can be 7 cm below the board tops. Phone
+additions are now 17,340 triangles before culling and distance cuts.

@@ -7,7 +7,9 @@ import { PAINT as P, chimney, door, front, gable, sash, wallLamp } from "./house
 // The door looks south to the way from the jetty, as in the game: the middle of the house at x, z, the ground at y.
 export function keeper(k:Kit,x:number,z:number,y:number){
   for(const [i,[a,b]] of [[-2.72,2.36],[-1.5,2.5],[2.62,2.3],[2.9,.6],[2.86,-1.5],[-2.9,-1.2],[-2.86,-2.2],[1.2,-2.62],[-.4,-2.7]].entries()) {
-    beachGrass(k,x+a,y-.01,z+b,.62,i+61);
+    // The clump under the front window reaches the keeper's shins.
+    // Keep its light-map slots but omit the non-shadowing blades there.
+    k.with({gone:a===-1.5 && b===2.5},()=>beachGrass(k,x+a,y-.01,z+b,.62,i+61));
   }
   const w=4.96,d=4.22,h=3.12,rise=1.77,f=.3;
   const first=k.pieces.length;
