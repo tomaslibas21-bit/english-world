@@ -4,9 +4,11 @@ no new light
 
 I used `origin/realistic-sample` at `edb71bce7`. I took the fifty minutes in the order over the longer round-two clock. I followed `places.txt` for the boundary. El Muelle here means the gate, two terraces, walk, outside of the restaurant and what one sees through its openings. The separate room belongs to rooms-es-2. I found no tomas.md in the hunt papers.
 
-## Findings before repair
+## Findings and repairs
 
 - **Unreadable boat names on both sides.** Walking up to the beached fishing boats or looking across the motorboat bows one sees a blank band. `sea/boats.ts` paints name and number into a canvas but draws the front faces only. On the right the cross product of increasing z and increasing height points to −x. On the left the winding reverses with the hull, again facing inward. I counted no outward triangles on either model and checked both sides from the same height on both tiers. The Mexican names and QR registrations belong in Puerto Colibrí. The boat builder is shared with Maple Harbor.
+
+  I reversed the triangle order in the existing mesh for `EDITION.id === "es"` only, before computing the normals. No changes to the names, boats' positions, or triangle count. All 512 triangles across eight boats now face out on each tier, up from zero. Checked both sides of Lupita, La Güera, Mi Rosalba, Marea Alta and Tres Hermanos at y = 1.48 m. Their names read left to right on both flanks, 5 → 8/10 for lettering in each close view on each tier. Small registration numbers still need a close look on phone. Recheck with `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_boats.mjs`.
 - **Gear protrudes through all three beached fishing boats.** A triangular white patch breaks the red underside below the bow on the +x side of each hull. Casting from outside at the cooler vertices in the actual `Boats` mesh shows penetration up to 120 mm on phone and 119 mm on computer. They all carry the same box at local x = 0.2.
 - **Five towels disappear into the shore.** Walking seaward past the loungers, the landward edge of the striped cloth breaks up, most obviously the pink one at (−58.4, −70.4) on both tiers. Sampling every vertex of the nine strips against `groundY` gives the following ranges in mm, west to east, including the change of slope at −70.6. A negative height means sand in front of the fabric.
 
