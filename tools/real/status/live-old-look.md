@@ -16,3 +16,101 @@ I used English main `e77f5d94` and the fetched `mh/live` tip `818e6b94` (the che
 Both ordinary builds passed `node tools/real/check_dist.mjs DIR en`. Before repairs main had 28,019 files / 299,458,699 bytes and the incoming branch 28,018 / 299,433,079. Vite no longer copies the unrequested 35,382-byte road mode TypeScript source for a dev-only retry URL. The remaining files grew by 9,762 bytes in total.
 
 `CHROME=/usr/bin/chromium node tools/real/old_look.mjs en 5312 5320` passed against those builds. The ten pairs of call and triangle counts matched, with no look request. All 180 movement samples matched (path SHA-256 `aadda0b040ccf4eaff598f15f3665259a4c4e71bbb790161b4b0c74ef14c55d2`). That check compares counters and coordinates. Pixel comparisons, final build details, file audit and test results follow separately.
+
+## Review of all 56 source files
+
+Compared `git diff e77f5d94 818e6b94 -- src ':!src/game/real'` (740 additions and 167 deletions). Paths below start under `src/`. With the switch absent Vite removes the dynamic imports. With the switch enabled and blocks selected the imports are not executed, so the optional renderers, placement overrides and camera callbacks below have no provider.
+
+| File | What happens in the original game |
+| --- | --- |
+| `content/townQuests.ts` | PhotoSpot gains two optional type fields. No coordinates or data change. |
+| `convo/speech.ts` | Fixed the private shim flag check above. Normal speech support depends on the browser constructor again, even if it has an off method. |
+| `edition.ts` | English metadata consumed by the new look. No import by the normal game. |
+| `game/Game.ts` | The two empty slots fall back to normal renderer, town, walking grid, collision and people. No veil, extra key filtering, wait or altered save on flight. No alternate eye, feet or room, so taps, tags, NPCs, talks, ads, noticeboard, task camera, bump and car checks use the originals. The wild zone still calls resolveStep, resolves ledges and takes the cave floor. Same mode registration, resolution and shader warm-up. |
+| `game/ambient.ts` | Normal constructor drains the people generator immediately in the original random order. Standing circles settle after car creation, which reads no such circles. Nav cells are blocked in place. |
+| `game/arcade/mode.ts` | Empty CABINET_LOOK means no extra step up to a cabinet. The menu snapshot has no reader. |
+| `game/audio.ts` | Neither new output accessor runs, so neither starts an audio context or changes volume. |
+| `game/barista/framing.ts` | Empty COUNTER_VIEW and absent across leave the original welcome, work and portrait/sideways crop math. |
+| `game/barista/mode.ts` | The marks alias the existing vectors. Without an override the customer cue uses the same side, including on phones. |
+| `game/billiards/mode.ts` | No readiness callback to hold a shot. Extra table margins are both zero. No change in zoom, offset or physics. |
+| `game/billiards/table.ts` | Records a second description of the cue, aim and rings. Extra bookkeeping, no writes back to the balls. |
+| `game/carBytes.ts` | Same streaming limit of 2 MiB and abort signal in a separate module also used by the build. |
+| `game/cinema/film.ts` | Ordinary draw still clears and draws the same rectangle. An extra scissor reset before clear is redundant because the previous draw already disables scissoring. |
+| `game/cinema/hall.ts` | Empty hall hooks and erased types. No hall import. |
+| `game/cinema/mode.ts` | Falls back to filmRect and direct film.draw at the same times. |
+| `game/fleetPack.ts` | Imports the identical byte reader directly, keeping the build tool independent of startup state. |
+| `game/fleetTransfer.ts` | The byte reader moved and all callers were updated. The fleet deadline remains three seconds. |
+| `game/gameRef.ts` | Optional savePlace signature only. The settings caller is covered below. |
+| `game/gym/drawn.ts` | GYM_DRAWN starts off. No external mat contacts. |
+| `game/gym/entry.ts` | Adds a view accessor without triggering a lazy gym load. |
+| `game/gym/mode.ts` | Counts reps for the unused view. The ordinary contact loop still runs and the alternate hit handler is never installed. |
+| `game/karaoke/mode.ts` | Keeps another pose snapshot, but passes the same pose and glow to the singer and lamp. |
+| `game/karaoke/stage.ts` | Empty KARAOKE_VIEW leaves the original preview and performance angles for portrait and landscape. |
+| `game/keepsake.ts` | Extra timestamp for the view. Original hold and shrinking deadlines use the first clock reading. |
+| `game/kit/openSea.ts` | Exports the same wave coefficients. No normal writer. |
+| `game/ledges.ts` | moveInside requires a cinematic room. The new finishing generator is exhausted in the same call unless steps is requested. Roof and solid sampling order stays intact. |
+| `game/movement.ts` | The same turn delta is stored. Soft braking defaults to zero, leaving the original stop rate. |
+| `game/phone/meeting.ts` | New read-only accessor for Lizzie, with no change to meetings or calls. |
+| `game/photowalk/mode.ts` | No extra phone mailbox fit in blocks. Original spots have no from predicate, so routing still checks the world's visibility test. |
+| `game/photowalk/subjects.ts` | Exports existing bounding shapes without changing them. |
+| `game/rendererSlot.ts` | Empty until the film title code supplies a renderer. |
+| `game/rides/Rides.ts` | The 0.4 s wait resets when owners finish leaving. Both kinds of car and other rides retain the 0.55 s hop. |
+| `game/road/entry.ts` | Vite ignores a dev-only retry URL. Same browser resolution in dev, no unneeded raw road source in dist. |
+| `game/road/gates.ts` | Getter only. Does not advance or score a gate. |
+| `game/road/mode.ts` | preparing is false, so opening frames count down as before. |
+| `game/road/route.ts` | Landmark mesh gets a name. The road's name-based wheel/body checks run on the car, not landmarks. |
+| `game/road/view.ts` | Stores car and track references. Both style and build gates protect desert import. No film or wait, so normal road render and disposal. |
+| `game/sea/view.ts` | Same two gates for the sea. Extra boat reference for inspection, ordinary scene render and no film cleanup when absent. |
+| `game/startupTask.ts` | Defaults still 10 s for startup and 3 s for the fleet. Only cinematic bootstrap calls bePatient. |
+| `game/street/world.ts` | Eye falls back to the original camera, including for the phone card. Actor getters just expose current state. |
+| `game/style.ts` | Blocks remains unstyled. Old trial modes retain their flags. Cinematic is a separate choice. |
+| `game/surf/Surf.ts` | View reads the existing boards, demo, wave and stroke state. No change to the lesson. |
+| `game/taxi/mode.ts` | Stage getter reads the phase, with no changes to directions or the ride. |
+| `game/townCollision.ts` | Optional extra slicing is off by default. |
+| `game/townCollisionCache.ts` | No pre-read walls. Restore bytes if valid, otherwise build as before. |
+| `game/townSlot.ts` | Empty handoff, with only type imports. |
+| `game/world/island.ts` | Shore clearance adds zero to the hull or swimming radius. |
+| `game/world/town.ts` | Normal buildTown drains all parts synchronously in order. Boat positions are merely exported. |
+| `game/worldStyles.ts` | Disabled builds return blocks before reading the query or save. Enabled builds use a valid query first, then the saved choice, else blocks. |
+| `main.tsx` | No title import, startup extension or render delay without both a trial build and cinematic selection. |
+| `state/store.ts` | Fixed phone fallback above. A normal build ignores the default style variable. Explicit play settings still win. |
+| `ui/App.tsx` | Startup retry only reloads for a cinematic syntax failure. Normal retry stays in the page. |
+| `ui/Conversation.tsx` | No private denial reason in regular builds. Original mic tooltip and typing hint remain. |
+| `ui/Panels.tsx` | Picker remains hidden in production. In trials it shows the effective style and adds the cinematic option. Extra save now limited to cinematic transitions. Only a cinematic reset suppresses later progress writes. |
+| `ui/Title.tsx` | No film attribute, so the original slide deck still mounts. |
+| `ui/kit/phraseSave.css` | Fixed the unguarded stacking change above. The original tap areas now win in blocks. |
+
+Other inputs checked outside src: `vite.config.ts` removes the copied public/real tree at the end of an ordinary build. The edition hook and overlay stubs are for tools. The real-*.html pages are not Vite game entries, tests and credits aren't shipped, and every public change is under real/.
+
+## Final ordinary builds
+
+Same installed dependencies, Vite 8.3.0, `npx vite build` without either style variable, no book source. I counted actual files and raw bytes including public assets with `check_dist.mjs`, then compared contents, pairing generated names without their eight-character hash (by size within duplicate stems). Both pass. **28,019 files / 299,458,699 bytes → 28,018 / 299,433,224, down 25,475 bytes.** Of the pairs, 27,888 have identical names and contents, 130 differ, none is new. No real/ URL or look chunk. All size changes are below, relative to main. Filenames are under assets/.
+
+| File or chunk | Main | Hunt | Change | Reason |
+| --- | ---: | ---: | ---: | --- |
+| mode-CvON6W9P.ts | 35,382 | 0 | −35,382 | Confirmed with cmp against main's src/game/road/mode.ts. Vite no longer emits the dev retry source. Compiled mode remains. |
+| index.js | 2,635,738 | 2,637,112 | +1,374 | Shared bootstrap, state, audio accessors, title, settings and retry hooks, plus bundled import aliases |
+| index.css | 305,180 | 305,277 | +97 | Scoped phrase button rule |
+| Game.js | 930,464 | 936,995 | +6,531 | Town/ledge generators, movement, render and mini-game hooks in the game bundle |
+| mode (gym).js | 23,121 | 23,718 | +597 | Beat and mat contact view |
+| mode (sea).js | 38,993 | 39,385 | +392 | Boat snapshot and optional renderer |
+| mode (road).js | 60,779 | 61,043 | +264 | Preparing flag, car, track and film hooks |
+| store (billiards).js | 10,564 | 10,827 | +263 | Cue and ring state |
+| play.js | 57,087 | 57,304 | +217 | Surf view |
+| meeting.js | 5,717 | 5,818 | +101 | Lizzie accessor |
+| style.js | 12,874 | 12,916 | +42 | Separate style flag |
+| phraseEntries.js | 64,485 | 64,514 | +29 | Shared gate passed getter |
+| Cave.js | 3,161 | 3,166 | +5 | Minified import and binding changes |
+| GoFishOverlay.js | 10,370 | 10,368 | −2 | Same |
+| characters.js | 95,911 | 95,916 | +5 | Same |
+| zone.js | 74,883 | 74,875 | −8 | Same |
+
+The other 115 changed pairs have **zero** byte delta each. Only referenced hashes differ in index.html and these 19 JS chunks: BufferGeometryUtils, CaveEnding, GLTFLoader, KeeperAnswer, LizzieMeeting, Taxi, carVisuals, carWaterRecovery, chase, lighthouseIsland, portrait, radio, session, slateCove, speedFeel, talkFraming, talkShot, x02-photo-walk, x03-ask-the-way. The other 96 JS chunks include changed minifier aliases as shared exports moved. These are AdCard, Arcade, Billiards, CaveGlyphReader, CoverCarousel, Gym, KaraokePicker, MapPlaces, Passport, PhoneBooth, PhraseReviewBody, Road, SayIt, Sea, Surf, ads, barista-lines, billiards-lines, buoys, carModelLoader, carModels, cave-bram-lines, course, gamepad, gym-lines, gym, openSky, pictures, props, road-lines, road, three other store chunks, taxi-lines, util, world, worldMap and one situation module for each p, s and x story except the two x modules already listed. No dialogue source was changed.
+
+The separate `VITE_WORLD_STYLES=1 npx vite build --outDir ../trial` also passes `check_dist.mjs ../trial en --styles` (29,000 files, 375,870,351 bytes).
+
+## Pictures
+
+**104/104 room PNG pairs byte-identical** at 1400 × 900. Four views (front, overhead grid, in, out) for each of library, town-hall, pool-hall, sunny-cup, trattoria, threads, pharmacy, salon, bank, post-office, hotel, visitor-center, museum, station, airport, car-rental, gas-station, police, apartments, dans-house, office, the-pier, clinic, market, gym and sproutly.
+
+I used a temporary English adaptation of `old_rooms.mjs`. Its Spanish NPC module doesn't exist here. I used the game's Three instance, blocks, seed 1234, PNG instead of JPEG and waited for the bundled fonts. By default INTERIOR_IDS contains 25 rooms. For the 26th I ran both dev servers with `VITE_BOOK_REVIEW=1 VITE_BOOK_PROFILE=em-lt VITE_RADIO_FILES=/__files/em-lt`. The first run had different lettering because Vite returned 403 for fonts behind the worktree's node_modules symlink. Allowing the shared @fontsource directory on the local test server resolved it. No shipped font or server configuration changes.
