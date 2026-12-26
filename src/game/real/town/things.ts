@@ -69,7 +69,7 @@ export function gas(k: Kit, x: number, y: number, z: number, n = 2) { for (let i
 export function meter(k: Kit, x: number, y: number, up: number, n = 1, /** how high the line on the wall runs that its cable goes on to, round the moulding between them */ on = 0) {
   const tops: number[] = [];
   if (on) for (const d of [-0.012, 0.012]) k.tube("rubber", [[x + d, up + 0.05, 0.09], [x + d * 2, up + 0.0, 0.125], [x + 0.05 + d, up + 0.04, 0.14], [x + 0.08 + d, up + 0.2, 0.125], [x + 0.09 + d, on - 0.1, 0.09], [x + 0.12 + d * 4, on - 0.012, 0.032]], 0.0065, 5, { tint: [0.03, 0.03, 0.03], lm: 0.5 });
-  if (n > 2) { k.box("wood", x + (n - 1) * 0.17, y - 0.14, 0.012, n * 0.34 + 0.12, 0.7, 0.024, { tint: hex("#6f7d78"), lm: 3, bevel: 0.006, skip: "n" }); k.tube("steel", [[x - 0.02, y - 0.07, 0.05], [x + (n - 1) * 0.34 + 0.1, y - 0.07, 0.05]], 0.016, 6, { tint: [0.42, 0.42, 0.4], lm: 0.8, fine: true }); }
+  if (n > 2) { k.box("wood", x + (n - 1) * 0.17, y - 0.14, 0.004, n * 0.34 + 0.12, 0.7, 0.024, { tint: hex("#6f7d78"), lm: 3, bevel: 0.006, skip: "n" }); k.tube("steel", [[x - 0.02, y - 0.07, 0.05], [x + (n - 1) * 0.34 + 0.1, y - 0.07, 0.05]], 0.016, 6, { tint: [0.42, 0.42, 0.4], lm: 0.8, fine: true }); }
   for (let i = 0; i < n; i++) {
     const X = x + i * 0.34, u = pickAt(k, X, y, 41), Y = y + (n > 2 ? 0 : (u - 0.5) * 0.09), new_ = u > 0.55, t: RGB = u < 0.28 ? [0.42, 0.45, 0.44] : u < 0.8 ? GREY : [0.62, 0.61, 0.56];
     tops.push(Y + (new_ ? 0.32 : 0.36));
