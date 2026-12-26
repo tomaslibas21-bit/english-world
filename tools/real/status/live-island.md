@@ -78,7 +78,11 @@ promenade samples are baseline views.
   real-rooms took 5.39 s on a 5 s limit for the ten circuits test.
   The read-ahead collision test in real-town-in-parts took 120.39 s on
   a 60 s limit. A one-worker rerun also exceeded the 60 s limits for
-  read-ahead and passers-by. No repository tests or limits were changed.
+  read-ahead and passers-by.
+* All nine tests in those two files passed in a separate diagnostic run
+  with longer wall-clock limits (180 s default and 300 s for the three
+  town tests). The temporary runner left the assertions and repository
+  unchanged. The standard run still records the two timeouts.
 
 ## Findings outside the three files
 
