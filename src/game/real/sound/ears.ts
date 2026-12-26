@@ -22,10 +22,20 @@ export class Ears {
     const D = this.desk; if (!F) { if (!this.still) { this.still = true; D.hush(); this.town.rest(); } return; }
     if (this.still) { this.still = false; this.volume = -1; } if (F.up) volume *= 1 / (1 + F.up / 18); if (Math.abs(volume - this.volume) > 0.01) { D.volume(volume, this.volume < 0 ? 0.9 : 0.3); this.volume = volume; }
     const t = this.ctx.currentTime, room = F.where === "room" ? F.room : null; Object.assign(D.ear, { x: F.x, z: F.z, rx: F.rx, rz: F.rz }); if (room) Object.assign(D.step, room.step); else Object.assign(D.step, D.ear);
-    if (this.seen.size < 1) { this.ready(F.ground); this.town.want(); }
+    const first = !this.seen.size;
+    this.ready(F.ground);
+    // Ask before the first crossing, including the ground of someone walking past us.
+    if (F.where === "town") {
+      if (F.z < -44) { this.ready("brick"); this.ready("sand"); }
+      if (F.x < -75 && F.z < -20) {
+        this.ready("asphalt"); this.ready("grass"); this.ready("shingle"); this.ready("slate"); this.ready("deck");
+      }
+      if (F.x > 65 && F.z < -60) { this.ready("deck"); this.ready("gravel"); this.ready("grass"); }
+    }
+    if (first) this.town.want();
     if (room?.id !== this.room?.id) { const was = this.room; if (was) { was.leave(); this.store.drop(...was.names.filter((n) => !TOWN.has(n))); } this.room = room ? new Room(D, room.id, room.w, room.d, room.h, room.guests) : null; if (was && !room) D.room(0, 0, 1); }
     const cave = F.where === "cave"; if (cave !== this.in) { this.in = cave; D.room(cave ? 2.6 : 0, 0.5, cave ? 0 : 1); }
-    this.ready(F.ground); if (F.down) { this.feet.update(F.dt, { down: (s) => F.down![s] }, F); if (!cave) this.others.update(F.dt, F.people, (x, z) => (room ? F.ground : this.under(x, z))); }
+    if (F.down) { this.feet.update(F.dt, { down: (s) => F.down![s] }, F); if (!cave) this.others.update(F.dt, F.people, (x, z) => { const g = room ? F.ground : this.under(x, z); this.ready(g); return g; }); }
     if (!cave) this.town.update({ t, dt: F.dt, sea: F.sea, people: room ? [] : F.people, cars: F.cars, radio: F.radio, indoors: !!room, clock: F.clock, drive: F.drive }); this.town.hands();
     if (this.room && room) this.room.update(t, room.counter, room.exit, F.radio); else if (!cave) { const open = F.under ? 0.22 : 1; if (open !== this.open) { this.open = open; D.door(open, 0.12); } }
   }

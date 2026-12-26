@@ -1,4 +1,4 @@
-// Every sound of the town and its rooms, worked out from numbers: steps on seven kinds of ground, waves, wind, birds, crickets, people
+// Every sound of the town and its rooms, worked out from numbers: steps on different kinds of ground, waves, wind, birds, crickets, people
 // who murmur without a word, engines, cups, bells. A sound is a list of takes, so that nothing is heard twice in a row.
 // It runs in a worker while the town is built (worker.ts); play.ts plays what comes out.
 import { Filter, TAU, add, between, blank, bump, grains, level, noise, pink, puff, round, seeded, smooth, strike, through, tone, type R, type Take } from "./dsp";
@@ -12,7 +12,7 @@ const one = (rate: number, x: Float32Array, loop = false): Take => ({ rate, ch: 
 const takes = (n: number, seed: number, f: (r: R, i: number) => Take): Take[] => Array.from({ length: Math.ceil(n * share) }, (_, i) => f(seeded(seed * 97 + i * 13 + 1), i));
 
 // ---------------------------------------------------------------- steps
-export const GROUNDS = ["paving", "asphalt", "sand", "wood", "grass", "tile", "boards"] as const;
+export const GROUNDS = ["paving", "asphalt", "sand", "wood", "grass", "tile", "boards", "shingle", "slate", "gravel", "brick", "deck"] as const;
 export type GroundKind = (typeof GROUNDS)[number];
 export type Shoe = "sneaker" | "sandal" | "boot";
 export type Gait = "walk" | "run" | "land";
@@ -24,6 +24,13 @@ const GROUND: Record<GroundKind, G> = {
   wood: { ring: [[118, 0.42, 0.13], [196, 0.34, 0.10], [331, 0.24, 0.075], [612, 0.11, 0.045], [1050, 0.05, 0.03]], low: [78, 0.30], knock: [760, 0.9, 0.42, 0.04], grit: [70, 2200, 6400, 0.0015, 0.08], rub: [1700, 0.05], give: 0.003 },
   grass: { ring: [], low: [70, 0.36], knock: [310, 0.6, 0.30, 0.08], grit: [620, 2400, 8800, 0.0028, 0.09], rub: [4300, 0.11], give: 0.012 },
   tile: { ring: [[910, 0.17, 0.045], [1740, 0.12, 0.032], [3260, 0.07, 0.02], [4800, 0.03, 0.012]], low: [96, 0.36], knock: [1650, 0.9, 0.5, 0.03], grit: [60, 3400, 9000, 0.0012, 0.07], rub: [3100, 0.035], give: 0.0015 },
+  // Thick, shifting flakes on the trodden paths, finer loose shell on the island.
+  shingle: { ring: [[560, 0.12, 0.035]], low: [77, 0.35], knock: [640, 0.8, 0.39, 0.075], grit: [740, 670, 3700, 0.009, 0.25], rub: [1450, 0.095], give: 0.011 },
+  gravel: { ring: [], low: [81, 0.31], knock: [890, 0.55, 0.37, 0.067], grit: [1520, 1700, 7800, 0.0045, 0.21], rub: [3100, 0.1], give: 0.012 },
+  slate: { ring: [[720, 0.23, 0.062], [1620, 0.26, 0.051], [2940, 0.15, 0.036], [4530, 0.061, 0.017]], low: [99, 0.38], knock: [1720, 1.2, 0.48, 0.031], grit: [110, 2600, 7200, 0.002, 0.08], rub: [2900, 0.045], give: 0.0014 },
+  brick: { ring: [[495, 0.26, 0.046], [940, 0.16, 0.032], [1990, 0.08, 0.015]], low: [89, 0.41], knock: [980, 1.1, 0.52, 0.039], grit: [290, 2100, 6200, 0.002, 0.12], rub: [2300, 0.063], give: 0.0024 },
+  // Boards over an open space between joists. The low modes outlast the heel strike.
+  deck: { ring: [[122, 0.49, 0.21], [216, 0.36, 0.155], [382, 0.3, 0.096], [790, 0.13, 0.063]], low: [74, 0.24], knock: [740, 0.95, 0.38, 0.044], grit: [65, 1600, 5400, 0.0018, 0.066], rub: [1800, 0.045], give: 0.0028 },
   boards: { ring: [[172, 0.30, 0.09], [288, 0.22, 0.07], [540, 0.12, 0.045], [1220, 0.05, 0.022]], low: [90, 0.36], knock: [980, 0.8, 0.45, 0.035], grit: [40, 2800, 7000, 0.0013, 0.06], rub: [2200, 0.04], give: 0.0025 },
 };
 const SHOE: Record<Shoe, { top: number; ring: number; low: number; knock: number; give: number; slap: number }> = { sneaker: { top: 5200, ring: 0.75, low: 1.1, knock: 0.85, give: 2.2, slap: 0 }, sandal: { top: 9500, ring: 1.25, low: 0.8, knock: 1.15, give: 1, slap: 0.22 }, /* (a leather heel: a round, dry knock) */ boot: { top: 6800, ring: 1.05, low: 1.2, knock: 1.2, give: 1.3, slap: 0 } };
