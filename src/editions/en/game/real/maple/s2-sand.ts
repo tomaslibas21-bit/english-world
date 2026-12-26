@@ -59,7 +59,7 @@ function chair(k:Kit,seed:number){
     const x=s*.304;
     plank(k,[x,.386,-.32],[x,.015,.608],.052,.105,c);
     k.box("drift",x+s*.012,-.026,-.22,.058,.638,.096,{tint:u(3),lm:3});
-    plank(k,[x,.215,.183],[x,.621,.33],.058,.083,u(1));
+    plank(k,[x+s*.012,.215,.183],[x+s*.012,.621,.33],.058,.083,u(1));
     k.box("drift",s*.344,.607,.012,.144,.041,.738,{lm:4,tint:u(4),skip:"",bevel:.007});
     for(const z of [-.22,.297]) k.lathe("steel",x,.647,z,[[.007,0],[.007,.002],[0,.003]],6,{tint:hex(P.ink),lm:1,fine:true,pc:true});
   }
@@ -67,7 +67,7 @@ function chair(k:Kit,seed:number){
     const z=-.296+i*.075;
     k.box("drift",0,.306-.4*z,z,.557,.028,.069,{tint:u(i),lm:3,skip:""});
   }
-  k.box("drift",0,.579,.373,.681,.071,.052,{tint:c,lm:2,skip:""});
+  k.box("drift",0,.579,.373,.669,.071,.052,{tint:c,lm:2,skip:""});
   k.box("drift",0,.184,.223,.60,.075,.05,{tint:c,lm:2,skip:""});
   for(let i=-3;i<=3;i++){
     const h=1.064-.012*i*i;
