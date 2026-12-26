@@ -160,6 +160,8 @@ no new light
 
 - **Overhead wires and paving.** Moved steel mounts 10 mm clear of the stonework. Dropped the transverse run of edging stones 4 mm. Cleared 22 pairs across both games.
 
+- **Spanish fittings.** Inset pipe straps 9 mm, set the angle irons on the upright face and shortened the timber backing by 5 mm each end. Fourteen fewer fitting contacts.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
