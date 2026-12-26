@@ -50,6 +50,8 @@ Spanish game at `origin/realistic-sample` (`44a57e0fd`). I count the things a pl
 | Loudspeaker truck | passes on the road | no | ads/truck.ts, es-truck |
 | Outdoor door | within 3 m on foot | yes | town.doors → real/town/fronts.ts, buildings.ts. Door label from Game.updateHud |
 | Indoor exit | within 1.8 m of exit | yes | world/interiors.ts → real/rooms/parts.ts entrance. Cave has separate exits |
+| Library entrance and exit | library on either side of the door | yes | Game libraryDoor prompt, real/town/fronts.ts and real/rooms/biblioteca.ts |
+| Swim and dive controls | over deep water | yes | Game.updateHud ride set to swim or dive, real/sea/shore.ts and under.ts |
 | Jump, run, camera, map, menu, phone, radio | HUD controls | yes | Common game controls and overlays. Riding and activity controls use each mode’s state |
 
 ### Activities and their buttons
@@ -63,11 +65,12 @@ The action inventory follows `Game.updateHud`, `interact`, the mode prompts and 
 | Exercise | inside GYM_MAT radius | yes | gym/entry.ts, poses.ts → rooms/gimnasio.ts, games/gym.ts and exercises.ts |
 | Billiards | table spot, 1.07 m | yes | billiards/table.ts → rooms/billiards.ts, games/billiards.ts and felt.ts. Play pool at (−0.25, 1.65) |
 | Don Memo's cue in hand | standing by the table before a game | no | Game.ts adds billiards-owner-cue to his right hand. A guest has a cue in rooms/billiards.ts. Memo gets his when games/billiards.ts starts |
-| Arcade | each nearby cabinet, ahead of the exit | yes | arcade/props.ts → games/arcade.ts and arcade-things.ts, cabinetPoint prompt |
-| Film tickets | museum counter | yes | CINEMA_TICKETS in Game, rooms/museum.ts |
-| Watch | museum by CINEMA_SEAT | yes | cinema/mode.ts, film.ts and puppets.ts → games/cinema.ts screen and seats |
-| Public phone | station near STATION_PHONE.markZ | yes | world/interiors.stationPhone → rooms/station.ts |
-| Passport | town hall 1.55 m of (0, 0.1) | yes | Game passportPrompt, rooms/townhall.ts |
+| Choose a game, Carretera del Desierto | pool-hall at (3.011, 3.612) | yes | arcade/cabinets.ts, props.ts → rooms/billiards.ts, games/arcade.ts and arcade-things.ts. Checked label and machine |
+| Choose a game, Billar | pool-hall at (3.972, 3.604) | yes | same path, second cabinet and label verified |
+| Film tickets | museum counter (−5.55, 4.6) | yes | CINEMA_TICKETS in Game, rooms/museum.ts. Movie tickets shown at Iván’s desk |
+| Sit down and watch | museum at (4.23, −3) beside CINEMA_SEAT | yes | cinema/mode.ts, film.ts and puppets.ts → games/cinema.ts. Sit down with Una ola, por favor on screen |
+| Public phone | station at (−5.2, 6.65) | yes | world/interiors.stationPhone → rooms/station.ts. Call in front of Teléfono público |
+| Passport | town hall within 1.55 m of (0, 0.1) | yes | Game passportPrompt, rooms/townhall.ts. Abrir el pasaporte at the desk |
 | Browse | library display within 1.15 m | yes | world/libraryRoom.ts LIBRARY_STOPS, rooms/biblioteca.ts |
 | Per-book covers | on that display if shelf data returns | no | library/jackets.ts adds library-jackets, the look paints its own books. See below |
 | Sit, read, stand | within 1.15 m of either armchair’s approach | yes | library/readingSeat.ts → games/reading.ts, LIBRARY_CHAIRS by index |
@@ -98,9 +101,9 @@ The sources are Game.ts, ambient.ts, world/town.ts and world/mexican.ts unless n
 | --- | --- | --- | --- |
 | Red convertible for sale | P25 at (99.25, 50.9), also outside the lesson | now | addMaggiesCar → drive/fleet.ts, stage.ts |
 | SE VENDE | by Margarita | now | Spanish theme.ts → town/south.ts, town/signs.ts |
-| Party directions | between 12 and 24, street approach | now | addBackyard → town/south.ts |
+| Party directions | between house numbers 12 and 24, street approach | now | addBackyard → town/south.ts |
 | Garden gathering | Ximena and Marcos, s63 | yes | town/south.ts gate and stepping stones, town/props.ts garden table and flags, town/people.ts |
-| Balloon arch and pitcher service | party decorations | no | no equivalent set at the side gate and on the cloth in town/props.ts. There is a grill and drinks table in the approach yard |
+| Balloons on the gateposts and pitcher service | party decorations | no | no equivalent set at the side gate and on the cloth in town/props.ts. There is a grill and drinks table in the approach yard |
 | First arrival, plane | airport, fly-in | yes | arrival.ts, arrive.ts, air.ts and town/east.ts |
 | Airport forecourt, taxi queue and dispatch booth | outside arrivals | yes | town/east.ts, town/props.ts |
 | Sky, sun, clouds, haze | town, flight, light in rooms | yes | stage.ts, far/, rooms/inside.ts. Own environment and shadows |
@@ -159,7 +162,7 @@ The sources are Game.ts, ambient.ts, world/town.ts and world/mexican.ts unless n
 
 ### All 26 interiors
 
-I followed world/interiors.ts and world/libraryRoom.ts into real/rooms/index.ts and each builder below. These rows cover the furnishings together with the old small props belonging to them. I checked the three named rooms and the cantina in play and traced the rest in source. All have a separate room builder. Matching a set’s purpose does not guarantee every loose prop was re-created.
+I followed world/interiors.ts and world/libraryRoom.ts into real/rooms/index.ts and each builder below. These rows cover the furnishings together with the old small props belonging to them. I checked the visitor centre, Diego’s house, library, cantina, bus station, museum and town hall in play and traced the others in source. All have a separate room builder. Matching a set’s purpose does not guarantee every loose prop was re-created.
 
 | What | Where | Seen | Evidence under real/rooms/ |
 | --- | --- | --- | --- |
@@ -274,9 +277,9 @@ I walked straight up at x = 3.2, 4.2 and 5.35 from z = −2.5. The stops at (3.1
 ## Left for others, most missed first
 
 1. **A particular book on the library table.** The game can mount two real covers on the old meshes and raycast them for a particular book. The new table has four different upright books with illustrations drawn by the look. Browse and both seats work, but a cover and its pick target need to agree. See Game.ts (book pick), library/jackets.ts, library/bookPiles.ts, real/rooms/biblioteca.ts and real/rooms/libros.ts. No local shelf index or book service here to verify the two live titles. I left the interactive display for a joint change to picking and covers.
-2. **The bench companion.** The old ambient reader sits with a newspaper on the left end. Other people sit on other benches in the look. See ambient.ts:458 and real/town/people.ts. Townspeople are outside this assignment. Renata is a separate quest character nearby.
+2. **The bench companion.** The old ambient reader sits with a newspaper on the left end. Other people sit on other benches in the look. See ambient.ts:458 and real/town/people.ts. Townspeople are outside this assignment. The title of ed4a5a07a confused the neighbour with Renata. After checking the positions I corrected the comment. Renata is a separate quest character nearby.
 3. **Don Memo’s cue before a game.** Game.ts:1572 adds billiards-owner-cue to his right hand. I checked that child on Memo in the old scene graph. From (1.42, 2.1) facing 2.62 radians, Talk was right, but the loaded cinematic Memo stood empty-handed next to another guest holding a cue. See real/rooms/talkers.ts, real/rooms/billiards.ts, real/folk/doing.ts and real/games/billiards.ts for the hand-off at game start. This is a townsman’s prop. I did not alter his pose.
-4. **Party decorations.** The way in, hosts and the food gathering are there. The balloon arch and exact pitcher-and-cup arrangement from world/town.ts addBackyard are missing. See real/town/props.ts and real/town/south.ts. I left the set dressing alone under the geometry budget.
+4. **Party decorations.** The way in, hosts and the food gathering are there. The two bunches of three balloons above the gateposts and the exact pitcher-and-cup arrangement from world/town.ts addBackyard are missing. See real/town/props.ts and real/town/south.ts. I left the set dressing alone under the geometry budget.
 
 The board surfaces and reading camera, advertising truck, Don Polo’s coconut and street encounter accessories have their own briefs. I left them to those owners.
 
@@ -292,6 +295,7 @@ I used the two Spanish games from the same branch in local Chromium with SwiftSh
 - **Margarita and both parties.** A repeat camera at (99.25, 45.55) showed one red convertible where the list was empty before. The phone scene there drew 202,892 triangles plus 32 in the overlay. Inside dans-house, Diego (−1, 2.8), Natalia (1.3, 2.3), food and the laid table appeared. I followed the garden route to Ximena’s Talk prompt in the separate s63 scene.
 - **Pepe.** I could see the still iguana on the rock from (−133.55, −67.3) facing −1.29 radians. As a separate trigger check I armed a PepeDiscovery instance at (−135.15, 0.712, −67.5). At heading −2.14 the held value reached 0.5 and waiting cleared within 17 ticks. This bypassed Rosario’s conversation.
 - **Cenote.** I got the entrance at boca (−139, −5.45), grieta (−141.9, 3.54) and ojo (−144.4, −14.5). I used Enter in the water and arrived in La Sala del Agua. The way back at (0, 5.1) offered Back up to the cenote.
+- **More buttons.** In cinematic the arcade cabinet titles, station Call button, Movie tickets by the museum counter, Sit down at the cartoon screen and passport action at the town hall matched the object in view. See the coordinates in the activity table. I checked the prompts, without playing those activities through.
 - **Library.** Browse at (−2.58, −2.65), then both chair approaches, both games. Read opened the reader. After dismissing it I saw a seated learner, headphones and Stand up. The new scene used the turquoise chair first and coral second. I checked the controls and pose, not book playback.
 
 In the classic comparison views a large sand-coloured surface sometimes hid parts of the cenote and the view towards Pepe after moving directly west. I could still check the prompts. No old rendering changes. In a short landscape window a street reaction card crowded the phone controls and the s89 card overlapped another control. The handler accepted the call. I did not measure touch targets or change the shared HUD.
