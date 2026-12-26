@@ -8,6 +8,7 @@ import { Kit, type RGB } from "../kit";
 import { materials, paneMaterial, type Look } from "../materials";
 import { fieldOf, type Field } from "../person";
 import { POSTS } from "../west/where";
+import { SEE } from "../see";
 import { groundY } from "./ground";
 
 // North of both the stalls and the path past them. Keep the west approach and reading distance.
@@ -182,6 +183,27 @@ const offsets: Record<string, [right: number, up: number, out: number]> = {
   "cinema-entrance": [0, -0.245, 0.30],
 };
 
+// The cinema screen has a deep moulding at x = 5.31. It would split the poster
+// in two, even at the limit of travel. Give the case the depth of a decal on that
+// moulding while preserving its actual position, silhouette, UVs and lighting.
+function overMoulding(frame: THREE.Object3D, x: number) {
+  const materials = new Set<THREE.Material>();
+  frame.traverse(o => { if (o instanceof THREE.Mesh) materials.add(o.material); });
+  for (const m of materials) {
+    const before = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.customProgramCacheKey = () => key + ":museum-case";
+    m.onBeforeCompile = (sh, r) => {
+      before.call(m, sh, r);
+      sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+        float gap = ${x.toFixed(3)} - cameraPosition.x;
+        if (gap > 0.25) {
+          vec4 front = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.23 / gap), 1.0);
+          gl_Position.z = front.z * gl_Position.w / front.w;
+        }`);
+    };
+  }
+}
+
 class Print {
   private original?: AdBoard["mesh"];
   private fallback: THREE.Texture;
@@ -265,6 +287,7 @@ export class Boards {
       this.pages.set(spot.id, print.mesh);
       this.prints.push(print);
       frame.add(print.mesh);
+      if (spot.id === "cinema-entrance") overMoulding(frame, X);
       this.group.add(frame);
       if (spot.stand) this.block(X, Z, facing, w);
     }
@@ -311,9 +334,15 @@ export class Boards {
     cam.position.lerp(this.eye, k);
     cam.quaternion.slerp(page.quaternion, k);
     cam.fov = THREE.MathUtils.lerp(cam.fov, THREE.MathUtils.radToDeg(2 * Math.atan(span / (2 * reach))), k);
-    // Keep nearby people, porch columns and the station's glazed screen out of the close-up.
-    const clear = this.last === "cinema-entrance" ? 0.12 : this.last === "main-street-billboard" ? 6 : 0.8;
-    cam.near = THREE.MathUtils.lerp(cam.near, reach - clear, k * k);
+    // The same line-of-sight cutout as the walking camera, widened to cover the
+    // print. This clears autumn leaves without cutting away the road below them.
+    const billboard = this.last === "main-street-billboard";
+    if (k > 0.5) {
+      SEE.a.value.set(cam.position.x, cam.position.y, cam.position.z, billboard ? 5.4 * k : 0);
+      SEE.b.value.copy(page.position);
+    }
+    // Clear the near side of a porch or a glazed screen in the narrower views.
+    if (!billboard && this.last !== "cinema-entrance") cam.near = THREE.MathUtils.lerp(cam.near, reach - 0.8, k * k);
     return k > 0.5;
   }
 
