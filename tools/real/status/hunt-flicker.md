@@ -108,6 +108,8 @@ no new light
 
 - **Rental office.** Staggered the vertical ends by 4 mm up and 6 mm out and back. The Spanish room went from 18 pairs to zero.
 
+- **Clinic.** Dropped the rim and light fittings 4–6 mm, inset the overlapping grid edge and gave the streaks on the wall three depths. The 30 Spanish and eight English hits disappeared.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
