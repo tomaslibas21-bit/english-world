@@ -12,7 +12,13 @@ I moved the visible stern bench in sea/boats.ts aft to put the handle 5 cm ahead
 
 The pose in sea/crew.ts starts from that moving grip and the bench, pelvis turned 24° or 28°, shoulders about 52°. The left thumb faces the bow. With a straight wrist the elbow traces a circle around the tiller. I intersect that with the reach of the upper arm, choose the lower elbow and allow the wrist to yield when the palm reaches its limit. Turning the forearm with the palm also removed a 142° flip I caught between adjacent poses while trying the shared twist distribution at right lock.
 
-A sweep with both figures, both hulls, 21 steering settings, lateral loads of 0 and ±10 and acceleration of 0 and ±9 gave a grasp error rounding to 0 mm throughout. Wrist bend was 0–10° for him and 0–23° for her.
+An initial sweep with both figures, both hulls, 21 steering settings, lateral loads of 0 and ±10 and acceleration of 0 and ±9 gave a grasp error rounding to 0 mm throughout. Wrist bend was 0–10° for him and 0–23° for her.
+
+## The right sleeve in a hard left turn
+
+I checked the posed skin and clothes against the triangles of the boat. On the Maple Harbor phone the right sleeve of his pullover cut the starboard gunwale in both a bay turn and the same turn at sea. I counted 20 pairs of intersecting triangles in each, at heights of 757–769 mm in the motorboat. His bare elbow cleared it. Pulling that elbow in by itself made the free wrist bend further.
+
+In sea/crew.ts I limited his lean towards that side to 0.11 radians. His shoulders have less room than hers. Under 10 m/s² lateral load this brought his right elbow 28 mm inboard and 34 mm higher. His hand follows the knee as before. Repeating the two four-angle views and the triangle check left zero crossings at either place.
 
 ## Closing round the handle
 
@@ -24,7 +30,7 @@ The feet were aimed at estimated heights and the same pose was used in shoes and
 
 ## Street clothes on the bench
 
-The first contact check in swimwear missed what happens after they dry out. I measured the visible triangles, omitting the hidden street clothes when bathing. On the computer his summer shorts sank 2 mm into the motorboat seat, whereas the autumn trousers in Maple Harbor hung 12–16 mm above the seats. On the right the knuckles could sink 24 mm into the leg of the trousers. I adjusted the hip and palm heights in sea/crew.ts for the cut of each outfit and how far the knees open on the higher thwart. The free hand now turns a little over the knee as the shoulder moves. In the loaded sweep his worst free wrist bend went from 43° to 27°, hers from 31° to 23°. Checking points of the fingers against the surface of the bare knee led me to relax the fingers too. That brought their closest vertical gap from as much as 14 mm inside to within 1 mm inside or 8 mm above in the coarse starting mesh.
+The first contact check in swimwear missed what happens after they dry out. I measured the visible triangles, omitting the hidden street clothes when bathing. On the computer his summer shorts sank 2 mm into the motorboat seat, whereas the autumn trousers in Maple Harbor hung 12–16 mm above the seats. On the right the knuckles could sink 24 mm into the leg of the trousers. I adjusted the hip and palm heights in sea/crew.ts for the cut of each outfit and how far the knees open on the higher thwart. The free hand now turns a little over the knee as the shoulder moves. In the loaded sweep his worst free wrist bend went from 43° to 25°, hers from 31° to 23°. Checking points of the fingers against the surface of the bare knee led me to relax the fingers too. That brought their closest vertical gap from as much as 14 mm inside to within 1 mm inside or 8 mm above in the coarse starting mesh.
 
 ## Vanishing on the lancha
 

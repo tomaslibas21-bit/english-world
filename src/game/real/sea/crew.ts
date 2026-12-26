@@ -55,7 +55,9 @@ export function makeSeafarer(hero: Hero): Seafarer {
       const rise = man && !bare ? (SEASON ? 0.005 : 0.001) : 0.006;
       now.hip = [s.x + (man ? 0 : 0.035), s.y + pad + (high ? rise : 0), s.z + 0.015];
       now.body = [-0.08 + give, man ? 0.41 : 0.48, 0];
-      now.bend = [0.19 + 0.045 * sp + push - 0.9 * give + 0.28 * settle, man ? 0.48 : 0.44, roll - 0.17 * h.steer];
+      // He has less room to lean to starboard before his sleeve meets the gunwale.
+      const brace = clamp(roll - 0.17 * h.steer, -0.26, man ? 0.11 : 0.26);
+      now.bend = [0.19 + 0.045 * sp + push - 0.9 * give + 0.28 * settle, man ? 0.48 : 0.44, brace];
       now.head = [0.02, 0.02, 0];
       for (const i of [0, SIDE]) { p.L[CLA + i].identity(); p.L[BALL + i].identity(); }
       torso(now, 0, look, hull);
