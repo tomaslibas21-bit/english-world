@@ -158,6 +158,8 @@ no new light
 
 - **Maple window units.** Lowered the insert lip by 6 mm where it overlapped the lid. Both hits gone.
 
+- **Overhead wires and paving.** Moved steel mounts 10 mm clear of the stonework. Dropped the transverse run of edging stones 4 mm. Cleared 22 pairs across both games.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
