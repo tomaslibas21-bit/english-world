@@ -191,7 +191,7 @@ export class Film {
     for (const m of Object.values(this.m)) m.dispose();
     this.near.dispose(); this.flat?.dispose(); this.wide?.dispose(); this.steady?.dispose(); this.steady = null; this.quad.geometry.dispose(); this.extra = null;
   }
-  /** Each picture is made ahead of its time and shown when its turn comes (`show`): then one that takes the card a little longer isn't late. */ ahead = false; private waits = false;
+  /** Each picture is made ahead of its time and shown when its turn comes (`show`): then one that takes the card a little longer isn't late. */ ahead = false; private waits = false; get waiting() { return this.waits; }
   /** What was made ahead, onto the page. (Nothing was: false.) */
   show(): boolean { if (!this.waits || !this.steady) return false; this.waits = false; const r = this.r, tone = r.toneMapping, ac = r.autoClear, at = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.steady.present((m, t) => this.pass(m, t)); r.toneMapping = tone; r.autoClear = ac; r.setRenderTarget(at); return true; }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
