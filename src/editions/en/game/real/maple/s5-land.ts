@@ -58,6 +58,8 @@ const climber:Record<string,string>={bougainvillea:"claret","bougain-gold":"copp
 const westBed=(x:number,z:number)=>x>=77.2 && x<79.2 && z< -18 && z> -46;
 function shrub(x:number,z:number,k:string) {
   if(westBed(x,z)) return "";
+  // The station beds already have hydrangeas. Keep seed heads out of the flowers behind the scooter and cruiser.
+  if(border[k]==="grass" && z> -18.9 && z< -17.5 && (Math.abs(x-65.2)<1 || Math.abs(x-50.8)<1)) return "";
   if(z< -66) return k==="grape" ? "rhody" : "grass";
   if(z>=43 && z<50 && x<116) return "";
   if(z>60 && z<73 && x<120 && !k.startsWith("bougain")) return "rhody";
