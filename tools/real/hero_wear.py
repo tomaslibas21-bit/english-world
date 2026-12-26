@@ -1,10 +1,11 @@
 """The clothes of the two main characters, cut and sewn from panels as real ones are and draped over the body by Blender's
-cloth simulation: python3 hero_wear.py man|woman DIR [show]   (reads DIR/<who>-body.npz, writes DIR/<who>-wear.npz)"""
+cloth simulation: python3 hero_wear.py man|woman DIR [show]   (reads DIR/<who>-body.npz, writes DIR/<who>-wear.npz)
+SEASON=fall: what they wear in Maple Harbor's October instead (hero_fall.py says how those are cut: jeans, a knit, its collar)"""
 import bpy, bmesh, sys, os, math, time, numpy as np
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from human import *
-WHO, DIR = sys.argv[1], sys.argv[2]; SHOW = len(sys.argv) > 3; MAN = WHO == "man"; FAST = os.environ.get("FAST"); B = np.load(f"{DIR}/{WHO}-body.npz"); NAMES = list(B["names"]); W = B["W"]; P = B["P"]; P0 = B["raised"]; PH = B["half"]; J = {b: B["J"][i] for i, b in enumerate(NAMES)}; J0 = {b: B["raisedJ"][i] for i, b in enumerate(NAMES)}
+WHO, DIR = sys.argv[1], sys.argv[2]; SHOW = len(sys.argv) > 3; MAN = WHO == "man"; FAST = os.environ.get("FAST"); FALL = os.environ.get("SEASON") == "fall"; B = np.load(f"{DIR}/{WHO}-body.npz"); NAMES = list(B["names"]); W = B["W"]; P = B["P"]; P0 = B["raised"]; PH = B["half"]; J = {b: B["J"][i] for i, b in enumerate(NAMES)}; J0 = {b: B["raisedJ"][i] for i, b in enumerate(NAMES)}
 zup = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1); yup = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1); smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 def mesh(name, v, f): me = bpy.data.meshes.new(name); me.from_pydata([tuple(x) for x in v], [], [list(dict.fromkeys(int(i) for i in q)) for q in f]); me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
@@ -73,19 +74,24 @@ def garment(keep, out, cuts=(), seams=(), soft=3, shape=None):
     print("  cut", len(v), "points", len(q), "faces"); return v, quads(q), L
 Y = lambda v: v[:, 1]; axis_d = lambda v: np.hypot(v[:, 0], (v[:, 2] - NECK[2] + .004) * .95); fr = lambda v: v[:, 2] - NECK[2] - .004; back = lambda v: smooth(-.02, -.06, v[:, 2] - NECK[2])
 # ---- draping: the body lowers its arms while the cloth falls
-def drape(name, v, f, L, pin, frames=60, bend=.6, stiff=22, mass=.25, gap=.0035, shrink=0.0, quality=5, own=False, still=False, over=(), loose=None, arms=True):
+def booted(thick):
+    """How much further out feet and ankles are in boots."""
+    if not thick: return 0
+    n = yup(normal(zup(P[:13380]), body_f)); return n * (thick * smooth(.175, .150, P[:13380, 1]) * (LEG[:13380] > .5))[:, None]
+def drape(name, v, f, L, pin, frames=60, bend=.6, stiff=22, mass=.25, gap=.0035, shrink=0.0, quality=5, own=False, still=False, over=(), loose=None, arms=True, shod=0.0, wrist=1.75, firm=None):
     """`v`: points as cut, round the body with raised arms; `pin`: how firmly each point goes with the body (0 to 1). Returns them as they hang.
     `over`: clothes worn under it (points, faces); `loose`: how much longer the cloth is than it was cut (share, each point).
-    `own`: the cloth also keeps off itself; `still`: the arms are down already (a finer cloth laid on from a coarser one)."""
+    `own`: the cloth also keeps off itself; `still`: the arms are down already (a finer cloth laid on from a coarser one).
+    `loose` below 0: it draws together (ribbing); `shod`: how thick the boots are that it falls on (m); `wrist`: how far down the arm it lies; `firm`: where it hardly bends (0 to 1, each point)."""
     t0 = time.time(); src = P0[TG]; from scipy.spatial import cKDTree; d, i = cKDTree(src).query(v, 8); w = 1 / (d ** 2 + 2e-5); w /= w.sum(1, keepdims=True); go = lambda T: v + ((T[TG][i] - src[i]) * w[..., None]).sum(1); keys = [go(PH), go(P)] if not still else [v, v]
     # the body as something to fall on: hands out of the way
-    keep = [q for q in body_f if max(ARM[j] * (ARMT[j] > (1.75 if arms else -9)) for j in q) < .5 and max(HEADW[j] for j in q) < .6]; col = mesh("body", zup((P if still else P0)[:13380]), keep)
+    keep = [q for q in body_f if max(ARM[j] * (ARMT[j] > (wrist if arms else -9)) for j in q) < .5 and max(HEADW[j] for j in q) < .6]; feet = booted(shod) + (padded() if FALL and arms else 0); col = mesh("body", zup((P if still else P0)[:13380] + feet), keep)
     def key(o, base, L2):
         o.shape_key_add(name="Basis")
         for n, k in enumerate(L2):
             s = o.shape_key_add(name=f"k{n}"); s.data.foreach_set("co", zup(k).ravel()); a, b = (3, 14), (14, 26)
             for fr_, val in (((a[0], 0), (a[1], 1), (b[1], 0)) if n == 0 else ((b[0], 0), (b[1], 1))): s.value = val; s.keyframe_insert("value", frame=fr_)
-    still or key(col, None, [PH[:13380], P[:13380]]); under = []
+    still or key(col, None, [PH[:13380] + feet, P[:13380] + feet]); under = []
     for k_, (ov, of_) in enumerate(over): u_ = mesh(f"under{k_}", zup(ov), of_); u_.modifiers.new("c", "COLLISION"); u_.collision.thickness_outer = gap; u_.collision.thickness_inner = .012; u_.collision.cloth_friction = 6; under.append(u_)
     cm = col.modifiers.new("c", "COLLISION"); col.collision.thickness_outer = gap; col.collision.thickness_inner = .02; col.collision.cloth_friction = 6; col.collision.damping = .3
     o = mesh(name, zup(v), f); still or key(o, None, keys); vg = o.vertex_groups.new(name="pin")
@@ -93,9 +99,15 @@ def drape(name, v, f, L, pin, frames=60, bend=.6, stiff=22, mass=.25, gap=.0035,
         if x > .01: vg.add([j], float(x), "REPLACE")
     c = o.modifiers.new("cloth", "CLOTH"); s = c.settings; s.quality = quality; s.mass = mass; s.tension_stiffness = s.compression_stiffness = stiff; s.shear_stiffness = stiff * .35; s.bending_stiffness = bend; s.bending_model = "ANGULAR"; s.tension_damping = s.compression_damping = 8; s.shear_damping = 8; s.bending_damping = .6; s.air_damping = 1.6; s.vertex_group_mass = "pin"; s.pin_stiffness = 2; s.shrink_min = shrink
     if loose is not None:
-        lo = float(min(0, -loose.max())); s.shrink_min = 0; s.shrink_max = lo; vl = o.vertex_groups.new(name="loose"); s.vertex_group_shrink = "loose"
-        for j, x in enumerate(loose):
-            if x > 1e-4: vl.add([j], float(x / -lo), "REPLACE")
+        lo = float(min(0, -loose.max())); vl = o.vertex_groups.new(name="loose")
+        if FALL:  # (Blender never lets the largest be below the smallest: weight 0 is the loosest cloth, 1 what draws together most)
+            hi = float(max(0, -loose.min())); s.shrink_min = lo; s.shrink_max = hi; s.vertex_group_shrink = "loose"; [vl.add([j], float((-x - lo) / max(1e-6, hi - lo)), "REPLACE") for j, x in enumerate(loose)]
+        else:
+            s.shrink_min = 0; s.shrink_max = lo; s.vertex_group_shrink = "loose"
+            for j, x in enumerate(loose):
+                if x > 1e-4: vl.add([j], float(x / -lo), "REPLACE")
+    if firm is not None:
+        vf_ = o.vertex_groups.new(name="firm"); s.vertex_group_bending = "firm"; s.bending_stiffness_max = bend * 9; [vf_.add([j], float(x), "REPLACE") for j, x in enumerate(firm) if x > .01]
     k = c.collision_settings; k.use_collision = True; k.collision_quality = 2; k.distance_min = gap; k.use_self_collision = own; k.self_distance_min = .0022; k.self_friction = 3; c.point_cache.frame_start, c.point_cache.frame_end = 1, frames; sc.frame_start, sc.frame_end = 1, frames
     for fno in range(1, frames + 1): sc.frame_set(fno)
     r, _ = evaluated(o); r = yup(r); bpy.data.objects.remove(o); bpy.data.objects.remove(col); [bpy.data.objects.remove(u_) for u_ in under]; mv = np.linalg.norm(r - keys[1], axis=1); print(f"  {name}: draped in {time.time() - t0:.0f} s, moved {mv.mean() * 100:.1f} cm, most {mv.max() * 100:.1f}"); return r
@@ -189,13 +201,14 @@ else:
 Rn_ = (lambda v: Rn - .0125 * smooth(.35, .95, back(v))) if MAN else (lambda v: Rn)
 neck_cut = lambda v, L: -np.where(L[:, 0] < .4, np.minimum(Rn_(v) - axis_d(v), (Y(v) - (NECK[1] - .075 + .062 * back(v))) * 2), -1.0); open_cut = vee if MAN else lambda v, L: -np.where((fr(v) > 0) & (L[:, 0] < .5), gap_(Y(v)) - np.abs(v[:, 0]), -1.0)
 G["shirt"] = dict(keep=keep, out=out, cuts=[hem, sleeve, neck_cut, open_cut], seams=[side_seam, armhole], soft=3, shape=shape, pin=lambda v, L: np.maximum(np.where(L[:, 0] < .4, smooth(Rn + .035, Rn + .004, axis_d(v)) * (Y(v) > NECK[1] - .13), 0), tuck(v, L) if MAN else 0), bend=.55 if MAN else .4, stiff=22, over=["trousers"] if MAN else ["top"], loose=(lambda v, L: np.where(L[:, 0] > .5, .024 + .038 * smooth(.55, 1.05, L[:, 1]), .012 + .026 * np.exp(-((Y(v) - PEL - .13) / .09) ** 2) * (1 + back(v)) + .01 * smooth(SH[1] - .1, PEL, Y(v)))) if MAN else (lambda v, L: np.where(L[:, 0] > .5, .02, .015)))
+if FALL: G = {}; exec(compile(open(__file__.rsplit("/", 1)[0] + "/hero_fall.py").read(), "hero_fall.py", "exec"))
 def calm(v, f, n, k=.35, hold=None):
     """Takes the fine tremble out of draped cloth, its edges along themselves."""
     f = np.asarray(f); a = np.concatenate([f[:, 0], f[:, 1], f[:, 2], f[:, 3]]); b = np.concatenate([f[:, 1], f[:, 2], f[:, 3], f[:, 0]]); ok = a != b; a, b = a[ok], b[ok]; e = np.unique(np.sort(np.c_[a, b], 1), axis=0, return_counts=True); E, c = e; rim = np.zeros(len(v), bool); rim[E[c == 1].ravel()] = True; inn = ~(rim[E[:, 0]] & (c == 2)); x, y = E[:, 0], E[:, 1]
     X, Y_ = np.concatenate([x, y]), np.concatenate([y, x]); C2 = np.concatenate([c, c]); use = ~rim[X] | (C2 == 1); X, Y_ = X[use], Y_[use]; d = np.bincount(X, minlength=len(v)).astype(float); d[d == 0] = 1
     for i in range(n * 2): m = np.stack([np.bincount(X, v[Y_, j], len(v)) for j in range(3)], 1) / d[:, None]; g = k if i % 2 == 0 else -k * 1.04; v = v + (m - v) * g * (1 if hold is None else (1 - hold))[:, None] if hold is not None else v + (m - v) * g
     return v
-DONE = {k: dict(np.load(f"{DIR}/{WHO}-{k}-cloth.npz")) for k in ("trousers", "top", "shorts", "belt") if os.path.exists(f"{DIR}/{WHO}-{k}-cloth.npz")}
+DONE = {k: dict(np.load(f"{DIR}/{WHO}-{k}-cloth.npz")) for k in (("jeans",) if FALL else ("trousers", "top", "shorts", "belt")) if os.path.exists(f"{DIR}/{WHO}-{k}-cloth.npz")}
 def dress(nm):
     g = G[nm]; v, f, L = garment(g["keep"], g["out"], g["cuts"], g["seams"], g.get("soft", 3), g.get("shape")); cut = seams_of(v, f, L, g["seams"]); uv, own, ft, piece = unroll(v, f, cut); print("  pieces", len(np.unique(piece)), [np.ptp(uv[piece == k], axis=0).round(2).tolist() for k in np.unique(piece)])
     f1, (v1, L1) = refine(f, [v, L])
@@ -204,12 +217,13 @@ def dress(nm):
         for k in range(len(r)): c, n, _, _ = T.find_nearest(tuple(r[k])); c, n = np.array(c), np.array(n); s = (r[k] - c) @ n; r[k] += n * max(0, .0028 - s)
         r = calm(r, f1, 1, .3)
     else:
-        under = [(DONE[k]["v"], DONE[k]["f1"]) for k in g.get("over", []) if k in DONE] + [(b_["v"], [q for q in b_["f1"].tolist() if not (MAN and max(abs(b_["v"][j, 0]) for j in q) < .15 and b_["v"][q[0], 2] > 0)]) for b_ in [DONE.get("belt")] if b_ is not None and nm == "shirt"]; lo = g.get("loose"); kw = dict(bend=g["bend"], stiff=g["stiff"], over=under, arms=nm == "shirt"); a = drape(nm, v, f, L, g["pin"](v, L), loose=lo(v, L) if lo else None, **kw); _, (r1,) = refine(f, [a]); r = drape(nm + " fine", r1, f1, L1, g["pin"](v1, L1), frames=26, still=True, bend=g["bend"] * .4, stiff=g["stiff"], over=under, arms=nm == "shirt", loose=lo(v1, L1) * (.55 if nm == "shirt" else .3) if lo else None); r = calm(r, f1, 2 if nm == "shirt" else 3, .45)
+        under = [(DONE[k]["v"], DONE[k]["f1"]) for k in g.get("over", []) if k in DONE] + [(b_["v"], [q for q in b_["f1"].tolist() if not (MAN and max(abs(b_["v"][j, 0]) for j in q) < .15 and b_["v"][q[0], 2] > 0)]) for b_ in [DONE.get("belt")] if b_ is not None and nm == "shirt"]; lo = g.get("loose"); top = nm in ("shirt", "knit"); kw = dict(bend=g["bend"], stiff=g["stiff"], mass=g.get("mass", .25), over=under, arms=top, shod=g.get("shod", 0), wrist=g.get("wrist", 1.75)); again = lambda x: np.maximum(x, 0); fi = g.get("firm"); a = drape(nm, v, f, L, g["pin"](v, L), loose=lo(v, L) if lo else None, firm=fi(v, L) if fi else None, **kw); _, (r1,) = refine(f, [a]); r = drape(nm + " fine", r1, f1, L1, g["pin"](v1, L1), frames=26, still=True, **{**kw, "bend": g["bend"] * .4}, loose=again(lo(v1, L1)) * (.55 if top else .3) if lo else None, firm=fi(v1, L1) if fi else None); r = calm(r, f1, g.get("calm", 2 if top else 3), .45)
     if g.get("snug"):  # (the waistband hugs the waist)
         T = BVHTree.FromPolygons([tuple(x) for x in P[:13380]], [list(q) for q in body_f]); top_ = r[:, 1].max(); w = smooth(top_ - .070, top_ - .026, r[:, 1])
         for k in np.where(w > .01)[0]: c, n, _, _ = T.find_nearest(tuple(r[k])); c, n = np.array(c), np.array(n); r[k] += n * ((g["snug"] - (r[k] - c) @ n) * w[k])
-    if MAN and nm == "shirt": r = bridged(r, f1, L1)
-    r = trim(r, f1, 10 if nm == "shirt" else 4); return dict(v=r, f=f, f1=f1, L=L1, n=len(v), uv=uv, ft=ft, piece=piece, own=own)
+    if (MAN and nm == "shirt") or nm == "knit": r = bridged(r, f1, L1)
+    if g.get("rib"): k = g["rib"](v1, L1); r = trim(calm(r, f1, 14, .5, hold=1 - k), f1, 30); r = calm(r, f1, 6, .5, hold=1 - k)  # (ribbing keeps its line)
+    r = trim(r, f1, 10 if nm in ("shirt", "knit") else 4); return dict(v=r, f=f, f1=f1, L=L1, n=len(v), uv=uv, ft=ft, piece=piece, own=own)
 def bridged(v, f, L):
     """Behind and below the waist the cloth spans from one side of the seat to the other."""
     v = v.copy(); t = (L[:, 0] < .4) & (v[:, 2] < NECK[2] - .01); add = np.zeros(len(v)); Y0 = np.arange(v[t, 1].min() - .01, PEL + .16, .008)
@@ -326,4 +340,6 @@ if __name__ == "__main__":
         if nm == "shirt":
             extra["collar"] = collar(r)
             if MAN: extra["placket"], r["buttons"] = placket(r); extra["cuffs"] = cuffs(r)
+        if nm == "knit" and MAN: extra["stand"], lines = stand(r); extra["zip"], r["slider"] = zipper(r, lines); extra["tee"] = tee()
+        elif nm == "knit": extra["band"] = band(r)
         for k, c in [(nm, r)] + list(extra.items()): DONE[k] = c; save(k, c)

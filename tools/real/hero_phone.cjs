@@ -1,13 +1,25 @@
 // Rebuild the two optional phone index tables after hero_pack.py.
 // Run node tools/real/hero_phone.cjs from the repository root.
 // Add --check to verify both shipped packs without changing them.
+// SEASON=fall: Maple Harbor's packs in public/real-en, made with that edition's own files.
 // No renderer is needed. Use the same preparation of the body and cloth
 // as makeHero up to the last garment, including its shape corrections.
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const esbuild = require("esbuild");
-const check = process.argv.includes("--check");
+const check = process.argv.includes("--check"), fall = process.env.SEASON === "fall";
+// Maple Harbor's version of a file of the realistic look, if it has one (as tools/edition-overlay.mjs does for the page).
+const overlay = {name:"maple-harbor",setup(b) {
+  const src=path.resolve("src"), shared=path.join(src,"game/real")+path.sep, own=path.join(src,"editions/en/game/real");
+  b.onResolve({filter:/^(\.|@\/)/},args => {
+    const at=args.path.startsWith("@/") ? path.join(src,args.path.slice(2)) : path.resolve(args.resolveDir,args.path);
+    const file=[at,at+".ts",at+".tsx",path.join(at,"index.ts")].find(f=>fs.existsSync(f) && fs.statSync(f).isFile());
+    if (!file) return;
+    const mine=file.startsWith(shared) ? path.join(own,file.slice(shared.length)) : "";
+    return mine && mine!==args.importer && fs.existsSync(mine) ? {path:mine} : {path:file};
+  });
+}};
 
 function reduce(f,t,A,B,alive,share) {
   let n=0;
@@ -81,7 +93,7 @@ async function build() {
             return live;
           }`,
       }));
-    }}],
+    }},...(fall ? [overlay] : [])],
   });
   const nop=()=>{}, ctx=new Proxy({},{get:()=>nop});
   global.document={createElement:()=>({getContext:()=>ctx})};
@@ -100,7 +112,7 @@ async function build() {
     load,mod,mod.exports,(...args)=>capture(...args),()=>!pending.size,finished);
 
   for(const who of ["woman","man"]) {
-    const base="public/real/", file=base+"hero-"+who+".bin";
+    const base=fall ? "public/real-en/" : "public/real/", file=base+"hero-"+who+".bin";
     const source=zlib.gunzipSync(fs.readFileSync(file)), length=source.readUInt32LE(0);
     const info=JSON.parse(source.subarray(4,length+4));
     let end=source.length-4-length;
@@ -140,4 +152,4 @@ async function build() {
     fs.renameSync(file+".tmp",file);
   }
 }
-build().catch(e=>{ console.error(e); process.exitCode=1; });
+build().then(()=>process.exit(0), e=>{ console.error(e); process.exit(1); });  // (the bundler would keep the process open)

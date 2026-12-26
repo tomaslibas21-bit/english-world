@@ -1,12 +1,13 @@
 """Packs one of the two main characters: python3 hero_pack.py man|woman DIR MOCAP_DIR OUT_DIR [layout|moves]
 DIR has <who>-body.npz (hero_body.py) and <who>-*-cloth.npz (hero_wear.py). Writes OUT_DIR/hero-<who>.bin. `layout`: only the
-sheet the skin is painted on (hero_skin.py needs it); `moves`: only the movements anew, the rest from DIR/<who>-pack.npz."""
+sheet the skin is painted on (hero_skin.py needs it); `moves`: only the movements anew, the rest from DIR/<who>-pack.npz.
+SEASON=fall: the same person in Maple Harbor's October clothes (hero_fall.py); OUT_DIR is ../../public/real-en then, and the skin's pictures stay the shared ones."""
 import numpy as np, sys, json, gzip, glob, os, time
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from human import *
 import mocap, moves, hero_face
 from scipy.spatial import cKDTree
-WHO, DIR, MOC, OUT = sys.argv[1:5]; MODE = sys.argv[5] if len(sys.argv) > 5 else ""; MAN = WHO == "man"; Z = np.load(f"{DIR}/{WHO}-body.npz"); LIFT = np.array([0, .018 if MAN else .013, 0]); V, W, names = Z["P"] + LIFT, Z["W"], list(Z["names"]); J = {b: Z["J"][i] + LIFT for i, b in enumerate(names)}  # (they stand on the soles of their shoes)
+WHO, DIR, MOC, OUT = sys.argv[1:5]; MODE = sys.argv[5] if len(sys.argv) > 5 else ""; MAN = WHO == "man"; FALL = os.environ.get("SEASON") == "fall"; Z = np.load(f"{DIR}/{WHO}-body.npz"); LIFT = np.array([0, .018 if MAN else .013, 0]); V, W, names = Z["P"] + LIFT, Z["W"], list(Z["names"]); J = {b: Z["J"][i] + LIFT for i, b in enumerate(names)}  # (they stand on the soles of their shoes)
 BONES = mocap.BONES + [f"{f}_0{i}_{s}" for s in "lr" for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2, 3)]; NB = len(BONES); IB = {b: i for i, b in enumerate(BONES)}
 def parent(b): p = mocap.PARENT.get(b, RIG[b]["parent"] if b in RIG else None); return -1 if p is None else IB[p]
 PAR = [parent(b) for b in BONES]
@@ -113,8 +114,8 @@ def pieces(k, v, own, uv, piece):
     code = np.zeros(len(piece), int); uv = uv.copy()
     for q in np.unique(piece):
         m = piece == q; X = v[own[m]]; c = X.mean(0); a = None
-        if k in ("trousers", "shorts"): code[m] = (4 if c[2] > J["thigh_l"][2] else 6) + (0 if c[0] > 0 else 1); a = np.argmin(np.abs(X[:, 0]) + (v[:, 1].max() - X[:, 1])); code[m] = 8 if m.sum() < 60 else code[m]
-        elif k == "shirt":
+        if k in ("trousers", "shorts", "jeans"): code[m] = (4 if c[2] > J["thigh_l"][2] else 6) + (0 if c[0] > 0 else 1); a = np.argmin(np.abs(X[:, 0]) + (v[:, 1].max() - X[:, 1])); code[m] = 8 if m.sum() < 60 else code[m]
+        elif k in ("shirt", "knit"):
             if abs(c[0]) > .19: code[m] = 0 if c[0] > 0 else 1
             elif c[2] > NK[2]: code[m] = 2 if c[0] > -.03 else 5; a = np.argmin(np.abs(X[:, 0]) * .5 + np.abs(X[:, 1] - (SH - .10)))
             else: code[m] = 3; a = np.argmin(np.abs(X[:, 0]) + (NK[1] - X[:, 1]).clip(0))
@@ -123,12 +124,13 @@ def pieces(k, v, own, uv, piece):
     return uv, code
 def outwards(k, f, ft, v, piece):
     """Laid on parts (collar, cuffs, belt ...) face away from the body, each sheet as a whole."""
-    if k in ("shirt", "trousers", "shorts", "top"): return f, ft
+    if k in ("shirt", "trousers", "shorts", "top", "jeans", "knit"): return f, ft
     f, ft = f.copy(), ft.copy(); n = nrm(v, f); d, i = cKDTree(T).query(v[f].mean(1)); fn = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); o = v[f].mean(1) - T[i]
     if k == "cuffs": s = np.where(v[f].mean(1)[:, 0] > 0, 1, -1); a = np.where((s > 0)[:, None], J["lowerarm_l"], J["lowerarm_r"]); b = np.where((s > 0)[:, None], J["hand_l"], J["hand_r"]); x = (b - a) / np.linalg.norm(b - a, axis=1, keepdims=True); c = v[f].mean(1); r = c - a; o = r - x * (r * x).sum(1, keepdims=True)
     for q in np.unique(piece[ft[:, 0]]):
-        m = piece[ft[:, 0]] == q
-        if (np.sign((fn * o).sum(1)) * np.linalg.norm(fn, axis=1))[m].sum() < 0: f[m] = f[m][:, ::-1]; ft[m] = ft[m][:, ::-1]
+        m = piece[ft[:, 0]] == q; see = m.copy()
+        if k in ("band", "stand", "zip"): see[np.where(m)[0][int(m.sum() * (.55 if k == "zip" else .4)):]] = False  # (doubled: it goes up outside and down again inside)
+        if (np.sign((fn * o).sum(1)) * np.linalg.norm(fn, axis=1))[see].sum() < 0: f[m] = f[m][:, ::-1]; ft[m] = ft[m][:, ::-1]
     return f, ft
 def cloth(k):
     c = np.load(f"{DIR}/{WHO}-{k}-cloth.npz"); f, n, fine, uv, ft, piece = c["f"], int(c["n"]), c["v"] + LIFT, c["uv"], c["ft"], c["piece"]; key = piece; uv, piece = pieces(k, fine[:n], c["own"], uv, piece); e, em = edges(f); f, ft = outwards(k, f, ft, fine[:n], key); order, vo, m = tidy(f, n, key[ft[:, 0]]); f2 = m[f[order]]; n2 = len(vo)
@@ -139,14 +141,14 @@ def cloth(k):
     for on in (True, False):
         q = (sl > .5) == on; s = (ta > .35) if on else (ta < .65)
         if not q.any(): continue
-        di, i = cKDTree(T[s]).query(v[q], 14 if k == "trousers" else 7); x = 1 / (di ** 2 + (3e-4 if k == "trousers" else 6e-5)); w[q] = (TW[s][i] * x[..., None]).sum(1) / x.sum(1, keepdims=True)
-    if k in ("shirt", "collar", "placket"): x = w[:, LEGB].sum(1); share = .45 if k == "shirt" else 0; w[:, 0] += x * (1 - share); w[:, LEGB] *= share
+        di, i = cKDTree(T[s]).query(v[q], 14 if k in ("trousers", "jeans") else 7); x = 1 / (di ** 2 + (3e-4 if k in ("trousers", "jeans") else 6e-5)); w[q] = (TW[s][i] * x[..., None]).sum(1) / x.sum(1, keepdims=True)
+    if k in ("shirt", "collar", "placket", "knit", "band", "stand", "zip", "tee"): x = w[:, LEGB].sum(1); share = .45 if k == "shirt" else .55 if k == "knit" else 0; w[:, 0] += x * (1 - share); w[:, LEGB] *= share
     if k == "belt": w[:] = 0; di, i = cKDTree(T[ta < .3]).query(v, 9); x = 1 / (di ** 2 + 1e-4); w = (TW[ta < .3][i] * x[..., None]).sum(1) / x.sum(1, keepdims=True); x = w[:, LEGB].sum(1); w[:, 0] += x; w[:, LEGB] = 0
     if k == "cuffs":
         w[:] = 0; side = v[:, 0] > 0; w[side, IB["lowerarm_l"]] = 1; w[~side, IB["lowerarm_r"]] = 1
-    if k in ("shirt",): x = w[:, HANDB].sum(1); w[:, IB["lowerarm_l"]] += x * (v[:, 0] > 0); w[:, IB["lowerarm_r"]] += x * (v[:, 0] <= 0); w[:, HANDB] = 0
+    if k in ("shirt", "knit"): x = w[:, HANDB].sum(1); w[:, IB["lowerarm_l"]] += x * (v[:, 0] > 0); w[:, IB["lowerarm_r"]] += x * (v[:, 0] <= 0); w[:, HANDB] = 0
     quant(k, v, 14); cf = back(f2); planes(k + "_f", cf); planes(k + "_t", zig(back(mt[t2]) - cf)); quant(k + "_uv", uv[to], 12); put(k + "_p", piece[to], "uint8"); wts(k, w); put(k + "_d", np.clip(np.round(d / st), -127, 127), "int8"); cl[k] = dict(n=n2, d=float(st)); aw = arms_of(w); SOUP.append((v, f2, aw)); return v, f2, aw
-PARTS = ("trousers", "belt", "shirt", "collar", "placket", "cuffs") if MAN else ("top", "shorts", "belt", "shirt", "collar"); MESH = {k: cloth(k) for k in PARTS}
+PARTS = (("jeans", "tee", "knit", "stand", "zip") if MAN else ("jeans", "knit", "band")) if FALL else ("trousers", "belt", "shirt", "collar", "placket", "cuffs") if MAN else ("top", "shorts", "belt", "shirt", "collar"); MESH = {k: cloth(k) for k in PARTS}
 # ---- how much light from all round reaches each point, worked out once at rest
 import bpy
 from mathutils.bvhtree import BVHTree
@@ -175,14 +177,19 @@ for g, nm in (("helper-upper-teeth", "teethU"), ("helper-lower-teeth", "teethL")
 mo = target("expression/units/caucasian/mouth-open") * .1 * float(Z["up"]) * .75; jaw = mo[group("helper-lower-teeth")].mean(0)
 # ---- movement
 import hero_moves
-clips = hero_moves.make(WHO, J, MOC)
+clips = {} if FALL else hero_moves.make(WHO, J, MOC)
 for k, c in clips.items(): q = np.round(c["q"] * 8191).astype(int); planes(k + "_q", zig(np.diff(q, axis=0, prepend=0)).transpose(1, 2, 0)); planes(k + "_m", zig(np.diff(np.round(c["m"] * 1e4).astype(int), axis=0, prepend=0)).T)
 hc = None; eye = {s: V[group(f"helper-{s}-eye")] for s in "lr"}; ear = {s: V[:13380][touched(f"ears/{s}-ear-scale-incr", .03)[:13380]] for s in "lr"}; hv = V[:13380][WB[:13380, IB["head"]] > .95]; EY = eye["l"].mean(0)[1]; HC = [0, float(EY + .035), float((hv[:, 2].min() + np.percentile(hv[:, 2], 97)) / 2 - .012)]
 info = dict(bones=BONES, parents=PAR, joints=[J[b].tolist() for b in BONES], morphs=morphs, parts=dict(jaw=jaw.tolist()), lift=float(LIFT[1]), cloth=cl, clips={k: {a: b for a, b in c.items() if a not in ("q", "m")} for k, c in clips.items()}, man=MAN, hc=HC, eye={s: dict(c=((e.max(0) + e.min(0)) / 2).tolist(), r=float((e.max(0) - e.min(0)).mean() / 2)) for s, e in eye.items()}, ears={s: dict(lo=e.min(0).tolist(), hi=e.max(0).tolist()) for s, e in ear.items()}, head=dict(lo=hv.min(0).tolist(), hi=hv.max(0).tolist()), belt=float(PEL + .05), vpt=float(SH), neck=NK.tolist())
 _r8 = [v for v in hero_face.mouth_lines()[8] if abs(hero_face.BASE_V[v, 0]) < 1e-3]; _nz = np.where((np.arange(len(V)) < 13380) & (np.abs(V[:, 0]) < .012) & (V[:, 1] < EY - .02) & (V[:, 1] > EY - .06))[0]; _nz = V[_nz[V[_nz, 2].argmax()]]; _FA = hero_face.face(WHO); _FA["lips"] = _FA["lips"] if "half" in _FA["lips"] else {k: (_FA["lips"]["l"][k] + _FA["lips"]["r"][k]) / 2 for k in ("half", "corner")}
 for _k in ("inner", "outer", "top", "low", "crease"): _FA[_k] = (np.array(_FA.get("left", {}).get(_k, _FA[_k]), float) / 2 + np.array(_FA.get("right", {}).get(_k, _FA[_k]), float) / 2).tolist()  # (the paint takes the mean of both sides)
 info["face"] = dict(mouth=dict(y=float(V[_r8, 1].mean()), z=float(V[_r8, 2].mean()), half=_FA["lips"]["half"] / 1000, corner=_FA["lips"]["corner"] / 1000), nose=_nz.tolist(), chin=float(V[:13380][(np.abs(V[:13380, 0]) < .006) & (V[:13380, 2] > EY * 0 + eye["l"].mean(0)[2]) & (V[:13380, 1] < EY - .085) & (V[:13380, 1] > EY - .14), 1].min()), lids=dict(inner=_FA["inner"], outer=_FA["outer"], top=_FA["top"], low=_FA["low"], crease=_FA["crease"]))
-if MAN: info["buttons"] = (np.load(f"{DIR}/man-shirt-cloth.npz")["buttons"] + np.r_[LIFT, 0, 0, 0]).round(4).tolist()
+if MAN and FALL: info["slider"] = (np.load(f"{DIR}/man-knit-cloth.npz")["slider"] + np.r_[LIFT, 0, 0, 0]).round(4).tolist()
+elif MAN: info["buttons"] = (np.load(f"{DIR}/man-shirt-cloth.npz")["buttons"] + np.r_[LIFT, 0, 0, 0]).round(4).tolist()
+if FALL:  # (the same person: head, skin and steps are those of the shared file, to the last number)
+    raw = gzip.decompress(open(__file__.rsplit("/", 1)[0] + f"/../../public/real/hero-{WHO}.bin", "rb").read()); n_ = int.from_bytes(raw[:4], "little"); was = json.loads(raw[4:4 + n_]); take = lambda k: raw[4 + n_ + was["arrays"][k][0]:][:was["arrays"][k][1] * (2 if was["arrays"][k][2] == "planes" else 1)]
+    for k in [k for k in was["arrays"] if k.split("_")[0] in was["clips"] and not k.endswith("_q_q")]: b = take(k); arrays[k] = (b + b"\0" * (-len(b) % 4), was["arrays"][k][1], was["arrays"][k][2])
+    info["clips"] = was["clips"]; info["rim"] = RIM; other = [k for k in arrays if k in was["arrays"] and k != "skin_ao" and arrays[k][0][:len(take(k))] != take(k)] + [k for k in was if k not in ("cloth", "arrays", "clips", "buttons") and was[k] != json.loads(json.dumps(info.get(k)))]; print("not as in the shared file:", other or "nothing")
 out = b""; ar = {}
 for k, (r, n, t) in arrays.items(): ar[k] = [len(out), n, t]; out += r
 info["rim"] = RIM; info["arrays"] = {**ar, **head}; h = json.dumps(info).encode(); h += b" " * (-(len(h) + 4) % 4); raw = len(h).to_bytes(4, "little") + h + out; z = gzip.compress(raw, 9); open(f"{OUT}/hero-{WHO}.bin", "wb").write(z)
