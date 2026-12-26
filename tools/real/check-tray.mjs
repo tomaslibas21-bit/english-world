@@ -16,7 +16,17 @@ try {
       S.rooms.unplay(); S.act("at", "0"); await S.run(0.5); S.act("pick", "extras", id); await S.run(4, 1 / 15);
       if (!tray().food.get(id)?.visible) throw Error("missing pastry on tray: " + id);
     }
-    S.rooms.unplay();
+    for (const [row, value, count] of [["extras", "iced", 3], ["dine", "togo", 1]]) {
+      S.rooms.unplay(); S.act("at", "0"); await S.run(0.5);
+      const root = tray().root.parent, before = new Set(root.children);
+      if (row === "dine") { S.act("pick", "drink", menu.drink[0]); S.act("pick", "milk", "none"); }
+      S.act("pick", row, value);
+      const loose = () => root.children.filter(c => !before.has(c));
+      for (let i = 0; i < 15 * 10 && !loose().length; i++) await S.run(1 / 15, 1 / 15);
+      if (loose().length !== count) throw Error(value + " never lifted");
+      S.rooms.unplay();
+      if (loose().length) throw Error(value + " still in the air");
+    }
     if (!S.hero.things || document.documentElement.hasAttribute("data-hand")) throw Error("counter still active");
     return { served, tray: menu.food, drinks: menu.drink.length, milks: menu.milk.length };
   }));
