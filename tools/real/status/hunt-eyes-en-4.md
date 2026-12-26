@@ -1,0 +1,15 @@
+no new light
+
+# Main Street on foot · Maple Harbor · eyes-en-4
+
+I used realistic-sample at edb71bce7 (the fetched tip). The fifty-minute order sets the time for this pass. I took the coordinate box and the separate room assignments to mean the street, porches, windows, entrances and approaches. All source paths below are under `src/editions/en/game/real/` unless stated.
+
+## First measurements
+
+* **Visitor Center.** A learner approaching from Sunny Cup sees a row of floating rentals. In `town/plan.ts` the south face is at −16. The curb in `town/ground.ts` is at −13, 13 cm above the road. In `town/west.ts` the hoops run from −13.01 to −12.29, the rear hubs sit near −12.12 and the tires reach about −11.75. The rental sign (−12.95) and the two map posts (−12.75) share the mistake. The ordinary `EDITION=en node tools/real/check_pavements.mjs` reports zero collisions and zero path hits over 1,242 objects and 64 routes. It checks clearance between things, not whether they have ground beneath them.
+* **Museum.** There are two kerb stools, at (−37.2, −14.6) and (−31.4, −14.5). The original chest is absent from Maple Harbor. The nearest waiting person at (−34, −15.75) stands. No seat in `src/game/real/town/people.ts` is assigned to either stool. I count the abandoned props separately from the fixed seating and the Visitor Center's side table.
+* **Threads.** `town/plan.ts` parks no mail truck here. The mail vehicle passes in traffic. The English `cars/pictures.ts` already says “MAPLE HARBOR” on the side. The two delivery files borrow the same cab-over lorry as the public works and fire vehicles (`tools/real/cars.py`).
+
+## Camera walk
+
+The same cameras run through `tools/real/town_at.mjs` on the English sample server (REAL_EDITION=en), eye 1.65 m, vertical field 60°. Both tiers use the people and shop windows. No pictures are committed.
