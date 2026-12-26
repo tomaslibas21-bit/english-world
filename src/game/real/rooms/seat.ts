@@ -134,7 +134,9 @@ export class Seat {
     const t = this.time - this.approach, s = this.side, a = this.chair[2], p = h.root.position;
     const down = unit((t - across) / lower), slide = ease((t - across - 0.62) / (settle - 0.62));
     const out = this.pull * ease((t - 0.11) / 0.45) - this.slide * slide;
-    const offset = out * this.aside;
+    // Leave space for the outer elbow, too, as the body turns and
+    // settles back. The two feet come across with the cushion.
+    const offset = out * this.aside * (1 + ease((t - 0.63) / 0.53));
     // Face the rail over the last step. Following each corner of the
     // path with the shoulders can whip them round in a single frame.
     const delta = turn(this.toward, this.start);

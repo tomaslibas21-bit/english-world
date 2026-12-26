@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { mover } from "./gait";
-import { BALL, CALF, FOOT, HAND, PEL, S1, SIDE, THIGH } from "../../src/game/real/hero-move";
+import { LOW, UP, BALL, CALF, FOOT, HAND, PEL, S1, SIDE, THIGH } from "../../src/game/real/hero-move";
 import type { Hero } from "../../src/game/real/hero";
 import { ROOMS } from "../../src/game/real/rooms";
 import { Block } from "../../src/game/real/rooms/block";
@@ -77,7 +77,7 @@ for (const [id, load] of Object.entries(ROOMS)) {
             return Math.hypot(p.z, Math.max(0, -p.x, p.x - 0.95)) - 0.026 - r;
           };
           const railAt = new THREE.Vector3(-0.25, 0, 0).applyAxisAngle(Y, c[2]).add(part.position).add(new THREE.Vector3(c[0], 0, c[1]));
-          glass = Math.min(glass, door(hips, 0.19), door(railAt, 0.02), ...[HAND, HAND + SIDE, FOOT, FOOT + SIDE].map(j => door(at(j), 0.09)));
+          glass = Math.min(glass, door(hips, 0.19), door(railAt, 0.02), door(at(LOW + SIDE), 0.076), door(at(UP + SIDE), 0.076), ...[HAND, HAND + SIDE, FOOT, FOOT + SIDE].map(j => door(at(j), 0.09)));
         }
         if (enter && seat.time === seat.total) {
           const p = local(hips);

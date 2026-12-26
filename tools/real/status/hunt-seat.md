@@ -97,3 +97,7 @@ In Maple Harbor the right shoe crossed a chair leg by 13 mm during the diagonal 
 ### Last picture of a long return
 
 At Kate's table, the last walking step of the return is 1.7 m from the game's position. I found that `rooms/inside.ts` had already changed to the walking camera by the time it captured that step for the fade. It now renders through the last step before releasing the chair. A walking input partway through standing can take control immediately with the same short melt. Leaving without movement plays the full reverse. `seat_rows.mjs` now checks that the camera is still there at the cut, with `--move` to try an early exit. TypeScript clean.
+
+### Elbow room
+
+There was still a contact with the door on frame 63 in Maple Harbor. The chair cleared, but the man's outer elbow reached into the door post as he sat. Allowing 76 mm around the joint and 26 mm for the door measured 24 mm of overlap at 2.15 s. `rooms/seat.ts` now angles farther away through the turn. At 60 Hz the arm clears by 62 mm for him and 124 mm for her. The rail still clears by 45 mm. `tools/real/check_seat.ts` now includes the shoulder and elbow in the door check. The new camera also brings the wide phone peak here down from 552,942 triangles to 398,460.
