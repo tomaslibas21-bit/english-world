@@ -1,10 +1,22 @@
 // The same planting rows and twigs as maple/trees. Fit the tree to the
 // street before making its close and distant shapes, its picture and shade.
-import { grow, leaves, wood, type Kind, type Tree } from "@/game/real/green/trees-shared";
+import { finer, grow, leaves, wood, type Kind, type Tree } from "@/game/real/green/trees-shared";
 import type { Sort } from "@/game/real/green/sorts";
 import { rng, type RGB } from "@/game/real/kit";
 import { sprigs } from "../maple/twigs";
 export * from "@/game/real/green/trees-shared";
+
+// From summer green to the last week on the branch.
+const ramps: Record<string,RGB[]> = {
+  maple:[[.05,.104,.024],[.088,.142,.026],[.23,.196,.028],[.42,.205,.024],[.43,.104,.018],[.315,.036,.016]],
+  birch:[[.066,.122,.028],[.112,.156,.03],[.24,.214,.032],[.41,.292,.034],[.5,.322,.034],[.45,.25,.03]],
+  oak:[[.046,.094,.022],[.076,.12,.024],[.158,.138,.026],[.27,.142,.026],[.29,.094,.022],[.205,.058,.02]],
+  pine:[[.034,.076,.04],[.04,.088,.045]], shore:[[.044,.09,.052],[.066,.122,.068]],
+};
+function colour(ramp: RGB[], t: number): RGB {
+  const f=Math.max(0,Math.min(.9999,t))*(ramp.length-1), i=Math.floor(f), a=ramp[i], b=ramp[i+1], m=f-i;
+  return [a[0]+(b[0]-a[0])*m,a[1]+(b[1]-a[1])*m,a[2]+(b[2]-a[2])*m];
+}
 
 function crown(species:string,mood:string,shore:boolean) {
   const seed=species.length*17+mood.length*37,r=rng(seed*93+106);
@@ -46,18 +58,17 @@ function crown(species:string,mood:string,shore:boolean) {
       twig.way[1]-=.18;
     }
   }
-  // The sunny ends of the branches turn first. Keep green in the lower crown.
-  for(const q of t.cards) {
-    const [u,v,w]=q.at,sun=(-.66*u+.5*w)/x+.68*(v-y)/h,a=r(),b=r();
-    const turn=(mood==="green"?.043:mood==="turning"?.42:.76)+sun*.31+q.open*.11-.11;
-    const tip=Math.min(1,Math.max(0,.41*q.open+.39*b+.34*sun));
-    const c:RGB=shore?[.086+.069*tip,.148+.101*tip,.103+.049*tip]:pine?[.042,.103,.071]:a>turn
-      ? [.055+b*.075,.098+b*.081,.027+b*.017]
-      : a>turn-.175 ? [.236+b*.14,.16+b*.104,.034] : oak||birch
-        ? [.266+b*.238,.114+b*.21,.034] : [.19+b*.17,.045+b*b*.073,.025];
-    q.c=c;
+  // Twice as many twigs at three quarters of the size: from the street one of the old ones read as a single leaf a metre wide.
+  const fine=finer(t,seed), ripe=mood==="green"?.08:mood==="turning"?.5:.86;
+  for(const q of fine.cards) {
+    // The sunny ends of the branches turn first. A limb turns as a whole. Its neighbour may be a week behind,
+    // but no twig stands alone in its colour.
+    const [u,v,w]=q.at, sun=(-.66*u+.5*w)/x, high=(v-y)/h, b=.88+.26*r();
+    const limb=Math.sin(u*1.45+seed)*Math.sin(w*1.6+seed*1.7)+.7*Math.sin(v*1.9+u*.8+seed*2.3);
+    const turn=pine?.5+.4*limb+.3*q.open-.2:ripe+.25*sun+.15*high+.22*(q.open-.72)+.13*limb+(r()-.5)*.13;
+    const c=colour(ramps[shore?"shore":species],turn); q.c=[c[0]*b,c[1]*b,c[2]*b];
   }
-  return t;
+  return fine;
 }
 
 export function prune(q:Sort,name:string,pc:boolean) {
@@ -66,15 +77,15 @@ export function prune(q:Sort,name:string,pc:boolean) {
   const shore=site==="shore";
   const tree=()=>t??=crown(species,mood,shore);
   // More, smaller sprays avoid individual fan shapes against bright water on phones.
-  const near=pc?1.28:shore?3:3.75, mid=pc?3.5:shore?5.5:7;
+  const near=pc?1.28:shore?4.4:5, mid=pc?2.4:shore?7:8;
   q.lods=[
     ()=>({leaf:leaves(tree(),near,pc),wood:wood(tree(),pc?.017:.022,pc?12:9)}),
-    ()=>({leaf:leaves(tree(),mid,false,1,1.04),wood:wood(tree(),pc?.034:.055,pc?8:6)})
+    ()=>({leaf:leaves(tree(),mid,false,1,1.04),wood:wood(tree(),pc?.034:.04,pc?8:6)})
   ];
   q.picture=()=>({leaf:leaves(tree(),2.3,false),wood:wood(tree(),.019,9)});
-  q.shade=()=>({leaf:leaves(tree(),pc?3:9,false,.71),wood:wood(tree(),.031,6)});
+  q.shade=()=>({leaf:leaves(tree(),pc?5:16,false,.71),wood:wood(tree(),.031,6)});
   q.solid=()=>{
-    const a=leaves(tree(),11,false,.54),b=wood(tree(),.052,6),n=a.p.length/3;
+    const a=leaves(tree(),22,false,.54),b=wood(tree(),.052,6),n=a.p.length/3;
     for(const key of ["p","n","c","o","s","t"] as const) for(const v of b[key]) a[key].push(v);
     for(const i of b.i) a.i.push(i+n);
     return a;
