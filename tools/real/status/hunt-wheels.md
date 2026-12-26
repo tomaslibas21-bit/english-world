@@ -35,6 +35,22 @@ the bus at (-99.9, -1.59) and the oncoming car at (-100.8, -6.40). The eastern
 bend gives up to 62 cm as well. A rectangle includes the rounded corners, so
 these are body clearance estimates, not measured dents.
 
+The 9.4 m bus now takes the two turns further to the right, easing out
+on approach and back after the turn. Its heading follows the adjusted path.
+Drive installs it in Ambient and restores the original on disposal. The
+first frame also needs the new pose. Otherwise one bus already on the bend
+at startup stepped 66 degrees sideways. The largest error between a step
+and its final heading now measures 6.35 degrees. Landing checks and braking
+use the same path (real/drive/traffic.ts, landing.ts, index.ts, ambient.ts).
+
+After this change the least moving gap at 20 Hz in Puerto Colibrí was
+45 cm with four cars and 15 cm with eight. Parked cars had 36 cm or more.
+In addition to the hourly runs I swept pairs past each other at 10 cm
+intervals without regard to arrival time. The worst gaps in that check
+became +12 cm west and +26 cm east. See tools/real/bend_boxes.ts.
+I also found a separate problem on the pharmacy street. A tree at
+(-103.2, 5.4) stands in the path of westbound cars.
+
 ## Getting out into traffic
 
 In Puerto Colibrí, board the pink convertible at (80.5, -11.8) and get out again.

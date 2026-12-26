@@ -1,6 +1,6 @@
 // Follow the game's drivers for an hour. Use their painted dimensions and the actual bends, then stand in their way.
 // VITE_EDITION=es node tools/real/wheels_check.mjs traffic_hour (also en)
-import { bendGap } from "../../src/game/real/drive/traffic";
+import { bendGap, streetPose } from "../../src/game/real/drive/traffic";
 import { Vector3 } from "three";
 import { Ambient } from "../../src/game/ambient";
 import type { NavGrid } from "../../src/game/nav";
@@ -10,7 +10,6 @@ import { PARKED_CARS } from "../../src/game/world/layout";
 import { carModelEntry } from "../../src/game/world/carModels";
 import { CAR } from "../../src/game/rides/drive";
 import { SIZES } from "../../src/game/real/taxi";
-import { trafficPose } from "../../src/game/world/trafficRoad";
 import { onRoad } from "../../src/game/real/town/ground";
 import { exitY } from "../../src/game/real/drive/exits";
 
@@ -37,6 +36,7 @@ for (const quality of ["low", "high"] as const) {
   const world = new Ambient(nav, [[0, 0]], quality, [], undefined, true);
   world.rideBoxes = parked;
   world.bendGap = bendGap;
+  world.setStreetPose(streetPose);
   const cars = world.traffic, me = new Vector3(0, 0, -200), dt = 1/20;
   if (!process.env.CROSSINGS) {
     const stats = cars.map(() => ({ laps: 0, wait: 0 })), seen = new Set<string>();
@@ -70,13 +70,13 @@ for (const quality of ["low", "high"] as const) {
       }
     }
     console.log(EDITION.id, quality, { laps: stats.map(q => q.laps), longest, moving, collision, standing, where, angle: angle*180/Math.PI, pavement });
-    if (longest > 10 || !stats.every(q => q.laps)) process.exitCode = 1;
+    if (longest > 10 || angle > Math.PI / 12 || moving < 0 || standing < 0 || !stats.every(q => q.laps)) process.exitCode = 1;
   }
   world.rideBoxes = [];
   let nearest = Infinity, at = "";
   for (const t of cars) for (const X of [-100, 0, 105, 115, 125, 135, 145]) {
     for (const other of cars) other.hidden = 1;
-    const lane = trafficPose(t.route, X);
+    const lane = streetPose(t, X);
     me.set(X, 0, lane.z);
     t.x = X - t.dir * 24; t.speed = t.max; t.hidden = 0; t.whole = true;
     world["poseCar"](t);
@@ -87,6 +87,6 @@ for (const quality of ["low", "high"] as const) {
       if (d < nearest) { nearest = d; at = b.model + " at " + [X, lane.z]; }
     }
   }
-  console.log({ nearest, at });
+  console.log(EDITION.id, quality, { nearest, at });
   if (nearest < .3) process.exitCode = 1;
 }

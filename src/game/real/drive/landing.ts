@@ -1,6 +1,6 @@
 // Getting out: try the next door if the landing is occupied, or will be by the time the learner gets there.
 import type { TrafficCar } from "../../ambient";
-import { trafficPose } from "../../world/trafficRoad";
+import { streetPose } from "./traffic";
 import type { Feet } from "../feet";
 import { WIDE, STEP } from "../play";
 import { SIZES } from "../taxi";
@@ -22,7 +22,7 @@ export function canStepOut(feet: Feet, traffic: readonly TrafficCar[], x: number
     if (car.hidden > 0) continue;
     const d = (x - car.x) * car.dir, end = car.half.x + WIDE, speed = Math.min(car.max, car.speed + 3 * seconds);
     if (d < -end || d > end + speed * seconds + speed * speed / 18) continue;
-    const lane = trafficPose(car.route, x);
+    const lane = streetPose(car, x);
     if (Math.abs((z - lane.z) * Math.sin(lane.heading)) < car.half.z + WIDE + 0.15) return false;
   }
   return true;
