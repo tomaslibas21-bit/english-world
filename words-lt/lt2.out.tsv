@@ -198,3 +198,79 @@
 474	old			
 475	mine	Greitai gendantis | yra | maistas, | kuris | genda, | o | pavojingos, | pavyzdžiui, | — | baterijos.	Pavojingos must agree with feminine plural baterijos.	
 476	new		Apie cannot govern nominative penki svarai.	
+477	new		Viskas takes neuter predicate verta.	
+478	old			
+479	new		Lo stands for kvepalai, plural in Lithuanian.	
+480	new		Lo stands for kvepalai, plural in Lithuanian.	
+481	old			
+482	old			
+483	old			
+484	old			
+485	new		Dėl cannot take the supplied accusative weekday.	
+486	new		Media needs pusę and plural van needs atvykdami.	
+487	mine	Tai neturi | jokios | kainos, | nes | — | gedimas | yra | — | mūsų | pusėje.	Nekainuoja duplicates costo and loses the verb tiene.	
+488	mine	Tai neturi | jokios | kainos, | nes | — | gedimas | yra | dalykas | mūsų.	Nekainuoja duplicates coste and loses the verb tiene.	
+489	old			note 0: Tiene razón – „Jūsų tiesa“. Šioje eilutėje tiene – „turite“, razón – „tiesos“.
+490	old			note 0: Tiene razón – „Jūsų tiesa“. Šioje eilutėje tiene – „turite“, razón – „tiesos“.
+491	old			
+492	new		Dėl cannot gloss the article la.	
+493	new		No negates išgirdau, not Jūsų.	
+494	new		Niekas is the nominative subject of nepasikeitė.	
+495	new		Niekas is the nominative subject of nepasikeitė.	
+496	mine	Leidžiami | katės | ir | šunys | maži.	Plural se aceptan needs nominative subjects and plural agreement.	
+497	mine	Leidžiami | katės | ir | šunys | maži.	Plural se aceptan needs nominative subjects and plural agreement.	
+498	new		Antes del año means before a full year elapses.	
+499	new		Antes del año means before a full year elapses.	
+500	old			
+501	old			
+502	old			
+503	mine	Tada | galite | sudaryti | — | draudimą | teisinį: | — | įmonė | patikrina | Jūsų | duomenis | ir | laiduoja | už | Jus. | Jūs | už jį | sumokate | vieną | vienintelį | kartą. | Tinka?	The policy is what one pays for, requiring už jį.	
+504	new		Už belongs with sumokate, not the article la.	
+505	new		Explicit dalykas needs relative kurį as the object.	
+506	new		The purpose infinitive after atsiųsiu takes genitive jo.	
+507	old			
+508	old			
+509	new		Two women need the feminine plural pažįstamos.	
+510	new		Va was missing the truck’s movement.	
+511	old			
+512	new		Timbre is the doorbell. El does not mean į.	
+513	old			
+514	new		The same person brings the key and departs.	
+515	new		Dėkoti needs už before the thing thanked for.	
+516	new		Fuerte modifies muzika and needs feminine garsi.	
+517	new		Fuerte modifies muzika and needs feminine garsi.	
+518	new		Patildau takes accusative ją.	
+519	new		Patildau takes accusative ją.	
+520	new		Patildyti takes accusative ją.	
+521	new		Tam is eso with para expressed by its dative ending.	
+522	old			
+523	new		Dėl lacks a complement before prie pavėsinės.	
+524	new		Dėl cannot govern the supplied accusative time.	
+525	mine	Klausyk, | o | jei | geriau | — | — | aštuntą? | Išeinu | iš | darbo | — | — | septintą | ir pusę.	Departure time after a las requires accusative forms.	
+526	old			
+527	new		Dėl lacks a complement before prie and the place name.	
+528	mine	Susitinkame | prie | {X:gen} | — | — | septintą | ir pusę.	Meeting time after a las requires accusative forms.	
+529	mine	— | — | Septintą | ir pusę.	A las requires the accusative of time.	
+530	mine	Kaip dėl | — | — | septintos | ir pusės?	A clock hour after dėl needs ordinal septintos.	
+531	mine	Sakykime | — | — | septintą | ir pusę.	A las requires the accusative of time.	
+532	mine	Geriau | — | — | aštuntą | ir pusę.	A las requires the accusative of time.	
+533	old			
+534	old			
+535	new		Invito covers the ticket cost here, outside food and drink.	
+536	old			
+537	old			
+538	new		Uf expresses relief and Fu signals disgust.	
+539	mine	Cha! | — | Nedaug. | Bet | dievinu | — | vaizdą.	Uncontrasted nedaug is one word.	
+540	old			note 2: old // note 3: Vemos čia išversta „pažiūrėsime“. La vemos después reiškia, kad dėl laiko susitarsime vėliau.
+541	mine	— | Nelabai, | tiesą sakant.	Uncontrasted nelabai is one word.	
+542	mine	— | Tavo | nuotraukoje | atrodai | labai | {m:rimtas|f:rimta}. | Ar čia | irgi | tau | turiu | kalbėti | {sm:kreipdamasis|sf:kreipdamasi} „Jūs“?	Speaking and addressing have the same speaker.	
+543	new		First visible word needs a capital.	
+544	old			
+545	old			
+546	old			
+547	mine	— | Aštrios krevetės? | Kokia | drąsa. | Aš | užsisakau | vandens | prieš | {sm:užsisakydamas|sf:užsisakydama} | tai.	El is an article. Both orders have the same speaker.	
+548	mine	Noriu | — | aštuonkojo | kepto ant grotelių.	Noriu needs genitive aštuonkojo and matching kepto.	
+549	old			
+550	old			
+551	new		First visible word needs a capital.	
+552	new		First visible word needs a capital.	
