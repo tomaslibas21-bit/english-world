@@ -50,6 +50,12 @@ export class TalkCam {
   /** The fallback and the shot across a table are taken by the caller. They need a way back too. */
   remember(cam: THREE.PerspectiveCamera) { this.last.p.copy(cam.position); this.last.q.copy(cam.quaternion); this.last.fov = cam.fov; }
   hold(cam: THREE.PerspectiveCamera) { cam.position.copy(this.last.p); cam.quaternion.copy(this.last.q); cam.fov = this.last.fov; }
+  /** A phone can turn in one frame. Offsets in pixels from its old orientation no longer belong to the picture. */
+  offset(cam: THREE.PerspectiveCamera, off: number[], w: number, h: number, b: { x0: number; x1: number; y0: number; y1: number }, k: number, dt: number) {
+    const v = cam.view, ease = !v || (!off[0] && !off[1]) || v.fullWidth !== w || v.fullHeight !== h ? 1 : 1 - Math.exp(-dt * 6);
+    off[0] += (w / 2 - (b.x0 + b.x1) / 2 - off[0]) * ease; off[1] += (h / 2 - (b.y0 + b.y1) / 2 - off[1]) * ease;
+    cam.setViewOffset(w, h, off[0] * k, off[1] * k, w, h);
+  }
   /** The talk is over: true if the camera must not glide back, for it stands on the other side or far to one side. */
   end(): boolean { const cut = this.on && (this.kind === "mine" || this.kind === "mineClose" || this.kind === "both" || this.kind === "hands"); this.on = false; return cut; }
   /** One set-up: where the camera is (`p`), what it looks at (`at`), how wide it is (degrees). `me`, `him`: their eyes; `aspect`: of the part of the picture that is free. */
