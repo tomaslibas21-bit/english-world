@@ -20,7 +20,7 @@ it("loads all four Lithuanian glosses through the s83 catalog", async () => {
   expect(sit?.lines.phone_meet_hello[0]).toMatchObject({ lt: "Labas! | Atėjai | pačiu | laiku!", nat: "Labas! Atėjai pačiu laiku!" });
   expect(sit?.lines.phone_meet_ready[0]).toMatchObject({ lt: "Labas, | Andrea! | Pasiruošusi | — | — | koncertui?", nat: "Labas, Andrea! Pasiruošusi koncertui?" });
   expect(sit?.lines.phone_meet_tickets[0]).toMatchObject({ lt: "Labas! | Čia | atsinešiau | — | bilietus.", nat: "Labas! Bilietai pas mane." });
-  expect(sit?.lines.phone_meet_go[0]).toMatchObject({ lt: "Jau | noriu, | kad | prasidėtų! | Einam.", nat: "Nekantrauju, kad prasidėtų! Einam." });
+  expect(sit?.lines.phone_meet_go[0]).toMatchObject({ lt: "Jau | noriu, | kad | prasidėtų! | Einam.", nat: "Nekantrauju sulaukti koncerto pradžios! Einam." });
 });
 
 checkPhoneBooth("lt");
