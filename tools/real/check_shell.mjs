@@ -1,4 +1,4 @@
-// Check the cinematic wait with the real styles and a HUD button, without building the town.
+// Check title reflow and reduced motion, then the cinematic wait and its hidden HUD, without building the town.
 // CHROME=/usr/bin/chromium GAME_PORT=5311 node tools/real/check_shell.mjs (game's Vite dev server)
 import assert from "node:assert/strict";
 import { open } from "./browser.mjs";
@@ -8,6 +8,18 @@ try {
   await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
   await page.goto(`http://localhost:${process.env.GAME_PORT ?? 5311}/?style=cinematic`);
   await page.locator(".ts-card").waitFor();
+  await page.locator(".film-pictures img").first().waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await page.locator(".film-pictures > div").first().evaluate((el) => getComputedStyle(el).transform), "none");
+  const overflow = await page.evaluate(async () => {
+    await document.fonts.ready;
+    document.documentElement.style.setProperty("--scale", "2");
+    const bad = [...document.querySelectorAll(".ts-field, .ts-pills, .ts-pill, .ts-mode")]
+      .filter((el) => el.scrollWidth > el.clientWidth + 2).map((el) => el.className);
+    document.documentElement.style.removeProperty("--scale");
+    return bad;
+  });
+  assert.deepEqual(overflow, []);
   await page.evaluate(async () => {
     const { Veil } = await import("/src/game/real/veil.ts");
     document.querySelector(".ts").inert = true;
