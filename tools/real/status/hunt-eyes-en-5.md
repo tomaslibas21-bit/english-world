@@ -32,6 +32,8 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 
 - **Cask bases.** The top of the brick is .147 m at (-97.31, -17.28), (-79.54, 1.58) and (-79.56, 2.22). Default bases at .152 left 5 mm of air under one hotel and two pharmacy casks. `maple/planting.ts` records this height for the brick sites. `maple/garden.ts` seats the containers and their flowers together. Downward rays at the centres vs lowest mesh vertices after repair give 0 mm to rounding for all seven hotel and six pharmacy containers.
 
+- **Hotel desk sign.** In `rooms/hotel.ts`, closer spacing, the loaded 900 weight of Nunito and larger letters within both original pictures. `src/game/real/rooms/office.ts` takes an optional size for raised lettering. Only this sign opts in, leaving .76 as the default. No extra pixels, shapes or light. At (0, 4) on the carpet the phone now resolves both lines. Compare walking to (0, .8) and looking up from (.85, 1.65, -2.36). The second line needed the size change as well as a heavier face.
+
 ## To pass on
 
 - In the talk shot Olivia wears a **Fernanda** badge. Compare `src/content/npcs.ts` and `src/game/real/cast/people.ts`, olivia. Mr. Okafor wears **Héctor** in the other talk and his striped blue collar comes right up to his chin with an opening below. Both tags are set in that same cast file. Cast belongs to others.

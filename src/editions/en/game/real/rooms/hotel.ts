@@ -11,7 +11,7 @@ import { books } from "@/game/real/rooms/goods";
 import { fern, within } from "@/game/real/rooms/greens";
 import { bin, camera, evacuation, exitSign, extinguisher, rubberMat } from "@/game/real/rooms/details";
 import { lectern } from "@/game/real/rooms/halls";
-import { HAND, SERIF, fit, sign } from "@/game/real/rooms/letters";
+import { HAND, SANS, SERIF, fit, sign } from "@/game/real/rooms/letters";
 import { flutes, leaflets, papers, phone, raised, sheetSign, trays } from "@/game/real/rooms/office";
 import { ceiling, entrance, fan, floor, wall } from "@/game/real/rooms/parts";
 import type { Kit } from "@/game/real/kit";
@@ -168,7 +168,7 @@ export const hotel: RoomSpec = {
       const X0=7.25, X1=14.75;
       k.rect("beadboard",[X0,0,.02],[X1-X0,0,0],[0,h,0],{tint:hex("#213441"),lm:15});
       for (const x of [X0 - 0.05, X1 + 0.05]) k.box("oak", x, 0, 0.035, 0.1, h, 0.07, { tint: DEEP, lm: 7, bevel: 0.008, skip: "tbn", rot: true });
-      const [name, desk] = sign("Harborview Hotel · Reception").split(" · "); raised(R, 11, 3.98, 5.6, 0.56, name.toUpperCase(), [.23,.145,.061], { space: 0.16, deep: 0.03, z: .021, px: 260 }); raised(R, 11, 3.42, 2.4, 0.27, desk.toUpperCase(), [.18,.114,.05], { space: 0.34, deep: 0.014, z: .021, px: 420 }); for (const s of [-1, 1]) k.box("brass", 11 + s * 2.05, 3.415, 0.03, 1.2, 0.007, 0.012, { tint: BRASS, lm: 2, skip: "n" });
+      const [name, desk] = sign("Harborview Hotel · Reception").split(" · "); raised(R, 11, 3.98, 5.6, 0.56, name.toUpperCase(), [.23,.145,.061], { font: SANS, wt: "900", size: .91, space: .045, deep: 0.03, z: .021, px: 260 }); raised(R, 11, 3.42, 2.4, 0.27, desk.toUpperCase(), [.18,.114,.05], { font: SANS, wt: "900", size: 1.16, space: .08, deep: 0.014, z: .021, px: 420 }); for (const s of [-1, 1]) k.box("brass", 11 + s * 2.05, 3.415, 0.03, 1.2, 0.007, 0.012, { tint: BRASS, lm: 2, skip: "n" });
       const floors = [509,405,301,201].map(start=>Array.from({length:10},(_,i)=>String(start+i)));
       k.at(0,0,.02,0,()=>keyRack(R,11,1.405,floors,{cell:[.31,.325],wood:OAK,tassel:[C.brass,RED,LINEN],back:mul(OAK,.82)}));
       for (const y of [1.39,2.686]) k.box("brass",11,y,.194,3.14,.021,.015,{tint:BRASS,lm:6,bevel:.003});
