@@ -2,7 +2,7 @@ no new light
 
 # Second check of hunt-walk and hunt-code
 
-I took the assignment's 50-minute limit to override the general 90 minutes. Base `origin/realistic-sample` at edb71bce7, compared with `hunt/walk` 4134c615e and `hunt/code` 8c4a3b240. English now has an overlay of its own. I used `VITE_EDITION=en` and `es` explicitly with `npx tsx --import ./tools/edition-hook.mjs tools/real/TOOL.ts`. I took both learners to mean the woman and the man.
+I used the assignment's 50-minute limit and stopped at the early handover. Base `origin/realistic-sample` at edb71bce7, compared with `hunt/walk` 4134c615e and `hunt/code` 8c4a3b240. English now has an overlay of its own. I used `VITE_EDITION=en` and `es` explicitly with `npx tsx --import ./tools/edition-hook.mjs tools/real/TOOL.ts`. I took both learners to mean the woman and the man. Browser checks used headless Chromium on the desktop and a phone-sized viewport with touch enabled.
 
 ## Through the pharmacy wall in Maple Harbor
 
@@ -11,6 +11,8 @@ The guard from 584c63ada still stands in Game.ts. But 890f6a0c6 removed the old 
 I repeated `run_rooms.ts 19 300` on the drawn plans with guest circles and Sam, first using the actual unguarded path (`col.resolve(p, 0.38, true)`, also for placement). In 452,938 frames, a step crossed a solid in the bank at (5.046, 2.681) and in the pharmacy at (−4.421, 6.105). One pharmacy run got outside away from the door. 79 shoves exceeded the step by over 12 cm. The sweep mixes ordinary walking and stress at 7.4 m/s.
 
 With an empty set of ledges for the new plan, the existing solver runs without putting back the old furniture. Replaying all 7,800 starts gave 453,152 frames with **zero** solid crossings, escapes or excess shoves. All spawns, named approaches and game spots in that replay passed. Changes in `src/game/Game.ts` (cinematic plan only) and `tools/real/walk_rooms.ts` (match the plan and the game's extra guests). Type check passed. The same sweep in Spanish gave 453,180 clean frames.
+
+I repeated it with `PARTNER=emma` for the other learner. Both editions again gave the same frame totals and zero failures in all 26 rooms. Across the four runs that is 31,200 starts and 1,812,664 frames. The collision solver is shared between the learners. The partner switch changes which person is standing in the way.
 
 ## A late game failure spoiled the return visit
 
@@ -62,6 +64,8 @@ The shader check in `tools/real/through.mjs` and `page-play.mjs` called `getShad
 
 In Puerto Colibrí, `walk_town.ts 125 7` passed the 44 fixed ways, reached all 124 routed destinations and marked one as jump-only. No penetrations in 153 wall runs. 116 of 125 ledges reached. Of 48,832 looks, 20 were within 20 cm during a climb, one in flight, none walking. Closest 6 cm. There was a 10 cm height change in one picture during a climb at (12.65, 57.36). This remains open. These are counts from the sweep, which also asks for ledges above the 1.05 m limit.
 
+In Maple Harbor, the same seed and size passed all 44 fixed ways, 125 of 125 destinations and 166 wall runs with no penetrations. 117 of 125 ledges reached. All 27 looks within 20 cm out of 42,919 came during climbs, closest 11 cm. The sweep flagged one 6 cm sideways correction at (−91.04, 0.68) on foot. I did not establish a trap there. These two shorter runs and the exact approach replays are the completed street checks. I stopped the remaining queue at handover.
+
 ## Still open
 
 - A silent request for a character model can still hang. `src/game/real/person.ts:21` uses bare fetch for `Pack.load`. `folk.ts:37` caches this promise and only evicts it on rejection. A silent request never rejects. The room and startup watches let the player go on, but they do not evict this cache entry. Both files belong to the townspeople team under the hunt README. I left them alone.
@@ -82,3 +86,10 @@ In Puerto Colibrí, `walk_town.ts 125 7` passed the 44 fixed ways, reached all 1
 - Additional rooms in the wall and return-path checks included the salon, clinic, apartments, visitor centre and clothes shop. The indoor replay uses 60 and 20 fps. After the texture limit triggered fallback I also entered all five and the pharmacy with the English woman in Chromium. These checks cover walking in the room and reaching its stands. They do not measure where a conversation frames a face.
 - The hunt-code paths survived the join in `Game.startCinematic`, `cinematic.ts`, `early.ts`, `line.ts`, `thrift.ts` and the room and game managers, with the qualifications above. The first round's Vitest checks ran here for startup interruption paths, loss of a context, late pictures and stalled streams, partial rooms, rapid door changes, ten circuits of 26 doors, game release, discarded sound, half-float sampling, film disposal, shader gradients, time after a ten-minute lock, braking, jump timing and turning. All `tests/real-*` passed in the initial check. I checked the 120 s startup watch, 15 s lost-context warning and 50 s room watch in the current code.
 - Confirmed `late_scene.mjs` on both Vite game servers. The intentional failures print warnings. The six returned games, silent and late windows, second road request and abort all passed. In a separate full game control check with the look off, the Spanish woman reached the town, pharmacy and salon, and blur cleared the movement key. For control and state checks I skipped indexed WebGL draws to save software rendering time. I kept drawing enabled for the original phone start.
+
+## Final verification
+
+- `bash tools/real/heavy.sh npx tsc --noEmit -p .` passed. For the repeats I added `--incremental` with the build info outside the tree. The last check after the focus change passed with no diagnostics.
+- `npx vitest run --maxWorkers=1 tests/real-* tests/movement.test.ts tests/rides.test.ts tests/camera-recovery.test.ts` passed all 256 tests in 15 files with the changes in place.
+- Both editions passed all six tests each in `tests/jump-more.test.ts` with `--project es` and `--project en` separately. The Spanish landing audit twice reported no geometry failures but ran past 45 s while other jobs were active. Once the browser runs ended it passed within the original timeout. The full file took 32.39 s in Spanish and 22.35 s in English. Across these runs and the 15 files above, 268 tests passed.
+- Final `idle_makers.mjs` check still gave zero idle. No fixed scenery, light maps, shaders, recordings or townspeople files changed.
