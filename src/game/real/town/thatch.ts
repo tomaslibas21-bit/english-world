@@ -42,7 +42,7 @@ export function strew(k: Kit, beds: Bed[], at: (s: number, t: number, h: number)
   for (let i = 0; i < o.count; i++) {
     const t = r() ** 1.45, w = wide(t); if (r() > w / most) continue; const j = Math.min(m - 1, beds.findIndex(([, a0], q) => t >= a0 && (q === m - 1 || t < beds[q + 1][1]))), [, t0, t1] = beds[j], s = r(), len = (0.20 + 0.34 * r()) / long, lean = ((r() + r() - 1) * 0.12) / w, bow = ((r() - 0.5) * 0.05) / w, x = (o.half * (0.7 + r() * 0.8)) / w, up = (0.012 + r() * 0.02) * (o.round ? 0.6 : 1), off = up + r() * r() * (o.round ? 0.02 : 0.07);
     // (its top under the ones above it, its middle a little off the roof, its thin end wherever it likes)
-    const P = ([[s, t + len * 0.5, 0.006, 0.62], [s + bow - x, t, up, 1], [s + bow + x, t, up, 0.9], [s + lean, t - len * 0.5, off, 1.2]] as [number, number, number, number][]).map(([ps, pt, h, tone]): [V3, number, number, number] => { const cs = o.round ? ps : Math.min(1, Math.max(0, ps)); return [at(cs, Math.max(-0.015, Math.min(1, pt)), h), tone, cs, (Math.max(t0, pt) - t0) / (t1 - t0)]; }); leaf(sets[j], k, P, n(s), 1.35 * (0.42 + r() * 0.95), r);
+    const P = ([[s, t + len * 0.5, 0.006, 0.62], [s + bow - x, t, up, 1], [s + bow + x, t, up, 0.9], [s + lean, t - len * 0.5, off, 1.2]] as [number, number, number, number][]).map(([ps, pt, h, tone]): [V3, number, number, number] => { const cs = o.round ? ps : Math.min(1, Math.max(0, ps)); return [at(cs, Math.max(-0.015, Math.min(1, pt)), h + (j % 2) * 0.004), tone, cs, (Math.max(t0, pt) - t0) / (t1 - t0)]; }); leaf(sets[j], k, P, n(s), 1.35 * (0.42 + r() * 0.95), r);
   }
   sets.forEach((q, i) => lay(k, beds[i][0], q, tint, o.pc));
 }

@@ -280,6 +280,8 @@ no new light
 
 - **South.** Staggered the wooden slats 9 mm and shifted the shelf front along the board by 4 mm. Cleared the remaining end contacts.
 
+- **Thatch.** At (132,−8) two loose palm leaves shared 5 cm² with just 0.113 mm clearance. Raised alternate courses of loose leaves by 4 mm, retaining their host light patches.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
