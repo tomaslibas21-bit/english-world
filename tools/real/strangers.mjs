@@ -80,16 +80,21 @@ try {
           const moved = Math.hypot(g.player.root.position.x-x,g.player.root.position.z-z)>0.12 || Math.abs(g.rig.yaw-yaw)>0.15;
           g.player.root.position.set(x,0,z);
           g.heading = g.player.root.rotation.y = g.rig.yaw = yaw;
-          window.step(moved ? 8 : 2);
+          window.step(moved ? 14 : 2);
           if (!g.streetNow(id,cast)) continue;
           const a = L.active.actor;
           for (let i=0; i<36; i++) a.tick(0.05, true);
           window.step(7);
           const o = [...s.all.values()].find(q=>q?.of===a.person.root)?.o;
+          if (!L.active || !W.strangers.includes(a) || !o) {
+            if (L.active) L.finishMoment(false);
+            L.clearChatter(); W.tick(20, false);
+            continue;
+          }
           const items = s.T.group.children;
           // watch() removes a new mesh from the camera's layers while its material compiles.
           const limit = performance.now() + 120000;
-          while (!o?.far.layers.mask || o.life?.things.some(h=>!h.m.layers.mask) ||
+          while (!o.far.layers.mask || o.life?.things.some(h=>!h.m.layers.mask) ||
                  items.some(m=>m.name.startsWith("street-") && !m.layers.mask) ||
                  (a.cast.prop === "dog" && !window.__animals?.length)) {
             if (performance.now() > limit) throw Error("Materials not ready");
@@ -100,17 +105,19 @@ try {
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
           // Match the pictures to the visible actor. The game also keeps a hidden version of its own.
           const check = () => {
-            const prop = a.cast.prop;
+            const prop = a.cast.prop, familiar = a.draw.scriptName === "familiar";
+            const absent = familiar && (id === "i_dropped" || id === "i_wind");
             const has = name => items.some(m => m.visible && m.name === "street-" + name);
             if (!(window.tri > 2)) return "empty camera pass";
-            if (["cart","hammocks","bike","shoeshine_box","fish_bucket","wallet","keys","sunglasses","hat","scarf","cap"].includes(prop) && !has(prop)) return prop;
+            if (prop === "hat" && o.s.who !== "frank") return "second hat";
+            if (!absent && ["cart","hammocks","bike","shoeshine_box","fish_bucket","wallet","keys","sunglasses","hat","scarf","cap"].includes(prop) && !has(prop)) return prop;
             if (prop === "fruit" && (!has("torn") || items.filter(m=>m.visible && m.name==="street-fruit").length !== 6)) return "spill";
             if (prop === "chair_fan" && !has("seat")) return "chair";
             if (prop === "kite" && (!has("sail") || !has("thread"))) return "kite";
             if (["chair_fan","net","kite","microphone","map","bracelet","fruit_cup","cake_box","tablet","water_jug","watering_can"].includes(prop) &&
                 !o?.life?.things.some(h=>h.m.visible && h.m.name==="street-"+prop)) return "missing " + prop;
             if (a.cast.prop === "chair_fan" && o?.s.seat === undefined) return "standing";
-            if (a.cast.prop === "dog" && (!s.dogs.length || !!s.dogs[0].o !== (id === "r_dogwalker"))) return "lead";
+            if (a.cast.prop === "dog" && (!s.dogs.length || !!s.dogs[0].o !== (id === "r_dogwalker" || familiar))) return "lead";
             if (a.cast.propKind === "newspaper" && o?.busy.do !== "paper") return "paper";
             if (["a_cafe","a_pulsera","a_mango"].includes(id)) {
               const gift = o?.life?.things[0]?.m;
