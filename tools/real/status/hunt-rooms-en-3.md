@@ -2,15 +2,54 @@ no new light
 
 # Maple Harbor indoor review · rooms-en-3
 
-I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the assignment as the limit and the room IDs as the boundary. The English overlay lives in `src/editions/en/game/real/`. The sample server reads `REAL_EDITION=en`. I used the English hook for measurements. No separate tomas.md in the hunt folder.
+I started from `edb71bce7` on realistic-sample. I took the 50 minutes in the assignment as the limit and the four room IDs as the boundary. Paths below are in `src/editions/en/game/real/` unless given in full. There was no separate tomas.md in the hunt folder. I checked the first-round reports for overlapping work. The annotated signs and keys there are Puerto Colibrí's, and the walking fixes and shader fixes are shared.
 
-## First checks before editing
+## Findings before repair
 
-- A learner asking Chuck about the restroom hears “Right down the hall, on the left.” (`src/content/situations/s62-visitor-center.ts`, line 1686). In `rooms/visitor.ts` the back wall has no door. The arrow at wall x = 4 points into the headland print, buoy rail and fern. I take this to call for a visible closed door on the left of the information desk. The room has no gameplay transition there.
-- The greeting is at y = 3.39 across the same sight lines as the three pendants at z = −3.3 and their drops. Check the center aisle and Chuck’s counter separately.
-- The museum calls the common `rooms/halls.ts` donation box with an English thank-you label. That only changes the label. The nine notes cycle through four plain tints, beginning with pink, with no printed faces.
-- In `rooms/museum.ts` the eight roof lights have 55 cm deep wells but only 24 mm of pale trim. The glowing surfaces have `noCast`, so direct sunlight passes straight through them. Check the ship, permanent collection and ceiling from player height before adjusting them.
+- In `src/content/situations/s62-visitor-center.ts` at line 1686 Chuck answers “Right down the hall, on the left.” Look left of the information desk and follow the arrow. There is only a headland print, a buoy rail, a fern and windows. In `rooms/visitor.ts` there is no door there. I take this to call for a marked closed door to the left of the counter. There is no gameplay transition there.
+- The three pendants in `rooms/visitor.ts` start at 2.50 m. From (0, 1.65, −0.54) the bowls cover letters in both Welcome and Harbor. Projecting the brass and glass triangle bounds onto the greeting from the doorway, walk, approach and counter gave 1,144 / 856 / 820 / 0 overlaps on the computer mesh. This conservative test includes blank space in the sign.
+- The west gallery rules in `rooms/museum.ts` occupy wall x 8.5445–9.6655. The frame of Along the Shoals starts at 11 − 2.705/2 − .132 = 9.5155. The last **15 cm** of the board run into the oak backing, also visible on the close crop.
+- The nine notes in the common donation box are unprinted colored linen. They start 10 mm above the brass and rise in 12 mm steps to 106 mm. The English call changes only the thank-you label.
+- The eight roof lights have wells 55 cm deep but only 24 mm of pale trim. Each glowing top lets the direct sun through. From the entrance and up close a white ellipse crosses the ship painting, and from the west aisle two more hit the wall and frame. On the literal back wall the long slotted opening over the collection gives a regular row of bars. I take the ovals to mean those on the west wall and the freestanding exhibit seen against the back wall.
 
-## Method
+## Walk and marks out of ten
 
-The first pass uses `room.mjs` with guests and the woman learner, 844 × 390 on phone and 1280 × 720 on computer. Fixed eyes at 1.65 m, the follow camera and the talking camera where available. The library has no conversation NPC in `plans.json`, so its counter view is at the circulation desk. The first phone loads reported lit true, 100,725 room triangles in the museum and 100,162 in the visitor center. The museum support check found no disconnected pieces at its 3 cm tolerance.
+I used `REAL_EDITION=en REAL_PORT=5212 npx vite --config tools/real/sample.config.ts` and `tools/real/room.mjs`. Phone at 844 × 390 with `--phone --guests --hero=woman`, computer at 1280 × 720 with the scenery alone to see what the foreground hides. First number is phone, second where shown is computer. The eye column gives x,z at height 1.65 m → target x,y,z / vertical field of view. Walk and talk give the learner’s x,z, looking down −z or using the named conversation camera. The library has no conversation NPC in `plans.json`, so I used its circulation desk.
+
+### museum
+
+| View | Eye to subject | Before | After | First impression |
+|---|---|---|---|---|
+| entry | 0,8.5 → -1.9,1.93,-3 / 60 | 6.4 | — | Pale roof wells and white marks on the west wall compete with the collection. |
+| ship | -1.65,-0.16 → -2,1.61,-2.5 / 56 | 5.9 | — | A bright slice cuts right through Running Before the Wind behind the sails. |
+| wall | -4.25,-4.42 → -2.2,2.46,-10 / 57 | 8.1 | — | The high slot breaks the light into a line of bars. Small case labels need a closer look. |
+| sky | -1,1.1 → -2,6.3,-2 / 62 | 5.8 | — | Pale edges vanish, leaving flat blue-white discs instead of framed openings. |
+| gift | 1.76,8.42 → 1.95,1.08,7.7 / 47 | 5.2 | — | Pink, blue and yellow strips hang in a loose column over the floor of the box. |
+| walk | -3.45,3.98 walk | 6.2 | — | From behind the learner a diagonal white ellipse bisects the exhibit. |
+| tickets | -7.05,4.84 → -7,1.25,3 / 48 | 7.5 | — | Rates are legible, with a bright splash behind the ticket seller. |
+| ben | -7,4.6 ben | 7.6 | — | Ben’s face and hands read clearly. A white slash floats above the elevator to the left. |
+| harold | -5.22,1.5 harold | 6.3 | — | The skylight blows out Harold’s hair and brow and the wall behind. |
+| west | -7.47,-2.4 → -11.8,1.56,-2.5 / 57 | 5.6 | — | Two bare white slashes. The frame of Along the Shoals hides the right edge of the rules. |
+| gallery | 2.7,-4.5 → 8.65,2,-5.7 / 63 | 7.9 | — | Crates and a ladder give the cinema corner a use. The curtain is stiff. |
+| exit | 0.23,3.1 → 1.7,1.58,9 / 62 | 8.1 | — | Sun from the front glazing gives long shadows and leaves the way out clear. |
+
+### visitor-center
+
+| View | Eye to subject | Before | After | First impression |
+|---|---|---|---|---|
+| entry | 0,4.45 → 0,2,-4 / 57 | 6.5 | — | Two drops cross the greeting. The rest of the room leads to Chuck. |
+| walk | 0,0.95 walk | 6.3 | — | Brass caps and cords cross words as the learner approaches. |
+| welcome | 0,-0.54 → -1,2.74,-6 / 59 | 5.7 | — | The two bowls cut straight through Welcome and Harbor. |
+| left | -2.77,-2.4 → -4.15,1.89,-6 / 60 | 5.1 | — | An arrow sends a visitor into the lighthouse print and hanging buoys. |
+| around | -3.15,-3.44 → -6.65,1.55,-4.53 / 62 | 5.5 | — | Around the corner there is only glass and a fern. |
+| chuck | 0,-2.2 chuck | 8.2 | — | Chuck’s face and hand are clear. The learner covers the left of the Wi-Fi card. |
+| counter | 0.25,-1.92 → -0.2,1.24,-3.3 / 53 | 6.9 | — | Prices, password and map are handy, but the arrow behind the till is misleading. |
+| model | -0.3,2.4 → -2,0.88,1.5 / 49 | 7.9 | — | Boat and little houses read as a miniature. Toy trees have angular crowns. |
+| shelf | 5.18,1.24 → 7,1.36,1.3 / 60 | 7.6 | — | The browsing customer hides some shelf labels from this angle. |
+| map | 3.03,-2.85 → 4.5,2.36,-6 / 55 | 8.2 | — | The star on the map is easy to find. Smaller roads need a closer view. |
+| guides | -5.7,2.36 → -7,1.23,2.4 / 59 | 7.6 | — | Repeated covers and a nearby browser obscure some of the lowest row. |
+| exit | 0,-1.28 → 0,1.7,5.75 / 65 | 8.0 | — | The boat and tour boards frame the exit well. Fine lettering over it is small. |
+
+## Checks
+
+`EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_room.ts ID` found no disconnected pieces at 3 cm tolerance in any room. It also flags faces from the back at 67, 65, 25 and 131 pieces respectively in museum, visitor-center, hotel and library. These include the backs of frames, shelves, book jackets and cushions, so I checked the views around them. A ray from inside a prop is insufficient evidence of a hole.
