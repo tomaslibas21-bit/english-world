@@ -51,7 +51,12 @@ export function facade(k: Kit, W: number, H: number, holes: Hole[], tint: RGB, o
       const path = h.y > 0.05 ? closed : r.slice(1).concat([r[0]]), row = (s: number, z: number) => path.map(([a, b]): V3 => { const q = c(a, b, s); return [q[0], q[1], z]; });
       k.grid("stucco", [row(e, 0.045), row(S - e, 0.045)], { tint: h.surround, lm, flip: true }); k.grid("stucco", [row(S, 0.045 - e), row(S, 0)], { tint: h.surround, lm: 3, flip: true });
       for (const [a, b] of [[row(0, 0.045 - e), row(e, 0.045)], [row(S - e, 0.045), row(S, 0.045 - e)]]) k.grid("stucco", [a, b], { tint: h.surround, lm: 1.5, flip: true, noCast: true, fine: true });
-      if (h.sill !== false && h.y > 0.3) k.box("stucco", h.x, h.y - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" }), dripNose(k, h.x, h.y - 0.122, h.w + 0.44, 0.128, h.surround);
+      if (h.sill !== false && h.y > 0.3) {
+        // Clear the plaster below the window, and the paving too where an arcade has a raised floor.
+        const top = h.y + (h.kind === "arcade" ? 0.008 : 0.004);
+        k.box("stucco", h.x, top - 0.1, 0.07, h.w + 0.5, 0.1, 0.18, { tint: h.surround, lm: 6, bevel: 0.012, skip: "n" });
+        dripNose(k, h.x, top - 0.122, h.w + 0.44, 0.128, h.surround);
+      }
     }
     // (where the plinth stops at an opening its end is closed: one saw into the house there)
     if (o.plinth && h.y <= 0.01) for (const q of [-1, 1]) {
