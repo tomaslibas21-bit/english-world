@@ -132,6 +132,53 @@ First 25 simulated minutes, 90,000 ticks, 4,080 drawings, about 4,307 m moved. S
 
 A candidate for every third picture is the **search** for the next distant person to load, or how far an offscreen tree lies from the next detail threshold. Keep visibility, near people, traffic hazards, plant fades and the feet current. A camera cut or fast turn needs the full check immediately. I left these schedules alone. `cinematic.ts` returns from the indoor or game path before the town update. Outdoors, door hints run every 20 pictures, cleanup every two seconds. A room can be building before its door is reached, and `Inside.tidy` keeps the last nearby one up to 24 m. Far traffic and people share a mesh each and the plant list is still scanned behind the camera. The earlier listener fix in `shaders/warm.ts` still detaches the learner on removal.
 
-## Play test in progress
+## First sight
+
+Times below are ms on this four-core software renderer with two browsers busy, in a development build. I timed individual game frames and wrapped WebGL calls. I excluded batch times for loops of scripted movement. Both long tests had loaded the old entry code. Names use room IDs. A dash means no individual call over 50 ms for that category. Texture columns show the maximum `texSubImage2D` during the first indoor sequence, then during preparation behind the door. Query is the maximum `getProgramParameter` across those stages. Frame is the whole first game frame after switching zone. Repeat is the next visit, with a different browser baseline for the first 21 as explained below. The library could be prepared but the game stayed outside, so neither street frame counts as a library measurement.
+
+| Room | Frame | Texture in room | Texture preparing | Query | Repeat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| sunny-cup | 5016 | 215 | 266 | — | 878 |
+| salon | 3970 | 667 | 143 | 944 | 450 |
+| hotel | 2479 | 176 | 153 | — | 996 |
+| station | 1842 | 70 | 839 | 56 | 874 |
+| visitor-center | 1499 | 103 | 660 | 568 | 104 |
+| clinic | 1484 | 170 | 146 | 280 | 245 |
+| airport | 1312 | 290 | 343 | — | 355 |
+| police | 1258 | 91 | 340 | 166 | 241 |
+| market | 1138 | 169 | 189 | — | 323 |
+| post-office | 1107 | 106 | 227 | 103 | 1498 |
+| trattoria | 1103 | 112 | 116 | — | 863 |
+| threads | 1102 | 222 | 139 | 53 | 658 |
+| pharmacy | 1065 | 85 | 378 | 305 | 1645 |
+| the-pier | 606 | — | — | — | 508 |
+| bank | 472 | — | 93 | 57 | 355 |
+| car-rental | 437 | — | 53 | 304 | 1073 |
+| apartments | 359 | — | 847 | — | 635 |
+| dans-house | 334 | — | 324 | 110 | 331 |
+| gym | 312 | — | 1454 | 58 | 196 |
+| pool-hall | 277 | — | 597 | — | 86 |
+| museum | 241 | — | 283 | — | 248 |
+| sproutly | 236 | — | 348 | — | 312 |
+| town-hall | 230 | — | — | 276 | 297 |
+| office | 229 | — | 591 | — | 251 |
+| gas-station | 169 | — | 441 | 148 | 84 |
+| library | — | — | 110 | 105 | — |
+
+**Outdoor first frames above 50 ms** in route order, rounded to the nearest ms. Airport 479, taxi 635, gas 232, avenue east 157, bank 207, avenue centre 151, cafe 297, pharmacy 214, square 1,180, bandstand 231, museum 300, market 471, hotel 64, police 163, park 188, beach 295, sea 137, lighthouse 93, south 126, station 120, Sophie 150, Las Palmas 157, side street 162, clinic 304, wharf east 1,314, wharf west 487, wharf inland 182, pier 309. The frame includes scene work and fresh shadows. Individual texture stalls on the street were at the square (88), bandstand (52), park (138 and 82), clinic (91), and while facing west along the wharf (1,200). An asynchronous upload can complete after the camera moves.
+
+Before the learner could move the largest texture call was 1,094 ms. Buffer transfers at startup took 55, 130 and 197 ms and one during a talk at Dan's house took 64 ms. In the first café preparation CPU profile, 4.89 s accumulated in development program-log reads, 2.13 s in GC, 436 ms in `Kit.grid` and 432 ms in `Block.fill`. The latter two are totals over many operations. I did not identify a single half-second geometry constructor. The market accumulated 2.09 s in canvas text measurement with the development font problem. I left lettering alone.
+
+The busiest indoor frame in the live route including shade was Sunny Cup with 293,821 colour triangles / 100 draws plus 185,745 / 47 for shade. After settling there were 16,855 shade triangles / 6 draws. The standalone barista page's first picture reports 629,272 including its initial shadow work, over the nominal phone budget in that combined counter even before the change. Its next picture reports 466,610. I did not cut any shapes.
+
+## Play test
 
 The route opens the 26 rooms via `cinematic.prepare`, enters and leaves through the game's zone calls, tests four directions on the first pass, and visits each again. It checks the conversation store on entry and after close. The timer advances by 50 ms per game tick. The first session completed 21 returns and 105 talks in 1,160 simulated seconds. An extra counter I added then read a null scene in a shadow pass and ended that harness. Its existing snapshots are intact. I continued in the walking browser with the counter fixed and a new baseline. I paused its walking profile during this separate play run. I collect garbage before sampling Three counters, V8 heap, external backing stores, DOM counters and weak references to Web Audio sources. This run measures the original entry path. The diagnostics setting matches the shipped game from the first house visit (`dans-house`) on, with non-indexed rasterization suppressed there too. Development font requests from the linked dependencies were blocked by Vite's serving list, so lettering time is not a shipping estimate.
+
+`GAME_PORT=5312 node tools/real/maple/revisit.mjs` is a compact rerun of the door and talk loop. It checks which zone was actually entered. The capture also sampled GL calls, profiled room builds and exercised the activities separately. I syntax-checked the cleaned-up scripts. I ran the instrumented versions for the long tests.
+
+### Activities
+
+Barista and billiards reached their indoor stages, as did gym. The photo walk started. I entered the road from Oak Avenue on foot and reached the offer. For the sea, the first shortcut left the mode inactive. Boarding the actual `pier` boat and taking it to z = −143.9 at speed 3 reached `sea` / `drive`. I checked entry and exit, not complete scores or all possible endings.
+
+The game registered seven modes at startup. The karaoke menu needs the unavailable music flag. I tested the silent karaoke scene through `real-games.html?game=karaoke&tier=phone` (pick, sing, clap, end). Its 175 geometries, 133 textures and 73 programs fell to 38, 52 and 24 on leaving and disposing the room. The arcade cabinet was absent from the English registry, but its sample ran. The library needs a configured book source (`src/content/library.ts`). I prepared it twice and checked the separate reading scene twice, including two chairs. On disposal 83 / 79 / 48 fell to 34 / 32 / 24. No taxi, surf, pool or lotería mode appeared in this English build. I did not switch editions to test those. Missing recordings were excluded.
