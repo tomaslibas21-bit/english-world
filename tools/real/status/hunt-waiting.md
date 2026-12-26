@@ -1,0 +1,61 @@
+no new light
+
+# Waiting in Puerto Colibrí and Maple Harbor
+
+Round two, from `799e83f93`. I followed the 70-minute handover where it differs from the general second-round note. I count the starts of gestures that the two players choose for themselves, including the poses on placement. A brief glance at a watch needn't last eight seconds. Requests from lessons, games and conversations have their own timing.
+
+## Repairs, worst first
+
+- **Hands behind the back.** In the rear phone views of both players the outer hand shows its knuckles. On the rig at rest the left and right palm normals along the body's forward axis were −0.997 and **+0.993**. Her outer hand could bend 51° from the line of the forearm. The two targets in `src/game/real/hero-move.ts` point opposite ways. The players use that file's own finger bones and shapes. The grips in `hands.ts` are for other people.
+  - Turned both palms away with the pelvis, rested the right hand in the left with relaxed fingers and brought the shoulders back and down. Shared the turn with the forearm using the existing `twist` in `hands.ts`. Swung the arms around the hips. On exit his wrist could skip 228 mm in a frame in the autumn outfit as the arm went through the hip.
+  - `npx tsx tools/real/waiting.ts` (also with `VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/waiting.ts`) checks both palms and wrists over 10 s. Maximum bends now 16.2° and 25.2°. In a separate 550-frame hold plus release with the phone studio's measured collision shapes for both towns, both normals had z below −0.98 at rest, worst wrist step 31 mm or less, minimum sampled clothing clearance 7 mm. A 1 mm grid through the posed hands at 90-frame intervals put the nearest surfaces within 3 mm in depth.
+
+- **Interrupted waits.** When a counter was lost (`rooms/inside.ts`) his wrist dropped 247 mm in the first frame of a slow step, hers 343 mm. A request to put the phone to the ear (`cinematic.ts`) erased the waiting pose outright, moving a hand shading the eyes 798 or 740 mm in one frame.
+  - In `hero-move.ts` I keep the counter point relative to the body while the arm drops, and let the requested gesture take over as the waiting one releases. A phone already in the hand stays there. In the 60 Hz replay both first steps are now under 5 mm. `waiting.ts` follows the wrists through the next 40 frames too, including a change from reading the phone to answering it.
+
+- **Hand on hip.** The choice of arm follows the sign of the weight shift every frame, even when the hand is already planted. A 60 Hz replay with clothes showed jumps up to 271 mm in a frame. In `hero-move.ts` I keep the side chosen as the hand goes up, let the elbow trail a little more and bring the wrist round to the side. In an 11 s hold with entry and exit, across both players and both towns, worst single frame now under 40 mm, wrist bend under 19° (was up to 48°). Added the weight change to `waiting.ts`.
+
+- **Timing and setting off.** In a 10 Hz replay he started at 4.1 s and picked the counter rest 19 times running. A placement could follow another gesture after 1.7 s. Both started a gesture on the very frame a turn was requested or speed reached 0.04 m/s, while the figure was still catching up.
+  - In `hero-move.ts` I count from start to start and remember the choice on placement too. After a counter rest they choose from the other gestures. Exclude the last choice after the autumn substitutions. Check the incoming speed, the turn still to make, a climb and a hand braced against a wall before starting. An interrupted gesture finishes releasing even after a very short step.
+  - `waiting.ts` now covers the first moving or turning frame and eight minutes per player per edition split between street, counter, talking and repeated placement. 121 starts in all, no consecutive repeats, 8.1–22.4 s apart. This uses the inputs known to the game. It cannot anticipate a future key press.
+
+- **Fingers through the screen.** Looking over each shoulder I could see three fingertips coming through the dark glass. The phone shape in `hero-move.ts` closed the fingers around a much thicker object. Of the skin vertices in the middle 64 × 136 mm of glass, 158 on his hand and 102 on hers were more than 13 mm out from the phone's origin, beyond the screen.
+  - I opened the fingers as soon as the phone starts coming up, including the same grip at the ear and for a photograph. In `hero.ts` the handset now lies where the video-call screen already places it, including after a video call. The same count is zero for both players on both detail levels at frames 28, 60, 120, 180, 240 and 300. Checked up close from the screen side, the back and at the ear. `waiting.ts` catches the finger curl.
+
+- **Folded arms.** In the front and oblique views both players' forearms merged. At the body's centre the two forearm axes were only 17 mm apart vertically for him, 12 mm for her, with 15 and 6 mm of depth between them. I separated the two targets in `hero-move.ts`, let the upper fingers curl round the other arm and tucked the lower hand at the ribs. Now 72–80 mm apart vertically across both players in both towns, right wrist bend below 27° (was up to 44°). Checked again in the studio from the front and both diagonals. `waiting.ts` checks the separation throughout the hold.
+
+- **Hands held in front.** His low clasp and her higher hold both depended on where the clothes pushed each forearm. In the Puerto Colibrí phone sample his fingers passed through the other hand (33 mm of overlap looking straight on). Her nearer hand could end up behind the other, with up to 105 mm of reversed depth. In the autumn hold I also found a brush with the sweater.
+  - In `hero-move.ts` I led both hands from the same point on the moving pelvis, set the elbows to clear the body and bent the fingers a little. On the grid through the posed hands every 90 frames of 10.5 seconds, his clasp and her hold are now within 5 mm of contact in both towns, on phone and computer. Her sampled fingers cleared the autumn sweater by at least 6 mm on computer. Worst bend 33° or less. Added a check for which hand lies outside and how far apart they stay.
+
+- **Thinking, with a hand to the chin.** The curled fingers went into the cheek and the left hand missed the elbow. Collision checks switched off with the chin finger shape. After a seven-second hold, lowering her right hand in the autumn outfit put it 76 mm inside the measured body, then moved the wrist 137 mm in a frame.
+  - In `hero-move.ts` I kept the collision check, placed the fingers with the head, directed the elbow down and led the other hand under it. Both arms have room to come down. In four repeats with the phone outfits the worst wrist step was 44 mm, minimum measured body clearance 4 mm. Every 100th frame during the hold gave 1–3 mm between the fingers and the face, rounded to the nearest millimetre. The hand can still come a little away from the elbow during a weight change (up to 22 mm in these samples with the thick sweater). `waiting.ts` checks both heights and wrist movement.
+
+- **Telling the time and turning a wrist.** In Puerto Colibrí I put the camera just in front of his eyes. He could see only the strap. The dial is attached to the forearm bone in `hero.ts`, and its outward normal was 121° from the line to the eyes. His hand turned while that bone stayed put. At the counter and shading their eyes, the players also tried to turn the wrist alone (up to 92° and 100° of roll in the samples).
+  - In `hero-move.ts` I turned his palm down and shared the turn with the forearm, as for the hands behind the back. The same camera can now see the dial, with its normal 40–41° from the eyes. The counter rest shares the turn too. `waiting.ts` checks the dial direction and the roll at the wrist.
+
+- **Looking into the sun.** The hand stayed pointed straight ahead when the head turned. The fingers intersected his forehead by up to 49 mm in depth and hers by 16 mm. I moved the hand ahead of the brow in `hero-move.ts`, aimed it and the elbow with the head and shared the turn as above. In the new samples the hand cleared the brow by over 10 mm. Checked both sides with an object of interest five metres ahead. `waiting.ts` now changes the direction of their attention while the arm is up.
+
+- **Reading the phone.** Both wrists kinked up from a nearly horizontal forearm (56–58° bend in the Puerto Colibrí replay). The elbow went wide instead of down. I used the same elbow direction calculation as for the thinking pose in `hero-move.ts`, raised the phone slightly and tipped it towards the eyes. Maximum bend under 20° in 580 frames on both players in both towns with the phone outfits. The view over the shoulder in Maple Harbor shows the screen. `waiting.ts` also checks the angle to the approximate video-call camera.
+
+- **Hand over the heart.** In her thanks gesture the heel of the hand lay by the hem of her top. Her wrist bent up to 44°. I raised the target 96 mm in `hero-move.ts` and let the elbow follow the hand across the chest. In front and side views of both outfits the hand now lies over the heart. Across the two 60 Hz samples the bend reached 22.2°, the largest step 29.2 mm and the minimum clearance from the measured body 4 mm. Added the gesture to `waiting.ts` for both players.
+
+## Still open
+
+- In the thinking pose the gap under the elbow can reach 22 mm during a weight shift in the thick sweater. I left that small separation to keep the fingers clear of the sleeve. The body measurements use the game's collision shapes. They cannot guarantee contact with every fold.
+- On the studio's round seats at 0.45 and 0.72 m, the far hand sometimes looks suspended above the thigh, especially on the high stool. These are scripted poses. I didn't verify that gap against the seats and viewing angles in the rooms, so left those targets alone.
+- Forcing `hair` can bend her wrist beyond 120°. I found no selection of that gesture in either the automatic list or the game scripts. I left the unused movement alone.
+
+## Other checks
+
+- I tried all 25 names in `Pose` on both players in the Puerto Colibrí studio and repeated the standing waits with the Maple Harbor clothes. I requested each pose directly in the studio because `steps.mjs` follows the game. The front, sides, back and overhead sheets take nine 60 Hz ticks per picture through entry and release, with a pause to see the hold. These use the phone meshes with plain materials for the outlines. I used the normal studio and close views on both detail levels for contact and orientation. I used isolated poses. I didn't play through the two games.
+- The pocket hides the fingers as intended. During a long hold her wrist can reach 39.1° as her weight moves away. I kept the fingers inside and checked this separately at 40° in the rig test. The long sweater already substitutes a clasp or hand on hip for the pocket and a hand on hip for the covered watch.
+- The wave, cup, offer and handovers showed no further abrupt changes in the sampled transitions. I checked arm motion in isolation. Alignment with the recipient depends on the scene.
+- Over a minute at 60 Hz his weight changed sides seven times and hers eight. Their upper chest bones moved vertically by 3.4 and 8.1 mm respectively, with both balls of the feet moving under 1 mm. Breathing and the shifts of weight were already present.
+- The two `waiting.ts` commands above exercise the rig without clothes, the timing and the interruptions. Both passed. `npx tsc --noEmit -p . | grep -v audio` printed nothing. No new geometry, textures or shader work.
+- I checked the final rear view again in Maple Harbor on the computer setting. Both palms face out with the hands together below the sweater cuffs. At 460 × 380 the studio reported 374,009 triangles for him and 504,627 for her, 19 calls each. The two game source files grew by 3,007 bytes in total before bundling. With the English studio on 5212, repeat with
+
+  ```sh
+  REAL_PORT=5212 TIER=pc node tools/real/studio.mjs /tmp/waiting-back \
+    '{"name":"womanback","put":"woman","pose":"back","t":1.6,"from":180,"at":0.93,"up":1.07,"dist":1.14,"w":460,"h":380}' \
+    '{"name":"manback","put":"man","pose":"back","t":1.6,"from":180,"at":1.01,"up":1.07,"dist":1.14,"w":460,"h":380}'
+  ```
