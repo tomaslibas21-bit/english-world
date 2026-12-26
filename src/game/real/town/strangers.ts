@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import type { Stranger } from "../../street/world";
 import type { StreetProp } from "../../street/types";
+import type { Leash } from "../life/part";
 import type { Folk, One } from "../folk";
 import type { Busy } from "../folk/doing";
 import { looseMaterial, type Tier } from "../materials";
@@ -28,12 +29,24 @@ export interface Street { tier: Tier; group: THREE.Group; shade: THREE.Object3D;
 export class Strangers {
   /** everybody who has come so far; the same one, with the same thing, comes back as the same person */
   private all = new Map<string, Stand | null>(); private mat: THREE.Material | null = null; /** the shade of each thing on the ground, and whose it is */ private dark = new Map<THREE.Mesh, { d: THREE.Mesh; g: THREE.Object3D }>();
+  readonly dogs: Leash[] = [];
   constructor(private folk: Folk, private T: Street) {}
   /** Once a picture, before the townspeople are drawn. `me`: where the learner is. */
   update(here: readonly Stranger[], me: { x: number; z: number }) {
+    this.dogs.length = 0;
     for (const s of here) {
       const key = `${s.key} ${s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) { q.of = s.person.root; q.o.x = 1e4; }
-      if (q) { const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near ? { voice: p && !p.releasing ? 1 : 0 } : null; } this.lay(s.things);
+      if (q) { const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near ? { voice: p && !p.releasing ? 1 : 0 } : null; }
+      const dog = s.companion;
+      if (dog && q) {
+        const at = s.waitingDog ?? dog.root.position, p = s.person.root.position;
+        this.dogs.push({
+          o: dog.lead.visible ? q.o : null, at,
+          heading: s.waitingDog ? Math.atan2(p.x - at.x, p.z - at.z) : dog.heading,
+          sit: s.waitingDog ? 1 : dog["sitting"], sniff: dog["sniff"] > 0, size: dog.root.scale.x,
+          coat: s.cast.propKind === "white" ? 2 : s.cast.propKind === "black" ? 1 : s.cast.propKind === "gold" ? 3 : 0,
+        });
+      } else this.lay(s.things);
     }
     for (const q of this.all.values()) if (q?.of && !here.some((s) => s.person.root === q.of)) { q.of = null; q.o.heed = null; }
     for (const [m, { d, g }] of this.dark) { if (g.parent !== this.T.group) { d.removeFromParent(); this.dark.delete(m); continue; } let there = true, o: THREE.Object3D | null = m; while (o && o !== g) { there &&= o.visible; o = o.parent; } d.visible = there && !!o; /* (picked up: it is in their hand) */ if (d.visible) { m.updateWorldMatrix(true, false); d.matrix.copy(m.matrixWorld); d.matrixWorldNeedsUpdate = true; } }
