@@ -1,4 +1,4 @@
-no new light
+New light needed — pool-hall.
 
 # Maple Harbor · rooms-en-6 · round two
 
@@ -12,3 +12,6 @@ Based on `origin/realistic-sample` fetched as `edb71bce7`. I used the 50 minutes
 ## Repairs and checks
 
 - **Arcade lettering** (also relevant to signs-en). Changed the edition branches in `games/arcade-things.ts` for both moving displays, both headers, buttons, price plates, cards, record labels and list. The titles now match Desert Road and Pool. Speed and distance convert the same game quantities to mph and ft. No changes to geometry, light, score rules or Spanish. With the English sample server run `REAL_PORT=5212 CHROME=/usr/bin/chromium node tools/real/signs-es.mjs arcade`. Before, CARRETERA, BILLAR, JUGAR, RÉCORD. After, DESERT ROAD, POOL, PLAY!, RECORD, 34 ft and 23 mph at the test second. Type check passed. The two translated game list entries apply to the cabinet only, the wider records interface is outside these rooms.
+- **Arcade in play · 4 → 8.3.** Revisited road, side, pool, play, headers, deck, list, detail and drive on the phone. The illuminated words fit, both at the wheel and alongside. No clipped list entries. Checked the wheel, hand placement and controls. The original coin door says Arcade on this branch. The still Pool header in the English room now agrees with the live one.
+- **Pool hall · 6.0 before.** In the PC and phone views from (0, 1.65, 4.12) the lit diffusers sat against the back bar. Looking down from (0.31, 1.65, 1.85), only the sharp window shape crossed the felt. Aiming at the cooler put a dart line straight through drinks service. Beside the cues the other disk was 69 cm across.
+- **Pool hall fixed pieces** in `src/editions/en/game/real/rooms/billiards.ts`. Replaced the surplus board with the existing brass clock under the middle picture light. Set the single bull to 1.73 m on a 45.5 cm board by the cues, kept the darts full length and moved the missed punctures with it. Adopted the earlier round’s three-shade positions, warm output, cloth falloff, chalk and wear for Maple Harbor. The felt definition shrinks from 1,475 to 1,406 bytes. Run `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/pool-lamps.ts`. All three centers agree with the reflections at y = 2.445, z = −0.12 to within 1 mm. Before, even the middle lamp missed by 83 cm. Room triangles PC 127,325 → 127,139 and phone 85,327 → 85,073. No unsupported pieces. New bake needed before judging final shadows.
