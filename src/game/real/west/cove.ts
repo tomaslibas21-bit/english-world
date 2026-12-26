@@ -102,8 +102,8 @@ function* pieces(phone: boolean): Generator<void, Kit> {
   // ---- grass where nobody walks: at the feet of the stones and along the edges
   for (const s of RING_STONES) for (let i = 0; i < 2; i++) beachGrass(k, s.x + (r() - 0.5) * 1.3, Y, s.z + (r() - 0.5) * 1.3, 0.5 + r() * 0.35, Math.round(s.x * 7) + i);
   for (let i = 0; i < 24; i++) { const side = i % 3, t = r(), x = side === 0 ? B.minX + 0.5 + r() * 0.6 : B.minX + 2 + t * 25, z = side === 0 ? B.minZ + 6 + t * 18 : side === 1 ? B.minZ + 0.5 + r() * 0.5 : B.maxZ - 0.5 - r() * 0.5; if (side === 1 && x > -124.5 && x < -117.5) continue; beachGrass(k, x, Y, z, 0.55 + r() * 0.5, 900 + i); yield; }
-  // coveGreen(k, phone);
-  yield* The omitted blades of grass do not cast a shadow. Don't shade them or keep them for the camera.
+  yield* coveGreen(k, phone);
+  // The omitted blades of grass do not cast a shadow. Don't shade them or keep them for the camera.
   if (phone) k.pieces = k.pieces.filter((p) => !p.o.pc);
   return k;
 }
@@ -267,10 +267,11 @@ function* finish(k: Kit, look: Look, { shade, sight }: Light): Generator<void, C
   group.name = "real-cove";
   for (const o of group.children) o.updateMatrix();
   slim(group);
+  yield* coveLife(group, k, mats, look);
   return { group, view: View.of(sight), dispose() {
     group.removeFromParent();
     const used = new Set<THREE.Material>();
-    for (const m of group.children as THREE.Mesh[]) { m.geometry.dispose(); used.add(m.material as THREE.Material); }
+    group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); used.add(m.material as THREE.Material); });
     for (const m of used) m.dispose();
   } };
 }
@@ -284,7 +285,6 @@ export function* coveKit(phone = false): Generator<void, Kit> {
 /** For the sample page. */
 export function* makeCove(look: Look): Generator<void, Cove> {
   const k = yield* pieces(look.tier === "phone");
-  yield* coveLife(group, K, mats, look);
   return yield* finish(k, look, yield* shaded(yield* points(k)));
 }
 
