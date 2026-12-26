@@ -43,6 +43,8 @@ no new light
 
 - **Tacos El Güero.** The top of the wooden sign shared the chrome edge of the worktop on the street side. Pulled the board 8 mm forward in `town/south.ts`. Four pairs removed and the five light packs match.
 
+- **Castillo, both editions.** Walking towards the foot of the stairs, 17 courses on each side were all cut flat on the same sloping lid. Of 31,970 initially flagged pairs, 4,177 still had a view from outside the collision walls. `west/stone.ts` now supplies the original height to `west/castillo.ts`. The cut keeps those courses in order in a strip ±5 mm under the existing cap. The first attempt changed two packed widths and was discarded. Final ruins pack (3,305 pieces) exactly matches 799e83f93. No remaining stone hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

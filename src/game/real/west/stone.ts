@@ -55,8 +55,8 @@ export function line(path: P2[], closed = true) {
 }
 export const rect = (x0: number, z0: number, x1: number, z1: number): P2[] => [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
 /** A wall round a line. `lean`: how far it leans in for each metre up; `top`: how high it still stands at a place (broken walls). */
-export function wall(k: Kit, path: P2[], y: number, o: Omit<Laid, "L" | "map" | "at" | "ring"> & { closed?: boolean; lean?: number; top?(x: number, z: number): number; /** its top follows `top` exactly instead of stone by stone (under a coping) */ smooth?: boolean }) {
-  const l = line(path, o.closed ?? true), T = o.top; return laid(k, { ...o, stands: T && !o.smooth ? (s) => { const [x, z] = l.p(s, -0.15); return T(x, z) - y; } : undefined, L: l.L, ring: o.closed ?? true, at: l.at, map: (s, v, out) => { const [x, z] = l.p(s, out - v * (o.lean ?? 0)), h = y + v; return [x, T && o.smooth ? Math.min(h, T(x, z)) : h, z]; } });
+export function wall(k: Kit, path: P2[], y: number, o: Omit<Laid, "L" | "map" | "at" | "ring"> & { closed?: boolean; lean?: number; top?(x: number, z: number, height: number): number; /** its top follows `top` exactly instead of stone by stone (under a coping) */ smooth?: boolean }) {
+  const l = line(path, o.closed ?? true), T = o.top; return laid(k, { ...o, stands: T && !o.smooth ? (s) => { const [x, z] = l.p(s, -0.15); return T(x, z, y) - y; } : undefined, L: l.L, ring: o.closed ?? true, at: l.at, map: (s, v, out) => { const [x, z] = l.p(s, out - v * (o.lean ?? 0)), h = y + v; return [x, T && o.smooth ? Math.min(h, T(x, z, h)) : h, z]; } });
 }
 /** Slabs on the ground or on a roof, their rows along x; `at(x, z)`: how high they lie. */
 export function paving(k: Kit, x0: number, z0: number, x1: number, z1: number, at: (x: number, z: number) => number, o: Omit<Laid, "L" | "map" | "courses"> & { row?: [number, number] }) {
