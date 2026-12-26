@@ -1,4 +1,4 @@
-New light needed — town east (Brotecito exterior), west cenote (ticket hut, path sign and deck)
+New light needed — town east (Brotecito exterior), west cenote (ticket hut, path sign and deck), west ruins (easel and visitors’ book)
 
 # Puerto Colibrí outdoors · eyes-es-8
 
@@ -25,6 +25,8 @@ I checked the backs by projecting the fixed triangles from the kits, marking fir
 
 3. **Cenote entrance** · `west/hut.ts`. Four dark straps now run from the mask rims to the beam at 2.42 m, the snorkels meet the rims, and the five vests hang with 59 cm spacing instead of 42 cm for 51 cm shoulders. The front and rear cloth meet along both sides and have top and bottom seams. In the behind-the-hut projection the four straps are continuous, with reverse pixels reduced from 4,050 to 2,018. The close vest view goes from 9,829 to 3,743, remaining red chiefly at the thatch fringe. Sign ties now meet the boards at 2.03 and 1.40 m. I extended the teal boarding to meet the unchanged counter top at 1.010 m, closing a 5 cm gap.
 4. **Steps from the sacbé** · same place and file. Tread positions, heights and collision all unchanged. Instead of two single faces behind the treads there are solid notched stringers supporting both boards of each step. A fourth riser closes the gap from the path up to the lowest board (underside 0.20 m). Shorter ropes use fewer segments and the hidden ends of the counter boards are omitted. Hut 22,822 → 21,022 triangles, deck 13,536 → 13,022. With `thinner` and PC detail removed, hut 15,280 → 13,984, deck 10,590 → 10,580. The same close projection from (−125.3,0.5,−5) has 95 reverse-facing pixels instead of 3,520, the side profile 76 instead of 1,720.
+
+5. **Painter's easel and visitors' book** · `west/site.ts`. I matched the front legs to the tilt of the unchanged painting and joined the rear leg to a crossbar. At tray height the legs are now centred at z = 0.321, inside the tray's 0.270–0.410. At y = 0.953 the canvas extends to about z = 0.358. Three paint sticks that passed through it now sit at 0.374–0.392, visible, separate and closed at both ends. I checked front and profile with a 0.78 × 0.60 × 0.022 box rotated −0.1 rad in the exact pose from `west/ruins.ts`. At the table the two triangular book supports faced inward and stopped short of the cover. I turned them out, closed the back and brought the cover down to them. U3 now shows the support under the red cover. The stool stays put, with three fewer radial divisions. `buildSite` 155,752 → 155,740 triangles, 155,012 → 155,000 with phone thinning.
 
 ## Walk log
 
@@ -81,3 +83,16 @@ Each code is one camera from the list below. Scores out of ten. P is the initial
 - U9 P6 · Painter's scene is recognisable. Centre leg pokes up alone, tray disconnected in profile.
 - U10 P7.5 · Weathering and roots fine at the stela, hard edge at the sign.
 - U11 P8 · Broken stones settle into the grass under the wall.
+
+### Distant scenery and sky
+
+- F1 P8.5 · Boats stand well below the cumulus, continuous water horizon.
+- F2 P8 · Hills visible through the street, convincing depth past wires and rooflines.
+- F3 P8 · Palapa, breakwater and ferry separate cleanly against the water.
+- F4 P8 · Water tower and hillside line up with the street, good cloud scale.
+- F5 P6 · Brotecito against the hotels, floating dirt still visible from 27 m out.
+- F6 P7.5 · Surf carries to the hotel bend. Plain end walls through the haze.
+- F7 P8 · Aerial check of roads and mountain silhouettes, noticeably simpler distant blocks.
+- F8 P8 · Clean blue above the kiosk and flags. No seam in the high sky.
+- F9 P8 · Looking up into the sun glow between the palms, no hard boundary.
+- F10 P8 · Western headland fades naturally behind the beach, good foam and shallows.
