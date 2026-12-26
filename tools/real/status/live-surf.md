@@ -65,24 +65,19 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
   retried and followed 6/6. Also stopped both at paddle-out. All four
   exits restored the original player and NPC visibility and placed the
   player at (−104.2, −69.9). Host substitutes for town navigation and
-  audio. This run checks the live game, not rendered pixels.
+  audio. This first check ran without rendering.
 - In the 960×540 desktop sample the short board was tucked behind the
   learner and inside the desktop answer area. Matched the teaching rack
   to Surf.ts at offsets −0.5, −2.9 and 1.9. Framed the two speakers below
   the question. Projected the rack edges, faces and chosen board into
   960×540, 1280×720, 390×844, 844×390 and 720×900. At 960×540 the short
   board now ends near x=498, before the answer column at x=536.
-- The production build passed with a warning about the existing dynamic
-  wheel-kit import. The first realistic test run passed 42/44, with two
-  town tests exceeding their 60-second timeout under parallel load.
-  Retrying with a single worker. Three live tests exceeded 5 seconds.
-
 ## Cinematic verification
 
 - Full-town runs exceeded the original 600 s wait for the renderer. The
   longer run was still preparing the town after 15 minutes. I used the
   surf sample page with a temporary host for SurfPlay, the live overlay
-  and makeSurfScene, retaining the actual camera, arms, boards and sea.
+  and makeSurfScene, retaining the actual camera, surfers, boards and sea.
   This isolates the lesson. It does not check the walk to or away from
   the hut. For the rack I checked layer masks with stand-in objects using
   the part names from the separate geometry test.
@@ -96,4 +91,34 @@ the short-sleeved rash vest and board shorts specified by `surfLook`.
   steep-rise test at 15, 20, 30, 60 and 120 fps passed for both actual
   board sizes. Maximum immersion was 4.68 cm short and 6.48 cm long.
   This last guard was checked numerically after the browser loaded.
-- The second TypeScript run passed after the landing and camera changes.
+- Chromium also completed advanced at 390×844. The touch actions
+  produced a deliberate early fall, the reason question, a retry, 6/6
+  first attempts on the ride, a walk in the shallows and restoration at
+  the hut. Both runs advanced the cinematic scene at 20 Hz on the phone
+  tier, drawing selected frames. The final browser log had no errors.
+- Viewed the beach boards, paddle-out, demonstration, catch, push and
+  first call in the desktop sample at full size. Also checked the live
+  overlay on desktop for board choice and “Lean left”, and on the phone
+  for “Lean right”. On desktop both people and all three boards are
+  clear of the answer column. The phone cue and pad clear the learner.
+  In both ride views the near crest obscured the back foot. I raised the
+  camera with wave height and moved it closer to the line of the crest.
+  Checked projections for a 0.25–2.7 m wave on both screens. The last
+  camera change still needs a fresh rendered picture.
+
+## Project checks and remaining limits
+
+- TypeScript passed twice and the world-styles production build passed
+  with the existing wheel-kit import warning. The build preceded the
+  last framing refinements. Compiled the final ride and scene modules
+  separately with esbuild after the last full TypeScript check.
+- All 34 surf tests passed with a longer timeout. The realistic suite
+  passed 43/44 with one worker. The remaining real-town-in-parts wall
+  comparison exceeded its 60 s limit, including an isolated run while
+  the two renderers were busy. No assertion mismatch was reported.
+- At 960×540 the microphone invitation covers part of the text card
+  during board selection. That overlay is outside the assigned files.
+  The realistic sample uses a simplified background. An in-town walk
+  from the prompt through exit, recorded speech and a full triangle
+  count of town remain unverified. Only the ring adds street triangles.
+  No changes to the game rules, cue timers, controls, or plain mode.

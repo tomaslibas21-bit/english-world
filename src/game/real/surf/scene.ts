@@ -291,7 +291,10 @@ export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
       const w = tall ? 1.24 : 1, go = sstep(.2, 1.8, L.rideT);
       const distance = mix(5.45, 4.85, go) * w;
       const surface = bm && !recovering ? bm.position.y : wy;
-      toP.set(x + distance, 2.05 + .62 * surface, z - distance * .54);
+      // Look along the shoulder, just inside the sweep of the crest
+      // (water.crest). Otherwise it cuts across the rear foot on takeoff.
+      const lift = Math.min(1.45, .68 * water.high(x));
+      toP.set(x + distance, 2.05 + .62 * surface + lift, z - distance * .32);
       toL.set(x - .25, surface + .74, z + .18);
       if (L.opening) toL.x += clamp((L.x - L.opening.center) * .25, -.4, .4);
       toP.lerp(a.set(x + 4.52 * w, 1.55, z - 2.56 * far), flat);
