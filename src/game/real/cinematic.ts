@@ -21,6 +21,7 @@ import type { Bay, Shore } from "./sea/shore";
 import { Bather, type Moment } from "./hero-swim-change";
 import { SURF as POOL_TOP } from "./town/basin";
 import { SURF_SPOT } from "../world/surf";
+import { SHORE_ROCKS } from "../world/island";
 import { Feet, street as streetY } from "./feet";
 import type { Gait, Hop } from "../movement";
 import type { NavGrid } from "../nav";
@@ -83,7 +84,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
   if (T.signal?.aborted) throw new Unwanted();
   if (!supported(T.renderer) && !T.renderer.getContext().isContextLost()) { forget(); throw new Error("The cinematic look needs half-float targets and 4096px textures"); }
   const doors = new Pause(T.renderer.domElement, `${import.meta.env.BASE_URL}real/`);
-  mark("begins"); thrifty(T.renderer); const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false, losses = 0, well = () => {}, whole: Promise<void> = Promise.resolve(); const melt = new Melt(); const c = T.renderer.domElement; prewarm(`${import.meta.env.BASE_URL}real/`, THRIFT.phone, useStore.getState().settings.quality === "high"); /* (begun behind the title page as a rule: else now, beside the building) */
+  mark("begins"); thrifty(T.renderer); SHORE_ROCKS.reach = 3; /* (the lighthouse island's ledges stand out of the water up to 3.6 m beyond the game's own edge: nobody swims or sails into them) */ const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false, losses = 0, well = () => {}, whole: Promise<void> = Promise.resolve(); const melt = new Melt(); const c = T.renderer.domElement; prewarm(`${import.meta.env.BASE_URL}real/`, THRIFT.phone, useStore.getState().settings.quality === "high"); /* (begun behind the title page as a rule: else now, beside the building) */
   /** The town, built on a context that stayed whole meanwhile. */
   let interrupt: (() => void) | undefined;
   const make = async (): Promise<Drawing> => {
@@ -118,7 +119,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
     gone = true; interrupt?.(); well(); T.signal?.removeEventListener("abort", dispose);
     c.removeEventListener("webglcontextlost", lost); c.removeEventListener("webglcontextrestored", back);
     melt.dispose(); undress(); live?.dispose(); live = null; feet.ground = null; feet.life = feet.out = false;
-    hold(false); filming(false); forget(); forgetSheets(); THRIFT.on = false;
+    hold(false); filming(false); forget(); forgetSheets(); THRIFT.on = false; SHORE_ROCKS.reach = 0;
   };
   T.signal?.addEventListener("abort", dispose);
   c.addEventListener("webglcontextlost", lost); c.addEventListener("webglcontextrestored", back);

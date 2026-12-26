@@ -47,8 +47,12 @@ export function islandGroundY(island: IslandPlan, x: number, z: number): number 
   return island.y;
 }
 
+/** How far the shore's rocks stand out into the water beyond the outline: nothing in the game's own look; a look that draws larger ones says so while it draws (real/cinematic.ts). */
+export const SHORE_ROCKS = { reach: 0 };
+
 /** Clear the full rocky shoreline, with room for a hull section or a swimmer's shoulders. */
 export function clearIslandCoast(island: IslandPlan, p: IslandPoint, radius: number) {
+  radius += SHORE_ROCKS.reach;
   if (Math.abs(p.x - island.center.x) > 24 || Math.abs(p.z - island.center.z) > 18) return;
   const { distance, nx, nz } = coast(island, p.x, p.z);
   if (distance < -radius) return;

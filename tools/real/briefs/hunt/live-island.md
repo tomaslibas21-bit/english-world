@@ -4,6 +4,7 @@ Read `live-README.md` first. Branch `hunt/live-island`.
 
 **Now**: the lighthouse stands on an island as in the live game (`src/game/world/island.ts`, `lighthouseIsland.ts`, `rides.ts`): rocks (`town/rocks.ts`, `town/faro.ts`), turf, gravel ways, a jetty, the keeper's house, a bench, traps (`maple/s2-island.ts`, `s2-keeper.ts`). One comes by boat or swims,
 climbs onto the jetty (x 85…95, z -85…-81.3, 0.78 m high) and walks to the keeper at (110, -85.05). It was built in one morning and has been looked at from outside, not walked.
+The look's ledges stand out of the water up to 3.6 m beyond the game's own edge. Swimmers and boats already stop before them: while the look draws, `cinematic.ts` sets `SHORE_ROCKS.reach` (`src/game/world/island.ts`) to 3 m; the jetty's outer end stays free (`tests/real-shore.test.ts`).
 
 **Wanted**
 1. **Walk it in the game**: land with the boat at (82.6, -83.1), step onto the jetty, go to the keeper, talk, go round the tower, sit on the bench at (113.9, -84.45), go back, swim away. The learner's feet are on the boards, the gravel, the turf (0.72 m) everywhere; the keeper stands on the ground and not in a
