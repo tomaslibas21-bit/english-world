@@ -44,6 +44,21 @@ The 38 cm walking collision moved the new arrival by 5.8 cm beside Sunny Cup's c
 
 `door_people.ts` now tests the actual collision response at the new arrivals. All 26 passed, all 42 speaker destinations still had routes. Gas station speaker projection went from 4 of 6 frames to 6 of 6. Sunny Cup stayed at 6 of 6. The lit pool hall shots also show Tina at the table in both orientations. Dot was visible behind the counter in the landscape shot even before I changed the heading.
 
+## The learner sank into the office and pier chairs
+
+The chair plans described the frame under the cane-chair cushion. `maple/door_seats.ts` casts nine vertical probes across 18 cm of each seat. Office seats had a 528 mm median and a 533 mm centre, with a plan height of 480. At the pier I measured 533 and 537–538 mm against 480 for the speakers and 485 for the learner. All eleven conversation entries failed the 15 mm check.
+
+I raised the contact heights to 530 and 535 mm in Maple Harbor's `linea.ts`, `pier.ts` and `rooms/room.ts`. On these high cushions `rooms/inside.ts` compensates for the 35 mm extra bend of the shorter learner. In a Chromium pose test, I let each learner settle and measured the bottom of the trousers under the hips, the knees and the lowest point on each shoe.
+
+| Chair | Learner | Before → after, mm | Knee top after, mm | Both soles, mm |
+| --- | --- | ---: | ---: | ---: |
+| Office | man | 487 → 525 | 675 | 0 |
+| Office | woman | 461 → 522 | 622 | 0 |
+| Pier | man | 490 → 529 | 677 | 0 |
+| Pier | woman | 465 → 527 | 622 | 0 |
+
+The office tabletop starts at 722 mm, the pier top at 736 mm. The probe leaves 3–6 mm for the cushions to give. All eleven plan heights now pass. In a separate pose test of Sam, Emma, Brooks, Greg, Kate, Paul and Emily at 535 mm, knees stayed under 670 mm and shoe minima within 1 mm of zero. I still saw speaker clothes below cushion level, especially Emma's hem. Clothing alone does not measure pelvis contact. I left their rigs and clothing to the cast team.
+
 ## Checks
 
 - `reach.ts` found a way from the spawn to every listed approach (43 in 26 plans) and to every exit. This is the game's route finder with the plan and the look's extra boxes.
