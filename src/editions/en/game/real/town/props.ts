@@ -225,7 +225,7 @@ function pool(k: Kit) {
       return [r*Math.cos(a),r*Math.sin(a),.08];
     }), .007, 4, { tint: [.9,.86,.75], lm: .5, fine: true, pc: true });
     // Take the weight on the inner lip, with the back of each hook on the top rail.
-    for (const x of [-.09,.09]) k.tube("steel", [[x,.33,-.08],[x,.18,-.042],[x,.18,.075],
+    for (const x of [-.09,.09]) k.tube("steel", [[x,.33,-.08],[x,.182,-.042],[x,.182,.075],
       [x,.184,.146],[x,.24,.15]], .01, 5, { lm: .4, tint: [.7,.7,.7] });
   });
 }

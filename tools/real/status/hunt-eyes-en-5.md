@@ -40,11 +40,11 @@ After changes to fixed outdoor geometry I used the same sample renderer and came
 
 - The phone trolley view now shows three different closures and grips. From the lamp post and across Main the two low urns leave the gold lights and lobby sign unobstructed. The first low close-up showed bright steel faces like solid discs. In a follow-up I matched them to the rubber and kept a 2 cm steel axle end at each fork. In the oblique view at (-93, 1.65, -16.35) the plants beyond the cart change from pale asters to yellow to rust. Also checked at hand height and from .49 m for wheel contact.
 
-- In the same phone and desktop views at the fence, no more lawn between the stripes. Front on from (-110.27, 1.65, -31.58) both hooks curl under the inner edge. Both ends of the fence are visible from the path.
+- In the same phone and desktop views at the fence, no more lawn between the stripes. Front on from (-110.27, 1.65, -31.58) both hooks curl under the inner edge. Tracing up from the top of each hook to the built triangles found a further 1.77 mm gap. Raising the seats 2 mm gives .26 mm purchase on both sides. Both ends of the fence are visible from the path.
 - At the same pharmacy corner and from above at (-81.1, 1.65, -1.23) the phone shows brick either side of the pumpkin and the stem intact. At (-88, 1.65, -2.5) the mortar reads against the window to the left of the door. Vitamins and the green First Aid board are legible from the pavement.
 
 ## Checks
 
-First pass at 768 × 432 with `town_at.mjs` (8 hotel front, 10 pool and garden, 10 street and shop) and `room.mjs --guests --hero=woman` (10 per room, lit true). Both room walks include the follow camera, the conversation at the plan's approach point, the counter, opposite seating or aisles, a look back at the exit and details at 1.65 m. All 48 locations checked on both tiers. English `check_pavements.mjs` on the existing map reports 0 objects and 0 paths in conflict.
+First pass at 768 × 432 with `town_at.mjs` (8 hotel front, 10 pool and garden, 10 street and shop) and `room.mjs --guests --hero=woman` (10 per room, lit true). Both room walks include the follow camera, the conversation at the plan's approach point, the counter, opposite seating or aisles, a look back at the exit and details at 1.65 m. All 48 locations checked on both tiers. English `check_pavements.mjs` on both the existing and the fresh in-memory map reports 0 objects and 0 paths in conflict.
 
 Both English interiors returned zero unsupported pieces with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/check_room.ts ROOM`. Back-face candidates (25 hotel and 27 pharmacy) are ray hits to inspect, not a count of visible holes. I left the first round's pool climb and map work alone.
