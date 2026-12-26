@@ -19,6 +19,12 @@ The pharmacy now has 119,330 / 207,102 room triangles, down from 120,906 / 208,8
 
 These are provisional marks from the repeated geometry views, pending new baked light. The PC close-ups in the lobby also confirm the entirely missing rear of the easel and blank tiles.
 
+### Hotel · signs in `src/game/real/rooms/hotel.ts`
+
+- H1, H2 and H9. At 760 × 428 the hairlines in the hotel name were isolated dots. The second line and the two floor indicators nearly vanished. Opaque blue enamel now carries the same hotel name and reception text, with warm bold lettering and a fine brass line. The lift numbers have a dark ground. The layers behind the signs keep their places in the light atlas but are no longer drawn.
+- H7. Coming from the drinks, the chalkboard disappeared between the three sticks. The wooden board now carries a reverse face with opposite winding and normals using the same atlas patch. The same repeat view at (2.94, 1.65, 7.26) now shows a complete board. The front is byte-identical on the PC geometry pass. The printed face and all times are unchanged. H7 including the reverse **7.1 → 7.7**.
+- Checked all fixed positions and packed rectangles before and after (same rolling hash 860771723), as well as solid, lamp, glass and guest data (−1694297636). Rendering 166,302 / 266,517 room triangles instead of 166,312 / 266,535. Verified that the loose face reverses both indices and normals on both tiers. Both rooms pass `tools/real/check_ways.ts hotel pharmacy` after the pharmacy work.
+
 ## First walk
 
 `room.mjs` with guests and the woman learner, and the `town_at.mjs` camera on the Spanish sample with passers-by. Outdoors I let people and windows settle without rendering the four throwaway pictures. The sample uses 760 × 428 on phone and 960 × 540 on computer. For the indoor desktop inspection I also rasterised the actual PC pieces in flat colours at 720 × 405 after detail generation, omitting glass, textures and people. This isolates intersections and missing backs. These checks cover angles 2, 4–12, and two extra close-ups per room. The lobby and pharmacy opened with baked light on the phone at 166,312 and 120,906 room triangles respectively. The door uses the follow camera, the conversation uses the game's own shot at the approach point. Other positions are at eye height except in the pool. Scores out of ten take the weaker tier into account.
