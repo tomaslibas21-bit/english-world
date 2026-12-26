@@ -99,3 +99,5 @@ Paths are relative to `src/game/real/`. The shape checks use the assembled east 
 `npx tsx tools/real/check_forecourt.ts` passes ten checks, including one lowered cart deck (six before) and a maximum 0 mm opening under the tiled roof (8 mm before). These are geometry checks. The price check measures the streetward offset from the flowering post. Individual moving sprays also need a visual check.
 
 With the same x/z bounding rectangle applied to the east kit, the original 140,864 fixed triangles became 140,292. The phone subset fell from 69,348 to 68,776 and the coarser phone subset from 50,890 to 50,678. The screen adds one sign quad. There are no new textures, shader changes or downloaded assets. The busiest original phone view here was T8 with 500,876 triangles. The full A1 desktop view had 1,144,319.
+
+The first `npx tsx tools/real/walkmap.ts` rebuild used 1,378,740 town triangles. The packed file is 123 KB and the read-back and `--check` both pass. It must be generated again after combining branches that change other streets. The game TypeScript check printed nothing.
