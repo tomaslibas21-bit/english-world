@@ -63,7 +63,7 @@ export interface RoomStage {
 }
 const load = (url: string) => loadPicture(url).catch(() => null);
 /** A window that would look straight at the neighbour's wall keeps its painted view (maple/in-views.ts). All others show Maple Harbor's own streets, photographed there (tools/real/views.mjs). */
-const PAINTED: Record<string, true> = { "dans-houseleft": true, "marketleft": true };
+export const PAINTED: Record<string, true> = { "dans-houseleft": true, "marketleft": true };
 
 const AXES: Record<Side, { n: [number, number, number]; r: [number, number, number] }> = { front: { n: [0, 0, 1], r: [-1, 0, 0] }, back: { n: [0, 0, -1], r: [1, 0, 0] }, left: { n: [-1, 0, 0], r: [0, 0, -1] }, right: { n: [1, 0, 0], r: [0, 0, 1] } };
 /** Where the pictures of the street were taken from (tools/real/views.mjs): `OFF` metres before the wall, at eye height. */
