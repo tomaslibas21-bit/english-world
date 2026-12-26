@@ -13,7 +13,7 @@ Spanish game at `origin/realistic-sample` (`44a57e0fd`). I count the things a pl
 | Motorboats, propellers, water mask | pier and beach | yes | real/sea/shore.ts Fleet follows Rides, sea/boats.ts masks water |
 | Other lanchas | beached and offshore | yes | Fleet.of, sea/harbour.ts, positions from the actual ride list |
 | Sailing, spray, wake | aboard | yes | sea/shore.ts sail and film |
-| Bay boundary | afloat | partial | real/town/shore.ts has a line of fishing floats. These do not trace the game's three-sided rides/Rides.buoys boundary |
+| Bay boundary | afloat | now | real/town/shore.ts real-offing follows all three edges of rides/Rides.buoys |
 | Parked vehicle keys | walk up to an available parked car | yes | Rides.updateParkingKeys offers all within 15 m, real/drive/marks.ts shows nearest inside 5.5 m and restores the list |
 | Convertibles | three starting cars | yes | real/drive/fleet.ts, real/drive/index.ts. The Drive prompt also works on these, keys are for parked models |
 | Taxi job | start, decision, drop-off | yes | real/drive/marks.ts draws the ring, turning lane and stopBay |
@@ -42,7 +42,9 @@ Spanish game at `origin/realistic-sample` (`44a57e0fd`). I count the things a pl
 | New message | textsDueNow, read | yes | Game.texts, shared HUD |
 | Friend meeting | following an invitation | yes | phone/meeting.ts → real/town/friend.ts via TownView.friend |
 | Gift in hand | session earns a keepsake | yes | keepsake.ts → real/gifts.ts via TownView.gift |
-| Visitor bench | Sit, Stand up next to Renata | now | Game.benchReturn, real/town/props.ts, parts.ts and real/cinematic.ts |
+| Visitor bench | Sit, Stand up by Información Turística | now | Game.benchReturn, real/town/props.ts, parts.ts and real/cinematic.ts |
+| Newspaper reader | end of visitor bench at (−48.45, −17.5) | no | ambient.ts:458 reserves that spot. real/town/people.ts has other sitters |
+| Renata | visitor centre pavement at (−52.4, −14.75) | yes | src/editions/es/content/townQuests.ts, real/town/extras.ts |
 | Notice board | approach its front | separate | Game.nearest, noticeboard/posting.ts, es-boards |
 | Poster | face a board, Read | separate | ads/board.ts, ads/world.ts and readingView.ts, es-boards |
 | Loudspeaker truck | passes on the road | separate | ads/truck.ts, es-truck |
@@ -143,6 +145,43 @@ The sources are Game.ts, ambient.ts, world/town.ts and world/mexican.ts unless n
 | Great tree | approach Yaxché | yes | Game tree prompt and tree-heard, real/grotto/show.ts and dress.ts |
 | Leaving the grotto | exit by a way | yes | Game cave exit and real/grotto/show.ts |
 
+### All 26 interiors
+
+I followed world/interiors.ts and world/libraryRoom.ts into real/rooms/index.ts and each builder below. These rows cover the furnishings together with the old small props belonging to them. I checked the three named rooms in play and traced the rest in source. All have a separate room builder. Matching a set’s purpose does not guarantee every loose prop was re-created.
+
+| What | Where | Seen | Evidence under real/rooms/ |
+| --- | --- | --- | --- |
+| Walls, floor, lamps, doors, windows, cooling and wall panels | rooms on entry | yes | room.ts, set.ts, parts.ts and district room builders |
+| Counters, chairs, desks, sofas, plants, woven mats, shelves and pictures | throughout | yes | furniture.ts, home.ts, greens.ts, art.ts, prints.ts, individual builders |
+| Occupants, seated guests, conversation partners | while inside | yes | inside.ts, guests.ts and talkers.ts |
+| Town plan | visitor-center back wall | yes, small | Game.mapPanel → visitor.ts line 45 and prints.ts townPlan. See walking test below |
+| Counter, model, music listing, leaflets and postcards | visitor-center | yes | visitor.ts |
+| Chef’s kitchen, set dinner, sitting area and hosts | dans-house | yes | casa.ts. Enter, Exit and Talk to Diego seen. Natalia stands to the right |
+| Reading table, bird mural, lamps and armchairs | library | yes | biblioteca.ts, libros.ts. Bookshelf data exception above |
+| Vault, baggage, passport control, signs, flag and waiting seats | airport | yes | airport.ts and equipaje.ts |
+| Ticket windows, queue, timetable, public phone, cash machine, shoeshine and seats | station | yes | station.ts |
+| Reception, luggage, key rack and lounge | hotel | yes | hotel.ts |
+| Café bar, coffee machine, bread, small cups, menus, tables and karaoke | sunny-cup | yes | cafe.ts and karaoke.ts |
+| Reservations book, laid tables, open kitchen and till | trattoria | yes | trattoria.ts, comida.ts |
+| Produce crates, scales, hanging wares, shelves and till | market | yes | market.ts, puestos.ts, produce.ts |
+| Bar, billiard cues and table, game cabinets | pool-hall | yes | billiards.ts |
+| Stairs, Maya figures and vessels, scale model, ticket counter and screening room | museum | yes | museum.ts and chac.ts |
+| Seafood, grill and sea view | the-pier | yes | pier.ts and marisco.ts |
+| Desks, computers, plans, water and meeting furniture | office | yes | linea.ts |
+| Laptops, cacti, lounge and WiFi dog | sproutly | yes | sproutly.ts |
+| Landing, living room and fitted kitchen | apartments | yes | palmas.ts |
+| Exercise mats, ring, bags and equipment | gym | yes | gimnasio.ts and sport.ts |
+| Waiting turns, ticket dispenser, cash and teller positions | bank | yes | bank.ts |
+| Display clothes, hats, shawls, guayaberas and till | threads | yes | threads.ts, garments.ts and bordados.ts |
+| Mirror stations, chairs, products and wash area | salon | yes | salon.ts and coiffeur.ts |
+| Cartons, cabinet, cooler, scales and consultorio | pharmacy | yes | pharmacy.ts and pharmacy-things.ts |
+| Drinks fridge, shop stock, register and counter | gas-station | yes | tienda.ts |
+| Parcel scale, queue, stamps, forms and service counter | post-office | yes | post.ts and postal.ts |
+| Keys, tariffs, desk and car display | car-rental | yes | rental.ts and garage.ts |
+| Examination couch, screen, equipment and consulting room | clinic | yes | clinic.ts, clinic-things.ts |
+| Shield, desks, forms and service bay | police | yes | police.ts |
+| Passport service, papers and seated wait | town-hall | yes | townhall.ts and oficina.ts |
+
 ### Things said or done during a conversation
 
 I checked Spanish situation calls to `c.event` against `session.ts`, `Game.onSessionEvent`, `convEvents.ts` and `kit/modes.ts`. Yes includes shared UI or sound. A script event with no visible effect in either style is marked separately. The recordings were unavailable.
@@ -202,10 +241,20 @@ I checked Spanish situation calls to `c.event` against `session.ts`, `Game.onSes
 
 **Where does the lesson start?** surf/mode.ts adds the ring and halo through the old scene host. The look only requested the scene of an active surf lesson. Game.ts now passes the existing marker beside the ride markers in real/drive/game.ts. real/drive/marks.ts includes it when the game shows it. No copy of the marker, timer or lesson rules. The same check failed on “surf school start” before the change. It passes both editions for visible, hidden and restored state.
 
-**Margarita was selling an invisible car.** In P25 the learner hears about a red convertible. The old car in world/town.ts even has a solid collider. The standalone town plan puts a sedan here, but early.ts supplies a different list to stage.ts. The running game had zero cars within 4 m of (99.25, 50.9) and showed an empty drive behind the seller. real/drive/fleet.ts now appends CONVERTIBLE after all 18 Spanish parked rides. It shares the existing car model and garage file cache. It has no keys or Drive button. The red-on-cream notice reads SE VENDE as in the Spanish theme. I put it on the carport’s existing front post, clear of the glass as the model changes with distance. real/town/south.ts uses the existing paper sign sheet. The regression check failed with 18 instead of 19. It now matches every old index and the new coordinates, heading and colour in Spanish and leaves the English list alone.
+**Margarita was selling an invisible car.** In P25 the learner hears about a red convertible. The old car in world/town.ts even has a solid collider. The standalone town plan puts a sedan here, but early.ts supplies a different list to stage.ts. The running game had zero cars within 4 m of (99.25, 50.9) and showed an empty drive behind the seller. real/drive/fleet.ts now appends CONVERTIBLE after all 18 Spanish parked rides. It shares the existing car model and garage file cache. It has no keys or Drive button. The red-on-cream notice reads SE VENDE as in the Spanish theme. I put it on the carport’s existing front post, clear of the glass as the model changes with distance. real/town/south.ts uses the existing paper sign sheet. The regression check failed with 18 instead of 19. It now matches every old index and the new coordinates, heading and colour in Spanish and leaves the English list alone. In the first phone view at (100.65, 46.94) Talk partly covered the sale notice. I raised it 48 cm and checked the whole sign and prompt were visible together.
 
 **Where is the way down?** From the boardwalk at (−129.8, −6) the entrance was dark behind the blue water. There already were three glow quads, three glyphs and 46 fireflies, including 16 in the mouth. Draw callbacks fired on all three meshes. The light was deep in the recess and the smallest sparks only 1.5 pixels. In real/west/alive.ts I widened and moved the mouth glow toward the waterline and brought its flies slightly forward. Set a 4 px floor for the flies and reduced the close cap to 23. No change to sun, terrain, other glow positions, counts or shader length increase. I compared the same phone camera, daylight and time from deck, water and rocks. The dim cyan light and individual gold specks stand out from the dark now. A stronger test looked like a disc, so I kept the original intensity. At (−132, 1.48, −6) looking toward (−144, 0.6, −6) the isolated west frame stayed at 451,624 triangles and 104 calls. At (−138, 1.06, −5.8) it stayed at 391,048 and 95.
 
 **The Stand up button appeared while I was still standing.** In the visitor yard at (−47.5, −16.3), Sit moved the player to (−47.55, −17.5) and turned them. The old character sat down. The new one stayed upright in the bench. Game.ts now passes the existing Spanish bench state through TownView. real/cinematic.ts asks the same hero to sit facing the street, on this bench’s 0.457 m seat, with the pelvis over the slats. A 60-step pose check using the gait tool’s mover on each body gave hip heights of 1.172 → 0.721 → 1.172 m and 1.073 → 0.713 → 1.076 m, feet still down. Stand up returns to the approach.
 
-**Directions to the party.** At the Las Palmas gate the game has a “Fiesta → al patio” notice. Only the opening in the wall and distant flags showed where to go. real/town/south.ts now puts the same words on the wall left of the opening as seen from the street. I checked the generated paper signs. The arrow at (−41.34, 0.646, 46.064) points right toward the gate, between the posts and 6 mm clear of the existing wall finish. Both new notices face the street (π). Neither adds to the baked shapes.
+**Directions to the party.** At the Las Palmas gate the game has a “Fiesta → al patio” notice. Only the opening in the wall and distant flags showed where to go. real/town/south.ts adds a paper sign to the existing wall. The flowers and thumb control obscured the first version. Standing at (−44.15, 44.88) I could read the new “← Fiesta en el patio” on the right, pointing back towards the opening. The sign centre is at (−46.275, 0.78, 46.064), 6 mm clear of the finish. Both new notices face the street (π). Neither adds to the baked shapes.
+
+**What turns me round on the water?** The game marks all three edges of the bay. real/town/shore.ts had 16 small fishing floats in a crooked line offshore. Zero stood on the game’s limit. I used the same orange instanced mesh for the game’s spacing and positions, enlarging the floats and reducing their segments. I read the instance matrices of both versions in the west sample. All 28 now match the game (20 across z = −146 and four down each side at x = −106 and 176). The mesh costs 1,792 triangles instead of 1,920. From (−98, −107) looking west across the water I could see three in a line.
+
+## Left for others, most missed first
+
+1. **A particular book on the library table.** The game can mount two real covers on the old meshes and raycast them for a particular book. The new table has four different upright books with illustrations drawn by the look. Browse and both seats work, but a cover and its pick target need to agree. See Game.ts (book pick), library/jackets.ts, library/bookPiles.ts, real/rooms/biblioteca.ts and real/rooms/libros.ts. No local shelf index or book service here to verify the two live titles. I left the interactive display for a joint change to picking and covers.
+2. **The bench companion.** The old ambient reader sits with a newspaper on the left end. Other people sit on other benches in the look. See ambient.ts:458 and real/town/people.ts. Townspeople are outside this assignment. Renata is a separate quest character nearby.
+3. **Party decorations.** The way in, hosts and the food gathering are there. The balloon arch and exact pitcher-and-cup arrangement from world/town.ts addBackyard are missing. See real/town/props.ts and real/town/south.ts. I left the set dressing alone under the geometry budget.
+
+The board surfaces and reading camera, advertising truck, Don Polo’s coconut and street encounter accessories have their own briefs. I left them to those owners.
