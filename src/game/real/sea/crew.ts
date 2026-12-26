@@ -63,10 +63,12 @@ export function makeSeafarer(hero: Hero): Seafarer {
       // Incline the hand about the tiller, keeping the thumb towards the bow.
       const left = p.hands[0]!, d = h.along;
       if (!grip) {
-        gd.copy(left.thumb).addScaledVector(left.along, 0.20).normalize();
-        ga.copy(left.along).multiplyScalar(left.deep * 0.92).addScaledVector(left.palm, left.thick + (man ? 0.031 : 0.027));
+        // The middle knuckles sit over the rubber. Allow for the pads of
+        // the fingers as they close on the raised rings of the handle.
+        gd.copy(left.thumb).addScaledVector(left.along, 0.16).normalize();
+        ga.copy(left.along).multiplyScalar(left.deep * (man ? 0.82 : 0.75)).addScaledVector(left.palm, left.thick + (man ? 0.034 : 0.030));
         const thumb = ga.clone().addScaledVector(gd, 0.46 * left.deep).addScaledVector(left.along, -0.03).addScaledVector(left.palm, 0.009);
-        grip = left.close(ga, gd, 0.021, thumb); frame(hold, gd, left.palm).invert();
+        grip = left.close(ga, gd, man ? 0.030 : 0.029, thumb); frame(hold, gd, left.palm).invert();
       }
       left.lay(grip);
       frame(q3, d, v1.set(0, -1, 0)).multiply(hold);

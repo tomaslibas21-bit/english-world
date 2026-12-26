@@ -12,6 +12,10 @@ I moved the visible stern bench in sea/boats.ts aft to put the handle 5 cm ahead
 
 A sweep with the two sets of bones, both hulls, 21 steering settings, lateral loads of 0 and ±10 and acceleration of 0 and ±9 gave a grasp error rounding to 0 mm throughout. Wrist bend was 0–10° for him and 0–21° for her. The largest change of any left arm joint was 7° for a tenth of full steer. I checked behind, in front, at the sides and close to the hand in the studio. I am still checking individual finger clearances and the response to a wave.
 
+## Closing round the handle
+
+The grasp centre alone cannot tell whether the rubber shows through a finger. In close-ups and a scan of the posed phone mesh at both locks, the ring finger on his hand and middle finger on hers entered the cylinder by 6 and 3 mm respectively. In sea/boats.ts I took both point and tangent from the actual slope of the tube. In sea/crew.ts I placed the bar further into the palm and included the pads of the fingers when closing them. On the phone meshes, checking the raised ribs as well, the closest visible hand vertex was now about 1 mm outside the rubber for each rider. The same steering sweep now gives 0–10° wrist bend for him and 0–23° for her with 0 mm rounded grasp error.
+
 ## The other points of contact
 
 The feet were aimed at estimated heights and the same pose was used in shoes and in swimwear. hero-swim.ts lowers the whole skeleton by 18 mm for him and 13 mm for her after posing. It now tells crew.ts how much to allow for while seated. I put the soles on the measured deck, opened the stance and used the solved knee to put the free hand down. In the first bench test his trunks floated 33 mm above the low seat. Adjusting the pad under the hip joints brought this to 3 mm, with both bare soles on the planks to within 1 mm.
