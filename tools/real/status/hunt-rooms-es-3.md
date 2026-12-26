@@ -6,6 +6,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 
 ## Repairs
 
+- **Library loan desk** · Both arms went through the lid. In `src/game/real/rooms/biblioteca.ts` I turned just this loose laptop toward the seated librarian and slid it 3 cm closer to put the keys under her fingertips. I printed keys and a working page on both laptops. The person, chair and desk stay put. In the seated frame the far keys and screen were at 620 and 495 mm. They are now at 650 and 675 mm, in that order. The other desk stays at 619 and 679 mm. The new `tools/real/check_library_laptops.ts` fails before and passes after. I also probed 12 phone typing poses with the mesh from `check_folk.ts`, comparing arm triangle edges to the lid plane inside its 30 × 19 cm bounds. Each pose went from 79 crossing triangles to zero. The furthest reach was 636 mm, the lowest fingertips 565–627 mm ahead of the chair, inside the new 550–650 mm key area. The ordinary depth test alone missed this thin plane.
 - **Museum entrance** · In `src/game/real/rooms/museum.ts` I removed the clear from `story`. The draw trace now shows a cream fill followed immediately by the original seven lines of dark text, with no erasure. The other headings still draw on their own empty areas of the sheet.
 - **Hotel lounge and lift sofas** · In `src/game/real/rooms/hotel.ts` I retired the two books and posy sharing the drinks tray, and the cup inside the hat, using `putAway`. Their old light coordinates remain allocated. Downward rays from 54 cm through all three drink centres hit gloss and oak with no linen. The ray at (7.62, 2.78) hits only the hat's tule weave, with no cup.
 - **Hotel easel** · The thin board in `hotel.ts` now has an oak back and three cut edges sharing its front's light. The short ray from (2.75, 1, 7) that passed through the centre now hits oak. `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_hotel.ts` checks this and all four table rays.
@@ -17,7 +18,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 
 ## First look
 
-I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples. Museum and library computer renders are still in progress.
+I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples. Library computer renders are still in progress.
 
 
 ### Biblioteca · 4/10

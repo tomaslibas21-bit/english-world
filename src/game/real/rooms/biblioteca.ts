@@ -12,7 +12,8 @@ import { book, books, labels, labelTint } from "./goods";
 import { fern, fig, monstera, snake, trailing, within } from "./greens";
 import { bookcase } from "./home";
 import { SERIF, TALL, fit, plaque } from "./letters";
-import { deskLamp, papers, pens } from "./office";
+import { deskLamp, papers, pens, program } from "./office";
+import { cover, lay, putAway, topOf } from "./mostrador";
 import { rng } from "../kit";
 import { ceiling, entrance, fan, floor, pendant, wall, windowIn } from "./parts";
 import { hex, mul, type Draw, type RGB, type RoomSet, type RoomSpec, type V3 } from "./set";
@@ -146,16 +147,39 @@ function* reading(R: RoomSet, lamp: (p: V3, q: number) => void): Generator<void,
     sofa(k, x, z, rot, 1.06, i ? CORAL : VELVET, { mat: "linen", feet: CEDAR, d: 0.92 }); drumTable(k, tx - 0.1, tz + (i ? -0.16 : 0.16), 0.24, 0.5, { mat: "oak", tint: OAK, foot: "oak" }); floorLamp(k, tx + 0.16, tz + (i ? 0.16 : -0.16), lamp, { power: 13, h: 1.72, shade: [1, 0.92, 0.78] }); jarrito(k, tx - 0.17, 0.5, tz + (i ? -0.2 : 0.2), { turn: 1 + i }); flat(k, i * 3 + 1, tx - 0.03, 0.5, tz + (i ? -0.12 : 0.1), 0.5 + i, 0.15, 0.21, 0.026); flat(k, i * 3 + 2, tx - 0.03, 0.526, tz + (i ? -0.12 : 0.1), 0.2 + i, 0.14, 0.2, 0.022);
   }
 }
+/** Key legends and a page on each screen, on the two original faces. */
+function computer(R: RoomSet, x: number, y: number, z: number, angle: number, title: string) {
+  const k = R.k, first = k.pieces.length;
+  laptop(k, x, y, z, angle);
+  const parts = k.pieces.slice(first), keys = parts.find(p => p.mat === "rubber")!, lid = parts.find(p => p.mat === "glow")!;
+  keys.o.tint = undefined;
+  cover(keys, R.pic(0.27, 0.1, (g, w, h) => {
+    g.fillStyle = "#272a30"; g.fillRect(0, 0, w, h);
+    const u = w / 14, v = h / 5;
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 14; i++) {
+      if (j === 4 && i > 3 && i < 10) continue;
+      const span = j === 4 && i === 3 ? 7 : 1;
+      g.fillStyle = "#575962"; g.fillRect((i + 0.06) * u, (j + 0.07) * v, (span - 0.12) * u, v * 0.85);
+      g.fillStyle = "#d9dce4"; g.fillRect((i + 0.28) * u, (j + 0.29) * v, u * 0.24, v * 0.12);
+    }
+  }, 950, "teclado"));
+  cover(lid, R.pic(0.285, 0.188, program(5, { bar: "#1d5f5c", title }), 980), "pic-lit");
+}
+
 /** The long table with its green lamps, four chairs, what lies about when one learns. */
 function* homework(R: RoomSet): Generator<void, void> {
   const k = R.k, { x: X, z: Z, w: W, d: D } = TABLE, T = 0.76; table(k, X, Z, 0, W, D, [0.84, 0.60, 0.35], { h: T, legs: [0.72, 0.49, 0.29] }); for (const s of [-1, 1]) deskLamp(R, X + s * 0.62, T, Z, s > 0 ? P / 2 : -P / 2, { shade: hex("#1f6b4c"), power: 9 });
-  yield; for (const [x, z, r] of [[X - 0.55, Z + 0.78, P], [X + 0.6, Z + 0.8, P - 0.25], [X - 0.6, Z - 0.8, 0.2], [X + 0.6, Z - 0.78, 0]] as [number, number, number][]) caneChair(k, x, z, r, { wood: [0.72, 0.49, 0.29], pad: VELVET }); laptop(k, X + 0.6, T, Z - 0.24, P, {}); papers(k, X - 0.55, T, Z + 0.28, 0.12, 4); pens(k, X - 0.12, T, Z + 0.05); for (let q = 0; q < 4; q++) flat(k, q * 2 + 1, X + 0.12, T + q * 0.032, Z + 0.16, 0.5 + 0.12 * Math.sin(q * 4), 0.17, 0.24, 0.032); for (let q = 0; q < 2; q++) flat(k, q * 3, X - 0.95, T + q * 0.028, Z - 0.2, -0.3 + 0.2 * q, 0.16, 0.23, 0.028);
+  yield; for (const [x, z, r] of [[X - 0.55, Z + 0.78, P], [X + 0.6, Z + 0.8, P - 0.25], [X - 0.6, Z - 0.8, 0.2], [X + 0.6, Z - 0.78, 0]] as [number, number, number][]) caneChair(k, x, z, r, { wood: [0.72, 0.49, 0.29], pad: VELVET }); computer(R, X + 0.6, T, Z - 0.24, P, "Apuntes"); papers(k, X - 0.55, T, Z + 0.28, 0.12, 4); pens(k, X - 0.12, T, Z + 0.05); for (let q = 0; q < 4; q++) flat(k, q * 2 + 1, X + 0.12, T + q * 0.032, Z + 0.16, 0.5 + 0.12 * Math.sin(q * 4), 0.17, 0.24, 0.032); for (let q = 0; q < 2; q++) flat(k, q * 3, X - 0.95, T + q * 0.028, Z - 0.2, -0.3 + 0.2 * q, 0.16, 0.23, 0.028);
   yield; R.solids.push([X - W / 2 - 0.05, Z - D / 2 - 0.4, X + W / 2 + 0.05, Z + D / 2 + 0.45]);
 }
 /** Who looks after it: a desk of cedar and lagoon green by the door, a screen, a stamp, what came back today. */
 function* desk(R: RoomSet, lamp: (p: V3, q: number) => void): Generator<void, void> {
   const k = R.k, { x: X, z: Z } = DESK, W = 1.9, D = 0.72, T = 0.8; void lamp; k.at(X, 0, Z - 0.1, P, () => { k.box("oak", 0, T - 0.045, 0, W, 0.045, D, { tint: OAK, lm: 20, bevel: 0.01, skip: "" }); k.box("lacquer", 0, 0.1, D / 2 - 0.05, W - 0.1, T - 0.145, 0.03, { tint: LAGOON, lm: 10, skip: "t" }); for (let i = 0; i < 4; i++) k.box("lacquer", -W / 2 + 0.05 + 0.23 + i * 0.45, 0.17, D / 2 - 0.0325, 0.38, T - 0.29, 0.008, { tint: mul(LAGOON, 1.25), lm: 6, bevel: 0.003, skip: "n" }); k.box("rubber", 0, 0, 0.02, W - 0.16, 0.1, D - 0.18, { tint: IRON, lm: 3, skip: "tb" }); for (const s of [-1, 1]) k.box("oak", s * (W / 2 - 0.03), 0, 0, 0.045, T - 0.045, D - 0.06, { tint: CEDAR, lm: 7, skip: "tb", rot: true }); k.rect("pic", [-0.55, T - 0.128, D / 2 - 0.0345], [1.1, 0, 0], [0, 0.082, 0], { pic: R.pic(1.1, 0.082, label("PRÉSTAMO Y DEVOLUCIÓN"), 420), lm: 8, noCast: true }); });
-  yield; caneChair(k, X + 0.1, Z + 0.55, P, { wood: CEDAR, pad: CORAL }); laptop(k, X + 0.1, T, Z - 0.05, P, {}); deskLamp(R, X - 0.72, T, Z - 0.1, P, { shade: hex("#1f6b4c"), power: 9 }); for (let q = 0; q < 5; q++) flat(k, q * 5 + 2, X + 0.66, T + q * 0.034, Z - 0.12, P + 0.1 * Math.sin(q * 3), 0.17, 0.24, 0.032); pens(k, X - 0.42, T, Z - 0.12); R.solids.push([X - W / 2 - 0.03, Z - 0.5, X + W / 2 + 0.03, Z + 0.95]);
+  yield; caneChair(k, X + 0.1, Z + 0.55, P, { wood: CEDAR, pad: CORAL });
+  // The desk faces the opposite way to the study seat. Leave the old light slots intact.
+  putAway(k, () => laptop(k, X + 0.1, T, Z - 0.05, P));
+  lay(k, topOf(k, X + 0.1, T, Z - 0.02), () => computer(R, X + 0.1, T, Z - 0.02, 0, "Préstamos y devoluciones"));
+  deskLamp(R, X - 0.72, T, Z - 0.1, P, { shade: hex("#1f6b4c"), power: 9 }); for (let q = 0; q < 5; q++) flat(k, q * 5 + 2, X + 0.66, T + q * 0.034, Z - 0.12, P + 0.1 * Math.sin(q * 3), 0.17, 0.24, 0.032); pens(k, X - 0.42, T, Z - 0.12); R.solids.push([X - W / 2 - 0.03, Z - 0.5, X + W / 2 + 0.03, Z + 0.95]);
 }
 /** The old catalogue: thirty little drawers with brass pulls, their cards still in them. */
 function catalogue(R: RoomSet) { const k = R.k, W = 1.2, H = 1.18, D = 0.44; k.box("oak", 0, 0.1, 0, W, H - 0.1, D, { tint: CEDAR, lm: 9, bevel: 0.008, skip: "b" }); k.box("oak", 0, H, 0, W + 0.06, 0.03, D + 0.05, { tint: mul(CEDAR, 1.15), lm: 10, bevel: 0.006, skip: "" }); for (const s of [-1, 1]) for (const q of [-1, 1]) k.box("oak", s * (W / 2 - 0.05), 0, q * (D / 2 - 0.05), 0.06, 0.1, 0.06, { tint: CEDAR, lm: 2, skip: "tb" }); for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const x = -W / 2 + 0.04 + (i + 0.5) * ((W - 0.08) / 5), y = 0.15 + j * 0.166; k.box("oak", x, y, D / 2 + 0.004, 0.205, 0.148, 0.014, { tint: mul(OAK, 0.92 + ((i * 3 + j) % 4) * 0.05), lm: 5, bevel: 0.003, skip: "n" }); k.box("brass", x, y + 0.082, D / 2 + 0.012, 0.08, 0.04, 0.004, { tint: BRASS, lm: 1, skip: "n", pc: true }); k.box("plaster", x, y + 0.087, D / 2 + 0.0145, 0.066, 0.03, 0.002, { tint: [0.88, 0.84, 0.72], lm: 1, skip: "nb", pc: true }); k.lathe("brass", x, y + 0.03, D / 2 + 0.016, [[0.007, -0.008], [0.011, 0], [0.007, 0.008], [0, 0.009]], 8, { tint: BRASS, lm: 1, pc: true }); } pot(k, -0.38, 0, 0.09, 0.14, CREAM, { y: H + 0.03, saucer: false }); trailing(k, -0.38, H + 0.15, 0.03, 0.5, 9, { out: P / 2, vines: 5 }); for (let q = 0; q < 3; q++) flat(k, q * 4 + 1, 0.25, H + 0.03 + q * 0.034, 0, 0.1 * q, 0.2, 0.27, 0.032); }
