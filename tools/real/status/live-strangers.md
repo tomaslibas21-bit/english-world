@@ -25,3 +25,17 @@ small soft star. I counted the indices of each merged shape divided by three
 and checked its bounding box in metres. The wool glove has 680 triangles,
 wallet 604, keys 516, felt hat 496, scarf 560, newspaper 456, apples 294,
 torn bag 264. A glove is about 22 cm long and a wallet about 14 cm wide.
+
+## Beside the speaker
+
+Martha's wooden easel holds a striped light tower or two sailboats, painted
+in coloured patches (268 or 270 triangles including the easel). Sal's cart
+has pretzels on hooks (3,700) or a cider barrel, cups and apples (2,012).
+The bicycle is the town cyclist's lighter model (5,580), scaled down for
+the boy. The skateboard has a curved deck and trucks (752). Fish tails
+stick out of the pail (656). I checked their bounds and index counts.
+
+In the first phone check the game declined the west-facing crossing calls.
+The marked point is in Main Street. The game won't put actors in traffic,
+and a windblown item must land only 1.65 m from the learner. I will check
+nearby pavement and headings as needed, and keep the game rules in place.

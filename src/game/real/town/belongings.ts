@@ -6,6 +6,7 @@ import { floorY } from "../../water";
 import type { One } from "../folk";
 import { looseMaterial } from "../materials";
 import type { Street } from "./strangers";
+import { isWare, wareShape } from "./wares";
 import { findShape, glimmer, isFind } from "./finds";
 
 interface Piece { mesh: THREE.Mesh; shade: THREE.Mesh }
@@ -26,7 +27,7 @@ export class Belongings {
     const key = id + " " + (kind ?? "");
     let shape = this.shapes.get(key);
     if (!shape) {
-      shape = findShape(id, kind);
+      shape = isWare(id) ? wareShape(id, kind) : findShape(id, kind);
       this.shapes.set(key, shape);
     }
     const mesh = new THREE.Mesh(shape, this.mat), shade = new THREE.Mesh(shape, this.plain);
@@ -40,7 +41,7 @@ export class Belongings {
 
   show(s: Stranger, o: One, me: { x: number; z: number }) {
     const { prop: id, propKind: kind } = s.cast, item = s.item;
-    if (!id || !item || !isFind(id)) return false;
+    if (!id || !item || (!isFind(id) && !isWare(id))) return false;
     const drop = id === "glove" || id === "wallet" || id === "keys";
     let d = this.displays.get(s);
     if (!d) {
@@ -71,6 +72,14 @@ export class Belongings {
       if (star.visible) {
         star.position.copy(p); star.position.y += 0.135;
         star.scale.setScalar(0.16 + 0.18 * flash!.scale.x);
+      }
+    } else if (isWare(id)) {
+      p.y = floor;
+      // The game turns some boards away. Show their fronts, and the bike in profile.
+      if (id === "easel") mesh.rotation.y = item.rotation.y;
+      else if (!mesh.userData.placed) {
+        mesh.rotation.y = Math.atan2(me.x - p.x, me.z - p.z) + (id === "bike" ? 0.49 : 0.21);
+        mesh.userData.placed = true;
       }
     } else if (id === "fruit") {
       p.y = floor;
