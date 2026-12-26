@@ -1,3 +1,4 @@
+import { mailVan } from "../maple/mail";
 import { livery } from "../maple/s3-livery";
 // The real cars. Their shapes are modelled beforehand (tools/real/cars.py) and lie in public/real/cars, a file for each.
 //
@@ -34,9 +35,9 @@ export interface GarageOptions { models?: string[]; field?: Field | null }
 export interface FullGarage extends Garage { shapes: Map<string, CarShape>; shared: Shared; /** the shape a model is drawn with */ shape(model: string): CarShape }
 
 /** the stripe's colour of those that have one */
-export const SECOND: Record<string, string> = { taxi: "#161813", police: "#f3f4ee", colectivo: "#203952", bus: "#f1ede0", delivery: "#f4f3ec", firetruck: "#b9281e", garbage: "#4f7f4a", ambulance: "#c43a2c" };
+export const SECOND: Record<string, string> = { taxi: "#161813", police: "#f3f4ee", colectivo: "#203952", bus: "#f1ede0", delivery: "#17385d", firetruck: "#b9281e", garbage: "#4f7f4a", ambulance: "#c43a2c" };
 const files = new Map<string, Promise<CarShape>>();
-export const carFile = (tier: Tier, at: string, name: string): Promise<CarShape> => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES, (n) => carFile(tier, at, n)); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
+export const carFile = (tier: Tier, at: string, name: string): Promise<CarShape> => { const u = `${at}cars/${name}${tier === "phone" ? "-s" : ""}.bin`; let p = files.get(u); if (!p) { p = readCar(u, KIND_NAMES, (n) => carFile(tier, at, n)); if (name === "delivery") p = p.then(s => mailVan(s, KIND_NAMES)); files.set(u, p); p.catch(() => files.delete(u)); } return p; };
 export async function loadGarage(tier: Tier, at: string, o: GarageOptions = {}): Promise<FullGarage> {
   const names = [...new Set((o.models ?? MODELS).map((m) => nearest(m, (n) => MODELS.includes(n))))], all = await Promise.allSettled(names.map((n) => carFile(tier, at, n))), got = all.flatMap((r, i) => { if (r.status === "fulfilled") return [r.value]; console.warn("no car", names[i], r.reason); return []; }), shapes = new Map(got.map((s) => [s.name, s])), k = tier === "pc" ? 2 : 1; await writing(); for (const s of got) { await bits(furnishing(s, kindOf)); await breath(); letter(s, kindOf); await breath(); } if (!got.length) throw new Error("no cars at " + at);
   const shared: Shared = { tier, ...pictures(k), field: { value: o.field ?? null } }, made = new Set<RealCar>(), shape = (m: string) => shapes.get(nearest(m, (n) => shapes.has(n))) ?? got[0]; let n = 0;

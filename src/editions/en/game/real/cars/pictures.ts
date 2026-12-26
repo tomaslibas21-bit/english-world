@@ -48,11 +48,18 @@ export function sheet(k = 1): THREE.Texture {
   word("bomberos","FIRE DEPT.","#f3efe2",54);
   word("limpia","PUBLIC WORKS","#f3efe2",54);
   put("boxside",(w,h)=>{
-    x.fillStyle="#193c60"; x.fillRect(0,0,w,14); x.fillRect(0,h-14,w,14);
-    x.fillStyle="#ab3530"; x.fillRect(0,19,w,7); x.fillRect(0,h-26,w,7);
-    x.fillStyle="#193c60"; x.textAlign="center"; x.font=`900 86px ${FONT}`;
-    x.fillText("MAIL",w/2,112);
-    x.font=`800 31px ${FONT}`; x.fillText("MAPLE HARBOR",w/2,150);
+    const blue="#17385d", red="#c63634";
+    x.fillStyle=red; x.fillRect(0,h-13,w,10);
+    // A letter in flight, big enough to see across Main Street.
+    x.save(); x.translate(53,45); x.transform(1,0,-.17,1,0,0);
+    x.fillStyle=blue; x.fillRect(16,0,134,91);
+    x.strokeStyle="#fff"; x.lineWidth=8;
+    x.beginPath(); x.moveTo(20,6); x.lineTo(83,51); x.lineTo(146,6); x.stroke();
+    x.fillStyle=red; x.fillRect(-28,14,34,10); x.fillRect(-15,36,21,10);
+    x.restore();
+    x.fillStyle=blue; x.textAlign="center"; x.font=`900 115px ${FONT}`;
+    x.fillText("MAIL",345,106,267);
+    x.font=`900 34px ${FONT}`; x.fillText("MAPLE HARBOR",345,151,265);
   });
   // Raised letters for the sidewall, in the space below the badge.
   x.save(); x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `700 18px ${FONT}`;
