@@ -13,6 +13,8 @@ no new light
 
 - **Car rental.** At (80.02,3.15,.64) a patch of the bay ceiling changed shade even looking straight up. One overlapping triangle pair alone covered 0.89 m². Lowered the ceiling 8 mm in `town/east.ts`. Rescanned all five Spanish districts for these three changes. 599 pairs removed, zero introduced, same packed light and same 1,967,806 input triangles.
 
+- **Maple houses.** The outside ends of the green shutters shared the last 9 mm with their mouldings. Set the louvred panel back 9 mm to meet the moulding. All 1,763 louver/trim hits in the expanded English scan disappeared.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.

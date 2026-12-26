@@ -109,7 +109,7 @@ export function sash(x: number, y: number, w=1.12, h=1.76, panes: 2|6 = 6, shutt
     const dark = hex(shutters), a = Math.min(.51,w*.435);
     for (const s of both) {
       const u = s*(w/2+.12+a/2);
-      k.box("louver",u,.034,.051,a,h-.042,.072,{tint:dark,lm:4,skip:"n"});
+      k.box("louver",u,.034,.042,a,h-.042,.072,{tint:dark,lm:4,skip:"n"});
       for (const t of both) board(k,u+t*(a/2-.026),.034,.095,.052,h-.042,.034,dark,{skip:"nbt"});
       for (const v of [.034,h/2-.04,h-.088]) board(k,u,v,.095,a-.104,.08,.034,dark,{skip:"new"});
       for (const v of [.2,h-.23]) board(k,u-s*a*.43,v,.115,.086,.04,.019,hex(P.ink),{fine:true,pc:true});
