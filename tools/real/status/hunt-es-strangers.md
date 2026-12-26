@@ -103,3 +103,7 @@ In town/strangers.ts, whole still rejects the same blocked places. It gives a lo
 The normal 5.5% screen margin fits the centre of a stand. A wheel and most of the loose dog went off the right edge on the phone. The dog's actual centre had moved to 101% across. In strangers.ts clear allows 92 cm to either side of the points that TownStreet.prepare tests at knee height on phones. This covers half the 1.78 m bicycle and gives the dog room to turn. Floor-level finds keep their much smaller margin.
 
 Compared four passes at three plaza positions and seven encounters each. At [24, -22, 1.5] the dog target moved from 91% across the screen to 66%. At [18, -25, 0] the bike and carts came in from 90% to 62%. I tried 1.12 m as well. That would have stopped the lost dog call at the second point. The 92 cm check kept all 24 of the originally successful placements in the 28 calls. Repeated the Spanish casts on both tiers and viewed both complete counters with their wheels and canopies on the phone.
+
+## Only the tail in the picture
+
+On the phone at [20, -62, 1.57] Mateo stood 18% across the screen. The fish flew 1.14 m to the side and 1.6 m behind him, leaving only the tail in view. In belongings.ts I brought the sail towards the learner on a phone. Both kites were visible in the repeated pictures. One trial put the line just 27 mm from his head, so I tried several positions and repeated the 240-pose checks for both sails on both tiers. The final phone line stayed at least 173 mm from his head and 253 mm from the body axis.
