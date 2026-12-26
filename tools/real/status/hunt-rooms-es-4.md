@@ -38,6 +38,8 @@ I used `room.mjs` with guests and the woman learner. I took “look first” roo
 
 `npx tsx tools/real/check_ways.ts threads salon bank post-office pharmacy` reported all five OK. The 30 cm radius walker has a way to each conversation and back to the exit with the rooms' extra obstacles in place.
 
+I left `npx tsx tools/real/check_panels.ts threads salon bank post-office pharmacy`. It measures same-facing, coplanar, upright rectangles aligned with the walls in the actual room mesh. It reports shared areas of 200 cm² or more, down to 0.25 cm² for pairs of printed labels. It skips transparent sheets, luminous elements and the backs against masonry. All five now give zero joins to inspect. This check is for flicker, not every kind of collision.
+
 ## Before repairs
 
 - **Bank 5.3/10** · Ten views. Clean, legible teller windows and ATM, but the queue machine is hollow on approach. At (-1.4,1.65,4) looking at (-2.7,1,4.9) on phone the ticket looks detached. At (-1.7,1.65,4.65) facing (-2.7,1.13,4.9) on desktop you see the floor under the screen. In the first rows of Infórmese from (-6.45,1.65,0.28) the wood turns black and speckled.
