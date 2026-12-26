@@ -165,6 +165,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   try {
   await breath();
   const bright = { value: 1 }, mats = materials(look), pane = paneMaterial(look), clean = paneMaterial(look, true), vessel = vesselMaterial(look), view = new Map(sides.map((s, i) => [`view-${s}`, viewMaterial(views[i], s, w, d, spec.views?.[s] ?? 14, ((spec.outside ?? 1.5) * 1.2) / eye0, bright, box, spec.trees?.[s] ?? 0, time, pc, spec.park?.[s] ?? 0, spec.sea?.[s] ?? 0)])), group = new THREE.Group(), scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x000000, 0); /* (none; but without one, whoever comes in from the street would need all their shaders anew) */ group.name = "real-room-" + spec.id; const hood = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }); hood.name = "real-hood"; const G = await bits(k.making((n) => view.get(n) ?? (n === "pane" ? pane : n === "pane-clean" ? clean : n === "pane-vessel" ? vessel : n === "hood" ? hood : mats(n)), S, 0, !pc, !pc), off); group.add(...G.children); await breath(); const used = grimeOf(k); if (used) group.add(used); let tris = 0; group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) tris += m.geometry.index!.count / 3; });
+  spec.floorImages?.(scene, group);
   if (spec.id === "bank") {
     // Reflections of the lamps are much fainter in the clear screens than on the polished stone.
     clean.opacity = 0.043;

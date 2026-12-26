@@ -2,6 +2,7 @@
 // of polished terrazzo, a band of sky along its ridge, glass towards the apron with today's plane, and under the vault a flock of
 // painted wooden hummingbirds, the birds the town is named after. Arrivals on the left, departures on the right. The plan (counters, belt,
 // seats, people) is the game's own (plans.json); signs are Spanish over English, as in every airport of the country.
+import { DynamicDrawUsage, type BufferAttribute, type Group, type Mesh, type Scene } from "three";
 import { curves } from "./curves";
 import type { Spot } from "../folk";
 import { atOnce } from "../turns";
@@ -48,7 +49,7 @@ const people: Spot[] = [
 export const airport: RoomSpec = {
   id: "airport", face: "w", h: 8.75, size: 2048, views: { front: 13, right: 12, back: 60 }, people, day: 9, exposure: 4.5, outside: 1.6, deep: 0.1, polish: 0.3,
   palettes: { talavera: [hex("#1f6f6a"), hex("#e0b070"), hex("#b9694a"), hex("#f0e6d2")] },
-  build,
+  build, floorImages,
 };
 /** It is put together while the first flight is on the screen: a pause wherever a picture may come between. */
 function* build(R: RoomSet): Generator<void, void> {
@@ -174,6 +175,7 @@ function trolley(k: Kit, x: number, z: number, rot: number) {
     for (const d of [0.52, 0.41, 0.30]) k.tube("steel", [[-half(d), 0.19, d], [half(d), 0.19, d]], 0.014, 5, q);
     for (const [a, b] of [[-0.316, -0.4], [0.316, -0.4], [0, 0.41]]) {
       onTop(k, "round", a, 0, b, 0.18, 0.22, 0, 0.55);
+      reflection(k, a, b, 0.15, 0.18, 0.5);
       turned(k, "rubber", [a - 0.017, 0.075, b], [a + 0.017, 0.075, b], [[0.026, 0], [0.075, 0], [0.075, 1], [0.026, 1]], 10, { tint: COAL, lm: 2 });
       turned(k, "brushed", [a - 0.023, 0.075, b], [a + 0.023, 0.075, b], [[0, 0], [0.027, 0], [0.027, 1], [0, 1]], 6, q);
       for (const s of [-1, 1]) k.box("brushed", a + s * 0.023, 0.06, b, 0.008, b < 0 ? 0.16 : 0.14, 0.031, q);
@@ -196,7 +198,7 @@ function oldCart(k: Kit) {
   // wheels: a tyre, a disc of steel, the fork
   for (const [x, z] of [[-a, -0.4], [a, -0.4], [-a * 0.86, 0.42], [a * 0.86, 0.42]]) {
     onTop(k, "round", x, 0, z, 0.134, 0.19, 0, 0.55);
-    onTop(k, "round", x - 0.082, 0, z + 0.04, 0.26, 0.196, 0.29, 0.34);
+    reflection(k, x, z, 0.164, 0.20, 0.53);
     k.lathe("steel", x, 0.17, z, [[0.0, 0], [0.034, 0], [0.034, 0.03], [0, 0.03]], 14, { ...q, lm: 2 }); for (const s of [-1, 1]) k.box(m, x + s * 0.026, 0.07, z, 0.006, 0.11, 0.05, { ...q, bevel: 0.002, skip: "" });
     // Close the sides of each tyre against the hub.
     turned(k, "rubber", [x - 0.018, 0.082, z], [x + 0.018, 0.082, z], [[0.033, 0], [0.072, 0], [0.082, 0.2], [0.082, 0.8], [0.072, 1], [0.033, 1]], 16, { tint: [0.011, 0.011, 0.012], lm: 3 });
@@ -244,12 +246,41 @@ function* lost(R: RoomSet): Generator<void, void> {
   }
   yield; for (const [i, x1] of [-5.7, -5.3, -4.55].entries()) basket(k, x1, 1.655, Z, 0.14 - (i % 2) * 0.02, 0.2); pot(k, -3.3, Z, 0.1, 0.16, STONE, { y: 1.655, saucer: false }); yield; yield* fernBit(k, -3.3, 1.8, Z, 0.3, 5); yield; soft(k, "tule", -2.5, 1.655, Z, 0.4, 0.03, 0.4, { tint: [1, 0.92, 0.75], lm: 6, e: 1, seg: 24, rows: 5 }); soft(k, "tule", -2.5, 1.66, Z, 0.2, 0.13, 0.2, { tint: [1, 0.92, 0.75], lm: 5, e: 1, seg: 20, rows: 8 }); k.box("glow", -4, 2.094, Z + 0.2, 4.0, 0.006, 0.014, { tint: [5, 3.8, 2.5], lm: 0.4, skip: "", noCast: true }); for (const x1 of [-5.2, -4, -2.8]) R.lamp([x1, 2.03, Z + 0.3], 5, [1, 0.78, 0.54]); R.solids.push([X0, Z - 0.3, X1, Z + 0.28]); R.tall.push([X0, Z - 0.3, X1, Z + 0.28, 2.15]);
 }
-// The polish loses the image of the post within a few hand spans of its foot.
+// The foyer's terrazzo keeps a soft image only near the floor. Reuse its round marks,
+// projecting the foot and the virtual point h below it onto y = 0 towards the eye.
+function reflection(k: Kit, x: number, z: number, width: number, h: number, strength: number) {
+  k.with({ part: "polish" }, () => onTop(k, "round", x, 0, z, width, h, 0, strength));
+}
+function floorImages(scene: Scene, group: Group) {
+  const mesh = group.getObjectByName("real-pane-years~#polish") as Mesh | undefined;
+  if (!mesh) return;
+  const pos = mesh.geometry.getAttribute("position") as BufferAttribute;
+  pos.setUsage(DynamicDrawUsage);
+  const feet = [];
+  for (let i = 0; i < pos.count; i += 4) {
+    const length = (j: number) => Math.hypot(pos.getX(i) - pos.getX(i + j), pos.getZ(i) - pos.getZ(i + j));
+    feet.push({ x: (pos.getX(i) + pos.getX(i + 3)) / 2, z: (pos.getZ(i) + pos.getZ(i + 3)) / 2, r: length(1) / 2, h: length(2) });
+  }
+  scene.onBeforeRender = (_, __, camera) => {
+    const eye = camera.matrixWorld.elements;
+    let i = 0;
+    for (const { x, z, r, h } of feet) {
+      const dx = eye[12] - x, dz = eye[14] - z, d = Math.hypot(dx, dz) || 1;
+      const u = dx / d, v = dz / d, end = Math.min(d * h / (Math.max(0.1, eye[13]) + h), h * 1.6);
+      for (let row = 0; row < 2; row++) {
+        const a = row ? -r : end + r, b = row ? r * 0.75 : r * 1.45;
+        pos.setXYZ(i++, x + a * u - b * v, 0.0018, z + a * v + b * u);
+        pos.setXYZ(i++, x + a * u + b * v, 0.0018, z + a * v - b * u);
+      }
+    }
+    pos.needsUpdate = true;
+  };
+}
 function belts(k: Kit, line: [number, number][], o: { belt?: RGB } = {}) {
   for (const [x, z] of line) {
-    roundShade(k, x, 0, z, 0.185, 0.56);
-    onTop(k, "round", x, 0, z + 0.25, 0.132, 0.73, 0, 0.37);
-    onTop(k, "round", x, 0, z + 0.47, 0.28, 1.05, 0, 0.13);
+    roundShade(k, x, 0, z, 0.185, 0.4);
+    reflection(k, x, z, 0.128, 0.55, 0.54);
+    reflection(k, x, z, 0.26, 0.94, 0.19);
   }
   return posts(k, line, o);
 }
