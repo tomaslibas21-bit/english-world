@@ -19,8 +19,19 @@ for (const tier of ["phone", "pc"] as const) {
     assert.equal(shown.filter(o => o instanceof THREE.Mesh).length, buoys);
     assert.equal(shown.filter(o => o instanceof THREE.Group).length, boards);
   };
+  // The text stays in game coordinates. Its backing moves with the water sheet.
+  const panel = (g: SeaGate, lane: number) => {
+    const face = g.faces().find((f) => f.lane === lane)!;
+    const at = new THREE.Matrix4().makeTranslation(-away.x, 0.01, -away.y).multiply(face.world);
+    const matches = marks.group.children.filter(o => o.visible && o instanceof THREE.Group && o.matrix.equals(at));
+    assert.equal(matches.length, 1);
+    const plank = matches[0].children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    assert.equal(plank.material.opacity, face.opacity);
+    return plank.material.color;
+  };
   const first = gate(-164);
   show(4, 3, first);
+  for (const lane of [0, 1, 2]) assert.equal(panel(first, lane).getHex(), 0xffffff);
   first.dispose();
   show(0, 0);
   const second = gate(-164);
@@ -33,7 +44,16 @@ for (const tier of ["phone", "pc"] as const) {
   const green = marks.group.children.filter(o => o.visible && o instanceof THREE.Group && o.children[0] instanceof THREE.Mesh &&
     o.children[0].material.color.g > o.children[0].material.color.r);
   assert.equal(green.length, 1);
+  assert.equal(panel(second, 1).getHex(), 0xa2ff9b);
+  second.presentAnswer({ isWordInFrame: () => false });
+  show(8, 4, third, second);
+  assert.equal(panel(second, 1).getHex(), 0xffffff);
   marks.reset(); show(0, 0);
+  third.cross(0, false);
+  third.pose(4, 0, 1, 0.1);
+  third.presentAnswer({ isWordInFrame: () => true });
+  show(4, 1, undefined, third);
+  assert.equal(panel(third, 0).getHex(), 0x787479);
   second.dispose(); third.dispose(); marks.dispose(); paint.dispose();
   console.log(tier, "turn, replay and passing answer OK");
 }
