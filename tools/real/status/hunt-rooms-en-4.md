@@ -2,20 +2,33 @@ no new light
 
 # Maple Harbor · rooms-en-4 · round two
 
-I used the requested 50 minutes, starting from the fetched realistic-sample tip edb71bce7. The sample config reads REAL_EDITION=en. The notes in maple describe the earlier conversion, so I took the hunt's handover and branch rules for this round. No tomas.md in this checkout. Only the English rooms are in scope.
+I took the requested 50 minutes as the limit and started from the fetched realistic-sample tip edb71bce7. The sample config reads REAL_EDITION=en. The notes in maple describe the earlier conversion, so I took the hunt's handover and branch rules for this round. No tomas.md in this checkout. Only the English rooms are in scope.
 
 ## First walk
 
 Marks judge the room as seen from the learner's position, including the view during a conversation. I used room.mjs with guests, the woman learner, the game's follow and talk cameras, and close views from 1.65 m. Phone 640 × 360, computer 896 × 504. Views are local, as requested.
 
-- Salon 6.0/10. The window shows through both customers on phone. The computer reflects the learner, but can lose the customers too. The manicure table and front window are convincing.
+- Salon 6.0/10. On phones the mirrors show only the room. The computer reflects the learner, but can lose the customers too. The manicure table and front window are convincing.
 - Threads 6.3/10. Identical flat slabs at the entrance. One collar half goes black, including on the shirt under Chloe's hand. Good silhouettes on the hanging clothes.
+
+- Harbor Pharmacy 6.4/10. A strip of light lies across an otherwise clear glass top, with conspicuously oversized store-brand jars below. The luminous wall cross feels imported.
+- Post office 6.8/10. One stem bisects the lettering all the way in. Strong parcel shelves and brass boxes, but the stamp machine has a blank pad on phones.
+- Harbor Bank 7.3/10. Clear sightline to Aaron under the harbor frieze. The machine across the hall has a steel plate in place of its keypad on phones.
 
 ## Evidence before edits
 
-- Salon, left station. Camera (−2.27, 1.65, −2.16) looking at (−3, 1.64, −5), learner (−3, −3.04) facing the wall. The phone shows the window and counter even where the learner stands. The computer shows her yellow sweater. Repeat at the second station with camera (1.77, 1.65, −2.22) and learner (1, −3). The phone path in rooms/mirrors.ts uses only the room cube. The computer switches guests to a distant mesh whose fragment coverage can be zero when the detailed one is in use.
+- Salon, left station. Camera (−2.27, 1.65, −2.16) looking at (−3, 1.64, −5), learner (−3, −3.04) facing the wall. The phone shows the window and counter even where the learner stands. The computer shows her sweater. These two stationary probes put the learner close to the chair inside its collision margin to check the reflection in isolation. Repeat at the second station with camera (1.77, 1.65, −2.22) and learner (1, −3). The phone path in rooms/mirrors.ts uses only the room cube. The computer switches guests to a distant mesh whose fragment coverage can be zero when the detailed one is in use.
 - Threads. From (1.5, 1.65, 4.52) towards (1.43, .88, 3.43), the red and green piles have completely plain tops. The folded helper restarts its seed once per layer. From (.05, 1.65, 4.32), the four folded shirts have identical half collars. check_room.ts also finds reversed tartan at (.03, .90, 3.17).
+- Pharmacy. From (2.8, 1.65, .85) towards (2.55, .86, −.4), the white bar cuts across the tops of the labels. It is the 1.752 m light just under the lid, not a tube of ointment. Store jars measure 101 × 155 and 103 × 172 mm (diameter × height). The 60 cm cross above Cold drinks is a second illuminated sign beside Harbor Pharmacy.
+- Post office. At (0, 1.65, 4.8) the second stem crosses POST and MAPLE. I projected the brass and glass onto the full letter rectangles from 3 offsets × 3 heights × 4 distances. All 36 views had an overlap.
+- Bank and post office. From (6.95, 1.65, −1.91) at the ATM and (5.99, 1.65, −1.11) at the stamp machine, the same smooth dark oblong. The shared cashpoint makes all 16 buttons computer-only, leaving just the 21 × 16 cm plate behind on phones.
 - All five English rooms pass check_ways.ts. The 3 cm support pass of check_room.ts finds zero disconnected pieces in each. I treat the reverse-face counts as leads to inspect, since they include hidden backs.
+
+## Outside my part
+
+In conversation, the blue shirt fronts come up under the chin of the pharmacist, Aaron and the postal clerk. The pharmacist's badge reads Héctor. These are cast details. I left the people and their clothes to that team.
+
+## Counts
 
 | Room | Initial room triangles on phone | Initial room triangles on computer |
 | --- | ---: | ---: |
