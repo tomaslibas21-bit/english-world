@@ -5,12 +5,8 @@
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
 see it. Say "created" or "updated" about it, not "published". With `#check` at the end of the address a box in the corner says how far the start is, how smooth
 it runs and what goes wrong (it doesn't ask for the microphone then): the thing to ask for when his phone does something odd.
-Its version now: `1798268931-caab`, 26 December, 09:08, from 7955b05b1, 490 files: the town's light in two pictures for each part, brightness and colour, so thin things no longer take on their neighbours' colour; leaves in the shade shine
-pale, not teal; the ring at the ticket window no longer stands before Don Raúl's face. (Before it: `1798264577-11cb`, 07:56, from 954ec13e6, 480 files: fourteen people with photographed heads, the townspeople four to a pack.)
-Known in both: at the lotería Don Beto and Doña Toña are missing. They borrow Patel's and Gloria's bodies (`cast/people.ts`), which have photographed heads since 5826bbe22, and `cast.ts` then asks for `beto-face.webp` and so on, which nobody made:
-a passer-by at the table, and the test's last line names the files.
-And, in both games' pages up to these versions: the desert road and the open sea can't be played. The words one drives and sails through are those with a recording of their own, a page has none, so both only say that one should talk with people first.
-Cured on 26 December for the next build (`words` in `page.config.mjs`: the device's voice says every word; with it Puerto Colibrí has exactly the words of the course's own game, Maple Harbor a handful more).
+Its version now: `1798273894-7245`, 26 December, 10:31, from 13831136e, 490 files: Don Beto and Doña Toña are back at the lotería; the desert road and the open sea can be played; the plus beside a sentence can be pressed, and "¡Atrás!" in the pool stays in one piece.
+(Before it: `1798268931-caab`, 09:08, from 7955b05b1, 490 files: the town's light in two pictures for each part, brightness and colour; the lotería without its two people, and road and sea only said that one should talk with people first.)
 
 ## Bringing it up to date
 
@@ -22,6 +18,9 @@ Cured on 26 December for the next build (`words` in `page.config.mjs`: the devic
 
    The second one writes the page (`o/`), its list (`o.json`) and says which files have to be sent and which removed. "new folders without a rule of their own" and "START names a file
    that isn't there" want a look into `RULES` in `pack_game.mjs` and `START` in `page-editions.mjs`.
+   (The page has no recorded voices, the device says everything. Whatever in the game asks whether there is a recording has to be looked at for that: the words of the desert road and the open sea were only those with a recording, so there were none, and
+   both games only said that one should talk with people first; `words` in `page.config.mjs` lets them take every word. With it Puerto Colibrí has exactly the words of the course's own game, Maple Harbor a handful more. Found on 26 December, once the test went in
+   through the real entrances. Still silent for the same reason, because they play recordings only (`recordingOnly`, `hasClip`): the talking stones in both caves (Maple Harbor's show their words at once, Puerto Colibrí's when one asks for them), and the surf teacher's repeat button in Maple Harbor.)
    (Files of the game that are all called `mode.ts` or `scene.ts` carry their folder's name in the page, `road-mode.js`, so that a new one moves no other.)
    `START` is what comes down behind the title page, in two parts: first what the flight waits for, then (`then`) what the airport and the first talk need; `who`: their own figure (1 MB), as soon as it is known which. When
    the start of the game has changed: empty that list in a copy of the page (`const START = {}` in its `index.html`), play up to the airport with little reading (`--read=2 --whole --steps=title,flight,airport`, on the Mac: with a
