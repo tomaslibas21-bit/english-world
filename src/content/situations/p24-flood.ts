@@ -1275,7 +1275,7 @@ export const flood: SituationDef = {
     l_eta_brunch: [t("Around | eleven, | after | brunch.", "Apie | vienuoliktą, | po | brunčo.", "Apie vienuoliktą, po brunčo.")],
     l_coming_yes: [t("Yay! | I'll come | right after | brunch.", "Valio! | Ateisiu | iškart po | brunčo.", "Valio! Ateisiu iškart po brunčo.")],
     l_not_coming: [
-      t("Okay, | but | call | me | if | you | need | me.", "Gerai, | bet | paskambink | man, | jei | tau | prireiks | manęs.", "Gerai, bet paskambink, jei manęs prireiks."),
+      t("Okay, | but | call | me | if | you | need | me.", "Gerai, | bet | paskambink | man | jei | tau | prireiks | manęs.", "Gerai, bet paskambink, jei manęs prireiks."),
     ],
     l_bye_q: [
       t("Okay, | go | call | your | landlord. | Love | you!", "Gerai, | eik | paskambink | savo | nuomotojui. | Myliu | tave!", "Gerai, eik paskambink savo nuomotojui. Myliu tave!"),
@@ -1299,12 +1299,12 @@ export const flood: SituationDef = {
         "Žinau, žinau, tau viskas gerai. Vis tiek atnešiau mopą. Ir kavos.", { flags: { 4: "“you're” = tau: with viskas gerai Lithuanian uses the dative and no copula." } }),
     ],
     l_door_go: [
-      t("Anytime. | Now | go | call | your | landlord. | I'll start | mopping.", "Visada prašom. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | šluostyti vandenį.",
+      t("Anytime. | Now | go | call | your | landlord. | I'll start | mopping.", "Visada prašom. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | šluostyti grindis.",
         "Visada prašom. O dabar eik paskambink nuomotojui, o aš pradėsiu šluostyti vandenį."),
     ],
     l_door_friends: [
       t("Ha! | That's what friends are for. | Now | go | call | your | landlord. | I'll start | mopping.",
-        "Cha! | Tam ir yra draugai. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | šluostyti vandenį.",
+        "Cha! | Tam ir yra draugai. | O dabar | eik | paskambink | savo | nuomotojui. | Pradėsiu | šluostyti grindis.",
         "Cha! Tam ir yra draugai. O dabar eik paskambink nuomotojui, o aš pradėsiu šluostyti vandenį."),
     ],
     // at the end of Mr. Grant's call (door twist)
@@ -1341,7 +1341,7 @@ export const flood: SituationDef = {
     ],
     gr_guess_washer: [t("Is | it | that | washing machine | again?", "Ar | tai | ta | skalbimo mašina | vėl?", "Vėl ta skalbimo mašina?", { flags: { 0: "“Is” in a yes/no question = the particle ar." } })],
     gr_regret: [
-      t("'Regret | to inform'? | Uh-oh. | That's | never | good | news.", "„{m:Apgailestaudamas|f:Apgailestaudama} | turiu pranešti“? | Oi. | Tai | niekada nebūna | geros | žinios.",
+      t("'Regret | to inform'? | Uh-oh. | That's | never | good | news.", "„Apgailestauju | pranešti“? | Oi. | Tai | niekada nebūna | geros | žinios.",
         "„{m:Apgailestaudamas|f:Apgailestaudama} turiu pranešti“? Oi. Tai niekada nebūna gera žinia.", { flags: { 4: "“That's” = tai: the copula moves into nebūna (under “never”)." } }),
     ],
     gr_flood_react: [
@@ -1368,7 +1368,7 @@ export const flood: SituationDef = {
         { flags: { 0: "“Is” in this progressive yes/no question = ar; prateka carries the tense.", 1: "“it” = vanduo (the water)." } }),
     ],
     gr_down_yes: [t("Oh boy. | Poor | Mr. Okoye.", "Oi oi. | Vargšas | ponas Okoye.", "Oi oi. Vargšas ponas Okoye.")],
-    gr_down_no: [t("Phew. | Okay.", "Fu. | Gerai.", "Fu. Gerai."), t("Good. | Not | yet, | anyway.", "Gerai. | Nepasiekė | dar, | bent jau.", "Gerai. Bent jau kol kas ne.")],
+    gr_down_no: [t("Phew. | Okay.", "Fu. | Gerai.", "Fu. Gerai."), t("Good. | Not | yet, | anyway.", "Gerai. | Ne | dar, | bent jau.", "Gerai. Bent jau kol kas ne.")],
     gr_down_unknown: [t("Okay. | I'll knock | on | Mr. Okoye's | door | later.", "Gerai. | Pasibelsiu | į | pono Okoye | duris | vėliau.", "Gerai. Vėliau pasibelsiu į pono Okoye duris.")],
     gr_water_q: [
       t("Did | you | turn off | the | water?", "Ar | Jūs | užsukote | — | vandenį?", "Ar užsukote vandenį?", { flags: { 0: F_DID_Q } }),

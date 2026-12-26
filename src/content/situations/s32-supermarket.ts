@@ -799,7 +799,7 @@ export const supermarket: SituationDef = {
       t("Okay, | I | found | you.", "Gerai, | aš | radau | Jus.", "Gerai, radau Jus."),
     ],
     rewards_explain: [
-      t("It's | a | free | card. | You | get | sale | prices | and | points.", "Tai yra | — | nemokama | kortelė. | Jūs | gaunate | akcines | kainas | ir | taškus.",
+      t("It's | a | free | card. | You | get | sale | prices | and | points.", "Tai yra | — | nemokama | kortelė. | Jūs | gaunate | akcijų | kainas | ir | taškus.",
         "Tai nemokama kortelė: perkate su nuolaida ir kaupiate taškus."),
     ],
     join_offer: [
@@ -887,7 +887,7 @@ export const supermarket: SituationDef = {
     ],
     price_ok_ack: [t("Okay!", "Gerai!", "Gerai!"), t("Alright.", "Gerai.", "Gerai.")],
     chips_price: [t("They | came up | at | $4.49.", "Jie | nuskaityti | po | 4,49 $.", "Jie nuskaityti po 4,49 $.", { say: "They came up at four forty-nine." })],
-    chips_price_sale: [t("They're | two | for | five.", "Jie parduodami | du | už | penkis.", "Du už penkis dolerius.")],
+    chips_price_sale: [t("They're | two | for | five.", "Jie yra | du | už | penkis.", "Du už penkis dolerius.")],
 
     // --- bags
     bag_q_would: [
@@ -936,8 +936,8 @@ export const supermarket: SituationDef = {
         "Dabar tiesiog pridėkite kortelę čia ir įveskite PIN kodą.", { flags: { 3: "“it” = the card (kortelė), hence ją." } }),
     ],
     tap_credit: [t("Okay, | just | tap | it | here.", "Gerai, | tiesiog | pridėkite | ją | čia.", "Gerai, tiesiog pridėkite kortelę čia.", { flags: { 3: "“it” = the card (kortelė), hence ją." } })],
-    tap_phone: [t("Sure! | Just | hold | your | phone | here.", "Žinoma! | Tiesiog | palaikykite | savo | telefoną | čia.", "Žinoma! Tiesiog palaikykite telefoną čia.")],
-    tap_again: [t("Go ahead | whenever | you're | ready.", "Prašom, | kai tik | Jūs būsite | {m:pasiruošęs|f:pasiruošusi}.", "Prašom, kai tik būsite {m:pasiruošęs|f:pasiruošusi}.")],
+    tap_phone: [t("Sure! | Just | hold | your | phone | here.", "Žinoma! | Tiesiog | prilaikykite | savo | telefoną | čia.", "Žinoma! Tiesiog palaikykite telefoną čia.")],
+    tap_again: [t("Go ahead | whenever | you're | ready.", "Prašom | kai tik | Jūs esate | {m:pasiruošęs|f:pasiruošusi}.", "Prašom, kai tik būsite {m:pasiruošęs|f:pasiruošusi}.")],
     pin_yes: [t("Yes, | please | enter | your | PIN.", "Taip, | prašom | įvesti | savo | PIN kodą.", "Taip, įveskite PIN kodą.")],
     pin_credit: [t("No, | just | tap | it.", "Ne, | tiesiog | pridėkite | ją.", "Ne, tiesiog pridėkite kortelę.", { flags: { 3: "“it” = the card (kortelė), hence ją." } })],
     no_pin_reply: [
@@ -970,7 +970,7 @@ export const supermarket: SituationDef = {
       t("Okay, | {$total}, | please.", "Gerai, | {$total}, | prašom.", "Gerai, {$total}, prašom."),
     ],
     cash_again: [
-      t("That's | {$total}, | whenever | you're | ready.", "Tai yra | {$total}, | kai tik | Jūs būsite | {m:pasiruošęs|f:pasiruošusi}.",
+      t("That's | {$total}, | whenever | you're | ready.", "Tai yra | {$total}, | kai tik | Jūs esate | {m:pasiruošęs|f:pasiruošusi}.",
         "Iš viso {$total} – kai tik būsite {m:pasiruošęs|f:pasiruošusi}."),
     ],
     out_of_10: [t("Out of | ten.", "Iš | dešimties.", "Iš dešimties.")],

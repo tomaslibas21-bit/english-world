@@ -1125,7 +1125,7 @@ export const review: SituationDef = {
         { flags: { 4: F_LETS } }),
     ],
     goal_mentor: [
-      t("You'd | be | great | at | that. | We | have | two | new | interns | starting | in March.", "Tau | sektųsi | puikiai | — | tai daryti. | Mes | turime | du | naujus | praktikantus, | pradedančius dirbti | kovą.",
+      t("You'd | be | great | at | that. | We | have | two | new | interns | starting | in March.", "Tu | būtum | {m:puikus|f:puiki} | — | tame. | Mes | turime | du | naujus | praktikantus | pradedančius | kovą.",
         "Tau tai puikiai sektųsi. Kovą pas mus ateina du nauji praktikantai.",
         { flags: { 0: "“'d” (would): the conditional sektųsi (under “be”) carries it.", 3: "“At” has no separate translation in tau puikiai sektųsi tai daryti." } }),
     ],

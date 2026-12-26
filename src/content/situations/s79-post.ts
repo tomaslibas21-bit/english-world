@@ -383,7 +383,7 @@ export const post: SituationDef = {
     ],
     hazard_explain: [
       t("Perishable | means | food | that | can | go bad, | and | hazardous | means | things | like | batteries.",
-        "Greitai gendantis | reiškia | maistą, | kuris | gali | sugesti, | o | pavojingas | reiškia | tokius daiktus | kaip | baterijos.",
+        "Greitai gendantis | reiškia | maistą, | kuris | gali | sugesti, | o | pavojingas | reiškia | daiktus | kaip | baterijos.",
         "„Perishable“ – tai greitai gendantis maistas, o „hazardous“ – pavojingi daiktai, pavyzdžiui, baterijos."),
     ],
     contents_ok: [
@@ -446,7 +446,7 @@ export const post: SituationDef = {
         "„Express“ siunta keliauja 3–5 darbo dienas ir kainuoja {$price}.", { say: "Express takes three to five business days and costs {$price}." }),
     ],
     opt_first: [
-      t("First-Class | is | cheaper, | {$price}, | but | it | can | take | up to | four | weeks.", "„First-Class“ | yra | pigesnė, | {$price}, | bet | ji | gali | keliauti | iki | keturių | savaičių.",
+      t("First-Class | is | cheaper, | {$price}, | but | it | can | take | up to | four | weeks.", "„First-Class“ | yra | pigesnė, | {$price}, | bet | ji | gali | trukti | iki | keturių | savaičių.",
         "„First-Class“ siunta pigesnė, {$price}, bet gali keliauti iki keturių savaičių.", { say: "First-Class is cheaper, {$price}, but it can take up to four weeks." }),
     ],
     too_heavy_first: [
@@ -528,7 +528,7 @@ export const post: SituationDef = {
     // 12 Nov 2026, new lines: the price of extra insurance; the mailbox (the blue one by the door, src/game/world/town.ts)
     ins_price: [t("Extra | insurance | is | $4.35.", "Papildomas | draudimas | kainuoja | 4,35 dolerio.", "Papildomas draudimas kainuoja 4,35 dolerio.",
       { say: "Extra insurance is four thirty-five.", flags: { 2: "“is” in a price statement = kainuoja." } })],
-    mailbox: [t("There's | a | blue | mailbox | right | outside, | next to | the | door.", "Yra | — | mėlyna | pašto dėžutė | čia pat | lauke, | prie | — | durų.",
+    mailbox: [t("There's | a | blue | mailbox | right | outside, | next to | the | door.", "Yra | — | mėlyna | pašto dėžutė | iškart | lauke, | prie | — | durų.",
       "Mėlyna pašto dėžutė – čia pat lauke, prie durų.", { flags: { 0: "Existential “there's” = yra." } })],
     offer_stamps: [
       t("Do | you | need | any | stamps | today?", "Ar | Jums | reikia | — | pašto ženklų | šiandien?", "Ar šiandien Jums reikia pašto ženklų?",
@@ -565,7 +565,7 @@ export const post: SituationDef = {
       t("Go ahead | and | insert | your | card.", "Prašom | — | įdėti | savo | kortelę.", "Prašom įdėti kortelę.",
         { flags: { 1: "“and” links “go ahead” to the verb; Lithuanian uses prašom + infinitive." } }),
     ],
-    phone_ok: [t("Sure, | just | hold | your | phone | here.", "Žinoma, | tiesiog | palaikykite | savo | telefoną | čia.", "Žinoma, tiesiog palaikykite telefoną čia.")],
+    phone_ok: [t("Sure, | just | hold | your | phone | here.", "Žinoma, | tiesiog | prilaikykite | savo | telefoną | čia.", "Žinoma, tiesiog palaikykite telefoną čia.")],
     cash_change: [t("And | here's | your | change.", "Ir | štai | Jūsų | grąža.", "Štai Jūsų grąža.")],
     pay_later: [t("Sure, | we'll do | that | in | a | minute.", "Žinoma, | padarysime | tai | po | — | minutės.", "Žinoma, tuoj tai padarysime.")],
     receipt: [
@@ -581,7 +581,7 @@ export const post: SituationDef = {
         { say: "You can track it on U S P S dot com.", flags: { 4: "“on”: the locative svetainėje carries it." } }),
     ],
     tracking_yes: [
-      t("Yes, | it | comes | with | tracking.", "Taip, | jis | siunčiamas | su | sekimo paslauga.", "Taip, siuntą bus galima sekti."),
+      t("Yes, | it | comes | with | tracking.", "Taip, | jis | keliauja | su | sekimu.", "Taip, siuntą bus galima sekti."),
     ],
     tracking_on_receipt: [
       t("It's | on | your | receipt, | at the top.", "Jis yra | ant | Jūsų | kvito, | viršuje.", "Jis Jūsų kvite, viršuje."),
@@ -619,7 +619,7 @@ export const post: SituationDef = {
     ask_pickup_sign: [t("Could | you | sign | here, | please?", "Ar galėtumėte | Jūs | pasirašyti | čia, | prašau?", "Ar galėtumėte čia pasirašyti?")],
     pickup_done: [
       t("Perfect. | Here's | your | package!", "Puiku. | Štai | Jūsų | siuntinys!", "Puiku. Štai Jūsų siuntinys!"),
-      t("Thank | you! | Enjoy!", "Dėkoju | Jums! | Tegul siuntinys Jus pradžiugina!", "Ačiū! Tegul siuntinys Jus pradžiugina!"),
+      t("Thank | you! | Enjoy!", "Dėkoju | Jums! | Džiaukitės!", "Ačiū! Tegul siuntinys Jus pradžiugina!"),
     ],
     need_id_pickup: [
       t("I'm sorry, | I | can't give | it | to you | without | an | ID.", "Atsiprašau, | aš | negaliu atiduoti | jo | Jums | be | — | asmens dokumento.",

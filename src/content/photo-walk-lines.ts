@@ -40,7 +40,7 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   // ---- the finale: all twelve found, back at Hana
   pw_fin_1: [t("You | found | them | all? | Can | I | see?", "Jūs | radote | juos | visus? | Ar galiu | aš | pažiūrėti?", "Jūs radote viską? Galiu pažiūrėti?")],
   pw_a_here: [t("Sure! | Here you go.", "Žinoma! | Prašom.", "Žinoma! Prašom.")],
-  pw_fin_2: [t("Wow, | these | are | great! | My | grandma | is going to love | them.", "Oho, | šios | yra | puikios! | Mano | močiutei | labai patiks | jos.", "Oho, kokios puikios! Močiutei labai patiks.", { flags: { 6: "“Is going to” marks the future. When “love” is about photos, it means to like them very much." } })],
+  pw_fin_2: [t("Wow, | these | are | great! | My | grandma | is going to love | them.", "Oho, | šios | yra | puikios! | Mano | močiutė | pamils | jas.", "Oho, kokios puikios! Močiutei labai patiks.", { flags: { 6: "“Is going to” marks the future. When “love” is about photos, it means to like them very much." } })],
   pw_fin_3: [t("Thank you | so much | for | your | help!", "Ačiū | labai | už | Jūsų | pagalbą!", "Labai ačiū už pagalbą!")],
   pw_a_welcome: [t("You're welcome! | It | was | fun.", "Prašom! | Tai | buvo | smagu.", "Prašom! Buvo smagu.")],
   pw_fin_bye: [t("Take care!", "Laikykitės!", "Viso gero!", { flags: { 0: "“Take care!” is a friendly goodbye: Laikykitės!" } })],
@@ -60,7 +60,7 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   pw_n_trash_can: [t("a | trash | can", "— | šiukšlių | dėžė", "šiukšliadėžė")],
 
   // ---- ... and Hana's note on where to look (shown when the learner taps the thing's page)
-  pw_w_lighthouse: [t("It's | on | the | island, | across | the | bay.", "Jis yra | — | — | saloje, | kitapus | — | įlankos.", "Jis saloje, kitapus įlankos.")],
+  pw_w_lighthouse: [t("It's | on | the | island, | across | the | bay.", "Jis yra | ant | — | salos, | už | — | įlankos.", "Jis saloje, kitapus įlankos.")],
   pw_w_mailbox: [t("Look | in front of | the | post office.", "Ieškokite | priešais | — | paštą.", "Ieškokite priešais paštą.")],
   pw_w_food_truck: [t("Look | in | the | square. | They | sell | lobster | rolls!", "Ieškokite | — | — | aikštėje. | Jie | parduoda | omarų | sumuštinius!", "Ieškokite aikštėje – ten parduoda sumuštinius su omarais!", { flags: { 7: "A “lobster roll” is lobster meat in a split bread roll." } })],
   pw_w_fountain: [t("Look | in | the | center | of | the | square.", "Ieškokite | — | — | centre | — | — | aikštės.", "Ieškokite aikštės centre.")],

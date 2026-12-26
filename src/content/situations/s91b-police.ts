@@ -432,7 +432,7 @@ export const police: SituationDef = {
       t("Thanks.", "Ačiū.", "Ačiū."),
     ],
     sign_where: [
-      t("Right | here, | at the bottom.", "Štai | čia, | apačioje.", "Štai čia, apačioje."),
+      t("Right | here, | at the bottom.", "Tiesiai | čia, | apačioje.", "Štai čia, apačioje."),
     ],
     pen: [
       t("Sure, | here's | a | pen.", "Žinoma, | štai | — | rašiklis.", "Žinoma, štai rašiklis."),
@@ -490,7 +490,7 @@ export const police: SituationDef = {
       t("You're lucky!", "Jums pasisekė!", "Jums pasisekė!"),
     ],
     not_yours: [
-      t("Okay, | then | let's continue | with the report.", "Gerai, | tada | toliau pildykime | pranešimą.", "Gerai, tada toliau pildykime pranešimą."),
+      t("Okay, | then | let's continue | with the report.", "Gerai, | tada | tęskime | pranešimą.", "Gerai, tada toliau pildykime pranešimą."),
     ],
     missing_some: [
       t("I'm | sorry. | Then | let's file | a | report | anyway.", "Man | gaila. | Tada | surašykime | — | pranešimą | vis tiek.", "Gaila. Tada vis tiek surašykime pranešimą."),

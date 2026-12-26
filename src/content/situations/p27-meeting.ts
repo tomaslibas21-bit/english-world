@@ -1516,7 +1516,7 @@ export const meeting: SituationDef = {
         { say: "And sixty percent of our visitors use phones. On a phone, the old site is a disaster.", flags: { 2: "“of”: the genitive lankytojų carries it (mūsų intervenes)." } }),
     ],
     // "Four thousand a month?" said back (12 Nov 2026, a new line)
-    v_cost_echo: [t("Every | month. | That's | real | money.", "Kiekvieną | mėnesį. | Tai yra | nemaži | pinigai.", "Kiekvieną mėnesį. Tai nemaži pinigai.")],
+    v_cost_echo: [t("Every | month. | That's | real | money.", "Kiekvieną | mėnesį. | Tai yra | tikri | pinigai.", "Kiekvieną mėnesį. Tai nemaži pinigai.")],
     v_counter_reask: [
       t("So? | Is | the | old | site | a | problem | or | not?", "Tai? | Ar yra | — | senoji | svetainė | — | problema | ar | ne?", "Tai kaip? Senoji svetainė – problema ar ne?",
         { flags: { 1: "“Is” in a yes/no question = ar; yra keeps the copula." } }),
@@ -1591,11 +1591,11 @@ export const meeting: SituationDef = {
       t("Three | weeks. | Final | offer.", "Trys | savaitės. | Galutinis | pasiūlymas.", "Trys savaitės. Galutinis pasiūlymas."),
     ],
     v_halfway: [
-      t("Come on, | that's | halfway!", "Nagi, | tai yra | kompromisas!", "Nagi, juk tai kompromisas!"),
+      t("Come on, | that's | halfway!", "Nagi, | tai yra | pusė kelio!", "Nagi, juk tai kompromisas!"),
     ],
     v_deal: [
       t("Agreed.", "Sutarta.", "Sutarta."),
-      t("Deal. | Look at | us, | being | adults.", "Sutarta. | Pažiūrėk į | mus, | elgiamės kaip | {m:suaugusieji|f:suaugusiosios}.", "Sutarta. Tik pažiūrėk į mus – elgiamės kaip {m:suaugusieji|f:suaugusiosios}.",
+      t("Deal. | Look at | us, | being | adults.", "Sutarta. | Pažiūrėk į | mus, | elgiamės kaip | {m:suaugę|f:suaugusios}.", "Sutarta. Tik pažiūrėk į mus – elgiamės kaip {m:suaugusieji|f:suaugusiosios}.",
         { flags: { 3: "“being” here = behaving as (elgiamės kaip)." } }),
     ],
     v_stubborn: [

@@ -804,10 +804,10 @@ export const kitchen: SituationDef = {
     // --- the feedback -------------------------------------------------------------------------
     feedback1a: [
       t("What | worked | really | well | was | the | dill. | And | that | color! | You | could | paint | a | wall | with | it.",
-        "Kas | tiko | labai | gerai, | tai | — | krapai. | O | ta | spalva! | Tu | galėtum | nudažyti | — | sieną | — | ja.",
+        "Kas | pavyko | labai | gerai, | tai | — | krapai. | O | ta | spalva! | Tu | galėtum | nudažyti | — | sieną | — | ja.",
         "Čia labai tiko krapai. O ta spalva! Galėtum ja sieną nudažyti.",
         { flags: { 4: F_CLEFT, 15: "“with”: the instrumental ja carries it." } }),
-      t("What | worked | really | well | was | the | dill, | and | the | color | is | gorgeous.", "Kas | tiko | labai | gerai, | tai | — | krapai, | o | — | spalva | yra | nuostabi.",
+      t("What | worked | really | well | was | the | dill, | and | the | color | is | gorgeous.", "Kas | pavyko | labai | gerai, | tai | — | krapai, | o | — | spalva | yra | nuostabi.",
         "Čia labai tiko krapai, o spalva – nuostabi.", { flags: { 4: F_CLEFT } }),
     ],
     feedback1b: [
@@ -853,12 +853,12 @@ export const kitchen: SituationDef = {
     go_ahead: [t("Sure, | go ahead.", "Žinoma, | klausk.", "Žinoma, klausk.")],
     example_give: [
       t("For example, | a | squeeze | of lemon, | or | a | splash | of | pickle | juice. | Just | a little.",
-        "Pavyzdžiui, | — | šlakelis | citrinos sulčių, | arba | — | šlakelis | — | agurkų | rasalo. | Tik | truputį.",
+        "Pavyzdžiui, | — | šlakelis | citrinos, | arba | — | šlakelis | — | agurkų | rasalo. | Tik | truputį.",
         "Pavyzdžiui, šlakelis citrinos sulčių arba agurkų rasalo. Tik truputį.", { flags: { 7: "“of”: the genitive agurkų rasalo carries it (pickle stands between)." } }),
     ],
     example_confirm: [t("Exactly. | Just | a little. | Then | taste | it | again.", "Būtent. | Tik | truputį. | Tada | paragauk | jos | dar kartą.", "Būtent. Tik truputį. Tada vėl paragauk.")],
     example_offer: [
-      t("Here's | an | example: | a | squeeze | of lemon. | Just | a little.", "Štai | — | pavyzdys: | — | šlakelis | citrinos sulčių. | Tik | truputį.", "Štai pavyzdys: šlakelis citrinos sulčių. Tik truputį."),
+      t("Here's | an | example: | a | squeeze | of lemon. | Just | a little.", "Štai | — | pavyzdys: | — | šlakelis | citrinos. | Tik | truputį.", "Štai pavyzdys: šlakelis citrinos sulčių. Tik truputį."),
     ],
     again_prompt: [t("Go ahead, | add | some. | I'll wait.", "Pirmyn, | įdėk | truputį. | Palauksiu.", "Pirmyn, įdėk truputį. Palauksiu.")],
     again_auto: [t("Here, | let | me | taste | it | again.", "Duok, | leisk | man | paragauti | jos | dar kartą.", "Duok, paragausiu dar kartą.")],
@@ -879,13 +879,13 @@ export const kitchen: SituationDef = {
         { flags: { 2: "Perfect question “Have” = ar; the past tense of pagalvojai carries it.", 6: "“some”: no Lithuanian word here.", 8: F_ID } }),
     ],
     second_accept_react: [
-      t("Good. | Try | it | both | ways | and | taste | them | side by side.", "Gerai. | Pabandyk | — | abiem | būdais | ir | paragauk | abiejų, | kad palygintum.",
+      t("Good. | Try | it | both | ways | and | taste | them | side by side.", "Gerai. | Pabandyk | — | abiem | būdais | ir | paragauk | jų | greta.",
         "Gerai. Pabandyk abiem būdais ir palygink abiejų variantų skonį.", { flags: { 2: F_NO_OBJ } }),
       t("Good. | Toast | them | in | a little | butter.", "Gerai. | Paskrudink | juos | su | trupučiu | sviesto.", "Gerai. Paskrudink juos su trupučiu sviesto.",
         { flags: { 3: "“in (butter)” = su (with) in Lithuanian cooking." } }),
     ],
     both_ways: [
-      t("Then | try | it | both | ways | and | taste | them | side by side.", "Tada | pabandyk | — | abiem | būdais | ir | paragauk | abiejų, | kad palygintum.",
+      t("Then | try | it | both | ways | and | taste | them | side by side.", "Tada | pabandyk | — | abiem | būdais | ir | paragauk | jų | greta.",
         "Tada pabandyk abiem būdais ir palygink abiejų variantų skonį.", { flags: { 2: F_NO_OBJ } }),
     ],
     second_keep_react: [
@@ -927,7 +927,7 @@ export const kitchen: SituationDef = {
     // "I don't know what to say." / "Sure, but I'm not a chef." (then he calls her)
     handoff_unsure: [
       t("You | don't need | to be | a | chef. | Just | tell | her | what | worked, | and | one | thing | to try.",
-        "Tau | nereikia | būti | — | {m:šefu|f:šefe}. | Tiesiog | pasakyk | jai, | kas | pavyko, | ir | vieną | dalyką, | kurį verta pabandyti.",
+        "Tau | nereikia | būti | — | {m:šefu|f:šefe}. | Tiesiog | pasakyk | jai, | kas | pavyko, | ir | vieną | dalyką | pabandyti.",
         "Nebūtina būti {m:šefu|f:šefe}. Tiesiog pasakyk jai, kas pavyko, ir vieną dalyką, kurį verta pabandyti."),
     ],
     // "Why me?" / "Can't you do it?"

@@ -838,7 +838,7 @@ export const party: SituationDef = {
       t("Ha! | Here's to | bad | dancers!", "Cha! | Už | blogus | šokėjus!", "Cha! Už prastus šokėjus!"),
     ],
     from_q: [
-      t("So, | where | are | you | from?", "Na, | iš kur | esi | tu | —?", "Tai iš kur tu?", { flags: { 4: F_FROM } }),
+      t("So, | where | are | you | from?", "Tai, | iš kur | esi | tu | —?", "Tai iš kur tu?", { flags: { 4: F_FROM } }),
       t("Where | are | you | from, | originally?", "Iš kur | esi | tu | —, | {m:kilęs|f:kilusi}?", "Iš kur esi {m:kilęs|f:kilusi}?", { flags: { 3: F_FROM } }),
     ],
     lithuania_react: [
@@ -913,7 +913,7 @@ export const party: SituationDef = {
         { flags: { 3: "“at”: the locative kavinėje carries it; the adjective mažoje stands between." } }),
     ],
     mark_chef: [
-      t("I | love | it, | but | it's | a | lot | of work.", "Aš | dievinu | šį darbą, | bet | tai yra | — | daug | darbo.", "Man labai patinka mano darbas, bet dirbti tenka daug."),
+      t("I | love | it, | but | it's | a | lot | of work.", "Aš | dievinu | jį, | bet | tai yra | — | daug | darbo.", "Man labai patinka mano darbas, bet dirbti tenka daug."),
     ],
     time_q: [
       t("How | long | have | you | been | here?", "Kiek | laiko | — | tu | esi | čia?", "Kiek laiko čia gyveni?", { flags: { 2: "Perfect “have”: no Lithuanian word; Lithuanian uses the present (esi) for a state that still goes on." } }),
@@ -1025,7 +1025,7 @@ export const party: SituationDef = {
       t("Yes, | I | go | there | all the time!", "Taip, | aš | einu | ten | nuolat!", "Taip, einu ten nuolat!"),
     ],
     your_turn: [
-      t("Hey, | I've been asking | all | the | questions! | Your | turn.", "Ei, | aš užduodu | visus | — | klausimus! | Tavo | eilė.", "Ei, klausinėju tik aš! Tavo eilė."),
+      t("Hey, | I've been asking | all | the | questions! | Your | turn.", "Ei, | aš klausinėju | visus | — | klausimus! | Tavo | eilė.", "Ei, klausinėju tik aš! Tavo eilė."),
     ],
     ask_me: [
       t("Ask | me | something!", "Paklausk | manęs | ko nors!", "Paklausk manęs ko nors!"),

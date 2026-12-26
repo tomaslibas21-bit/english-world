@@ -459,7 +459,7 @@ export const hotel: SituationDef = {
     checkout_time: [t("Check-out | is | at | 11.", "Išsiregistravimas | yra | — | 11 val.", "Išsiregistruoti reikia iki 11 val.",
       { say: "Check-out is at eleven.", flags: { 2: "“at”: clock times take no preposition in Lithuanian." } })],
     late_free: [t("Sure! | You | can | stay | until | noon | at no charge.", "Žinoma! | Jūs | galite | likti | iki | vidurdienio | nemokamai.", "Žinoma! Galite likti iki vidurdienio nemokamai.")],
-    late_offer: [t("I | can | give | you | until | noon | for free, | or | until | 2 | for | $30.", "Aš | galiu | leisti pasilikti | Jums | iki | vidurdienio | nemokamai, | arba | iki | 14 val. | už | 30 $.",
+    late_offer: [t("I | can | give | you | until | noon | for free, | or | until | 2 | for | $30.", "Aš | galiu | duoti | Jums | iki | vidurdienio | nemokamai, | arba | iki | 14 val. | už | 30 $.",
       "Galite likti iki vidurdienio nemokamai arba iki 14 val. už 30 $.", { say: "I can give you until noon for free, or until two for thirty dollars." })],
     late_two_q: [t("Until | 2 | is | $30. | Is | that | okay?", "Iki | 14 val. | kainuoja | 30 $. | Ar | tai | tinka?", "Iki 14 val. – 30 $. Ar tinka?",
       { say: "Until two is thirty dollars. Is that okay?", flags: { 2: "“is”: kainuoja (costs) carries the copula here.", 4: "“Is” in a yes/no question = the particle ar; tinka takes over the copula (linked to “okay”)." } })],

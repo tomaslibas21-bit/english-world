@@ -950,7 +950,7 @@ export const landlord: SituationDef = {
         "Jūs tikrai perskaitėte sutartį. Gerai, parašysiu Jums žinutę.", { flags: { 2: "Emphatic “did” has no word; tikrai (unit 1) already carries the emphasis." } }),
     ],
     text_sent: [
-      t("There. | \"Gus, | {X}, | 9 | to | noon.\" | Happy?", "Štai. | Gusas, | {X:nom}, | nuo 9 | iki | vidurdienio. | {m:Patenkintas|f:Patenkinta}?",
+      t("There. | \"Gus, | {X}, | 9 | to | noon.\" | Happy?", "Štai. | Gusas, | {X:nom}, | 9 | iki | vidurdienio. | {m:Patenkintas|f:Patenkinta}?",
         "Štai. „Gusas, {X:nom}, 9–12 val.“ {m:Patenkintas|f:Patenkinta}?", { say: "There. \"Gus, {X}, nine to noon.\" Happy?" }),
     ],
     as_promised: [t("And, | as | promised, | I'll text | you.", "O, | kaip | žadėjau, | parašysiu žinutę | Jums.", "O kaip žadėjau – parašysiu Jums žinutę.")],

@@ -111,7 +111,7 @@ const poolHall: SituationDef = {
     again: [t("Hey, | you're back! | Up for | a | game?", "Ei, | Jūs sugrįžote! | Norite | — | partijos?", "O, Jūs vėl čia! Sužaidžiam partiją?")],
     yes_play: [t("Great! | Then | let's play | a | game.", "Puiku! | Tada | sužaiskime | — | partiją.", "Puiku! Tada sužaiskime partiją.")],
     never: [t("No problem. | It's | easy. | I'll show | you.", "Nieko tokio. | Tai yra | lengva. | Aš parodysiu | Jums.", "Nieko tokio, tai lengva. Aš parodysiu.")],
-    name_me: [t("I'm | Tina. | This | is | my | place. | What's | your | name?", "Aš esu | Tina. | Tai | yra | mano | salė. | Koks yra | Jūsų | vardas?", "Aš – Tina, čia mano salė. Kuo Jūs vardu?")],
+    name_me: [t("I'm | Tina. | This | is | my | place. | What's | your | name?", "Aš esu | Tina. | Tai | yra | mano | vieta. | Koks yra | Jūsų | vardas?", "Aš – Tina, čia mano salė. Kuo Jūs vardu?")],
     nice: [t("Nice | to | meet | you!", "Malonu | — | susipažinti su | Jumis!", "Malonu susipažinti!")],
     rules: [t("Here, | you | call | every | shot: | the | ball | and | the | pocket.", "Čia | Jūs | paskelbiate | kiekvieną | smūgį: | — | rutulį | ir | — | kišenę.", "Čia kiekvieną smūgį reikia paskelbti: rutulį ir kišenę.")],
     rules_win: [t("Sink | your | four | balls, | then | the | eight | ball.", "Įmuškite | savo | keturis | rutulius, | tada | — | Nr. 8 | rutulį.", "Įmuškite savo keturis rutulius, o tada – aštuntąjį.")],

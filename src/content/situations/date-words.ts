@@ -9,7 +9,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   mh_first_lou: [
     t("I | should | warn | you | about | Lou, | my | cat. | Second | dates | go through | Lou.", "Aš | turėčiau | perspėti | tave | dėl | Lu, | savo | katės. | Antri | pasimatymai | priklauso nuo | Lu.", "Turiu tave perspėti dėl savo katės Lu. Dėl antro pasimatymo sprendžia Lu.", { flags: { 10: "“Go through” means Lou has to approve the second date." } }),
-    t("I | should | tell | you | about | Lou, | my | cat. | Lou | gets | the | final | say | on | second | dates.", "Aš | turėčiau | papasakoti | tau | apie | Lu, | savo | katę. | Lu | taria | — | paskutinį | žodį | dėl | antrų | pasimatymų.", "Turėčiau papasakoti apie savo katę Lu. Dėl antro pasimatymo paskutinį žodį taria Lu."),
+    t("I | should | tell | you | about | Lou, | my | cat. | Lou | gets | the | final | say | on | second | dates.", "Aš | turėčiau | papasakoti | tau | apie | Lu, | savo | katę. | Lu | gauna | — | paskutinį | žodį | dėl | antrų | pasimatymų.", "Turėčiau papasakoti apie savo katę Lu. Dėl antro pasimatymo paskutinį žodį taria Lu."),
   ],
   mh_first_normal: [
     t("For now. | We | just | sat down.", "Kol kas. | Mes | ką tik | atsisėdome.", "Kol kas. Juk ką tik atsisėdome.", { flags: { 0: "“For now” means for the present, until something changes." } }),
@@ -31,7 +31,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   // drinks_banter
   mh_drinks_glance: [
-    t("Good. | Now | I | can | pretend | I'm | looking | at | your | drink.", "Gerai. | Dabar | aš | galiu | apsimesti, | kad aš | žiūriu | į | tavo | gėrimą.", "Gerai. Dabar galiu apsimesti, kad žiūriu į tavo gėrimą."),
+    t("Good. | Now | I | can | pretend | I'm | looking | at | your | drink.", "Gerai. | Dabar | aš | galiu | apsimesti, | aš | žiūriu | į | tavo | gėrimą.", "Gerai. Dabar galiu apsimesti, kad žiūriu į tavo gėrimą."),
   ],
   mh_drinks_company: [
     t("Of course. | I'm | here | for | the | company.", "Žinoma. | Aš esu | čia | dėl | — | kompanijos.", "Žinoma. Aš čia dėl kompanijos.", { flags: { 0: "“Of course” is a fixed expression meaning certainly or naturally." } }),
@@ -58,7 +58,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   // food_order
   mh_food_ask: [
     t("So, | what | looks | good?", "Tai | kas | atrodo | skaniai?", "Na, kas tau atrodo skaniai?"),
-    t("See | anything | you | like?", "Ar matai | ką nors, | kas tau | patinka?", "Matai ką nors, kas tau patinka?"),
+    t("See | anything | you | like?", "Ar matai | ką nors, | tau | patinka?", "Matai ką nors, kas tau patinka?"),
   ],
   mh_food_cod: [
     t("I'm | getting | the | cod. | I | always | get | the | cod. | I'm | very | wild.", "Aš | imu | — | menkę. | Aš | visada | imu | — | menkę. | Aš esu | labai | {sm:nenuspėjamas|sf:nenuspėjama}.", "Imsiu menkę. Visada imu menkę. Štai {sm:koks|sf:kokia} aš {sm:nenuspėjamas|sf:nenuspėjama}."),
@@ -71,7 +71,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Good | choice. | Would it be | weird | if | I | asked for | a | second | spoon?", "Geras | pasirinkimas. | Ar būtų | keista, | jei | aš | paprašyčiau | — | antro | šaukšto?", "Geras pasirinkimas. Ar būtų keista, jei paprašyčiau antro šaukšto?"),
   ],
   mh_food_lobster: [
-    t("A | lobster | roll. | I | see | you | came | here | to impress | me.", "— | omaro | sumuštinis. | Aš | matau, | kad tu | atėjai | čia | sužavėti | manęs.", "Omaro sumuštinis. Matau, atėjai manęs sužavėti."),
+    t("A | lobster | roll. | I | see | you | came | here | to impress | me.", "— | Omaro | sumuštinis. | Aš | matau, | tu | atėjai | čia | sužavėti | manęs.", "Omaro sumuštinis. Matau, atėjai manęs sužavėti."),
   ],
   mh_food_fries: [
     t("Good call. | I | was hoping | to steal | a | fry.", "Geras pasirinkimas. | Aš | tikėjausi | nugvelbti | — | bulvytę.", "Geras pasirinkimas. Tikėjausi nugvelbti vieną bulvytę.", { flags: { 0: "“Good call” means that was a good choice or a good idea." } }),
@@ -87,7 +87,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   // topic_followups
   mh_topic_job: [
-    t("At | weddings, | I | hear | everything. | What's | the | worst | song | to | play | at | one?", "Per | vestuves, | aš | girdžiu | viską. | Kokia yra | — | blogiausia | daina, | — | kurią galima paleisti | per | vestuves?", "Per vestuves visko prisiklausau. Kokios dainos ten geriau neleisti?"),
+    t("At | weddings, | I | hear | everything. | What's | the | worst | song | to | play | at | one?", "Per | vestuves, | aš | girdžiu | viską. | Kokia yra | — | blogiausia | daina | — | paleisti | per | vienerias?", "Per vestuves visko prisiklausau. Kokios dainos ten geriau neleisti?"),
   ],
   mh_topic_hobby: [
     t("When | I | cook, | I | always | make | too | much. | What | would you do | with | the | leftovers?", "Kai | aš | gaminu, | aš | visada | pagaminu | per | daug. | Ką | tu darytum | su | — | likučiais?", "Kai gaminu, visada pagaminu per daug. Ką darytum su likučiais?"),
@@ -151,10 +151,10 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Text | first, | then | call? | Look at you, | making | plans.", "Ar žinutė | pirma, | tada | skambutis? | Oho, | kuri | planus.", "Pirma žinutė, tada skambutis? Oho, jau planuoji.", { flags: { 4: "“Look at you” is a playful reaction to what someone just did." } }),
   ],
   mh_light_rain: [
-    t("Good. | You | pick | the | movie. | I | always | pause | to talk.", "Gerai. | Tu | išrink | — | filmą. | Aš | visada | sustabdau filmą, | kad pasikalbėtume.", "Gerai. Filmą išrink tu. Aš vis jį stabdau, kad galėtume pasikalbėti."),
+    t("Good. | You | pick | the | movie. | I | always | pause | to talk.", "Gerai. | Tu | išrink | — | filmą. | Aš | visada | sustabdau | pasikalbėti.", "Gerai. Filmą išrink tu. Aš vis jį stabdau, kad galėtume pasikalbėti."),
   ],
   mh_light_waves: [
-    t("Me | too. | I | sleep | with | the | window | open | just | to hear | them.", "Aš | irgi. | Aš | miegu | su | — | langu | atviru | vien tam, | kad girdėčiau | jas.", "Aš irgi. Miegu prie atviro lango vien tam, kad girdėčiau bangas."),
+    t("Me | too. | I | sleep | with | the | window | open | just | to hear | them.", "Aš | irgi. | Aš | miegu | su | — | langu | atviru | vien | girdėti | jas.", "Aš irgi. Miegu prie atviro lango vien tam, kad girdėčiau bangas."),
   ],
   mh_light_sound_both: [
     t("A | cabin | on | the | beach? | That's | a | very | ambitious | second | date.", "— | Namelis | — | — | paplūdimyje? | Tai | — | labai | ambicingas | antras | pasimatymas.", "Namelis paplūdimyje? Labai ambicingas antras pasimatymas."),
@@ -224,13 +224,13 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Yeah. | Lou | just | likes | to make sure | I'm never | too | happy.", "Taip. | Lu | tiesiog | mėgsta | pasirūpinti, | kad aš niekada nebūčiau | pernelyg | {sm:laimingas|sf:laiminga}.", "Taip. Lu tik rūpinasi, kad niekada nebūčiau per daug {sm:laimingas|sf:laiminga}.", { flags: { 4: "“Make sure” means check or see to it that something is true." } }),
   ],
   mh_phone_trouble: [
-    t("Probably. | I'll say | you | were | very | polite.", "Turbūt. | Aš pasakysiu, | kad tu | buvai | labai | {m:mandagus|f:mandagi}.", "Turbūt. Pasakysiu, kad buvai labai {m:mandagus|f:mandagi}."),
+    t("Probably. | I'll say | you | were | very | polite.", "Turbūt. | Aš pasakysiu, | tu | buvai | labai | {m:mandagus|f:mandagi}.", "Turbūt. Pasakysiu, kad buvai labai {m:mandagus|f:mandagi}."),
   ],
   mh_phone_check: [
     t("Thanks. | I'll | just | take a quick look.", "Ačiū. | Aš | tik | greitai žvilgtelėsiu.", "Ačiū. Tik greitai žvilgtelėsiu.", { flags: { 3: "“Take a quick look” means look at something briefly." } }),
   ],
   mh_phone_mutual: [
-    t("Good. | I | was hoping | it | wasn't | just | me.", "Gerai. | Aš | tikėjausi, | kad taip | buvo ne | vien | man.", "Gerai. Tikėjausi, kad ir tau."),
+    t("Good. | I | was hoping | it | wasn't | just | me.", "Gerai. | Aš | tikėjausi, | tai | nebuvo | vien | man.", "Gerai. Tikėjausi, kad ir tau."),
   ],
   mh_phone_final: [
     t("Lou's busy. | I'll risk | speaking | for | myself.", "Lu turi reikalų. | Aš surizikuosiu | kalbėti | už | save.", "Lu turi reikalų. Surizikuosiu kalbėti savo vardu."),
@@ -246,17 +246,17 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Pancakes. | Just | don't ask | for them | before | ten.", "Blynus. | Tik | neprašyk | jų | iki | dešimtos.", "Blynus. Tik neprašyk jų anksčiau nei dešimtą."),
   ],
   mh_pause_compliment: [
-    t("Good. | I | was trying | to laugh | less. | That | was | exhausting.", "Gerai. | Aš | stengiausi | juoktis | mažiau. | Tai | buvo | varginantis dalykas.", "Gerai. Stengiausi mažiau juoktis. Kaip mane tai išvargino!"),
+    t("Good. | I | was trying | to laugh | less. | That | was | exhausting.", "Gerai. | Aš | stengiausi | juoktis | mažiau. | Tai | — | vargino.", "Gerai. Stengiausi mažiau juoktis. Kaip mane tai išvargino!"),
   ],
   mh_pause_secret: [
     t("Me | too. | In | the | car. | I | didn't practice | this | part.", "Aš | irgi. | — | — | Mašinoje. | Aš | nerepetavau | šitos | vietos.", "Aš irgi. Mašinoje. Šitos vietos nerepetavau."),
   ],
   // spicy_red_flag
   mh_red_ask: [
-    t("What | would your ex warn | me | about?", "Dėl ko | tavo buvusi antroji pusė perspėtų | mane | —?", "Dėl ko mane perspėtų žmogus, su kuriuo anksčiau draugavai?"),
+    t("What | would your ex warn | me | about?", "Ką | tavo buvusi antroji pusė perspėtų | mane | apie?", "Dėl ko mane perspėtų žmogus, su kuriuo anksčiau draugavai?"),
   ],
   mh_red_own: [
-    t("Mine | would say | I | try | to fix | things | when | I | should | just | listen.", "Mano buvusi antroji pusė | pasakytų, | kad aš | bandau | sutvarkyti | dalykus, | kai | aš | turėčiau | tiesiog | klausytis.", "Apie mane pasakytų, kad bandau viską sutvarkyti, kai reikėtų tiesiog išklausyti."),
+    t("Mine | would say | I | try | to fix | things | when | I | should | just | listen.", "Mano buvusi antroji pusė | pasakytų, | aš | bandau | sutvarkyti | dalykus, | kai | aš | turėčiau | tiesiog | klausytis.", "Apie mane pasakytų, kad bandau viską sutvarkyti, kai reikėtų tiesiog išklausyti."),
   ],
   mh_red_jealous: [
     t("Thanks | for saying | it. | That's | hard | to say | out loud.", "Ačiū, | kad pasakei | tai. | Tai | sunku | pasakyti | garsiai.", "Ačiū, kad pasakei. Nelengva tai pasakyti garsiai.", { flags: { 6: "“Out loud” means in a voice that can be heard." } }),
@@ -269,29 +269,29 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   // spicy_first_move
   mh_sp_move_ask: [
-    t("Who | usually | makes | the | first | move, | you | or | them?", "Kas | paprastai | žengia | — | pirmą | žingsnį, | tu | ar | kitas žmogus?", "Kas paprastai žengia pirmą žingsnį – tu ar kitas žmogus?"),
+    t("Who | usually | makes | the | first | move, | you | or | them?", "Kas | paprastai | žengia | — | pirmą | žingsnį, | tu | ar | kitas?", "Kas paprastai žengia pirmą žingsnį – tu ar kitas žmogus?"),
   ],
   mh_sp_move_own: [
-    t("Usually | them. | I'm | trying | something | different | tonight.", "Paprastai | kitas žmogus. | Aš | bandau | ką nors | kitokio | šįvakar.", "Paprastai kitas žmogus. Šįvakar bandau kitaip."),
+    t("Usually | them. | I'm | trying | something | different | tonight.", "Paprastai | kitas. | Aš | bandau | ką nors | kitokio | šįvakar.", "Paprastai kitas žmogus. Šįvakar bandau kitaip."),
   ],
   mh_sp_move_yes: [
     t("Good. | I | like | knowing | where I stand.", "Gerai. | Man | patinka | žinoti, | ko galiu tikėtis.", "Gerai. Man patinka aiškumas.", { flags: { 4: "“Where I stand” means how the other person feels about me or the situation." } }),
   ],
   mh_sp_move_sign: [
-    t("I'm | sitting | right here | hoping | this | counts.", "Aš | sėdžiu | čia pat | ir tikiuosi, | kad tai | laikoma ženklu.", "Sėdžiu čia pat ir tikiuosi, kad šito užtenka kaip ženklo."),
+    t("I'm | sitting | right here | hoping | this | counts.", "Aš | sėdžiu | čia pat, | tikiuosi, | tai | tinka.", "Sėdžiu čia pat ir tikiuosi, kad šito užtenka kaip ženklo."),
   ],
   mh_sp_move_depends: [
     t("Smart. | I'll let | you | do the asking | next | time.", "Gudru. | Aš leisiu | tau | paklausti | kitą | kartą.", "Gudru. Kitą kartą galėsi klausti tu."),
   ],
   // spicy_tomorrow_text
   mh_sp_text_ask: [
-    t("What's | the | nicest | thing | someone | could | text | you | tomorrow?", "Koks yra | — | maloniausias | dalykas, | kurį kas nors | galėtų | parašyti žinute | tau | rytoj?", "Kokią žinutę būtų maloniausia gauti rytoj?"),
+    t("What's | the | nicest | thing | someone | could | text | you | tomorrow?", "Koks yra | — | maloniausias | dalykas, | kas nors | galėtų | parašyti žinute | tau | rytoj?", "Kokią žinutę būtų maloniausia gauti rytoj?"),
   ],
   mh_sp_text_own: [
     t("“I | wish | we'd stayed | longer.” | I'd read | that | twice.", "„Aš | norėčiau, | kad būtume pasilikę | ilgiau.“ | Perskaityčiau | tai | dukart.", "„Gaila, kad nepasilikome ilgiau.“ Perskaityčiau dukart."),
   ],
   mh_sp_text_think: [
-    t("Good one. | I'd have | trouble | waiting | until | tomorrow.", "Geras. | Man būtų | sunku | išlaukti | iki | rytojaus.", "Geras. Man būtų sunku išlaukti iki rytojaus."),
+    t("Good one. | I'd have | trouble | waiting | until | tomorrow.", "Geras. | Turėčiau | sunkumų | laukti | iki | rytojaus.", "Geras. Man būtų sunku išlaukti iki rytojaus."),
   ],
   mh_sp_text_jokes: [
     t("I'd send | that. | I | might | even | mean | it.", "Parašyčiau | tai. | Aš | gal | net | nuoširdžiai sakyčiau | tai.", "Parašyčiau. Gal net rimtai."),
@@ -301,13 +301,13 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   // spicy_romantic_gesture
   mh_sp_romance_ask: [
-    t("What's | the | most romantic | thing | you've | ever | done?", "Koks yra | — | romantiškiausias | dalykas, | kurį tu esi | kada nors | {m:padaręs|f:padariusi}?", "O ką romantiškiausio esi {m:padaręs|f:padariusi}?"),
+    t("What's | the | most romantic | thing | you've | ever | done?", "Koks yra | — | romantiškiausias | dalykas | tu esi | kada nors | {m:padaręs|f:padariusi}?", "O ką romantiškiausio esi {m:padaręs|f:padariusi}?"),
   ],
   mh_sp_romance_own: [
     t("I | made | pancakes | at midnight. | I | even | used | the | good | plates.", "Aš | kepiau | blynus | vidurnaktį. | Aš | net | panaudojau | — | gerąsias | lėkštes.", "Vidurnaktį kepiau blynus. Net ištraukiau gražiąsias lėkštes."),
   ],
   mh_sp_romance_letter: [
-    t("A | real | letter? | Careful. | I'd keep | that.", "— | Tikras | laiškas? | Atsargiai. | Pasilikčiau | tą laišką.", "Tikras laiškas? Atsargiai. Aš tokį pasilikčiau."),
+    t("A | real | letter? | Careful. | I'd keep | that.", "— | Tikras | laiškas? | Atsargiai. | Pasilikčiau | tai.", "Tikras laiškas? Atsargiai. Aš tokį pasilikčiau."),
   ],
   mh_sp_romance_plans: [
     t("Good one. | I'd clear | an | evening | for | you.", "Geras. | Atlaisvinčiau | — | vakarą | — | tau.", "Geras atsakymas. Dėl tavęs ir aš atlaisvinčiau vakarą."),
@@ -344,7 +344,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Two | spoons. | Good. | I | was hoping | to get | a little | closer.", "Du | šaukštai. | Gerai. | Aš | tikėjausi | atsidurti | truputį | arčiau.", "Du šaukšteliai. Gerai. Tikėjausi prisėsti truputį arčiau."),
   ],
   mh_dessert_own: [
-    t("Good call. | I | wouldn't share | with | me | either.", "Gera mintis. | Aš | nesidalyčiau | su | savimi | irgi.", "Protinga. Su savimi ir aš nesidalyčiau.", { flags: { 0: "“Good call” means that was a good choice or a good idea." } }),
+    t("Good call. | I | wouldn't share | with | me | either.", "Gera mintis. | Aš | nesidalyčiau | su | manimi | irgi.", "Protinga. Su savimi ir aš nesidalyčiau.", { flags: { 0: "“Good call” means that was a good choice or a good idea." } }),
   ],
   mh_dessert_full: [
     t("Okay. | We | can | just | sit | here | a little | longer.", "Gerai. | Mes | galime | tiesiog | sėdėti | čia | truputį | ilgiau.", "Gerai. Galime tiesiog dar truputį pasėdėti."),
@@ -357,7 +357,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Rock, | paper, | scissors? | Winner | pays. | No, | wait. | Loser | pays.", "Akmuo, | popierius, | žirklės? | Laimėtojas | moka. | Ne, | palauk. | Pralaimėtojas | moka.", "Akmuo, popierius, žirklės? Moka laimėtojas. Ne, palauk. Moka pralaimėtojas."),
   ],
   mh_check_insist: [
-    t("No, | I | insist. | I | even | practiced | saying | it | casually.", "Ne, | aš | reikalauju. | Aš | net | repetavau, | kaip pasakyti | tai | lyg tarp kitko.", "Ne, aš tikrai noriu sumokėti. Net repetavau, kaip tai pasakyti lyg tarp kitko."),
+    t("No, | I | insist. | I | even | practiced | saying | it | casually.", "Ne, | aš | reikalauju. | Aš | net | repetavau | sakyti | tai | nerūpestingai.", "Ne, aš tikrai noriu sumokėti. Net repetavau, kaip tai pasakyti lyg tarp kitko."),
   ],
   mh_check_partner_pays: [
     t("I'll get | this. | You | can | get | the | next | one, | if | you | like.", "Aš sumokėsiu už | tai. | Tu | gali | sumokėti | — | kitą | kartą, | jei | tu | nori.", "Šįkart sumokėsiu aš. Kitą kartą galėsi tu, jei norėsi.", { flags: { 0: "“Get this” means pay this check." } }),
@@ -384,7 +384,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("I | win. | You | pay. | I | think | I've got | the | rule | now.", "Aš | laimėjau. | Tu | moki. | Aš | manau, | supratau | — | taisyklę | dabar.", "Laimėjau aš. Moki tu. Dabar, manau, supratau taisyklę."),
   ],
   mh_check_tie: [
-    t("A | tie? | At this rate, | we'll | be | here | for | breakfast. | Again?", "— | Lygiosios? | Jei taip ir toliau, | mes | būsime | čia | iki | pusryčių. | Ar dar kartą?", "Lygiosios? Tokiu tempu čia sulauksime pusryčių. Dar kartą?", { flags: { 2: "“At this rate” means if things keep going the way they are now." } }),
+    t("A | tie? | At this rate, | we'll | be | here | for | breakfast. | Again?", "— | Lygiosios? | Tokiu tempu, | mes | būsime | čia | iki | pusryčių. | Ar dar kartą?", "Lygiosios? Tokiu tempu čia sulauksime pusryčių. Dar kartą?", { flags: { 2: "“At this rate” means if things keep going the way they are now." } }),
   ],
   mh_check_again: [
     t("Okay. | Same | rules. | I | promise.", "Gerai. | Tos pačios | taisyklės. | Aš | pažadu.", "Gerai. Taisyklės tos pačios. Pažadu."),
@@ -466,7 +466,7 @@ export const eveningHints: Record<string, HintGroup> = {
   mh_lou_play: {
     lt: "Pajuokauti apie Lu",
     items: [
-      { id: "rl_lou_word", s: t("Tell | Lou | I | said | hi.", "Pasakyk | Lu, | kad aš | pasakiau | „labas“.", "Perduok Lu linkėjimus.") },
+      { id: "rl_lou_word", s: t("Tell | Lou | I | said | hi.", "Pasakyk | Lu, | aš | pasakiau | labas.", "Perduok Lu linkėjimus.") },
       { id: "rl_lou_vote", s: t("Say | something | nice | about | me.", "Pasakyk | ką nors | gero | apie | mane.", "Pasakyk ką nors gero apie mane.") },
     ],
   },
@@ -587,14 +587,14 @@ export const eveningHints: Record<string, HintGroup> = {
     items: [
       { id: "pa_ask", s: t("What | do | you | cook | best?", "Ką | — | tu | gamini | geriausiai?", "Ką geriausiai gamini?") },
       { id: "pa_laugh", s: t("I | like | your | laugh.", "Man | patinka | tavo | juokas.", "Man patinka, kaip juokiesi.") },
-      { id: "pa_secret", s: t("I | practiced | saying hello.", "Aš | repetavau | pasisveikinimą.", "Repetavau, kaip pasisveikinsiu.") },
+      { id: "pa_secret", s: t("I | practiced | saying hello.", "Aš | repetavau | pasisveikinti.", "Repetavau, kaip pasisveikinsiu.") },
     ],
   },
   red_reply: {
     lt: "Atsakyti atvirai arba praleisti klausimą",
     items: [
       { id: "rf_jealous", s: t("I | get jealous.", "Aš | pavydžiu.", "Kartais pavydžiu.") },
-      { id: "rf_text", s: t("I | take forever | to | text back.", "Aš | užtrunku amžinybę, | kol | atrašau.", "Aš amžinybę užtrunku, kol atrašau.", { flags: { 1: "“Take forever” means take a very long time.", 2: "“Text back” means reply to a text message." } }) },
+      { id: "rf_text", s: t("I | take forever | to | text back.", "Aš | užtrunku amžinybę | — | atrašyti.", "Aš amžinybę užtrunku, kol atrašau.", { flags: { 1: "“Take forever” means take a very long time.", 2: "“Text back” means reply to a text message." } }) },
       { id: "rf_pass", s: t("I'd | rather | skip | that one.", "Aš | verčiau | praleisčiau | šitą.", "Verčiau praleisčiau šitą klausimą.") },
     ],
   },
@@ -618,7 +618,7 @@ export const eveningHints: Record<string, HintGroup> = {
     lt: "Papasakoti apie romantišką poelgį",
     items: [
       { id: "br_letter", s: t("I | wrote | a | love | letter.", "Aš | parašiau | — | meilės | laišką.", "Parašiau meilės laišką.") },
-      { id: "br_plans", s: t("I | canceled | plans | to see | someone.", "Aš | atšaukiau | planus, | kad susitikčiau | su vienu žmogumi.", "Atšaukiau planus, kad galėčiau susitikti su vienu žmogumi.") },
+      { id: "br_plans", s: t("I | canceled | plans | to see | someone.", "Aš | atšaukiau | planus, | susitikti | su kuo nors.", "Atšaukiau planus, kad galėčiau susitikti su vienu žmogumi.") },
       { id: "br_pass", s: t("Can | we | skip | this one?", "Ar galime | mes | praleisti | šitą?", "Galime šitą praleisti?") },
     ],
   },
@@ -694,7 +694,7 @@ export const eveningHints: Record<string, HintGroup> = {
     items: [
       { id: "me_ask", s: t("Can | I | see | you | again?", "Ar galiu | aš | pamatyti | tave | vėl?", "Ar galiu tave vėl pamatyti?") },
       { id: "me_thanks", s: t("Thanks | for | tonight.", "Ačiū | už | šį vakarą.", "Ačiū už šį vakarą.") },
-      { id: "me_wait_no", s: t("I | don't think | we | should.", "Aš | nemanau, | kad mes | turėtume.", "Nemanau, kad turėtume vėl susitikti.") },
+      { id: "me_wait_no", s: t("I | don't think | we | should.", "Aš | nemanau, | mes | turėtume.", "Nemanau, kad turėtume vėl susitikti.") },
     ],
   },
   mh_end_coffee_reply: {

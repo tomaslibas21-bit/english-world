@@ -996,7 +996,7 @@ export const checkin: SituationDef = {
       t("Window | or | aisle?", "Prie lango | ar | prie praėjimo?", "Prie lango ar prie praėjimo?"),
       t("Would | you | like | a | window | or | an | aisle | seat?", "Ar | Jūs | norėtumėte | — | prie lango | ar | — | prie praėjimo | vietos?", "Ar norėtumėte vietos prie lango ar prie praėjimo?",
         { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte (linked to “like”)." } }),
-      t("Do | you | have | a | seat | preference?", "Ar | Jūs | turite | — | dėl vietos | pageidavimų?", "Ar turite pageidavimų dėl vietos?", { flags: { 0: "Question “Do” = the particle ar." } }),
+      t("Do | you | have | a | seat | preference?", "Ar | Jūs | turite | — | vietos | pageidavimą?", "Ar turite pageidavimų dėl vietos?", { flags: { 0: "Question “Do” = the particle ar." } }),
     ],
     seat_help: [
       t("A | window | seat | has | a | nice | view, | and | an | aisle | seat | is | easier | if | you | want | to get up.", "— | Prie lango | vieta | turi | — | gražų | vaizdą, | o | — | prie praėjimo | vieta | yra | patogesnė, | jei | Jūs | norite | atsistoti.", "Prie lango – gražus vaizdas, o prie praėjimo patogiau, jei norite atsistoti."),
@@ -1091,7 +1091,7 @@ export const checkin: SituationDef = {
       t("Your | seat | is | {$seat}.", "Jūsų | vieta | yra | {$seat}.", "Jūsų vieta – {$seat}."),
     ],
     bagfee_info: [
-      t("No, | one | checked | bag | is | included | with | your | ticket.", "Ne, | vienas | registruotas | lagaminas | yra | įskaičiuotas | į | Jūsų | bilieto kainą.", "Ne, vienas registruotas lagaminas įskaičiuotas į bilieto kainą."),
+      t("No, | one | checked | bag | is | included | with | your | ticket.", "Ne, | vienas | registruotas | lagaminas | yra | įskaičiuotas | į | Jūsų | bilietą.", "Ne, vienas registruotas lagaminas įskaičiuotas į bilieto kainą."),
     ],
     restroom: [
       t("The | restrooms | are | over | there, | next to | the | café.", "— | Tualetai | yra | — | ten, | šalia | — | kavinės.", "Tualetai – ten, šalia kavinės.",

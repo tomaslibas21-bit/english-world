@@ -773,7 +773,7 @@ export const pharmacy: SituationDef = {
     unknown_product: [
       t("I'm | sorry, | we | don't have | that.", "Man | gaila, | mes | neturime | to.", "Deja, to neturime."),
     ],
-    where_it_is: [t("Right | over | there, | by | the | door.", "Štai | — | ten, | prie | — | durų.", "Štai ten, prie durų.", { flags: { 1: "“over” (over there): no separate word; ten carries the direction." } })],
+    where_it_is: [t("Right | over | there, | by | the | door.", "Tiesiai | — | ten, | prie | — | durų.", "Štai ten, prie durų.", { flags: { 1: "“over” (over there): no separate word; ten carries the direction." } })],
     grab_it: [t("But | I | can | grab | it | for you.", "Bet | aš | galiu | paimti | {jis@X:acc} | Jums.", "Bet galiu Jums paduoti.")],
 
     // --- dosage --------------------------------------------------------------------------------
@@ -828,8 +828,8 @@ export const pharmacy: SituationDef = {
       { flags: { 0: "“For” has no separate word: the dative kam nors stipresniam carries it." } })],
     food_with: [t("It's | best | to take | it | with | food.", "Tai yra | geriausia | vartoti | {jis@X:acc} | su | maistu.", "Geriausia vartoti valgant.")],
     food_with_pl: [t("It's | best | to take | them | with | food.", "Tai yra | geriausia | vartoti | {jis@X:acc} | su | maistu.", "Geriausia vartoti valgant.")],
-    food_any: [t("You | can | take | it | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su maistu | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
-    food_any_pl: [t("You | can | take | them | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su maistu | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
+    food_any: [t("You | can | take | it | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
+    food_any_pl: [t("You | can | take | them | with | or | without | food.", "Jūs | galite | vartoti | {jis@X:acc} | su | ar | be | maisto.", "Galima vartoti ir valgant, ir nevalgius.")],
     alcohol_no: [t("I | wouldn't drink | alcohol | with | it.", "Aš | negerčiau | alkoholio | su | {jis@X:ins}.", "Alkoholio geriau negerkite.")],
     alcohol_no_pl: [t("I | wouldn't drink | alcohol | with | them.", "Aš | negerčiau | alkoholio | su | {jis@X:ins}.", "Alkoholio geriau negerkite.")],
     side_effects: [t("Side effects | are | rare, | but | read | the | label.", "Šalutinis poveikis | yra | retas, | bet | perskaitykite | — | etiketę.", "Šalutinis poveikis retas, bet perskaitykite etiketę.")],
@@ -903,7 +903,7 @@ export const pharmacy: SituationDef = {
     ],
     rx_no_ins: [t("No | problem. | Without | insurance, | it's | {$price}.", "Jokių | problemų. | Be | draudimo | kainuoja | {$price}.", "Jokių problemų. Be draudimo – {$price}.")],
     rx_ins_ok: [t("Thanks. | Your | copay | is | {$price}.", "Ačiū. | Jūsų | priemoka | yra | {$price}.", "Ačiū. Jūsų priemoka – {$price}.")],
-    rx_first_q: [t("Is | this | your | first | time | taking | it?", "Ar | tai | Jūsų | pirmas | kartas, | kai vartojate | juos?", "Ar vartojate juos pirmą kartą?",
+    rx_first_q: [t("Is | this | your | first | time | taking | it?", "Ar | tai | Jūsų | pirmas | kartas | vartojant | juos?", "Ar vartojate juos pirmą kartą?",
       { flags: { 0: "“Is” in a question = the particle ar; Lithuanian needs no copula here.", 6: "“it” = the prescription medicine (vaistai, plural), hence juos." } })],
     rx_questions_q: [t("Do | you | have | any | questions | for me?", "Ar | Jūs | turite | kokių nors | klausimų | man?", "Ar turite man klausimų?", { flags: { 0: FLAG_DO } })],
     rx_how: [t("Okay, | here's | how | to take | it.", "Gerai, | štai | kaip | vartoti | juos.", "Gerai, štai kaip juos vartoti.")],

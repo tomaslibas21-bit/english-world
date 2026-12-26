@@ -760,7 +760,7 @@ export const passport: SituationDef = {
       t("How many | days, | exactly?", "Kiek | dienų, | tiksliai?", "Kiek tiksliai dienų?"),
     ],
     esta_90: [
-      t("That's | too | long | for | an | ESTA. | You | can | stay | up to | 90 | days.", "Tai yra | per | ilgai | su | — | ESTA leidimu. | Jūs | galite | būti | iki | 90 | dienų.",
+      t("That's | too | long | for | an | ESTA. | You | can | stay | up to | 90 | days.", "Tai yra | per | ilgai | — | — | ESTA leidimui. | Jūs | galite | būti | iki | 90 | dienų.",
         "Su ESTA leidimu tai per ilgai. Galite būti iki 90 dienų.",
         { say: "That's too long for an ESTA. You can stay up to ninety days.", flags: { 3: "Here “for” corresponds to su in su ESTA leidimu, with the instrumental leidimu." } }),
     ],
@@ -947,7 +947,7 @@ export const passport: SituationDef = {
       t("Baggage | claim | is | downstairs. | Just | follow | the | signs.", "Bagažo | atsiėmimas | yra | apačioje. | Tiesiog | sekite | — | nuorodas.", "Bagažo atsiėmimas – apačioje. Tiesiog eikite pagal nuorodas."),
     ],
     ans_restroom: [t("There's | one | right | after | passport | control.", "Yra | vienas | iškart | po | pasų | kontrolės.", "Tualetas – iškart po pasų kontrolės.")],
-    ans_taxi: [t("Taxis | are | outside, | after | baggage | claim.", "Taksi | yra | lauke, | už | bagažo | atsiėmimo salės.", "Taksi – lauke, už bagažo atsiėmimo salės.")],
+    ans_taxi: [t("Taxis | are | outside, | after | baggage | claim.", "Taksi | yra | lauke, | po | bagažo | atsiėmimo.", "Taksi – lauke, už bagažo atsiėmimo salės.")],
     ans_limit: [t("With | an | ESTA, | up to | 90 | days.", "Su | — | ESTA leidimu, | iki | 90 | dienų.", "Su ESTA leidimu – iki 90 dienų.", { say: "With an ESTA, up to ninety days." })],
     ans_allowed: [t("Yes, | that's | fine.", "Taip, | tai yra | gerai.", "Taip, galima.")],
     ans_not_allowed: [t("No, | you | can't bring | {X} | into | the | US.", "Ne, | Jūs | negalite įvežti | {X:gen} | į | — | JAV.", "Ne, {X:gen} į JAV įvežti negalima.")],

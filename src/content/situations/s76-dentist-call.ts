@@ -656,7 +656,7 @@ export const dentist: SituationDef = {
         "Tik dokumentą su nuotrauka ir vartojamų vaistų sąrašą.", { flags: { 6: "“of”: the genitive vaistų carries it." } }),
     ],
     cancel_policy: [
-      t("If | you | need | to cancel, | please | call | us | 24 | hours | before.", "Jei | Jums | reikia | atšaukti, | prašom | paskambinti | mums | 24 | valandomis | anksčiau.",
+      t("If | you | need | to cancel, | please | call | us | 24 | hours | before.", "Jei | Jums | reikia | atšaukti, | prašom | paskambinti | mums | 24 | valandas | prieš.",
         "Jei reikės atšaukti, prašom paskambinti bent prieš 24 valandas.", { say: "If you need to cancel, please call us twenty-four hours before." }),
     ],
     forms: [t("Yes, | just | a | few. | Please | come | ten | minutes | early.", "Taip, | tik | — | kelias. | Prašom | ateiti | dešimčia | minučių | anksčiau.",

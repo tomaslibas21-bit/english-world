@@ -462,16 +462,16 @@ export const support: SituationDef = {
     ],
     restart_ok: [t("Okay, | thanks | for | trying | that.", "Gerai, | ačiū, | kad | pabandėte | tai.", "Gerai, ačiū, kad pabandėte.")],
     restart_now: [
-      t("Could | you | unplug | it | for | 30 | seconds? | I'll wait.", "Ar galėtumėte | Jūs | atjungti nuo elektros tinklo | jį | — | 30 | sekundžių? | Palauksiu.",
+      t("Could | you | unplug | it | for | 30 | seconds? | I'll wait.", "Ar galėtumėte | Jūs | ištraukti iš lizdo | jį | — | 30 | sekundžių? | Palauksiu.",
         "Ar galėtumėte 30 sekundžių jį ištraukti iš lizdo? Palauksiu.", { say: "Could you unplug it for thirty seconds? I'll wait.", flags: { 4: "“for” (duration): 30 sekundžių needs no preposition." } }),
     ],
     plug_back: [
-      t("Great. | Now | plug | it | back in. | Is | the | light | still | red?", "Puiku. | Dabar | įjunkite | jį | vėl į elektros tinklą. | Ar | — | lemputė | vis dar | raudona?",
+      t("Great. | Now | plug | it | back in. | Is | the | light | still | red?", "Puiku. | Dabar | įjunkite | jį | atgal. | Ar | — | lemputė | vis dar | raudona?",
         "Puiku. Dabar vėl įjunkite. Ar lemputė vis dar raudona?", { flags: { 5: "“Is” in a question = the particle ar; Lithuanian needs no copula here." } }),
     ],
     // the learner said the light is orange
     plug_back_orange: [
-      t("Great. | Now | plug | it | back in. | Is | the | light | still | orange?", "Puiku. | Dabar | įjunkite | jį | vėl į elektros tinklą. | Ar | — | lemputė | vis dar | oranžinė?",
+      t("Great. | Now | plug | it | back in. | Is | the | light | still | orange?", "Puiku. | Dabar | įjunkite | jį | atgal. | Ar | — | lemputė | vis dar | oranžinė?",
         "Puiku. Dabar vėl įjunkite. Ar lemputė vis dar oranžinė?", { flags: { 5: "“Is” in a question = the particle ar; Lithuanian needs no copula here." } }),
     ],
     still_red_ok: [t("Hmm, | okay.", "Hmm, | gerai.", "Hmm, aišku.")],

@@ -529,7 +529,7 @@ export const local: SituationDef = {
     // --- openers ----------------------------------------------------------------
     open: [
       t("Hello there! | Can | I | help | you | with something?", "Sveiki! | Ar galiu | aš | padėti | Jums | kuo nors?", "Sveiki! Ar galiu kuo nors padėti?"),
-      t("Oh, | hi! | You | look | like | you're exploring. | Can | I | help?", "O, | sveiki! | Jūs | atrodote, | lyg | tyrinėtumėte miestą. | Ar galiu | aš | padėti?", "O, sveiki! Atrodo, kad tyrinėjate miestą. Ar galiu padėti?"),
+      t("Oh, | hi! | You | look | like | you're exploring. | Can | I | help?", "O, | sveiki! | Jūs | atrodote | lyg | tyrinėjate. | Ar galiu | aš | padėti?", "O, sveiki! Atrodo, kad tyrinėjate miestą. Ar galiu padėti?"),
     ],
     open_weather: [
       t("Hi, | dear! | Beautiful | day, | isn't it?", "Sveiki, | {m:mielasis|f:mieloji}! | Graži | diena, | ar ne?", "Sveiki, {m:mielasis|f:mieloji}! Graži diena, ar ne?"),
@@ -578,7 +578,7 @@ export const local: SituationDef = {
       t("Lucia's! | Homemade | pasta, | and | it's | not | too | expensive. | Try | the | lasagna!", "„Lucia's“! | Naminiai | makaronai, | ir | tai yra | ne | per | brangu. | Paragaukite | — | lazanijos!", "„Lucia's“! Naminiai makaronai, ir ne per brangu. Paragaukite lazanijos!"),
     ],
     rec_sunny_cup: [
-      t("Sunny Cup, | on Oak Avenue. | Great | coffee | and | the | best | blueberry | muffins. | Tell | Mia | I | sent | you!", "„Sunny Cup“, | Ąžuolų alėjoje. | Puiki | kava | ir | — | geriausi | mėlynių | keksiukai. | Pasakykite | Mijai, | kad aš | atsiunčiau | Jus!", "„Sunny Cup“ Ąžuolų alėjoje. Puiki kava ir geriausi mėlynių keksiukai. Pasakykite Mijai, kad aš Jus atsiunčiau!"),
+      t("Sunny Cup, | on Oak Avenue. | Great | coffee | and | the | best | blueberry | muffins. | Tell | Mia | I | sent | you!", "„Sunny Cup“, | Oak Avenue gatvėje. | Puiki | kava | ir | — | geriausi | mėlynių | keksiukai. | Pasakykite | Mijai, | kad aš | atsiunčiau | Jus!", "„Sunny Cup“ Ąžuolų alėjoje. Puiki kava ir geriausi mėlynių keksiukai. Pasakykite Mijai, kad aš Jus atsiunčiau!"),
     ],
     then_try: [t("Then | how | about | this:", "Tada | kaip | dėl | šito:", "Tada štai ką pasiūlysiu:")],
     cheaper: [t("Something | cheaper? | Sure.", "Kažko | pigesnio? | Žinoma.", "Kažko pigesnio? Žinoma.")],

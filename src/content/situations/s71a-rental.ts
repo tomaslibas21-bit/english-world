@@ -332,7 +332,7 @@ export const rental: SituationDef = {
       t("Good | morning! | How | can | I | help | you?", "Labas | rytas! | Kaip | galiu | aš | padėti | Jums?", "Labas rytas! Kuo galiu padėti?"),
     ],
     greet_hay: [
-      t("Hey, | good | morning! | How's it going?", "Sveiki, | labas | rytas! | Kaip sekasi?", "Labas rytas! Kaip sekasi?"),
+      t("Hey, | good | morning! | How's it going?", "Labas, | geras | rytas! | Kaip sekasi?", "Labas rytas! Kaip sekasi?"),
     ],
     ask_resv: [
       t("Do | you | have | a | reservation?", "Ar | Jūs | turite | — | rezervaciją?", "Ar esate {m:rezervavęs|f:rezervavusi} automobilį?", { flags: { 0: "Question “Do” = the particle ar." } }),
@@ -384,7 +384,7 @@ export const rental: SituationDef = {
     // --- documents
     ask_docs: [
       t("Can | I | see | your | driver's | license | and | the | credit | card | you'd | like | to use?",
-        "Ar galiu | aš | pamatyti | Jūsų | vairuotojo | pažymėjimą | ir | — | kredito | kortelę, | kuria Jūs | norėtumėte | mokėti?",
+        "Ar galiu | aš | pamatyti | Jūsų | vairuotojo | pažymėjimą | ir | — | kredito | kortelę | kuria Jūs | norėtumėte | mokėti?",
         "Ar galiu pamatyti Jūsų vairuotojo pažymėjimą ir kredito kortelę, kuria norėtumėte mokėti?",
         { flags: { 10: "“you'd”: Lithuanian adds the relative kuria (the card you'd like to use = the card with which you'd pay); the conditional sits on norėtumėte (linked to “like”)." } }),
       t("I'll need | your | driver's | license | and | a | credit | card.", "Man reikės | Jūsų | vairuotojo | pažymėjimo | ir | — | kredito | kortelės.",
@@ -400,16 +400,16 @@ export const rental: SituationDef = {
     // --- upgrade
     ask_upgrade: [
       t("Would | you | like | to upgrade | to | a | midsize | for | just | ten | dollars | more | a | day?",
-        "Ar | Jūs | norėtumėte | pakeisti mažesnį automobilį | į | — | vidutinės klasės automobilį | už | vos | dešimt | dolerių | daugiau | — | per dieną?",
+        "Ar | Jūs | norėtumėte | pasikeisti | į | — | vidutinę klasę | už | tik | dešimt | dolerių | daugiau | — | per dieną?",
         "Gal norėtumėte vidutinės klasės automobilio? Tik dešimčia dolerių daugiau per dieną.",
         { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte (linked to “like”).", 12: "“a” (a day = per day): per dieną carries it (linked to “day”)." } }),
     ],
     free_upgrade: [
       t("Good | news: | we're out of | compacts | today, | so | I'm giving | you | a | free | upgrade | to | a | midsize.",
-        "Geros | naujienos: | nebeturime | kompaktiškų automobilių | šiandien, | todėl | aš duodu | Jums | — | be priemokos | didesnį, | — | — | vidutinės klasės automobilį.",
+        "Geros | naujienos: | mums baigėsi | kompaktiški | šiandien, | todėl | aš suteikiu | Jums | — | nemokamą | pakeitimą | į | — | vidutinę klasę.",
         "Geros naujienos: šiandien baigėsi kompaktiški automobiliai, todėl nemokamai duodu Jums vidutinės klasės automobilį."),
     ],
-    upgrade_ok: [t("Great! | I'll switch | you | to | a | midsize.", "Puiku! | Pakeisiu | Jums | į | — | vidutinės klasės automobilį.", "Puiku! Pakeisiu Jums į vidutinės klasės automobilį.")],
+    upgrade_ok: [t("Great! | I'll switch | you | to | a | midsize.", "Puiku! | Pakeisiu | Jums | į | — | vidutinę klasę.", "Puiku! Pakeisiu Jums į vidutinės klasės automobilį.")],
     // --- insurance
     ask_insurance: [
       t("Basic | liability | is | included. | Would | you | like | to add | full | coverage | for | {$price} | a | day?",
@@ -437,7 +437,7 @@ export const rental: SituationDef = {
     // --- deposit
     deposit: [
       t("We'll put | a | {$deposit} | hold | on | your | card. | You'll get | it | back | when | you | return | the | car.",
-        "Mes užblokuosime | — | {$deposit} | užstatą | — | Jūsų | kortelėje. | Jūs atgausite | jį | —, | kai | Jūs | grąžinsite | — | automobilį.",
+        "Mes užblokuosime | — | {$deposit} | užstatą | — | Jūsų | kortelėje. | Jūs atgausite | jį | — | kai | Jūs | grąžinsite | — | automobilį.",
         "Jūsų kortelėje užblokuosime {$deposit} užstatą. Jį atgausite, kai grąžinsite automobilį.",
         { flags: { 4: "“on”: the locative kortelėje carries it (C-CASE-DASH, “your” intervenes).", 9: "“back” (get … back): the prefix at- of atgausite carries it." } }),
     ],
@@ -456,7 +456,7 @@ export const rental: SituationDef = {
       t("Or | would | you | like | to prepay | for | the | gas?", "Ar | — | Jūs | norėtumėte | iš anksto sumokėti | už | — | degalus?",
         "O gal norėtumėte iš anksto sumokėti už degalus?", { flags: { 1: "“would”: the question is marked by ar (“Or” is glossed as ar); the conditional sits on norėtumėte." } }),
     ],
-    prepay_ok: [t("Sure. | Then | you | can | bring | it | back | empty.", "Žinoma. | Tada | Jūs | galite | atvairuoti | jį | atgal | tuščiu baku.", "Žinoma. Tada galite grąžinti jį tuščiu baku.")],
+    prepay_ok: [t("Sure. | Then | you | can | bring | it | back | empty.", "Žinoma. | Tada | Jūs | galite | grąžinti | jį | atgal | tuščią.", "Žinoma. Tada galite grąžinti jį tuščiu baku.")],
     full_ok: [t("Great, | full | to | full.", "Puiku, | pilnas | į | pilną.", "Puiku, gaunate pilną baką ir grąžinate pilną.")],
     gas_station: [
       t("There's | a | gas station | right | on | this | street.", "Yra | — | degalinė | čia pat | — | šioje | gatvėje.", "Degalinė yra čia pat, šioje gatvėje.",
@@ -519,7 +519,7 @@ export const rental: SituationDef = {
       { say: "It's the black Ford Explorer in spot D one.", flags: { 5: "“in”: the locative vietoje carries it (C-CASE-DASH)." } })],
     car_minivan: [t("It's | the | white | Honda | Odyssey | in | spot | D3.", "Tai yra | — | baltas | Honda | Odyssey | — | vietoje | D3.", "Tai baltas Honda Odyssey, vietoje D3.",
       { say: "It's the white Honda Odyssey in spot D three.", flags: { 5: "“in”: the locative vietoje carries it (C-CASE-DASH)." } })],
-    lot_where: [t("The | lot | is | right | outside, | on | the | left.", "— | Aikštelė | yra | čia pat | lauke, | — | — | kairėje.", "Aikštelė – čia pat lauke, kairėje.",
+    lot_where: [t("The | lot | is | right | outside, | on | the | left.", "— | Aikštelė | yra | tiesiai | lauke, | — | — | kairėje.", "Aikštelė – čia pat lauke, kairėje.",
       { flags: { 5: "“on the left”: the locative kairėje carries “on”." } })],
     check_car: [
       t("Take a look around | the | car | before | you | go. | If | you | see | any | scratches, | just | let us know.",
@@ -527,7 +527,7 @@ export const rental: SituationDef = {
         "Prieš išvažiuodami apžiūrėkite automobilį. Jei pamatysite įbrėžimų, tiesiog praneškite mums.",
         { flags: { 4: "“you go”: Lithuanian uses the dative + participle construction jums išvažiuojant." } }),
     ],
-    scratch_info: [t("Just | take | a | photo | and | show | us | when | you | get back.", "Tiesiog | padarykite | — | nuotrauką | ir | parodykite | mums, | kai | Jūs | grįšite.",
+    scratch_info: [t("Just | take | a | photo | and | show | us | when | you | get back.", "Tiesiog | padarykite | — | nuotrauką | ir | parodykite | mums | kai | Jūs | grįšite.",
       "Tiesiog nufotografuokite ir parodykite mums, kai grįšite.")],
     anything_else: [
       t("Anything | else | I | can | do | for you?", "Ką nors | daugiau | aš | galiu | padaryti | Jums?", "Ar dar kuo nors galiu padėti?"),

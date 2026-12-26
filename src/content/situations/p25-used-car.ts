@@ -1375,7 +1375,7 @@ export const usedCar: SituationDef = {
         "Radijas veikia, sėdynės originalios, ir ji manęs niekada nenuvylė.",
         { flags: { 8: "“she's” = she has: the perfect is carried by the past tense nenuvylė.", 10: "“let … down” = nenuvylė; the ne- comes from “never” (negative concord).", 12: "“down” (let … down): nenuvylė (under “let”) carries it." } }),
     ],
-    weather_react: [t("Yes! | Perfect | convertible | weather.", "Taip! | Puikus | kabrioletui | oras.", "Taip! Kaip tik oras kabrioletui.")],
+    weather_react: [t("Yes! | Perfect | convertible | weather.", "Taip! | Puikus | kabrioleto | oras.", "Taip! Kaip tik oras kabrioletui.")],
     compliment_react: [
       t("Thanks! | I | think | so | too.", "Ačiū! | Aš | manau | taip | irgi.", "Ačiū! Aš irgi taip manau."),
       t("Aw, | thank | you!", "Oi, | dėkoju | Jums!", "Oi, ačiū!"),
@@ -1393,7 +1393,7 @@ export const usedCar: SituationDef = {
     ],
     a_hint: [t("Most | people | ask | about | the | mileage.", "Dauguma | žmonių | klausia | apie | — | ridą.", "Dauguma klausia apie ridą.")],
     a_mileage: [
-      t("About | 112,000 | miles. | Mostly | highway, | I | promise.", "Apie | 112 000 | mylių. | Daugiausia | greitkeliais, | aš | garantuoju.",
+      t("About | 112,000 | miles. | Mostly | highway, | I | promise.", "Apie | 112 000 | mylių. | Daugiausia | greitkeliais, | aš | pažadu.",
         "Apie 112 000 mylių (maždaug 180 000 km). Daugiausia greitkeliais, garbės žodis.", { say: "About a hundred and twelve thousand miles. Mostly highway, I promise." }),
     ],
     a_year: [
@@ -1420,7 +1420,7 @@ export const usedCar: SituationDef = {
     ],
     a_why: [
       t("I'm moving | into | a | condo | with no | garage. | She | deserves | better | than | the | street.",
-        "Aš kraustausi | į | — | butą | be | garažo. | Ji | nusipelno | geresnės vietos | nei | — | gatvė.",
+        "Aš kraustausi | į | — | butą | be | garažo. | Ji | nusipelno | geresnio | nei | — | gatvė.",
         "Kraustausi į butą be garažo. Ji nusipelno geresnės vietos nei gatvė.",
         { flags: { 3: "condo = an apartment you own.", 8: "“better” = a better place: geresnės vietos (genitive after nusipelno)." } }),
     ],
@@ -1517,7 +1517,7 @@ export const usedCar: SituationDef = {
     flaw_sky: [t("But | it's | a | convertible. | You | have | the | whole | sky!", "Bet | tai yra | — | kabrioletas. | Jūs | turite | — | visą | dangų!", "Bet juk tai kabrioletas – turite visą dangų!")],
     glad_attitude: [t("I | like | your | attitude.", "Man | patinka | Jūsų | požiūris.", "Man patinka Jūsų požiūris.",
       { flags: { 0: "“I like” = Man patinka: the one who likes is in the dative." } })],
-    flaw_fair: [t("I | know. | Better | you | hear | it | from | me.", "Aš | žinau. | Geriau, kad | Jūs | išgirstumėte | tai | iš | manęs.", "Žinau. Geriau, kad tai išgirstumėte iš manęs.")],
+    flaw_fair: [t("I | know. | Better | you | hear | it | from | me.", "Aš | žinau. | Geriau | Jūs | išgirstumėte | tai | iš | manęs.", "Žinau. Geriau, kad tai išgirstumėte iš manęs.")],
     no_fault: [t("Really? | She | drove | just | fine | this | morning.", "Tikrai? | Ji | važiavo | visai | gerai | šį | rytą.", "Tikrai? Šįryt ji važiavo visai gerai.")],
 
     // --- the price talk --------------------------------------------------------------------------------
@@ -1626,7 +1626,7 @@ export const usedCar: SituationDef = {
         "Parduota už {$p}! Tarp mūsų – galėjote truputį pasiderėti."),
     ],
     firm: [
-      t("I'm afraid | {$p} | is | as low as | I | can | go.", "Deja, | {$p} | yra | mažiausia kaina, už kurią | aš | galiu | parduoti.", "Deja, žemiau {$p} nusileisti negaliu.",
+      t("I'm afraid | {$p} | is | as low as | I | can | go.", "Deja, | {$p} | yra | žemiausia, kiek | aš | galiu | nuleisti.", "Deja, žemiau {$p} nusileisti negaliu.",
         { flags: { 6: "In “as low as I can go”, the seller names her minimum price. Už kurią aš galiu parduoti means “that I can sell it for”." } }),
     ],
     final_reask: [t("So? | Do | we | have | a | deal?", "Na? | Ar | mes | turime | — | susitarimą?", "Na? Sutariam?", { flags: { 1: F_DO_Q } })],

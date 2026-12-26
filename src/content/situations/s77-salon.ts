@@ -332,7 +332,7 @@ export const salon: SituationDef = {
       t("Welcome | to | Snip & Style!", "Sveiki atvykę | į | „Snip & Style“!", "Sveiki atvykę į „Snip & Style“!"),
       t("Hi there, | welcome | in!", "Sveiki, | prašom | užeiti!", "Sveiki, prašom užeiti!", { flags: { 2: "“in” (welcome in): carried by the prefix už- of užeiti." } }),
     ],
-    greet_back: [t("Hey, | welcome | back!", "O, | sveiki | sugrįžę!", "Sveiki sugrįžę!")],
+    greet_back: [t("Hey, | welcome | back!", "Labas, | sveiki | sugrįžę!", "Sveiki sugrįžę!")],
     greet_howareyou_line: [t("Hi there! | How | are | you | today?", "Sveiki! | Kaip | sekasi | Jums | šiandien?", "Sveiki! Kaip Jums šiandien sekasi?")],
     ask_appt: [
       t("Do | you | have | an | appointment?", "Ar | Jūs | turite | — | vizitą?", "Ar esate {m:užsiregistravęs|f:užsiregistravusi}?", { flags: { 0: FLAG_DO } }),
@@ -405,7 +405,7 @@ export const salon: SituationDef = {
     cm_small: [t("Just | a | centimeter? | So, | a | tiny | trim.", "Tik | — | centimetrą? | Vadinasi, | — | mažytis | patrumpinimas.", "Tik centimetrą? Vadinasi, visai truputį.")],
     cm_inches_note: [t("Here | we | use | inches.", "Čia | mes | naudojame | colius.", "Čia matuojame coliais.")],
     cm_confirm: [t("Is | that | okay?", "Ar | tai | tinka?", "Ar tinka?", { flags: { 0: "“Is” in a question = the particle ar; the verb tinka takes over the copula." } })],
-    ask_layers: [t("Do | you | want | to keep | your | layers?", "Ar | Jūs | norite | palikti | savo | sluoksniuotą kirpimą?", "Ar ir toliau kirpti sluoksniais?", { flags: { 0: FLAG_DO } })],
+    ask_layers: [t("Do | you | want | to keep | your | layers?", "Ar | Jūs | norite | palikti | savo | sluoksnius?", "Ar ir toliau kirpti sluoksniais?", { flags: { 0: FLAG_DO } })],
     ask_bangs: [t("Should | I | trim | your | bangs | too?", "Ar | man | patrumpinti | Jūsų | kirpčiukus | irgi?", "Ar patrumpinti ir kirpčiukus?",
       { flags: { 0: "“Should” in a question = the particle ar; Lithuanian asks with the dative man + infinitive (linked to “I”)." } })],
     ack: [t("Okay!", "Gerai!", "Gerai!"), t("Got it.", "Supratau.", "Supratau."), t("Sounds | good.", "Skamba | gerai.", "Puiku.")],
@@ -492,7 +492,7 @@ export const salon: SituationDef = {
     // 12 Nov 2026, new lines: her name, how long it takes, the tip isn't included
     jessie_name: [t("I'm | Jessie! | Nice | to meet | you!", "Aš esu | Jessie! | Malonu | susipažinti | su Jumis!", "Aš Jessie! Malonu susipažinti!")],
     cut_time: [t("About | thirty | minutes.", "Maždaug | trisdešimt | minučių.", "Maždaug pusvalandį.")],
-    tip_not_incl: [t("No, | it's | not | included. | Most | people | add | fifteen | to | twenty | percent.", "Ne, | jie | nėra | įskaičiuoti. | Dauguma | žmonių | prideda | nuo penkiolikos | iki | dvidešimties | procentų.",
+    tip_not_incl: [t("No, | it's | not | included. | Most | people | add | fifteen | to | twenty | percent.", "Ne, | jie | nėra | įskaičiuoti. | Dauguma | žmonių | prideda | penkiolika | iki | dvidešimties | procentų.",
       "Ne, arbatpinigiai neįskaičiuoti. Dauguma žmonių prideda 15–20 procentų.", { flags: { 1: "“it” = the tip (arbatpinigiai, plural), hence jie." } })],
     tip_later: [t("Sure, | you | can | add | it | when | you | pay.", "Žinoma, | Jūs | galite | pridėti | juos, | kai | Jūs | mokėsite.", "Žinoma, galėsite pridėti mokėdami.",
       { flags: { 4: "“it” = the tip (arbatpinigiai, plural), hence juos." } })],
@@ -510,7 +510,7 @@ export const salon: SituationDef = {
     no_problem: [t("No | problem.", "Jokių | problemų.", "Jokių problemų.")],
 
     // --- next appointment and goodbye -----------------------------------------------------------
-    ask_book: [t("Would | you | like | to book | your | next | appointment?", "Ar | Jūs | norėtumėte | užsirašyti | savo | kitam | vizitui?", "Ar norėtumėte užsirašyti kitam vizitui?",
+    ask_book: [t("Would | you | like | to book | your | next | appointment?", "Ar | Jūs | norėtumėte | užregistruoti | Jūsų | kitą | vizitą?", "Ar norėtumėte užsirašyti kitam vizitui?",
       { flags: { 0: FLAG_WOULD } })],
     book_offer: [t("Great! | Same | time | in | six | weeks?", "Puiku! | Tuo pačiu | laiku | po | šešių | savaičių?", "Puiku! Tuo pačiu laiku po šešių savaičių?")],
     book_done: [t("You're all set!", "Viskas sutvarkyta!", "Viskas sutvarkyta!")],

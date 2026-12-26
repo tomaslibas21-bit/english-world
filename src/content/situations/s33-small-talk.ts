@@ -1058,7 +1058,7 @@ export const smallTalk: SituationDef = {
     busy_friday: [t("Well, | at least | it's | Friday!", "Na, | bent jau | yra | penktadienis!", "Na, bent jau penktadienis!", { flags: { 2: "Dummy “it” of time: merged with its verb (It's → Yra)." } })],
     busy_monday: [t("Oh boy. | Hang in there!", "Oi, oi. | Laikykis!", "Oi, oi. Laikykis!")],
     busy_work: [t("Ah, | work. | I | don't miss | it | one bit! | Ha!", "A, | darbas. | Aš | nepasiilgstu | jo | nė kiek! | Cha!", "A, darbas. Aš jo nė kiek nepasiilgstu! Cha!")],
-    busy_family: [t("Family | comes | first!", "Šeima | yra | svarbiausia!", "Šeima – svarbiausia!")],
+    busy_family: [t("Family | comes | first!", "Šeima | eina | pirmiausia!", "Šeima – svarbiausia!")],
     busy_both: [t("Both? | Oh, | poor | you!", "Ir tas, ir tas? | Oi, | {m:vargšas|f:vargšė} | tu!", "Ir tas, ir tas? Oi, {m:vargšeli|f:vargšele}!")],
     busy_english: [
       t("Good for you! | Your | English | is | really | good!", "{m:Šaunuolis|f:Šaunuolė}! | Tavo | anglų kalba | yra | tikrai | gera!", "{m:Šaunuolis|f:Šaunuolė}! Tu tikrai gerai kalbi angliškai!"),
@@ -1072,8 +1072,8 @@ export const smallTalk: SituationDef = {
 
     // --- the weekend ----------------------------------------------------------------------
     wkp_q: [
-      t("So, | how | was | your | weekend?", "Tai | koks | buvo | tavo | savaitgalis?", "Tai kaip praleidai savaitgalį?"),
-      t("How | was | your | weekend?", "Koks | buvo | tavo | savaitgalis?", "Kaip praleidai savaitgalį?"),
+      t("So, | how | was | your | weekend?", "Tai | kaip | buvo | tavo | savaitgalis?", "Tai kaip praleidai savaitgalį?"),
+      t("How | was | your | weekend?", "Kaip | buvo | tavo | savaitgalis?", "Kaip praleidai savaitgalį?"),
       t("Good | weekend?", "Geras | savaitgalis?", "Gerai praleidai savaitgalį?"),
     ],
     wkp_and_yours: [t("And | how | was | yours?", "O | koks | buvo | tavo?", "O kaip tavo savaitgalis?")],
@@ -1180,7 +1180,7 @@ export const smallTalk: SituationDef = {
     rain_start_new: [t("Oh | no, | it's starting | to rain!", "O | ne, | pradeda | lyti!", "O ne, pradeda lyti!")],
     umbrella_offer: [
       t("Quick, | get | under | my | umbrella!", "Greičiau, | lįsk | po | mano | skėčiu!", "Greičiau, lįsk po mano skėčiu!"),
-      t("Here, | share | my | umbrella!", "Štai, | stok po | mano | skėčiu!", "Stok po mano skėčiu!"),
+      t("Here, | share | my | umbrella!", "Še, | pasidalink | mano | skėčiu!", "Stok po mano skėčiu!"),
     ],
     umbrella_reask: [t("Come on, | there's | room | for two!", "Nagi, | yra | vietos | dviem!", "Nagi, vietos užteks dviem!")],
     umbrella_yes_react: [t("No | problem! | Plenty of room.", "Jokių | problemų! | Vietos užteks.", "Nieko tokio! Vietos užteks.")],
@@ -1196,7 +1196,7 @@ export const smallTalk: SituationDef = {
       t("So, | how | do | you | like | it | here?", "Tai | kaip | — | tau | patinka | — | čia?", "Tai kaip tau čia patinka?",
         { flags: { 2: F_DO_WH, 5: "“it”: patinka needs no object pronoun here; čia names the place." } }),
     ],
-    like_yes_react: [t("That's | what | I | like | to hear!", "Štai | ką | aš | mėgstu | girdėti!", "Štai ką mėgstu girdėti!")],
+    like_yes_react: [t("That's | what | I | like | to hear!", "Tai | ką | aš | mėgstu | girdėti!", "Štai ką mėgstu girdėti!")],
     like_mixed_react: [t("I | get | it. | Home | is | home.", "Aš | suprantu | tai. | Namai | yra | namai.", "Suprantu. Namai yra namai.")],
     like_no_react: [t("Oh | no! | Give | it | time!", "O | ne! | Duok | tam | laiko!", "O ne! Duok laiko!")],
 

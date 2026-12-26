@@ -528,7 +528,7 @@ export const startOver: SituationDef = {
     ],
     sorry_accept_vague: [t("Okay. | Okay. | I | hear | you.", "Gerai. | Gerai. | Aš | girdžiu | tave.", "Gerai, gerai. Girdžiu.")],
     sorry_but_react: [
-      t("And | there it is: | the | “but.”", "Ir | štai jis: | — | „bet“.", "Ir štai jis – tas „bet“."),
+      t("And | there it is: | the | “but.”", "Ir | štai ir jis: | — | „bet“.", "Ir štai jis – tas „bet“."),
       t("Everything | before | the | “but” | doesn't count.", "Viskas | prieš | — | „bet“ | negalioja.", "Viskas, kas pasakyta prieš „bet“, negalioja."),
     ],
     // "I'm sorry you feel that way." (no "but", and no apology either)
@@ -560,7 +560,7 @@ export const startOver: SituationDef = {
     // --- responsibility -------------------------------------------------------------------------------
     dan_hurt: [
       t("You | said | I | never | finish | anything. | In front of | everybody. | At | my | own | barbecue.",
-        "Tu | pasakei, | kad aš | niekada | nebaigiu | nieko. | Prie | visų. | Per | mano | paties | grilio vakarėlį.",
+        "Tu | pasakei, | aš | niekada | nebaigiu | nieko. | Prie | visų. | Per | mano | paties | grilio vakarėlį.",
         "Tu pasakei, kad aš niekada nieko nebaigiu. Prie visų. Mano paties grilio vakarėlyje.",
         { flags: { 2: F_KAD, 4: F_NEVER("nebaigiu"), 8: "“At” is per here because the barbecue is an event." } }),
     ],
@@ -631,7 +631,7 @@ export const startOver: SituationDef = {
       t("Oh, | it's | so | good | to | see | you, | honey!", "O, | yra | taip | gera | — | matyti | tave, | {m:mielasis|f:mieloji}!", "O, kaip gera tave matyti, {m:mielasis|f:mieloji}!"),
       t("Hi, | honey! | We | missed | you.", "Labas, | {m:mielasis|f:mieloji}! | Mes | pasiilgome | tavęs.", "Labas, {m:mielasis|f:mieloji}! Pasiilgome tavęs."),
     ],
-    dan_nora_aside: [t("She | waited | two | months | to | say | that.", "Ji | laukė | du | mėnesius, | kad | galėtų pasakyti | tai.", "Ji du mėnesius laukė progos tai pasakyti.")],
+    dan_nora_aside: [t("She | waited | two | months | to | say | that.", "Ji | laukė | du | mėnesius | — | pasakyti | tai.", "Ji du mėnesius laukė progos tai pasakyti.")],
 
     // --- making it up ---------------------------------------------------------------------------------
     so_what_now: [

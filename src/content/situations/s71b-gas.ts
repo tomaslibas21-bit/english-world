@@ -240,7 +240,7 @@ export const gas: SituationDef = {
         "Gerai, kiek norite palikti? Grąžą atiduosiu vėliau.", { flags: { 2: "Question “do” has no Lithuanian word (linked to “want”)." } }),
     ],
     leave_ok: [
-      t("Okay, | {$price} | on | pump | {$num}. | Come | back | in | for | your | change.", "Gerai, | {$price} | į | kolonėlę | Nr. {$num}. | Užeikite | atgal | — | — | savo | grąžos.",
+      t("Okay, | {$price} | on | pump | {$num}. | Come | back | in | for | your | change.", "Gerai, | {$price} | į | kolonėlę | Nr. {$num}. | Užeikite | atgal | — | — | Jūsų | grąžos.",
         "Gerai, {$price} į kolonėlę Nr. {$num}. Užeikite atsiimti grąžos.",
         { flags: { 7: "“in”: užeikite (come in) already contains it.", 8: "“for”: the genitive grąžos carries it (C-CASE-DASH, “your” intervenes)." } }),
     ],
@@ -306,7 +306,7 @@ export const gas: SituationDef = {
       { flags: { 3: "“by the gallon”: the instrumental galonais carries “by”." } })],
     zip_explain: [
       t("Yeah, | foreign | cards | don't work | at the pump | because | it | asks | for | a | ZIP code. | Just | prepay | in | here.",
-        "Taip, | užsienio | kortelės | neveikia | prie kolonėlės, | nes | ji | prašo | — | — | pašto kodo. | Tiesiog | sumokėkite iš anksto | — | čia.",
+        "Taip, | užsienio | kortelės | neveikia | prie kolonėlės | nes | ji | prašo | — | — | pašto kodo. | Tiesiog | sumokėkite iš anksto | — | čia.",
         "Taip, užsienio kortelės prie kolonėlės neveikia, nes ji prašo pašto kodo. Tiesiog sumokėkite iš anksto čia.",
         { flags: { 8: "“for”: prašyti takes the genitive pašto kodo directly.", 13: "“in” (in here): čia covers both words (linked to “here”)." } }),
     ],
@@ -321,7 +321,7 @@ export const gas: SituationDef = {
     key_thanks: [t("Thanks, | hon.", "Ačiū, | {m:mielasis|f:mieloji}.", "Ačiū, {m:mielasis|f:mieloji}.")],
     directions: [
       t("Take | a | right | out of here, | go | straight | through | two | lights, | and | follow | the | signs | for | 95 North.",
-        "Pasukite | — | dešinėn | išvažiavę iš čia, | važiuokite | tiesiai | per | dvi | sankryžas su šviesoforais, | ir | sekite | — | ženklus | — | į 95-ąjį greitkelį šiaurės kryptimi.",
+        "Pasukite | — | dešinėn | išvažiavę iš čia, | važiuokite | tiesiai | per | dvi | šviesoforų sankryžas, | ir | sekite | — | ženklus | į | 95-ąjį šiaurės kryptimi.",
         "Išvažiavę pasukite dešinėn, važiuokite tiesiai per dvi sankryžas su šviesoforais ir sekite ženklus į 95-ąjį greitkelį šiaurės kryptimi.",
         { say: "Take a right out of here, go straight through two lights, and follow the signs for ninety-five North.", flags: { 13: "“for”: the direction is carried by į (linked to “95 North”)." } }),
     ],

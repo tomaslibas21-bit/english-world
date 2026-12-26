@@ -428,7 +428,7 @@ export const gate: SituationDef = {
         { flags: { 2: "“in” has no separate word: the locative vietoje carries it across “right”." } }),
     ],
     gate12_yes: [
-      t("Yes, | we're boarding | flight | 223 | here, | at | gate | 12.", "Taip, | įlaipiname keleivius | į skrydį | 223 | čia, | prie | vartų | 12.", "Taip, 223-iojo skrydžio keleivius įlaipiname čia, prie 12-ųjų vartų.",
+      t("Yes, | we're boarding | flight | 223 | here, | at | gate | 12.", "Taip, | įlaipiname | į skrydį | 223 | čia, | prie | vartų | 12.", "Taip, 223-iojo skrydžio keleivius įlaipiname čia, prie 12-ųjų vartų.",
         { say: "Yes, we're boarding flight two twenty-three here, at gate twelve." }),
     ],
     gate_changed: [
@@ -521,7 +521,7 @@ export const gate: SituationDef = {
       t("Group | 3 | boards | right | after | group | 2.", "Grupė | 3 | įlipa | iškart | po | grupės | 2.", "Trečioji grupė įlipa iškart po antrosios.", { say: "Group three boards right after group two." }),
     ],
     carryon_ok: [
-      t("Yes, | you | can | bring | one | carry-on | and | one | personal | item.", "Taip, | Jūs | galite | atsinešti | vieną | rankinio bagažo krepšį | ir | vieną | asmeninį | daiktą.", "Taip, galite atsinešti vieną rankinio bagažo krepšį ir vieną asmeninį daiktą."),
+      t("Yes, | you | can | bring | one | carry-on | and | one | personal | item.", "Taip, | Jūs | galite | atsinešti | vieną | rankinį bagažą | ir | vieną | asmeninį | daiktą.", "Taip, galite atsinešti vieną rankinio bagažo krepšį ir vieną asmeninį daiktą."),
     ],
     carryon_full: [
       t("Yes, | but | the | flight | is | full | today, | so | overhead | space | is | tight.", "Taip, | bet | — | skrydis | yra | pilnas | šiandien, | todėl | viršutinėse lentynose | vietos | yra | mažai.", "Taip, bet šiandien skrydis pilnas, todėl viršutinėse lentynose vietos mažai.",
@@ -617,7 +617,7 @@ export const gate: SituationDef = {
         { flags: { 0: "“Would” in a yes/no question = the particle ar; the conditional sits on norėtumėte (linked to “like”)." } }),
     ],
     bag_tagged: [
-      t("Great! | Here's | your | tag.", "Puiku! | Štai | Jūsų | bagažo kvitas.", "Puiku! Štai Jūsų bagažo kvitas."),
+      t("Great! | Here's | your | tag.", "Puiku! | Štai | Jūsų | žymė.", "Puiku! Štai Jūsų bagažo kvitas."),
     ],
     bag_back_boston: [
       t("You'll get | it | back | in Boston, | at | baggage | claim.", "Atgausite | jį | — | Bostone, | — | bagažo | atsiėmimo salėje.", "Atgausite jį Bostone, bagažo atsiėmimo salėje.",
@@ -640,10 +640,10 @@ export const gate: SituationDef = {
       t("Please | have a seat. | We'll call | your | group.", "Prašau, | prisėskite. | Pakviesime | Jūsų | grupę.", "Prašom prisėsti, Jūsų grupę pakviesime."),
     ],
     not_yet_short: [
-      t("Not | yet.", "Dar ne | —.", "Dar ne."),
+      t("Not | yet.", "Ne | dar.", "Dar ne."),
     ],
     not_yet: [
-      t("Not | yet. | We're boarding | group | 2 | right now. | Group | 3 | is | next.", "Dar ne | —. | Įlaipiname | grupę | 2 | šiuo metu. | Grupė | 3 | yra | kita.", "Dar ne. Šiuo metu įlaipiname antrąją grupę, po jos įlaipinsime trečiąją.",
+      t("Not | yet. | We're boarding | group | 2 | right now. | Group | 3 | is | next.", "Ne | dar. | Įlaipiname | grupę | 2 | šiuo metu. | Grupė | 3 | yra | kita.", "Dar ne. Šiuo metu įlaipiname antrąją grupę, po jos įlaipinsime trečiąją.",
         { say: "Not yet. We're boarding group two right now. Group three is next." }),
     ],
     yes_board: [

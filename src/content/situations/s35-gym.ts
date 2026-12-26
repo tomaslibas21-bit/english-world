@@ -660,7 +660,7 @@ export const gym: SituationDef = {
       t("Just | sign | this | form | at the bottom, | please.", "Tiesiog | pasirašyk | šią | anketą | apačioje, | prašau.", "Tiesiog pasirašyk šią anketą apačioje."),
     ],
     form_reask: [
-      t("Just | sign | at the bottom | when | you're | ready.", "Tiesiog | pasirašyk | apačioje, | kai | tu būsi | {m:pasiruošęs|f:pasiruošusi}.", "Tiesiog pasirašyk apačioje, kai {m:būsi pasiruošęs|f:būsi pasiruošusi}."),
+      t("Just | sign | at the bottom | when | you're | ready.", "Tiesiog | pasirašyk | apačioje | kai | tu būsi | {m:pasiruošęs|f:pasiruošusi}.", "Tiesiog pasirašyk apačioje, kai {m:būsi pasiruošęs|f:būsi pasiruošusi}."),
     ],
     ask_id: [t("And | I'll need | a | photo ID.", "Ir | man reikės | — | asmens dokumento su nuotrauka.", "Ir man reikės asmens dokumento su nuotrauka.")],
     sign_where: [t("Right | here, | at the bottom.", "Štai | čia, | apačioje.", "Štai čia, apačioje.")],
@@ -767,7 +767,7 @@ export const gym: SituationDef = {
     ],
     machine_ok: [t("Let me check... | Yep, | it's | free! | Go ahead.", "Tuoj patikrinsiu... | Taip, | jis yra | laisvas! | Pirmyn.", "Tuoj patikrinsiu… Taip, laisvas! Pirmyn.")],
     this_is_x: [t("This | is | {X.the}.", "Tai | yra | {X.the:nom}.", "Tai {X:nom}.")],
-    machine_nudge_other: [t("Go ahead | and | ask | if | the | other one | is | free.", "Drąsiai | — | paklausk, | ar | — | kitas | yra | laisvas.", "Drąsiai paklausk, ar kitas laisvas.",
+    machine_nudge_other: [t("Go ahead | and | ask | if | the | other one | is | free.", "Drąsiai | — | paklausk | ar | — | kitas | yra | laisvas.", "Drąsiai paklausk, ar kitas laisvas.",
       { flags: { 1: "“and” (go ahead and …) links the invitation to the verb; no separate Lithuanian word." } })],
     broken_info: [t("It's | broken. | They're fixing | it | tomorrow.", "Jis yra | sugedęs. | Pataisys | jį | rytoj.", "Jis sugedęs. Rytoj jį pataisys.")],
     not_broken: [t("No, | it's | fine!", "Ne, | jis yra | tvarkingas!", "Ne, jis tvarkingas!")],
@@ -786,7 +786,7 @@ export const gym: SituationDef = {
     ask_away: [t("Sure! | Go ahead.", "Žinoma! | Klausk.", "Žinoma! Klausk.")],
     sets_answer: [
       t("Three | sets | of | ten | reps.", "Trys | serijos | po | dešimt | pakartojimų.", "Trys serijos po dešimt pakartojimų."),
-      t("Three | sets | of | ten! | I'll count | them | with | you!", "Trys | serijos | po | dešimt! | Skaičiuosiu | pakartojimus | su | tavimi!", "Trys serijos po dešimt! Skaičiuosiu kartu su tavimi!"),
+      t("Three | sets | of | ten! | I'll count | them | with | you!", "Trys | serijos | po | dešimt! | Suskaičiuosiu | juos | su | tavimi!", "Trys serijos po dešimt! Skaičiuosiu kartu su tavimi!"),
       t("Let's do | three | sets | of | ten.", "Darykime | tris | serijas | po | dešimt.", "Darykime tris serijas po dešimt pakartojimų."),
     ],
     rest_tip: [t("Rest | about | a | minute | between | sets.", "Ilsėkis | maždaug | — | minutę | tarp | serijų.", "Tarp serijų ilsėkis maždaug minutę.")],
@@ -828,9 +828,9 @@ export const gym: SituationDef = {
     stretch_instead: [t("Let's do | some | easy | stretching | instead.", "Padarykime | — | lengvų | tempimo pratimų | vietoj to.", "Vietoj to padarykime lengvų tempimo pratimų.",
       { flags: { 1: FLAG_SOME } })],
     easy_today: [t("Okay, | nothing | heavy | today.", "Gerai, | nieko | sunkaus | šiandien.", "Gerai, šiandien nieko sunkaus.")],
-    fine_reply: [t("Great! | But | tell | me | if | anything | hurts.", "Puiku! | Bet | pasakyk | man, | jei | kas nors | skaudės.", "Puiku! Bet pasakyk, jei kas nors skaudės.")],
+    fine_reply: [t("Great! | But | tell | me | if | anything | hurts.", "Puiku! | Bet | pasakyk | man | jei | kas nors | skauda.", "Puiku! Bet pasakyk, jei kas nors skaudės.")],
     // "Whoa, are you okay?" – "I'm just tired." / "I need a break."
-    okay_tired: [t("That's | normal! | But | tell | me | if | anything | hurts.", "Tai | normalu! | Bet | pasakyk | man, | jei | kas nors | skaudės.", "Tai normalu! Bet pasakyk, jei kas nors skaudės.")],
+    okay_tired: [t("That's | normal! | But | tell | me | if | anything | hurts.", "Tai | normalu! | Bet | pasakyk | man | jei | kas nors | skauda.", "Tai normalu! Bet pasakyk, jei kas nors skaudės.")],
     what_hurts: [t("Oh | no! | What | hurts?", "O | ne! | Kas | skauda?", "O ne! Kas skauda?")],
 
     // --- spotting --------------------------------------------------------------------------------

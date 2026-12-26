@@ -369,7 +369,7 @@ export const neighbor: SituationDef = {
 
     // --- small talk ------------------------------------------------------------------
     ask_from: [
-      t("So, | where | are | you | from?", "Tai | iš kur | esi | tu | —?", "Tai iš kur tu?", { flags: { 4: "Stranded “from”: iš kur (under “where”) carries it." } }),
+      t("So, | where | are | you | from?", "Tai, | iš kur | esi | tu | —?", "Tai iš kur tu?", { flags: { 4: "Stranded “from”: iš kur (under “where”) carries it." } }),
     ],
     from_lt: [
       t("Oh, | cool! | I've | never | met | anyone | from | Lithuania!", "O, | šaunu! | Aš | niekada | nesu {sm:sutikęs|sf:sutikusi} | nieko | iš | Lietuvos!",

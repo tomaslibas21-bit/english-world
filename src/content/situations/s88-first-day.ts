@@ -451,7 +451,7 @@ export const firstDay: SituationDef = {
       t("Hmm, | I | don't know. | I'll ask | and | let | you | know!", "Hmm, | aš | nežinau. | Paklausiu | ir | pranešiu | tau | —!", "Hmm, nežinau. Paklausiu ir tau pranešiu!", { flags: { 7: F_KNOW } }),
     ],
     a_unknown_where: [t("I'll show | you | later!", "Parodysiu | tau | vėliau!", "Vėliau parodysiu!")],
-    a_unknown_have: [t("Hmm, | I | don't think | so. | But | I'll check!", "Hmm, | aš | nemanau, | [kad yra]. | Bet | pasitikslinsiu!", "Hmm, nemanau. Bet pasitikslinsiu!",
+    a_unknown_have: [t("Hmm, | I | don't think | so. | But | I'll check!", "Hmm, | aš | nemanau | [kad yra]. | Bet | pasitikslinsiu!", "Hmm, nemanau. Bet pasitikslinsiu!",
       { flags: { 3: "Elliptical “so”: Lithuanian repeats the clause (kad yra)." } })],
     coffee_offer: [
       t("Oh, | and | the | most | important | thing: | the | coffee | machine!", "O, | ir | — | pats | svarbiausias | dalykas: | — | kavos | aparatas!", "O, ir pats svarbiausias dalykas – kavos aparatas!"),

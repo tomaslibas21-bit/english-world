@@ -1238,7 +1238,7 @@ export const interview: SituationDef = {
     ],
     ask_about_again: [
       t("So, | tell | me | a little | about | yourself.", "Taigi, | papasakokite | man | truputį | apie | save.", "Taigi, papasakokite truputį apie save."),
-      t("Just | tell | me | a little | about | yourself: | your | work | and | your | experience.", "Tiesiog | papasakokite | man | truputį | apie | save: | savo | darbą | ir | savo | patirtį.",
+      t("Just | tell | me | a little | about | yourself: | your | work | and | your | experience.", "Tiesiog | papasakokite | man | truputį | apie | save: | Jūsų | darbą | ir | Jūsų | patirtį.",
         "Tiesiog truputį papasakokite apie save: apie savo darbą ir patirtį."),
     ],
     ask_job_more: [
@@ -1285,7 +1285,7 @@ export const interview: SituationDef = {
     moved_ack: [t("Oh, | welcome!", "O, | sveiki atvykę!", "O, sveiki atvykę!")],
     english_good: [t("Your | English | is | very | good!", "Jūsų | anglų kalba | yra | labai | gera!", "Jūs labai gerai kalbate angliškai!")],
     what_know_help: [
-      t("Just | the | basics: | what | you | do | and | your | experience.", "Tik | — | tai, kas svarbiausia: | kuo | Jūs | dirbate | ir | kokia Jūsų | patirtis.",
+      t("Just | the | basics: | what | you | do | and | your | experience.", "Tik | — | pagrindus: | ką | Jūs | dirbate | ir | Jūsų | patirtį.",
         "Tik tai, kas svarbiausia: kuo dirbate ir kokia Jūsų patirtis."),
     ],
 
@@ -1322,7 +1322,7 @@ export const interview: SituationDef = {
     s_people: [t("That's | important. | You'll work | with | a | lot | of clients.", "Tai | svarbu. | Jūs dirbsite | su | — | daugeliu | klientų.", "Tai svarbu. Dirbsite su daugeliu klientų.")],
     s_organized: [t("We | love | organized | people | here!", "Mes | labai mėgstame | organizuotus | žmones | čia!", "Čia labai mėgstame organizuotus žmones!")],
     strength_help: [
-      t("For example: | are | you | organized? | Good | with | people?", "Pavyzdžiui: | ar | Jūs | {m:organizuotas|f:organizuota}? | Mokate bendrauti | su | žmonėmis?",
+      t("For example: | are | you | organized? | Good | with | people?", "Pavyzdžiui: | ar | Jūs | {m:organizuotas|f:organizuota}? | {m:Geras|f:Gera} | su | žmonėmis?",
         "Pavyzdžiui: ar Jūs {m:organizuotas|f:organizuota}? Mokate bendrauti su žmonėmis?", { flags: { 1: F_ARE_Q } }),
     ],
     not_strength_ack: [t("Okay. | And | what | are | you | good | at?", "Gerai. | O | kuo | esate | Jūs | {m:stiprus|f:stipri} | [kuo]?", "Gerai. O kuo Jūs {m:stiprus|f:stipri}?",
@@ -1344,7 +1344,7 @@ export const interview: SituationDef = {
         "Jūs labai gerai kalbate angliškai! O čia kalba tik gerės.", { flags: { 6: "“'ll” (will): the future ending of gerės carries it." } }),
     ],
     ask_improve: [
-      t("And | how | are | you | working on | that?", "O | kaip | — | Jūs | stengiatės įveikti | tai?", "O kaip stengiatės tai įveikti?", { flags: { 2: F_PROG } }),
+      t("And | how | are | you | working on | that?", "O | kaip | — | Jūs | stengiatės pagerinti | tai?", "O kaip stengiatės tai įveikti?", { flags: { 2: F_PROG } }),
     ],
     improve_ack: [t("That's | great.", "Tai | puiku.", "Puiku."), t("Good | idea.", "Gera | mintis.", "Gera mintis.")],
     no_weak_1: [t("Ha! | Everyone | has | at least | one.", "Cha! | Kiekvienas | turi | bent | vieną.", "Cha! Kiekvienas turi bent vieną.")],

@@ -671,7 +671,7 @@ export const startup: SituationDef = {
     // --- the pile --------------------------------------------------------------------------------
     pile_intro: [
       t("Okay! | Let's get the ball rolling.", "Gerai! | Išjudinkime reikalus.", "Gerai! Išjudinkime reikalus."),
-      t("So! | Big | week. | Let's get the ball rolling.", "Taigi! | Svarbi | savaitė. | Išjudinkime reikalus.", "Taigi! Svarbi savaitė. Išjudinkime reikalus."),
+      t("So! | Big | week. | Let's get the ball rolling.", "Taigi! | Didelė | savaitė. | Išjudinkime reikalus.", "Taigi! Svarbi savaitė. Išjudinkime reikalus."),
     ],
     pile_list: [
       t("I | need | three | things | from | you: | the | investor | slides | by | Friday, | the | launch | party | and | a | photo | for the newsletter.",
@@ -732,7 +732,7 @@ export const startup: SituationDef = {
     prio_q_cool: [t("Cool. | So, | what | first?", "Šaunu. | Tai | ką | pirmiausia?", "Šaunu. Tai nuo ko pradedi?")],
     prio_reask: [
       t("Slides? | Party? | Photo? | Your | call.", "Skaidrės? | Vakarėlis? | Nuotrauka? | Tavo | sprendimas.", "Skaidrės? Vakarėlis? Nuotrauka? Tu sprendi."),
-      t("So? | What | goes | first?", "Na? | Kas | eina | pirmiau?", "Na? Kas pirmiausia?"),
+      t("So? | What | goes | first?", "Na? | Kas | eina | pirmas?", "Na? Kas pirmiausia?"),
     ],
     prio_deal: [
       t("Okay, | how about | this: | slides | first, | everything | else | next | week. | Deal?", "Gerai, | o gal | taip: | skaidrės | pirmiausia, | visa | kita | kitą | savaitę. | Sutarta?",
@@ -836,7 +836,7 @@ export const startup: SituationDef = {
     ],
     crash_tell: [t("Tell | the | customers. | Honest | and | fast. | Love it.", "Pranešti | — | klientams. | Atvirai | ir | greitai. | Puiku.", "Pranešti klientams. Atvirai ir greitai. Puiku.")],
     crash_ben: [
-      t("Ben! | Of course. | Ben | can | fix | anything | with | enough | coffee.", "Benas! | Žinoma. | Benas | gali | sutvarkyti | bet ką | su | pakankamu kiekiu | kavos.",
+      t("Ben! | Of course. | Ben | can | fix | anything | with | enough | coffee.", "Benas! | Žinoma. | Benas | gali | sutvarkyti | bet ką | su | pakankamai | kavos.",
         "Benas! Žinoma. Jei tik turės pakankamai kavos, Benas gali sutvarkyti bet ką."),
     ],
     crash_later: [t("Launch | next | week. | Painful, | but | smart.", "Paleisti | kitą | savaitę. | Skausminga, | bet | protinga.", "Paleisti kitą savaitę. Skausminga, bet protinga.")],
@@ -893,8 +893,8 @@ export const startup: SituationDef = {
         "Tai tu, tiesą sakant. {m:Sveikas prisijungęs|f:Sveika prisijungusi} prie komandos!", { flags: { 0: F_THATS } }),
     ],
     owner_general: [t("Honestly? | Ask | Rachel. | Rachel | knows | everything.", "Atvirai? | Paklausk | Reičel. | Reičel | žino | viską.", "Atvirai? Paklausk Reičel. Reičel žino viską.")],
-    who_rachel: [t("Rachel | runs | sales. | And | basically | everything | else.", "Reičel | vadovauja | pardavimams. | Ir | iš esmės | viskam | kitam.", "Reičel vadovauja pardavimams. Ir iš esmės viskam kitam.")],
-    who_kevin: [t("Kevin | does | marketing. | He | thinks | the | app | is | for | dogs.", "Kevinas | užsiima | rinkodara. | Jis | mano, kad | — | programėlė | yra | — | šunims.",
+    who_rachel: [t("Rachel | runs | sales. | And | basically | everything | else.", "Reičel | vadovauja | pardavimams. | Ir | iš esmės | visam | kitam.", "Reičel vadovauja pardavimams. Ir iš esmės viskam kitam.")],
+    who_kevin: [t("Kevin | does | marketing. | He | thinks | the | app | is | for | dogs.", "Kevinas | daro | rinkodarą. | Jis | mano, kad | — | programėlė | yra | — | šunims.",
       "Kevinas atsakingas už rinkodarą. Jis mano, kad programėlė skirta šunims.", { flags: { 4: F_KAD, 8: "“for”: the dative šunims carries it." } })],
     who_brad: [t("Brad | is | in sales. | He | doesn't pull his weight. | He | plays | ping-pong.", "Bredas | yra | pardavimų skyriuje. | Jis | neatlieka savo dalies. | Jis | žaidžia | stalo tenisą.",
       "Bredas dirba pardavimų skyriuje. Jis neatlieka savo dalies – žaidžia stalo tenisą.")],
@@ -904,7 +904,7 @@ export const startup: SituationDef = {
     // --- midnight (twist) --------------------------------------------------------------------------
     mid_1: [
       t("Oh, | and | one more | thing! | Big | week, | so | I | need | everyone | here | until | midnight | tonight.",
-        "O, | ir | dar vienas | dalykas! | Svarbi | savaitė, | tad | man | reikia | visų | čia | iki | vidurnakčio | šįvakar.",
+        "O, | ir | dar vienas | dalykas! | Didelė | savaitė, | tad | man | reikia | visų | čia | iki | vidurnakčio | šįvakar.",
         "O, ir dar vienas dalykas! Svarbi savaitė, tad šįvakar man reikia visų čia iki vidurnakčio.", { flags: { 7: F_MAN } }),
     ],
     mid_2: [
@@ -913,7 +913,7 @@ export const startup: SituationDef = {
     ],
     mid_reask: [t("So? | Can | you | stay?", "Na? | Ar gali | tu | likti?", "Na? Gali likti?", { flags: { 1: F_CAN_Q } })],
     mid_why: [
-      t("The | investors, | the | slides, | the | party... | it's | a | big | week!", "— | Investuotojai, | — | skaidrės, | — | vakarėlis... | tai yra | — | svarbi | savaitė!",
+      t("The | investors, | the | slides, | the | party... | it's | a | big | week!", "— | Investuotojai, | — | skaidrės, | — | vakarėlis... | tai yra | — | didelė | savaitė!",
         "Investuotojai, skaidrės, vakarėlis… svarbi savaitė!"),
     ],
     mid_limit: [
@@ -940,7 +940,7 @@ export const startup: SituationDef = {
       t("Good | question. | Nine? | Paid | overtime, | obviously. | Deal?", "Geras | klausimas. | Devintą? | Apmokami | viršvalandžiai, | aišku. | Sutarta?",
         "Geras klausimas. Devintą? Viršvalandžiai apmokami, aišku. Sutarta?"),
     ],
-    mid_deal_reask: [t("So? | Nine, | paid. | Deal?", "Na? | Iki devintos, | viršvalandžiai apmokami. | Sutarta?", "Na? Iki devintos, už viršvalandžius sumokėsime. Sutarta?")],
+    mid_deal_reask: [t("So? | Nine, | paid. | Deal?", "Na? | Devintą, | apmokamai. | Sutarta?", "Na? Iki devintos, už viršvalandžius sumokėsime. Sutarta?")],
     mid_when_reask: [t("So? | Until | when?", "Na? | Iki | kada?", "Na? Iki kada?")],
     mid_deal_yes: [t("Deal. | Thanks | for stepping up.", "Sutarta. | Ačiū, | kad prisidedi.", "Sutarta. Ačiū, kad prisidedi.")],
     mid_when: [t("Okay. | What | works | for you?", "Gerai. | Kas | tinka | tau?", "Gerai. O kas tau tinka?")],
@@ -997,7 +997,7 @@ export const startup: SituationDef = {
     // --- small talk and asides ---------------------------------------------------------------------
     anyway: [
       t("Anyway!", "Žodžiu!", "Žodžiu!"),
-      t("Okay! | Where | was | I?", "Gerai! | Kur | buvau sustojęs | aš?", "Gerai! Tai kur aš sustojau?"),
+      t("Okay! | Where | was | I?", "Gerai! | Kur | buvau | aš?", "Gerai! Tai kur aš sustojau?"),
     ],
     idiom_back: [
       t("Ha! | Look | at | you, | talking | like | a | founder!", "Cha! | Pažiūrėk | į | save, | kalbi | kaip | — | {m:įkūrėjas|f:įkūrėja}!",
@@ -1076,7 +1076,7 @@ export const startup: SituationDef = {
       t("It | means | doing | it | fast | and | cheap, | and | skipping | steps.", "Tai | reiškia | daryti | tai | greitai | ir | pigiai, | ir | praleisti | žingsnius.",
         "Tai reiškia daryti greitai ir pigiai, praleidžiant žingsnius."),
       t("Like | driving | across | the | grass | instead of | around | the | corner. | Faster, | but | messy.",
-        "Kaip | važiuoti | per | — | veją, | užuot važiavus | aplink | — | kampą. | Greičiau, | bet | netvarkingai.",
+        "Kaip | važiuoti | per | — | veją | užuot | aplink | — | kampą. | Greičiau, | bet | netvarkingai.",
         "Kaip pervažiuoti per veją, užuot apsukus kampą. Greičiau, bet netvarkingai."),
     ],
     mean_square_one: [

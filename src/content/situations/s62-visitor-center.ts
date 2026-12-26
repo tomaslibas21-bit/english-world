@@ -1234,7 +1234,7 @@ export const visitorCenter: SituationDef = {
       t("Hey there! | Welcome, | welcome! | What | can | I | help | you | find | today?", "Sveiki! | Sveiki atvykę, | sveiki atvykę! | Ką | galiu | aš | padėti | Jums | rasti | šiandien?", "Sveiki! Sveiki atvykę! Ką padėti Jums šiandien surasti?"),
     ],
     greet_map: [
-      t("Hi! | You | look | like | you | need | a | map! | Am | I | right?", "Sveiki! | Jūs | atrodote, | lyg | Jums | reikėtų | — | žemėlapio! | Ar | aš | teisus?", "Sveiki! Atrodo, kad Jums reikėtų žemėlapio! Ar teisingai spėju?",
+      t("Hi! | You | look | like | you | need | a | map! | Am | I | right?", "Sveiki! | Jūs | atrodote | lyg | Jums | reikėtų | — | žemėlapio! | Ar | aš | teisus?", "Sveiki! Atrodo, kad Jums reikėtų žemėlapio! Ar teisingai spėju?",
         { flags: { 8: "“Am” in a yes/no question = the particle ar; the copula has no separate word (linked to “right”)." } }),
     ],
     greet_back: [
@@ -1300,7 +1300,7 @@ export const visitorCenter: SituationDef = {
       t("Welcome | to | town! | First | time | here?", "Sveiki atvykę | į | miestą! | Pirmas | kartas | čia?", "Sveiki atvykę į miestą! Pirmą kartą čia?"),
     ],
     speak_lang: [t("Sorry, | just | English! | But | I'll speak | slowly, | I | promise.", "Atsiprašau, | tik | angliškai! | Bet | kalbėsiu | lėtai, | aš | pažadu.", "Atsiprašau, tik angliškai! Bet kalbėsiu lėtai, pažadu.")],
-    yes_vc: [t("Yes, | it | is! | How | can | I | help?", "Taip, | taip | ir yra! | Kaip | galiu | aš | padėti?", "Taip! Kuo galiu padėti?", { flags: { 2: "“Yes, it is!” confirms what the listener just asked. The emphatic Lithuanian reply uses “taip ir yra”." } })],
+    yes_vc: [t("Yes, | it | is! | How | can | I | help?", "Taip, | tai | yra! | Kaip | galiu | aš | padėti?", "Taip! Kuo galiu padėti?", { flags: { 2: "“Yes, it is!” confirms what the listener just asked. The emphatic Lithuanian reply uses “taip ir yra”." } })],
     which_place: [
       t("Sorry, | where | do | you | want | to go?", "Atsiprašau, | kur | — | Jūs | norite | nueiti?", "Atsiprašau, kur norite nueiti?",
         { flags: { 2: "Question “do” has no Lithuanian word; the tense sits on norite." } }),
@@ -1605,15 +1605,15 @@ export const visitorCenter: SituationDef = {
     // --- Chuck's reactions to clarification requests ----------------------------
     slow_intro: [
       t("Oh, | sorry! | Everybody | tells | me | I | talk | too | fast.", "O, | atsiprašau! | Visi | sako | man, | kad aš | kalbu | per | greitai.", "O, atsiprašau! Visi man sako, kad kalbu per greitai."),
-      t("Oops! | Sorry, | I'll slow down.", "Oi! | Atsiprašau, | kalbėsiu lėčiau.", "Oi! Atsiprašau, kalbėsiu lėčiau."),
+      t("Oops! | Sorry, | I'll slow down.", "Oi! | Atsiprašau, | sulėtinsiu.", "Oi! Atsiprašau, kalbėsiu lėčiau."),
       t("Sorry! | My | wife | says | I | talk | like | an | auctioneer!", "Atsiprašau! | Mano | žmona | sako, | kad aš | kalbu | kaip | — | aukciono vedėjas!", "Atsiprašau! Žmona sako, kad kalbu kaip aukciono vedėjas!"),
     ],
     repeat_fast_again: [
-      t("Oh, | am | I | talking | too | fast | again? | Sorry! | Let | me | slow down.", "O, | ar | aš | kalbu | per | greitai | vėl? | Atsiprašau! | Leiskite | man | kalbėti lėčiau.", "O, ar vėl kalbu per greitai? Atsiprašau! Kalbėsiu lėčiau.",
+      t("Oh, | am | I | talking | too | fast | again? | Sorry! | Let | me | slow down.", "O, | ar | aš | kalbu | per | greitai | vėl? | Atsiprašau! | Leiskite | man | sulėtinti.", "O, ar vėl kalbu per greitai? Atsiprašau! Kalbėsiu lėčiau.",
         { flags: { 1: "“am” in a yes/no question = the particle ar; the present tense of kalbu carries the progressive (linked to “talking”)." } }),
     ],
     learning: [
-      t("Oh, | your | English | is | great! | I'll slow down, | I | promise.", "O, | Jūsų | anglų kalba | yra | puiki! | Kalbėsiu lėčiau, | aš | pažadu.", "O, Jūs puikiai kalbate angliškai! Kalbėsiu lėčiau, pažadu."),
+      t("Oh, | your | English | is | great! | I'll slow down, | I | promise.", "O, | Jūsų | anglų kalba | yra | puiki! | Sulėtinsiu, | aš | pažadu.", "O, Jūs puikiai kalbate angliškai! Kalbėsiu lėčiau, pažadu."),
     ],
     dont_understand: [
       t("Sorry! | Let | me | try | that | again, | slowly.", "Atsiprašau! | Leiskite | man | pabandyti | tai | dar kartą, | lėtai.", "Atsiprašau! Pabandysiu dar kartą, lėtai."),
@@ -1650,7 +1650,7 @@ export const visitorCenter: SituationDef = {
 
     // --- information ----------------------------------------------------------
     hours: [
-      t("We're | open | nine | to | five, | Monday | through | Saturday. | Closed | on Sundays.", "Mes | dirbame | nuo devynių | iki | penkių, | nuo pirmadienio | iki | šeštadienio. | Uždaryta | sekmadieniais.", "Dirbame nuo devynių iki penkių, nuo pirmadienio iki šeštadienio. Sekmadieniais nedirbame."),
+      t("We're | open | nine | to | five, | Monday | through | Saturday. | Closed | on Sundays.", "Mes esame | atidaryti | nuo devynių | iki | penkių, | nuo pirmadienio | iki | šeštadienio. | Uždaryta | sekmadieniais.", "Dirbame nuo devynių iki penkių, nuo pirmadienio iki šeštadienio. Sekmadieniais nedirbame."),
     ],
     museum_hours: [t("The | museum | is | open | ten | to | five. | It's | closed | on Mondays.", "— | Muziejus | yra | atidarytas | nuo dešimties | iki | penkių. | Jis yra | uždarytas | pirmadieniais.", "Muziejus dirba nuo dešimties iki penkių. Pirmadieniais nedirba.")],
     market_hours: [t("The | farmers' | market | is | on Saturdays, | from | eight | to | one.", "— | Ūkininkų | turgus | yra | šeštadieniais, | nuo | aštuonių | iki | pirmos.", "Ūkininkų turgus vyksta šeštadieniais, nuo aštuonių iki pirmos.")],

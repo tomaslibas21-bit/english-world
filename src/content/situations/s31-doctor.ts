@@ -701,7 +701,7 @@ export const doctor: SituationDef = {
       t("So, | what | can | I | do | for you | today?", "Taigi, | ką | galiu | aš | padaryti | Jums | šiandien?", "Taigi, kuo šiandien galiu padėti?"),
     ],
     problem_help: [
-      t("Just | tell | me | what's | bothering | you. | A | sore | throat? | A | cough?", "Tiesiog | pasakykite | man, | kas | vargina | Jus. | — | Skaudanti | gerklė? | — | Kosulys?",
+      t("Just | tell | me | what's | bothering | you. | A | sore | throat? | A | cough?", "Tiesiog | pasakykite | man | kas | vargina | Jus. | — | Skaudanti | gerklė? | — | Kosulys?",
         "Tiesiog pasakykite, kas Jus vargina. Skauda gerklę? Kosulys?",
         { flags: { 3: "“'s” (is): the progressive auxiliary has no Lithuanian word; vargina carries the tense (linked to “bothering”)." } }),
     ],
@@ -731,7 +731,7 @@ export const doctor: SituationDef = {
     days_short: [t("Okay, | so | it | just | started.", "Gerai, | vadinasi, | tai | ką tik | prasidėjo.", "Gerai, vadinasi, prasidėjo visai neseniai.")],
     days_long: [t("Okay, | that's | quite | a | while.", "Gerai, | tai yra | gana | — | ilgai.", "Gerai, tai gana ilgai.")],
     ask_scale: [
-      t("On a scale | of | one | to | ten, | how | bad | is | the | pain?", "Skalėje | nuo | vieno | iki | dešimties, | kokio | stiprumo | yra | — | skausmas?",
+      t("On a scale | of | one | to | ten, | how | bad | is | the | pain?", "Skalėje | nuo | vieno | iki | dešimties, | kaip | stiprus | yra | — | skausmas?",
         "Kaip stipriai skauda, skalėje nuo vieno iki dešimties?"),
     ],
     scale_help: [
@@ -853,7 +853,7 @@ export const doctor: SituationDef = {
     dx_ear: [t("It | looks | like | an | ear | infection.", "Tai | atrodo | kaip | — | ausies | uždegimas.", "Panašu į ausies uždegimą.")],
     dx_virus: [t("It | looks | like | a | virus.", "Tai | atrodo | kaip | — | virusas.", "Panašu į virusą.")],
     dx_stomach: [t("It | looks | like | a | stomach | bug.", "Tai | atrodo | kaip | — | skrandžio | virusas.", "Panašu į skrandžio virusą.")],
-    dx_back: [t("It | looks | like | you | pulled | a | muscle.", "Tai | atrodo, | kad | Jūs | patempėte | — | raumenį.", "Panašu, kad patempėte raumenį.")],
+    dx_back: [t("It | looks | like | you | pulled | a | muscle.", "Tai | atrodo | kad | Jūs | patempėte | — | raumenį.", "Panašu, kad patempėte raumenį.")],
     dx_tension: [t("It | looks | like | a | tension | headache.", "Tai | atrodo | kaip | — | įtampos | galvos skausmas.", "Panašu į įtampos galvos skausmą.")],
     dx_calm: [t("Don't worry, | it's | nothing | serious.", "Nesijaudinkite, | tai nėra | nieko | rimto.", "Nesijaudinkite, nieko rimto.",
       { flags: { 1: "Negative concord: the ne- of nėra comes from “nothing”." } })],
@@ -879,7 +879,7 @@ export const doctor: SituationDef = {
         { flags: { 0: FLAG_DO, 5: "“to” has no separate word: the dative vaistams carries it." } }),
     ],
     allergy_chart: [t("I | see | in | your | chart | that | you're | allergic | to | penicillin. | Is | that | right?",
-      "Aš | matau | — | Jūsų | kortelėje, | kad | Jūs esate | {m:alergiškas|f:alergiška} | — | penicilinui. | Ar | tai | teisinga?",
+      "Aš | matau | — | Jūsų | kortelėje | kad | Jūs esate | {m:alergiškas|f:alergiška} | — | penicilinui. | Ar | tai | teisinga?",
       "Kortelėje matau, kad esate {m:alergiškas|f:alergiška} penicilinui. Ar tai tiesa?",
       { flags: { 2: "“in” has no separate word: the locative kortelėje carries it (a possessive intervenes).", 8: "“to” has no separate word: the dative penicilinui carries it.", 10: FLAG_IS } })],
     allergy_which: [t("What | are | you | allergic | to?", "Kam | esate | Jūs | {m:alergiškas|f:alergiška} | —?", "Kam esate {m:alergiškas|f:alergiška}?",
@@ -916,7 +916,7 @@ export const doctor: SituationDef = {
     side_rash: [t("If | you | get | a | rash, | stop | and | call | us.", "Jei | Jums | atsiras | — | bėrimas, | nustokite | ir | paskambinkite | mums.", "Jei atsiras bėrimas, nustokite gerti ir paskambinkite mums.")],
     side_sym: [t("It | can | make | you | a little | sleepy.", "Jie | gali | sukelti | Jums | truputį | mieguistumo.", "Nuo jų gali būti šiek tiek mieguista.", { flags: { 0: FLAG_MED + " Hence Jie." } })],
     side_none: [t("Not really. | It's | very | gentle.", "Nelabai. | Jie yra | labai | švelnūs.", "Beveik jokio. Jie labai švelnūs.", { flags: { 1: FLAG_MED + " Hence Jie yra." } })],
-    alcohol: [t("Please | don't drink | alcohol | while | you're taking | them.", "Prašom | negerti | alkoholio, | kol | vartojate | juos.", "Kol vartojate, prašom negerti alkoholio.")],
+    alcohol: [t("Please | don't drink | alcohol | while | you're taking | them.", "Prašom | negerti | alkoholio | kol | vartojate | juos.", "Kol vartojate, prašom negerti alkoholio.")],
     drive_ok: [t("Yes, | it | won't make | you | sleepy.", "Taip, | jie | nesukels | Jums | mieguistumo.", "Taip, nuo jų nebus mieguista.", { flags: { 1: FLAG_MED + " Hence jie." } })],
     drive_careful: [t("Be | careful: | it | can | make | you | sleepy.", "Būkite | {m:atsargus|f:atsargi}: | jie | gali | sukelti | Jums | mieguistumą.", "Būkite {m:atsargus|f:atsargi}: nuo jų gali būti mieguista.",
       { flags: { 2: FLAG_MED + " Hence jie." } })],
@@ -973,14 +973,14 @@ export const doctor: SituationDef = {
       "Naudokite šildomąją pagalvėlę ir nekelkite nieko sunkaus.")],
     advice_tension: [t("Try | to rest, | and | drink | lots | of water.", "Stenkitės | pailsėti, | ir | gerkite | daug | vandens.", "Stenkitės pailsėti ir gerkite daug vandens.")],
     come_back: [
-      t("Come | back | if | it doesn't get better.", "Ateikite | vėl, | jei | nepagerės.", "Jei nepagerės, ateikite vėl."),
-      t("And | come | back | if | it doesn't get better.", "Ir | ateikite | vėl, | jei | nepagerės.", "Ir jei nepagerės, ateikite vėl."),
+      t("Come | back | if | it doesn't get better.", "Ateikite | vėl | jei | nepagerės.", "Jei nepagerės, ateikite vėl."),
+      t("And | come | back | if | it doesn't get better.", "Ir | ateikite | vėl | jei | nepagerės.", "Ir jei nepagerės, ateikite vėl."),
     ],
     // the answer to "What if it doesn't get better?" (never "And come back…")
-    come_back_q: [t("Come | back | if | it doesn't get better.", "Ateikite | vėl, | jei | nepagerės.", "Jei nepagerės, ateikite vėl.")],
+    come_back_q: [t("Come | back | if | it doesn't get better.", "Ateikite | vėl | jei | nepagerės.", "Jei nepagerės, ateikite vėl.")],
     feel_better: [
       t("Feel | better!", "Jauskitės | geriau!", "Greičiau pasveikite!"),
-      t("I | hope | you | feel | better | soon!", "Aš | tikiuosi, kad | Jūs | pasijusite | geriau | greitai!", "Tikiuosi, greitai pasijusite geriau!"),
+      t("I | hope | you | feel | better | soon!", "Aš | tikiuosi | Jūs | pasijusite | geriau | greitai!", "Tikiuosi, greitai pasijusite geriau!"),
     ],
   },
 
