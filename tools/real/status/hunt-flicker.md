@@ -21,6 +21,8 @@ no new light
 
 - **Station kiosk.** Casings on both sides shared the back plane and top of the green board. Seated them 8 mm farther back and down into the counter. Removed six pairs in each station.
 
+- **Trattorias.** Looking up at the pass, the beam and plaster competed across its underside. Dropped the beam 8 mm. Three pairs removed in each room. The station and trattoria packs match their originals in both games.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
