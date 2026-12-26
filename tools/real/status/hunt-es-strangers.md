@@ -53,3 +53,9 @@ In addition to check_strangers.ts, I fed all 60 cast variants through Strangers 
 The game puts the sail 7.6 m above the boy (TownActor.props) and runs the line from its own hand. From the walking camera the thing he says to look at can be out of the picture. In handiwork.ts and belongings.ts I used his red diamond with bows and a fish with a striped back and fins, bamboo spars, a reel, and a bowed string from the reel to the bridle. Shortened the line in the look only. The game still supplies the dips and turns. Reset the bearing when he returns and hide the string until the first hand pose.
 
 The mesh check counts 176 and 116 triangles for the two sails, 92 for the spool and 80 for the strand. Both variants ran through the rig check on each tier.
+
+## Studying the map and carrying the shopping
+
+HOLDS gave both the man unfolding a map and the woman with a tablet two leaves of the café menu. It put a market bag in one hand and a basket in the other, and used a taped brown parcel for the cake. In strangers.ts and handiwork.ts the open street plan now uses the wider newspaper grip. The tablet is rigid, the cake has a lidded carton and ribbon and both hands hold market bags. The mesh checks measure the plan at 493 mm, tablet at 255 mm and carton at 272 mm wide. Repeated the 120 pose checks.
+
+Through 4b8333c69, comparing the changed game modules against 44a57e0fd with esbuild.transform (minified ES2022) then gzip gave a delta of 11,282 bytes. This is a module estimate, before the final build splits chunks. No new textures, shader code or changes to resolution.

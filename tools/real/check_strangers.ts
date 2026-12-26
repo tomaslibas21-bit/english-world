@@ -24,5 +24,5 @@ for (const [id, kind] of [["bike"], ["bike","small"], ["fish_bucket"], ["cart","
   ["cart","marquesitas"], ["hammocks"], ["hammocks","sombreros"], ["shoeshine_box"]]) check(wareShape(id, kind), [id,kind].join(" "));
 
 check(chair(), "seat");
-for (const id of ["kite","sail","thread","chair_fan","net","water_jug","watering_can","microphone","bracelet","fruit_cup"]) check(handShape(id),id,false,true);
+for (const id of ["map","tablet","cake_box","kite","sail","thread","chair_fan","net","water_jug","watering_can","microphone","bracelet","fruit_cup"]) check(handShape(id),id,false,true);
 check(handShape("sail","fish"),"fish kite",false,true);

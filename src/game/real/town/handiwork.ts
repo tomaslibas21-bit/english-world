@@ -85,6 +85,45 @@ function bracelet(s: Shapes) {
   for (const i of [-1,1]) line(s,[0,-0.11,0],[i*0.012,-0.147,0.006*i],0.0025,blue,4);
 }
 
+// The tourist opens a street plan between both hands. The folds match the
+// newspaper pose. Leave the paper showing between the blocks for the roads.
+function plan(s: Shapes) {
+  const tiles = [hex("#e2ad7c"),hex("#d88d58"),hex("#87ab69")], sea = hex("#55b9c9");
+  for (const sign of [-1,1]) {
+    const at = (u: number,y: number): N3 => [sign*u*Math.cos(0.42),y,u*Math.sin(0.42)];
+    const panel = (a: number,b: number,y: number,h: number,c: RGB) =>
+      s.grid([[at(a,y),at(b,y)],[at(a,y+h),at(b,y+h)]],c,1,sign<0);
+    for (let j=0;j<7;j++) {
+      const y = -0.175 + j*0.05;
+      panel(0,0.27,y,0.009,cream);
+      for (let i=0;i<5;i++) {
+        const x=i*0.054;
+        panel(x,x+0.009,y+0.009,0.041,cream);
+        panel(x+0.009,x+0.054,y+0.009,0.041,
+          j>4+(i%3===0?1:0) ? sea : tiles[(i*5+j*4+sign+3)%3]);
+      }
+    }
+    panel(0,0.27,0.175,0.009,cream);
+    line(s,at(0,-0.071),at(0.165,-0.071),0.0045,red,4);
+    line(s,at(0.165,-0.071),at(0.165,-0.071+sign*0.1),0.0045,red,4);
+  }
+}
+
+function tablet(s: Shapes) {
+  s.box(0,0,0.03,0.26,0.177,0.011,DARK);
+  s.box(0,0,0.036,0.24,0.157,0.002,blue);
+  s.lathe([-0.113,0.07,0.024],[[0,0],[0.009,0],[0.009,0.003],[0,0.003]],STEEL,0.2,12,[-Math.PI/2,0,0]);
+  s.lathe([-0.113,0.07,0.02],[[0,0],[0.0065,0]],DARK,0.1,12,[-Math.PI/2,0,0]);
+}
+
+function cake(s: Shapes) {
+  s.box(0,0,0,0.27,0.164,0.256,cream);
+  s.box(0,0.068,0,0.278,0.036,0.263,hex("#eea197"));
+  s.box(0,0,0,0.021,0.177,0.266,red);
+  s.box(0,0,0,0.281,0.174,0.021,red);
+  for (const d of [-1,1]) s.tube([[0,0.095,0],[0.04*d,0.12,0],[0.054*d,0.102,0],[0,0.094,0]],0.007,red,0.75,6,0,11);
+}
+
 function spool(s: Shapes) {
   line(s,[0,-0.096,0],[0,0.118,0],0.015,amber,10);
   line(s,[0,0.061,0],[0,0.113,0],0.039,cream,12);
@@ -135,7 +174,7 @@ function thread(s: Shapes) {
   s.tube([[0,0,0],[0.055,0.25,0],[0.074,0.5,0],[0.055,0.75,0],[0,1,0]],0.005,cream,1,4,0,10);
 }
 const things: Record<string,(s: Shapes, kind?: string) => void> = {
-  kite:spool, sail, thread, chair_fan:fan, net, water_jug:jug, watering_can:wateringCan, microphone:mic, bracelet, fruit_cup:cup,
+  map:plan, tablet, cake_box:cake, kite:spool, sail, thread, chair_fan:fan, net, water_jug:jug, watering_can:wateringCan, microphone:mic, bracelet, fruit_cup:cup,
 };
 export const inHand = (id: string) => Object.hasOwn(things,id);
 export function handShape(id: string, kind?: string) {

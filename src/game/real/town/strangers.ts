@@ -28,8 +28,8 @@ const natural = (c: string, h: number) => { const n = parseInt(c.slice(1), 16), 
 /** What the game puts into their hand, as the townspeople hold it (folk/doing.ts). Anybody else has their hands free. */
 const parcel: Busy = { do: "parcel" }, bag = (tint: string): Busy => ({ do: "bag", tint }), sheet = (tint: string): Busy => ({ do: "menu", tint }), HOLDS: Partial<Record<StreetProp, Busy>> = {
   package: parcel, box: parcel, cake_box: parcel, pie: parcel, water_jug: parcel, flowers: { do: "flowers" }, watering_can: { do: "basket", left: true }, coffee_cup: { do: "drink" }, water_bottle: { do: "drink", thing: "glass" }, fruit_cup: { do: "drink", thing: "glass" }, coconuts: { do: "drink", thing: "coconut" },
-  phone: { do: "phone" }, camera: { do: "look", thing: "camera" }, postcard: { do: "look", thing: "letter" }, map: sheet("#2f6d86"), guidebook: sheet("#a8433a"), tablet: sheet("#2b3036"), clipboard: { do: "order" }, mailbag: bag("#6b4a30"), bread_bag: bag("#c9b48c"),
-  market_bags: { do: "bag", tint: "#8a5a34", also: "basket" }, net: { do: "paper" },
+  phone: { do: "phone" }, camera: { do: "look", thing: "camera" }, postcard: { do: "look", thing: "letter" }, map: { do: "paper" }, guidebook: sheet("#a8433a"), tablet: sheet("#2b3036"), clipboard: { do: "order" }, mailbag: bag("#6b4a30"), bread_bag: bag("#c9b48c"),
+  market_bags: { do: "bag", tint: "#8a5a34", also: "bag", alsoTint: "#31786e" }, net: { do: "paper" },
   kite: { do: "flowers" }, chair_fan: { do: "flowers" }, microphone: { do: "flowers" }, bracelet: { do: "look", thing: "letter" },
 }, holds = (c: StreetCast): Busy => ({ ...(c.propKind === "newspaper" ? { do: "paper" as const } : HOLDS[c.prop!] ?? { do: "free" as const }) });
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
