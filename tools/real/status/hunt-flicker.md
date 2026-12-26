@@ -76,6 +76,8 @@ no new light
 
 - **Plastic crates.** Their top rim ran 4 mm down the sides. Raised it to sit on the sides in `details.ts`. Removed the shared contact in both games including all remaining pairs in the Maple trattoria.
 
+- **Planters.** The inner lining repeated the inside of the rim. Dropped it 12 mm in `home.ts`. Both offices lost the remaining planter hits.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
