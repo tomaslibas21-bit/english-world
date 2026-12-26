@@ -2,10 +2,12 @@
 import * as THREE from "three";
 import { Kit } from "../kit";
 import { looseMaterial, materials, type Look } from "../materials";
+import { Drone } from "../sound/plane";
 import type { Stage } from "../stage";
 import { aeroplane, HITCH } from "./plane-shape";
 
 export interface Tow {
+  audible: boolean;
   position: THREE.Vector3;
   banner: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   size: readonly [number, number];
@@ -74,6 +76,7 @@ function rope() {
 }
 
 export class BeachPlane {
+  private drone = new Drone();
   private root = new THREE.Group();
   private plane: ReturnType<typeof aeroplane>;
   private cloth: ReturnType<typeof sail>;
@@ -100,7 +103,7 @@ export class BeachPlane {
     stage.group.add(this.root);
   }
 
-  update({ position, banner, size: [w, h] }: Tow, dt: number, cam: THREE.PerspectiveCamera) {
+  update({ audible, position, banner, size: [w, h] }: Tow, dt: number, cam: THREE.PerspectiveCamera) {
     const t = this.stage.time.value, body = this.plane.group, cloth = this.cloth;
     const dx = position.x - this.was.x;
     if (dx > 0) this.pitch += (Math.atan2(position.y - this.was.y, dx) - this.pitch) * (1 - Math.exp(-dt * 3.2));
@@ -136,10 +139,12 @@ export class BeachPlane {
     this.first += dt;
     const alpha = smoothstep(this.first, 0, 0.38) * smoothstep(position.x, -155, -141) * (1 - smoothstep(position.x, 150, 165));
     this.root.traverse(o => { if (o instanceof THREE.Mesh) o.material.opacity = alpha; });
+    this.drone.pass(position, cam, audible ? alpha : 0);
     this.line.material.opacity = alpha * Math.max(0.4, Math.min(1, 31 / cam.position.distanceTo(position)));
   }
 
   dispose() {
+    this.drone.stop();
     this.root.removeFromParent();
     this.root.traverse(o => {
       if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) { o.geometry.dispose(); o.material.dispose(); }

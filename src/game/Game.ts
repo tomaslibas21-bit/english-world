@@ -4074,7 +4074,7 @@ export class Game implements GameApi {
         const ads = this.ads;
         if (!ads?.["plane"].craft.visible) return null;
         const board = ads["banner"];
-        return board.mesh.visible ? { position: ads["plane"].craft.position, banner: board.mesh, size: board.spot.size } : null;
+        return board.mesh.visible ? { position: ads["plane"].craft.position, banner: board.mesh, size: board.spot.size, audible: this.ambienceAllowed() } : null;
       },
       flight: () => this.flight ? this.flight.t : null,
       place: () => this.room && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("photowalk") || (this.modes.owns("barista") && !this.barista?.active) || (this.modes.owns("gym") && !this.gym.view()) || (this.modes.owns(READING_SEAT) && this.libraryChair === null)) ? this.zone.id : null,

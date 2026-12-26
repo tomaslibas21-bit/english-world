@@ -19,3 +19,9 @@ of The Pier fills the view and hides most of the pass. I am also checking
 the open shore and looking out from the pier. The game caps each step at
 50 ms, so on this software renderer I sample game time as well as waiting
 four seconds. Still to check are both screen shapes, moving shade and sound.
+
+The motor uses a Web Audio periodic wave, slow throttle variation and a
+small Doppler shift. It follows the world bus, ambience switch and volume.
+An offline Chromium render at full volume, 36 m in from the flight path,
+measured −42 dBFS per side on centre and −52/−65 dBFS 100 m to the west,
+swapped to the east, silent at 150 m and after stop. Type check passed.
