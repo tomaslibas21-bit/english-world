@@ -61,6 +61,15 @@ function across(a: Pose, b: Pose, t: number, lift: number) {
   return at(p, a.q.clone().slerp(b.q, u));
 }
 
+// Slide along the fan first. Turning immediately would sweep the lower
+// corner through the thumb. Reverse the slide for a draw into a full hand.
+function withdraw(slot: Pose, end: Pose, t: number, lift: number) {
+  const away = ss(0, 0.25, t) * (1 - ss(0.25, 0.84, t));
+  const card = across(slot, end, (t - 0.2) / 0.8, lift);
+  card.p.add(V3(0, away * 0.112, 0).applyQuaternion(slot.q));
+  return card;
+}
+
 // Dan and Nora hold the fan in the outside hand, with the other free to give and receive.
 export const holding = { dan: 1, nora: 0, learner: 0 } as const;
 function fan(id: Player, t: number, active: boolean): Pose {
@@ -168,7 +177,7 @@ export class FishTable {
           if (move?.from === id && word === move.word) return;
           const slot = inHand(f, i, shown.length, id === "learner" && v.picked === word);
           const mate = move?.to === id && move.paired && word === move.word;
-          this.draw(mate ? across(slot, pair(id, pile.length, -1, 0), move.t, 0.059) : slot, tile(word));
+          this.draw(mate ? withdraw(slot, pair(id, pile.length, -1, 0), move.t, 0.041) : slot, tile(word));
         });
         pile.forEach((word, i) => {
           for (const side of [-1, 1]) this.draw(pair(id, i, side, 1), tile(word), i === 0);
@@ -178,7 +187,9 @@ export class FishTable {
         const { from, to, word, paired, t } = move;
         const start = from === "pond" ? pond(v.pond) : inHand(this.fans[from], hands[from].indexOf(word), hands[from].length);
         const end = paired ? pair(to, pairs[to].length, 1, 0) : inHand(this.fans[to], hands[to].length, hands[to].length + 1);
-        const card = across(start, end, t, from === "pond" ? 0.194 : 0.119);
+        const card = from !== "pond" ? withdraw(start, end, t, 0.073)
+          : paired ? across(start, end, t, 0.194)
+          : withdraw(end, start, 1 - t, 0.162);
         this.moving.copy(card.p);
         this.draw(card, tile(word));
       }

@@ -3,7 +3,7 @@ import type * as THREE from "three";
 import { DINING_SEATS } from "../../gofish/framing";
 import { PLAYERS, type Npc, type Player } from "../../gofish/logic";
 import type { GoFishView } from "../../gofish/mode";
-import { BALL, CLA, FOOT, HEAD, NECK, S1, S2, S3, SIDE, THIGH, V3, near, turn, type Puppet } from "../cars/puppet";
+import { BALL, CLA, FOOT, HEAD, NECK, S1, S2, S3, SIDE, THIGH, Q4, V3, frame, near, turn, type Paw, type Puppet } from "../cars/puppet";
 import { Actor3, Me, walkOf, type Figure, type Grip } from "./figure";
 import { CLOTH, FishTable, holding } from "./gofish-things";
 import { contact } from "./small";
@@ -54,6 +54,24 @@ function pinch(fig: Figure, s: 0 | 1) {
   return g;
 }
 
+// The fingertip that lies lowest varies with the hand. Figure.touch locates
+// the index and middle pads, but a relaxed thumb can hang below them.
+const clearances = new WeakMap<Paw, number>();
+function aboveCloth(paw: Paw, grip: Grip, sign: number) {
+  let lift = clearances.get(paw);
+  if (lift === undefined) {
+    const rot = frame(Q4(), V3(-sign, 0, -0.16), V3(0, -1, 0.12)).multiply(grip.hold);
+    paw.lay(grip.deg);
+    let low = 0;
+    for (let i = 0; i < 5; i++) {
+      for (const point of paw.chain(i)) low = Math.min(low, point.sub(grip.c).applyQuaternion(rot).y);
+    }
+    lift = 0.006 - low;
+    clearances.set(paw, lift);
+  }
+  return lift;
+}
+
 /** Pinch the lower outside edge. The spare hand rests at the table edge and follows a pass. */
 function hands(fig: Figure, id: Player, table: FishTable, v: GoFishView, shadow: THREE.Mesh) {
   const s = holding[id], side = s ? -1 : 1, { p, q } = table.fans[id], seat = DINING_SEATS[id];
@@ -62,10 +80,11 @@ function hands(fig: Figure, id: Player, table: FishTable, v: GoFishView, shadow:
   const reach = move && (give || take) ? Math.sin(Math.PI * move.t) : 0;
   const local = (x: number, y: number, z: number) => V3(x, y, z).applyQuaternion(turn(0, seat.rot, 0));
   const rest = (hand: 0 | 1, sign: number, lift: number) => {
-    const at = local(sign * (0.214 - lift * 0.045), CLOTH + 0.009 + lift * 0.109, 0.46 + 0.108 * lift);
+    const grip = fig.touch(hand, 0.003), gap = aboveCloth(fig.paw(hand), grip, sign);
+    const at = local(sign * (0.214 - lift * 0.045), CLOTH + gap + lift * 0.109, 0.46 + 0.108 * lift);
     at.add(V3(seat.x, 0, seat.z));
     fig.reach[hand] = { at, up: local(-sign, 0, -0.16), palm: local(0, -1, 0.12 + lift * 0.4),
-      grip: fig.touch(hand, 0.003), elbow: local(sign * 0.94, -0.65, -0.4), k: 1 };
+      grip, elbow: local(sign * 0.94, -0.65, -0.4), k: 1 };
     return at;
   };
   if (cards) {
