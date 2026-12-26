@@ -7,6 +7,7 @@ I used `origin/realistic-sample` at `edb71bce7`. I took the fifty minutes in the
 ## Findings before repair
 
 - **Unreadable boat names on both sides.** Walking up to the beached fishing boats or looking across the motorboat bows one sees a blank band. `sea/boats.ts` paints name and number into a canvas but draws the front faces only. On the right the cross product of increasing z and increasing height points to −x. On the left the winding reverses with the hull, again facing inward. I counted no outward triangles on either model and checked both sides from the same height on both tiers. The Mexican names and QR registrations belong in Puerto Colibrí. The boat builder is shared with Maple Harbor.
+- **Gear protrudes through all three beached fishing boats.** A triangular white patch breaks the red underside below the bow on the +x side of each hull. Casting from outside at the cooler vertices in the actual `Boats` mesh shows penetration up to 120 mm on phone and 119 mm on computer. They all carry the same box at local x = 0.2.
 - **Five towels disappear into the shore.** Walking seaward past the loungers, the landward edge of the striped cloth breaks up, most obviously the pink one at (−58.4, −70.4) on both tiers. Sampling every vertex of the nine strips against `groundY` gives the following ranges in mm, west to east, including the change of slope at −70.6. A negative height means sand in front of the fabric.
 
   | x | −85 | −58.4 | −1 | 36.5 | 82.5 |
@@ -20,7 +21,7 @@ I used `origin/realistic-sample` at `edb71bce7`. I took the fifty minutes in the
 
 ## Walk
 
-I staged matching phone (640 × 360) and computer (864 × 486) views at about 1.65 m above the local surface, including talk positions, downward looks beside objects and views back towards shore. Both full-town runs of `town_at.mjs` reached their 400-second limit before the first image. I am retrying with longer waits. For close inspection I also rendered the actual beach, promenade props, boats and sand in isolation via `browser.mjs`, using plain materials and level water. These views test geometry, without people, foliage, other districts or baked lighting. I excluded absent details caused by the harness. The regular town sample also omits ride boats and some actors.
+I staged matching phone (640 × 360) and computer (864 × 486) views at about 1.65 m above the local surface, including talk positions, downward looks beside objects and views back towards shore. Both full-town runs of `town_at.mjs` reached their 400-second limit before the first image. I am retrying with longer waits. For close inspection I also rendered the actual beach, promenade props, boats and sand in isolation via `browser.mjs`, using plain materials and level water. These views test geometry, without people, foliage, other districts or baked lighting. I excluded absent details caused by the harness. The regular town sample also omits ride boats and some actors. The longer phone run did render the learner approaching El Muelle. The gap in the rope binding on the left post is visible under the normal lights too (404,586 triangles, 205 calls).
 
 `check_hang.ts 300` flagged the hammock and its two rope wraps on this stretch. The separate `plants.ts` function `tied` centres the two stems through those rings at 1.74 m, so these are false positives for a test of static pieces alone.
 
@@ -77,3 +78,28 @@ The two numbers give phone and computer, in that order. I judged visible support
 | bench | 7.5 / 7.5 | Twin globes merge in profile. Bases meet paving. |
 | wall | 8 / 8 | Seating leaves the stair opening clear. |
 | end | 7.5 / 7.5 | Sparse at the bend. The last bench faces the sea. |
+
+### Repeat the close views
+
+Use `town_at.mjs` with the following positions and targets. Add `--phone` for the cheaper run. For the name check, add the boats from `sea/harbour.ts` in order, and face each bow from either side. The ordinary town sample alone cannot show them.
+
+```json
+{
+  "gate": [[-30,1.8,-60.2],[-30,2.4,-66],55],
+  "cart": [[-14,1.8,-59.95],[-14,1.55,-63.6],54],
+  "talk": [[-14.3,1.8,-61.9],[-14,1.5,-63.9],48],
+  "fruit": [[-13.43,1.8,-62.37],[-14,1.16,-63.56],51],
+  "surf": [[-50.5,1.67,-68.2],[-44.3,1.57,-68.15],55],
+  "boards": [[-49.5,1.66,-66.1],[-48,1.04,-67.6],55],
+  "towel": [[-58.7,1.55,-71.92],[-58.4,0.15,-70.4],56],
+  "sand": [[-85,1.55,-71.86],[-85,0.02,-70.3],56],
+  "rack": [[-45.1,1.65,-68.5],[-42.55,1.15,-68.15],56],
+  "kayaks": [[-39.5,1.65,-67.2],[-42,1.26,-68.3],54],
+  "castle": [[6.5,1.63,-68.6],[6.15,0.25,-70.3],58],
+  "menu": [[-28.5,1.97,-72.15],[-27.9,1.28,-73.55],54],
+  "terrace": [[-33.5,1.97,-69.84],[-34.4,1.16,-70.05],56],
+  "crates": [[21.1,1.66,-66.85],[21.1,0.27,-68],53],
+  "pink": [[25.4,1.6,-72.2],[23.5,0.6,-70.4],56],
+  "slip": [[-14.6,1.51,-73],[-11.8,0.51,-74.45],58]
+}
+```
