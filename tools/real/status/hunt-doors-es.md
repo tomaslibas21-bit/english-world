@@ -43,3 +43,9 @@ I exercised the actual prepare, failed-room and leave methods with a stub for co
 Previously all attempts to decode a room texture used the very same URL. Three responses from a bad cached file meant a missing light (the game draws its own room), missing field (no room lighting on people), or a black view through a window. The photo sheet got just one try and left blue rectangles. I simulated a bad cached success with good bytes under a fresh URL. Before, light and view both returned null, photos failed. Now room.ts opts in to a fresh URL on loadPicture retries in thrift.ts, and photos.ts tries once more within its existing timeout. All three decoded on try two. No changes to the common path on success. check_door_assets.ts checks both loaders and cache reuse without network access.
 
 A server that keeps delivering broken optional pictures still gives the degraded result above. Those pictures are part of the finished room. They won't change until a rebuild. A missing required light takes the reconnect path above. I kept all normal line-stall limits.
+
+## Station bench
+
+Pili sat at (−3.40, 1.02), nine centimetres beyond the end of the wooden bench centred at −5, width 3.02 m. Only 4 of 20 vertical probes over a 24 by 18 cm patch under the hips touched a seat on either tier. I moved just that room spot in rooms/station.ts to x = −3.77, leaving 53 cm to Ana and 25 cm to the armrest. Both tiers now have 20 of 20 hits. Seat surface 0.441 m, floor at shoe positions 0.004 m, no low obstruction ahead.
+
+The old guest measurements are keyed by position. The new spot uses the existing 32 mm allowance for a seat without a measured entry or an explicit action (0.409 + 0.032 = 0.441). No edits to folk or the bench. The new check_door_seats.ts found only Pili below half support in the station before the change and passed all seven positions afterwards.
