@@ -149,11 +149,15 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .scene-backdrop { background: #101719; }
 [data-look="film"] .view-chip button { border-color: rgba(12, 19, 21, 0.7); }
 
+[data-look="film"] .convo .inputbar .mic { height: auto; min-height: 52px; padding-block: 4px; }
+@container (width > 540px) {
+  [data-look="film"] .convo-head .toggle { width: auto; min-width: 44px; padding-inline: 6px; }
+}
+
 /* A long microphone hint must leave room for the answers, even with double-size letters. */
 @media (orientation: landscape) {
   [data-look="film"] .convo[data-phase="you"]:not([data-keyboard]) .choices-window { min-height: min(28%, 104px); }
   [data-look="film"] .convo:not([data-keyboard]) .yt-bottom { flex-shrink: 1; overflow-y: auto; overscroll-behavior: contain; }
-  [data-look="film"] .convo .inputbar .mic { height: auto; padding-block: 4px; }
   [data-look="film"] .convo .mic-status { max-height: 3lh; overflow-y: auto; }
 }
 @media (max-height: 520px) and (orientation: landscape) {

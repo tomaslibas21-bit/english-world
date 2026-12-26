@@ -40,6 +40,10 @@ try {
           const r = button.getBoundingClientRect();
           if (!button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) bad.push(selector);
         }
+        for (const label of document.querySelectorAll(".convo-head .toggle, .inputbar .mic > span")) {
+          const box = label.closest("button").getBoundingClientRect(), r = label.getBoundingClientRect();
+          if (r.y < box.y - 1 || r.bottom > box.bottom + 1 || label.scrollWidth > label.clientWidth + 1) bad.push(label.textContent);
+        }
         return { bad, height: get(".yt-scroll").clientHeight };
       }, [scale, typing]);
       const name = `${width}×${height} ×${scale} ${typing ? "typing" : "speaking"}`;
