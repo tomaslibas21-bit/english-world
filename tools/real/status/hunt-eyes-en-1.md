@@ -14,6 +14,8 @@ Repeat with `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tool
 
 The phone repeat shows both words from A1, A3 and a step under the canopy. At A2 the narrow 35° shot still points at the old location, leaving the end of the word at the edge. At the same spot and aim with a walking field of 55° both words fit without overlap. The sliding door seam now falls between Baggage and Claim from A5.
 
+**Roadside fuel prices.** Both sides of the mast at (104.2, 2.2) quoted $4.29 for premium and $3.99 for diesel, ten cents more per gallon than learners hear in `src/content/situations/s71b-gas.ts` (301–303) and see at the counter in `maple/r-gas-station.ts` (203). In `maple/s3-gas.ts` I changed those two prices only. I ran `prices(k)` and compared the two resulting sets of labels with the lesson and the indoor board. Both now show $3.49 regular, $4.19 premium, $3.89 diesel. Plus is unquoted in the lesson and unchanged. Type check clean.
+
 **Luggage trolleys.** In A8 and A9 a deck emerged from the hydrangea. The six rigid decks were 86 cm long and spaced just 27 cm apart at exactly the same height. A player walking past could see edges cutting across the trays. I counted 128 trolley vertices inside the tub's maximum radius below its rim, up to 19.7 cm in. The front wheel also stopped 3 cm below the tray.
 
 In `town/east.ts` I parked two carts separately in the gap between the same tubs. Each has forks supporting the wheels, bars connecting the grip to the deck and a small hand luggage rack. The decks now have 29.8 cm between them. The closest low vertices are 21 cm outside both tub envelopes, with the wheels down at pavement height (0.152 m). The carts went from 1,848 to 1,212 triangles together. Type check clean.
@@ -35,3 +37,11 @@ I used the same cameras with `tools/real/town_at.mjs` on phone and computer.
 | A7 | 131.7, 1.65, -3.75 → 133.25, 0.78, -3.12, 62° | 7.7 | — | Convincing bench, plain cases without much detail. |
 | A8 | 132.25, 1.65, -12.1 → 133.28, 0.88, -13.8, 61° | 4.8 | — | Tray edges flash through each other. A flower tub occupies the front cart. |
 | A9 | 131, 1.65, -17.8 → 133.3, 1.95, -8, 60° | 5.5 | — | A shelf sticks out past the hydrangea with the cart hidden inside it. |
+| T1 | 132.2, 1.65, -7.5 → 125.95, 1.65, 1.3, 55° | 8.1 | — | Clear way out from the terminal to the yellow cab. |
+| T2 | 129.25, 1.65, -2.35 → 127.2, 1.5, 2.16, 60° | 7.6 | — | Taxi is just legible past the column. Two plastic chairs are very plain. |
+| T3 | 122.35, 1.65, -1.3 → 126.1, 1.75, 1.4, 55° | 5.9 | — | A street lamp covers the T beside the driver. |
+| T4 | 125.1, 1.65, 3.99 → 127.1, 1.65, 4.95, 56° | 8.2 | — | Four prices readable from near the post. |
+| T5 | 124.1, 1.65, 1.53 → 126.4, 1.38, 1.95, 60° | 7.6 | — | The far end of the shelter cuts the board at an angle. |
+| T6 | 129, 1.65, 1.13 → 128, 0.85, 2.8, 60° | 7.6 | — | Case sits on its wheels. Back of the bench looks thin. |
+| T7 | 124.3, 1.65, 0.42 → 120, 1.1, -1.5, 56° | 8.3 | — | Marked cabs sit in their bays and leave the footway clear. |
+| T8 | 116.5, 2.2, -7.4 → 125, 1.7, -1, 42° | 6.7 | — | From across the lane the standard hides the i of Taxi. |

@@ -7,7 +7,7 @@ import { PAINT as P, door, front, gable, sash, sign, wallLamp } from "./house";
 import { panes } from "./s3-glass";
 
 export const red="#a82726";
-const grades=[["Regular","3.49"],["Plus","3.89"],["Premium","4.29"],["Diesel","3.99"]];
+const grades=[["Regular","3.49"],["Plus","3.89"],["Premium","4.19"],["Diesel","3.89"]];
 
 // Two faces, on the old pair of posts. The fourth row fits below the
 // tree crown when read from the corner.
