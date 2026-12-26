@@ -16,6 +16,7 @@ I followed the 50-minute order for the four English interiors at `origin/realist
 ## Left for others
 
 - The camera sweep marked one jump over 1.2 m. At (17.7, −12.4) in the airport, yaw 4.900896 on a portrait phone, frame 55,757 pulls the lens from (20.554, 2.238, −12.980) to (19.321, 2.212, −12.833) in 1/60 s. This is the rear wall limit, with no tall partition nearby. The room extends to z = −13, and `Follow.update` brings a shot back in if it would see through the wall. I left the shared camera and the room boundaries alone. Neither tier saw outside in 62,500 samples each. I used esbuild with the English file overlay and `import.meta.env.DEV=false` for `check_camera.ts`, since plain Node stops in `six.ts`.
+- In the first three computer pictures of car rental with guests, Mark's white coffee cup and the dark shoe contacts near the guide rack appeared without him. The basket and paper by the car have the same issue. The matching phone picture shows the owners. The customer at the right stool also appeared only on the second computer shot. `src/game/real/folk.ts` waits up to three seconds for the room guests and has no lighter model ready in the meantime. The test ran on a slow software renderer. I could reproduce the missing owners but cannot time this on player hardware. This belongs to guest loading and rendering. I left the people and their belongings alone.
 - Characters are out of scope. Jake’s badge says Andrés and the computer close-up on Dr. Carter shows a rigid grey band at her neck. The doctor, rental agent and five English airport contacts have matching actor IDs. The sample also draws an extra customs officer from the shared plan, filtered in normal English play. In the clinic, `check_folk.ts --moments=12` checked through the seated reader, then stopped at `check_folk.ts:108` on an undefined count. The reader's check showed 3 mm of contact with his paper and no knee strike. I did not change people or infer a knee strike from the table overlap.
 
 ## First pass, phone
@@ -27,11 +28,87 @@ I followed the 50-minute order for the four English interiors at `origin/realist
 | clinic | 5.2 | The rail strikes through the name at aisle height. The hooks stick up. The blue strip stops in open floor. The reader sits on a bench built through a play table. |
 | car-rental | 7.8 | Good working counter and key board. The reading on the clerk's badge is Andrés, although the lesson calls him Jake. Cast is outside this assignment. |
 
-## First checks
+## Measurements and sound details
 
-- **Clinic.** The two 62 cm curtains leave 5.04 m open across the front of the exam bay. The shared `wardCurtain` now puts its hook tops 42 cm above the cloth. English `rooms/clinic.ts` puts the rail only 2 cm above it. The tops stick 38 cm above the 22 mm rail. The blue strip finishes at (1.35, −1.60), 1.61 m from the learner's mark (1.50, −3.20) for Dr. Carter. The other route leads to Exam Room 2. `check_ways.ts clinic` passed before edits, as did all three other rooms. The 3 cm support check found no disconnected pieces.
+- **Clinic.** The two 62 cm curtains leave 5.04 m open across the front of the exam bay. The shared `wardCurtain` now puts its hook tops 42 cm above the cloth. English `rooms/clinic.ts` puts the rail only 2 cm above it. The tops stick 38 cm above the 22 mm rail. The blue strip finishes at (1.35, −1.60), 1.61 m from the learner's mark (1.50, −3.20) for Dr. Carter. The other route leads to Exam Room 2. `check_ways.ts clinic` passed before edits, as did all three other rooms. The 3 cm support check found no disconnected pieces before or after in the clinic.
 - **Airport.** I checked both likely readings of the oval bed. I measured the highest linen or leaf vertex in each bed on the computer and phone. The round bed seen at an angle at (1.75, 7.55) reaches 1.709 m on both. The slatted divider reaches 1.981 m, the two bench beds up to 1.823 m on computer and 1.725 m on phone. The oval baggage carousel island tops out at 1.403 m.
 - **Gas & Go shelf, 8.0/10 on both tiers.** The fronts already read Dory Oats, Quay Tea, Gull Crackers and more from (1.14, 1.65, 4.1) towards (1.14, .6, 3.01). They also show in the portrait walking view. The computer close-up has print down to the last row, including the soap boxes. The isolated dark gaps are places without boxes. The second ATM blocks the direct view from (2, 1.65, 4.52), inside its collider.
 - Commit `852e2fbc8` already guards against reusing a canvas after the game shrinks it to a pixel. A single fresh visit to a sample room runs with thrift off. I left `goods.ts` alone and added `tools/real/check_goods.mjs` to exercise the real upload and release with thrift on. All 64 labels matched byte for byte after rebuilding at 1024 and at 2048. All box centres were opaque.
 
-The baseline `npx tsc --noEmit -p .` printed nothing, including before filtering audio.
+- **Car rental.** The key, licence, card, map, contract, pen and GPS screens are on the counter. The sign and `s71a-rental.ts` agree on $39, $45, $55, $75 and $85 per day. Three days in the compact comes to the displayed $135. The $300 card hold, GPS at $12 and child seat at $10 also match. Stools, bags and the brochure stand leave a clear route to Jake.
+- **Other checks.** The airport boards show New York 482 arriving and Boston 223 departing at Gate 8. The two queue signs include the learner’s group 3. The forecourt prices inside Gas & Go read $3.49, $4.19 and $3.89 per gallon as in `s71b-gas.ts`. I checked the doctor’s clipboard, lamp, step, pain scale, glove sizes and the second exam-room sign.
+
+The final `check_ways.ts clinic gas-station car-rental airport` with the English overlay passed all four. Triangle totals use the assembled visible pieces including the phone reduction in `thinner`. The two room changes need fresh light. I did not bake. No shader, asset or shared file changed.
+
+The busiest pictures I measured were at the airport. The entrance gave 494,574 triangles on phone and the walking view gave 1,387,832 on computer, within 515,000 and 1,600,000 respectively.
+
+The baseline and subsequent `tools/real/heavy.sh npx tsc --noEmit -p .` checks printed nothing, including before filtering audio.
+
+## Views and marks out of 10
+
+The marks on each line are for the same view. A dash means no capture or no valid view. A fixed camera is 1.65 m high. ‘In’ and ‘walk’ follow the learner. Phone frames are 800 × 450 or 390 × 844 for entry and talk. Computer frames are 1280 × 720. I took the first set with the baked light, guests and the woman learner. The after marks judge the repaired details on the views repeated so far. I used `--raw` for the clinic and airport. The bright even light makes the geometry visible but cannot tell us the final colour or contact shadows. I used the computer for targeted comparisons, with more angles on phone.
+
+### Gas & Go
+
+| View | Phone | Computer | After | What stands out |
+| --- | ---: | ---: | ---: | --- |
+| door | 8.0 | 8.0 | — | Clear coffee and payment signs above the open aisle. |
+| shelf | — | — | — | Invalid camera inside the ATM. Taken again from the open aisle in pack. |
+| pack | 8.0 | 8.3 | — | Print and coloured bands on all three levels. A few dark gaps. |
+| in | 8.0 | — | — | Cartons are still legible behind the shoulder. |
+| walk | 8.0 | — | — | The hand truck clears the walk to the till. |
+| snack | 7.7 | — | — | A shopper covers part of the price strip. |
+| till | 4.0 | — | — | The sample shows Paco. The actual lesson needs Dot here. |
+| talk | 4.0 | — | — | The two IDs do not match at the handover. |
+| exit | 7.8 | — | — | An unobstructed door, a bare shelf end. |
+| cool | 7.6 | — | — | Repetitive bottles, but the glass strips and the water price read. |
+
+### Airport
+
+| View | Phone | Computer | After | What stands out |
+| --- | ---: | ---: | ---: | --- |
+| door | 7.6 | 7.6 | — | Baggage and check-in signs are easy to find. Dark stems rise into the gap. |
+| in | 7.6 | 7.6 | — | Compass inlay and signs carry the route in portrait. Thin plumes are jagged. |
+| fork | 4.7 | 4.5 | — | Magnified seed heads enter from the lower right at the fork towards arrivals. |
+| bed | 5.2 | — | — | A few spires loom over the asters in the round bed. |
+| reeds | 5.5 | — | — | Dark, spindly tufts reach through the top of the divider. |
+| seat | 5.0 | — | — | Plumes break up heads over the benches. The sign lists departing Flight 223. |
+| customs | 8.0 | — | — | Clear floor, good glazing and directional sunlight on the counters. |
+| bags | 8.0 | — | — | Tags, pen and papers on the desk. Hands on the counter. |
+| talk | 7.5 | — | — | Face clear, hands and arms bright in the sun, bare backdrop. |
+| gate | 8.0 | — | — | Gate 8, Boston 223, group sign and lane agree. |
+| exit | 8.0 | — | — | Exit and taxi signs line up well at the return split. |
+| right | 7.7 | — | — | The long divider frames the check-in desk. Clear floor ahead. |
+| claim | — | — | — | Close view of the carousel sign. |
+
+### Harbor Family Clinic
+
+| View | Phone | Computer | After | What stands out |
+| --- | ---: | ---: | ---: | --- |
+| door | 5.5 | 5.7 | 8.1 | Two strips of dark cloth far apart, hooks above their track. Both curtains frame the doctor. Nothing protrudes above the track. |
+| in | 6.0 | 6.0 | 8.3 | Fine letters break up. The blue strip peters out before the doctor. The entire name is readable above the blue route in portrait. |
+| rail | 4.5 | 4.5 | 8.4 | Steel cuts through the whole name. Both sets of hooks stick up. Both lines on the panel read intact above the bay. |
+| walk | 5.5 | 5.5 | 7.8 | The right curtain covers part of the doctor's plaque. Exam Room 1 and the doctor stay clear. The small desk plaque reads from inside. |
+| bed | 6.0 | 5.9 | 7.8 | The head cushion sits level on an incline, step and lamp in place. The pillow now lies along the headrest. The bay has a side screen. |
+| way | 5.0 | 5.0 | 8.2 | The floor number floats in the middle of the aisle. The strip now meets the opening below the Exam Room 1 sign. |
+| talk | 8.0 | 7.5 | 8 | Face and clipboard clear. The computer close-up shows a rigid neck band. The curtains stay out of the conversation. |
+| exit | 5.7 | 5.7 | 8 | The play tabletop grows through the bench. The exit greeting breaks up. The greeting is legible above the door and the bench has one top. |
+| kids | 7.8 | 8.0 | — | The other low table at the window clears both seated patients. |
+| seats | 7.6 | 7.9 | — | The second exam door is well marked. The flower heads look dark. |
+| play | — | — | 7.5 | Close view from the play mat. Paper, crayons and pad edges are separate. A block looks close to a shoe. |
+| mark | — | — | 8 | Looking at Carter from the end of the stripe. Face and clipboard fill the opening. The sign by the desk is visible. |
+
+### Car rental
+
+| View | Phone | Computer | After | What stands out |
+| --- | ---: | ---: | ---: | --- |
+| door | 8.2 | 5.5 | — | Counter and bags clear. On computer the cup and contact shadows appear without a guest. |
+| in | 8.0 | 5.5 | — | The lamp grazes the portrait edge. Cup and basket hang in midair on computer. |
+| walk | 8.0 | 5.9 | — | Clear approach. The cup and paper still lack owners on computer. |
+| key | 8.0 | 8.0 | — | Metal key on its tray with the cards and daily rates close by. |
+| counter | 7.9 | — | — | Forms and a pen lie flat. Hands look stiff. |
+| talk | 7.5 | — | — | The key rack reads clearly. Jake's badge says Andrés. |
+| exit | 8.1 | — | — | Both suitcases are clear of the way out. |
+| map | 7.7 | — | — | The map is pale. Chairs and coffee cups meet their supports. |
+| car | 7.9 | — | — | A little flat in the headlights. Good wheel and sill shadows. |
+| guide | 7.7 | — | — | Repeated brochure covers, distinct place names. |
