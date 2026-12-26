@@ -1,4 +1,4 @@
-New light needed — gym, pool-hall.
+New light needed — gym, pool-hall, dans-house.
 
 # Puerto Colibrí • rooms-es-6 • round two
 
@@ -14,7 +14,12 @@ I used the 50 minutes in the assignment and the rooms at `edb71bce7` (origin/rea
 
 **La Buchaca, along the right wall.** In `rooms/billiards.ts` moved the bull to 1.73 m and reduced the diameter to 45.1 cm with the painted rings, backing and missed throws to match. Kept the original picture resolution. Lowered the butt rest to 0.91 m. A shorter back clears the trim and the wire. The top rail now ends 81 mm off the wall behind the shaft, the brass stirrups go around it. Tips at 2.356 m. The extinguisher was hidden immediately behind a bin. Moved it and its sign 67 cm along the tiles and 12 cm up.
 
-- Confirmed in repeat phone views at (3.76, 1.65, −1.56) and (3.84, 1.65, 0.92). No shaft hidden by the rail, space above the rack, clear tank and hose, sign aligned. The board sits below the player's head height at its bottom and clears the timber by 35 mm. No unsupported pieces. 126815 room triangles on phone, down 73.
+- Confirmed in repeat views at (3.76, 1.65, −1.56) and (3.84, 1.65, 0.92). No shaft hidden by the rail, space above the rack, clear tank and hose, sign aligned. The board sits below the player's head height at its bottom and clears the timber by 35 mm. No unsupported pieces. 126815 / 187114 room triangles, down 73 each.
+
+**Casa de Diego, doorway, stove and market bag.** In `rooms/casa.ts` moved the broom and calendar onto the adjacent clear wall. Looking in from (3.2, 1.65, 4.42) the handle used to disappear through the open leaf, the dustpan behind it. The entry and shoe mat stayed put.
+
+- From (4.46, 0.86, −4.4) the oven pull came out through the middle of the towel. The cloth was folded 9.5 cm above the steel. Wrapped it round the actual 8 mm radius pull at y = 0.685, z = −5.175 and turned the outside towards the kitchen. The handle is visible only to either side now.
+- From (−0.75, 0.55, −0.82), two black corners showed through on phone. The top stripe was a cylinder wider than the narrowing bag. Inset the dark insert, tied the handles into the sides and followed the taper and wave in each stripe. Kept the first round's position, fruit and bread. No new triangles.
 
 ## First look
 
@@ -53,11 +58,26 @@ First marks out of ten for each pair, taking the weaker view where they differ. 
 |---|---:|---:|---|
 | Darts and cues | 5.6 | 8 | Oversize target high overhead, seven shafts through the top rail. |
 | Machines | 6 | 7.8 | Bin hides the red tank and blocks access, plain sides on the cabinets. |
-| Lamps from side | 7.6 | | Bright daylight at near end, arcade crops the lettering from this angle. |
-| Looking out | 7.8 | | Hard to see glass, convincing view through to the street. |
-| Bar | 7.8 | | Repeated bottle rows, small dishes and painted tiles break it up. |
-| Lounge | 7.9 | | Crowded calendar corner, distinct Dominó print and tiles in play. |
-| Memo | 8.1 | | Face clear of the plant and board, soft background. |
-| Walk in | 8.1 | | Learner hides far rail, approach to Memo clear. |
-| Felt | 8.1 | | Grain and oval of light legible, chalk both sides. |
-| Door | 8.3 | | All three shades in line with table, between lettering and bar. |
+| Lamps from side | 7.6 | 7.6 | Bright daylight at near end, arcade crops the lettering from this angle. |
+| Looking out | 7.8 | 7.8 | Hard to see glass, convincing view through to the street. |
+| Bar | 7.8 | 7.8 | Repeated bottle rows, small dishes and painted tiles break it up. |
+| Lounge | 7.9 | 7.9 | Crowded calendar corner, distinct Dominó print and tiles in play. |
+| Memo | 8.1 | 8.1 | Face clear of the plant and board, soft background. |
+| Walk in | 8.1 | 8.1 | Learner hides far rail, approach to Memo clear. |
+| Felt | 8.1 | 8.1 | Grain and oval of light legible, chalk both sides. |
+| Door | 8.3 | 8.3 | All three shades in line with table, between lettering and bar. |
+
+### Casa de Diego
+
+| View | First | Again | What shows |
+|---|---:|---:|---|
+| Stove | 5.7 | 8 | Oven pull slices the cloth. Transparent spice jars make lids look unsupported. |
+| Entry | 5.9 | 7.8 | Broom vanishes through door, pan buried. Good sightline to the street. |
+| Bag | 6.3 | 8 | Black pricks through red cloth, yellow band too wide. |
+| Aisle | 7.4 | 8 | Band stands away from rim, shoes clear of onions. |
+| Sofa | 7.5 | 7.5 | Dark patch on the woven arm, good seated contact and family pictures. |
+| TV wall | 7.8 | 7.8 | Football pitch clear, leaves a little thin edge on. |
+| Diego | 7.9 | 7.9 | Door mullion just above hair, cup and expression clear. |
+| Walk in | 8.1 | 8.1 | Wide bare tile foreground, arch, beam rhythm and table lead the eye. |
+| Table | 8.3 | 8.3 | Tiny flowers a little stiff, distinct settings and drinks. |
+| Natalia | 8.4 | 8.4 | Light shade close above hair on phone, eyes and face read well. |
