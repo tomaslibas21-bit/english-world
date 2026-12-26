@@ -22,6 +22,12 @@ The full B1 computer view also shows the fault. I compared the actual transforme
 
 **Ramp at the bank.** At B6 and B9 the ironwork has air under both ends. The outside rail ends at x 7.82, just off the slope. The bottom of the steel is at y 0.249 and 0.395. The sidewalk is at about 0.15 and the lower step there is 0.27. The two rails duplicate the upper part of each post. The first safety strips are nearly buried, since the slope starts 4 mm above the base height used for the stripes.
 
+## Follow-up measurements
+
+- B11. The west bank landing has a flat strip behind the plinth between z −0.386 and 0.50. It is 24 cm above the pavement. Testing the original bed and the actual near foliage cards at rest against the plinth and column gives 44 touching triangles on phone and 81 on computer. With a narrower planter on that strip, the same test gives zero on both. The type check caught a six-element tuple used in both editions. I am keeping it compatible and checking again.
+- B9, B10, S9. On the candidate geometry the minimum y values of the rail ends and bin foot are 0.150, 0.268 and 0.382. The last roll ends at x 46.439. I checked the meshes from all 64 positions, holding lighting constant. Both tiers have 33 unchanged views and 31 where the changed items are visible, including the distant stall at C7. A trial regeneration of the walking map passed pack and read-back. I compared the decoded maps and found changes only in 11 cells around the rail, 45 around the bin and 241 at the bread stand. Minimum clearance and floor continuity agree on nine street and entrance routes.
+- B5. On phone at 640×360 “Inserte su tarjeta” appears as a gold line. The words are two separate labels on the ATM in `town/centre.ts`. I am testing the existing small-board layout with the same Spanish.
+
 ## Measurements on the unchanged streets
 
 - `npx tsx tools/real/walkmap.ts --check` counted 1,379,324 triangles and found that the map fits. `npx tsx tools/real/check_hang.ts 300` checked 195,518 pieces. Its six flagged groups were outside the patch. Its 10–15 cm tolerance can miss a floating rail.
