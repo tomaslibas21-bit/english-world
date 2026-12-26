@@ -150,6 +150,8 @@ no new light
 
 - **Food truck.** Moved the steel panel 10 mm sideways, clear of the chrome. Both contacts at eye level disappeared.
 
+- **Maple rental bay.** Staggered the jamb edges 8 mm from the granite and inner trim. Cleared all seven contacts.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
