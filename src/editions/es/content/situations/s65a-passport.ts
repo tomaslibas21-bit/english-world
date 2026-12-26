@@ -1099,7 +1099,7 @@ export const passport: SituationDef = {
     ] },
     job: { lt: "Say what you do", items: [
       { id: "j_im", s: t("Soy | {m:maestro|f:maestra}.", "I'm | a teacher.", "I'm a teacher.") },
-      { id: "j_as", s: t("Trabajo | como | {m:enfermero|f:enfermera}.", "I work | as | a nurse.", "I work as a nurse.") },
+      { id: "j_as", s: t("Trabajo | como | {m:arquitecto|f:arquitecta}.", "I work | as | an architect.", "I work as an architect.") },
       { id: "j_field", s: t("Trabajo | en | un | banco.", "I work | in | a | bank.", "I work at a bank.") },
       { id: "j_retired", s: t("Estoy | {m:jubilado|f:jubilada}.", "I'm | retired.", "I'm retired.") },
       { id: "j_own", s: t("Tengo | mi | propio | negocio.", "I have | my | own | business.", "I have my own business.") },

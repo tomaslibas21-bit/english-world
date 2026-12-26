@@ -1813,7 +1813,7 @@ export const date: SituationDef = {
     job: {
       lt: "Talk about your job",
       items: [
-        { id: "job_im", s: t("Soy | {m:enfermero|f:enfermera}.", "I'm | a nurse.", "I'm a nurse."), note: "No article before a job: Soy maestra." },
+        { id: "job_im", s: t("Soy | {m:arquitecto|f:arquitecta}.", "I'm | an architect.", "I'm an architect."), note: "No article before a job: Soy maestra." },
         { id: "job_field", s: t("Trabajo | en | tecnología.", "I-work | in | tech.", "I work in tech.") },
         { id: "job_im", s: t("Soy | {m:maestro|f:maestra}. | ¿Y | tú?", "I'm | a teacher. | And | you?", "I'm a teacher. And you?") },
         { id: "job_field", s: t("Trabajo | en | un | hotel.", "I-work | in | a | hotel.", "I work at a hotel.") },

@@ -1263,9 +1263,9 @@ export const interview: SituationDef = {
       { id: "q_none_all", s: t("No, | es | todo. | Gracias.", "No, | it's | all. | Thanks.", "No, that's all. Thank you.", { spain: t("No, | eso | es | todo. | Gracias.", "No, | that | is | all. | Thanks.", "No, that's all. Thank you.") }) },
     ] },
     about_job: {
-      lt: "Say what you do", slot: "job", examples: ["contador", "enfermero", "maestro_ingles", "ingeniero", "chofer"],
+      lt: "Say what you do", slot: "job", examples: ["contador", "arquitecto", "maestro_ingles", "ingeniero", "chofer"],
       items: [
-        { id: "job_im", s: t("Soy | {X}.", "I'm | {X}.", "I'm {X.np}."), note: "No article after soy with a job: “Soy enfermera”." },
+        { id: "job_im", s: t("Soy | {X}.", "I'm | {X}.", "I'm {X.np}."), note: "No article after soy with a job: “Soy arquitecta”." },
         { id: "job_work_as", s: t("Trabajo | como | {X}.", "I work | as | {X}.", "I work as {X.np}.") },
         { id: "job_im", s: t("Soy | {X} | con | diez | años | de | experiencia.", "I'm | {X} | with | ten | years | of | experience.", "I'm {X.np} with ten years of experience.") },
         { id: "job_been", s: t("Tengo | cinco | años | trabajando | como | {X}.", "I've-spent | five | years | working | as | {X}.", "I've been working as {X.np} for five years.", {

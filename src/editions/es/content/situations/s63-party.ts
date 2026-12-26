@@ -1268,9 +1268,9 @@ export const party: SituationDef = {
       ],
     },
     job: {
-      lt: "Say what you do", slot: "job", examples: ["maestro", "enfermero", "programador", "ingeniero"],
+      lt: "Say what you do", slot: "job", examples: ["maestro", "arquitecto", "programador", "ingeniero"],
       items: [
-        { id: "j_im", s: t("Soy | {X}.", "I'm | {X}.", "I'm {X.np}."), note: "No un/una after soy with a job: “Soy enfermera.”" },
+        { id: "j_im", s: t("Soy | {X}.", "I'm | {X}.", "I'm {X.np}."), note: "No un/una after soy with a job: “Soy arquitecta.”" },
         { id: "j_work_as", s: t("Trabajo | como | {X}.", "I-work | as | {X}.", "I work as {X.np}.") },
         { id: "j_field", choices: ["nurse", "doctor"], s: t("Trabajo | en | un | hospital.", "I-work | in | a | hospital.", "I work at a hospital.") },
         { id: "j_remote", s: t("Trabajo | desde | casa.", "I-work | from | home.", "I work from home.") },
@@ -1402,7 +1402,7 @@ export const party: SituationDef = {
   },
 
   tips: {
-    job_article: { key: "job_article", lt: "Understood! With a job, Spanish leaves out un/una after soy.", better: "Soy enfermero." },
+    job_article: { key: "job_article", lt: "Understood! With a job, Spanish leaves out un/una after soy.", better: "Soy arquitecto." },
     llevo: { key: "llevo", lt: "Understood! To say how long you've been here, Spanish uses llevar: “Llevo dos años aquí.”", better: "Llevo dos años aquí." },
   },
 
