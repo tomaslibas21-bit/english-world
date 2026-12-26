@@ -316,6 +316,12 @@ html[data-look="film"] body { font-weight: 500; }
   --g-warn-bg: #f7edd8; --g-warn-fg: #a14135; --g-bad-bg: #fff7e7; --g-bad-fg: #983d34; --due-plate: #ffe3a0; --due-ink: #493214; color-scheme: light;
 }
 
+/* The veil computes its pale ink before the stone reader switches to paper. */
+[data-look="film"] .glyph-card { color: var(--ink); }
+@media (orientation: portrait) {
+  [data-look="film"] .stone-phrase-phone:not(.stone-phrase-docked) .glyph-card:lang(lt) { max-height: min(72dvh, 540px); }
+}
+
 /* ---------- the arcade's menu: beside the machine (on a phone below it), so that one sees whom it is played by (games/arcade.ts looks where it lies) ---------- */
 [data-look="film"] .arcade { background: linear-gradient(to left, rgb(9 14 13 / 52%), rgb(9 14 13 / 20%) 55%, rgb(9 14 13 / 0%)); place-items: center end; }
 [data-look="film"] .arcade-panel { width: clamp(500px, 50%, 740px); }
