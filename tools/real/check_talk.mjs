@@ -15,6 +15,36 @@ try {
     !OUTDOOR_NPCS.some(p => p.npc === s.npc) && !PLANS[s.location]?.npcs.some(p => p.npc === s.npc));
   console.log("Missing hosts", missing.map(s => [s.id, s.npc, s.location]));
   useStore.getState().setConv({ active: true, introOpen: false, phase: "npc", run: 1 });
+  // A passer-by crosses behind the learner. After the next obstruction check the view must be clear.
+  const test = new TalkCam(), lens = new PerspectiveCamera(), a = new Vector3(0,1.58,0), b = new Vector3(0,1.58,2);
+  let hidden = 0;
+  for (let i = -80; i < 60; i++) {
+    const clear = (f,e) => i < 0 || !between(f,e,-1.15+i*.04,-.5,1.85);
+    test.shot(lens,a,b,{talking:1},.05,1.52,clear);
+    if (!clear(b,lens.position)) hidden++;
+  }
+  assert(hidden <= 8, "blocked for " + hidden/20 + " seconds");
+  // Turning a phone on its side and back cannot reuse a pixel offset on the wrong axis.
+  const off = [0,0];
+  for (const [w,h,x1,y1] of [[390,844,380,218],[844,390,159,380],[390,844,380,218]]) {
+    test.offset(lens,off,w,h,{x0:10,y0:10,x1,y1},1,1/60);
+    assert.deepEqual(off, [(w-10-x1)/2,(h-10-y1)/2]);
+  }
+  // Cues are triggered by the actual sentence.
+  for (const [who,text,action,thing] of [
+    ["you","Here's my passport.","give","papers"], ["you","Here's my card.","tap","card"],
+    ["npc","Here's your boarding pass.","take","paper"], ["npc","Here's your receipt.","take","paper"],
+    ["npc","Here are your key cards.","take","card"], ["you","Right here is fine.",null],
+  ]) {
+    const c = new TalkCam().cues;
+    useStore.getState().setConv({transcript:[],speaking:null});
+    c.read(.05,{});
+    useStore.getState().setConv({speaking:who === "npc" ? 7 : null, transcript:[{id:7,who,understood:true,text,sentence:{say:text}}]});
+    c.read(.05,{talking:who === "npc" ? 1 : 0});
+    assert.equal(c.hand,action,text);
+    if (action) assert.equal(c.thing,thing,text);
+  }
+  useStore.getState().setConv({transcript:[],speaking:null});
   const { buildTown } = await real("town/build"), { View } = await real("view"), { townsfolk } = await real("town/people");
   const sizes = [[360,740],[390,844],[430,932],[844,390],[768,1024],[1024,768],[1280,720],[1440,900],[1920,1080],[2560,1080]];
   const roster = new Set(), counts = {}, warnings = new Set();
@@ -77,7 +107,7 @@ try {
             talkShot(cam,me,him,false,1,aspect,right < .95 && way(true) > right+.1);
           }
           cam.fov = 360/Math.PI * Math.atan(Math.tan(cam.fov*Math.PI/360)*(height/h < .5 ? .8 : 1)*h/height);
-          cam.setViewOffset(w,h,w/2-inset-width/2,h/2-inset-height/2,w,h);
+          tc.offset(cam,[0,0],w,h,{x0:inset,y0:inset,x1:width+inset,y1:height+inset},1,.05);
           cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
           const offset = (v,dy,dx=0) => v.clone().add(new Vector3(dx,dy,0).applyQuaternion(cam.quaternion));
           const proj = (v,dy=0) => { const a = offset(v,dy).project(cam); return [(a.x+1)*w/2,(1-a.y)*h/2]; };

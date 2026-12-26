@@ -32,6 +32,8 @@ I used the 50 minutes and English edition in the assignment. Base `origin/realis
 
 10. **Gestures missed ordinary English handovers.** The cues for “Here's my passport”, “Here's my card”, a boarding pass, a receipt and the hotel's plural “key cards” gave no action. The phrase “Right here is fine” also matched an offer to hand something over. I extended only the English matches in `src/game/real/talkcam.ts`, using the existing paper, document and card movements. The examples now select the expected give, tap and take actions. The taxi stop phrase triggers none. These are cue tests, independent of how long a particular shot lasts.
 
+11. **The lens moved through a passer-by even after selecting a clear view.** I stepped a person across the shoulder view at 0.8 m/s using `between` and tested visibility every 50 ms. The camera switched its choice to close but still glided through the obstruction, hiding the subject for 20 samples. `src/game/real/talkcam.ts` now cuts out of a view already known to be blocked. The same walk hid the face for seven samples, until the camera's next scheduled check (0.35 s). I left the check frequency alone. `tools/real/check_talk.mjs` covers this crossing, both phone turns and the handover examples.
+
 ### Coverage so far
 
 - `VITE_EDITION=en node tools/real/check_talk.mjs` builds the room solids and street view without WebGL. I used the chair, stand or approach in the plan, or 1.55 m in front when there was no marker. Hana is outside the visitor center. I included both possible dinner partners separately. Sara is on the Brightline screen and the checkout machine speaks as `sco`. I didn't add bodies for either.
