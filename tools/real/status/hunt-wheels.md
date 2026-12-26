@@ -179,6 +179,13 @@ remains on the outside of the bend at 60 Hz.
 
 ## What checked out
 
+* **Boarding and leaving.** In a separate 20 Hz run I placed the learner
+  at the clear step at each home, called board, advanced Rides.update to
+  the seat, called leave and advanced until off the ride. All 22 cars in
+  Puerto Colibrí and 23 in Maple Harbor, including the stand taxis,
+  returned the learner to a clear spot with a finite height. The run
+  used the town colliders and car owners, with passing traffic, water
+  reservations and pathfinding inactive.
 * **Traffic.** Every car completed 33 to 45 laps in Puerto Colibrí and
   34 to 43 in Maple Harbor. One hour of game time at 20 Hz per town
   and quality, four cars on low and eight on high. No long stops. Maple
@@ -230,6 +237,8 @@ that sends you to another place. I used the edition overlay for each town.
 
 No added geometry, shaders or assets. The added production source lines total
 under 9 KB before compression. The checks and report are outside the game.
-The full project type check was clean through the first set of traffic
-repairs. I stopped the optional broad Vitest run after eight minutes for
-the type check. It had printed road measurements but no suite result.
+The final full project type check passed with exit code 0, including
+the last changes to the rider and exit checks. I stopped the broad
+Vitest run after eight minutes to allow time for the type check.
+It had printed road measurements but no suite result. I have no
+completed result for the separate water recovery suite.
