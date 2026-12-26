@@ -117,13 +117,22 @@ export function sash(x: number, y: number, w=1.12, h=1.76, panes: 2|6 = 6, shutt
   }};
 }
 
-function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB) {
+function field(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB, showPanel=false) {
+  const back=k.pieces.length;
   board(k,x,y,z+.009,w,h,.018,mul(c,.55));
+  const panel=k.pieces.length;
   board(k,x,y+.019,z+.024,w-.04,h-.038,.02,mul(c,.92),{bevel:.008,fine:true,pc:true});
+  // Both boxes start with their front quad. The backing is in the raised panel's
+  // baked shadow. Keep the lit face instead when dropping the bevel on phones.
+  if (showPanel) {
+    k.pieces[back].o.pc = k.pieces[back].o.fine = true;
+    k.pieces[panel].o.pc = k.pieces[panel].o.fine = false;
+  }
 }
 
 /** One or two leaves under a transom. The door fills the cut without changing its width. */
-export function door(x: number, w: number, h=2.75, paint: string = P.walnut, glazed:boolean|"clear"=false, y=0, casingPaint: string = P.white): Opening {
+export function door(x: number, w: number, h=2.75, paint: string = P.walnut, style:boolean|"clear"|"panelled"=false, y=0, casingPaint: string = P.white): Opening {
+  const panelled = style==="panelled", glazed = panelled ? false : style;
   return {x,y,w,h,fit(k) {
     const c = hex(paint), z = -.14, light = Math.min(.56,h*.17), t = h-light, N = w>1.45 ? 2 : 1, a = w/N;
     casing(k,w,h,hex(casingPaint),-z,false);
@@ -137,10 +146,10 @@ export function door(x: number, w: number, h=2.75, paint: string = P.walnut, gla
       for (const v of [0,.69,t-.18]) board(k,u,v,z+.022,a-.25,v===0?.146:.136,.044,c,{skip:"new"});
       const b = (a-.33)/2;
       for (const s of both) {
-        field(k,u+s*(b/2+.017),.18,z,b,.47,c);
+        field(k,u+s*(b/2+.017),.18,z,b,.47,c,panelled);
         if (!glazed) {
-          field(k,u+s*(b/2+.017),.86,z,b,t-1.6,c);
-          field(k,u+s*(b/2+.017),t-.68,z,b,.46,c);
+          field(k,u+s*(b/2+.017),.86,z,b,t-1.6,c,panelled);
+          field(k,u+s*(b/2+.017),t-.68,z,b,.46,c,panelled);
         }
       }
       if (glazed) {
