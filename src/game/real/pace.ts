@@ -52,7 +52,7 @@ export const BEAT = new Beat();
 
 export class Pace {
   /** what the learner has chosen, or null: by itself */ choice: Name | null; name: Name; /** which of POINTS */ px: number;
-  private was = 0; private n = 0; private late = 0; /** late through the page's own work */ private mine = 0; private long = false; private span = 0; private page = 0; private quiet = 0; private good = 0; private card: string; /** what suits this machine, by what it says of itself */ private fit: ReturnType<typeof guess>; /** how long it waits before it tries more again (s), and what it last tried and when */ private wait = 14; private tried = 0; private fixed = false; private poor = 0; /** when it last tried the full beat again after half of it */ private bold = 0;
+  private was = 0; private n = 0; private late = 0; /** late through the page's own work */ private mine = 0; private long = false; private span = 0; private page = 0; private quiet = 0; private good = 0; private card: string; /** what suits this machine, by what it says of itself */ private fit: ReturnType<typeof guess>; /** how long it waits before it tries more again (s), and what it last tried and when */ private wait = 14; private tried = 0; private fixed = false; private poor = 0; /** how many of the last looks were bad */ private bad = 0; /** when it last tried the full beat again after half of it */ private bold = 0;
   constructor(private r: THREE.WebGLRenderer, private beat = BEAT) {
     const gl = r.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); this.card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const asked = new URLSearchParams(location.search).get("picture"), k = read(), same = k.card === this.card && Date.now() - (k.when ?? 0) < 12 * 3600000;
     this.fixed = !!asked && asked in KINDS; this.choice = this.fixed ? (asked as Name) : k.choice && k.choice in KINDS ? k.choice : null; const nav = navigator as Navigator & { deviceMemory?: number };
@@ -64,7 +64,7 @@ export class Pace {
   /** Takes over with how many points it is drawn: for the page as large as it is now. */
   points() { const s = this.r.getDrawingBufferSize(P2), all = (s.x * s.y) / 1e6; PACE.scale = this.fixed && this.name === "full" ? 0.87 : Math.min(1, Math.max(0.4, Math.sqrt(POINTS[this.px] / Math.max(0.1, all)))); if (PACE.scale > 0.96) PACE.scale = 1; }
   private keep() { write({ card: this.card, name: this.name, px: this.px, when: Date.now(), ...(this.choice && !this.fixed ? { choice: this.choice } : {}) }); }
-  private fresh(now: number, ms: number) { this.n = this.late = this.mine = this.span = this.page = 0; this.quiet = Math.max(this.quiet, now + ms); }
+  private fresh(now: number, ms: number) { if (ms > 1000) this.bad = 0; this.n = this.late = this.mine = this.span = this.page = 0; this.quiet = Math.max(this.quiet, now + ms); }
   /** The learner's own choice (null: by itself again): how finely; with how many points stays the machine's business. */
   choose(c: Name | null) { this.choice = c; this.fixed = false; this.name = c ?? this.name; this.wait = 14; this.tried = this.good = 0; this.make(); this.fresh(performance.now(), 2500); this.keep(); }
   private down(k: number, now: number) {
@@ -77,7 +77,7 @@ export class Pace {
     if (this.beat.half) { if (this.px > this.fit[1] && PACE.scale < 1) this.px--; else if (!this.choice && i < ORDER.indexOf(this.fit[0])) this.name = ORDER[i + 1]; else { this.beat.half = false; this.bold = now; this.wait = 300; } this.tried = now; this.make(); this.keep(); return; }
     if (this.px > this.fit[1] && PACE.scale < 1) this.px--; else if (!this.choice && i < ORDER.indexOf(this.fit[2])) this.name = ORDER[i + 1]; else if (this.px > this.fit[3] && PACE.scale < 1) this.px--; else return; this.tried = now; this.make(); this.keep();
   }
-  /** After every picture. `t`: the time the browser gave with it; `calm`: nobody talks, the first flight is over; `busy`: pictures are being made smaller between two of the game's (squeeze.ts), which goes on for minutes; `page`: how long the page's own thread worked at it (ms);
+  /** After every picture. `t`: the time the browser gave with it; `calm`: nobody talks, the first flight is over; `busy`: pictures are being made smaller between two of the game's (squeeze.ts), which goes on for minutes and costs a little: more is tried later then; `page`: how long the page's own thread worked at it (ms);
    *  `wait`: how long after `t` the page came to it at all; `making`: something is being fetched or made meanwhile. */
   frame(t: number, calm: boolean, busy = false, page = 0, wait = 0, making = false) {
     this.points(); const d = t - this.was; this.was = t; if (d > 600 || d <= 0 || document.hidden) { this.good = 0; this.fresh(t, 1200); return; } if (t < this.quiet || this.fixed) return;
@@ -85,8 +85,11 @@ export class Pace {
     // (whose fault is a late picture? Where the page came to it late, or had worked too long at the one before, it is the page's own thread: something was being made. Fewer points would not help there, and it passes.
     //  And one long picture is a hitch, not a load: only where several come late is there too much to draw. While a place is still being made that takes a longer look: the card is busy with new things then, too)
     if (this.span < (making ? 2600 : 900) || this.n < 14) return; const share = this.late / this.n, mean = this.span / this.n / this.beat.ms, heavy = this.mine / this.n > 0.2 && this.page / this.n > this.beat.ms * 0.8;
-    if ((share > (making ? 0.3 : 0.14) && this.late > 3) || (heavy && !making)) { const k = mean > 1.9 ? 4 : mean > 1.45 ? 3 : mean > 1.2 ? 2 : 1; this.down(k, t); this.fresh(t, 700); return; }
-    this.good = share < 0.03 && !busy && !making ? this.good + this.span / 1000 : Math.max(0, this.good - 2); this.fresh(t, 0); if (this.good > this.wait && calm) { this.up(t); this.fresh(t, 700); }
+    if ((share > (making ? 0.3 : 0.14) && this.late > 3) || (heavy && !making)) {
+      // (a hitch, something that is looked at for the first time, makes a dozen late and is over: only what is bad twice in a row is too much. While it isn't clear yet it isn't good either)
+      if (++this.bad < 2) { this.good = 0; this.fresh(t, 0); return; }
+      const k = mean > 1.9 ? 4 : mean > 1.45 ? 3 : mean > 1.2 ? 2 : 1; this.bad = 0; this.down(k, t); this.fresh(t, 700); return; } this.bad = 0;
+    this.good = share < 0.03 && !making ? this.good + this.span / 1000 : Math.max(0, this.good - 2); this.fresh(t, 0); if (this.good > this.wait * (busy ? 1.5 : 1) && calm) { this.up(t); this.fresh(t, 700); }
   }
   /** Picture points for a point of the page. */
   get ratio() { return Math.min(window.devicePixelRatio || 1, PACE.ratio); }
