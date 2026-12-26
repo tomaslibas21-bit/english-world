@@ -6,6 +6,7 @@ I used the 50 minutes in the assignment over the general round-two timing. Base 
 
 ## Repairs
 
+- **Museum entrance** · In `src/game/real/rooms/museum.ts` I removed the clear from `story`. The draw trace now shows a cream fill followed immediately by the original seven lines of dark text, with no erasure. The other headings still draw on their own empty areas of the sheet.
 - **Hotel lounge and lift sofas** · In `src/game/real/rooms/hotel.ts` I retired the two books and posy sharing the drinks tray, and the cup inside the hat, using `putAway`. Their old light coordinates remain allocated. Downward rays from 54 cm through all three drink centres hit gloss and oak with no linen. The ray at (7.62, 2.78) hits only the hat's tule weave, with no cup.
 
 ## First look
