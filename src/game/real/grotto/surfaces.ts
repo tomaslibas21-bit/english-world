@@ -1,4 +1,4 @@
-// The grotto's surfaces: limestone eaten by water, flowstone, silt, moss, a ceiba's bark, the old white road's plaster.
+// The grotto's surfaces: weathered rock, mineral deposits, silt, moss, oak bark and the path.
 // Painted by the graphics card when one first comes near (nothing to download), all on the leaves of two books of
 // pictures, so the rock's one material can turn to any of them: colour and roughness; relief with its hollows.
 import * as THREE from "three";
