@@ -24,6 +24,6 @@ def even(a, M):
 def save(a, uv, to, q=72):
     S = len(a); y, c, on = even(a, pieces(uv, S)); H = S // 2; half = lambda x, n: cv2.resize(x, (n, n), interpolation=cv2.INTER_AREA); grey = lambda x: Image.fromarray(np.clip(x + .5, 0, 255).astype(np.uint8)).convert("RGB")
     far = [cv2.GaussianBlur(x, (0, 0), 12) for x in (c * on[..., None], on)]; fill = far[0] / np.maximum(far[1], 1e-3)[..., None]; fill = np.where(far[1][..., None] > .01, fill, np.array([.10, -.06], np.float32)) # (between the pieces: as beside them)
-    for end, n, q1, q2 in (("", H, q, 45), ("-s", H // 2, 60, 45)):
+    for end, n, q1, q2 in (("", H, q, 45), ("-s", H // 2, 36, 26)):
         w = half(on, n)[..., None]; lo = np.where(w > .02, half(c * on[..., None], n) / np.maximum(w, .02), half(fill, n)); grey((y if not end else half(y, H)) * GAIN).save(to.replace(".webp", end + ".webp"), quality=q1, method=6)
         grey(np.concatenate([lo[..., 0], lo[..., 1]], 1) * 255 / .6 + 128).save(to.replace(".webp", "-c" + end + ".webp"), quality=q2, method=6)
