@@ -1,4 +1,4 @@
-no new light
+New light needed — Maple Harbor town west (brightness and colour, both tiers).
 
 # Maple Harbor · west Main Street · eyes-en-5
 
@@ -15,6 +15,10 @@ Base `edb71bce7` (checked against the remote realistic-sample head). I took the 
 - **West Main Street, 8/10.** The crosswalk, stopped van and worn yellow paint read well from both ends. The road finishes quite abruptly at the farm gate.
 - **Hotel interior, 7.7/10.** Walking in, the thin gold lettering breaks up on the phone and both lounges have the same dark cut flowers. The key rack, telescope, full check-in pad and domino game hold up much better.
 - **Pharmacy interior, 7.7/10 for scenery.** Small medicine panels repeat, but the prices, forms and boxes hold up even at arm's length. The shelves at First Aid show the $10.99 syrup, $4.99 lozenges and $14.99 allergy medicine of s75.
+
+## Repairs
+
+- **Trolley** in `town/west.ts`. Same spot, load colours, deck height and footprint. The trunk has two buckled straps and a grip. The fluted teal shell has a telescoping handle and a tag. The soft-sided ochre bag pulls in at the top and has leather loops. The four capped wheels now reach y .147 on the brick, with outboard forks ending at y .31, flush under the brass edging. Counting the built west mesh inside the same 1.36 m square gives 502 → 606 triangles, offset by the pair of urns below.
 
 ## To pass on
 
