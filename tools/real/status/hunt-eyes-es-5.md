@@ -1,4 +1,4 @@
-New light needed · Puerto Colibrí · pharmacy
+New light needed · Puerto Colibrí · pharmacy and town west (both west light sheets)
 
 # Puerto Colibrí · Hotel Mar Azul and the west end of the avenue
 
@@ -17,7 +17,7 @@ I counted the lobby, garden, pool, pharmacy and western avenue separately. The s
 
 The pharmacy now has 119,330 / 207,102 room triangles, down from 120,906 / 208,802 (phone / PC). Counts include loose detail and phone thinning. Positions, normals and UVs are finite. Solids, tall objects, lamps, windows and people have the same combined fingerprint, 1153564580. The light atlas placement did change.
 
-These are provisional marks from the repeated geometry views, pending new baked light. The PC close-ups in the lobby also confirm the entirely missing rear of the easel and blank tiles.
+Repeated F1, F2, F8 and F9 with people on the phone without the old light map. The packet seams and glass supports read clearly. Both signs now clear the shop name. The scores are provisional pending new baked light.
 
 ### Hotel · signs in `src/game/real/rooms/hotel.ts`
 
@@ -32,6 +32,15 @@ These are provisional marks from the repeated geometry views, pending new baked 
 ### Hotel · check-in in `src/game/real/rooms/hotel.ts`
 
 - H4. Five almost blank rectangles at arm's length now have alternating dark and cream hotel sleeves with a setting sun and the sea in the lobby's colours. Both prints share the existing picture sheet. Verified five top faces have the artwork on both tiers and all 23 additional prints (including the dominoes) fit. Same light placement and triangle totals as for the signs. The incremental project type check exits 0.
+
+### Hotel grounds · repeat views in the worktree while the walk map regenerates
+
+- P8 **5.4 → 7.9**, G9 **6.1 → 7.7**. The rescue ring hung on two rods going right through it and ending short of the fence. In `src/game/real/town/props.ts` the hooks now start at the centre of the high rail (−111.50, 1.25, −31.60 ± 0.09), descend behind the ring, run under its upper arc and turn up at the front. Pulled the rope in at its four contact points on PC. Checked from the path, from the water side and close along the wall. Pickets now reach the actual grass at 0.14 m. Kept both gateposts and removed the four coincident corner posts.
+- P2 **5.6 → 7.9**. The open end of the handrail beside the steps hung 48.8 cm above the floor underwater. Extended it in the same file to y −1.012 m, 4 mm into the bed. The repeat from (−104.8, 1.8, −26) shows the whole descent. The ladder and climb are untouched.
+- G5 **5.6 → 7.9**, G4 **6.7 → 7.7**, A9 **5.9 → 7.7**. Behind the hotel the laundry cart stopped 53 and 60 mm off the ground. In front, the luggage cart had hollow wheels with daylight above and below. In `src/game/real/town/west.ts` both carts have capped rubber wheels and the rear handles reach them. Rayed the paving (0.147 m) and grass (0.140). Set each pair on its own surface. The front wheels reach the platform at 0.310. Checked both from the approach and down at axle height.
+- G6 **5.8 → 7.7**, G10 **7.2 → 7.6**. The laundry at the back floated away from the wire. Each top seam now follows the line's sag in `west.ts`, with three slightly different lengths and folds opening towards the hems. Checked the full line from the road and up close from (−84.4, 1.75, −45.5).
+
+Before distance simplification, the west section went from 362,142 to 362,128 triangles on phone and 382,498 to 382,484 on computer. Savings came from the duplicate posts, the trolley undersides and one row of cloth vertices. No changes to the shaders, external assets or dialogue.
 
 ## First walk
 
@@ -72,6 +81,55 @@ These are provisional marks from the repeated geometry views, pending new baked 
 | F12 Consulting room | 8.2 | The arrow leads to the right door. 4.2 °C is readable, some medicine cartons repeat. |
 
 The initial phone walk with guests peaked at 426,506 triangles in the hotel and 314,403 in the pharmacy (both at entry). At H7 the back of the easel is the leading hit from behind in `check_room.ts` (70 rays). At F8 the seat's front corner is just 17.3 cm from the axis of the 28.6 cm radius rim. In F9 the shelf is a single transparent plane at 77 cm. The bottles start at 77.8 cm and the lamp stops 5 cm short of both ends, with no supports.
+
+Outdoors I checked the actual west pieces at 640 × 360 on both tiers with a flat geometry pass before distance simplification. It leaves out water, light, glass, people, planting and other sections. The after marks for these views judge the geometry. A separate lit phone run with people covered P1, P2, P8, G5, G4, A3, A8 and A4 before the fixes, up to 330,318 triangles. The full town took 14 minutes to produce its first frame on this machine. The PC colour pass timed out.
+
+### Pool
+
+| View | Before | What stands out |
+| --- | ---: | --- |
+| P1 From the gate | 8.3 | Water, coping, tree shadows and a clear way in. The white frame gets lost in the sky. |
+| P2 Over the steps | 5.6 | The handrail ends in the water well above the tiles. Beautiful blue nosings. |
+| P3 In the shallows | 7.7 | Weak definition on the ladder. Good sightline to the umbrellas. |
+| P4 From the east | 7.8 | Four squared-off backs, relieved by the two towels. |
+| P5 By the orange pair | 7.6 | Drape over the chair edge, but the little table loses both drinks on phone. |
+| P6 Between parasols | 7.6 | Clear exit and ring. Rail ends look cut off from here too. |
+| P7 Down the ladder | 7.8 | Collars on the paving, regular treads and room to turn. |
+| P8 By the rescue ring | 5.4 | Two grey hooks through the ring itself. Nothing connects them to the fence. |
+| P9 Along the west fence | 7.5 | Pickets end just above grass. Repeated spacing reads well. |
+| P10 From the water | 7.6 | Interesting change of scale. Rigid line of high windows above the fence. |
+
+### Hotel garden and service path
+
+| View | Before | What stands out |
+| --- | ---: | --- |
+| G1 From the avenue | 7.7 | A clear route past the downpipe to the open gate. Bare corner. |
+| G2 Around the corner | 7.6 | Meter, cable and sill edges read well. Fence stands just off the lawn. |
+| G3 Along the pool | 7.6 | Passable strip between the window wall and the pickets, repeated sills. |
+| G4 Towards Lavandería | 6.7 | The cart stands on four needles. Good service entrance, lamp and grille. |
+| G5 Beside the cart | 5.6 | Close view shows the upright tubes end over the path, no castors. |
+| G6 Along the washing | 5.8 | End of first sheet hangs below the line. Tops of others cut through it. |
+| G7 East flank | 7.5 | Plain wall, offset by curb, power lines and street lamps. |
+| G8 From the lawn | 7.8 | Parasols and loungers make a strong silhouette. Repeated AC brackets. |
+| G9 Outside the fence | 6.1 | Distinct daylight between the lifebuoy and anything supporting it. |
+| G10 From the rear road | 7.2 | Nice shutters and alternating balconies. Three identical hems on the line. |
+
+### West end of the avenue
+
+| View | Before | What stands out |
+| --- | ---: | --- |
+| A1 Coming west | 7.9 | Cross, arcades, curb and crossing make the two destinations distinct. |
+| A2 Pharmacy corner | 7.8 | Projecting cross and awning, convincing scooter. Bicycle looks light on phone. |
+| A3 Pharmacy steps | 7.9 | Handles, small lamps, bell and notice at hand height, well framed. |
+| A4 Delivery bike | 7.2 | Grips and carrier read well. Phone drops the spokes. |
+| A5 Side wall | 7.5 | Long plain stretch between boxes and compressor in the mesh pass. |
+| A6 Looking east | 7.8 | Broken centre line, repetition of awnings and lights. |
+| A7 Opposite the hotel | 7.7 | Strong rhythm of arches. Tall sign above normal field of view. |
+| A8 Under the canopy | 7.6 | Deep return and ceiling beams. Broad doors look plain in this light. |
+| A9 Luggage | 5.9 | Street lamp in the line of sight. From a step sideways the trolley has four hollow hoops which stop short of the platform. |
+| A10 Road leaving town | — | Beyond x −112 the separate west terrain takes over. The west town mesh alone cannot score this view. |
+| A11 Pharmacy bench | 7.9 | Curved arms, slats and foot plates, and room to pass. |
+| A12 Under the arches | 7.8 | Alternating pendants and the dark bordered runner frame the entrance. |
 
 ## Measurements to compare with the pictures
 
