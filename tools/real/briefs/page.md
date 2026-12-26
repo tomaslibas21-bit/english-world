@@ -44,13 +44,18 @@ What the page has now is tagged `page-live`, Maple Harbor's `page-live-en` (on t
 ## Maple Harbor's page
 
 Address: https://claude.ai/artifact/WZev3YBqRDVw5Vg7wn2GWR (slug `ef682ffc-b51d-46c6-bc0d-4b94bd669c7e`), created on 26 December at 03:25. As with the other one: only Tomas can
-open it, and nobody but him changes who may see it. Its versions (the first three steps of its history are incomplete):
+open it, and nobody but him changes who may see it. Its versions (the first three steps of its history are incomplete, and so is 1798261116-d1cc):
 
+- 26 December, 06:59, `1798261181-a79a`, from **2065fbdcd of `mh/live`**, 468 files, 157 MB: the real live game in the new look, with what only that one has (Go Fish, surfing, the lighthouse island and its keeper, more people to talk to, its advertisements, library and radio).
 - 26 December, 06:26, `1798259196-1921`, from 704223668, 461 files: the arcade's machines and its list of games are in English; nobody runs into furniture that isn't drawn or walks through what is; printed goods keep their labels in
   every room; two of the four arrivals at the airport come from abroad; slower computers draw fewer points and get a sharp picture all the same.
 - 26 December, 04:40, `1798252841-ad36`, from 185d77323, 461 files, 149 MB: fall trees made anew (small leaves in open sprays, whole limbs in one colour, white pines with needles); every room's windows show the town's own
   streets and the harbor; round spots of sun under the trees; the small things one is given are lettered in English; turning the view no longer marks the words over the picture.
 - 26 December, 03:27, `1798248429-8843`, from 01d4f2d87, 462 files: the first one.
+
+**From now on this page is built from the branch `mh/live`** (the live game's own line, with the look brought in; it shares no history with this branch): on the Mac `./new.sh en origin/mh/live` in `~/claude-work/_light/pgw`. The page's tools stand there too, with
+what the live game needs: songs, books and their pictures live on the course's site, which a page can't reach, so its helper answers for them at once and says why; the strip for mistakes is an empty one. `page-sent-en.json` is written on both branches.
+The live game's advertisements (`assets/ads-mh.js`) bring 100 internal notes along like Puerto Colibrí's: they were taken out by hand for the version of 06:59, because `pack_game.mjs` there only knows `ads-pc`. (`/^assets\/ads-(pc|mh)[^/]*\.js$/` in its line `if (!to)` does it.)
 
 The same tools with `EDITION=en` in front make it. All the two pages differ in stands in `page-editions.mjs`: title, what the page says about itself, the folder of the voices, the pictures of the
 talks, what is never asked for, `START`, the page's own lines (Lithuanian there), and how the names of what it keeps in the browser begin (`english-world`, `puerto-colibri`; each page has an address of its own besides, so neither can read
@@ -58,7 +63,7 @@ the other's progress). `pack_game.mjs` stops when a folder holds the other town.
 
     EDITION=en npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built-en --emptyOutDir
     EDITION=en node tools/real/pack_game.mjs ../pgw/built-en ../pgw/o-en --sent=tools/real/page-sent-en.json
-    (both in one, on the Mac, in ~/claude-work/_light/pgw: ./new.sh en COMMIT; ./new.sh es COMMIT for Puerto Colibrí)
+    (both in one, on the Mac, in ~/claude-work/_light/pgw: ./new.sh en origin/mh/live; ./new.sh es COMMIT for Puerto Colibrí)
 
 - Its own pictures, light and places (`public/real-en`) are laid over `public/real` by the build itself (`tools/real/maple/files.mjs`); its own shapes are made in the workers too, so whoever changes `worker` in `page.config.mjs` keeps what
   `vite.config.ts` gives it (without that the town came out half Mexican, and no error said so: look at the picture of the flight).
