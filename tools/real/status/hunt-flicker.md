@@ -90,6 +90,8 @@ no new light
 
 - **Airport bottle labels.** The gap of 0.398 mm was too small across the concourse. Set the wraps at 4.5 mm in both `goods.ts` files and kept the printed width on the old circumference including the scale of the display. Removed 130 label hits. Rechecked the affected markets, salons and airports, restoring every light rectangle after a trial missed scaled copies in Maple Harbor.
 
+- **Air conditioners.** The dark openings, full grilles, cabinet seams and backing board in `town/fittings.ts` accounted for over 3,600 hits. Set the vents and seams 5.5 mm out, moved the fan assemblies 5–9 mm, recessed the wood backing by 8 mm. The first adjustment lined two fine wires up with a neighbouring grille. The extra 4 mm on the double fans cleared them.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
