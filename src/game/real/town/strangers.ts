@@ -27,7 +27,7 @@ const WHO: Record<"m" | "f", Record<string, readonly string[]>> = {
 const natural = (c: string, h: number) => { const n = parseInt(c.slice(1), 16), a = [n >> 16, (n >> 8) & 255, n & 255], hi = Math.max(...a); return hi > 120 && hi - Math.min(...a) < 0.12 * hi ? HAIR[h % HAIR.length] : c; };
 /** What the game puts into their hand, as the townspeople hold it (folk/doing.ts). Anybody else has their hands free. */
 const parcel: Busy = { do: "parcel" }, bag = (tint: string): Busy => ({ do: "bag", tint }), sheet = (tint: string): Busy => ({ do: "menu", tint }), HOLDS: Partial<Record<StreetProp, Busy>> = {
-  package: parcel, box: parcel, cake_box: parcel, pie: parcel, water_jug: parcel, flowers: { do: "flowers" }, watering_can: { do: "basket", left: true }, coffee_cup: { do: "drink" }, water_bottle: { do: "drink", thing: "glass" }, fruit_cup: { do: "drink", thing: "glass" }, coconuts: { do: "drink", thing: "coconut" },
+  package: parcel, box: parcel, cake_box: parcel, pie: parcel, water_jug: parcel, flowers: { do: "flowers" }, watering_can: { do: "basket", left: true }, coffee_cup: { do: "look", thing: "cup" }, water_bottle: { do: "drink", thing: "glass" }, fruit_cup: { do: "look", thing: "jar" }, coconuts: { do: "drink", thing: "coconut" },
   phone: { do: "phone" }, camera: { do: "look", thing: "camera" }, postcard: { do: "look", thing: "letter" }, map: { do: "paper" }, guidebook: sheet("#a8433a"), tablet: sheet("#2b3036"), clipboard: { do: "order" }, mailbag: bag("#6b4a30"), bread_bag: bag("#c9b48c"),
   market_bags: { do: "bag", tint: "#8a5a34", also: "bag", alsoTint: "#31786e" }, net: { do: "paper" },
   kite: { do: "flowers" }, chair_fan: { do: "flowers" }, microphone: { do: "flowers" }, bracelet: { do: "look", thing: "letter" },

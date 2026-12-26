@@ -81,3 +81,7 @@ In belongings.ts the two Spanish carts stand square to the vendor, 12 cm farther
 The first line from the reel went across Mateo to the opposite side. With the fish it came within 16 mm of his centre line at chest height. In handiwork.ts and belongings.ts the kite flies on the side of the reel and the line sags down whichever way he faces. For each kite on each tier I sampled 240 poses at 0.13 s intervals. The closest point in the torso band was now at least 163 mm from the vertical axis and 169 mm from the head joint.
 
 As a compatibility check I ran the same empty-floor calls against the English cast. All 60 variants on each tier showed a person. This checked the shared code, including pickup and handoff, without changing Maple Harbor's own files.
+
+## Offering a drink
+
+The drink pose repeatedly lifted the learner's coffee to the speaker's own lips. Worse, it treated the fruit cup's pick as a straw. In a 24 s run, cup vertices came within 6 mm of the mouth and fruit-cup vertices within 9 mm. In strangers.ts I used the single-handed pose for showing an object, with the corresponding cylindrical grip. In handiwork.ts I shortened the pick and angled it out. Across all six givers on both tiers over 240 steps each, the smallest distances were 166 mm and 39 mm respectively. The acceptance and return checks still pass.

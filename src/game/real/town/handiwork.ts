@@ -65,7 +65,7 @@ function cup(s: Shapes, kind?: string) {
     s.box(0.026*Math.cos(a),0.15+0.006*i,0.026*Math.sin(a),0.027,0.033,0.029,
       i===7 ? hex("#92b534") : kind==="b" ? hex("#ee861c") : amber,0.65,0,[0.37*i,a,0.2*i]);
   }
-  line(s,[0,0.13,0],[0.032,0.268,-0.01],0.003,red);
+  line(s,[0,0.13,0],[-0.052,0.238,0.012],0.003,red);
 }
 
 function mic(s: Shapes) {
