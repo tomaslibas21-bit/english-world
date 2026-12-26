@@ -4,9 +4,11 @@ no new light
 
 I used the 50 minutes in the order and the limits of the street patch (x −5…70, z −36…12). The room orders cover the interiors. I counted the bandstand, stalls and benches separately. No tomas.md in this checkout. Baseline `origin/realistic-sample` = `edb71bce7`. I checked the earlier changes to opening hours, notices, prices and bandstand access in hunt-signs-es and hunt-walk. The black patch in streets-6 was an older lighting observation, separate from the scooter overlap.
 
-## First finding
+## First findings
 
-**Red scooter between Banco del Puerto and Correos.** The reported overlap is consistent with the geometry. The scooter at (22.05, −0.60) points east, slightly towards the wall. In the pieces from `town/centre.ts` it reaches x 22.930, the postal bicycle starts at 25.200. The bed in `plants.ts` starts at 22.350. The red hibiscus grows at (22.94, −0.10) with a 0.79 m brush radius. The front mudguard ends only about 0.31 m from its stem.
+**Red scooter between Banco del Puerto and Correos.** B1, B2 and B8 on phone show the wheel disappearing into the rim and leaves coming through the steering column and footboard. The scooter at (22.05, −0.60) points east, slightly towards the wall. In the pieces from `town/centre.ts` it reaches x 22.930, the postal bicycle starts at 25.200. The bed in `plants.ts` starts at 22.350. The red hibiscus grows at (22.94, −0.10) with a 0.79 m brush radius. The front mudguard ends only about 0.31 m from its stem.
+
+In a local test I shifted that single bed from (23.30, −0.10) to (23.97, −0.18) in `src/game/real/plants.ts`. Both seeds select the same red hibiscus, lantana and aloe. The vehicles, actors and adjacent beds stay in place. `npx tsx tools/real/check_post_bed.ts` failed before and now passes with 45 mm clear at the scooter and 129 mm at the bike, including the plants' radii. The rim ends at z 0.485 against a wall at 0.50. No extra geometry. Type check running.
 
 ## Measurements on the unchanged streets
 
@@ -14,9 +16,21 @@ I used the 50 minutes in the order and the limits of the street patch (x −5…
 - The scooter test uses the x extent of the low pieces from `buildCentre` against the larger of the foliage brush and the physical bed including its 45 mm lip on each side (`green/grass.ts`). Signed clearances on the baseline are −0.778 m and +0.888 m. These are conservative horizontal bounds. The two other scooters have room on the planting side. The teal one starts around x 38.05 beyond the east bed's rim at 37.695. The white one at the police station points along z, west of the agave bed's x 64.205 rim.
 - The bank ramp is separate from the scooter. On the outside of its right edge the posts in `town/centre.ts` start 0.10 m above the local zero at z 2.95 and 0.246 m up at z 0.92. The sidewalk is at local y 0.002. At the second post, 0.92 is beyond the 0.90 m upper tread in `town/buildings.ts`. The lower tread there is 0.12 m high. This leaves 98 and 126 mm of air under the centre lines. Both rails have the same endpoints.
 
+## Marks on arrival
+
+The baseline pass covered the fixed geometry of all 56 positions on both tiers. I drew the actual `buildTown().centre` meshes with the tier's light sheet brightness and a simple depth test for a quick look at joints and intersections (480×270 phone, 800×450 computer, with follow-up near clipping). It excludes actors, leaves, lettering, surface textures and effects. I am checking the full game appearance separately with the sample in software Chromium. Its first phone frame took over ten minutes. The full phone walk uses `town_at` at 640×360. On computer I use the same cameras with `S.shot` at 960×540 and film on, advancing the folk without four discarded draws and omitting ambient life. Scores are in camera order, one row per place. I rate what can be seen, with no deduction for what the mesh check omits.
+
+- B · 4, 4, 7, 8, 7, 6, 6, 5. The wheel disappears from both sides. Strong arcade, hard-to-read ATM prompt, unsupported rail and a bush growing out of the steps.
+- S · 8, 8, 7, 7.5, 4, 8, 7.5, 8. Separate paper edges, good cloth folds. At the bread stand the last two baskets run into a church buttress. S9 confirms it up close.
+- P · 8, 8.5, 8, 8, 8, 8, 8, 8. Lamps, letter box, changing shutters and mail bags give the post its character. Tight space between bin and box.
+- O · 8, 8, 7.5, 8, 8, 7.5, 7.5, 8. Glass bays repeat but screens change between floors. Good bike racks and service detail in the lanes.
+- C · 8, 8, 7.5, 8, 8, 8, 7.5, 7.5. Notices fit between the grilles, cones leave the entrance free. The side walls are plainer.
+- Q · 8, 8, 8.5, 8, 8, 8, 8.5, 8. Surprising depth under the roof, basket chains, strings of lamps and a well-equipped lotería tent. The bench masks the middle of the steps from Q2.
+- L · 8, 8, 8, 8, 7.5, 7.5, 8, 8. Wheel hoops, slat fasteners and feet read well. Repeated bench pattern and a bare bunting pole.
+
 ## Walk
 
-Eight positions each, looking from 1.65 m on both tiers with `tools/real/town_at.mjs` (phone 640×360, computer 960×540). Each group below is the JSON argument for one walk, in order. **B** bank, **P** post, **O** office, **C** police, **Q** bandstand and lotería, **S** stalls, **L** seating and bikes.
+Eight positions each at 1.65 m plus close checks at the end. Each line is a JSON argument for `tools/real/town_at.mjs`. **B** bank, **P** post, **O** office, **C** police, **Q** bandstand and lotería, **S** stalls, **L** seating and bikes.
 
 ```text
 {"B1":[[20.2,1.65,-2.5],[22,0.95,-0.5],55],"B2":[[23.8,1.65,-1.7],[22,0.8,-0.4],55],"B3":[[15.7,1.65,-8.2],[13,2.7,0.5],55],"B4":[[13,1.65,-2.6],[13,1.58,0.5],55],"B5":[[10.75,1.65,-1.15],[10.85,1.57,0.35],55],"B6":[[8.4,1.65,-3.45],[8.6,0.6,-0.65],55],"B7":[[4,1.65,-2],[7,1.8,0.5],55],"B8":[[21.57,1.65,3],[21.5,1.2,-1.2],55]}
@@ -26,4 +40,5 @@ Eight positions each, looking from 1.65 m on both tiers with `tools/real/town_at
 {"Q1":[[13,1.65,-19],[30,3,-36],50],"Q2":[[30,1.65,-19.5],[30,2.45,-29],55],"Q3":[[30,1.65,-23.9],[30,2.5,-29.6],55],"Q4":[[25,1.65,-28.3],[30,2.3,-30],55],"Q5":[[35,1.65,-32],[30,2.35,-30],55],"Q6":[[21,1.65,-28],[24,1.08,-30],55],"Q7":[[23,1.65,-32.6],[24,1.3,-30],55],"Q8":[[37,1.65,-22],[31,2.6,-31],55]}
 {"S1":[[42,1.65,-14.5],[42,1.62,-17],55],"S2":[[42.25,1.65,-15.79],[42,1.35,-17.38],55],"S3":[[46,1.65,-31.2],[46,1.65,-36],55],"S4":[[45.1,1.65,-34],[45.55,1.2,-35.8],55],"S5":[[48.68,1.65,-34.2],[46.6,1.3,-36],55],"S6":[[14,1.65,-28],[10,1.68,-28],55],"S7":[[12,1.65,-27.5],[10,1.36,-28.4],55],"S8":[[10,1.65,-32.2],[10,1.35,-29.15],55]}
 {"L1":[[15,1.65,-14.7],[15.75,1,-16.9],55],"L2":[[15.45,1.65,-18.49],[14.7,0.9,-16.5],55],"L3":[[18.9,1.65,-21.5],[18,0.89,-23.2],55],"L4":[[25.2,1.65,-19.6],[24.5,0.87,-17.4],55],"L5":[[29.3,1.65,-20.56],[30,0.97,-22.6],55],"L6":[[31.4,1.65,-17.1],[30,1,-16],55],"L7":[[39.1,1.65,-19.25],[37,0.9,-17.4],55],"L8":[[42,1.65,-29.4],[40,1.1,-30],55]}
+{"B9":[[7.17,1.65,-2.05],[7.82,0.38,-1.7],63],"B10":[[21.07,1.65,-1.7],[19.65,0.78,-0.52],52],"B11":[[5,1.65,-1.7],[6.35,0.67,-0.08],55],"B12":[[23.5,1.65,-2.8],[22.75,0.65,-0.4],50],"L9":[[38,1.65,-18.5],[39.3,0.96,-17],60],"C9":[[56.3,1.65,-17.9],[56.92,0.86,-19],50],"S9":[[48.52,1.65,-35.12],[47.6,1.09,-35.57],60],"P9":[[34.9,1.65,-2.1],[33.97,0.91,-0.6],50]}
 ```
