@@ -46,6 +46,11 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .minimap:not(.inside)::after { box-shadow: inset 0 0 0 1px #0004, inset 0 0 26px 2px rgba(12, 19, 21, 0.38); }
 [data-look="film"] :is(.minimap, .map-canvas) canvas { filter: saturate(0.86); }
 [data-look="film"] .minimap .label { background: linear-gradient(transparent, rgba(12, 19, 21, 0.72) 45%); color: var(--ink); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+[data-look="film"] .in-cave:lang(lt) .minimap .label { inset: auto 13% 14px; width: auto; line-height: 1.15; text-wrap: balance; }
+@media (max-width: 480px) {
+  [data-look="film"] .cave-card:lang(lt) .cave-summary-name b { white-space: normal; text-wrap: balance; line-height: 1.2; }
+  [data-look="film"] .cave-card:lang(lt) .cave-guide .btn.small { white-space: normal; padding-inline: 4px; flex: 0 0 90px; }
+}
 [data-look="film"] .minimap.inside, [data-look="film"] .mm-card { background: var(--glass); border-color: transparent; }
 [data-look="film"] .mm-ico, [data-look="film"] .mm-go { background: transparent; border-color: transparent; }
 
