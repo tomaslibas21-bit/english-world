@@ -20,6 +20,7 @@ import { STONES, burstOf } from "./relics";
 import { LEAN as SUNLEAN, SUN_DIR } from "./shade";
 import { lying } from "./beams";
 import solid from "./solid.json";
+import "./reader.css";
 
 /** The game's grotto: its drawn group (cave/Cave.ts), and whether the heart has been found. */
 export interface CaveSource { group: THREE.Group; heart: boolean }
@@ -84,7 +85,28 @@ export class Show {
     const shown = !!(rig as { stoneShot?: unknown }).stoneShot;
     if ((rig.mode === "follow" && !shown) || !game) { this.follow.yaw = rig.yaw; this.follow.pitch = Math.max(-0.4, Math.min(0.8, 0.10 + (rig.pitch - lean) * 0.85)); if (fresh) this.follow.snap(); this.follow.update(dt, cam, v, h.height, f, 0, aspect, free, h.phase, (a, p, now, out) => { out.x = out.z = 0; for (const q of POSTS) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < q.r) { const k = (q.r - d) / Math.max(d, 0.05); out.x += (p.x - q.x) * k + now.x * 0.2; out.z += (p.z - q.z) * k + now.z * 0.2; } } }); } else cam.copy(game, false);
     SEE.a.value.w = 0;
-    const k = this.talk; if (k > 0.01 && who) { mix.copy(cam.position); q0.copy(cam.quaternion); const fov = cam.fov, L = chat?.free, w = L?.width ?? size.x, H = L?.height ?? size.y, b = L?.picture ?? { x0: 0, x1: w, y0: 0, y1: H }, tall = (b.y1 - b.y0) / H; const film1 = this.shots.shot(cam, eyes, his, who.ch, dt, (b.x1 - b.x0) / (b.y1 - b.y0), open); if (!film1) talkShot(cam, eyes, his, false, this.t, (b.x1 - b.x0) / (b.y1 - b.y0)); cam.fov = (2 * Math.atan((Math.tan((cam.fov * Math.PI) / 360) * (film1 && this.shots.kind !== "over" && this.shots.kind !== "close" ? 1 : 0.74)) / tall) * 180) / Math.PI; /* (they are small: a little nearer) */ cam.position.lerp(mix, 1 - k); cam.quaternion.slerp(q0, 1 - k); cam.fov += (fov - cam.fov) * (1 - k); this.off[0] += (w / 2 - (b.x0 + b.x1) / 2 - this.off[0]) * (1 - Math.exp(-dt * 6)); this.off[1] += (H / 2 - (b.y0 + b.y1) / 2 - this.off[1]) * (1 - Math.exp(-dt * 6)); cam.setViewOffset(w, H, this.off[0] * k, this.off[1] * k, w, H); } else { this.off[0] = this.off[1] = 0; if (cam.view) cam.clearViewOffset(); }
+    const k = this.talk;
+    if (k > 0.01 && who) {
+      mix.copy(cam.position); q0.copy(cam.quaternion);
+      const fov = cam.fov, L = chat?.free, w = L?.width ?? size.x, H = L?.height ?? size.y;
+      const b = L?.picture ?? { x0: 0, x1: w, y0: 0, y1: H };
+      const tall = (b.y1 - b.y0) / H, wide = (b.x1 - b.x0) / (b.y1 - b.y0);
+      const film1 = this.shots.shot(cam, eyes, his, who.ch, dt, wide, open);
+      if (!film1) talkShot(cam, eyes, his, false, this.t, wide);
+      // A closer view for the small keepers.
+      const zoom = film1 && this.shots.kind !== "over" && this.shots.kind !== "close" ? 1 : 0.74;
+      cam.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * zoom / tall) * 180 / Math.PI;
+      cam.position.lerp(mix, 1 - k); cam.quaternion.slerp(q0, 1 - k); cam.fov += (fov - cam.fov) * (1 - k);
+      const ease = 1 - Math.exp(-dt * 6), dy = (H - b.y0 - b.y1) / 2;
+      this.off[0] += ((w - b.x0 - b.x1) / 2 - this.off[0]) * ease;
+      // The reply choices can raise the toolbar by half a face in one frame.
+      // Keep the speaker clear immediately. Ease back as the panel recedes.
+      this.off[1] += (dy - this.off[1]) * (H > w && dy > this.off[1] ? 1 : ease);
+      cam.setViewOffset(w, H, this.off[0] * k, this.off[1] * k, w, H);
+    } else {
+      this.off[0] = this.off[1] = 0;
+      if (cam.view) cam.clearViewOffset();
+    }
     cam.aspect = aspect; cam.near = 0.07; cam.far = 220; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     this.render(st, film, target, size, dt, who ? null : guide, k > 0.05 && who ? cam.position.distanceTo(this.shots.sharp) - 0.04 : 0, 0.009 * k * this.shots.open); return true;
   }
