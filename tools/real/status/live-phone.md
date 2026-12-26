@@ -32,7 +32,7 @@ Visible triangles / draws / resident textures. Same eight named views, 430 × 93
 | Keeper | 77176 / 64 / 144 | 77176 / 64 / 144 |
 | Harbor Road | 132923 / 119 / 144 | 109091 / 94 / 144 |
 
-The first type check, all 44 tests in 12 real- files and the cinematic production build passed. A separate import check caught a dependency on the game entry (document) in a first worker implementation. The worker now runs only the arithmetic for shading and the camera grid. Its inputs and results travel as typed arrays. If workers are unavailable the same generator runs in steps on the page. I rebuilt with the public asset copy disabled and executed the minified worker function in isolation. It returned shading and the camera grid without importing the page. The new Cove chunk is 7.58 KB gzipped.
+Two type checks, all 44 tests in 12 real- files and the cinematic production build passed. A separate import check caught a dependency on the game entry (document) in a first worker implementation. The worker now runs only the arithmetic for shading and the camera grid. Its inputs and results travel as typed arrays. If workers are unavailable the same generator runs in steps on the page. I rebuilt with the public asset copy disabled and executed the minified worker function in isolation. It returned shading and the camera grid without importing the page. The final Cove chunk is 8.08 KB gzipped. The final asset-free rebuild also passed, and the isolated minified worker again returned the expected arrays.
 
 ## Cove on its own
 
@@ -67,7 +67,7 @@ From (-30, -71), advancing 3.2 m/s west and stopping at x = -100, first load too
 
 Growth over three returns was 490,304 bytes from warm. Comparing to the cold page includes one-time code and renderer initialization and gives 4,958,058 bytes, above 3 MB. Backing stores stayed flat at 8,119,879 bytes after warm-up.
 
-On return 1, with CDP sixfold CPU throttling, assembly took 28.74 s, fade complete at 30.74 s. The 60 ms target failed. The two longest gaps on approach were 1,931 and 1,825 ms, dominated by Kit.making and sketched building distant index lists. Maximum measured work in five frames per stop was 258.6 ms at the hotel, 16.4 at the gate, 92 at the ring, 69.1 on the stair, 43.5 by the mouths and 72.7 at the beach. The machine also had gaps of 318 ms in an unthrottled idle control.
+On return 1 of the first measurement, with CDP sixfold CPU throttling, assembly took 28.74 s, fade complete at 30.74 s. The 60 ms target failed. The two longest gaps on approach were 1,931 and 1,825 ms, dominated by Kit.making and sketched building distant index lists. Maximum measured work in five frames per stop was 258.6 ms at the hotel, 16.4 at the gate, 92 at the ring, 69.1 on the stair, 43.5 by the mouths and 72.7 at the beach. The machine also had gaps of 318 ms in an unthrottled idle control.
 
 ## Sideways and upright
 
@@ -91,3 +91,9 @@ I inspected the full-size 932 × 430 hotel, 1280 × 720 stair and 430 × 932 mou
 I split the trail slabs, wall blocks and stair work into shorter steps. On phones each square now builds its own distant index lists. The ranges are reassembled into one mesh per material before upload. After shader warm-up the phone uses the game's unseen strokes to send ready meshes to the card before they appear.
 
 The full visible-pass tables and the four departure measurements above were taken before that last subdivision. Rechecking the final generator in Three.js gave the same ten batches, byte count and collision arrays, and identical Cove counts for all eight cameras in both orientations. The trail checks still pass.
+
+I also tested the final assembly cold at 6×, including first imports. This is a different starting point from the warm 6× return above. Under load it took 74.43 s to assemble and 80.45 s to finish the fade. The longest approach gap was 4,006 ms, still dominated by sketched within Kit.making. The longest gap at the hotel was 3,772 ms, including square selection and initial buffer uploads. The isolated renderer has no compiled Cove shaders for unseen to prime. The ring, stair, mouths and beach had up to 109.7, 481.3, 91 and 89.6 ms respectively of work inside the measured frame. The first departure cleared all geometries and left the two shared textures used by the shader stroke helper. The 60 ms criterion remains open. A useful next change in kit.ts would be to yield within the distance-list loop itself, including within a single crowded square.
+
+## Game controls
+
+The cinematic game startup exceeded the wait here. For the shared controls I used the game with the block look, touch enabled and the learner at (-121, -63.3) facing the cleft. At 390 × 844 the Slate cleft prompt and entry button are to the lower right, clear of the learner, jump and movement pad. This checks the shared UI only. No UI, game logic or lighting assets changed.
