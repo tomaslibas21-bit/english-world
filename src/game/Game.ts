@@ -1522,6 +1522,7 @@ export class Game implements GameApi {
     const people = this.zone.interior ? ROOM_PEOPLE[this.zone.id] ?? [] : [];
     const r = rand([...this.zone.id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 100000, 17));
     const talking = new Map<number, GameCharacter>();
+    const drawn = this.zone.interior ? this.cinematic?.guests(this.zone.id) : null; // (the realistic look has guests of its own)
     for (const p of people) {
       // (the same draw of the dice either way, so that the room's other people keep their looks)
       const coin = r() < 0.5, female = p.female ?? coin;
@@ -1536,6 +1537,7 @@ export class Game implements GameApi {
       ch.handSurface = nearbyHandSurface(this.zone.interior?.group ?? this.zone.group, ch.root);
       this.npcLayer.add(ch.root);
       this.extras.push(ch);
+      if (drawn && !drawn.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6)) continue; // (nobody sees them there: no one to greet or to run into)
       if (p.says && STAFF_LINES[p.says]) this.staff.push({ ch, says: p.says, female });
       // nobody walks through them, sitting or standing (and the way-finding goes round them)
       if (p.run === undefined) {

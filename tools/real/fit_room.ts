@@ -1,3 +1,7 @@
+// Where a room of the look and its walls disagree: walls one runs into though nothing is drawn there, and drawn things one walks through. Without a browser, a second a room:
+//   node --import tsx --import ./tools/edition-hook.mjs tools/real/fit_room.ts [room,room] [--list]
+// Two sets of walls are measured: the live game's own (they hold with the look switched off) and the look's (plans.json with `R.solids`; Game.ts `block`), which must fit what is drawn.
+// Between knee and shoulder (0.2 to 1.6 m), in squares of 5 cm. `--list`: each wall with nothing in it.
 import { getInterior } from "../../src/game/world/interiors";
 import { Colliders } from "../../src/game/world/util";
 import { ROOMS } from "../../src/game/real/rooms/index";
@@ -8,9 +12,9 @@ const gradient = () => ({ addColorStop() {} });
 const ctx = new Proxy({ measureText: (s: string) => ({ width: s.length * 9 }), createLinearGradient: gradient, createRadialGradient: gradient }, { get: (o, k) => Reflect.get(o, k) ?? (() => {}) });
 class Canvas { width = 0; height = 0; getContext() { return ctx; } }
 Object.assign(globalThis, { HTMLCanvasElement: Canvas, document: { createElement: () => new Canvas() } });
-const C = 0.05, LOW = 0.2, HIGH = 1.6, only = process.argv[2]?.split(","), list = process.argv.includes("--list");
+const C = 0.05, LOW = 0.2, HIGH = 1.6, only = process.argv.slice(2).find((a) => !a.startsWith("--"))?.split(","), list = process.argv.includes("--list");
 for (const [id, load] of Object.entries(ROOMS)) {
-  if (only && only[0] !== "all" && !only.includes(id)) continue;
+  if (only && !only.includes(id)) continue;
   const spec = await load(), P = PLANS[id], R = new RoomSet(spec, P.w, P.d), it = getInterior(id); fill(spec, R); const w = P.w, d = P.d;
   const W = Math.ceil(w / C), D = Math.ceil(d / C), at = (x: number, z: number) => { const i = Math.floor((x + w / 2) / C), j = Math.floor((z + d / 2) / C); return i < 0 || j < 0 || i >= W || j >= D ? -1 : j * W + i; };
   const drawn = new Float32Array(W * D);
