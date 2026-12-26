@@ -54,6 +54,8 @@ no new light
 - `npx vitest run tests/real-flicker.test.ts` takes about a second here. Checks include the red arcade, overlap threshold, colour, winding, distance, bias and an intervening wall.
 - For picture proof run `CHROME=/usr/bin/chromium REAL_PORT=5211 node tools/real/flicker-views.mjs /tmp/flicker es tools/real/flicker-views.jsonl 28` with that edition's sample server. Repeat with `en` and its port. The 28 views are the worst distinct sites by projected area in the initial town and room scan after the Palacio repair, grouping repeated instances at the same pair of source lines. Keep these coordinates fixed to compare against 799e83f93. Each file has the original view, the camera 1 cm sideways at the same target, then absolute RGB difference. The picture check includes parallax. It cannot alone distinguish a depth swap from an edge moving.
 
+- **Crossing near (75,−48).** The final triangle of the kerb ramp lay flat through part of a paving slab in both towns. Let the outer edge fall 4 mm at each end of the run in `town/ground.ts`. Both hits gone.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
