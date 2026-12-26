@@ -1634,7 +1634,6 @@ export class Game implements GameApi {
   }
 
   private async startAds() {
-    if (this.cinematic) return; // (the realistic look doesn't draw the boards yet: tools/real/briefs/hunt/live-boards.md)
     try {
       const { loadTownAds } = await import("./ads/world");
       this.ads = await loadTownAds(this.scene, () => this.haltForAd(), () => !this.disposed);
@@ -4071,6 +4070,12 @@ export class Game implements GameApi {
       signal, renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("photowalk") || this.modes.owns("friend-meeting") || (this.modes.owns("road") && !this.road?.["mode"]?.["run"])), pool: () => null, drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, road: this.road!, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => null,
+      plane: () => {
+        const ads = this.ads;
+        if (!ads?.["plane"].craft.visible) return null;
+        const board = ads["banner"];
+        return board.mesh.visible ? { position: ads["plane"].craft.position, banner: board.mesh, size: board.spot.size, audible: this.ambienceAllowed() } : null;
+      },
       flight: () => this.flight ? this.flight.t : null,
       place: () => this.room && !this.flight && !this.rides.riding && (!this.modes.active || this.modes.owns("photowalk") || (this.modes.owns("barista") && !this.barista?.active) || (this.modes.owns("gym") && !this.gym.view()) || (this.modes.owns(READING_SEAT) && this.libraryChair === null)) ? this.zone.id : null,
       game: () => this.modes.owns("karaoke") ? { id: "karaoke", now: this.karaoke?.view() ?? null } : this.modes.owns("barista") ? { id: "barista", now: this.barista?.view() ?? null } : this.modes.owns("gym") || (!this.modes.active && this.room && this.zone.id === "gym") ? { id: "gym", now: this.gym.view() } : this.modes.owns(READING_SEAT) || (!this.modes.active && this.room && this.zone.id === "library") ? { id: "reading", now: this.libraryChair === null ? null : { chair: this.libraryChair } } : this.modes.owns("arcade") || (this.modes.owns("road") && useArcade.getState().playing === "road") ? { id: "arcade", now: this.arcade?.view() ?? null } : this.billiards.active || (!this.modes.active && this.room && this.zone.id === BILLIARDS_PLACE) ? { id: "billiards", now: this.billiards.view() } : null,
@@ -4418,7 +4423,9 @@ export class Game implements GameApi {
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     if (this.ads) {
       const townView = !talking && !st.conv.active && !this.modes.engaged && !this.flight && !this.transitioning && !document.hidden;
-      this.ads.update({ dt, position, zone: this.zone.id, camera: this.rig.cam,
+      // A zone enables its fixed boards and Read prompts. Until live-boards mounts those,
+      // only the airborne print is visible here. Its flight uses planeAllowed below.
+      this.ads.update({ dt, position, zone: this.cinematic ? "" : this.zone.id, camera: this.eyeCam,
         observable: townView && !st.hud.panel, inSight: this.adSight,
         planeAllowed: townView && this.zone.id === "town" && this.rideTimer === undefined && (!riding || this.rides.phase === "on") });
     }
