@@ -4,6 +4,10 @@ no new light
 
 I used the 50 minutes in the assignment over the general round-two timing. Base `edb71bce7` from `git fetch origin realistic-sample` matches the remote branch. This checkout tracks only main by default, so I checked the fetched commit against `git ls-remote origin refs/heads/realistic-sample`. The round-one key numbers, museum prices, sunset times, chalk and library text are the starting point. I found no tomas.md.
 
+## Repairs
+
+- **Hotel lounge and lift sofas** · In `src/game/real/rooms/hotel.ts` I retired the two books and posy sharing the drinks tray, and the cup inside the hat, using `putAway`. Their old light coordinates remain allocated. Downward rays from 54 cm through all three drink centres hit gloss and oak with no linen. The ray at (7.62, 2.78) hits only the hat's tule weave, with no cup.
+
 ## First look
 
 I chose ten views per room on each tier, eleven in the museum to include both speakers. I used the Spanish sample with guests and the woman learner, the game's follow and talk cameras, and close views at 1.65 m. The library has no speaker in its plan, so I used the new arrivals and reading chairs. Phone is 640 × 360 with the desk and conversations in portrait at 384 × 672. Computer is 832 × 468. These are software-rendered samples. Museum and library computer renders are still in progress.
