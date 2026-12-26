@@ -62,7 +62,7 @@ function roof(k:Kit,edge:number,base:number,crown:number,top:number,small=false)
     const low=base-(small?.135:.26);
     k.grid("trim",[rim(edge-.065,base-.024),rim(edge-.065,low),rim(edge-.02,low),
       rim(edge-.014,low+.023),rim(edge-.014,base-.061),rim(edge,base-.05),rim(edge,base)],{lm:4,tint:white});
-    k.grid("steel",[rim(edge+.004,base-.026),rim(edge+.004,base+.009),rim(edge-.042,base+.024)],{lm:2,tint:hex("#50514e")});
+    k.grid("steel",[rim(edge+.012,base-.026),rim(edge+.012,base+.009),rim(edge-.042,base+.024)],{lm:2,tint:hex("#50514e")});
     if(small) continue;
     const board = (t:number,offset:number)=>rim(edge+(crown-edge)*t,base+rise*t-offset);
     k.grid("wood",[board(0,.044),board(1,.044)],{lm:2,tint:hex("#4a3224"),noCast:true,flip:true});
