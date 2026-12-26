@@ -2,7 +2,7 @@
 //   npx tsx tools/real/waiting.ts   (also VITE_EDITION=en npx tsx --import ./tools/edition-hook.mjs tools/real/waiting.ts)
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { HAND, HEAD, LOW, PEL, SIDE, type Pose } from "../../src/game/real/hero-move";
+import { BODY, HAND, HEAD, LOW, PEL, SIDE, type Pose } from "../../src/game/real/hero-move";
 import { mover } from "./gait";
 
 for (const who of ["man", "woman"]) {
@@ -43,6 +43,10 @@ for (const who of ["man", "woman"]) {
         if (pose === "phone" && s === 1) {
           // The screen faces out from this palm. A video call looks over the left shoulder.
           const view = m.P[HEAD].clone().add(new THREE.Vector3(0.23, 0.155, -0.02)).sub(wrist).addScaledVector(hand, -0.12);
+          for (let f = 1; f < 4; f++) {
+            const tip = m.P[BODY + 15 + f * 3 + 2].clone().sub(wrist);
+            assert.ok(tip.dot(palm) < 0.03, who + " finger through phone");
+          }
           assert.ok(palm.angleTo(view) < Math.PI / 6, who + " phone screen");
         }
         if (pose === "back") forward = Math.max(forward, palm.applyQuaternion(m.G[PEL].clone().invert()).z);
