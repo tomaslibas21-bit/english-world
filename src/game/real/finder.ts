@@ -12,19 +12,23 @@ export interface Aim { id: string; x: number; y: number; z: number; cx: number; 
 /** Where this look has the things to photograph, if not where the game has them (the letter box stands by the wall, the piñatas hang below their sign). */
 const PLACES: Record<string, Partial<Record<"x" | "y" | "z", number>>> = { mailbox: { x: 33.9, y: 0.95, z: -0.25 }, pinata: { y: 1.5 } };
 export function photoThings(spots: PhotoSpot[]) {
-  for (const s of spots) { const p = PLACES[s.id]; if (p) for (const [k, v] of Object.entries(p)) Object.defineProperty(s, k, { value: v, writable: true, configurable: true }); }
-  for (const s of spots) if (s.id === "hammock") s.from = (p) => Math.abs(p.z - s.z) > Math.abs(p.x - s.x); // (from its side: at its ends a palm stands before it)
-  for (const s of spots) if (s.id === "elotes") s.from = (p) => p.z > s.z + 1; // (from where one buys: from the other side the seller stands before his own cart)
+  const old = spots.slice(), mailbox = MAILBOX_PARTS.slice(), kiosk = KIOSCO_PARTS.slice();
+  for (const [i, s] of old.entries()) {
+    if (PLACES[s.id]) spots[i] = { ...s, ...PLACES[s.id] };
+    if (s.id === "hammock") spots[i] = { ...s, from: (p) => Math.abs(p.z - s.z) > Math.abs(p.x - s.x) }; // a palm stands at either end
+    if (s.id === "elotes") spots[i] = { ...s, from: (p) => p.z > s.z + 1 }; // on the other side the seller stands before his own cart
+  }
   // (its outline in the finder: a square pillar with a round cap)
   MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.34 }), box({ x: 0.25, z: 0.13, bottom: 0.34, top: 0.50 }));
   // (the bandstand: its roof with the drum on top, and its platform; the columns between them only made a tangle of lines)
   const ring = (r: number, ...ys: number[]) => ys.flatMap((y) => Array.from({ length: 8 }, (_, i): [number, number, number] => { const a = ((i + 0.5) / 8) * Math.PI * 2; return [Math.cos(a) * r, y - 3.6, Math.sin(a) * r]; }));
   KIOSCO_PARTS.splice(0, KIOSCO_PARTS.length, [...ring(4.98, 4.09, 4.36), ...ring(1.3, 6.61)], [...ring(1.84, 7.05), ...ring(0.12, 8.1)], ring(4.42, 0.15, 1.15));
+  return () => { spots.splice(0, spots.length, ...old); MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, ...mailbox); KIOSCO_PARTS.splice(0, KIOSCO_PARTS.length, ...kiosk); };
 }
 const CALM = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches, q = new THREE.Quaternion(), to = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, "YXZ");
 
 /** What is broad (m): on a phone held upright they step to its wide lens, so that all of it fits. */
-const BROAD: Record<string, number> = { kiosco: 14, temple: 14, palapa: 6, colectivo: 6, hammock: 5 };
+const BROAD: Record<string, number> = { kiosco: 14, gazebo: 14, food_truck: 6, temple: 14, palapa: 6, colectivo: 6, hammock: 5 };
 /** How far that lens opens, up and down (degrees): a phone's own reaches about 105; the bandstand is seen from so near that it takes all of it. */
 const WIDEST: Record<string, number> = { kiosco: 108 };
 

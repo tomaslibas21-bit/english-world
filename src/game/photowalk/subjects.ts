@@ -8,7 +8,7 @@ type Size = { x: number; z: number; bottom: number; top: number };
 export type PhotoComposition = { partial: boolean; paths: string[]; outlineOnly?: boolean };
 
 // Extents around the photo anchors, following the town's authored models.
-const SUBJECT_BOUNDS: Partial<Record<PhotoThingId, Size>> = {
+export const SUBJECT_BOUNDS: Partial<Record<PhotoThingId, Size>> = {
   kiosco: { x: 4.75, z: 4.75, bottom: -3.6, top: 4.3 },
   colectivo: { x: 2.6, z: 1.2, bottom: -1.35, top: 1 },
   palapa: { x: 2.4, z: 2.4, bottom: -2.5, top: 1.1 },
@@ -45,7 +45,7 @@ function bandstandParts(size: Size, { roofY, radius, foot, footRadius, offset }:
   }
   return [roof, ...parts, base];
 }
-const GAZEBO_PARTS = bandstandParts(SUBJECT_BOUNDS.gazebo!, { roofY: 0.8, radius: 2.7, foot: -2, footRadius: 3, offset: 0 });
+export const GAZEBO_PARTS = bandstandParts(SUBJECT_BOUNDS.gazebo!, { roofY: 0.8, radius: 2.7, foot: -2, footRadius: 3, offset: 0 });
 export const KIOSCO_PARTS = bandstandParts(SUBJECT_BOUNDS.kiosco!, { roofY: 1.1, radius: 3.75, foot: -2.6, footRadius: 4.45, offset: Math.PI / 8 });
 
 function mailboxParts(): Point[][] {
