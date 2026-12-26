@@ -23,7 +23,10 @@ try {
     return [document.activeElement === b, document.elementFromPoint(18, 18) === b];
   });
   assert.deepEqual(await button(), [false, false]);
+  const status = page.locator(".real-veil [role=status]");
+  assert.ok(await status.isVisible() && await status.textContent());
   await page.evaluate(() => window.veil.lift());
+  assert.equal(await status.isVisible(), false);
   assert.deepEqual(await button(), [true, true]);
   console.log("Waiting and ready: keyboard and touch OK");
 } finally { await close(); }

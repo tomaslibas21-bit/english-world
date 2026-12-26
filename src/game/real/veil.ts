@@ -2,6 +2,7 @@
 // then the town itself behind them. The browser moves them by itself (only `transform` and `opacity`), so they stay smooth while
 // the script builds the town. The pictures: public/real/veil/ (made by tools/real/veil.mjs), upright ones for phones held so.
 
+import { L } from "../../ui/i18n";
 import { useStore } from "../../state/store";
 export { standstill } from "./line";
 import { Pictures, pictureAt, takePictures, type Picture } from "./ui/pictures";
@@ -14,6 +15,8 @@ const CSS = `
 .real-veil b { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(74px + env(safe-area-inset-bottom)); text-align: center; color: #fff; font: 600 clamp(2.3em, 6vw, 3.6em)/1.1 var(--en, Georgia, serif); text-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
 .real-veil u { position: absolute; z-index: 1; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom)); width: 190px; height: 3px; margin-left: -95px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .28); }
 .real-veil u s { position: absolute; inset: 0; border-radius: 3px; background: #fff; transform: scaleX(.03); transform-origin: 0 50%; transition: transform 1.6s cubic-bezier(.2, .7, .3, 1); }
+.real-veil [role="status"] { position: absolute; z-index: 1; bottom: calc(8px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #081218cf; color: white; padding: 2px 12px; border-radius: 12px; font-size: min(1em, 26px); line-height: 1.15; font-weight: 600; }
+.real-veil.gone [role="status"] { display: none; }
 .real-veil.arriving b { display: none; }
 .real-look .hud, .real-look .tag-layer, .real-look .flight-skip { transition: opacity .8s ease; }
 .real-look .flight-words { transition: opacity 1.6s ease; }
@@ -29,7 +32,8 @@ export class Veil {
     const root = document.documentElement; root.classList.add("real-look", "real-wait"); if (!document.getElementById("real-veil-style")) { const style = document.createElement("style"); style.id = "real-veil-style"; style.textContent = CSS; document.head.append(style); } this.el.className = `real-veil${arriving ? " arriving" : ""}`;
     // (the title page's pictures go on here; without one, as after a lost context, some of their own: a phone gets two)
     const own = takePictures(), woman = () => useStore.getState().progress.profile?.gender === "f", first = arriving ? 0 : Math.floor(Math.random() * PICTURES.length), order = PICTURES.map((_, i) => PICTURES[(first + i) % PICTURES.length]).slice(0, matchMedia("(pointer: coarse)").matches ? 2 : 4); this.pictures = own ?? new Pictures(order.map((p) => () => pictureAt(at, p, woman())), 5.2); this.ready = this.pictures.ready; if (own) this.step(0.09); this.el.append(this.pictures.el);
-    const b = document.createElement("b"), u = document.createElement("u"); b.textContent = name; u.append(this.line); this.el.append(b, u); host.append(this.el);
+    const b = document.createElement("b"), u = document.createElement("u"); b.textContent = name; u.append(this.line); this.el.append(b, u);
+    const status = document.createElement("span"); status.setAttribute("role", "status"); status.textContent = L("Įkeliama…"); this.el.append(status); host.append(this.el);
   }
   /** How far it is (0 to 1). */
   step(k: number) { if (k >= 0.6 && this.arriving && !this.last) { this.last = true; this.pictures.home(); } this.line.style.transform = `scaleX(${Math.max(0.03, Math.min(1, k))})`; }
