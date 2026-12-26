@@ -25,7 +25,11 @@ I took Sproutly to mean its exterior. The room belongs to rooms-en-5. I included
 
 - The out-of-town views showed daylight under three road ends and both southern pavements. The first row of the eastern lanes sits 4 and 8 mm above town asphalt. At the south boundary the difference is 12 mm. The north edge of the coast road was 3.94 mm low and the two outside edges of the southern pavements floated 65 mm above the grass.
 - `far/plan.ts` cancels the 4 mm per-road crossing lift from `roadShape` only at the four joins and lands the southern pavements on the grass. No change to layout or face count. `EDITION=en node --import tsx --import ./tools/edition-hook.mjs tools/real/maple/exits.ts` measured all 24 road vertices at .02 m and all four southern pavement ends at .10 m in each tier (tolerance .01 mm).
-- I also saw the edge of the sea from a high camera. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
+
+## A dark rectangle in the haze
+
+- From `above` the deep floor was visible beyond the water, even though the waves faded into haze. In English `town/water.ts`, the surface runs x −700 to 740, z out to −900. The rectangle below it extended from −720 to 780 and out to −976. I brought those three edges in to match, still at y −1.6 and still two triangles. No change to a shader.
+- Projecting the old deep corner (780, −1.6, −976) gives pixel (429, 130) at 640 × 360, the visible bend. I cast a ray through each pixel centre against the two planes at −.125 m and −1.6 m. Before, 822 pixels hit exposed floor past the three edges. With the new size there are zero. This is most obvious from above. The last two elevated checks (`far` and `above`) are additional views outside the walking route.
 
 ## Views
 
