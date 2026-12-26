@@ -53,7 +53,8 @@ The station clock, waiting passenger, luggage, vending machine and parcel shutte
 - `buildTown()` fixed faces excluding `gone`, south 391,403 → 387,329 triangles, west 382,498 → 382,498. All three other districts unchanged. Six main buildings alone on phone, 328,089 → 324,359 indexed triangles including alternate distances. No shader or asset changes. The six runtime sources together grew by 1,992 bytes, 675 bytes after gzip on the joined sources.
 - I compared same-facing axis-aligned rectangles sharing a plane within z 14–85 and y 0.14–10 m. With overlap above 0.003 m² and both spans over 6 mm, 1,777 → 1,738 pairs. All 39 differences were removals, including 0.196 m² of shop step, the two platform boards, counter and condensers. This also sees buried surfaces such as the backs of units against the wall.
 - `npx tsc --noEmit -p .` passed. On the original scene, `walkmap.ts --check` matched 1,379,324 triangles. `check_hang.ts 150` found six groups, none in these streets. `check_back.ts 400000 20` found the beam and transparent shelter pane. I kept the glass.
-- Rebuild the shared walking map along with both light sheets for the two named districts after combining the street changes. I left the shared files for that pass, following `status/astra-streets-s5.md`.
+- After edits, `npx tsx tools/real/walkmap.ts --check` reports CHANGED at 1,378,754 triangles. Rebuild the shared map with `npx tsx tools/real/walkmap.ts` along with both light sheets for south and west after combining the street changes. I left these shared files for that pass, following `status/astra-streets-s5.md`.
+- On the shipped map I sampled straight in at the seven main door centres, 2 m to 0.4 m out, every 5 cm. All 231 samples had a floor. Maximum adjacent step 12 cm, minimum `Ways.room` 38.3 cm at the Palacio, against 30 cm for each limit in `play.ts`. This checks approach clearance on the current map. It does not replace checking the regenerated map.
 
 ## Repeat the views
 
