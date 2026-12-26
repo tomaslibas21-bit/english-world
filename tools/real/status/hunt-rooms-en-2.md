@@ -10,11 +10,13 @@ Round two on `origin/realistic-sample` at `edb71bce7`. I used the 50 minutes in 
 
 - **Dairy and eggs.** Both tiers lose the doors against the shelves. The clear panes were only 7% opaque and the dark metal uprights merged with the case. In `maple/r-market-shelves.ts` I used the 17% pane, cool silver edges, pale handles, a perforated liner on the existing back and a cooler lift on the jugs and cartons. Same six doors, lights and handles. The packing check gives the same geometry and light coordinates, 257,755 phone triangles and zero missing faces out of 1,719 including the new liner. Same resolution. Follow-up views are rendering.
 
+- **Trattoria wine rack.** Five rows read as tiny red and white papers on black behind the host. The side view on computer confirmed that even the brass caps nearly vanished. In `rooms/trattoria.ts` I used a pale pine backing and oak returns and lifted the colour of the bottles inside the recess alone. The room still has 17,410 fixed pieces. Position, light packing, lamps and obstacles have the same digest. The kitchen still uses the original bottle finish.
+
 ## First checks
 
 - **Market.** In `maple/r-market-shelves.ts`, a row of five or more loses every fourth package on phones. Wine and beer lose two in seven. That leaves holes exactly where the bake expects stock. The dairy case already has six doors, handles, milk jugs, egg cartons, labels and lamps.
 - **Market door.** The threshold view (0, 1.65, 7.77) shows the whole Self-Checkout sign, the ATM name and part of the 24-hour notice. The follow view from (0, 5.25) also leaves all the words clear. The ATM was already lettered on both sides in `e10823fcf` and relit in `0c02796fd`. Its cabinet tops out at 1.69 m. The self-checkout board starts at 2.53 m. I kept this first fix.
-- **Trattoria.** The wall recess on the left has 60 bottles, five rows of twelve. Its back, sides and shelves are all dark wood. The doorway shows the full name, but approaching on the left puts the brass rod across the last letters.
+- **Trattoria.** The wall recess on the left has 60 bottles, five rows of twelve. Its back, sides and shelves were dark wood. The doorway shows the full name, but approaching on the left puts the brass rod across the last letters.
 
 ## Method
 
@@ -62,6 +64,9 @@ These counts include loose pieces, before people and shadow passes.
 | Phone table (1.17, 1.86) | 8.2 | — | Checks drape round the chairs. Cutlery is fine but the glass is faint. |
 | Phone desk (-4.61, 4.95) | 6.3 | — | Desk book and lamp well placed. The rack behind them loses bottle outlines. |
 | Phone marco (-2.49, 2.18) | 8.2 | — | Clear speaker and kitchen. Ticket slips are small. |
+| PC wine (-8.09, 2.49) | 5.8 | — | Sailboats are crisp up close. The dark foils and glass disappear into the grain. |
+| PC pass (-1.12, 0.42) | 8.6 | — | Full painted name between the lights here. Order slips and oven fire read clearly. |
+| PC kitchen (-2.09, -5.24) | 8.3 | — | Tickets meet the lintel. The open oven and hanging pans have convincing contact. |
 
 ### sunny-cup
 
@@ -73,3 +78,7 @@ These counts include loose pieces, before people and shadow passes.
 | Phone table (4.17, 1.11) | 7.7 | — | Set cups and saucer sit correctly. Dark flowers lose detail. |
 | Phone corner (4.23, -2.21) | 8.3 | — | Daylight and lamp frame the two chairs. The papers catch the sun. |
 | Phone mia (-0.15, -2.02) | 8.4 | — | Mia, receipt and total clear. Bottles repeat. |
+| PC door (0, 5.46) | 6.7 | — | Counter and mural work from the door. Same missing final digits behind the shade. |
+| PC menu (-2.91, -1.74) | 8.8 | — | Drink sizes line up with prices. Pastries below the food list are easy to pick out. |
+| PC espresso (-4.31, -1.76) | 8.2 | — | Espresso badge, feet and cup rack stand out. Grinder bodies are quite flat. |
+| PC window (-3.61, 3.74) | 7.6 | — | Brackets, sockets and stool spacing work. Upright newspaper at the left edge, no visible reader. |

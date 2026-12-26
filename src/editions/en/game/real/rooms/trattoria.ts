@@ -88,13 +88,16 @@ export const trattoria: RoomSpec = {
     yield; R.wall("front",()=>extinguisher(R,3.8));
     yield; R.wall("left",()=>{
       // Bottles and a pair of views from the town.
-      k.rect("oak",[2.45,.95,-.294],[2.7,0,0],[0,2.35,0],{tint:C.walnut,lm:9});
+      // Pale boards behind the bottles keep their necks visible deep in the recess.
+      k.rect("oak",[2.45,.95,-.294],[2.7,0,0],[0,2.35,0],{tint:C.pine,lift:[2.6,2.4,2.15],lm:9});
       for(const X of [2.4,5.2]) k.box("oak",X,.91,.023,.1,2.44,.05,{tint:C.walnut,lm:6,bevel:.005});
-      for(const x of [2.468,5.132]) k.box("oak",x,.95,-.145,.04,2.35,.298,{tint:C.walnut,lm:7});
+      for(const x of [2.468,5.132]) k.box("oak",x,.95,-.145,.04,2.35,.298,{tint:C.oak,lm:7});
       for(let j=0;j<=5;j++) {
         const Y=.997+j*.462;
         k.box("oak",3.8,Y-.048,-.122,2.7,.048,.347,{tint:C.oak,lm:8,bevel:.006,skip:"n"});
-        if(j<5) for(let i=0;i<14;i++) if((i*3+j)%7!==0) houseWine(R,2.62+.182*i,Y,-.121,(i+j*7)%6);
+        if(j<5) k.with({lift:[2.6,2.5,2.35]},()=>{
+          for(let i=0;i<14;i++) if((i*3+j)%7!==0) houseWine(R,2.62+.182*i,Y,-.121,(i+j*7)%6);
+        });
       }
       shipPainting(R,8.05,2.25,1.9,1.2,15); coastMap(R,11.15,2.2,1.35,.93);
       for(const x of [6.45,9.65,12.55]) brassSconce(R,x,2.1,.94);
