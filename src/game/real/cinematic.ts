@@ -235,7 +235,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   };
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet shows its soft picture (ui/pause.ts), never a moment of the drawn look. But nobody waits for ever: after twenty seconds the game draws its own until ours is there. */
-  let dark = 0, darkSeen = 0; const pause = new Pause(r.domElement, at), waiting = (place = "") => { const now = performance.now(); if (now - darkSeen > 600) dark = now; darkSeen = now; if (now - dark > 20000) return false; night(); pause.wait(place); return true; };
+  const pause = new Pause(r.domElement, at), waiting = (place = "") => { if (!pause.wait(place)) return false; night(); return true; };
   let swung = 0;
   let entered = false, shaded = false; // (whether Don Rigo has his own shade on the card: without it he isn't drawn at all)
   /** a frame in a room of ours */
