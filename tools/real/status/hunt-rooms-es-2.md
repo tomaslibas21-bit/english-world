@@ -2,53 +2,83 @@ New light needed — the-pier, trattoria.
 
 # Puerto Colibrí · rooms-es-2
 
-## First viewing and measurements
-
-| Room | Before / 10 | Repeat / 10 | What gives it away |
+| Room | Before / 10 | Repeat / 10 | What gave it away |
 | --- | ---: | ---: | --- |
-| the-pier | 5.9 | 8.0 | Four feelers break through the front glass, the sea looks like a lawn with stripes behind Santiago and the thatch runs across the slope. |
-| market | 7.0 | 8.1 | At the first step, “MERCADO MUNICIPAL” loses its last letter against the green post, the sign for the spices hangs over bananas and the tile flowers split at the junctions. |
-| trattoria | 7.2 | pending | Floating flecks of plaster at the threshold and in the host’s pot niche catch the eye on the way out. |
-| sunny-cup | 7.3 | pending | The phone view at the entrance exceeds budget. Over the barista’s shoulder, the blender lids appear to hover and some dishes really do. |
+| the-pier | 5.9 | 8.0 | Lobster feelers crossed the labels, grass showed below the windows, bands of surf repeated and the straw ran sideways. |
+| market | 7.0 | 8.1 | From spawn a green post hid the end of the market name, the spice sign led to bananas and the tile flowers split at the junctions. |
+| trattoria | 7.2 | pending | Plaster flecks hung in the doorway and against the pots in the host’s niche. |
+| sunny-cup | 7.3 | 8.2 | The first phone picture was over budget. Upper dishes hung in space and the blender lids looked suspended. |
 
-- **El Muelle.** Checked 11 views. Phone at spawn, door, tiled front (−0.6, 5.43), sea (−4, −4.5), Santiago and roof. Computer at the name, ice (−0.65, 4.98), west bay (−7.9, 0.45), kitchen and chef. All four lobster antennae project past the glass by 7.2, 20.2, 16.7 and 6.7 cm in the close shots and cross the price cards. `marisco.ts` bends them straight out of the case. The teal front has very dark gaps and little of the glaze that reads well behind the chef. On one of 198 tiles the random tilt actually sinks a corner 0.18 mm into the bed.
-- **View from the pier.** In both bays and over Santiago’s shoulder there are evenly spaced bands of foam, sand and grass directly below the restaurant. The shader in `park.ts` includes the whole beach. The fringe of palms looks layered, but the straw on the slopes looks like a horizontal zip. The raised green lamps clear the lettering from both entrances.
-- **Market.** Checked 11 views. Phone at spawn, juice approach (1.8, 5.6), Licha's beam (−3.1, 5.3), the pineapple crate (1.15, 2.2), the T in the floor (2.52, 4.65) and talking to Licha. Computer at the door (0, 6.65), hanging bananas, price cards, juice counter and back along the stall from the centre aisle. In the first walking picture the green column lands on the L. The new `npx tsx tools/real/room_signs.ts` finds 3 of 93 rays to the name hitting steel from behind the right shoulder and 3 hitting oak from the centre at spawn. All four smaller hanging boards, including El Muelle, have 0 hits from each of four entrance positions. This checks fixed obstructions, not clipping at the edge of a camera frame.
-- **Directions.** In `rooms/market.ts`, Chiles y Especias is centred at (−4.08, 2.27) above bananas at (−4.05, 2.12). The actual spices at (−9, 0.4) are 5.26 m away. The whole name reads when facing it, but a learner would go to the wrong stall. The first letters are also out of frame at the door.
-- **Floor.** The clay edging in `241421d33` works. Inside the border, the T crop shows two broken rows of stars. Each of four rectangles restarts the same 20 cm pattern at its own corner. At x = 2.2, z = 2.7 the cross aisle is 8.7 m across and 1.05 m up its texture while the stem is at (0, 0).
-- **Trattoria.** The 3 cm support check found 21 disconnected pieces. Five small plaster patches fall in the open doorway at z = 7 and another in the pot niche at x = −9. A seventh overlaps the lower edge of the niche in the host crop. The rest of the 21 are leaves beyond the back wall. I checked ten views including the entrance, host and her menu, both halves of the dining room, pass, drinks, two conversations and the return to the street. The two calls to `chips` in `rooms/trattoria.ts` span the openings.
-- **La Ceiba.** Checked 10 views. Phone at spawn, the chalkboards, sacks by the fridge, mural tables and barista. Computer at the door, pastry glass, karaoke corner, looking out past the laptop and the till. The walking camera draws 517,845 triangles with the woman and guests. The cooler alone hides 5,352 behind its front row. On phone `cafe.ts` removes the middle three bowls on the worktop and two plates in every three on the shelf. Top bowls start 12 cm up over the 2.8 cm base ones. In the barista crop, there is a gap of about 14 pixels of almost invisible glass between lids and juice. The blender uses window glass in `machines.ts` despite its curved sides. This also applies at the juice stall.
+## Repairs, worst first
 
-## Repairs and repeat checks
+### El Muelle
 
-- **Seafood case.** In `rooms/marisco.ts` I turned the four long feelers back along the sides of each lobster. Their closest point now lies 37 mm inside the inclined pane and 19.8 mm behind the backs of the name cards. I sampled the bend at five points to stay within the phone budget. A first, six-point version had kept 48 extra triangles on phones. The fixed light layout still packs identically. The updated `room_signs.ts` check measures every shell vertex against the actual pane.
-- **Water and thatch.** `rooms/room.ts` selects the water under the pier for the existing near-sea distance (<4 m). `rooms/park.ts` uses coordinates in the same sea for all three openings. The changing depth, broad waves, ripples and glints fade with distance. On the phone at (−4, −4.5) the sand and grass have gone and the highlights move between frames about 2.5 s apart. The computer close-up shows water right up to the west sill. The anchored boats stay on the horizon. The compiled input for the sea goes from 7,378 to 6,161 characters for both tiers. The hotel still gets the original source. In `rooms/pier.ts` the straw now runs down the roof with the width measured across each sloping course. The roof close-up shows overlapping ends and no sideways comb.
-- **Counter front.** `rooms/pier.ts` trims the tilt to ±0.9 mm per axis. The least possible clearance is now 5 − 2.4 − 1.8 = 0.8 mm. Kept all 198 bevels and the 4 mm joints. Used one patch of the kitchen glaze on each tile and lightened the mortar. The phone crop shows colour within individual squares. Grout stays dark in shade.
-- **Market.** In `rooms/market.ts` fitted the painted name to 4.65 m at the same centre and pixel count. The entrance, right edge and shoulder now have 0/93 rays blocked. The small boards still have 0 for all four positions. Painted a left arrow towards the spices and reversed it on the other face. I also tested hanging the board down the aisle. That put 33 of 93 rays through the beam and bunting. The arrow keeps the existing sightline. The four patterned rectangles now all have (u − x, v + z) = (0, 2.7 m), measured on the generated vertices. The pattern continues through all three joints. In the repeated phone views the whole market name reads from spawn, the new arrow points down the aisle and no stars break across the T.
-- **Lucía’s walls.** `rooms/trattoria.ts` keeps those five scuffs under the front window and limits the height around the niche. No more plaster vertices inside either opening. `npx tsx tools/real/check_room.ts trattoria 8` fell from 21 to 15 disconnected pieces, all foliage in the garden at z < −11, outside the room.
-- **La Ceiba.** `rooms/cafe.ts` keeps the bottom two dishes in each phone stack. I added a phone option in `rooms/machines.ts` for the drinks case here. All front bottles, cans, shelves and labels remain. The extra stock behind them only draws on computers. Compared the fixed pieces with the base commit using the game's own `thinner` function. The phone drops from 201,111 to 195,595 triangles before dressing and culling. Computer stays at 401,141. The same test for El Muelle gives 155,788 unchanged on phones and 294,310 to 294,262 on computer. In both `cafe.ts` and `market.ts` the blender jugs and handles now use the existing curved glass material.
-- **New light.** El Muelle has the new curves and corrected tile tilt. La Cocina de Lucía has the plaster moved onto the wall. These two need light in the integration pass. The baker skips the `pic-lit` face of the market name and the other changes there affect only the pictures, surfaces and texture coordinates. La Ceiba keeps every piece at its exact place in the light map.
+1. **Reading the catch.** From (−0.65, 4.98) on computer and (−0.6, 5.43) on phone, feelers crossed Mero, Langosta and Camarón. Four tips passed 72, 202, 167 and 67 mm beyond the sloping front. In `rooms/marisco.ts` I bent them back along the sides of each lobster. The repeat crops show the cards clear. The final five-point curve clears the glass by 37 mm and the backs of the cards by 19.8 mm. The first six-point trial kept 48 extra triangles on phones. The final curve saves 48 on computer and matches the original phone count.
+2. **Sea.** From (−4, −4.5), the west bay (−7.9, 0.45) and behind Santiago, the beach extended beneath the restaurant. The shader included grass, sand and four repeating breakers. `rooms/room.ts` now selects the pier variant of `rooms/park.ts` at the existing near-sea distance (<4 m). All three sides share one water surface with shallow patches and waves that fade with distance. Water reaches the sill in the west bay. In two phone pictures 2.5 seconds apart, the crests move while the boats stay at anchor. Shader source goes from 7,378 to 6,161 characters on both tiers. The hotel still gets the original source.
+3. **Straw and tiles.** The roof close-up from (−2.8, 2) showed a sideways comb. `rooms/pier.ts` measures across the taper and runs the fibres downhill. The repeat shows overlapping ends. On the teal front the joints were almost black. One of the 198 tilted squares had a corner 0.18 mm into the bed. The maximum tilt is now 0.9 mm per axis, leaving at least 5 − 2.4 − 1.8 = 0.8 mm. Kept the bevels and 4 mm joints, lightened the mortar and sampled one patch of the kitchen glaze per square. Colour varies within the tiles in the repeat crop. The joints still look dark in shade.
 
-## Still visible
+### Mercado Municipal
 
-- At x = −1, one side of the market name still passes behind oak (9/93 rays, previously 12). Moving sideways changes what the post hides. The full sign is readable from the main approach. I kept all posts, beams, stalls, seats and lamps in place.
-- The support test still sees the 15 leaves outside the kitchen. The garden appears densely planted from inside. I left that exterior canopy alone.
+1. **Sightlines.** Three of 93 rays to the name hit oak from spawn and three hit steel from behind the right shoulder. I fitted the lettering to 4.65 m at the same centre and pixel count in `rooms/market.ts`. Zero hits from centre, right and shoulder. The whole name reads on the phone walk. At x = −1 the oak post still hides part of it (9 of 93, down from 12). Kept the posts in place.
+2. **Spices.** The hanging Chiles y Especias at (−4.08, 2.27) was over bananas at (−4.05, 2.12). The spices are 5.26 m away at (−9, 0.4). A trial down the aisle lost 33 of 93 rays to beam and bunting. I painted an arrow on each face in `market.ts`, reversed on the back. The approach from (−3.1, 5.3) shows the arrow pointing to the red spice stall. At the computer door view, all the words now fit. The tip of the arrow still clips at the edge of the frame.
+3. **Floor.** Four rectangles restarted the 20 cm pattern at different corners. The close-up at (2.52, 4.65) showed chopped stars at the T. In `market.ts` all four pieces now have the same texture offset relative to the room, (u − x, v + z) = (0, 2.7 m). All three junctions agree and the repeated phone crop shows continuous flowers.
 
-## Outside the room work
+### La Cocina de Lucía
 
-- PC, La Cocina de Lucía, `rear` at (3.3, 1.65, −2.1) towards (6, 1.58, −4). By the three aguas frescas the phone, bag and shoe shadows show with no body. The phone-tier view `right` shows the woman there. This is Sophie at (7, −5.72) with `do: "phone", also: "bag"`. In `out` at (−0.6, 1.65, −2) the waiter’s white shirt also has a patchwork back with stripes at the shoulders. Worth checking in the people pass. I left the people alone.
+The 3 cm support check found 21 disconnected pieces, including five plaster chips in the entrance and one in the pot niche. A seventh chip, outside that count, overlapped its lower edge behind the host. In `rooms/trattoria.ts` the five are now under a front window and the others stay below the niche. No plaster vertex remains in either opening. The same check now finds 15, all leaves in the yard beyond z = −11.
 
-## What already works
+### Café La Ceiba
 
-- The market's green post no longer cuts Jugos y Licuados from the door or juice approach. Both the beam and garlic clear Chiles y Especias. Seven leaning pineapples and two on their sides, dry tips and varied colour on the bananas. The price and unit on the banana tag and the separate onion and lime cards read at the stall. The heads of garlic still look like beads close up.
-- La Cocina de Lucía’s name and main menu read from the door. The cook, oven, waters, price board and bathroom are all there. Close to the pass at (0, −2.4) the nearest shade covers part of the name. It clears the lettering from the entry.
-- La Ceiba’s register adds up to $135, the pastry case, QR stand, card terminal, stage, sunlit mural and the barista’s fingers around the cup hold up close. The crossed-out price on the easel is part of the drawing.
-- `check_ways.ts` passed for all four rooms. `check_room.ts` found no disconnected fixed pieces in market, the-pier or sunny-cup. Back-face reports include the pineapple crowns, which already draw both sides in `rooms/produce.ts`.
+The phone walk drew 517,845 triangles against a limit of 515,000. The fridge had 5,352 in the back row. In `rooms/machines.ts` I added an option used only by `rooms/cafe.ts` to draw that row on computer only. The front row stays full. The phone also skipped the middle three bowls on the worktop and two plates in every three on the shelf, leaving the top bowls 92 mm above the lower ones. The bottom two now stay together. Compared with the base commit, 5,516 fewer triangles are in the phone model and the computer count is unchanged. With the learner and guests, the same first frame including its shadow pass draws **507,925**, down 9,920 and now 7,075 below the limit. In the barista crop a 14-pixel gap showed through each blender between drink and lid. The two blenders here and the two in `market.ts` now use the existing curved glass in place of window glass. The repeat shows the jug handles against the wall, though the rims are still faint at phone size. All four fridge shelves still have their full front row.
 
-## Reading and method
+## Open for others
 
-I used the 50 minutes in the assignment, the four Spanish interiors only and the fetched `origin/realistic-sample` at `edb71bce7`. I took the film notes as starting points to verify after the first round in `hunt-es-r6.md` and `hunt-signs-es.md` and the subsequent light maps. No `tomas.md` in this revision. I used the hunt handover instructions in place of the older general sharing instructions.
+- **People.** Computer in La Cocina de Lucía, (3.3, 1.65, −2.1) towards (6, 1.58, −4). By the aguas frescas the phone, bag and shoe shadows show with no body. The phone-tier view from (2, 1.65, 3) shows the woman there. This is Sophie at (7, −5.72) with `do: "phone", also: "bag"`. Looking out from (−0.6, 1.65, −2), the waiter’s white shirt has a patchwork back. In conversation with Marco, the upper arm pokes through the sleeve. In La Ceiba the learner and a guest at the front right table have matching red floral tops. Left the people alone.
+- **Light.** Please bake El Muelle for the curves and tile tilt, and La Cocina de Lucía for the plaster. All repeat pictures use the supplied light. The baker skips the `pic-lit` market name. La Ceiba retains the full computer geometry. I compared the packed positions and sizes of all 16,289 pier, 21,552 market, 17,378 restaurant and 14,436 café rectangles before and after. Zero changes.
 
-Spanish sample server on 5211, `room.mjs --guests --hero=woman`, walking camera at spawn, talking camera with the named speaker, other eyes at 1.65 m. Phone 720 × 405, computer 1120 × 630. The score for a room takes both tiers into account. On the repeat pass I reused the room camera and the same sizes and positions with guests off for the scenery. I kept the learner and guests for the café phone budget.
+## Sound on inspection
 
-`bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing, status 0 from TypeScript. `npx tsx tools/real/room_signs.ts` and `npx tsx tools/real/check_ways.ts market the-pier sunny-cup trattoria` passed. Compared all 21,552 market, 16,289 pier, 14,436 café and 17,378 restaurant rectangles before and after packing. None changed its light map coordinates or size. The eight changed game modules together gained about 0.7 KB (minify each with esbuild at ES2022, gzip -9, sum the deltas). No new assets.
+- Rechecked the film notes against the first round in `hunt-es-r6.md` and `hunt-signs-es.md` and the subsequent light maps. The green column already clears Jugos y Licuados from the door and (1.8, 5.6). Beam and garlic clear Chiles y Especias. The four smaller signs including El Muelle have no fixed obstruction from the four entrance positions. The green lamps are high enough.
+- The pineapple crate has seven leaning and two lying down. The crowns already draw both sides. The bananas have dry tips, varying colour and a legible price and unit. The clay trim from `241421d33` is in place. The garlic still looks like beads close up.
+- Lucía’s name and main menu read from the door. The cook, oven, waters, price board and bathroom are there. A shade hides part of the name close to the pass at (0, −2.4). The garden looks full from inside, so I left the 15 exterior leaves alone. La Ceiba’s register adds to $135. Pastry glass, QR stand, card terminal, stage, mural and the barista’s hand around the cup hold up close. The erased price on the easel is intentional.
+
+## Reproduction and limits
+
+I used the 50-minute assignment for these four Spanish rooms and the fetched `origin/realistic-sample` at `edb71bce7`. No `tomas.md` in this revision. I followed the hunt branch instructions for sharing. No changes to people, seats, counters, doors, paths or dialogue.
+
+Spanish sample on 5211 with `room.mjs --guests --hero=woman`, 720 × 405 phone and 1120 × 630 computer. Walked at spawn, spoke to Licha, Santiago, the chef, barista, host and waiter, and used a 1.65 m eye elsewhere. Viewed full frames and details, 11 views each in the market and pier and 10 each in the café and restaurant. Repeats used the same camera positions and sizes, guests off for scenery and on with the learner for the café budget.
+
+| Highest observed before | Phone | Computer |
+| --- | ---: | ---: |
+| the-pier | 455,850 | 1,093,605 |
+| market | 427,396 | 1,267,026 |
+| trattoria | 296,489 | 1,169,973 |
+| sunny-cup | 517,845 | 1,130,503 |
+
+- `npx tsx tools/real/room_signs.ts` is new. It casts three rows of rays to the sign faces and measures shell vertices against the glass. It checks obstructions within the scene, separate from camera framing.
+- `npx tsx tools/real/check_ways.ts market the-pier sunny-cup trattoria` passed before and after. `npx tsx tools/real/check_room.ts trattoria 8` shows the remaining leaves. The three other rooms had zero disconnected fixed pieces.
+- `bash tools/real/heavy.sh npx tsc --noEmit -p . | grep -v audio` printed nothing, TypeScript status 0. No new assets. About 0.7 KB more across the eight game modules, using esbuild minification at ES2022 and gzip -9 per module.
+
+Repeat these in the Spanish worktree with the sample server on 5211. Keep the walking shot first when comparing the café counts, as the first frame also draws the shadow map.
+
+```sh
+export CHROME=/usr/bin/chromium BROWSERS=2 REAL_PORT=5211 VITE_EDITION=es
+node tools/real/room.mjs /tmp/rooms-es-2/the-pier the-pier --hero=woman --guests --phone \
+  '{"name":"tiles","cam":[-0.6,1.65,5.43],"look":[-0.5,0.75,4.1],"fov":55,"hero":false,"w":720,"h":405}' \
+  '{"name":"sea","cam":[-4,1.65,-4.5],"look":[-4,1,-10],"fov":55,"hero":false,"w":720,"h":405}' \
+  '{"name":"roof","cam":[-2.8,1.65,2],"look":[-0.8,4,-2],"fov":66,"hero":false,"w":720,"h":405}'
+node tools/real/room.mjs /tmp/rooms-es-2/market market --hero=woman --guests --phone \
+  '{"name":"walk","at":[0,6.4],"rot":3.141592653589793,"w":720,"h":405}' \
+  '{"name":"chiles","cam":[-3.1,1.65,5.3],"look":[-4.5,2.38,1.86],"fov":55,"hero":false,"w":720,"h":405}' \
+  '{"name":"trim","cam":[2.52,1.65,4.65],"look":[2.73,0,2.2],"fov":55,"hero":false,"w":720,"h":405}'
+node tools/real/room.mjs /tmp/rooms-es-2/trattoria trattoria --hero=woman --guests \
+  '{"name":"door","cam":[0,1.65,6],"look":[0,1.48,-5.5],"fov":62,"hero":false,"w":1120,"h":630}' \
+  '{"name":"rear","cam":[3.3,1.65,-2.1],"look":[6,1.58,-4],"fov":55,"hero":false,"w":1120,"h":630}' \
+  '{"name":"left","cam":[-1.7,1.65,-0.5],"look":[-5.8,1.33,-1.6],"fov":55,"hero":false,"w":1120,"h":630}' \
+  '{"name":"out","cam":[-0.6,1.65,-2],"look":[0,1.12,5.6],"fov":55,"hero":false,"w":1120,"h":630}'
+node tools/real/room.mjs /tmp/rooms-es-2/sunny-cup sunny-cup --hero=woman --guests --phone \
+  '{"name":"walk","at":[0,4.4],"rot":3.141592653589793,"w":720,"h":405}' \
+  '{"name":"menu","cam":[0,1.65,0.6],"look":[-0.5,2,-5],"fov":55,"hero":false,"w":720,"h":405}' \
+  '{"name":"cake","cam":[2,1.65,-1.9],"look":[2,1.1,-3.32],"fov":55,"hero":false,"w":720,"h":405}' \
+  '{"name":"mia","chat":"mia","at":[-0.15,-2.05],"rot":3.141592653589793,"talk":true,"w":720,"h":405}'
+```
