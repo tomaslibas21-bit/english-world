@@ -9,7 +9,7 @@ for (const who of ["man", "woman"]) {
   const m = await mover(who), root = new THREE.Object3D(), tick = () => m.update(1 / 60, root, 0, 0);
   m.busy = true; // only the poses asked for here
   for (let i = 0; i < 60; i++) tick();
-  for (const pose of ["back"] as Pose[]) {
+  for (const pose of ["back", "hip"] as Pose[]) {
     m.pose = pose;
     let bend = 0, forward = -1, step = 0;
     for (let i = 0; i < 640; i++) {
