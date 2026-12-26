@@ -18,6 +18,46 @@ function dial(x: G, r: number, from: number, to: number, n: number, small: numbe
   for (let i = 0; i <= n * small; i++) { const a = at(i / (n * small)), big = i % small === 0; x.lineWidth = r * (big ? 0.035 : 0.016); x.beginPath(); x.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); x.lineTo(Math.cos(a) * r * (big ? 0.76 : 0.83), Math.sin(a) * r * (big ? 0.76 : 0.83)); x.stroke(); if (big) { x.font = `700 ${r * 0.17}px ${FONT}`; x.fillText(label(i / small), Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6); } }
   x.font = `600 ${r * 0.13}px ${FONT}`; x.fillText(name, 0, r * 0.36); const a = at(needle); x.strokeStyle = "#d8452e"; x.lineWidth = r * 0.04; x.beginPath(); x.moveTo(-Math.cos(a) * r * 0.16, -Math.sin(a) * r * 0.16); x.lineTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78); x.stroke(); x.fillStyle = "#0a0b0c"; x.beginPath(); x.arc(0, 0, r * 0.09, 0, 7); x.fill();
 }
+// Use both halves of the old ambulance print, so the unit stays on the
+// sliding door and the town name stays on the rear panel on either side.
+function rescue(g:G) {
+  const navy="#153d6c", red="#ad211e";
+  for(const side of [0,1]) {
+    g.save();
+    g.translate(side*256,0);
+    const door=side?204:52, rear=side?76:180;
+    g.textBaseline="middle"; g.textAlign="center";
+    g.fillStyle=navy;
+    g.font="900 19px Arial, sans-serif";
+    g.fillText("MAPLE HARBOR",rear,18,139);
+    g.fillRect(rear-68,29,136,2);
+    g.fillStyle=red;
+    g.font="900 25px Arial, sans-serif";
+    g.fillText("AMBULANCE",rear,46,141);
+    g.fillStyle=navy;
+    g.font="900 38px Arial, sans-serif";
+    g.fillText("12",door+26,34,41);
+    // Star of Life and the staff with one serpent.
+    g.translate(door-21,32);
+    g.fillStyle="#115399";
+    for(let i=0;i<3;i++) {
+      g.fillRect(-6,-26,12,52);
+      g.rotate(Math.PI/3);
+    }
+    g.rotate(Math.PI);
+    g.lineCap="round";
+    g.strokeStyle="#fff"; g.lineWidth=2.2;
+    g.beginPath(); g.moveTo(0,-18); g.lineTo(0,18); g.stroke();
+    g.beginPath(); g.moveTo(-2,-12);
+    g.bezierCurveTo(8,-16,9,-7,0,-5);
+    g.bezierCurveTo(-9,-3,-7,2,0,4);
+    g.bezierCurveTo(8,6,6,10,-2,12);
+    g.stroke();
+    g.fillStyle="#fff"; g.beginPath(); g.ellipse(-2,-12,3,2,0,0,Math.PI*2); g.fill();
+    g.restore();
+  }
+}
+
 export function sheet(k = 1): THREE.Texture {
   const [c, x] = canvas(1024 * k, 1024 * k); x.scale(k, k); const put = (n: string, f: (w: number, h: number) => void) => { const [a, b, w, h] = PLACES[n]; x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.translate(a, b); f(w, h); x.restore(); };
   put("emblem", (w) => { x.fillStyle = "#cfd3d4"; x.fillRect(0, 0, w, w); x.fillStyle = "#17415a"; x.beginPath(); x.arc(64, 64, 54, 0, 7); x.fill(); x.translate(64, 68); x.fillStyle = "#e8eaea"; heron(x, 62); });
@@ -51,7 +91,7 @@ export function sheet(k = 1): THREE.Texture {
     x.fillStyle="#101e34"; x.font=`900 68px ${FONT}`; x.fillText("07",429,73,81);
   });
   word("routeside","HARBOR SHUTTLE","#1c3651",64);
-  word("ambulance","AMBULANCE","#b3221c",54);
+  put("ambulance",()=>rescue(x));
   word("bomberos","FIRE DEPT.","#f3efe2",54);
   word("limpia","PUBLIC WORKS","#f3efe2",54);
   put("boxside",(w,h)=>{
