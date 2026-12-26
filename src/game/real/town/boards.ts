@@ -6,17 +6,18 @@ import type { AdSpot } from "../../ads/spots";
 import { BOARD } from "../../noticeboard/prop";
 import { Kit, type RGB } from "../kit";
 import { materials, paneMaterial, type Look } from "../materials";
+import { fieldOf, type Field } from "../person";
 import { POSTS } from "../west/where";
 import { groundY } from "./ground";
 
-// Just north of the stalls on the square, still read from the west. Move the place for
-// the learner's feet by the very same amount. The other look keeps its own BOARD.
-const x = 35.5, z = -19.85;
-export const NOTICE = { ...BOARD, x, z, read: { ...BOARD.read, x: x + BOARD.read.x - BOARD.x, z: z + BOARD.read.z - BOARD.z } };
+// North of both the stalls and the path past them. Keep the west approach and reading distance.
+const { x } = BOARD, z = -22.55;
+export const NOTICE = { ...BOARD, z, read: { ...BOARD.read, z } };
 
 export interface BoardSource {
   notice: THREE.Texture;
   spots: readonly AdSpot[];
+  reading(): string | undefined;
   ad(id: string): AdBoard["mesh"] | undefined;
 }
 
@@ -163,6 +164,8 @@ const offsets: Record<string, [right: number, up: number, out: number]> = {
   "station-lightbox": [0.35, 0.10, 0.09],
   "town-hall-door": [0, 0, 0.105],
   "surf-school": [0, 0.23, 0],
+  "hotel-lobby": [0, 0.05, 0.23],
+  "cinema-entrance": [0, -0.245, 0.30],
 };
 
 class Print {
@@ -200,9 +203,21 @@ export class Boards {
   private group = new THREE.Group();
   private posts: [number, number][] = [];
   private prints: Print[] = [];
+  private pages = new Map<string, ReturnType<typeof sheet>>();
+  private roomLight?: THREE.DataTexture;
 
-  constructor(parent: THREE.Object3D, look: Look, private source: BoardSource, zone = "town") {
+  constructor(parent: THREE.Object3D, look: Look, private source: BoardSource, zone = "town", field?: Field | null) {
     const loose = { ...look, lightMap: null, open: true };
+    if (field) {
+      // A room has six bands of light. Use its above and below pair like the street field.
+      const { data, width, height } = field.map.image as { data: Uint8Array; width: number; height: number };
+      const n = width * height / 3 * 4;
+      const map = this.roomLight = new THREE.DataTexture(data.subarray(n, n * 2), width, height / 3);
+      map.minFilter = map.magFilter = THREE.LinearFilter;
+      map.needsUpdate = true;
+      loose.field = { map, at: field.at };
+      loose.lightScale = fieldOf(field).uFieldK.value / Math.PI;
+    }
     const mats = materials(loose);
     const glass = paneMaterial(loose, true);
     if (zone === "town") {
@@ -214,6 +229,7 @@ export class Boards {
       page.position.set(x - 0.005, floor + 1.63, z);
       page.rotation.y = NOTICE.rot;
       page.name = "real-noticeboard";
+      this.pages.set("noticeboard", page);
       this.group.add(page);
       this.block(x, z, NOTICE.rot, w);
     }
@@ -227,11 +243,12 @@ export class Boards {
         if (spot.stand) stand(k, w, h, groundY(X, Z) - Y, spot.kind === "billboard");
         casework(k, spot);
       });
-      const frame = k.build(n => n === "pane" ? glass : mats(n), 2048, 0, look.tier === "phone");
+      const frame = k.build(n => n === "pane" ? glass : mats(n === "steel" && !look.surfaces.paint ? "plain" : n), 2048, 0, look.tier === "phone");
       const print = new Print(spot, loose);
       print.mesh.position.set(X, Y, Z);
       print.mesh.rotation.y = facing;
       print.mesh.translateZ(0.005);
+      this.pages.set(spot.id, print.mesh);
       this.prints.push(print);
       frame.add(print.mesh);
       this.group.add(frame);
@@ -252,6 +269,39 @@ export class Boards {
 
   update() { for (const p of this.prints) p.update(this.source); }
 
+  private last = "";
+  private held = 0;
+  private approach = 0;
+  private eye = new THREE.Vector3();
+
+  // As in the photo finder, let the learner see with their own eyes after they stand
+  // still. Aim at the real face, including its small offset from the old street.
+  focus(cam: THREE.PerspectiveCamera, speed: number, dt: number, fresh: boolean) {
+    const id = this.source.reading();
+    if (fresh || (id && id !== this.last)) {
+      this.last = id ?? "";
+      this.held = this.approach = 0;
+    }
+    const page = this.pages.get(this.last);
+    if (!page) return false;
+    this.held = id && speed < 0.12 ? this.held + dt : 0;
+    const on = this.held > 0.4;
+    this.approach = THREE.MathUtils.clamp(this.approach + (on ? dt / 0.55 : -dt / 0.28), 0, 1);
+    if (!this.approach) return false;
+    const k = THREE.MathUtils.smoothstep(this.approach, 0, 1);
+    const { width, height } = page.geometry.parameters;
+    const span = Math.max(width / (cam.aspect * 0.81), height / 0.62);
+    const reach = this.last === "station-bus-back" ? 2 : Math.max(width, height) * 1.7;
+    this.eye.set(0, 0, reach).applyQuaternion(page.quaternion).add(page.position);
+    cam.position.lerp(this.eye, k);
+    cam.quaternion.slerp(page.quaternion, k);
+    cam.fov = THREE.MathUtils.lerp(cam.fov, THREE.MathUtils.radToDeg(2 * Math.atan(span / (2 * reach))), k);
+    // Keep nearby people, porch columns and the station's glazed screen out of the close-up.
+    const clear = this.last === "cinema-entrance" ? 0.12 : this.last === "main-street-billboard" ? 6 : 0.8;
+    cam.near = THREE.MathUtils.lerp(cam.near, reach - clear, k * k);
+    return k > 0.5;
+  }
+
   dispose() {
     this.group.removeFromParent();
     for (const p of this.posts) {
@@ -259,6 +309,7 @@ export class Boards {
       if (i >= 0) POSTS.splice(i, 1);
     }
     for (const p of this.prints) p.dispose();
+    this.roomLight?.dispose();
     const seen = new Set<THREE.Material>();
     this.group.traverse(o => {
       if (o instanceof THREE.Mesh) { o.geometry.dispose(); seen.add(o.material); }

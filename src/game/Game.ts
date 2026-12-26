@@ -4073,6 +4073,13 @@ export class Game implements GameApi {
       boards: () => ({
         notice: this.town.noticeboard.mesh.material.map!, spots: AD_SPOTS,
         ad: (id) => this.ads?.["boards"].find(b => b.spot.id === id)?.mesh,
+        reading: () => {
+          const { panel, prompt } = useStore.getState().hud;
+          if (this.rig.dragging || this.rig.mode !== "follow" || this.modes.engaged || this.rides.riding) return;
+          if (panel === "noticeboard") return "noticeboard";
+          if (panel === "ad") return this.ads?.["readingSpot"] ?? undefined;
+          if (!panel && prompt?.kind === "read") return prompt.adSpotId ?? "noticeboard";
+        },
       }),
       old: () => [this.scene, ...[...this.zones.values()].map((z) => z.group)],
       outside: () => this.zone.id === "town" && !this.zone.interior && !this.flight && (!this.modes.active || this.modes.owns("surf") || this.modes.owns("taxi") || this.modes.owns("photowalk") || this.modes.owns("friend-meeting") || (this.modes.owns("road") && !this.road?.["mode"]?.["run"])), pool: () => null, drive: () => ({ rides: this.rides, ambient: this.ambient, taxi: this.taxi, road: this.road!, time: () => this.t }), bay: () => ({ rides: this.rides.list, ride: this.rides.riding, step: this.rides.step, swim: this.player.swim ?? 0, dive: this.diveK }), surf: () => (this.modes.owns("surf") ? this.surf?.scene ?? null : null), loteria: () => null,
