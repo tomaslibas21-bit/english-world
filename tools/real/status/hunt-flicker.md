@@ -132,6 +132,8 @@ no new light
 
 - **East.** Moved the paired fuel pump screens out another 6 mm from their dark backing. Eighteen fewer hits.
 
+- **Beach crates.** Recessed corner posts 9 mm along each rail. Removed 26 Spanish and 19 English pairs with a 1 mm clearance at distance.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
