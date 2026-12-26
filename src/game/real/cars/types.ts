@@ -24,6 +24,10 @@ export interface RealCar {
   cockpit: Cockpit; /** half its length, half its width, how high it is */ size: V3; roofed: boolean; tris: number;
   /** turns the wheels and the steering wheel, lights the lamps */ go(dt: number, g: Going): void;
   paint(c: THREE.ColorRepresentation): void; dispose(): void;
+  /** A second paint above this height, on this car alone. */
+  band?(above: number, color: THREE.ColorRepresentation): void;
+  /** Come into the picture softly, using the same grain as a change of detail. */
+  fade?(k: number): void;
   // (what the real ones can do besides; the stand-ins can't)
   /** front left, front right, back left, back right: free to be moved up and down (`position.y`); what turns is inside */ wheels?: THREE.Object3D[];
   /** where it stands: the axles' z, half the track, the wheels' radius */ stands?: { front: number; back: number; side: number; r: number };
