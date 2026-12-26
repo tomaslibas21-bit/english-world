@@ -4,6 +4,13 @@ no new light
 
 Base `origin/realistic-sample` at `edb71bce7`. I used the 50 minutes and Spanish game in the assignment. The hour tests use scripted time. This machine has software graphics, so browser timings describe this machine, not an iPhone or a laptop. I count the main picture separately from the sun and personal shadow passes.
 
+## Longest measured build stop, entering the market
+
+A learner approaching Doña Licha's counter could get no response through the build of six whole piles. Step 22 of `market` took 4,263 ms. The caller in `turns.ts` can only check the time budget and cancellation between generator steps. `rooms/cosecha.ts` and `rooms/market.ts` now offer breaks in the separation passes, between fruit, while detailing the skins and between the nearby crates. The original transforms are restored before each break.
+
+- `VITE_EDITION=es node --import tsx --import ./tools/edition-hook.mjs tools/real/fruit_times.mjs /tmp/fruit.png` on both versions. Isolating the six calls, the original 2,577 ms of synchronous placement (longest individual crate 612 ms) now has 396 measured steps with a maximum of 139 ms. Detail went from six calls to 356 steps. The two overhead depth pictures compared byte equal. All 588 pieces matched including colours and UVs.
+- `VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/room_times.mts market` gave identical SHA-256 `99670e4e0503d784a55e2c3633eb1845a7c2b405c85d3dd9e4804d3d8b69616f` across the whole room, 275,649 vertices and 309,865 triangles. The worst step moved to 444 (3,247 ms here). Build totals were 18.4 s and 30.5 s on this machine. This repair allows input and painting during the original stop. It doesn't establish a shorter total load or a 50 ms upper bound.
+
 ## Automatic quality after a pause
 
 On a computer a slow stretch before hiding the tab counted towards the next drop. Four slow seconds, a second hidden with frames still arriving, then 1.25 s at 20 fps took the learner from Middle to Light. In the other direction, eleven fast seconds before a ten-second talk counted towards recovery. Only about a second of fast play after the quiet period put a busy machine back on Middle.
