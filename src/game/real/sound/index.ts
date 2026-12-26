@@ -6,8 +6,9 @@ import * as THREE from "three";
 import { useStore } from "../../../state/store";
 import { audio } from "../../audio";
 import { seaY } from "../town/swell";
-import { groundY } from "../town/ground";
-import { ADOQUIN, EW, NS } from "../town/plan";
+import { groundY, onRoad } from "../town/ground";
+import { ADOQUIN, STEPS, WALL_Z } from "../town/plan";
+import { CEN, DECK, isWest } from "../west/plan";
 import type { GroundKind } from "./bank";
 import { Desk } from "./desk";
 import { Ears, type Frame } from "./ears";
@@ -17,8 +18,22 @@ import { SEASON } from "../hero-season";
 export type { Frame } from "./ears";
 /** What lies under the feet at a place in the town; `y`: how high they stand, `lawn`: where grass grows. */
 export function groundAt(x: number, z: number, y: number, lawn: { on(x: number, z: number, m?: number): boolean } | null): GroundKind {
-  if (z < -64.4) { const up = y > groundY(x, z) + 0.14; return up && x > -44 && x < -16 /* El Muelle's decks and its bridge */ ? "wood" : up || z > -66.4 ? "paving" : "sand"; } if (lawn?.on(x, z)) return "grass"; const brick = ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); if (brick) return "paving";
-  return EW.some(([c, w, a, b]) => Math.abs(z - c) < w / 2 && x > a && x < b) || NS.some(([c, w, a, b]) => Math.abs(x - c) < w / 2 && z > a && z < b) || (z < -31 && x > 131) ? "asphalt" : "paving";
+  // groundY includes the boards themselves. Use the walk, terraces and deck drawn in town/beach.ts.
+  if (z <= -64 && ((Math.abs(x + 30) <= 1.5 && z >= -74.2) ||
+      (Math.abs(x + 30) <= 10.6 && ((z <= -68.6 && z >= -71.6) || (z <= -73.9 && z >= -87.1))))) return "wood";
+  if (!SEASON && isWest(x, z)) {
+    if (Math.abs(z - CEN.z) <= DECK.half && x >= DECK.x - 4.6 && x <= DECK.x + 3.05) return "wood";
+    return lawn?.on(x, z) ? "grass" : "paving";
+  }
+  if (x > 100 && onRoad(x, z)) return "asphalt";
+  if (z < WALL_Z) {
+    if (z >= WALL_Z - 0.64 && STEPS.some(([a, b]) => b - a < 4 && x >= a && x <= b)) return "paving";
+    if (y > groundY(x, z) + 0.14) return "paving";
+    return z < -70.1 ? "damp" : "sand";
+  }
+  if (lawn?.on(x, z)) return "grass";
+  if (ADOQUIN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d)) return "paving";
+  return onRoad(x, z) ? "asphalt" : "paving";
 }
 type Mine = "step" | "land" | "jump" | "whoosh" | "ambience" | "townSounds" | "motor" | "sfx";
 const pages = "button, [role=button], [role=tab], a[href], summary, select, input[type=checkbox], input[type=radio]";
@@ -63,4 +78,5 @@ const EVENTS: Partial<Record<string, [string, number, number?]>> = { door: ["doo
 /** the way to the right of what a camera sees, on the ground */
 const e0 = new THREE.Vector3(); export const rightOf = (cam: THREE.Camera | null): [number, number] => { if (!cam) return [1, 0]; e0.setFromMatrixColumn(cam.matrixWorld, 0); const l = Math.hypot(e0.x, e0.z) || 1; return [e0.x / l, e0.z / l]; };
 /** whether they wade: the sea stands over their feet */
-export const wades = (x: number, y: number, z: number, t: number) => z < -69 && seaY(x, z, t) > y + 0.03;
+export const wades = (x: number, y: number, z: number, t: number) =>
+  (z < -69 && seaY(x, z, t) > y + 0.03) || (!SEASON && x < -112 && y + 0.03 < CEN.y && Math.hypot(x - CEN.x, z - CEN.z) < CEN.R);

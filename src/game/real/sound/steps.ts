@@ -7,7 +7,7 @@ import type { GroundKind, Shoe } from "./bank";
 export interface Walker { down(s: number): boolean }
 export interface Moment { /** m/s */ speed: number; /** off the ground: how fast up or down (m/s), or null */ air: number | null; ground: GroundKind; /** in the water up to the ankles or deeper: the game's own splashes are heard there */ wet: boolean; /** how much of them is in leaves (0 to 1) */ leaves: number }
 /** how loud the ground is under somebody's foot, against paving (dB) */
-const LOUD: Record<GroundKind, number> = { paving: 0, asphalt: -1, sand: -3, wood: 2, grass: -4, tile: 0, boards: 1 };
+const LOUD: Record<GroundKind, number> = { paving: 0, asphalt: -1, sand: -3, wood: 2, grass: -4, tile: 0, boards: 1, damp: -2, carpet: -6 };
 export const STEP = -14;
 export class Feet {
   private was = [true, true]; private last = [0, 0]; private up = 0; private flew = false; private fell = 0; private leaf = 0; /** how many steps have been heard, for the checks */ count = 0;
