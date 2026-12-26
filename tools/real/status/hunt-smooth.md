@@ -4,6 +4,14 @@ no new light
 
 Baseline 799e83f9330c928e30c7d5876b25e112067d8492, verified against origin's realistic-sample. I took the owner's 70 minutes over the general second-round 90. No tomas.md in the briefs. Scope is the page thread, including preparation work between pictures. No graphics-card or laptop measurement here.
 
+## Building the town a second time on the page
+
+In Puerto Colibrí the CPU profile shows townFor → townShapes on the page in both the pilot and the longer baseline. In the latter, samples directly in townShapes span seconds 68.3–99.5 of the recording. The worker should have made these shapes. town/ahead.ts counted 60 seconds from taking the job and then discarded everything, even if the worker was still making progress. That makes a slow start even slower. The trace proves the fallback, though it cannot distinguish a timeout from an unreported worker failure. I saw no such fallback in the Maple Harbor baseline.
+
+In town/worker.ts and town/shapes.ts the worker now reports milestones after planning and between districts, and between making the greenery and the countryside. In town/ahead.ts they count as progress and renew the 60 s timer. No changes to the shapes or transfers. Failure and silence still use the old fallback. A single uninterrupted step taking over a minute can still trip it.
+
+`node --import tsx tools/real/slow-town.mjs` uses a controlled clock. The old race would end at second 60. With a message at 45, a job finishing at 90 now hands back its own objects. One last heard at 30 is stopped at 90, still active a millisecond before. Type check clean after this change.
+
 ## How to repeat
 
 For es then en, VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --minify false --outDir BUILD. Both built successfully. Keep function names for Chrome's profiler. Run CHROME=/usr/bin/chromium node tools/real/smooth.mjs BUILD OUT.json. The script starts its own loopback server and records Profiler samples and Tracing marks on the page thread. The page is desktop size, the game stage 96 × 54, quality full. Ten seconds to fill in the title page, a fresh visit, no flight skip.
