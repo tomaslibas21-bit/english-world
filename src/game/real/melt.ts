@@ -8,6 +8,6 @@ export class Melt {
     k.setAttribute("aria-hidden", "true"); k.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:41;pointer-events:none;transition:opacity .9s ease"; document.body.append(k); this.last = k; this.going = false; this.start = window.setTimeout(() => { if (this.last === k) this.go(); }, 9000); // (never for good)
   }
   /** The next place is drawn: gives way to it, once the game's own fade is out of the way. */
-  go() { const k = this.last; if (!k || this.going) return; this.going = true; clearTimeout(this.start); this.start = window.setTimeout(() => (k.style.opacity = "0"), 420); this.end = window.setTimeout(() => this.dispose(), 1500); }
+  go(quick = false) { const k = this.last; if (!k || this.going) return; this.going = true; if (quick) k.style.transitionDuration = ".26s"; clearTimeout(this.start); this.start = window.setTimeout(() => (k.style.opacity = "0"), quick ? 0 : 420); this.end = window.setTimeout(() => this.dispose(), quick ? 340 : 1500); }
   dispose() { clearTimeout(this.start); clearTimeout(this.end); this.last?.remove(); this.last = null; }
 }

@@ -80,7 +80,7 @@ export function readingScene(S: Stage): Scene<ReadingView> {
   const onBook = (s: 0 | 1) => (): Pose => (s ? R : L).poseOn(book, hold(s), 0, V3(s ? -0.62 : 0.62, -0.72, -0.35).transformDirection(hero.root.matrixWorld)); const edge = V3();
   /** Leaning back, the feet on the floor, one a little ahead; the head bent over the book. */
   const sit = (p: Puppet) => {
-    for (const b of [S1, S2, S3, NECK, HEAD]) p.L[b].slerp(q0.identity(), 0.82); const lean = -0.36 + 0.012 * Math.sin(t * 0.9); turn(lean, 0, 0.0, qa); p.sit(va.set(0, 0.49, 0.0), qa); p.L[S1].premultiply(turn(0.10, 0, 0, q0)); p.L[S2].premultiply(turn(0.14, 0, 0, q0)); p.L[S3].premultiply(turn(0.12 + 0.012 * Math.sin(t * 1.35), 0, 0, q0)); const lift = ss(0, 1, look), side = 0.05 * drift(t * 0.7, 2); p.L[NECK].premultiply(turn(0.22 - 0.24 * lift, side + 0.35 * lift, 0, q0)); p.L[HEAD].premultiply(turn(0.24 - 0.30 * lift, side + 0.30 * lift, 0, q0)); for (const s of [0, 1]) p.L[CLA + s * SIDE].slerp(q0.identity(), 0.6); p.fk();
+    for (const b of [S1, S2, S3, NECK, HEAD]) p.L[b].slerp(q0.identity(), 0.82); const lean = -0.36 + 0.012 * Math.sin(t * 0.9); turn(lean, 0, 0.0, qa); p.sit(va.set(0, 0.558, 0.08), qa); p.L[S1].premultiply(turn(0.10, 0, 0, q0)); p.L[S2].premultiply(turn(0.14, 0, 0, q0)); p.L[S3].premultiply(turn(0.12 + 0.012 * Math.sin(t * 1.35), 0, 0, q0)); const lift = ss(0, 1, look), side = 0.05 * drift(t * 0.7, 2); p.L[NECK].premultiply(turn(0.22 - 0.24 * lift, side + 0.35 * lift, 0, q0)); p.L[HEAD].premultiply(turn(0.24 - 0.30 * lift, side + 0.30 * lift, 0, q0)); for (const s of [0, 1]) p.L[CLA + s * SIDE].slerp(q0.identity(), 0.6); p.fk();
     for (const s of [0, 1] as const) { const o = s * SIDE, sd = s ? -1 : 1, x = sd * (s ? 0.135 : 0.155), z = s ? 0.76 : 0.66, yaw = sd * (s ? 0.10 : 0.22); turn(0, yaw, 0, qb); vb.copy(p.J[FOOT + o]).sub(p.J[BALL + o]).applyQuaternion(qb); vb.x += x; vb.y += p.J[BALL + o].y + 0.014; vb.z += z; p.limb(THIGH + o, vb, V3(sd * 0.14, 0.35, 1), qb); p.L[BALL + o].identity(); }
     for (const s of [0, 1]) { const o = UP + s * SIDE, sd = s ? -1 : 1; p.limb(o, va.set(sd * 0.17, -0.12, 0.34).add(p.P[o]), V3(sd * 0.7, -0.7, -0.3)); } p.fk();
   };
@@ -92,7 +92,7 @@ export function readingScene(S: Stage): Scene<ReadingView> {
     update(f): Lens {
       const dt = f.dt; t += dt; seat = LIBRARY_CHAIRS[f.now.chair] ?? LIBRARY_CHAIRS[0]; if (chair !== f.now.chair) chair = f.now.chair; hero.root.position.set(seat.x, 0, seat.z); hero.root.rotation.y = seat.rot; hero.root.updateMatrixWorld(true); hero.ground = () => 0.012; hero.look = null;
       // ---- the book before them, moving a little with the breath
-      const M = hero.root.matrixWorld; at.set(0.0, 0.79 + 0.003 * Math.sin(t * 1.35) + 0.004 * drift(t, 1), 0.375); frame(qa, va.set(-1, 0.012 * drift(t, 3), 0), vb.set(0, 0.62, -0.78)); book.position.copy(at).applyMatrix4(M); book.quaternion.copy(hero.root.quaternion).multiply(qa); book.updateMatrixWorld(true);
+      const M = hero.root.matrixWorld; at.set(0.0, 0.858 + 0.003 * Math.sin(t * 1.35) + 0.004 * drift(t, 1), 0.455); frame(qa, va.set(-1, 0.012 * drift(t, 3), 0), vb.set(0, 0.62, -0.78)); book.position.copy(at).applyMatrix4(M); book.quaternion.copy(hero.root.quaternion).multiply(qa); book.updateMatrixWorld(true);
       // ---- every now and then they turn the page or turn back, or they look up from it
       if (turned < 0 && t > next) { if (Math.sin(t * 7.3) > -0.35) turned = 0; else { up = 1; next = t + 2.6; } if (up && turned >= 0) up = 0; } if (up && t > next) { up = 0; next = t + 6; } look = near(look, up, dt, 3);
       if (turned >= 0) {
@@ -106,7 +106,9 @@ export function readingScene(S: Stage): Scene<ReadingView> {
         }
         if (turned >= 1) { turned = -1; back = !back; next = t + 9 + 5 * Math.abs(Math.sin(t)); }
       }
-      L.update(dt); R.update(dt); hero.update(dt, 0, 0, f.cam, f.size.y);
+      // On the cut into reading both hands already hold the open book.
+      // Later, including when a page turns, keep the ordinary hand timing.
+      L.update(L.now ? dt : L.pace[0]); R.update(R.now ? dt : R.pace[0]); hero.update(dt, 0, 0, f.cam, f.size.y);
       // ---- the camera: near, a little from the side, with the lamp in the picture
       const c = f.cam, tall = f.size.x < f.size.y; if (!c.userData.fixed) { const a = seat.rot + (chair ? -0.62 : 0.72) + 0.03 * Math.sin(t * 0.11), d = tall ? 2.95 : 2.75, y = 1.32 + 0.02 * Math.sin(t * 0.17); c.position.set(seat.x + Math.sin(a) * d, y, seat.z + Math.cos(a) * d); c.lookAt(seat.x + 0.1 * Math.sin(seat.rot), tall ? 0.70 : 0.76, seat.z + 0.1 * Math.cos(seat.rot)); c.fov = tall ? 52 : 42; c.zoom = 1; c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(true); }
       return { focus: c.position.distanceTo(hero.head), aperture: 0.006 };
