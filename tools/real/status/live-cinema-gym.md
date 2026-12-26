@@ -50,3 +50,17 @@ seat measurement is keyed to the now-empty chair.
 - Played the full film from the seats with the woman at 428 × 926. Tapped
   Play Along and all three projected targets, photographed every five seconds,
   plus the curtains, calls and exit. Returned to (4.23, 0, −3) in the museum.
+
+## Opening shots and first workout
+
+- First pass showed people appearing a seat at a time after the lights went
+  down. Begin loading the audience on the museum's hall offer and initialise
+  their poses together on their first frame.
+- The gym warning reproduced here with a cold scene on the museum to gym
+  switch under Chromium software rendering. Jordan was already in the room.
+  The scene offer expired **before pressing Train**. The room, learner,
+  prompt and action button remained on screen. Leaving the room clears the
+  failed flag. Exercised that path and the second load succeeded.
+- First phone workout from the mat, 10/10 first time, all eight exercises
+  visible, followed by Again and a repeated squat. Type check passed and
+  the 12 real test files passed (44 tests). Build and final checks in progress.
