@@ -38,6 +38,8 @@ import { plainStrokes, shadeStrokes } from "./shaders/stroke";
 import { warm } from "./shaders/warm";
 import { makeDecals } from "./town/decals";
 import { makeShore } from "./town/shore";
+import { photoSquare } from "./maple/s9-square";
+import { photoSmall } from "./maple/s9-small";
 import { makeStreets } from "./town/streets";
 import { makePapel } from "./town/papel";
 import { makeWater } from "./town/water";
@@ -100,6 +102,7 @@ export async function createStage(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const wear = await go(makeWear(tier)), T = await shapes; await rest(); write(T.lists); const view = View.of(T.sight), group = new THREE.Group(); group.name = "real-stage"; const stands = new Touches(Array.from({ length: T.stands.length / 8 }, (_, i) => Array.from(T.stands.subarray(i * 8, i * 8 + 8)) as Touch), tier, 24, 1); group.add(stands.group); await rest(); const town = await go(townParts(T, look, Object.fromEntries(ZONES.map((z, i) => [z, lights[i]])), clouds)); group.add(town); slim(town); await rest();
   const lit = { time, field: field ?? null, at: FIELD_AT }, lawn = await findLawns(renderer, town, pc); await Promise.all(painted); const { plants, beds, worn, leafy, rings } = await go(buildPlants(renderer, tier, lit, lawn, (await around)?.green, bark)); await rest(); const stand: Car[] = [...(assets.cars ?? [...TAXIS.map(([x, z, rot]): Car => ({ model: "taxi", x, z, rot, color: [1, 1, 1] })), ...PARKED.map(([model, x, z, rot, c]): Car => ({ model, x, z, rot, color: hex(c), y: onRoad(x, z) ? undefined : 0.146 }))]), ...STANDING.map(([model, c, x, z, rot]): Car => ({ model, x, z, rot, color: hex(c), y: rise(x, z) + 0.008 }))], ride = assets.cars ? stand : [...stand, ...drivers(tier)], cars = new Cars(tier, ride, await loadFleet(tier, assets.clouds.replace(/[^/]*$/, ""), ride.map((c) => c.model), field ? { map: field, at: FIELD_AT } : null).catch(() => null)), own = (cars.standing = stand.length), traffic = new Traffic(cars, own, cars.list.length - own), moving = new THREE.Scene(), driving = new Set(cars.list.map((_, i) => i).filter((i) => i >= own)); moving.add(cars.moving(own)); moving.overrideMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); await rest();
   const signs = await go(paintSigns(tier, AIRPORT_SIGNS)); await rest(); const decals = makeDecals(tier), patina = makePatina(tier); await rest(); const streets = makeStreets(look, lawn), papel = makePapel(tier, time); group.add(plants.group, cars.group, signs, decals, patina, streets, papel); await rest();
+  group.add(photoSquare(look), photoSmall(look)); await rest();
   const sky = makeSky(clouds!); group.add(sky);
   scene.fog = new THREE.FogExp2(new THREE.Color(0.56, 0.688, 0.76), 0.0025);
   const far = await go(makeFar(renderer, look, (await around)?.far)); group.add(far.group); await rest(); const litter = await go(makeLitter(tier)); await rest(); const grass = await go(makeLawns(lawn, { tier, ...lit }, plants.sheet, beds, rings, worn)); group.add(litter.group, grass); const brush = new Brush(tier, leafy, groundY); group.add(brush.bits);

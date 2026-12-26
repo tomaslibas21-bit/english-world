@@ -1,7 +1,7 @@
 // The photo walk's scattered subjects. Keep them out of the packed town and use one
 // model per kind. Coordinates are in the town's frame, including the pavement height.
 import * as THREE from "three";
-import type { PhotoSpot } from "../../content/townQuests";
+import type { PhotoSpot } from "../../../content/townQuests";
 import { Kit, type V3 } from "../kit";
 import { materials, type Look } from "../materials";
 import { hex } from "../street";

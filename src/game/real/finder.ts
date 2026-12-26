@@ -5,6 +5,10 @@ import * as THREE from "three";
 import type { PhotoSpot } from "../../content/townQuests";
 import { useTownQuests } from "../photowalk/store";
 import { GAZEBO_PARTS, MAILBOX_PARTS, box } from "../photowalk/subjects";
+import { VISITOR_BENCH } from "../world/layout";
+import type { Hero } from "./hero";
+import { HERON } from "./maple/s9-square";
+import { smallPlace } from "./maple/s9-small";
 import { turnTo } from "./play";
 
 /** What the game's finder is after: where it is, and the middle of the frame on the screen (parts of the picture, from above left). */
@@ -13,10 +17,13 @@ export interface Aim { id: string; x: number; y: number; z: number; cx: number; 
 const PLACES: Record<string, Partial<Record<"x" | "y" | "z", number>>> = {
   mailbox: { x: 33.9, y: 0.95, z: -0.25 },
   gazebo: { x: 30, y: 3.6, z: -30 },
+  fountain: HERON,
+  food_truck: { x: 33.5, y: 1.57, z: -17.118 },
+  bus_stop: { x: -10, y: 1.55, z: 44.75 },
   pinata: { y: 1.5 },
 };
 export function photoThings(spots: PhotoSpot[]) {
-  for (const s of spots) { const p = PLACES[s.id]; if (p) for (const [k, v] of Object.entries(p)) Object.defineProperty(s, k, { value: v, writable: true, configurable: true }); }
+  for (const s of spots) { const p = PLACES[s.id] ?? smallPlace(s); if (p) for (const [k, v] of Object.entries(p)) Object.defineProperty(s, k, { value: v, writable: true, configurable: true }); }
   // (its outline in the finder: a square pillar with a round cap)
   MAILBOX_PARTS.splice(0, MAILBOX_PARTS.length, box({ x: 0.25, z: 0.225, bottom: -0.80, top: 0.34 }), box({ x: 0.25, z: 0.13, bottom: 0.34, top: 0.50 }));
   // (the bandstand: its roof with the drum on top, and its platform; the columns between them only made a tangle of lines)
@@ -26,9 +33,21 @@ export function photoThings(spots: PhotoSpot[]) {
 const CALM = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches, q = new THREE.Quaternion(), to = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, "YXZ");
 
 /** What is broad (m): on a phone held upright they step to its wide lens, so that all of it fits. */
-const BROAD: Record<string, number> = { gazebo: 14 };
+const BROAD: Record<string, number> = { gazebo: 14, fountain: 5.2 };
 /** How far that lens opens, up and down (degrees): a phone's own reaches about 105; the bandstand is seen from so near that it takes all of it. */
 const WIDEST: Record<string, number> = { gazebo: 108 };
+
+// Game.interact parks the root at the exact centre of the east seat. The
+// cinematic sit pose instead measures from the feet, 40 cm ahead of the hips.
+// Leave the game root alone so leaveBench can restore the approach point.
+export function visitorSeat(hero: Hero, player: THREE.Object3D) {
+  const { x, z } = player.position;
+  if (x !== VISITOR_BENCH.x + 0.45 || z !== VISITOR_BENCH.z || player.rotation.y !== 0) return;
+  hero.pose = "sit";
+  hero.root.position.set(x, 0.152, z + 0.4);
+  hero.root.rotation.y = 0;
+  hero.move.wall = hero.move.front = null;
+}
 
 export class Finder {
   private wide = 0;
