@@ -2,6 +2,7 @@
 // until it is there, for each of them again.
 import * as THREE from "three";
 import { anew } from "../thrift";
+import { unseen } from "./stroke";
 import { atOnce, bits, paced } from "../turns";
 export { breath } from "../turns";
 
@@ -20,6 +21,7 @@ export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Obje
     try { for (const m of r.compile(o, cam, scene) as unknown as Set<THREE.Material>) every.add(m); } finally { delete (scene as { traverseVisible?: unknown }).traverseVisible; r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
   }, shapes: THREE.Object3D[] = [], find = (o: THREE.Object3D) => { if (but.includes(o)) return; if ((o as THREE.Mesh).material && !had?.(o)) shapes.push(o); for (const c of o.children) find(c); }; find(what); const asking = (function* () { for (const o of shapes) { ask(o); yield; } })(); if (now) atOnce(asking); else await bits(asking); const all = [...every];
   if (!(await usable(r, all, share))) return;
+  /* (what a program wants to be told is asked of the card once, some milliseconds each: here, one after the other, not in the first picture) */ const told = (function* () { for (const m of all) { const p = (r.properties.get(m) as { currentProgram?: { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown } }).currentProgram; if (p?.isReady() && !r.getContext().isContextLost()) { p.getUniforms(); p.getAttributes(); } yield; } })(); if (now) atOnce(told); else await bits(told);
   for (const m of all) known.add(m); share?.(1);
 }
 
@@ -42,7 +44,7 @@ export function watch(r: THREE.WebGLRenderer, pc: boolean, root: THREE.Object3D,
   function left(e: { child: THREE.Object3D }) { e.child.traverse(unhear); }
   function come(e: { child: THREE.Object3D }) {
     if (!on) return; let top: THREE.Object3D | null = e.child; while (top && top !== root) top = top.parent; if (!top) return; /* (the learner has left this room since) */ const held: [THREE.Object3D, number][] = []; e.child.traverse((o) => { hear(o); if (o.layers.mask && drawn(o).some((m) => m && !known.has(m))) held.push([o, o.layers.mask]); }); if (!held.length) return;
-    for (const [o] of held) o.layers.mask = 0; void warm(r, pc, e.child, scene, cam).catch(() => 0).then(() => { for (const [o, mask] of held) if (!o.layers.mask) o.layers.mask = mask; });
+    for (const [o] of held) o.layers.mask = 0; /* (then a stroke of each, so that the first picture with them isn't the one that waits) */ void warm(r, pc, e.child, scene, cam).then(() => (on ? unseen(r, pc, e.child, scene, cam, true, () => !on) : undefined)).catch(() => 0).then(() => { for (const [o, mask] of held) if (!o.layers.mask) o.layers.mask = mask; });
   }
   root.traverse(hear); return () => { on = false; root.traverse(unhear); };
 }

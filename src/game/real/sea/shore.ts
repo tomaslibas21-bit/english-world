@@ -11,12 +11,13 @@ import type { Tier } from "../materials";
 import type { Field } from "../person";
 import { REST, REST_TALL, type Follow } from "../play";
 import { FLOATS, seaY } from "../town/standing";
-import { LEVEL, makeSurfWater, profileFor, type SurfWater } from "../surf/water";
+import { LEVEL, makeSurfWater, profileSoon, type SurfWater } from "../surf/water";
 import { makeSpray, type Spray } from "../surf/spray";
 import { Afloat } from "./afloat";
 import { Boats, LOCK, SEATS, type Boat } from "./boats";
 import { makeSeafarer, type Seafarer } from "./crew";
 import { bedY, DEEP, MURK, Under } from "./under";
+import { breath } from "../turns";
 import { Wet, soak } from "./wet";
 export { soak };
 
@@ -80,7 +81,7 @@ export const HERE: { shore: Shore | null } = { shore: null };
 export interface Sailing { ride: BayRide; x: number; z: number; rotation: THREE.Euler; heading: number; speed: number; steer: number; /** what else lies in the water near it (x, z) */ floats?: THREE.Vector3[] }
 export interface ShoreHost { renderer: THREE.WebGLRenderer; scene: THREE.Scene; tier: Tier; group: THREE.Group; hero: Hero; /** the learner's clothes know about the water already */ wet?: Wet; fleet: Fleet; sea: THREE.Object3D | null; /** the light round people */ field?: Field; ground(x: number, z: number): number }
 /** What takes longest of the bay, beforehand and by itself. */
-export async function ready(tier: Tier) { profileFor(tier); await new Promise((ok) => setTimeout(ok, 0)); }
+export async function ready(tier: Tier) { await profileSoon(tier); await breath(); }
 export class Shore {
   readonly water: SurfWater; private spray: Spray; private who: Seafarer; private under: Under; private cube: THREE.WebGLCubeRenderTarget; on = false; /** the camera is under the water now */ below = false; /** they are in or on the water: the learner and the camera are this one's */ busy = false;
   private fog: THREE.FogExp2; private air: { color: THREE.Color; density: number }; private was = new V3(1e6, 0, 0); private lastV = 0; private lastH = 0; private lastY = 0; private side = 0; private ahead = 0; private bend = 0; private aboard = 0; private a = new V3(); private b = new V3(); private c = new V3(); private at = new V3(); private look = new V3(); private camP = new V3(); private ready = false; private acc = 0; private breath = 1; private step = 0; private wasSwim = 0; private dive = 0; private down = 0; private heights = [-1, -1, -1, -1]; private wasMouth = 0; private since = 0; private hidden: THREE.Object3D[] = []; private afar: THREE.Object3D[] = []; private bob = 0; private fov = 52;
@@ -95,6 +96,7 @@ export class Shore {
     }
     this.water.mesh.visible = this.spray.group.visible = false; T.group.add(this.water.mesh, this.spray.group, this.under.group); 
   }
+  /** What lies under the water is made in small steps after the rest: nobody is in it yet. */ made(off?: () => boolean) { return this.under.soon(off); }
   /** what comes into sight only when one is at the water */ get parts(): THREE.Object3D[] { return [this.water.mesh, this.spray.group, this.under.group]; }
   show(on: boolean) {
     this.on = on; this.water.mesh.visible = this.spray.group.visible = on;

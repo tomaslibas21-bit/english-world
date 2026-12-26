@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { Dome, LINE, fineMaterial, lockMaterial } from "../hero-hair";
 import { edgeAt } from "../hero-face";
 import type { Body, PersonLook } from "../person";
+import { bits } from "../turns";
 import { breath } from "./pace";
 
 export { breath };
@@ -35,7 +36,7 @@ class Growing {
     return [{ g: g1, m: safe(lockMaterial(L, shine, many)), name: "surfer-hair" }, { g: g2, m: safe(fineMaterial(L, shine)), name: "surfer-hairs" }];
   }
 }
-const domeOf = (H: HairOf) => { const { body: b, hc, EY, head } = H, P = b.p; return new Dome(V(...hc), P, (i) => b.w[i * b.k + head] > 0.9 && !(H.mark && H.mark[i] < -0.15) && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - 0.075, b.s.f); };
+const domeOf = async (H: HairOf) => { const { body: b, hc, EY, head } = H, P = b.p, use = (i: number) => b.w[i * b.k + head] > 0.9 && !(H.mark && H.mark[i] < -0.15) && Math.abs(P[i * 3]) < 0.0755 && P[i * 3 + 1] > EY - 0.075, d = new Dome(V(...hc), P, use, b.s.f, true); await bits(d.measure(P, use, b.s.f)); return d; };
 /** the ear and the bare skin round it; `free`: behind it hair may begin this far (m) from its back edge */
 const earOf = (H: HairOf, free = -0.005) => { const { body: b, head } = H, P = b.p; let top = -9, a = 9, z = -9; for (let i = 0; i < b.s.n; i++) if (P[i * 3] > (H.mark ? 0 : 0.0765) && (!H.mark || H.mark[i] < -0.8) && b.w[i * b.k + head] > 0.9) { top = Math.max(top, P[i * 3 + 1]); a = Math.min(a, P[i * 3 + 2]); z = Math.max(z, P[i * 3 + 2]); } return (p: V3) => Math.abs(p.x) > 0.055 && p.y < top + 0.006 - 9 * Math.max(0, p.z - (a + z) / 2) ** 1.5 && p.z > a + free && p.z < z + 0.001; };
 /** a place on the scalp for which `ok` */
@@ -46,7 +47,7 @@ const spread = (n: number, one: () => V3) => { const o: V3[] = []; for (let i = 
 /** Hers: drawn back flat to the tie behind the head. `loose`: how soft it lies (0 soaked, 1 dry and wind-blown). */
 /** (`breath`: hair is much work, and the page shows the town meanwhile: pace.ts) */
 export async function drawnBack(H: HairOf, tie: N3, loose: number, bundle = 0.0055): Promise<Growth[]> {
-  const pc = H.L.tier === "pc", { r, EY } = H, C = V(...H.hc), dome = domeOf(H), ear = earOf(H, 0.030), T = V(...tie), G = new Growing(H), no = V(), PART = 0.006;
+  const pc = H.L.tier === "pc", { r, EY } = H, C = V(...H.hc), dome = await domeOf(H), ear = earOf(H, 0.030), T = V(...tie), G = new Growing(H), no = V(), PART = 0.006;
   const inside = (p: V3) => p.y - EY - LINE(Math.abs(Math.atan2(p.x - C.x, p.z - C.z)));
   const lay = (p0: V3, seg: number, lift: number, wild: number): Pt[] => {
     const raw: V3[] = [p0.clone()], p = p0.clone(), dir = V(), want = V(), side = p0.x >= PART ? 1 : -1; let l = 0;
@@ -65,7 +66,7 @@ export async function drawnBack(H: HairOf, tie: N3, loose: number, bundle = 0.00
 
 /** His, wet: pushed back in heavy strands, the sides flat, a few strands fallen into the forehead. */
 export async function pushedBack(H: HairOf): Promise<Growth[]> {
-  const pc = H.L.tier === "pc", { r, EY } = H, C = V(...H.hc), dome = domeOf(H), ear = earOf(H), G = new Growing(H), no = V(), va = V();
+  const pc = H.L.tier === "pc", { r, EY } = H, C = V(...H.hc), dome = await domeOf(H), ear = earOf(H), G = new Growing(H), no = V(), va = V();
   const inside = (p: V3) => p.y - EY - edgeAt(Math.abs(Math.atan2(p.x - C.x, p.z - C.z)));
   const at = (p: V3, n: V3) => { const x = p.x - C.x, y = p.y - C.y, z = p.z - C.z, up = Math.max(ss(0.018, 0.070, y), ss(0.040, 0.062, z) * ss(0.012, 0.034, y)), front = ss(-0.015, 0.070, z), d = V(x * 5 * up, -(1 - up) - 0.05 * up + 0.7 * up * ss(0.05, 0.085, z), mix(-0.55, -1, up)); d.addScaledVector(n, -d.dot(n)).normalize(); const low = ss(0.0, 0.055, inside(p)); return { d, up, tall: mix(0.0010 + 0.0016 * low, 0.0042 + 0.0050 * front, up), long: mix(0.006 + 0.016 * low, 0.050 + 0.014 * front, up) }; };
   const lay = (p0: V3, seg: number, o: { long: number; tall: number; turn: number; fall?: number }): Pt[] => { const p = p0.clone(), out: Pt[] = [], n = V(), dir = V(); dome.out(p, n); const q0 = at(p, n), len = q0.long * o.long, tall = q0.tall * o.tall, fall = o.fall ?? 0; for (let i = 0; i <= seg; i++) { const u = i / seg; dome.out(p, n); const w = at(p, n).d; if (fall) { w.set(Math.sign(p.x || 1) * 0.12 + fall * 0.25 * Math.sin(u * 4), -0.6, 1 - 1.6 * u); w.addScaledVector(n, -w.dot(n)).normalize(); } if (i) dir.lerp(w, 0.4); else dir.copy(w).applyAxisAngle(n, o.turn); dir.addScaledVector(n, -dir.dot(n)).normalize(); const h = tall * (1 - Math.exp((-u * len) / 0.012)) * (1 - 0.55 * u * u) * (fall ? 1 + 0.6 * Math.sin(u * 3.1) : 1) + 0.0006; out.push({ p: p.clone().addScaledVector(n, h), n: n.clone(), u }); p.addScaledVector(dir, len / seg); const d = dome.out(p, no); p.addScaledVector(no, -d); } return out; };

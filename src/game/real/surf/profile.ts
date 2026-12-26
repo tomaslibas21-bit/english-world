@@ -2,6 +2,7 @@
 // (phase -1) over the steep face (0), the lip that pitches (0.2 to 0.6) and lands (0.7) to the white water that rolls on
 // (1 to 2). Along the crest the phase goes by how far the curl has come, so one picture holds all of it at once.
 // The same table serves the water's shader (as a texture) and the code that puts the board on the water.
+import { atOnce, bits } from "../turns";
 type P2 = [number, number];
 
 /** How many points across, and how many phases, the table has; which phases they stand for. */
@@ -63,14 +64,16 @@ export const phaseOf = (row: number) => P0 + ((P1 - P0) * row) / (ROWS - 1);
 /** The table: `front`, `lip`, `back` points for the face with the lip's underside, the lip's top, and the back. */
 /** The same numbers for every sheet of water (the bay, the surf lesson): worked out once. */
 const known = new Map<string, Profile>();
-export function makeProfile(front: number, lip: number, back: number): Profile { const k = `${front} ${lip} ${back}`; let p = known.get(k); if (!p) known.set(k, (p = profile(front, lip, back))); return p; }
-function profile(front: number, lip: number, back: number): Profile {
+export function makeProfile(front: number, lip: number, back: number): Profile { const k = `${front} ${lip} ${back}`; let p = known.get(k); if (!p) known.set(k, (p = atOnce(profile(front, lip, back)))); return p; }
+/** The same beforehand, bit by bit: it takes a tenth of a second. */
+export async function readyProfile(front: number, lip: number, back: number): Promise<void> { const k = `${front} ${lip} ${back}`; if (known.has(k)) return; const p = await bits(profile(front, lip, back)); if (!known.has(k)) known.set(k, p); }
+function* profile(front: number, lip: number, back: number): Generator<void, Profile> {
   const cols = front + 1 + lip + 1 + back, a = new Float32Array(ROWS * cols * 4), b = new Float32Array(ROWS * cols * 4), tip = front, crest = front + 1 + lip;
   // (the sun, seen across the wave: from the beach, a good 45° up)
   const row = new Float32Array(cols);
   const sun: P2 = [0.5 / 0.7507, 0.56 / 0.7507];
   for (let r = 0; r < ROWS; r++) {
-    const d = drawing(phaseOf(r)), F = spread(through(d.slice(0, TIP), 10), front, (q) => (q > 4 ? 0.35 : q > 3 ? 0.6 : 1)), C = spread(through(d.slice(TIP - 1, TOP + 2), 10).slice(10, 10 * (TOP - TIP + 1) + 1), lip, () => 1), D = spread(through(d.slice(TOP - 1), 10).slice(10), back, (q) => (q > -1.5 ? 1 : 0.45));
+    yield; const d = drawing(phaseOf(r)), F = spread(through(d.slice(0, TIP), 10), front, (q) => (q > 4 ? 0.35 : q > 3 ? 0.6 : 1)), C = spread(through(d.slice(TIP - 1, TOP + 2), 10).slice(10, 10 * (TOP - TIP + 1) + 1), lip, () => 1), D = spread(through(d.slice(TOP - 1), 10).slice(10), back, (q) => (q > -1.5 ? 1 : 0.45));
     const all = [...F, ...C, ...D.slice(1)]; void 0;
     const hits = (o: P2, v: P2, skip: number) => { const L: number[] = []; for (let i = 1; i < all.length; i++) { if (Math.abs(i - skip) < 2 || Math.abs(i - 1 - skip) < 2) continue; const p = all[i - 1], e: P2 = [all[i][0] - p[0], all[i][1] - p[1]], det = v[0] * -e[1] + v[1] * e[0]; if (Math.abs(det) < 1e-9) continue; const x = p[0] - o[0], y = p[1] - o[1], t = (x * -e[1] + y * e[0]) / det, u = (v[0] * y - v[1] * x) / det; if (t > 0.004 && u >= 0 && u < 1) L.push(t); } return L.sort((m, n) => m - n); };
     let s = 0; const arc = all.map((p, i) => (i ? (s += Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1])) : 0)), tipT = 6 - arc[tip];
