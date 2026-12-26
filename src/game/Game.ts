@@ -654,6 +654,7 @@ export class Game implements GameApi {
     this.rides = new Rides({
       cam: this.rig.cam, colliders: this.town.colliders, ledges: this.ledges, nav, ambient: this.ambient, quality: st.settings.quality,
       get player() { return game.player; },
+      canStepOnDeck: p => this.cinematic?.feet(p)?.canStepOnDeck(p) ?? true,
       people: () => (this.zone.interior ? [] : this.npcs.filter((n) => n.ch.root.visible).map((n) => n.home)),
       say: (line, voice, female, ch) => {
         if (this.modes.active?.id !== "taxi") this.saysAloud(line, female, ch, voice);

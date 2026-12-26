@@ -55,6 +55,11 @@ export class Feet {
   /** Hand off to the seabed before the last 30 cm of the sand map become a wall.
    * In a trough of the swell the player can still be wading there. Keep the pier. */
   here(x: number, z: number) { return this.out && !!this.ground && x > -109.5 && x < 181 && (z > -79.4 || (z > -88 && x > -42 && x < -18)) && z < 94 && !POOL.some(([a, b, c, d]) => x > a - 1.3 && x < c + 1.3 && z > b - 1.3 && z < d + 1.3); } // (as far as one can wade, and El Muelle's deck to its end)
+  /** Before the boat exit starts, check the landing against the pier we actually draw. */
+  canStepOnDeck({ x, y, z }: THREE.Vector3) {
+    const floor = this.ground?.floor?.(x, z);
+    return floor != null && Math.abs(floor - y) <= STEP && (this.ground?.room?.(x, z, floor) ?? WIDE) >= WIDE;
+  }
   /** The game saves x and z, but the jump starts at street level. Find the standing
    * surface again before either the first move or a jump from rest at the new place. */
   private arrive(x: number, z: number, dir: number) {

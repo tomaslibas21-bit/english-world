@@ -89,6 +89,13 @@ for (const drawFirst of [true, false]) {
   if (Math.abs(feet.stand(0.05, x, z, 0, true).y - y) > 0.03) throw Error("below a raised floor after loading");
 }
 
+// A boat can use the boards, but the east end of the game's pier rectangle is past Maple Harbor's railing.
+{
+  const feet = new Feet(); feet.out = feet.life = true; feet.ground = ground;
+  if (!feet.canStepOnDeck(new Vector3(-30, 0.3, -75))) throw Error("missed the pier");
+  if (maple && feet.canStepOnDeck(new Vector3(-19.4, 0.3, -75))) throw Error("landed past the railing");
+}
+
 // Wade past the shallow map as a trough passes. The pier still uses the map to its far end.
 for (const [x, time] of [[-101, 60], [17.5, 50]]) {
   const feet = new Feet(), p = new Vector3(x, 0, -77), h = feet.hop;
