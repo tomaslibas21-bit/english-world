@@ -11,7 +11,7 @@ import { BRASS, WHITE, cup, framed, garrafon, minisplit, pot, socket } from "@/g
 import { fern } from "@/game/real/rooms/greens";
 import { SANS, SERIF, fit, plaque, sign } from "@/game/real/rooms/letters";
 import { sink } from "@/game/real/rooms/machines";
-import { beamSeats, clock, drapeRail, keys, monitor, notice, papers, pens, phone, raised, sheetSign, swivel, trays, wallScreen } from "@/game/real/rooms/office";
+import { beamSeats, clock, drapeRail, keys, monitor, notice, papers, pens, phone, sheetSign, swivel, trays, wallScreen } from "@/game/real/rooms/office";
 import { door, entrance, floor, wall } from "@/game/real/rooms/parts";
 import { bin, camera, cardReader, clipboard, deskThings, evacuation, exitSign, extinguisher, handCard, papers as notes, receipts, spray, vent } from "@/game/real/rooms/details";
 import { medFridge } from "../maple/r-pharmacy";
@@ -23,7 +23,7 @@ import { type Kit, rng } from "@/game/real/kit";
 
 const LIME=C.chalk, OAK=hex("#bc956e"), SAGE=hex("#728f9b"), DEEP=hex("#385667"), DP="#24425e", MINT=hex("#e6ebe9");
 const LINEN=hex("#ede4d9"), STONE=hex("#ebe8df"), CORAL=hex("#b6786d"), STEEL:RGB=[.66,.67,.68], DARK=hex("#283338");
-const P=Math.PI, INK=hex("#1b2c45");
+const P=Math.PI;
 const people: Spot[] = [
   { who: "sophie", x: -2.3, z: 1.92, rot: 0, move: "talkA", t: 2, wear: { top: "#7fa394", bottom: "#eef0ea", hair: "#231712" } }, { who: "rene", x: -2.05, z: 3.62, rot: P, move: "wait", t: 5, wear: { top: "#eadfc6", bottom: "#56503f" } },
   { who: "ana", x: -7.28, z: -0.45, rot: P / 2, move: "sitTalk", seat: 0.43, t: 3, wear: { top: "#d99a7d" } }, { who: "rosa", x: -7.28, z: 0.62, rot: P / 2, move: "sitTalk", seat: 0.43, t: 6 },
@@ -48,7 +48,7 @@ export const clinic: RoomSpec = {
     yield; for(const q of west) sash(R,"left",q,{pairs:1,sill:.15});
     yield; floor(R,"linoleum",{tint:hex("#b2b7ba")});
     // Two worn strips lead to the exam rooms.
-    yield; const TZ: RGB = [.45,.48,.5]; yield; wayLine(k, [[0.28, 4.9], [0.28, 1.9], [1.35, 0.4], [1.35, -1.6]], 0.066, hex("#668ba4"), TZ, 0.0032, 3); yield; wayLine(k, [[0.42, 4.9], [0.42, 4.2], [1.3, 3.72], [6.1, 3.72], [6.6, 2.9], [6.6, 1.95], [7.4, 1.65]], 0.066, hex("#95a7b3"), TZ, 0.0032, 8); for (const [x, z, r, t, c] of [[1.35, -1.38, 0, "1", "#587f95"], [6.6, 2.35, -0.5, "2", "#778d9e"]] as [number, number, number, string, string][]) k.at(x, 0.0042, z, r, () => k.poly("pic", [0, 0, 0], [1, 0, 0], [0, 0, -1], Array.from({ length: 28 }, (_, i): [number, number] => [Math.cos((i / 28) * P * 2) * 0.17, Math.sin((i / 28) * P * 2) * 0.17]), [], { lm: 12, noCast: true, pic: R.pic(0.34, 0.34, (g, a, b) => { g.fillStyle = c; g.fillRect(0, 0, a, b); g.fillStyle = "#f4f1e6"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, a / 2, b * 0.54, a * 0.6, b * 0.62, SANS, "900"); const q = rng(t.charCodeAt(0)); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(214,206,186,${0.1 + q() * 0.4})`; g.lineWidth = a * (0.004 + q() * 0.014); const X = q() * a, Y = q() * b; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + (q() - 0.5) * a * 0.5, Y + (q() - 0.5) * b * 0.22); g.stroke(); } }, 260) }));
+    yield; const TZ: RGB = [.45,.48,.5]; yield; wayLine(k, [[0.28, 4.9], [0.28, 1.9], [1.5, 0.4], [1.5, -3.2]], 0.066, hex("#668ba4"), TZ, 0.0032, 3); yield; wayLine(k, [[0.42, 4.9], [0.42, 4.2], [1.3, 3.72], [6.1, 3.72], [6.6, 2.9], [6.6, 1.95], [7.4, 1.65]], 0.066, hex("#95a7b3"), TZ, 0.0032, 8); for (const [x, z, r, t, c] of [[1.5, -2.85, 0, "1", "#587f95"], [6.6, 2.35, -0.5, "2", "#778d9e"]] as [number, number, number, string, string][]) k.at(x, 0.0042, z, r, () => k.poly("pic", [0, 0, 0], [1, 0, 0], [0, 0, -1], Array.from({ length: 28 }, (_, i): [number, number] => [Math.cos((i / 28) * P * 2) * 0.17, Math.sin((i / 28) * P * 2) * 0.17]), [], { lm: 12, noCast: true, pic: R.pic(0.34, 0.34, (g, a, b) => { g.fillStyle = c; g.fillRect(0, 0, a, b); g.fillStyle = "#f4f1e6"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, t, a / 2, b * 0.54, a * 0.6, b * 0.62, SANS, "900"); const q = rng(t.charCodeAt(0)); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(214,206,186,${0.1 + q() * 0.4})`; g.lineWidth = a * (0.004 + q() * 0.014); const X = q() * a, Y = q() * b; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + (q() - 0.5) * a * 0.5, Y + (q() - 0.5) * b * 0.22); g.stroke(); } }, 260) }));
     // West to east above the end of the hall.
     yield; const Q=R.h;
     yield; domeCeiling(R,4.55,.3,1.15,2.6,{tint:C.chalk,power:120,mat:"pressedTin"});
@@ -62,7 +62,6 @@ export const clinic: RoomSpec = {
         k.box("lacquer",X(x),1.69,.011,w,.057,.022,{tint:trim,lm:7,bevel:.003,skip:"n"});
       }
       clock(R,X(-6.55),3.2,.25,{rim:DARK,mat:"lacquer"});
-      raised(R,X(.06),3.19,5.04,.61,"Harbor Family Clinic",INK,{font:SERIF,wt:"italic",space:.006,deep:.014,px:366});
       const fr=(x:number,y:number,a:number,b:number,q:Draw,px=460)=>framed(k,X(x),y,a,b,R.pic(a,b,q,px),C.walnut,{f:.032,mount:.045});
       shipPainting(R,X(-1.74),2.29,1.23,.81,33);
       fr(.075,2.302,1.82,.873,headland(7),568);
@@ -115,8 +114,19 @@ export const clinic: RoomSpec = {
       k.lathe("gloss",0,.164,.015,[[.008,0],[.008,.078],[.006,.082],[0,.082]],10,{tint:C.cream,lm:3});
       k.tube("brass",[[0,.164,0],[0,.172,.016]],.004,6,{tint:BRASS,lm:2});
       soft(k, "gloss", -0.032, 0.09, 0, 0.055, 0.13, 0.05, { tint: hex("#c9605a"), lm: 4, e: 0.9, seg: 14, rows: 8 }); soft(k, "gloss", 0.032, 0.09, 0, 0.055, 0.12, 0.05, { tint: hex("#b9524e"), lm: 4, e: 0.9, seg: 14, rows: 8 }); }); yield; stoolLow(k, 2.75, -5.05); yield; wheelchair(k, -2.3, -2.36, P - 0.28); yield; dressings(R, 3.02, -3.95, -0.42, { tint: MINT });
-    // (the curtain, drawn back to both sides of its rail)
-    yield; { const T = 2.46, C: RGB = [2.36, 2.16, 1.96], z = -2.95;  drapeRail(R, T + 0.02, [[-2.72, -5.95], [-2.72, z], [3.72, z], [3.72, -5.95]]); wardCurtain(k, -2.6, z, 0, 0.62, T, C, 9, 11); wardCurtain(k, 3.06, z, 0, 0.62, T, C, 8, 7); }
+    // The short return screens the couch from the basin. Hang the front clear of Carter's approach.
+    yield; {
+      const top = 2.61, rail = top + 0.41, z = -3.13, cloth: RGB = [0.83, 1.54, 1.84];
+      drapeRail(R, rail, [[-2.6, -5.97], [-2.6, z], [3.66, z]]);
+      wardCurtain(k, -2.6, -5.95, -P / 2, 2.82, top, cloth, 2, 9);
+      wardCurtain(k, -2.6, z, 0, 1.55, top, cloth, 9, 5);
+      wardCurtain(k, 2.5, z, 0, 1.14, top, cloth, 8, 4);
+      R.solids.push([-2.66, -5.95, -2.54, z], [-2.6, z - 0.06, -1.05, z + 0.06], [2.5, z - 0.06, 3.64, z + 0.06]);
+      // Face the rail itself so it can never cross the name on the way in.
+      k.box("lacquer", 0.5, rail - 0.12, z + 0.04, 3.86, 0.65, 0.06, { tint: DEEP, lm: 8, skip: "" });
+      k.rect("pic", [-1.41, rail - 0.1, z + 0.071], [3.82, 0, 0], [0, 0.61, 0], {
+        pic: R.pic(3.82, 0.61, plaque("Harbor Family Clinic\nExam Room 1", DP, "#fff8e8", { font: SERIF, size: 0.6, sub: 0.235, worn: 0.09 }), 420), lm: 10, noCast: true });
+    }
     // Waiting room.
     yield; R.wall("left",()=>{
       coastMap(R,4,2.46,1.29,.87,"Maple Harbor");
@@ -139,7 +149,7 @@ export const clinic: RoomSpec = {
       wallScreen(k, 9.72, 3.0, 1.2, 0.4, R.pic(1.2, 0.4, (g, a, b) => { g.fillStyle = "#234258"; g.fillRect(0, 0, a, b); g.fillStyle = "#eaf3e6"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "Exam Room 1", a / 2, b * 0.36, a * 0.88, b * 0.26, SANS, "800"); g.fillStyle = "#b9d6b0"; fit(g, "Now serving 14", a / 2, b * 0.72, a * 0.6, b * 0.3, SANS, "800"); }, 380), { glow: [0.8, 0.8, 0.8] });
       const N = (t: string, l: string[], o: object = {}) => notice(t, l, { band: DP, ...o }); pinboard(R, 9.85, 2.266, 1.2, 0.84, OAK, [[-0.4, 0.17, 0.28, 0.4, 0.05, N("Office hours", ["Mon–Fri|9 am – 5 pm", "Sat|9 am – noon"], { bg: "#efe2bf", band: "#9a8a62" })], [-0.36, -0.14, 0.3, 0.38, -0.04, N("Vaccines", ["Flu", "Tetanus", "Measles"], { bg: "#f1ead2" })], [-0.05, 0.12, 0.32, 0.44, -0.03, N("Where does it hurt?", ["Head or ears", "Throat or back", "Stomach"], { bg: "#f6efd9", band: "#b8573a", dots: true })], [0.02, -0.2, 0.3, 0.32, 0.07, sprig(2)], [0.34, 0.16, 0.3, 0.4, 0.04, N("Classes", ["First aid", "Tuesday|6 pm"], { bg: "#fbf6e6", band: "#4a7f9a" })], [0.4, -0.2, 0.21, 0.26, -0.09, N("Lost", ["Gray kitten", "555-0134"], { bg: "#fdf8ea", band: "#c8566a" })], [0.18, -0.02, 0.2, 0.13, 0.12, N("Lab", ["Pick up"], { bg: "#f7e07a", band: "#d9b83a" })]]);
     }); yield; scale(R, 6.9, -1.25, -P / 2);
-    yield; R.wall("front", () => { socket(k, 9.35, 1.25, "switch"); exitSign(R, 8, 2.86, { w: 0.44 }); extinguisher(R, 10.38); evacuation(R, 5.78, 2.19); raised(R, 8, 3.34, 2.08, .27, "Feel better!", INK, { deep: 0.014, px: 340 }); });
+    yield; R.wall("front", () => { socket(k, 9.35, 1.25, "switch"); exitSign(R, 8, 2.86, { w: 0.44 }); extinguisher(R, 10.38); evacuation(R, 5.78, 2.19); sheetSign(R, 8, 3.34, 2.08, .34, "Feel better!", DP, "#fff8e8", { px: 340 }); });
     // ---- lamps and plants
     yield; for(const [x,z] of [[-5.2,-4.2],[0,-4.2],[5.2,-4.2],[-4.8,.32],[.55,.32],[6.55,.32],[-4.8,3.6],[.55,3.6],[5.2,3.6]])
       milkPendant(R,x,3.48,z,.97,26);
@@ -171,7 +181,11 @@ function* couch(k: Kit, R: Parameters<RoomSpec["build"]>[0]): Generator<void, vo
   k.at(-0.1, 0, -5.2, 0, () => { k.box("lacquer", 0, 0.08, 0, 1.86, 0.5, 0.6, { tint: C.putty, lm: 8, skip: "tb" }); k.box("rubber", 0, 0, 0, 1.78, 0.08, 0.5, { tint: [0.05, 0.05, 0.05], lm: 3, skip: "tb" }); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { k.box("lacquer", -0.62 + i * 0.62, 0.11 + j * 0.235, 0.308, 0.6, 0.22, 0.016, { tint: C.chalk, lm: 7, bevel: 0.004, skip: "n" }); k.box("brass", -0.62 + i * 0.62, 0.27 + j * 0.235, 0.322, 0.14, 0.01, 0.014, { tint: BRASS, lm: 1, skip: "" }); } k.box("steel", 0, 0.58, 0, 1.96, 0.03, 0.7, { tint: STEEL, lm: 5, skip: "" });
     soft(k, "leather", 0.3, 0.61, 0, 1.46, 0.11, 0.74, { tint: DEEP, lm: 13, e: 0.16, ev: 0.4, seg: 32, rows: 7 }); k.at(-0.43, 0.63, 0, 0, () => soft(k, "leather", -0.3, 0.0, 0, 0.64, 0.11, 0.74, { tint: DEEP, lm: 13, e: 0.18, ev: 0.4, seg: 32, rows: 7, at: (p) => { const c = Math.cos(0.62), s = Math.sin(0.62); return [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]]; } }));
     // (paper over the pad, up the raised end)
-    const y = 0.73; k.grid("linen", [[1.046, y - 0.36], [1.05, y - 0.2], [1.043, y - 0.03], [1.02, y - 0.002], [0.98, y + 0.004], [0.5, y + 0.005], [-0.36, y + 0.005], [-0.5, y + 0.062], [-0.95, y + 0.385]].map(([X, Y]) => [-0.27, -0.09, 0.09, 0.27].map((Z): V3 => [X, Y + 0.012, Z])), { tint: [0.95, 0.95, 0.93], lm: 10, flip: true }); k.at(-1.03, 1.12, 0, 0, () => { k.tube("linen", [[0, 0, -0.29], [0, 0, 0.29]], 0.05, 16, { tint: [0.95, 0.95, 0.93], lm: 6 }); for (const s of [-1, 1]) k.box("steel", 0.03, -0.09, s * 0.31, 0.1, 0.11, 0.012, { tint: STEEL, lm: 2, skip: "" }); }); soft(k, "linen", -0.68, 0.98, 0, 0.3, 0.1, 0.46, { tint: WHITE, lm: 9, e: 0.5, ev: 0.6, seg: 24, rows: 7 }); });
+    const y = 0.73; k.grid("linen", [[1.046, y - 0.36], [1.05, y - 0.2], [1.043, y - 0.03], [1.02, y - 0.002], [0.98, y + 0.004], [0.5, y + 0.005], [-0.36, y + 0.005], [-0.5, y + 0.062], [-0.95, y + 0.385]].map(([X, Y]) => [-0.27, -0.09, 0.09, 0.27].map((Z): V3 => [X, Y + 0.012, Z])), { tint: [0.95, 0.95, 0.93], lm: 10, flip: true }); k.at(-1.03, 1.12, 0, 0, () => { k.tube("linen", [[0, 0, -0.29], [0, 0, 0.29]], 0.05, 16, { tint: [0.95, 0.95, 0.93], lm: 6 }); for (const s of [-1, 1]) k.box("steel", 0.03, -0.09, s * 0.31, 0.1, 0.11, 0.012, { tint: STEEL, lm: 2, skip: "" }); });
+    // The bolster rests on the same incline as the last panel of paper.
+    const a = Math.atan2(0.323, 0.45), c = Math.cos(a), s = Math.sin(a);
+    soft(k, "linen", -0.25, 0, 0, 0.3, 0.1, 0.46, { tint: WHITE, lm: 9, e: 0.5, ev: 0.6, seg: 24, rows: 7,
+      at: ([u, v, z]) => [-0.5 + u * c + v * s, y + 0.074 - u * s + v * c, z] }); });
   // The step at the side of the couch.
   yield; k.at(0.18, 0, -4.62, 0.04, () => { k.box("oak", 0, 0.2, 0, 0.52, 0.03, 0.34, { tint: OAK, lm: 8, bevel: 0.006, skip: "" }); k.box("rubber", 0, 0.2305, 0, 0.46, 0.004, 0.28, { tint: [0.1, 0.11, 0.11], lm: 5 }); for (const s of [-1, 1]) k.box("oak", s * 0.23, 0, 0, 0.03, 0.2, 0.32, { tint: mul(OAK, 0.9), lm: 4, skip: "tb" }); }); R.solids.push([-0.12, -4.84, 0.48, -4.42]);
   // the lamp on its bent arm, and the little cart with instruments
@@ -246,10 +260,13 @@ function* reception(k: Kit, R: Parameters<RoomSpec["build"]>[0]): Generator<void
   yield; hydrangeas(k,x+.953,T,z+.219,1.12,3,hex("#8095be"));
   yield; k.lathe("pane", x + 0.026, T, z + 0.2, [[0,0],[0.05, 0], [0.055, 0.1]], 14, { lm: 0.4, noCast: true }); for (let i = 0; i < 9; i++) soft(k, "gloss", x + 0.026 + Math.cos(i * 2.4) * 0.025, T + 0.001 + (i > 5 ? 0.023 : 0), z + 0.2 + Math.sin(i * 2.4) * 0.025, 0.028, 0.024, 0.028, { tint: [CORAL, hex("#e8c860"), hex("#a9c47f")][i % 3], lm: 1, e: 1, seg: 9, rows: 5, pc: i > 5 });
 }
-// A low table, a round mat, drawings and a wooden bus.
+// A low play table, a round mat, drawings and a wooden bus.
 function* kids(k: Kit, R: Parameters<RoomSpec["build"]>[0]): Generator<void, void> {
-  round(k, "wool", -2.95, 0.002, 0.45, 1.05, 0.014, { tint: hex("#e3d3ae"), lm: 14, seg: 48, edge: "wool", edgeTint: CORAL }); yield; round(k, "oak", -2.6, 0.4, 0.3, 0.34, 0.028, { tint: OAK, lm: 16, seg: 32 }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; turned(k, "oak", [-2.6 + Math.cos(a) * 0.27, 0.012, 0.3 + Math.sin(a) * 0.27], [-2.6 + Math.cos(a) * 0.18, 0.4, 0.3 + Math.sin(a) * 0.18], [[0.014, 0], [0.022, 1]], 9, { tint: OAK, lm: 3 }); } for (const [x, z, c] of [[-2.6, -0.2, SAGE], [-2.45, 0.82, CORAL], [-3.3, 0.1, hex("#e2b75a")]] as [number, number, RGB][]) { round(k, "lacquer", x, 0.24, z, 0.14, 0.03, { tint: c, lm: 9, seg: 22 }); for (let i = 0; i < 3; i++) { const a = i * 2.094; turned(k, "oak", [x + Math.cos(a) * 0.12, 0.014, z + Math.sin(a) * 0.12], [x + Math.cos(a) * 0.08, 0.245, z + Math.sin(a) * 0.08], [[0.01, 0], [0.015, 1]], 8, { tint: OAK, lm: 2 }); } }
-  yield; papers(k, -2.65, 0.428, 0.27, 0.4, 2, { pic: R.pic(0.297, 0.21, drawing, 380), w: 0.297, h: 0.21, seed: 2 }); for (let i = 0; i < 4; i++) k.tube("lacquer", [[-2.44 + i * 0.02, 0.4315, 0.42], [-2.4 + i * 0.026, 0.4315, 0.35]], 0.0042, 6, { tint: [CORAL, DEEP, hex("#e2b75a"), hex("#5b83a6")][i], lm: 1 }); const C = [CORAL, SAGE, hex("#e2b75a"), hex("#7f9fb5"), OAK]; for (const [i, [x, y, z, r]] of ([[-3.45, 0, 0.72, 0.2], [-3.34, 0, 0.8, 0.9], [-3.4, 0.09, 0.755, 0.5], [-3.6, 0, 0.55, 1.2], [-3.2, 0, 0.95, 0.1]] as number[][]).entries()) k.at(x, 0.016 + y, z, r, () => k.box("lacquer", 0, 0, 0, 0.088, 0.088, 0.088, { tint: C[i], lm: 5, bevel: 0.006 }));
+  round(k, "wool", -2.95, 0.002, 0.45, 1.05, 0.014, { tint: hex("#e3d3ae"), lm: 14, seg: 48, edge: "wool", edgeTint: CORAL });
+  // Fit the play top between the two cushions at its original centre, on the bench itself.
+  yield; k.box("oak", -2.6, 0.42, 0.3, 0.52, 0.025, 0.234, { tint: OAK, lm: 12, bevel: 0.006, skip: "" });
+  for (const [x, z, c] of [[-2.6, -0.2, SAGE], [-2.45, 0.82, CORAL], [-3.3, 0.1, hex("#e2b75a")]] as [number, number, RGB][]) { round(k, "lacquer", x, 0.24, z, 0.14, 0.03, { tint: c, lm: 9, seg: 22 }); for (let i = 0; i < 3; i++) { const a = i * 2.094; turned(k, "oak", [x + Math.cos(a) * 0.12, 0.014, z + Math.sin(a) * 0.12], [x + Math.cos(a) * 0.08, 0.245, z + Math.sin(a) * 0.08], [[0.01, 0], [0.015, 1]], 8, { tint: OAK, lm: 2 }); } }
+  yield; papers(k, -2.65, 0.445, 0.3, 0, 2, { pic: R.pic(0.297, 0.21, drawing, 380), w: 0.297, h: 0.21, seed: 2 }); for (let i = 0; i < 4; i++) k.tube("lacquer", [[-2.46 + i * 0.023, 0.4492, 0.358], [-2.45 + i * 0.018, 0.4492, 0.253]], 0.0042, 6, { tint: [CORAL, DEEP, hex("#e2b75a"), hex("#5b83a6")][i], lm: 1 }); const C = [CORAL, SAGE, hex("#e2b75a"), hex("#7f9fb5"), OAK]; for (const [i, [x, y, z, r]] of ([[-3.45, 0, 0.72, 0.2], [-3.34, 0, 0.8, 0.9], [-3.4, 0.09, 0.755, 0.5], [-3.6, 0, 0.55, 1.2], [-3.2, 0, 0.95, 0.1]] as number[][]).entries()) k.at(x, 0.016 + y, z, r, () => k.box("lacquer", 0, 0, 0, 0.088, 0.088, 0.088, { tint: C[i], lm: 5, bevel: 0.006 }));
   yield; k.at(-3.0, 0.016, 1.12, 0.35, () => { k.box("oak", 0, 0.025, 0, 0.26, 0.11, 0.1, { tint: OAK, lm: 8, bevel: 0.02, skip: "" }); for (const X of [-0.08, 0.08]) for (const s of [-1, 1]) k.grid("lacquer", [[0.004, 0.012], [0.03, 0.01], [0.032, 0], [0.004, -0.002]].reverse().map(([q, e]) => Array.from({ length: 15 }, (_, i): V3 => { const a = -(i / 14) * P * 2; return [X + Math.cos(a) * q, 0.032 + Math.sin(a) * q, s * 0.05 + e * s]; })), { tint: DEEP, lm: 2, flip: s > 0 }); });
 }
 /** The trolley with the patients' folders, each with its coloured tab. */
