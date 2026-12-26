@@ -4,7 +4,7 @@
 import type { GroundKind, Shoe } from "./bank";
 import { Desk } from "./desk";
 import { Room } from "./rooms";
-import { Feet, Others } from "./steps";
+import { Feet, Others, byHotel } from "./steps";
 import type { Store } from "./store";
 import { Town, type Car, type Now } from "./town";
 
@@ -27,8 +27,9 @@ export class Ears {
     // Ask before the first crossing, including the ground of someone walking past us.
     if (F.where === "town") {
       if (F.z < -44) { this.ready("brick"); this.ready("sand"); }
-      if (F.x < -75 && F.z < -20) {
-        this.ready("paving"); this.ready("asphalt"); this.ready("grass"); this.ready("shingle"); this.ready("slate"); this.ready("deck");
+      if (byHotel(F.x, F.z)) {
+        this.ready("paving"); this.ready("asphalt"); this.ready("grass");
+        if (F.z < -32) { this.ready("shingle"); this.ready("slate"); this.ready("deck"); }
       }
       if (F.x > 65 && F.z < -60) { this.ready("deck"); this.ready("gravel"); this.ready("grass"); }
     }

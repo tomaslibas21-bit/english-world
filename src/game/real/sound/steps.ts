@@ -9,9 +9,11 @@ export interface Moment { /** m/s */ speed: number; /** off the ground: how fast
 /** how loud the ground is under somebody's foot, against paving (dB) */
 const LOUD: Record<GroundKind, number> = { paving: 0, asphalt: -1, sand: -3, wood: 2, grass: -4, tile: 0, boards: 1, shingle: -3, slate: -3, gravel: -3, brick: -3, deck: -3 };
 export const STEP = -14;
+// From the hotel block's southeast corner (town/ground.ts) to the headland.
+export const byHotel = (x: number, z: number) => x <= -74 && z <= -13;
 // A heel can be much sharper than the average level of a step suggests. Keep
-// even the hardest landings below the breakers on the waterfront and hotel bend.
-const shorePeak = (x: number, z: number) => z < -59.5 || (x < -78 && z < -30) ? -25 : undefined;
+// even the hardest landings below the breakers all the way from the front door.
+const shorePeak = (x: number, z: number) => z < -59.5 || byHotel(x, z) ? -25 : undefined;
 export class Feet {
   private was = [true, true]; private last = [0, 0]; private up = 0; private flew = false; private fell = 0; private leaf = 0; /** how many steps have been heard, for the checks */ count = 0;
   constructor(private desk: Desk, readonly shoe: Shoe) {}
