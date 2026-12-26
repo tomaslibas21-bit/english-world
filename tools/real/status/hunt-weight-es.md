@@ -12,6 +12,12 @@ On a computer a slow stretch before hiding the tab counted towards the next drop
 
 The current computer step appears in Graphics when Settings opens (`ui/steps.ts`). There is no popup. On phones `cinematic.ts` has no Pace instance. Below the texture limit it hands pixel ratio back to `Game.adaptResolution` (two-second averages, quarter steps down to 1, three easy samples to go back up, up to 1.75 on High). That automatic pixel ratio is not shown. I left these controls and the first round's startup safeguards alone.
 
+## Inland streets paid for the whole offshore fleet
+
+The first sail moved the rest in its draw callback, so simply turning culling on could have frozen the other vessels. In `src/game/real/town/shore.ts` I move the fleet once per time change before Three tests the camera. All hulls, sails and the wake now use their ordinary bounds. The single buoy batch has another 14 cm for the full travel in the waves. Nothing changed in the shapes, light, route or speed.
+
+`VITE_EDITION=es node --import tsx --import ./tools/edition-hook.mjs tools/real/check_offing.mjs /tmp/sea.png` samples the 24 standard views at ten times, including both sides of ferry reversals and after an hour. On the phone, **1,920 drawings and 1,166,400 triangles became 162 and 168,958**, summed over 240 views. 170 views needed none. At laptop aspect, 384 drawings and 303,038 triangles remained, 130 empty views. Twice looking out from shore, the projected silhouettes with the wake compared byte for byte equal before and after. All boat matrices and buoy instances matched throughout both runs (SHA-256 `f695d626fa6117f64b749f3a187846539b53e640535fbb7cc02fc6ac072468da`). These are isolated projections of the real geometry, without water or scenery.
+
 ## Opening the café and restaurant
 
 The gap placement for the leaves shading the three café windows did 391,001, 424,082 and 404,171 distance tests. Some batches took 95 ms here even before cutting the sheet. In `src/game/real/rooms/boughs.ts` I kept the order of the holes, the random stream and the exact distance test. A grid with a cell just larger than two maximum radii plus clearance limits the search to nine squares. There are now 20,081, 21,538 and 23,606 tests (95% fewer overall). The larger gaps at the restaurant went from 90,265 to 32,808. This applies to every room using leaves.
@@ -76,7 +82,7 @@ I timed each individual generator step of the real phone builders in Node. Colum
 | side-street | 108979 | 145 | 1964 | 2 |
 | market | 107946 | 167 | 961 | 1 |
 
-The airport had the largest separate shadow work (124,280 triangles in 11 drawings). Avenue east had the most main passes at 252. The brief's 949 does not reproduce under these exact conditions. The all-view means flag `real-far-jungle` (16.8 drawings for 1,663 triangles), `real-streets` (13.2 for 1,489) and `real-offing` (8 for 4,860). The first two share materials within their type, but need their spatial culling. Streets also have two draw orders. Grouping by order and using visible ranges as the districts already do could combine them. The sea itself is already one drawing. All five sailboats, the ferry, its wake and the buoy mesh go through even with the camera pointing inland. The first boat currently moves all the others in its draw callback, so simply switching on culling risks frozen boats.
+The airport had the largest separate shadow work (124,280 triangles in 11 drawings). Avenue east had the most main passes at 252. The brief's 949 does not reproduce under these exact conditions. The all-view means flag `real-far-jungle` (16.8 drawings for 1,663 triangles), `real-streets` (13.2 for 1,489) and `real-offing` (8 for 4,860). The first two share materials within their type, but need their spatial culling. Streets also have two draw orders. Grouping by order and using visible ranges as the districts already do could combine them. The sea itself is already one drawing. On the base, all five sailboats, the ferry, its wake and the buoy mesh went through even with the camera pointing inland.
 
 ### The room counter also counted skipped meshes
 
