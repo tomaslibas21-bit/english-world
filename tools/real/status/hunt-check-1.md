@@ -20,3 +20,5 @@ With an empty set of ledges for the new plan, the existing solver runs without p
 
 - `flood.ts` with guests and Sam found no one-way components, including all 26 rooms per edition. ES town 4,019,428 cells on foot plus 20,796 by jump, rooms 1,495,588 plus 7,053. EN town 4,026,598 plus 21,704, rooms 1,521,336 plus zero (the drawn plan has solid furniture and no old jumpable tops). The grid approximates jump reach, not every possible pose.
 - `walk_traffic.ts` passed both editions. Four lanes, phone and computer, five minutes each, no displacement and nearest car centre 3.10 m. Forcing a person, a bicycle and a taxi through the learner 2,000 times each gave no crossings or pins and a maximum shove of 5.8 cm.
+
+- `walk_edges.ts` passed both editions after correcting its assumptions about the English map. At (50.68, −69.70) there is a 62 cm obstacle in Maple Harbor. The chair with no landing space is 10 cm west of the Spanish probe. The gravel reload spot there is flat, so EN now tests a reload on the station seat. Kept all three original Spanish checks. The moving jumps, long frames, bandstand, pool exit, pier and trough tests passed unchanged.

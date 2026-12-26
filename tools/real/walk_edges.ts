@@ -1,6 +1,7 @@
 // Take the game's own steps (including the brake and the half-second jump), without drawing.
 // VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/walk_edges.ts
 import { Vector3 } from "three";
+import { EDITION } from "../../src/edition";
 import { Gait } from "../../src/game/movement";
 import { floorY, SWIM, waterY } from "../../src/game/water";
 import { Follow, Walk } from "../../src/game/real/play";
@@ -12,7 +13,7 @@ import { POOL } from "../../src/game/real/town/lists";
 import { BASIN } from "../../src/game/real/town/pit";
 
 POOL.push([...BASIN]);
-const ground = townGround();
+const ground = townGround(), maple = EDITION.id === "en";
 function walk(x: number, z: number, dir: number, speed: number, hz: number, seconds: number, jump = -1, pause = -1) {
   const feet = new Feet(), h = feet.hop, gait = new Gait(), a = new Vector3(), p = new Vector3(x, 0, z);
   feet.out = feet.life = true; feet.ground = ground; gait.sync(dir, 0);
@@ -56,12 +57,14 @@ for (const hz of [60, 20, 10]) {
 }
 
 // A beach seat 29 cm up, seen from sand 2 cm below zero, is right on the tolerance.
-if (ground.room!(50.68, -69.70, -0.02, 0.3) < 0.30) throw Error("phantom wall in the sand");
+// Maple Harbor has a 62 cm obstruction at this point. It must still stop a walker.
+const room = ground.room!(50.68, -69.70, -0.02, 0.3);
+if (maple ? room >= 0.30 : room < 0.30) throw Error("wrong step limit on the beach");
 
 // A low seat by the station has room in front of its backrest. A table behind a chair doesn't.
 const seat = planRise(ground, -10.7123, 44.5877, 0.15, 0, 4.4);
 if (!seat || ground.room!(seat.x, seat.z + seat.to, seat.y + seat.h) < 0.29) throw Error("landing on backrest");
-if (planRise(ground, -61.7123, -2.1123, 0.15, 0, 4.4)) throw Error("climbing through a chair");
+if (planRise(ground, maple ? -61.8123 : -61.7123, -2.1123, 0.15, 0, 4.4)) throw Error("climbing through a chair");
 
 // A saved spot only has x and z. A jump before the first step used the previous scene's coordinates.
 for (const drawFirst of [true, false]) {
@@ -81,7 +84,9 @@ for (const drawFirst of [true, false]) {
   }
   if (peak < 1.6 || h.air) throw Error("jump from below the platform");
   h.land();
-  if (Math.abs(feet.stand(0.05, 126.33, 51.2876, 0, true).y - 0.58) > 0.03) throw Error("inside gravel after loading");
+  // The gravel mound only stands in Puerto Colibrí. In Maple Harbor reload on the station seat.
+  const [x, z, y] = maple ? [-10.7123, 45.0127, 0.64] : [126.33, 51.2876, 0.58];
+  if (Math.abs(feet.stand(0.05, x, z, 0, true).y - y) > 0.03) throw Error("below a raised floor after loading");
 }
 
 // Wade past the shallow map as a trough passes. The pier still uses the map to its far end.
