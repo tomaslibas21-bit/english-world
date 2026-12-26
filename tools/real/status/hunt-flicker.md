@@ -144,6 +144,8 @@ no new light
 
 - **Maple rental.** Narrowed the coloured strips 5 mm each side and shifted their white rules 10 mm forward. Removed 25 rule hits.
 
+- **Grocer.** Raised the shelf edge and tickets together 6 mm and pulled the tickets 10 mm out. Separated the scattered clay pieces by 4 mm steps.
+
 ## Reading of the brief
 
 The task's 70 minutes and `hunt/flicker` take precedence over the shared timetable and branch instructions. Started from `origin/realistic-sample` at 799e83f93. No `tomas.md` there, so I took the owner's picture in `briefs/hunt/pics` first. Kept pictures out of commits.
