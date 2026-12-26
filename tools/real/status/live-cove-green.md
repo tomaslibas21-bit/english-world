@@ -6,4 +6,8 @@ Working from the fetched mh/live at 818e6b94. I read the steep part as the lower
 
 Before additions, makeCove drew 125,944 triangles on desktop and 83,188 on phone at full detail (sum of mesh draw ranges, excluding alternative LOD indices).
 
-Still to do at this checkpoint — turf, coastal planting, wildlife, spray and the final visual and performance checks.
+The trail now shares a surface with the short grass. Wear follows the trail, stones, bench and foot of the stairs. Moss, clover, split slate and seed heads break up the turf. Bayberry and rose grow beside the road, with low red blueberry on the crags, goldenrod, asters, ferns, crusts of lichen on the north faces and Virginia creeper on the gable. The plants are drawn here in code and bent over their stems.
+
+The static additions total 27,998 desktop and 11,288 phone triangles before mesh simplification. I checked the new vertices against the trail segments and cave centres (nearest 1.33 m and 2.47 m). Phone views confirmed the notice is legible from the gate and the new treads follow the rise.
+
+Still to do at this checkpoint — wildlife, spray, final views and performance checks. The unmodified rock steps and View construction already run over 40 ms on this cloud computer. Measurements of new steps will be kept separate.
