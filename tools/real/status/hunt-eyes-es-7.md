@@ -23,19 +23,21 @@ The sign counts below are blocked rays in an 11 × 3 grid across each printed fa
 
 ## Walk and marks out of ten
 
-I set the cameras for both tiers on the original scene before repairs. Both batches kept that scene loaded while I worked. Eye height 1.65 m, townspeople on. The first five views in each route are phone at 768 × 432 with `town_at.mjs --phone`. The computer opener timed out after 400 seconds. I retried on the same Spanish sample page, with a longer wait, small ambient life off and one 960 × 540 frame per stop. I looked at approaches, conversation positions and close details, weighting entrances and readable words most.
+I set the cameras for both tiers on the original scene before repairs. Both batches kept that scene loaded while I worked. Eye height 1.65 m, townspeople on. The first five views in each route are phone at 768 × 432 with `town_at.mjs --phone`. The computer opener timed out after 400 seconds. I retried on the same Spanish sample page, with a longer wait, small ambient life off and one 960 × 540 frame per stop. That gave 40 phone and 33 computer views within the strip, eight to eleven per place. The pond was five extra phone views and one on computer. I looked at approaches, conversation positions and close details, weighting entrances and readable words most.
 
-| Place | Before | What gives it away |
-| --- | ---: | --- |
-| Gym and bus stop | 5.3 | Solid view through the glass. Blank stop on approach, floating seat, four unsupported hubs and Jale on doors with nothing to pull. |
-| Terminal | 5.6 | Strong arch and clock at street scale, then pillars through the destination boards, bare Jale doors and missing beam undersides. |
-| Dan, No. 24 | 5.9 | The blue awning bracket goes through a lit lantern at the door. Two dive tanks run into the window box. The barbecue corner works. |
-| Southern play area and green | 6.3 | The shadows under the swings read well. Air under the roof, at the end of the chute and below the grips. The cake advert goes over a window. |
-| La Buchaca | 6.4 | Grilles, flowers and the painted base sit well. The tournament paper bridges the jamb, the soft drink ad runs under the AC brackets and the half doors hang in midair. |
-| Palacio and Tacos El Güero | 6.6 | The flag, arch, plaque, steam and sauces work. All three wooden doors lack pulls. The price list hides behind a pole and the chrome counter cuts the sign. |
-| Las Palmas | 6.7 | Clear house name and convincing laundry. Bare wooden entrance without a pull, rows of blocky packets, cropped signs and doubled grilles above. |
-| Sophie, No. 12 | 6.7 | The yellow bike has no visible spokes. The wall, shutters, number and tree shade read well. At arm's length the wood panels have no means of opening the door. |
-| Pond and paths, comparison only | 8.1 | From the west the pale paths, tree shade and benches lead to the fountain. The bright reflected highlights look speckled at the rim. |
+I checked the rebuilt scene on phone at the same camera positions, plus direct views of displaced signs. I switched off the old light maps with `light=0`. The second marks rate the visible shapes and lettering. Contact shadows and final colour need another look after baking.
+
+| Place | Before | After | First impression | Second look |
+| --- | ---: | ---: | --- | --- |
+| Gym and bus stop | 5.3 | 8.0 | Solid view through the glass. Blank stop on approach, floating seat, four unsupported hubs and Jale on doors with nothing to pull. | PARADA · Ruta 7 reads from the road above the supported seat. Eight slim spokes per wheel show in the same phone crop at the rack. |
+| Terminal | 5.6 | 8.1 | Strong arch and clock at street scale, then pillars through the destination boards, bare Jale doors and missing beam undersides. | From the original westward approach the entire Cancún board sits between the posts. The roof ribs read as solid overhead. |
+| Dan, No. 24 | 5.9 | 8.0 | The blue awning bracket goes through a lit lantern at the door. Two dive tanks run into the window box. The barbecue corner works. | Each bracket fits between the jamb and its fitting. The pulls show against the blue doors. All four cylinders are clear of the planter. |
+| Southern play area and green | 6.3 | 7.7 | The shadows under the swings read well. Air under the roof, at the end of the chute and below the grips. The cake advert goes over a window. | From beside the slide, the T grips now meet the red bar and the roof sits on the uprights. The seats and swing shadows have stayed in place. |
+| La Buchaca | 6.4 | 7.5 | Grilles, flowers and the painted base sit well. The tournament paper bridges the jamb, the soft drink ad runs under the AC brackets and the half doors hang in midair. | I can see the jamb attachments and read the complete notice on plaster. The brass straps still look flat this close. |
+| Palacio and Tacos El Güero | 6.6 | 7.6 | The flag, arch, plaque, steam and sauces work. All three wooden doors lack pulls. The price list hides behind a pole and the chrome counter cuts the sign. | At the menu I can read all four dishes and their prices. At a metre the small lettering still looks soft. |
+| Las Palmas | 6.7 | 7.8 | Clear house name and convincing laundry. Bare wooden entrance without a pull, rows of blocky packets, cropped signs and doubled grilles above. | Tortillas and Recargas read from the side of the shop as well as straight on. The blocky sweets still show at close range. |
+| Sophie, No. 12 | 6.7 | 8.0 | The yellow bike has no visible spokes. The wall, shutters, number and tree shade read well. At arm's length the wood panels have no means of opening the door. | At the gate the yellow bike has complete wheels and the pulls are visible beside the potted palm. |
+| Pond and paths, comparison only | 8.1 | — | From the west the pale paths, tree shade and benches lead to the fountain. The bright reflected highlights look speckled at the rim. | Outside the edit area. |
 
 ## Left open
 
@@ -52,7 +54,8 @@ The station clock, waiting passenger, luggage, vending machine and parcel shutte
 - `npx tsx tools/real/check_south.ts` passed on the final shapes. Fifteen signs, 495 clear sight lines including the front and back of both platform boards, four notices, Ruta 7, all five menu lines and the Vivero name.
 - `buildTown()` fixed faces excluding `gone`, south 391,403 → 387,329 triangles, west 382,498 → 382,498. All three other districts unchanged. Six main buildings alone on phone, 328,089 → 324,359 indexed triangles including alternate distances. No shader or asset changes. The six runtime sources together grew by 1,992 bytes, 675 bytes after gzip on the joined sources.
 - I compared same-facing axis-aligned rectangles sharing a plane within z 14–85 and y 0.14–10 m. With overlap above 0.003 m² and both spans over 6 mm, 1,777 → 1,738 pairs. All 39 differences were removals, including 0.196 m² of shop step, the two platform boards, counter and condensers. This also sees buried surfaces such as the backs of units against the wall.
-- `npx tsc --noEmit -p .` passed. On the original scene, `walkmap.ts --check` matched 1,379,324 triangles. `check_hang.ts 150` found six groups, none in these streets. `check_back.ts 400000 20` found the beam and transparent shelter pane. I kept the glass.
+- Peak before edits on the assigned street route was 207,301 triangles on phone by the slide and 994,430 on computer at the domino table.
+- `npx tsc --noEmit -p .` passed twice, including after the door pulls and Vivero fix. On the original scene, `walkmap.ts --check` matched 1,379,324 triangles. `check_hang.ts 150` found six groups, none in these streets. `check_back.ts 400000 20` found the beam and transparent shelter pane. I kept the glass. Rerunning the same walk, 432 → 427 back hits across town. The post material at (50, 3.2, 46.6) dropped out of the list.
 - After edits, `npx tsx tools/real/walkmap.ts --check` reports CHANGED at 1,378,754 triangles. Rebuild the shared map with `npx tsx tools/real/walkmap.ts` along with both light sheets for south and west after combining the street changes. I left these shared files for that pass, following `status/astra-streets-s5.md`.
 - On the shipped map I sampled straight in at the seven main door centres, 2 m to 0.4 m out, every 5 cm. All 231 samples had a floor. Maximum adjacent step 12 cm, minimum `Ways.room` 38.3 cm at the Palacio, against 30 cm for each limit in `play.ts`. This checks approach clearance on the current map. It does not replace checking the regenerated map.
 
@@ -69,7 +72,7 @@ La Buchaca  -14 37 → -14 2.5 28.5 / -12.5 31 → -12.5 1.6 28.5 / -17 30.7 →
 Station  45 34 → 45 4.6 49 / 45 46.1 → 45 1.8 49 / 40.6 46.7 → 41.6 1.8 49 / 53 44.8 → 52.4 1.3 47.65 / 35.6 43.5 → 35.6 2.2 48 / 55.2 41 → 54 1.9 48 / 36.3 46.1 → 37.7 1.35 47.65 / 48.1 47.15 → 48.1 1.3 48.7 / 41 69 → 41 1.8 65
 Palacio  90 38 → 90 3.7 49 / 90 47 → 90 1.7 51.4 / 92.3 50.2 → 92 1.7 51.4 / 86.6 49.5 → 88 1.5 51.4 / 80.6 47 → 80.5 1.4 50 / 84.3 43.6 → 90 2.1 49 / 90 49.8 → 90 1.55 51.35 / 79.6 48.5 → 80 1.25 50.1
 South greens  11.5 44 → 11.6 1.2 53.5 / 10.5 50 → 10.8 1.15 52.6 / 14.5 56.9 → 12.6 1.1 54 / 46.9 27.5 → 46.5 1.1 25.6 / 51.2 32.4 → 50.9 1.15 30.6 / 6.8 56 → 12 1.5 53.5 / 47.6 26.45 → 46.6 1 25.6 / 12.1 50.1 → 11.55 0.8 48.9
-Pond  80 -46 → 97 1.4 -37 / 89 -26 → 102 1 -35 / 98.6 -35 → 106 0.3 -36 / 110 -31.5 → 107 0.6 -36 / 115.7 -42.4 → 108 0.7 -37 / 95 -39 → 105 1 -38 / 106 -41.45 → 106 0.35 -38 / 112.6 -38.7 → 106 0.9 -36
+Pond  80 -46 → 97 1.4 -37 / 89 -26 → 102 1 -35 / 98.6 -35 → 106 0.3 -36 / 110 -31.5 → 107 0.6 -36 / 115.7 -42.4 → 108 0.7 -37 / 95 -39 → 105 1 -38
 ```
 
 Extra close cameras, x z → look x y z at the given field of view, same eye height.
