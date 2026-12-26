@@ -42,7 +42,7 @@ const mural: Draw = (g, w, h) => {
 
 /** A loudspeaker on a leg with three feet, looking to +z of its own place. */
 function speaker(k: Kit, x: number, z: number, rot: number) {
-  k.at(x, STAGE.up, z, rot, () => { for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * P + 0.5; k.tube("steel", [[0, 0.42, 0], [Math.sin(a) * 0.20, 0.012, Math.cos(a) * 0.20]], 0.009, 6, { tint: BLACK, lm: 2 }); } k.tube("steel", [[0, 0.24, 0], [0, 1.30, 0]], 0.0155, 8, { tint: BLACK, lm: 3 }); k.box("lacquer", 0, 1.28, 0, 0.27, 0.44, 0.24, { tint: BLACK, lm: 9, bevel: 0.014, skip: "" }); k.rect("tule", [-0.118, 1.295, 0.1215], [0.236, 0, 0], [0, 0.41, 0], { tint: [0.02, 0.021, 0.022], lm: 8 }); dish(k, "lacquer", 0, 1.41, 0.1225, [[0.092, 0], [0.088, 0.004], [0.078, 0.001], [0.03, -0.0005], [0.022, 0.004], [0, 0.006]], 24, { tint: [0.03, 0.03, 0.032], lm: 4 }); dish(k, "lacquer", 0, 1.60, 0.1225, [[0.045, 0], [0.042, 0.004], [0.022, 0.001], [0.016, 0.005], [0, 0.007]], 20, { tint: [0.05, 0.05, 0.052], lm: 4 }); k.rect("glow", [0.09, 1.315, 0.1225], [0.008, 0, 0], [0, 0.008, 0], { tint: [0.3, 1.6, 0.7], lm: 0.3, noCast: true }); });
+  k.at(x, STAGE.up, z, rot, () => { for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * P + 0.5; k.tube("steel", [[0, 0.42, 0], [Math.sin(a) * 0.20, 0.0038, Math.cos(a) * 0.20]], 0.009, 6, { tint: BLACK, lm: 2 }); } k.tube("steel", [[0, 0.24, 0], [0, 1.30, 0]], 0.0155, 8, { tint: BLACK, lm: 3 }); k.box("lacquer", 0, 1.28, 0, 0.27, 0.44, 0.24, { tint: BLACK, lm: 9, bevel: 0.014, skip: "" }); k.rect("tule", [-0.118, 1.295, 0.1215], [0.236, 0, 0], [0, 0.41, 0], { tint: [0.02, 0.021, 0.022], lm: 8 }); dish(k, "lacquer", 0, 1.41, 0.1225, [[0.092, 0], [0.088, 0.004], [0.078, 0.001], [0.03, -0.0005], [0.022, 0.004], [0, 0.006]], 24, { tint: [0.03, 0.03, 0.032], lm: 4 }); dish(k, "lacquer", 0, 1.60, 0.1225, [[0.045, 0], [0.042, 0.004], [0.022, 0.001], [0.016, 0.005], [0, 0.007]], 20, { tint: [0.05, 0.05, 0.052], lm: 4 }); k.rect("glow", [0.09, 1.315, 0.1225], [0.008, 0, 0], [0, 0.008, 0], { tint: [0.3, 1.6, 0.7], lm: 0.3, noCast: true }); });
 }
 /** A stage microphone, its handle's foot at `a`, its head at `b`. */
 export function mic(k: Kit, a: V3, b: V3) { const at = (t: number): V3 => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as V3, d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); k.tube("lacquer", [at(0), at(0.03), at(0.55), at(0.74)], (t) => 0.0115 + 0.0065 * t, 14, { tint: [0.035, 0.036, 0.04], lm: 2 }); k.tube("steel", [at(0.735), at(0.77)], 0.0215, 16, { tint: [0.62, 0.62, 0.63], lm: 1 }); const c = at(0.885); soft(k, "steel", c[0], c[1] - 0.026, c[2], 0.052, 0.052, 0.052, { tint: [0.30, 0.30, 0.31], lm: 1, e: 1, seg: 16, rows: 10 }); void d; }
@@ -57,14 +57,48 @@ export function karaokeCorner(R: RoomSet) {
   k.at(S.wall, Y, S.z, -P / 2, () => {
     const W = 1.9, H = S.high - Y; k.box("oak", 0, 0, -0.035, W + 0.07, H + 0.035, 0.05, { tint: OAK, lm: 10, bevel: 0.008, skip: "b" }); k.rect("pic", [-W / 2, 0, -0.0085], [W, 0, 0], [0, H, 0], { pic: R.pic(W, H, mural, 460), lm: 22 }); for (const [x, w, h, y] of [[-W / 2 - 0.018, 0.036, H, 0], [W / 2 + 0.018, 0.036, H, 0], [0, W + 0.072, 0.036, H]] as [number, number, number, number][]) k.box("oak", x, y, -0.005, w, h, 0.045, { tint: OAK, lm: 8, bevel: 0.006, skip: "n" });
     for (const [x, y] of BULBS) { dish(k, "brass", x, y, -0.006, [[0.021, 0], [0.021, 0.010], [0.014, 0.016]], 12, { tint: [0.80, 0.60, 0.32], lm: 1 }); soft(k, "glow", x, y - 0.021, 0.030, 0.042, 0.042, 0.046, { tint: [6.2, 4.0, 1.9], lm: 0.3, e: 1, seg: 10, rows: 7, noCast: true }); } for (let i = 1; i < BULBS.length; i += 3) R.lamp([BULBS[i][0], BULBS[i][1], 0.085], 1.5, [1, 0.72, 0.42], 0.04);
-    for (const s of [-1, 1]) k.tube("steel", [[s * 0.8, 0.9, -0.06], [s * 0.8, 0.012, -0.42]], 0.014, 7, { tint: BLACK, lm: 2 });
+    // The braces land on the cafe floor behind the raised boards.
+    for (const s of [-1, 1]) k.tube("steel", [[s * 0.8, 0.9, -0.06], [s * 0.8, 0.0045 - Y, -0.42]], 0.014, 7, { tint: BLACK, lm: 2 });
   });
-  speaker(k, 6.72, 1.80, -P / 2 - 0.42); speaker(k, 6.72, 3.40, -P / 2 + 0.42);
+  speaker(k, 6.72, 1.83, -P / 2 - 0.42); speaker(k, 6.72, 3.37, -P / 2 + 0.42);
   // ---- a stand with the second microphone; its cable goes over the boards to the wall
   k.lathe("steel", 6.28, Y, 1.96, [[0.135, 0], [0.135, 0.010], [0.12, 0.018], [0.02, 0.026], [0.014, 0.04]], 28, { tint: BLACK, lm: 5 }); k.tube("steel", [[6.28, Y + 0.03, 1.96], [6.28, Y + 0.86, 1.96]], 0.0125, 8, { tint: BLACK, lm: 2 }); k.tube("chrome", [[6.28, Y + 0.84, 1.96], [6.28, Y + 1.33, 1.96]], 0.008, 8, { tint: [0.7, 0.7, 0.72], lm: 2 }); k.tube("lacquer", [[6.28, Y + 1.32, 1.96], [6.24, Y + 1.35, 1.975]], 0.013, 7, { tint: BLACK, lm: 1 }); mic(k, [6.34, Y + 1.325, 1.938], [6.16, Y + 1.40, 2.004]);
-  { const c: V3[] = [[6.34, Y + 1.325, 1.938], [6.40, Y + 1.10, 1.91], [6.35, Y + 0.6, 1.89], [6.36, Y + 0.12, 1.87], [6.30, Y + 0.006, 1.78], [6.05, Y + 0.006, 1.74], [5.92, Y + 0.006, 1.84], [6.06, Y + 0.006, 1.93], [6.42, Y + 0.006, 1.82], [6.70, Y + 0.006, 2.04], [6.90, Y + 0.006, 2.15]]; k.tube("rubber", c.flatMap((p, i): V3[] => i ? [0.25, 0.5, 0.75, 1].map((t): V3 => { const a = c[Math.max(0, i - 2)], b = c[i - 1], e = c[Math.min(c.length - 1, i + 1)]; return [0, 1, 2].map((j) => 0.5 * (2 * b[j] + (p[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * p[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * p[j] + e[j]) * t ** 3)) as V3; }) : [p]), 0.0038, 5, { tint: [0.03, 0.03, 0.03], lm: 1 }); }
+  {
+    // Loop round the foot and behind the oak. Stop the bend dipping through the boards.
+    const floor = Y + 0.0038, c: V3[] = [
+      [6.34, Y + 1.325, 1.938], [6.40, Y + 1.10, 1.91], [6.35, Y + 0.6, 1.89], [6.24, Y + 0.12, 1.80],
+      [6.10, floor, 1.79], [6.00, floor, 1.85], [5.87, floor, 1.80], [6.16, floor, 1.69],
+      [6.46, floor, 1.80], [6.68, floor, 2.10], [S.wall + 0.015, floor, 2.15],
+    ];
+    k.tube("rubber", c.flatMap((p, i): V3[] => i ? [0.25, 0.5, 0.75, 1].map((t): V3 => {
+      const a = c[Math.max(0, i - 2)], b = c[i - 1], e = c[Math.min(c.length - 1, i + 1)];
+      const point = [0, 1, 2].map((j) => 0.5 * (2 * b[j] + (p[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * p[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * p[j] + e[j]) * t ** 3)) as V3;
+      point[1] = Math.max(floor, point[1]);
+      return point;
+    }) : [p]), 0.0038, 5, { tint: [0.03, 0.03, 0.03], lm: 1 });
+  }
   // ---- the songbook on its stand, beside the step
-  k.at(4.98, Y, 3.30, P / 2 + P + 0.25, () => { for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * P; k.tube("steel", [[0, 0.20, 0], [Math.sin(a) * 0.22, 0.010, Math.cos(a) * 0.22]], 0.008, 6, { tint: BLACK, lm: 1.5 }); } k.tube("steel", [[0, 0.12, 0], [0, 1.0, 0]], 0.011, 7, { tint: BLACK, lm: 2 }); const c = Math.cos(1.05), s = Math.sin(1.05), at = (u: number, v: number, n = 0): V3 => [u, 0.94 + v * s + n * c, -v * c + n * s + 0.06], sheet = (m: string, u0: number, u1: number, v0: number, v1: number, n: number, o: object) => { const a = at(u0, v0, n), b = at(u1, v0, n), d = at(u0, v1, n); k.rect(m, a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]], { lm: 8, ...o }); };
-    sheet("lacquer", -0.23, 0.23, 0, 0.30, 0, { tint: BLACK }); sheet("lacquer", 0.23, -0.23, 0, 0.30, -0.004, { tint: BLACK }); const l = at(0, 0.006, 0.018); k.box("lacquer", l[0], l[1] - 0.012, l[2], 0.44, 0.012, 0.04, { tint: BLACK, lm: 3, skip: "" }); const page = R.pic(0.36, 0.25, (g, w, h) => { g.fillStyle = "#f4ead4"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(120,90,50,.18)"; g.fillRect(w * 0.49, 0, w * 0.02, h); g.fillStyle = "#7a2a22"; g.font = `italic 700 ${h * 0.09}px Georgia, serif`; g.fillText("Cancionero", w * 0.05, h * 0.14); g.fillStyle = "#3a2f28"; for (const c0 of [0.05, 0.55]) for (let i = 0; i < 15; i++) if ((i + 1) % 5) g.fillRect(w * c0, h * (0.22 + i * 0.05), w * (0.22 + 0.15 * Math.abs(Math.sin(i * 2.3 + c0 * 9))), h * 0.013); }, 700); sheet("pic", -0.18, 0.18, 0.02, 0.27, 0.012, { pic: page, lm: 10 }); });
+  k.at(4.98, Y, 3.30, P / 2 + P + 0.25, () => { for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * P; k.tube("steel", [[0, 0.20, 0], [Math.sin(a) * 0.22, i === 2 ? 0.010 : 0.006, Math.cos(a) * 0.22]], 0.008, 6, { tint: BLACK, lm: 1.5 }); } k.tube("steel", [[0, 0.12, 0], [0, 1.025, 0]], 0.011, 7, { tint: BLACK, lm: 2 }); const c = Math.cos(1.05), s = Math.sin(1.05), at = (u: number, v: number, n = 0): V3 => [u, 0.94 + v * s + n * c, -v * c + n * s + 0.06], sheet = (m: string, u0: number, u1: number, v0: number, v1: number, n: number, o: object) => { const a = at(u0, v0, n), b = at(u1, v0, n), d = at(u0, v1, n); k.rect(m, a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]], { lm: 8, ...o }); };
+    sheet("lacquer", -0.23, 0.23, 0, 0.30, 0, { tint: BLACK }); sheet("lacquer", 0.23, -0.23, 0, 0.30, -0.004, { tint: BLACK }); const l = at(0, 0.006, 0.018); k.box("lacquer", l[0], l[1] - 0.012, l[2], 0.44, 0.012, 0.04, { tint: BLACK, lm: 3, skip: "" });
+    const page = R.pic(0.36, 0.25, (g, w, h) => {
+      const paper = g.createLinearGradient(0, 0, w, 0);
+      for (const [t, ink] of [[0, "#eee1c5"], [0.43, "#fff6df"], [0.5, "#b3a68e"], [0.56, "#fff6df"], [1, "#f5e8ca"]] as const) paper.addColorStop(t, ink);
+      g.fillStyle = paper; g.fillRect(0, 0, w, h);
+      for (const side of [0, 1]) {
+        const x = w * (0.04 + side * 0.5), ink = side ? "#146058" : "#97372c";
+        g.fillStyle = ink; g.font = `italic 700 ${h * 0.105}px Georgia, serif`;
+        g.fillText(side ? "La Ceiba" : "Cancionero", x, 0.15 * h, 0.41 * w);
+        g.fillRect(x, 0.19 * h, 0.41 * w, 0.016 * h);
+        const genres = side ? ["Salsa", "Merengue", "Bachata", "Son", "Danzón"] : ["Bolero", "Cumbia", "Ranchera", "Balada", "Pop"];
+        genres.forEach((genre, i) => {
+          const y = (0.33 + i * 0.14) * h;
+          g.fillStyle = ink; g.font = `700 ${h * 0.063}px sans-serif`; g.fillText(String(i + 1 + side * 5).padStart(2, "0"), x, y);
+          g.fillStyle = "#392e25"; g.font = `700 ${h * 0.078}px Georgia, serif`; g.fillText(genre, x + 0.09 * w, y, 0.32 * w);
+          g.fillStyle = "#c9b698"; g.fillRect(x, y + 0.035 * h, 0.41 * w, 0.006 * h);
+        });
+      }
+    }, 700);
+    sheet("pic", -0.18, 0.18, 0.016, 0.266, 0.0012, { pic: page, lm: 10 });
+  });
   void TEAL; R.solids.push([x0, z0, x1, z1]);
 }
