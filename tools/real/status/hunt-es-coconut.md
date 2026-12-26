@@ -73,3 +73,21 @@ grip the straw and the soft underside of the fruit. The joint sweep still passes
 
 All 17 existing tests passed with `npx vitest run --project es tests/es/cocos.test.ts
 --testTimeout=120000 --hookTimeout=120000`. No test files or timeouts in the game changed.
+
+## Reading and watching
+
+I tried the purchase in the game with steps.mjs. At 960×600 the wide panel covers the
+whole window, so the ordinary free rectangle was null and the coconut was behind the text.
+The usual wide shot also lets the words cover the speaker's chest. At 390×700 the dock
+left just 120 px of clear height after padding, less where the Picture button stands.
+
+In `town/cocos.ts` I fit the whole action between the top controls and the transcript,
+and pick the space beside the Picture button by how much of the shot it can fit.
+`ui/look.css` moves the veil down and on a phone reclaims space from the disabled
+speaking controls only while he performs. Typing, choosing an answer and every other
+conversation keep their own layout. The trigger comes off with the props on exit.
+
+Retest with the same screens and both sizes shows the work against the apron and block,
+above the words (y=314 on desktop), with 260 clear pixels high on the phone. The picture
+stays in place through the throw, cuts and offer. The projected bounds check and incremental
+type check pass again. I am checking the first frame and the view of the handoff separately.
