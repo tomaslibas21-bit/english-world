@@ -154,7 +154,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       choices: [
         { say: L("Sí. Para comerla en el camino.", "Yes. I'll eat it on the way.", { g: ["Sí. | Para | comerla | en | el | camino.", "Yes. | To | eat-it | on | the | road."], spain: "Sí. Para comérmela por el camino." }),
           reply: [L("Aquí tiene. Todavía está calientita.", "Here you go. It's still warm.", { g: ["Aquí tiene. | Todavía | está | calientita.", "Here you go. | Still | it-is | nice-and-warm."], spain: "Aquí tienes. Todavía está calentita." })] },
-        { say: L("¿Me la puede partir en dos?", "Could you break it in half for me?", { g: ["¿Me | la | puede | partir | en dos?", "To-me | it | you-can | to-break | in two?"], spain: "¿Me la puedes partir en dos?" }),
+        { say: L("¿Puede partirla en dos?", "Could you break it in half for me?", { g: ["¿Puede | partirla | en dos?", "Can-you | break-it | in two?"], spain: "¿Puedes partirla en dos?" }),
           reply: [L("Claro. Si cruje, es buena señal.", "Sure. If it crunches, that's a good sign.", { g: ["Claro. | Si | cruje, | es | buena | señal.", "Of course. | If | it-crunches, | it-is | good | sign."] })] },
       ],
       away: L("¡Vuelva cuando quiera!", "Come by anytime!", { g: ["¡Vuelva | cuando | quiera!", "Come-back | when | you-want!"], spain: "¡Vuelve cuando quieras!" }),
@@ -232,8 +232,8 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("Mucho gusto, Don Teo.", "Nice to meet you, Don Teo.", { g: ["Mucho gusto, | Don | Teo.", "Nice to meet you, | Don | Teo."] }),
           reply: [L("Igualmente. Aquí puede mirar con calma.", "Likewise. Take your time looking around.", { g: ["Igualmente. | Aquí | puede | mirar | con calma.", "Likewise. | Here | you-can | to-look | calmly."] })] },
         { say: { byCast: {
-          a: L("¿Las puedo ver de cerca?", "Can I take a closer look at them?", { g: ["¿Las | puedo | ver | de cerca?", "Them | I-can | to-see | up close?"] }),
-          b: L("¿Me puedo probar un sombrero?", "Can I try on a hat?", { g: ["¿Me | puedo | probar | un | sombrero?", "Me | I-can | to-try-on | a | hat?"] }),
+          a: L("¿Puedo verlas de cerca?", "Can I take a closer look at them?", { g: ["¿Puedo | verlas | de cerca?", "Can-I | see-them | up close?"] }),
+          b: L("¿Puedo probarme un sombrero?", "Can I try on a hat?", { g: ["¿Puedo | probarme | un | sombrero?", "Can-I | try-on | a | hat?"] }),
         } },
           reply: { byCast: {
             a: [L("Claro. De cerquita se ve mejor el tejido.", "Sure. You can see the weave better up close.", { g: ["Claro. | De cerquita | se ve | mejor | el | tejido.", "Of course. | Up real close | it's-visible | better | the | weave."], spain: "Claro. De cerca se ve mejor el tejido." })],
@@ -488,7 +488,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       choices: [
         { say: L("Como siempre, Don Polo.", "The usual, Don Polo.", { g: ["Como siempre, | Don | Polo.", "As usual, | Don | Polo."] }),
           reply: [L("Claro. Bien frío para este calor.", "Sure. Nice and cold for a day like this.", { g: ["Claro. | Bien | frío | para | este | calor.", "Of course. | Nice-and | cold | for | this | heat."] })] },
-        { say: L("¿Hoy me puede preparar dos?", "Could you get me two today?", { g: ["¿Hoy | me | puede | preparar | dos?", "Today | me | you-can | to-prepare | two?"], spain: "¿Hoy me puedes preparar dos?" }),
+        { say: L("¿Puede prepararme dos hoy?", "Could you get me two today?", { g: ["¿Puede | prepararme | dos | hoy?", "Can-you | prepare-me | two | today?"], spain: "¿Puedes prepararme dos hoy?" }),
           reply: [L("Claro. Dos bien fríos, de una vez.", "Sure. Two nice cold ones, coming right up.", { g: ["Claro. | Dos | bien | fríos, | de una vez.", "Of course. | Two | nice-and | cold, | right away."], spain: "Claro. Ahora mismo te preparo dos bien fríos." })] },
       ],
       away: L("¡Nos vemos por la playa!", "See you around the beach!", { g: ["¡Nos vemos | por | la | playa!", "See you | around | the | beach!"] }),
@@ -1358,7 +1358,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       } },
       choices: [
         { say: L("¡Qué bonita! Muchas gracias.", "It's beautiful! Thank you so much.", { g: ["¡Qué | bonita! | Muchas gracias.", "What | pretty! | Thank you very much."] }) },
-        { say: L("La voy a guardar de recuerdo.", "I'll keep it as a souvenir.", { g: ["La | voy a guardar | de | recuerdo.", "It | I'm-going-to-keep | as | souvenir."] }) },
+        { say: L("Voy a guardarla de recuerdo.", "I'll keep it as a souvenir.", { g: ["Voy | a | guardarla | de | recuerdo.", "I'm-going | to | keep-it | as | souvenir."] }) },
       ],
       reply: { byCast: {
         a: [L("Es un detalle. Gracias por lo del cenote.", "A little something to thank you for the tip about the cenote.", { g: ["Es | un | detalle. | Gracias | por | lo del | cenote.", "It-is | a | kind gesture. | Thank you | for | the-thing of-the | cenote."] })],
