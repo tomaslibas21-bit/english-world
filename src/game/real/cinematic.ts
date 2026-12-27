@@ -271,7 +271,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   /** What the flight shows only near its end, or not at all, gets ready while it is on: whatever hasn't been drawn yet, Don Rigo, the airport, and then the learner for the street. (Behind the title page all of it is done before.) */
   const behind = async () => {
     const off = () => gone, ready = async (o: THREE.Object3D) => { if (gone) return; await warm(r, pc, o, world, cam); if (!gone) await unseen(r, pc, o, world, cam, true, off); };
-    await unseen(r, pc, stage.group, world, cam, true, off); await ready(rigo.root); if (!gone && T.flight() !== null) await rooms.prepare("airport", true); await ready(hero.root); if (!gone) for (const o of await drive.cars()) await ready(o);
+    await unseen(r, pc, stage.group, world, cam, true, off); mark("behind: the town"); await ready(rigo.root); mark("behind: Rigo"); if (!gone && T.flight() !== null) await rooms.prepare("airport", true); mark("behind: the airport"); await ready(hero.root); if (!gone) for (const o of await drive.cars()) await ready(o); mark("behind: the learner, the cars");
   };
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet shows its soft picture (ui/pause.ts), never a moment of the drawn look. But nobody waits for ever: after twenty seconds the game draws its own until ours is there. */
