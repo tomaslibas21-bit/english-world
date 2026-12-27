@@ -61,9 +61,10 @@ command only (it breaks `bpy`).
 - The two main characters' faces (`public/real/hero-*-face*.webp`, and the shape of their heads) are worked out by `tools/real/face/` from pictures that
   a picture generator made for this game: two people who do not exist. The finder of face points used for it is MediaPipe's face mesh (Apache 2.0);
   it only runs when a head is made, nothing of it is in the game.
-- The talks as film (`public/real/talk/`, a test, off unless chosen: `?talk=film`): Itzel, Don Rigo, Camila. A picture of each in their place, made with Google's Nano Banana 3 after our own figure in our own talk, and two
-  clips from that picture made with Google Flow (Omni 1.2 Flash) in the owner's account. Invented adults, no real people. `tools/real/talk_clips.py` cuts the clips out, packs them and works out how one goes over into the other,
-  `talk_even.py` spreads out a small jump inside a clip; `talkfilm.ts` shows them; `tools/real/talkfilm.mjs … --film` films a whole talk.
+- The talks as film (`public/real/talk/`, off unless chosen: `?talk=film`): the grown-ups one talks to in Puerto Colibrí, not the children. A picture of each, upright before one flat colour, made with Google's Nano Banana 3 after our own figure in
+  our own game (and, for the way it is drawn, after Itzel's picture, the version the owner chose), and two clips from that picture made with Google Flow (Omni 1.2 Flash) in the owner's account: one in which they listen, one in which they speak. Invented adults, no real people.
+  `tools/real/talk_clips.py` cuts the clips out, packs them and works out how one goes over into the other (`--curls` for loose curls the ground shines through), `talk_size.py` writes down how large they are in their clips (metres a dot, by the width and height of the face), `talk_even.py` spreads out a small jump inside a clip, `talk_quiet.py` closes lips that part in a listening clip, `talk_collar.py` draws a collar together that came out far too wide in the picture a clip begins with;
+  `talkfilm.ts` shows them; `tools/real/talkfilm.mjs … --film` films a whole talk. Somebody new: both clips packed, the name in the list in `talkfilm.ts`.
 - Walks and the way people stand, talk and sit: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. Free for
   any use, also in products that are sold; the recordings themselves may not be sold as they are. BVH files:
   github.com/una-dinosauria/cmu-mocap (B. Hahne's conversion). Taken from it for single moments of the two main characters

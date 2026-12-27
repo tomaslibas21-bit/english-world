@@ -194,8 +194,8 @@ CAST = {
                face=dict(face_w=134, cheek_w=118, jaw_w=95.5, chin_w=35.5, eye_len=36, eye_open=13.8, eye_gap=33, eye_tilt=6, eye_nose=41, nose_w=31.5, nose_mouth=12.5, mouth_w=51, lip_up=7.8, lip_low=9.9, mouth_chin=32)),
     "tyler": who(M, .10, .42, .54, 1.80, "mx", "long face .3, narrow head .25, strong chin .2, cheekbones .35, narrow nose .2, long nose .15, wide mouth .4, big eyes .4, trained .1, lean face .25",
                face=dict(face_w=139, cheek_w=125.5, jaw_w=109, chin_w=44, eye_len=33, eye_open=11.2, eye_gap=35.5, eye_tilt=2, eye_nose=43.5, nose_w=34.5, nose_mouth=14, mouth_w=55, lip_up=6.1, lip_low=8.5, mouth_chin=40)),
-    "aduana": who(F, .14, .46, .56, 1.67, "mix", "oval .4, cheekbones .35, narrow chin .15, narrow nose .3, lips .2, wide mouth .2, big eyes .5, eyes up .2",
-               face=dict(face_w=131.5, cheek_w=116.5, jaw_w=95.5, chin_w=36, eye_len=33.5, eye_open=13, eye_gap=32, eye_tilt=5, eye_nose=42.5, nose_w=31, nose_mouth=12.5, mouth_w=51, lip_up=7.8, lip_low=9.9, mouth_chin=35)),
+    "aduana": who(F, .14, .46, .56, 1.67, "mix", "oval .4, cheekbones .35, narrow chin .15, narrow nose .3, lips .2, wide mouth .2, big eyes .2, eyes up .2",
+               face=dict(face_w=131.5, cheek_w=116.5, jaw_w=95.5, chin_w=36, eye_len=31.8, eye_open=11.6, eye_gap=32, eye_tilt=5, eye_nose=42.5, nose_w=31, nose_mouth=12.5, mouth_w=51, lip_up=7.8, lip_low=9.9, mouth_chin=35)),
     "memo": who(M, .52, .62, .50, 1.69, "maya", "round .35, aged .35, cheeks .25, broad nose .3, round tip .25, wide wings .15, wide mouth .2, big ears .3, belly .25, double chin .15, neck .2, full face .25"),
     # ---- the three who play ball in the hotel's pool: nine, eleven and six years old, in swim shirts and long shorts
     # ---- the friend who rings one up and waits before a door (phone/meeting.ts)

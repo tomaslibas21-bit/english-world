@@ -41,7 +41,7 @@ const D = new THREE.Vector3(), R = new THREE.Vector3(), p = new THREE.Vector3(),
 const ss = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, /* (for the camera's ways: no jerk where they begin and end) */ soft = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (6 * t - 15) + 10); }, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), deg = 180 / Math.PI;
 
 /** How much of whoever speaks one sees, top to bottom of the picture (m): head, chest and hands, as one sees somebody one stands and talks with. (A face that fills the picture looks as if it stared.) */
-const LEAN = [0, 0.2, -0.2, 0.35, -0.35, 0.5, -0.5, 0.65, -0.65];
+/* how far one leans to the side, stretches or stoops to see a face (m) */ const LEAN = [[0, 0], [0.2, 0], [-0.2, 0], [0.35, 0], [-0.35, 0], [0, 0.12], [0, -0.14], [0.5, 0], [-0.5, 0], [0, 0.24], [0, -0.26], [0.65, 0], [-0.65, 0], [0.25, 0.24], [-0.25, 0.24], [0, 0.36]];
 const WIDE = { over: 1.42, close: 1.02, mine: 1.36, mineClose: 1.06, eyes: 0.72 };
 const WAYS = [[-1.25, 0.95, 0.16, 1.5], [-0.95, 1.30, 0.05, 1.9], [-1.45, 0.72, 0.30, 1.2]];
 
@@ -78,7 +78,7 @@ export class TalkCam {
     else if (k === "hands") { at.copy(me).lerp(him, 0.48); p.copy(me).addScaledVector(D, -0.42).addScaledVector(R, 1.45); p.y = Math.max(me.y, him.y) + 0.06; at.y = (me.y + him.y) / 2; want = tall(1.35, d + 0.85); down = 0.38; }
     else if (k === "over") { p.copy(me).addScaledVector(D, -back).addScaledVector(R, 0.58 - 0.08 * thin); p.y = Math.max(me.y + (him.y - me.y) * 0.35, him.y - 0.04) + 0.07; at.copy(him); want = tall(WIDE.over, WIDE.over * 0.86); aside = 0.06; }
     else if (k === "close") { p.copy(me).addScaledVector(D, d * 0.14 - 0.10).addScaledVector(R, 0.42); p.y = me.y + (him.y - me.y) * 0.55 + 0.03; at.copy(him); want = tall(WIDE.close, WIDE.close); aside = 0.07; }
-    else if (k === "eyes") { p.copy(me).addScaledVector(D, 0.1).addScaledVector(R, this.lean * h); at.copy(him); want = tall(WIDE.eyes, WIDE.eyes * 0.8); down = 0.50; }
+    else if (k === "eyes") { p.copy(me).addScaledVector(D, 0.1).addScaledVector(R, this.lean[0] * h); p.y += this.lean[1]; at.copy(him); want = tall(WIDE.eyes, WIDE.eyes * 0.8); down = 0.50; }
     else if (k === "mine") { p.copy(him).addScaledVector(D, back).addScaledVector(R, 0.56 - 0.07 * thin); p.y = Math.max(him.y + (me.y - him.y) * 0.35, me.y - 0.04) + 0.04; at.copy(me); want = tall(WIDE.mine, WIDE.mine * 0.86); aside = 0.06; }
     else if (k === "mineClose") { p.copy(him).addScaledVector(D, -d * 0.10 + 0.02).addScaledVector(R, 0.44); p.y = him.y + (me.y - him.y) * 0.6 + 0.02; at.copy(me); want = tall(WIDE.mineClose, WIDE.mineClose); aside = 0.07; }
     else { at.copy(me).lerp(him, 0.5); want = tall(1.22, d + 0.95); const l = clamp(want / (2 * Math.tan(15 / deg)), 1.55, 2.5); p.copy(at).addScaledVector(R, l).addScaledVector(D, -0.30); p.y = Math.max(me.y, him.y) - 0.02; at.y = (me.y + him.y) / 2; down = 0.36; /* (their hands are what one looks at: higher up than the words) */ }
@@ -100,10 +100,10 @@ export class TalkCam {
       }
     }
     const eye = t1.copy(p); if (k === "both" || k === "first" || k === "hands") return clear(me, eye) && clear(him, eye) && clear(t2.copy(him).setY(him.y - 0.08), eye) && clear(t2.copy(me).lerp(him, 0.5).setY(Math.min(me.y, him.y) - 0.22), eye);
-    const face = k === "mine" || k === "mineClose" ? me : him; if (!clear(face, eye) || !clear(t2.copy(face).setY(face.y - 0.22), eye)) return false; if (k === "eyes") return !clear.bars?.(eye, him); if (k === "over" || k === "mine") return true; const other = k === "close" ? me : him; return Math.hypot(eye.x - other.x, eye.z - other.z) > 0.27;
+    const face = k === "mine" || k === "mineClose" ? me : him; if (!clear(face, eye) || !clear(t2.copy(face).setY(face.y - (k === "eyes" ? 0.12 : 0.22)), eye)) return false; /* (out of the learner's own eyes flowers or a till before a chest are as it is; a face is to be free) */ if (k === "eyes") return !clear.bars?.(eye, him); if (k === "over" || k === "mine") return true; const other = k === "close" ? me : him; return Math.hypot(eye.x - other.x, eye.z - other.z) > 0.27;
   }
-  private look(me: THREE.Vector3, him: THREE.Vector3, aspect: number, clear: Clear) { for (const k of ["first", "over", "close", "mine", "mineClose", "both", "hands", ...(this.face ? ["eyes" as const] : [])] as const) this.free[k] = this.good(k, me, him, aspect, this.hand, clear); /* (a post stands before their face: one leans past it) */ if (this.face && !this.free.eyes) { const was = this.lean; for (const s of LEAN) { this.lean = s; if ((this.free.eyes = this.good("eyes", me, him, aspect, this.hand, clear))) break; } if (!this.free.eyes) this.lean = was; else if (this.kind === "eyes" && this.on) this.cut = true; } }
-  /** how far the learner leans to the side to see a face behind a post (m) */ private lean = 0;
+  private look(me: THREE.Vector3, him: THREE.Vector3, aspect: number, clear: Clear) { for (const k of ["first", "over", "close", "mine", "mineClose", "both", "hands", ...(this.face ? ["eyes" as const] : [])] as const) this.free[k] = this.good(k, me, him, aspect, this.hand, clear); /* (a post or a bunch of flowers stands before their face: one leans past it, looks over it, or under the edge of an awning) */ if (this.face && !this.free.eyes) { const was = this.lean; for (const s of LEAN) { this.lean = s; if ((this.free.eyes = this.good("eyes", me, him, aspect, this.hand, clear))) break; } if (!this.free.eyes) this.lean = was; else if (this.kind === "eyes" && this.on) this.cut = true; } }
+  /** how far the learner leans to the side to see a face behind a post, or stretches or stoops to see it over flowers or under an awning (m) */ private lean = LEAN[0];
   /** the set-up to use for `k`, if that one isn't free */
   private or(k: Kind): Kind | "old" { const f = this.free, L: Kind[] = k === "over" ? ["over", "close"] : k === "close" ? ["close", "over"] : k === "mine" ? ["mine", "mineClose"] : k === "mineClose" ? ["mineClose", "mine"] : k === "both" ? ["both", "hands", "first", "over", "close"] : [k, "over", "close"]; return L.find((q) => f[q]) ?? (k === "mine" || k === "mineClose" ? this.or(this.base) : "old"); }
   /** What this moment asks for. */

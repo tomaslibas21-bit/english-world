@@ -28,8 +28,8 @@ export const CLIMBERS: [number, number, number, number][] = [];
 export const APRONS: [number, number, number, number][] = [];
 /** Where cut flowers stand in buckets: x, y, z, colour (plants.ts fills them). */
 export const BUCKETS: [number, number, number, number][] = [];
-/** Cut-paper bunting along a string. */
-export const PAPEL: { a: V3; b: V3 }[] = [];
+/** Cut-paper bunting along a string, `sag` metres deep in the middle (without a number: as deep as such a long one hangs). */
+export const PAPEL: { a: V3; b: V3; sag?: number }[] = [];
 /** The pond's edge. */
 export const POND: V3[] = [];
 /** Pots a plant is put into: x, z, size. */

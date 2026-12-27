@@ -3,6 +3,9 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 27 Dec, 5:50, everybody: **the last pieces of the owner's numbered list** (`status/cast.md`): Lucía's hair lies beside her cheek, Licenciada Salinas, Natalia, Camila, Paola and Doña Lupita have finer hair that lies closer to the head, Gloria smiles a little, Agente Medina's eyes are smaller.
+  For whoever makes the shader lists: two new programs, `castrelief6…fore-1` and `castrelief6soft…fore-1` (Lucía only); nobody else's text has changed.
+  In a talk seen from the learner's own eyes one also stoops under an awning or looks over flowers (`talkcam.ts`, `LEAN`: side, up or down). The paper flags over the party's courtyard hang higher and tighter (`town/lists.ts`, `papel.ts`, `props.ts`), for they hung before people's faces.
 - 27 Dec, 3:30, everybody: **the owner's numbered list of the people one talks to is done** (`status/cast.md`): hands, collars, faces, bodies, exactly what he wrote. Eight people in the street are drawn as finely as those in rooms once one is near (`town/neighbours.ts`).
   For whoever makes the shader lists: castskin has `uMatte`, photoskin14 instead of photoskin13, new text in the aluxes' eyes, and the eight neighbours need the cast's programs in the open now.
   In a talk seen from the learner's own eyes the camera leans past a post that stands in between (`talkcam.ts`, `LEAN`; `Stage.view.between(a, b, true)` asks about square posts, too).

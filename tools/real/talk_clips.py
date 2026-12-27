@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # The talks as film (src/game/real/talkfilm.ts): cuts somebody out of two clips that were made before one flat colour, and works
 # out where one of the two goes over into the other without a jump.
-#   talk_clips.py NAME IN_DIR OUT_DIR [--hear=FILE --say=FILE] [--soft=0.85] [--test] [--tables]
+#   talk_clips.py NAME IN_DIR OUT_DIR [--hear=FILE --say=FILE] [--soft=0.85] [--curls] [--test] [--tables]
 # IN_DIR/NAME-hear.mp4 (they listen) and NAME-say.mp4 (they speak), 720 x 1280, green or blue ground, 24 pictures a second, made
 # from one and the same picture, which is the first and the last of both -> OUT_DIR/NAME-hear.mp4, NAME-say.mp4 and the smaller
 # NAME-hear-s.mp4, NAME-say-s.mp4 for phones: above the person's colours (carried on past their outline, so that no edge takes on
@@ -9,6 +9,7 @@
 # differs from every third of the other (head, eyes, shoulders, hair; the mouth doesn't count), how far the eyes are open in each picture (`lids`), and where every part of the person
 # is in each picture (`ways`), so that one clip can be bent into the other while it goes over into it.
 # --soft: how much softer the person gets (dots): in the view out of the learner's eyes the room behind them is soft, and a clip as crisp as a photograph stands out from it.
+# --curls: loose curls through which the ground shines, and nothing green near them (no green clothes, no embroidery with leaves at the neck).
 # Needs numpy, opencv, ffmpeg, and mediapipe for the face (once; the points are kept in IN_DIR/NAME-hear.npy, NAME-say.npy).
 import sys, json, subprocess, os, base64
 import cv2, numpy as np
@@ -24,10 +25,12 @@ def frames(f):
 
 class Cut:
     """Learns the ground's colour from the first picture and cuts every picture."""
-    def __init__(self, first, soft=0.0):
-        self.soft = soft
+    def __init__(self, first, soft=0.0, face=None):
+        self.soft = soft; self.hair = None
+        if face is not None:  # (--curls: anywhere round the head, down to a little below the chin, green is the ground shining through; never in the face itself)
+            h = face[152][1] - face[10][1]; m = np.zeros((H, W), np.uint8); m[:int(face[152][1] + .25 * h)] = 1; cv2.fillConvexPoly(m, cv2.convexHull(face[face[:, 0] > 1][:, :2].astype(np.int32)), 0); self.hair = cv2.GaussianBlur(cv2.erode(m, np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 4)
         self.g = np.median(first[20:120, 20:700].reshape(-1, 3), 0); self.key = 1 if self.g[1] > self.g[0] else 0  # (green or blue)
-        o = [c for c in (0, 1, 2) if c != self.key]; self.o = o; self.full = float(self.g[self.key] - max(self.g[o[0]], self.g[o[1]]))
+        o = [c for c in (0, 1, 2) if c != self.key]; self.o = o; self.full = float(self.g[self.key] - max(self.g[o[0]], self.g[o[1]])); self.green = float(self.g[self.key] - (self.g[o[0]] + self.g[o[1]]) / 2)
         # how far a dot is on its way to the ground, 0..255 -> how solid it is, with the ground's own grain cut away
         t = np.arange(256) / self.full; a = 1 - t; a = np.clip((a - 0.10) / 0.82, 0, 1); self.lut = (a * 255 + 0.5).astype(np.uint8)
     def __call__(self, f):
@@ -35,14 +38,18 @@ class Cut:
         # only who belongs to the picture: somebody else's face at the edge goes
         s = cv2.resize(a, (W // 4, H // 4), interpolation=cv2.INTER_AREA); n, lab, st, _ = cv2.connectedComponentsWithStats((s > 40).astype(np.uint8), connectivity=8)
         if n > 2: big = 1 + int(np.argmax(st[1:, 4])); keep = cv2.dilate((lab == big).astype(np.uint8) * 255, np.ones((3, 3), np.uint8)); a = cv2.min(a, cv2.resize(keep, (W, H), interpolation=cv2.INTER_LINEAR))
+        # between curls and strands: how much of the ground is mixed in (`t`), told by how much greener a dot is than what is solid round it (reddish or yellow hair with a little green in it isn't greener than red yet, and a green shirt is as green as itself)
+        q = cv2.subtract(k.astype(np.float32), (c[self.o[0]].astype(np.float32) + c[self.o[1]]) / 2); sure = cv2.erode((a > 235).astype(np.uint8), np.ones((7, 7), np.uint8)); sz = (W // 4, H // 4); w4 = cv2.resize(sure.astype(np.float32), sz, interpolation=cv2.INTER_AREA); q4 = cv2.resize(q * sure, sz, interpolation=cv2.INTER_AREA); wide = lambda x: cv2.GaussianBlur(x, (0, 0), 3) + .05 * cv2.GaussianBlur(x, (0, 0), 10)
+        own = cv2.resize(wide(q4) / np.maximum(wide(w4), 1e-4), (W, H), interpolation=cv2.INTER_LINEAR); by = cv2.GaussianBlur(cv2.dilate((a < 200).astype(np.uint8), np.ones((15, 15), np.uint8)).astype(np.float32), (0, 0), 3); by = by if self.hair is None else cv2.max(by, self.hair); t = np.clip((q - own - 8) / np.maximum(self.green - own, 40), 0, .6) * by
         # well inside nothing is see-through (dark blue trousers, a teal ribbon)
-        core = cv2.erode((a > 150).astype(np.uint8) * 255, np.ones((9, 9), np.uint8)); core = cv2.dilate(core, np.ones((5, 5), np.uint8)); a = cv2.max(a, core)
+        core = cv2.erode(((a > 150) & (t < .06)).astype(np.uint8) * 255, np.ones((9, 9), np.uint8)); core = cv2.dilate(core, np.ones((5, 5), np.uint8)); a = cv2.max(a, core)
+        a = cv2.min(a, cv2.convertScaleAbs((.90 - t) / .82, alpha=255)); c = [np.clip((x - t * g) / (1 - t), 0, 255).astype(np.uint8) for x, g in zip(c, self.g)]; k = c[self.key]; hi = cv2.max(c[self.o[0]], c[self.o[1]])
         # colours: near the outline without the ground's shine
         near = cv2.GaussianBlur(cv2.bitwise_not(a), (0, 0), 14); lim = cv2.add(hi, cv2.convertScaleAbs(cv2.subtract(np.full_like(near, 60), near), alpha=0.6)); k2 = cv2.min(k, lim)
         # and in the last few dots before the outline no more of the ground's colour than halfway between the other two (hair is brown there, not olive)
         edge = cv2.GaussianBlur(cv2.bitwise_not(a), (0, 0), 4); edge = cv2.convertScaleAbs(cv2.subtract(edge, np.full_like(edge, 10)), alpha=255 / 60); half = cv2.min(k2, cv2.addWeighted(c[self.o[0]], 0.5, c[self.o[1]], 0.5, 2)); k2 = cv2.add(cv2.multiply(half, edge, scale=1 / 255), cv2.multiply(k2, cv2.bitwise_not(edge), scale=1 / 255)); ch = list(c); ch[self.key] = k2; col = cv2.merge(ch)
         # past the outline: the colours of what is solid, carried on outwards
-        solid = cv2.erode((a > 235).astype(np.uint8), np.ones((3, 3), np.uint8)); out = None
+        solid = cv2.morphologyEx(cv2.erode((a > 235).astype(np.uint8), np.ones((3, 3), np.uint8)), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); out = None
         P = [cv2.merge([cv2.multiply(x, solid) for x in cv2.split(col)]).astype(np.float32), solid.astype(np.float32)]
         lev = [P]
         for _ in range(8): p, w = lev[-1]; lev.append([cv2.resize(p, (max(1, p.shape[1] // 2), max(1, p.shape[0] // 2)), interpolation=cv2.INTER_AREA), cv2.resize(w, (max(1, w.shape[1] // 2), max(1, w.shape[0] // 2)), interpolation=cv2.INTER_AREA)])
@@ -109,10 +116,10 @@ def tables(name, files, src, dst):
     json.dump(J, open(f"{dst}/{name}.json", "w"), separators=(",", ":")); K = 2
     acc = lambda M: np.array([[np.mean([M[min(i + k, M.shape[0] - 1), min(j + k, M.shape[1] - 1)] for k in range(K + 1)]) for j in range(M.shape[1])] for i in range(M.shape[0])]); A, B = acc(hs), acc(hs.T); print(name, "they speak", J["speaks"], "| best fit when they begin to speak: mean %.2f worst %.2f, when they stop: mean %.2f worst %.2f" % (A[:, 2:62].min(1).mean(), A[:, 2:62].min(1).max(), B.min(1).mean(), B.min(1).max()), "|", os.path.getsize(f"{dst}/{name}.json"), "bytes")
 
-def pack(name, files, dst, soft=0.0):
+def pack(name, files, dst, soft=0.0, face=None):
     """Cuts every picture out and writes the film, large and small. The last pictures go over into the first, so that the joint can't be seen."""
     for k, f in files.items():
-        L = list(frames(f)); J = 8; n = len(L); cut = Cut(L[0], soft); edge = [0, 0]; tag = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", "-color_range", "tv"]
+        L = list(frames(f)); J = 8; n = len(L); cut = Cut(L[0], soft, face); edge = [0, 0]; tag = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", "-color_range", "tv"]
         enc = lambda out, scale, crf: ["-map", "0:v", "-vf", f"scale={scale}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "veryslow", "-crf", str(crf), "-g", "12", "-keyint_min", "12", "-sc_threshold", "0", "-bf", "2", *tag, "-movflags", "+faststart", "-an", out]
         p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H + H // 2}", "-r", "24", "-i", "-", *enc(f"{dst}/{name}-{k}.mp4", f"{W}:{H + H // 2}", 23), *enc(f"{dst}/{name}-{k}-s.mp4", "504:1344", 24)], stdin=subprocess.PIPE)  # (nobody sees a difference to 20 and 22, which need half as much again)
         for i, x in enumerate(L):
@@ -132,4 +139,4 @@ if __name__ == "__main__":
                 col, a = cut(f); w = (a.astype(np.float32) / 255)[..., None]; bg = np.zeros_like(f); bg[:, :W // 2] = (235, 235, 235); bg[:, W // 2:] = (40, 30, 30); L.append((col * w + bg * (1 - w)).astype(np.uint8))
         cv2.imwrite(f"{dst}/{name}-test.png", np.hstack(L)); sys.exit()
     tables(name, files, src, dst)
-    if "--tables" not in sys.argv: pack(name, files, dst, float(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--soft=")), 0)))
+    if "--tables" not in sys.argv: pack(name, files, dst, float(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--soft=")), 0)), points(files["hear"], f"{src}/{name}-hear.npy")[0] if "--curls" in sys.argv else None)
