@@ -466,7 +466,7 @@
       },
       {
         "es": "Si | dejas | pausas | entre | repasos, | puedes | recordar | las | palabras | por | más | tiempo.",
-        "en": "If | you-leave | gaps | between | reviews, | you-can | remember | the | words | for | more | time.",
+        "en": "If | you-leave | pauses | between | reviews, | you-can | remember | the | words | for | more | time.",
         "lt": "Jei | palieki | pertraukas | tarp | kartojimų, | gali | atsiminti | — | žodžius | — | ilgesnį | laiką.",
         "natEn": "Spacing out your reviews can help you remember words longer.",
         "natLt": "Kartok su pertraukomis, kad žodžiai ilgiau išliktų atmintyje."
@@ -2036,7 +2036,7 @@
       },
       {
         "es": "La | primera | curva | trae | palabras.",
-        "en": "The | first | turn | brings | words.",
+        "en": "The | first | curve | brings | words.",
         "lt": "— | Pirmas | posūkis | atneša | žodžių.",
         "natEn": "Words are waiting around the bend.",
         "natLt": "Už posūkio laukia žodžiai."
@@ -2080,7 +2080,7 @@
     ],
     "headline": {
       "es": "Dibujo | al rescate",
-      "en": "Picture | to the rescue",
+      "en": "Drawing | to the rescue",
       "lt": "Piešinys | į pagalbą",
       "natEn": "Picture to the rescue",
       "natLt": "Piešinys skuba į pagalbą"

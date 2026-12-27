@@ -65,7 +65,7 @@ const THINGS: EntityDef[] = [
 ];
 
 const SERVICES: EntityDef[] = [
-  ent("priority", "normal", "standard", "m", { art: "", chip: "normal", forms: ["el normal", "servicio normal", "el servicio normal", "regular", "el regular", "estandar", "el estandar", "certificado", "el certificado", "normal normal"] }),
+  ent("priority", "normal", "normal", "m", { art: "", chip: "normal", forms: ["el normal", "servicio normal", "el servicio normal", "regular", "el regular", "estandar", "el estandar", "certificado", "el certificado", "normal normal"] }),
   ent("express", "express", "express", "m", { art: "", chip: "express", forms: ["el express", "expres", "el expres", "exprés", "servicio express", "el servicio express", "mexpost", "urgente", "el urgente"] }),
   ent("first", "económico", "economy", "m", { art: "", chip: "económico", forms: ["el economico", "economico", "ordinario", "el ordinario", "correo ordinario", "el servicio economico", "el barato"] }),
 ];
@@ -589,7 +589,7 @@ export const post: SituationDef = {
     ],
     first_q: [t("¿Le | parece | bien | el | económico?", "(To) you | does it seem | good | the | economy (one)?", "Is economy okay with you?")],
     ask_service_which: [t("Entonces, | ¿cuál | prefiere?", "So, | which | do you prefer?", "So, which one would you like?")],
-    ask_service_again: [t("Entonces, | ¿normal | o | express?", "So, | standard | or | express?", "So, standard or express?"),
+    ask_service_again: [t("Entonces, | ¿normal | o | express?", "So, | normal | or | express?", "So, standard or express?"),
       t("¿Cuál | prefiere, | el | normal | o | el | express?", "Which | do you prefer, | the | standard (one) | or | the | express (one)?", "Which would you like, standard or express?")],
     opt_priority: [t("El | normal | tarda | de | dos | a | tres | semanas | y | cuesta | {$price}.", "The | standard (one) | takes | from | two | to | three | weeks | and | costs | {$price}.",
       "Standard takes two to three weeks and costs {$price}.")],
@@ -799,7 +799,7 @@ export const post: SituationDef = {
 
     bye: [
       t("¡Que | tenga | buen | día!", "(I hope) | you have | good | day!", "Have a nice day!", { neutral: t("¡Que | tenga | un | buen | día!", "(I hope) | you have | a | good | day!", "Have a nice day!") }),
-      t("Gracias, | ¡que | le | vaya | bien!", "Thanks, | (I hope) | (for) you | it-goes | well!", "Thanks, take care!"),
+      t("Gracias, | ¡que | le | vaya | bien!", "Thanks, | may | (for) you | it-go | well!", "Thanks, take care!"),
     ],
   },
 
@@ -858,8 +858,7 @@ export const post: SituationDef = {
       items: [
         { id: "q_price", s: t("¿Cuánto | cuesta?", "How much | does it cost?", "How much is it?") },
         { id: "q_long", s: t("¿Cuánto | tarda?", "How long | does it take?", "How long does it take?") },
-        { id: "q_track", s: t("¿Lo | puedo | rastrear?", "It | can I | track?", "Can I track it?",
-          { spain: t("¿Tiene | seguimiento?", "Does it have | tracking?", "Can I track it?") }) },
+        { id: "q_track", s: t("¿Puedo | rastrearlo?", "Can I | track it?", "Can I track it?", { spain: t("¿Tiene | seguimiento?", "Does it have | tracking?", "Can I track it?") }) },
         { id: "q_insured", s: t("¿Está | asegurado?", "Is it | insured?", "Is it insured?") },
         { id: "q_kilos", s: t("¿Cuánto | es | en | libras?", "How much | is it | in | pounds?", "How much is that in pounds?") },
       ],

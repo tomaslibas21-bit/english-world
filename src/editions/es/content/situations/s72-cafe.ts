@@ -822,8 +822,7 @@ export const cafe: SituationDef = {
         { id: "please_only", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
         { id: "voy_a_querer", s: t("Voy | a | querer | {X.np}.", "I'm going | to | want | {X.np}.", "I'll have {X.np}.",
         { spain: t("Voy | a | tomar | {X.np}.", "I'm going | to | have | {X.np}.", "I'll have {X.np}.") }), note: "How Mexicans often order: “Voy a querer…” (I'll have…).", noteSpain: "Voy a tomar…: a relaxed way to order (I'll have…)." },
-        { id: "me_puede_dar", s: t("¿Me | puede | dar | {X.np}?", "(To) me | can you | give | {X.np}?", "Could I have {X.np}?",
-        { spain: t("¿Me | puedes | poner | {X.np}?", "(For) me | can you | get | {X.np}?", "Could I have {X.np}?") }), register: "polite" },
+        { id: "me_puede_dar", s: t("¿Puede | darme | {X.np}?", "Can you | give me | {X.np}?", "Could I have {X.np}?", { spain: t("¿Puedes | ponerme | {X.np}?", "Can you | get me | {X.np}?", "Could I have {X.np}?") }), register: "polite" },
         { id: "para_mi", s: t("Para | mí, | {X.np}.", "For | me, | {X.np}.", "For me, {X.np}."), register: "casual" },
         { id: "deme", s: t("Deme | {X.np}, | por favor.", "Give me | {X.np}, | please.", "I'll take {X.np}, please.",
         { spain: t("Ponme | {X.np}, | por favor.", "Get-me | {X.np}, | please.", "I'll take {X.np}, please.") }), note: "Fine with “por favor”; dame is the tú form, for friends.", noteSpain: "Ponme: the tú form of póngame, the usual way to order at a bar or café in Spain." },
@@ -884,7 +883,7 @@ export const cafe: SituationDef = {
         { id: "q_have", s: t("¿Tiene | {X}?", "Do you have | {X}?", "Do you have {X}?",
         { spain: t("¿Tienes | {X}?", "Do you have | {X}?", "Do you have {X}?") }) },
         { id: "milk_none", choices: [], s: t("Sin | leche, | gracias.", "Without | milk, | thanks.", "No milk, thanks.") },
-        { id: "milk_regular", choices: ["whole"], s: t("Leche | normal.", "Milk | regular.", "Just regular milk.") },
+        { id: "milk_regular", choices: ["whole"], s: t("Leche | normal.", "Milk | normal.", "Just regular milk.") },
       ],
     },
     temp: {

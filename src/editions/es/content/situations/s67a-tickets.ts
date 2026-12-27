@@ -555,7 +555,7 @@ export const tickets: SituationDef = {
     // the SEP's school vacations, so not now
     ask_discount: [t("¿Tiene | credencial | del | INAPAM?", "Do you have | a card | of the | INAPAM?",
       "Do you have an INAPAM senior card?", { flags: { 3: "INAPAM: Mexico's national institute for older adults; its card gives seniors discounts." } })],
-    discount_info: [t("Sí. | Con | credencial | del | INAPAM, | los | adultos mayores | pagan | la mitad.", "Yes. | With | a card | of the | INAPAM, | the | seniors | pay | half.",
+    discount_info: [t("Sí. | Con | credencial | del | INAPAM, | los | adultos mayores | pagan | la mitad.", "Yes. | With | a card | of the | INAPAM, | the | older adults | pay | half.",
       "Yes. Seniors with an INAPAM card pay half.", { flags: { 4: "INAPAM: Mexico's national institute for older adults; its card gives seniors discounts." }, spain: t("Sí. | Con | credencial | del | INAPAM, | las | personas mayores | pagan | la mitad.", "Yes. | With | a card | of the | INAPAM, | the | seniors | pay | half.", "Yes. Seniors with an INAPAM card pay half.") })],
     child_disc: [t("Los | niños | también | tienen | descuento, | según | la | edad.", "The | children | also | have | a discount, | depending on | the | age.", "Kids get a discount too, depending on their age.")],
     student_disc: [t("Los | estudiantes | solo | tienen | descuento | en | vacaciones.", "The | students | only | have | a discount | in | vacations.", "Students only get a discount during school vacations.")],
@@ -746,7 +746,7 @@ export const tickets: SituationDef = {
         { id: "id_here", s: t("Aquí | tiene | mi | pasaporte.", "Here | you have | my | passport.", "Here's my passport.") },
         { id: "here_you_go", s: t("Aquí tiene.", "Here you go.", "Here you go.") },
         { id: "id_name", s: t("A nombre de | {$surname}.", "In the name of | {$surname}.", "Under {$surname}.") },
-        { id: "id_ok", s: t("¿Le | sirve | mi | pasaporte?", "(To) you | does it work | my | passport?", "Is my passport okay?") },
+        { id: "id_ok", s: t("¿Puedo | usar | mi | pasaporte?", "Can I | use | my | passport?", "Can I use my passport?") },
         { id: "id_none", s: t("No traigo | identificación.", "I don't have on me | ID.", "I don't have my ID with me.", { spain: t("No llevo | documentación.", "I don't have on me | ID.", "I don't have my ID with me.") }) },
       ],
     },
@@ -754,7 +754,7 @@ export const tickets: SituationDef = {
       lt: "Ask about discounts",
       items: [
         { id: "q_student", s: t("¿Hay | descuento | para | estudiantes?", "Is there | a discount | for | students?", "Is there a student discount?") },
-        { id: "q_senior", s: t("¿Tienen | descuento | para | adultos mayores?", "Do you have | a discount | for | seniors?", "Do you have a senior discount?", { spain: t("¿Tienen | descuento | para | jubilados?", "Do you have | a discount | for | retirees?", "Do you have a senior discount?") }) },
+        { id: "q_senior", s: t("¿Tienen | descuento | para | adultos mayores?", "Do you have | a discount | for | older adults?", "Do you have a senior discount?", { spain: t("¿Tienen | descuento | para | jubilados?", "Do you have | a discount | for | retirees?", "Do you have a senior discount?") }) },
       ],
     },
     discount_ans: {
@@ -799,7 +799,7 @@ export const tickets: SituationDef = {
         { id: "q_long", s: t("¿Cuánto | tiempo | tarda?", "How much | time | does it take?", "How long does it take?") },
         { id: "q_arrive", s: t("¿A | qué | hora | llega?", "At | what | time | does it arrive?", "What time does it get in?") },
         { id: "q_luggage", s: t("¿Puedo | llevar | mi | maleta?", "Can I | take | my | suitcase?", "Can I bring my suitcase?") },
-        { id: "q_early", s: t("¿Con | cuánto | tiempo | antes | tengo | que | llegar?", "With | how much | time | before | I have | to | arrive?", "How early should I get here?", { spain: t("¿Cuánto | tiempo | antes | tengo | que | llegar?", "How much | time | before | I have | to | arrive?", "How early should I get here?") }) },
+        { id: "q_early", s: t("¿A | qué | hora | tengo | que | llegar?", "At | what | time | do I have | to | arrive?", "What time do I have to be here?") },
         { id: "q_ontime", s: t("¿Sale | a tiempo?", "Does it leave | on time?", "Is it leaving on time?", { spain: t("¿Sale | puntual?", "Does it leave | on time?", "Is it leaving on time?") }) },
         { id: "q_wait", s: t("¿Dónde | puedo | esperar?", "Where | can I | wait?", "Where can I wait?") },
         { id: "q_price", s: t("¿Cuánto | cuesta | el | boleto?", "How much | costs | the | ticket?", "How much is the ticket?", { spain: t("¿Cuánto | cuesta | el | billete?", "How much | costs | the | ticket?", "How much is the ticket?") }) },
@@ -808,7 +808,7 @@ export const tickets: SituationDef = {
     on_bus: {
       lt: "Ask if a seat on the bus is free",
       items: [
-        { id: "seat_taken", s: t("¿Está | ocupado | este | asiento?", "Is | taken | this | seat?", "Is this seat taken?") },
+        { id: "seat_taken", s: t("¿Este | asiento | está | ocupado?", "This | seat | is | taken?", "Is this seat taken?") },
         { id: "seat_free", s: t("¿Este | lugar | está | libre?", "This | seat | is | free?", "Is this seat free?", { spain: t("¿Este | sitio | está | libre?", "This | seat | is | free?", "Is this seat free?") }) },
       ],
     },

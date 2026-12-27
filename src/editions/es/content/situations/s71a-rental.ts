@@ -773,12 +773,12 @@ export const rental: SituationDef = {
     // --- greeting and reservation
     greet: [
       t("¡Buenos días! | ¡{m:Bienvenido|f:Bienvenida} | a | Renta de Autos Colibrí! | ¿Viene | a | recoger | su | carro?",
-        "Good morning! | Welcome | to | Hummingbird Car Rental! | Are you here | to | pick up | your | car?",
+        "Good morning! | Welcome | to | Hummingbird Car Rental! | Are you coming | to | pick up | your | car?",
         "Good morning! Welcome to Renta de Autos Colibrí! Are you here to pick up your car?",
         { flags: { 8: "Mexican: carro = car; auto is the neutral word." },
           neutral: t("¡Buenos días! | ¡{m:Bienvenido|f:Bienvenida} | a | Renta de Autos Colibrí! | ¿Viene | a | recoger | su | auto?",
-            "Good morning! | Welcome | to | Hummingbird Car Rental! | Are you here | to | pick up | your | car?",
-            "Good morning! Welcome to Renta de Autos Colibrí! Are you here to pick up your car?"), spain: t("¡Buenos días! | ¡{m:Bienvenido|f:Bienvenida} | a | Renta de Autos Colibrí! | ¿Viene | a | recoger | su | coche?", "Good morning! | Welcome | to | Hummingbird Car Rental! | Are you here | to | pick up | your | car?", "Good morning! Welcome to Renta de Autos Colibrí! Are you here to pick up your car?", { flags: {} }) }),
+            "Good morning! | Welcome | to | Hummingbird Car Rental! | Are you coming | to | pick up | your | car?",
+            "Good morning! Welcome to Renta de Autos Colibrí! Are you here to pick up your car?"), spain: t("¡Buenos días! | ¡{m:Bienvenido|f:Bienvenida} | a | Renta de Autos Colibrí! | ¿Viene | a | recoger | su | coche?", "Good morning! | Welcome | to | Hummingbird Car Rental! | Are you coming | to | pick up | your | car?", "Good morning! Welcome to Renta de Autos Colibrí! Are you here to pick up your car?", { flags: {} }) }),
       t("¡Siguiente, | por favor! | ¿Tiene | reservación | con | nosotros?", "Next, | please! | Do you have | a reservation | with | us?", "Next, please! Do you have a reservation with us?", { spain: t("¡Siguiente, | por favor! | ¿Tiene | reserva | con | nosotros?", "Next, | please! | Do you have | a reservation | with | us?", "Next, please! Do you have a reservation with us?") }),
       t("¡Buenos días! | ¿En | qué | le | puedo | ayudar?", "Good morning! | In | what | (to) you | can I | help?", "Good morning! How can I help you?"),
     ],
@@ -1004,7 +1004,7 @@ export const rental: SituationDef = {
       t("Solo | necesito | su | firma | aquí | y | aquí.", "Just | I need | your | signature | here | and | here.", "I just need your signature here and here."),
     ],
     sign_where: [t("Aquí, | abajo.", "Here, | at the bottom.", "Right here, at the bottom.")],
-    keys: [t("Aquí | tiene | sus | llaves.", "Here | you have | your | keys.", "Here are your keys."), t("Listo, | aquí | están | sus | llaves.", "Done, | here | are | your | keys.", "All right, here are your keys.", { spain: t("Muy bien, | aquí | están | sus | llaves.", "All right, | here | are | your | keys.", "All right, here are your keys.") })],
+    keys: [t("Aquí | tiene | sus | llaves.", "Here | you have | your | keys.", "Here are your keys."), t("Listo, | aquí | están | sus | llaves.", "Done, | here | are | your | keys.", "All right, here are your keys.", { spain: t("Muy bien, | aquí | están | sus | llaves.", "Very good, | here | are | your | keys.", "All right, here are your keys.") })],
     car_economy: [t("Es | el | económico | rojo, | en | el | lugar | B2.", "It's | the | economy car | red, | in | the | spot | B2.", "It's the red economy car in spot B2.", { say: "Es el económico rojo, en el lugar be dos.", spain: t("Es | el | económico | rojo, | en | la | plaza | B2.", "It's | the | economy car | red, | in | the | spot | B2.", "It's the red economy car in spot B2.", {say: "Es el económico rojo, en la plaza be dos."}) })],
     car_compact: [t("Es | el | compacto | plateado, | en | el | lugar | B4.", "It's | the | compact car | silver, | in | the | spot | B4.", "It's the silver compact in spot B4.", { say: "Es el compacto plateado, en el lugar be cuatro.", spain: t("Es | el | compacto | plateado, | en | la | plaza | B4.", "It's | the | compact car | silver, | in | the | spot | B4.", "It's the silver compact in spot B4.", {say: "Es el compacto plateado, en la plaza be cuatro."}) })],
     car_midsize: [t("Es | el | intermedio | azul, | en | el | lugar | C2.", "It's | the | midsize car | blue, | in | the | spot | C2.", "It's the blue midsize car in spot C2.", { say: "Es el intermedio azul, en el lugar ce dos.", spain: t("Es | el | intermedio | azul, | en | la | plaza | C2.", "It's | the | midsize car | blue, | in | the | spot | C2.", "It's the blue midsize car in spot C2.", {say: "Es el intermedio azul, en la plaza ce dos."}) })],
@@ -1024,7 +1024,7 @@ export const rental: SituationDef = {
     drive_safe: [
       t("¡Buen | viaje!", "Good | trip!", "Have a great trip!"),
       t("¡Maneje | con | cuidado!", "Drive | with | care!", "Drive safe!", { spain: t("¡Conduzca | con | cuidado!", "Drive | with | care!", "Drive safe!") }),
-      t("¡Que | le | vaya | bien, | y | maneje | con | cuidado!", "May | (to) you | it go | well, | and | drive | with | care!", "Have a good trip, and drive safe!", { spain: t("¡Que | le | vaya | bien, | y | conduzca | con | cuidado!", "May | (to) you | it go | well, | and | drive | with | care!", "Have a good trip, and drive safe!") }),
+      t("¡Que | le | vaya | bien, | y | maneje | con | cuidado!", "May | (for) you | it-go | well, | and | drive | with | care!", "Have a good trip, and drive safe!", { spain: t("¡Que | le | vaya | bien, | y | conduzca | con | cuidado!", "May | (to) you | it go | well, | and | drive | with | care!", "Have a good trip, and drive safe!") }),
     ],
     // not "¡Buen viaje!" again: the goodbye before it is often "¡Buen viaje!"
     you_welcome: [t("¡De nada! | ¡Hasta luego!", "You're welcome! | See you later!", "You're welcome! See you later!")],
@@ -1118,20 +1118,20 @@ export const rental: SituationDef = {
     questions: { lt: "Ask about the terms", items: [
       { id: "q_mileage", s: t("¿Hay | límite | de | kilometraje?", "Is there | a limit | of | mileage?", "Is there a mileage limit?") },
       { id: "q_automatic", s: t("¿Es | automático?", "Is it | automatic?", "Is it an automatic?") },
-      { id: "q_fuel", s: t("¿Lo | tengo | que | devolver | lleno?", "It | do I have | to | return | full?", "Do I have to bring it back full?") },
+      { id: "q_fuel", s: t("¿Tengo | que | devolverlo | lleno?", "Do I have | to | return it | full?", "Do I have to bring it back full?") },
       { id: "q_deposit", s: t("¿Hay | que | dejar | un | depósito?", "Does one have | to | leave | a | deposit?", "Is there a deposit?") },
       { id: "q_deposit_back", s: t("¿Cuándo | me lo | devuelven?", "When | it to me | do you give back?", "When do I get it back?") },
       { id: "q_gas_station", s: t("¿Hay | una | gasolinera | cerca?", "Is there | a | gas station | nearby?", "Is there a gas station nearby?") },
     ] },
     extras: { lt: "Extras", slot: "extra", examples: ["gps", "child_seat"], items: [
       { id: "extra_phone", choices: ["gps"], s: t("No, | gracias. | Uso | mi | celular.", "No, | thanks. | I-use | my | cell phone.", "No, thanks. I'll use my phone.", { spain: t("No, | gracias. | Uso | mi | móvil.", "No, | thanks. | I-use | my | phone.", "No, thanks. I'll use my phone.") }) },
-      { id: "extra_want", s: t("¿Me | puede | dar | {X.np}?", "(To) me | can you | give | {X.np}?", "Could I get {X.np}?") },
+      { id: "extra_want", s: t("¿Puede | darme | {X.np}?", "Can you | give me | {X.np}?", "Could I get {X.np}?") },
     ] },
     ret: { lt: "Confirm or change the return", items: [
       { id: "yes_right", s: t("Sí, | es | correcto.", "Yes, | it's | correct.", "Yes, that's right.") },
-      { id: "q_airport", s: t("¿Lo | puedo | devolver | en | el | aeropuerto?", "It | can I | return | at | the | airport?", "Can I return it at the airport?") },
+      { id: "q_airport", s: t("¿Puedo | devolverlo | en | el | aeropuerto?", "Can I | return it | at | the | airport?", "Can I return it at the airport?") },
       { id: "q_late", s: t("¿Qué | pasa | si | llego | tarde?", "What | happens | if | I-arrive | late?", "What if I'm late?") },
-      { id: "q_return", s: t("¿A | qué | hora | lo | tengo | que | devolver?", "At | what | time | it | do I have | to | return?", "What time do I need to return it?") },
+      { id: "q_return", s: t("¿A | qué | hora | tengo | que | devolverlo?", "At | what | time | do I have | to | return it?", "What time do I need to return it?") },
       { id: "keep_until", s: t("¿Puedo | quedármelo | hasta | el | sábado?", "Can I | keep it | until | — | Saturday?", "Could I keep it until Saturday?", { flags: { 3: "el before a weekday; English says just the day here." } }) },
       { id: "ret_saturday", s: t("Lo | devuelvo | el | sábado.", "It | I-return | — | Saturday.", "I'll bring it back on Saturday.", { flags: { 2: "el before a day of the week = “on” (or nothing in English)." } }) },
     ] },

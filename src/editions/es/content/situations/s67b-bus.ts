@@ -846,7 +846,7 @@ export const bus: SituationDef = {
       t("Bueno, | me | avisa.", "Okay, | (to) me | you-let-know.", "Okay, just let me know."),
     ],
     arrive: [
-      t("Listo, | aquí | es.", "Okay, | here | it-is.", "Okay, here you are.", { spain: t("Muy bien, | aquí | es.", "All right, | here | it-is.", "Okay, here you are.") }),
+      t("Listo, | aquí | es.", "Okay, | here | it-is.", "Okay, here you are.", { spain: t("Muy bien, | aquí | es.", "Very good, | here | it-is.", "Okay, here you are.") }),
       t("Aquí | le | paro.", "Here | (for) you | I-stop.", "I'll stop right here.", { spain: t("Paro | aquí.", "I-stop | here.", "I'll stop right here.") }),
     ],
     my_stop_yes: [
@@ -884,7 +884,7 @@ export const bus: SituationDef = {
       t("No hay problema.", "No problem.", "No problem."),
     ],
     bye: [
-      t("¡Que | le | vaya | bien!", "(May) | (to) you | it-go | well!", "Take care!"),
+      t("¡Que | le | vaya | bien!", "May | (for) you | it-go | well!", "Take care!"),
       t("¡Que | disfrute | su | día!", "(May) | you-enjoy | your | day!", "Enjoy your day!"),
     ],
     oos: [
@@ -1020,7 +1020,9 @@ export const bus: SituationDef = {
       items: [
         { id: "how_often", s: t("¿Cada | cuánto | pasa?", "Every | how much | it-comes?", "How often does it come?") },
         { id: "last_bus", s: t("¿A | qué | hora | pasa | el | último?", "At | what | time | comes | the | last one?", "What time's the last bus?") },
-        { id: "bus_back", s: t("¿Dónde | lo | tomo | de | regreso?", "Where | it | I-catch | on | return?", "Where do I catch the bus back?", { spain: t("¿Dónde | lo | cojo | para | volver?", "Where | it | I-catch | to | come back?", "Where do I catch the bus back?") }) },
+        { id: "bus_back", s: t("¿Dónde | tomo | el | camión | de | regreso?", "Where | do I catch | the | bus | of | return?", "Where do I catch the bus back?",
+          { neutral: t("¿Dónde | tomo | el | autobús | de | regreso?", "Where | do I catch | the | bus | of | return?", "Where do I catch the bus back?"),
+          spain: t("¿Dónde | cojo | el | autobús | para | volver?", "Where | do I catch | the | bus | to | come back?", "Where do I catch the bus back?") }) },
       ],
     },
   },

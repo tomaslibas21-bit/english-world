@@ -616,7 +616,7 @@ export const gate: SituationDef = {
     greet: [
       t("¡Buenos días! | ¿En | qué | le | puedo | ayudar?", "Good morning! | In | what | (to) you | can I | help?", "Good morning! How can I help you?"),
       t("¡Hola, | buenos días! | ¿Qué | se le ofrece?", "Hi, | good morning! | What | do you need?", "Hi, good morning! What can I do for you?",
-        { flags: { 3: "se le ofrece: the polite service formula, literally is offered to you." }, spain: t("¡Hola, | buenos días! | ¿Qué | desea?", "Hi, | good morning! | What | do you need?", "Hi, good morning! What can I do for you?", { flags: {} }) }),
+        { flags: { 3: "se le ofrece: the polite service formula, literally is offered to you." }, spain: t("¡Hola, | buenos días! | ¿Qué | desea?", "Hi, | good morning! | What | do you wish?", "Hi, good morning! What can I do for you?", { flags: {} }) }),
       t("¡Buenos días! | ¿Le | ayudo | en | algo?", "Good morning! | (To) you | I-help | in | something?", "Good morning! Can I help you with anything?"),
     ],
     ask_help: [
@@ -755,13 +755,13 @@ export const gate: SituationDef = {
     ],
     carryon_ok: [
       t("Sí, | puede | llevar | una | maleta de mano | y | un | artículo | personal, | como | una | bolsa | o | una | mochila.",
-        "Yes, | you can | take | one | carry-on | and | one | item | personal, | like | a | purse | or | a | backpack.",
-        "Yes, you can bring one carry-on and one personal item, like a purse or a backpack.", { spain: t("Sí, | puede | llevar | una | maleta de mano | y | un | artículo | personal, | como | un | bolso | o | una | mochila.", "Yes, | you can | take | one | carry-on | and | one | item | personal, | like | a | purse | or | a | backpack.", "Yes, you can bring one carry-on and one personal item, like a purse or a backpack.") }),
+        "Yes, | you can | take | one | carry-on | and | one | article | personal, | like | a | purse | or | a | backpack.",
+        "Yes, you can bring one carry-on and one personal item, like a purse or a backpack.", { spain: t("Sí, | puede | llevar | una | maleta de mano | y | un | artículo | personal, | como | un | bolso | o | una | mochila.", "Yes, | you can | take | one | carry-on | and | one | article | personal, | like | a | purse | or | a | backpack.", "Yes, you can bring one carry-on and one personal item, like a purse or a backpack.") }),
     ],
     carryon_how: [
       t("Puede | llevar | una | maleta de mano | y | un | artículo | personal, | como | una | bolsa | o | una | mochila.",
-        "You can | take | one | carry-on | and | one | item | personal, | like | a | purse | or | a | backpack.",
-        "You can bring one carry-on and one personal item, like a purse or a backpack.", { spain: t("Puede | llevar | una | maleta de mano | y | un | artículo | personal, | como | un | bolso | o | una | mochila.", "You can | take | one | carry-on | and | one | item | personal, | like | a | purse | or | a | backpack.", "You can bring one carry-on and one personal item, like a purse or a backpack.") }),
+        "You can | take | one | carry-on | and | one | article | personal, | like | a | purse | or | a | backpack.",
+        "You can bring one carry-on and one personal item, like a purse or a backpack.", { spain: t("Puede | llevar | una | maleta de mano | y | un | artículo | personal, | como | un | bolso | o | una | mochila.", "You can | take | one | carry-on | and | one | article | personal, | like | a | purse | or | a | backpack.", "You can bring one carry-on and one personal item, like a purse or a backpack.") }),
     ],
     carryon_full: [
       t("Sí, | pero | hoy | el | vuelo | va | lleno | y | casi | no hay | espacio | arriba.", "Yes, | but | today | the | flight | is going | full | and | almost | there's no | space | overhead.",
@@ -1015,15 +1015,14 @@ export const gate: SituationDef = {
     gate: {
       lt: "Ask if this is the right gate",
       items: [
-        { id: "q_gate", s: t("¿Es | esta | la | sala | del | vuelo | 223?", "Is it | this | the | gate | of the | flight | 223?", "Is this the gate for flight 223?",
-          { say: "¿Es esta la sala del vuelo doscientos veintitrés?", flags: { 3: "Mexican: la sala = the gate (literally the lounge); elsewhere la puerta." },
-            neutral: t("¿Es | esta | la | puerta | del | vuelo | 223?", "Is it | this | the | gate | of the | flight | 223?", "Is this the gate for flight 223?",
-              { say: "¿Es esta la puerta del vuelo doscientos veintitrés?" }),
-            spain: t("¿Es | esta | la | puerta | del | vuelo | 223?", "Is it | this | the | gate | of the | flight | 223?", "Is this the gate for flight 223?",
-              { say: "¿Es esta la puerta del vuelo doscientos veintitrés?", flags: {} }) }), note: "At Mexican airports the gate is usually la sala; la puerta works too.",
+        { id: "q_gate", s: t("¿Esta | es | la | sala | del | vuelo | 223?", "This | is | the | gate | of the | flight | 223?", "Is this the gate for flight 223?",
+          { flags: { 3: "Mexican: la sala = the gate (literally the lounge); elsewhere la puerta." },
+          say: "¿Esta es la sala del vuelo doscientos veintitrés?",
+          neutral: t("¿Esta | es | la | puerta | del | vuelo | 223?", "This | is | the | gate | of the | flight | 223?", "Is this the gate for flight 223?", { say: "¿Esta es la puerta del vuelo doscientos veintitrés?" }),
+          spain: t("¿Esta | es | la | puerta | del | vuelo | 223?", "This | is | the | gate | of the | flight | 223?", "Is this the gate for flight 223?", { say: "¿Esta es la puerta del vuelo doscientos veintitrés?" }) }), note: "At Mexican airports the gate is usually la sala; la puerta works too.",
           noteSpain: "La puerta (de embarque): the gate." },
-        { id: "q_gate_city", s: t("¿De | aquí | sale | el | vuelo | a | la | Ciudad de México?", "From | here | leaves | the | flight | to | — | Mexico City?",
-          "Does the flight to Mexico City leave from here?", { flags: { 6: "Spanish says la Ciudad de México; English has no article." } }) },
+        { id: "q_gate_city", s: t("¿El | vuelo | a | la | Ciudad de México | sale | de | aquí?", "The | flight | to | — | Mexico City | leaves | from | here?", "Does the flight to Mexico City leave from here?",
+          { flags: { 3: "Spanish says la Ciudad de México; English has no article." } }) },
         { id: "q_gate4", s: t("¿Es | la | sala | 4?", "Is it | — | gate | 4?", "Is this gate 4?", { say: "¿Es la sala cuatro?",
           flags: { 1: "Spanish says la sala 4; English has no article.", 2: "Mexican: la sala = the gate (literally the lounge); elsewhere la puerta." },
           neutral: t("¿Es | la | puerta | 4?", "Is it | — | gate | 4?", "Is this gate 4?", { say: "¿Es la puerta cuatro?", flags: { 1: "Spanish says la puerta 4; English has no article." } }) }) },
@@ -1049,7 +1048,8 @@ export const gate: SituationDef = {
       lt: "Ask about the time",
       items: [
         { id: "q_ontime", s: t("¿El | vuelo | va | a tiempo?", "The | flight | is going | on time?", "Is the flight on time?", { spain: t("¿El | vuelo | va | en hora?", "The | flight | is going | on time?", "Is the flight on time?") }) },
-        { id: "q_delayed", s: t("¿Viene | retrasado | el | vuelo?", "Is coming | delayed | the | flight?", "Is the flight delayed?", { spain: t("¿El | vuelo | va | con retraso?", "The | flight | is going | delayed?", "Is the flight delayed?") }) },
+        { id: "q_delayed", s: t("¿El | vuelo | viene | retrasado?", "The | flight | is coming | delayed?", "Is the flight delayed?",
+          { spain: t("¿El | vuelo | va | con retraso?", "The | flight | is going | delayed?", "Is the flight delayed?") }) },
         { id: "q_boarding", s: t("¿A | qué | hora | empieza | el | abordaje?", "At | what | time | starts | the | boarding?", "What time does boarding start?", { spain: t("¿A | qué | hora | empieza | el | embarque?", "At | what | time | starts | the | boarding?", "What time does boarding start?") }) },
         { id: "q_departure", s: t("¿A | qué | hora | salimos?", "At | what | time | do we leave?", "What time do we leave?") },
         { id: "q_why", s: t("¿Por qué | viene | retrasado?", "Why | is it coming | delayed?", "Why is it delayed?", { spain: t("¿Por qué | va | con retraso?", "Why | is it going | delayed?", "Why is it delayed?") }) },

@@ -562,7 +562,7 @@ export const baggage: SituationDef = {
       "solo tengo (un numero | numero | celular | un celular) (extranjero | de estados unidos | de canada | americano | de fuera)",
       "[mejor] (llamen | llame | pueden llamar | puede llamar) al hotel", "no tengo (chip | sim | linea) [mexicano | mexicana | de aqui]",
     ] },
-    q_when: { patterns: ["cuando (me la entregan | me la traen | me la llevan | llega | va a llegar | la tengo | la voy a tener | la recibo) #h:q_when",
+    q_when: { patterns: ["cuando (me la entregan | me la traen | me la llevan | llega | va a llegar | la tengo | la voy a tener | la recibo | la van a (entregar | traer | llevar) | van a (entregarla | traerla | llevarla | traermela | entregarmela)) #h:q_when",
       "cuanto (tarda | tardan | se tarda | va a tardar | tiempo tarda | tiempo tardan)", "en cuanto tiempo (llega | me la entregan | la tengo)", "para cuando (llega | la tienen)", "cuando (llega | va a llegar | me (entregan | traen | llevan)) (mi maleta | mi equipaje | mi mochila | mi bolsa)",
       "a que hora (me la traen | me la llevan | me la entregan | la traen | la llevan | llega | va a llegar)", "(me la traen | me la entregan | llega) (hoy | manana | esta noche)"] },
     q_meantime: { patterns: [
@@ -698,6 +698,7 @@ export const baggage: SituationDef = {
     q_cash_amount: { patterns: ["cuanto (dinero | efectivo) (puedo | se puede) (traer | pasar | entrar con | ingresar)", "hay (un | algun) limite (de | para el) (dinero | efectivo)"] },
     // why fresh fruit can't come in
     q_why: { patterns: [
+      "por que (la | esta | esa | mi) (fruta | manzana | comida | carne) no (puede | se puede) (pasar | entrar) #h:q_why",
       "por que no (puede | puedo | se puede | pueden) (pasar | entrar | traer | traerla | traerlo) [la | una | el | un | esa | ese] [fruta | manzana | comida | carne | sandwich | eso] #h:q_why",
       "por que (no se puede | esta prohibido | esta prohibida | me la quitan | me lo quitan | se la quedan | se lo quedan)",
     ] },
@@ -750,11 +751,11 @@ export const baggage: SituationDef = {
     ],
     ask_tag: [
       t("¿Tiene | el | comprobante | de | su | equipaje?", "Do you have | the | claim tag | of | your | luggage?", "Do you have your baggage claim tag?"),
-      t("¿Me | permite | su | comprobante | de | equipaje? | Normalmente | viene | pegado | en | su | pase de abordar.", "(To) me | you-allow | your | claim tag | of | luggage? | Usually | it comes | stuck | on | your | boarding pass.",
+      t("¿Me | permite | su | comprobante | de | equipaje? | Normalmente | viene | pegado | en | su | pase de abordar.", "(To) me | you-allow | your | claim tag | of | luggage? | Normally | it comes | stuck | on | your | boarding pass.",
         "Can I see your baggage claim tag? It's usually stuck to your boarding pass.",
         { flags: { 11: "Mexican: pase de abordar = boarding pass; elsewhere tarjeta de embarque." },
-          neutral: t("¿Me | permite | su | comprobante | de | equipaje? | Normalmente | viene | pegado | en | su | tarjeta de embarque.", "(To) me | you-allow | your | claim tag | of | luggage? | Usually | it comes | stuck | on | your | boarding pass.",
-            "Can I see your baggage claim tag? It's usually stuck to your boarding pass."), spain: t("¿Me | deja | su | comprobante | de | equipaje? | Normalmente | viene | pegado | en | su | tarjeta de embarque.", "(To) me | you-let-have | your | claim tag | of | luggage? | Usually | it comes | stuck | on | your | boarding pass.", "Can I see your baggage claim tag? It's usually stuck to your boarding pass.", { flags: {} }) }),
+          neutral: t("¿Me | permite | su | comprobante | de | equipaje? | Normalmente | viene | pegado | en | su | tarjeta de embarque.", "(To) me | you-allow | your | claim tag | of | luggage? | Normally | it comes | stuck | on | your | boarding pass.",
+            "Can I see your baggage claim tag? It's usually stuck to your boarding pass."), spain: t("¿Me | deja | su | comprobante | de | equipaje? | Normalmente | viene | pegado | en | su | tarjeta de embarque.", "(To) me | you-let-have | your | claim tag | of | luggage? | Normally | it comes | stuck | on | your | boarding pass.", "Can I see your baggage claim tag? It's usually stuck to your boarding pass.", { flags: {} }) }),
     ],
     tag_thanks: [t("Perfecto, | gracias.", "Perfect, | thanks.", "Perfect, thank you.")],
     tag_none: [t("No hay problema. | Puedo | buscarla | con | su | nombre | y | su | vuelo.", "No problem. | I can | look for it | with | your | name | and | your | flight.", "No problem. I can find it with your name and flight.",
@@ -817,11 +818,11 @@ export const baggage: SituationDef = {
     contents_ok: [t("Muy | bien, | lo | anoto.", "Very | good, | it | I-note-down.", "Okay, I'll note that.")],
     contents_valuables: [
       t("Lo | anoto. | Para | la | próxima, | lleve | los | objetos | de | valor | en | su | equipaje | de | mano.",
-        "It | I-note-down. | For | the | next (time), | carry | the | items | of | value | in | your | luggage | of | hand.",
+        "It | I-note-down. | For | the | next (time), | carry | the | objects | of | value | in | your | luggage | of | hand.",
         "I'll note that. Next time, keep valuables in your carry-on."),
     ],
     advice_valuables: [t("Para | la | próxima, | lleve | los | objetos | de | valor | en | su | equipaje | de | mano.",
-      "For | the | next (time), | carry | the | items | of | value | in | your | luggage | of | hand.", "Next time, keep valuables in your carry-on.")],
+      "For | the | next (time), | carry | the | objects | of | value | in | your | luggage | of | hand.", "Next time, keep valuables in your carry-on.")],
     advice_medicine: [t("Y | si | necesita | sus | medicinas | hoy, | cómprelas | en | una | farmacia.", "And | if | you need | your | medicines | today, | buy them | at | a | pharmacy.",
       "And if you need your medicine today, buy some at a pharmacy.")],
     contents_medicine: [t("Si | necesita | sus | medicinas | hoy, | cómprelas | en | una | farmacia | y | guarde | el | recibo.",
@@ -843,9 +844,9 @@ export const baggage: SituationDef = {
     ],
     delivery_ok: [
       // the bag isn't found yet: the time stays "usually" (as in ans_when), never a promise
-      t("Perfecto. | Normalmente | se la | llevamos | en | menos | de | 24 | horas.", "Perfect. | Usually | it to you | we-take | in | less | than | 24 | hours.", "Great. We usually deliver within 24 hours.",
+      t("Perfecto. | Normalmente | se la | llevamos | en | menos | de | 24 | horas.", "Perfect. | Normally | it to you | we-take | in | less | than | 24 | hours.", "Great. We usually deliver within 24 hours.",
         { say: "Perfecto. Normalmente se la llevamos en menos de veinticuatro horas." }),
-      t("Muy | bien. | Normalmente | tarda | menos | de | un | día.", "Very | good. | Usually | it takes | less | than | a | day.", "Great. It usually takes less than a day."),
+      t("Muy | bien. | Normalmente | tarda | menos | de | un | día.", "Very | good. | Normally | it takes | less | than | a | day.", "Great. It usually takes less than a day."),
     ],
     delivery_ok_found: [t("Perfecto. | Se la | llevamos | en cuanto | llegue.", "Perfect. | It to you | we-take | as soon as | it arrives.", "Great. We'll bring it to you as soon as it gets here.")],
     pickup_ok: [t("Muy | bien, | puede | recogerla | aquí, | en | este | mostrador.", "Very | good, | you can | pick it up | here, | at | this | counter.", "Okay, you can pick it up here, at this desk.")],
@@ -916,13 +917,13 @@ export const baggage: SituationDef = {
     ],
     you_welcome: [t("De nada. | ¡Que | tenga | buena | tarde!", "You're welcome. | May | you have | good | afternoon!", "You're welcome. Have a good afternoon!", { neutral: t("De nada. | ¡Que | tenga | una | buena | tarde!", "You're welcome. | May | you have | a | good | afternoon!", "You're welcome. Have a good afternoon!") })],
     // Answers to the learner's questions
-    ans_when: [t("Normalmente | en | menos | de | 24 | horas.", "Usually | in | less | than | 24 | hours.", "Usually within 24 hours.", { say: "Normalmente en menos de veinticuatro horas." })],
+    ans_when: [t("Normalmente | en | menos | de | 24 | horas.", "Normally | in | less | than | 24 | hours.", "Usually within 24 hours.", { say: "Normalmente en menos de veinticuatro horas." })],
     ans_when_found: [t("Mañana, | en cuanto | llegue | el | primer | vuelo.", "Tomorrow, | as soon as | arrives | the | first | flight.", "Tomorrow, as soon as the first flight gets in.")],
     ans_call: [t("Sí, | le | llamamos | o | le | mandamos | un | mensaje | cuando | llegue.", "Yes, | (to) you | we-call | or | (to) you | we-send | a | message | when | it arrives.",
       "Yes, we'll call or text you when it arrives.")],
     ans_track: [t("Sí, | en línea, | con | su | número | de | reporte.", "Yes, | online, | with | your | number | of | report.", "Yes, online, with your report number.", { spain: t("Sí, | por internet, | con | su | número | de | referencia.", "Yes, | online, | with | your | number | of | reference.", "Yes, online, with your reference number.") })],
     ans_free: [t("La | entrega | es | gratis, | no tiene | ningún | costo.", "The | delivery | is | free, | it doesn't have | any | cost.", "Delivery is free; there's no charge.", { spain: t("La | entrega | es | gratis, | no tiene | ningún | coste.", "The | delivery | is | free, | it doesn't have | any | cost.", "Delivery is free; there's no charge.") })],
-    ans_what_if: [t("No se preocupe. | Casi | todas | las | maletas | aparecen | en | unos | días.", "Don't worry. | Almost | all | the | bags | turn up | in | a few | days.",
+    ans_what_if: [t("No se preocupe. | Casi | todas | las | maletas | aparecen | en | unos | días.", "Don't worry. | Almost | all | the | suitcases | turn up | in | a few | days.",
       "Don't worry. Almost all bags turn up within a few days.")],
     ans_copy: [t("Claro, | le | doy | una | copia | del | reporte.", "Sure, | (to) you | I-give | a | copy | of the | report.", "Sure, I'll give you a copy of the report.", { spain: t("Claro, | le | doy | una | copia | del | parte.", "Sure, | (to) you | I-give | a | copy | of the | report.", "Sure, I'll give you a copy of the report.") })],
     ans_taxi: [t("Los | taxis | están | a | la | salida, | a la izquierda.", "The | taxis | are | at | the | exit, | on the left.", "The taxis are by the exit, on the left.")],
@@ -1014,8 +1015,8 @@ export const baggage: SituationDef = {
       t("Muy | bien, | puede | pasar. | ¡Que | disfrute | su | estancia!", "Very | good, | you can | go through. | May | you enjoy | your | stay!", "All right, you can go through. Enjoy your stay!"),
     ],
     pass_after: [t("Ya | puede | pasar. | ¡{m:Bienvenido|f:Bienvenida} | a | México!", "Now | you can | go through. | Welcome | to | Mexico!", "You can go through now. Welcome to Mexico!")],
-    customs_bye: [t("¡Que | le | vaya | bien!", "May | (to) you | it go | well!", "Take care!")],
-    customs_thanks: [t("A | usted. | ¡Que | le | vaya | bien!", "To | you. | May | (to) you | it go | well!", "Thank you. Take care!")],
+    customs_bye: [t("¡Que | le | vaya | bien!", "May | (for) you | it-go | well!", "Take care!")],
+    customs_thanks: [t("A | usted. | ¡Que | le | vaya | bien!", "To | you. | May | (for) you | it-go | well!", "Thank you. Take care!")],
     itzel_form: [t("No, | yo | lleno | el | reporte; | usted | solo | me | da | los | datos.", "No, | I | fill out | the | report; | you | only | (to) me | give | the | details.",
       "No, I'll fill out the report; you just give me the details.", { spain: t("No, | yo | relleno | el | parte; | usted | solo | me | da | los | datos.", "No, | I | fill out | the | report; | you | only | (to) me | give | the | details.", "No, I'll fill out the report; you just give me the details.") })],
     cash_ok: [t("Esa | cantidad | no hace falta | declararla: | solo | más | de | 10,000 | dólares.", "That | amount | isn't needed | to declare it: | only | more | than | 10,000 | dollars.",
@@ -1155,11 +1156,11 @@ export const baggage: SituationDef = {
     delivery: {
       lt: "Accept delivery, pick it up, or ask",
       items: [
-        { id: "dl_deliver", s: t("¿Me | la | pueden | llevar | a | mi | hotel?", "(To) me | it | can you | take | to | my | hotel?", "Could you deliver it to my hotel?",
-          { flags: { 1: "la: it, la maleta.", 2: "pueden: you, plural (the airline)." } }) },
+        { id: "dl_deliver", s: t("¿Pueden | llevarla | a | mi | hotel?", "Can you | take it | to | my | hotel?", "Could you deliver it to my hotel?",
+          { flags: { 0: "pueden: you, plural (the airline).", 1: "llevarla = llevar + la: it, la maleta." } }) },
         { id: "dl_yes", s: t("Sí, | llévenla | al | hotel, | por favor.", "Yes, | take it | to the | hotel, | please.", "Yes, please deliver it to my hotel.") },
         { id: "dl_pickup", s: t("Paso | por | ella | aquí.", "I'll stop by | for | it | here.", "I'll pick it up here.", { flags: { 0: "pasar por: to come by and pick something up." }, spain: t("La | recojo | aquí.", "It | I-pick up | here.", "I'll pick it up here.", {flags: {0: "La = it (la maleta): the object pronoun, not an article."}}) }) },
-        { id: "q_when", s: t("¿Cuándo | me | la | entregan?", "When | (to) me | it | do you deliver?", "When will I get it?", { flags: { 2: "la: it, la maleta (an object pronoun, not an article)." } }) },
+        { id: "q_when", s: t("¿Cuándo | van | a | entregarla?", "When | are you going | to | deliver it?", "When will I get it?", { flags: { 3: "entregarla = entregar + la: it, la maleta." } }) },
         { id: "q_free", s: t("¿La | entrega | es | gratis?", "The | delivery | is | free?", "Is delivery free?") },
       ],
     },
@@ -1174,9 +1175,9 @@ export const baggage: SituationDef = {
     hotel: {
       lt: "Say where you're staying",
       items: [
-        { id: "h_hotel", s: t("Me estoy | quedando | en | el | Hotel | Mar Azul.", "I'm | staying | at | the | Hotel | Blue Sea.", "I'm staying at Hotel Mar Azul.",
+        { id: "h_hotel", s: t("Me estoy | quedando | en | el | Hotel | Mar Azul.", "I'm | staying | at | the | Hotel | Mar Azul.", "I'm staying at Hotel Mar Azul.",
           { flags: { 0: "Me estoy quedando: quedarse = to stay; me is reflexive." } }) },
-        { id: "h_at", s: t("En | el | Hotel | Mar Azul.", "At | the | Hotel | Blue Sea.", "At Hotel Mar Azul.") },
+        { id: "h_at", s: t("En | el | Hotel | Mar Azul.", "At | the | Hotel | Mar Azul.", "At Hotel Mar Azul.") },
         { id: "h_addr", s: t("Calle | Flamboyán | número | 23, | entre | Hidalgo | y | Juárez.", "Street | Flamboyán | number | 23, | between | Hidalgo | and | Juárez.",
           "23 Flamboyán Street, between Hidalgo and Juárez.", { say: "Calle Flamboyán número veintitrés, entre Hidalgo y Juárez." }),
           note: "In the Yucatán Peninsula, addresses often name the cross streets: entre… y…" },
@@ -1195,10 +1196,10 @@ export const baggage: SituationDef = {
     ask: {
       lt: "Ask about your bag",
       items: [
-        { id: "q_when", s: t("¿Cuándo | me | la | entregan?", "When | (to) me | it | do you deliver?", "When will I get it?", { flags: { 2: "la: it, la maleta (an object pronoun, not an article)." } }) },
+        { id: "q_when", s: t("¿Cuándo | van | a | entregarla?", "When | are you going | to | deliver it?", "When will I get it?", { flags: { 3: "entregarla = entregar + la: it, la maleta." } }) },
         { id: "q_meantime", s: t("¿Qué | hago | mientras tanto?", "What | do I do | in the meantime?", "What should I do in the meantime?") },
-        { id: "q_reimburse", s: t("¿Me | van | a | reembolsar | lo que | compre?", "(To) me | are you going | to | refund | what | I buy?", "Will you pay me back for what I buy?") },
-        { id: "q_call", s: t("¿Me | van | a | llamar?", "Me | are you going | to | call?", "Will you call me?") },
+        { id: "q_reimburse", s: t("¿Van | a | reembolsarme | lo que | compre?", "Are you going | to | refund me | what | I buy?", "Will you pay me back for what I buy?") },
+        { id: "q_call", s: t("¿Van | a | llamarme?", "Are you going | to | call me?", "Will you call me?") },
         { id: "q_track", s: t("¿Puedo | rastrearla | en línea?", "Can I | track it | online?", "Can I track it online?", { spain: t("¿Puedo | seguirla | por internet?", "Can I | track it | online?", "Can I track it online?") }) },
         { id: "q_what_if", s: t("¿Y | si | no la encuentran?", "And | if | you don't find it?", "What if you can't find it?") },
         { id: "q_copy", s: t("¿Me | da | una | copia?", "(To) me | you-give | a | copy?", "Could I get a copy?") },
@@ -1209,14 +1210,14 @@ export const baggage: SituationDef = {
       lt: "Ask to spell it or write it down",
       items: [
         { id: "c_spell", s: t("¿Cómo | se escribe?", "How | is it written?", "How do you spell that?") },
-        { id: "c_write", s: t("¿Me lo | puede | escribir?", "It for me | can you | write?", "Could you write it down, please?") },
+        { id: "c_write", s: t("¿Puede | escribirlo?", "Can you | write it?", "Could you write it down, please?") },
       ],
     },
     kit: {
       lt: "Ask about the basics you need",
       items: [
         { id: "q_meantime", s: t("¿Qué | hago | mientras tanto?", "What | do I do | in the meantime?", "What should I do in the meantime?") },
-        { id: "q_reimburse", s: t("¿Me | van | a | reembolsar | lo que | compre?", "(To) me | are you going | to | refund | what | I buy?", "Will you pay me back for what I buy?") },
+        { id: "q_reimburse", s: t("¿Van | a | reembolsarme | lo que | compre?", "Are you going | to | refund me | what | I buy?", "Will you pay me back for what I buy?") },
       ],
     },
     // ---- Customs ----
@@ -1255,7 +1256,7 @@ export const baggage: SituationDef = {
           note: "At Mexican customs, pressing a button used to trigger a red or green light (el semáforo). Cancún airport no longer uses this system.", noteSpain: "Pulsar: to press. At Mexican customs, pressing a button used to trigger a red or green light (el semáforo). Cancún airport no longer uses this system." },
         { id: "q_allowance", s: t("¿Cuánto | puedo | traer | sin | pagar | impuestos?", "How much | can I | bring | without | paying | duties?", "How much can I bring in duty-free?") },
         { id: "q_cash", s: t("¿Tengo | que | declarar | el | dinero?", "Do I have | to | declare | the | money?", "Do I have to declare my cash?") },
-        { id: "q_why", s: t("¿Por qué | no puede | pasar | la | fruta?", "Why | can't | go through | the | fruit?", "Why can't I bring fruit in?") },
+        { id: "q_why", s: t("¿Por qué | la | fruta | no puede | pasar?", "Why | the | fruit | can't | go through?", "Why can't I bring fruit in?") },
       ],
     },
     gift_value: {
@@ -1788,6 +1789,7 @@ export const baggage: SituationDef = {
     { say: "Es el más uno, cinco uno dos, cinco cinco cinco, cero uno, cuarenta y dos.", intent: "phone", step: "phone" },
     { say: "No tengo número mexicano.", intent: "phone_none", step: "phone", not: ["phone"] },
     { say: "¿Cuándo me la entregan?", intent: "q_when" },
+    { say: "¿Cuándo van a entregarla?", intent: "q_when" },
     { say: "¿Qué hago mientras tanto?", intent: "q_meantime" },
     { say: "¿Me van a reembolsar lo que compre?", intent: "q_reimburse" },
     { say: "¿Me van a llamar?", intent: "q_call" },

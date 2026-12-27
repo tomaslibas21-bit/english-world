@@ -168,7 +168,7 @@ export const gas: SituationDef = {
     // "No está en ceros": the pump still shows the last sale (the twist)
     zeros_ctx: { patterns: [
       "[@wait] [la bomba | el surtidor] no (esta | estaba) (en | a) @zero #h:zeros_no", "[@wait] no (empezó | empieza | arrancó | esta puesta) (en | a) @zero", "[@wait] no (la | lo) (puso | pusieron | ha puesto) (en | a) @zero",
-      "(puede | me puede | podria | me podria) (poner | dejar | regresar) (la bomba | el surtidor | la | lo) (en | a) @zero #h:zeros_reset", "(pongala | ponga la bomba | ponga el surtidor | regresela | pongalo) (en | a) @zero",
+      "(puede | me puede | podria | me podria) (poner | dejar | regresar) (la bomba | el surtidor | la | lo) (en | a) @zero", "(puede | podria) (ponerla | ponerlo | dejarla | dejarlo | regresarla | regresarlo) (en | a) @zero #h:zeros_reset", "(pongala | ponga la bomba | ponga el surtidor | regresela | pongalo) (en | a) @zero",
       "[@wait] (ya | la bomba | la bomba ya) marca {price}", "[@wait] (marca | dice | esta marcando) {price}", "falta (ponerla | poner la bomba) (en | a) @zero",
       "por que marca {price}", "[@wait] (ya tiene | tiene) {price}",
     ] },
@@ -595,7 +595,9 @@ export const gas: SituationDef = {
       lt: "Check the pump starts at zero",
       items: [
         { id: "zeros_no", s: t("Espere, | no está | en | ceros.", "Wait, | it isn't | at | zero.", "Wait, it isn't at zero.", { spain: t("Espere, | no está | a | cero.", "Wait, | it isn't | at | zero.", "Wait, it isn't at zero.") }), note: "A classic trick: the last sale left on the pump. Always look before they start." },
-        { id: "zeros_reset", s: t("¿La | puede | poner | en | ceros?", "It | can you | put | at | zero?", "Could you reset it to zero?", { flags: { 0: "la: “it” (la bomba, the pump), an object pronoun." }, spain: t("¿Lo | puede | poner | a | cero?", "It | can you | put | at | zero?", "Could you reset it to zero?", { flags: { 0: "lo: “it” (el surtidor, the pump), an object pronoun." } }) }) },
+        { id: "zeros_reset", s: t("¿Puede | ponerla | en | ceros?", "Can you | put it | at | zero?", "Could you reset it to zero?",
+          { flags: { 1: "ponerla = poner + la: “it” (la bomba, the pump)." },
+          spain: t("¿Puede | ponerlo | a | cero?", "Can you | put it | at | zero?", "Could you reset it to zero?", { flags: { 1: "ponerlo = poner + lo: “it” (el surtidor, the pump)." } }) }) },
         { id: "q_zeros", s: t("¿Está | en | ceros?", "Is it | at | zero?", "Is it at zero?", { spain: t("¿Está | a | cero?", "Is it | at | zero?", "Is it at zero?") }) },
       ],
     },
@@ -640,7 +642,7 @@ export const gas: SituationDef = {
       items: [
         { id: "receipt", s: t("¿Me | da | el | ticket, | por favor?", "(To) me | you-give | the | receipt, | please?", "Could I have the receipt, please?",
           { flags: { 3: "Mexican: ticket = receipt. Elsewhere: recibo." }, neutral: t("¿Me | da | el | recibo, | por favor?", "(To) me | you-give | the | receipt, | please?", "Could I have the receipt, please?"), spain: t("¿Me | da | el | ticket, | por favor?", "(To) me | you-give | the | receipt, | please?", "Could I have the receipt, please?", { flags: { 3: "ticket: the receipt, as Spain (and Mexico) call it." } }) }) },
-        { id: "factura", s: t("¿Me | puede | dar | factura?", "(To) me | can you | give | invoice?", "Could I get an invoice?"), note: "A factura is the tax invoice a business needs." },
+        { id: "factura", s: t("¿Puede | darme | factura?", "Can you | give me | (an) invoice?", "Could I get an invoice?"), note: "A factura is the tax invoice a business needs." },
       ],
     },
     ask: {
@@ -673,7 +675,7 @@ export const gas: SituationDef = {
       lt: "Ask for help",
       items: [
         { id: "q_mechanic", s: t("¿Hay | un | taller | cerca?", "Is there | a | repair shop | nearby?", "Is there a mechanic nearby?") },
-        { id: "help_jump", s: t("¿Me | puede | pasar corriente?", "(For) me | can you | jump-start?", "Could you give me a jump?") },
+        { id: "help_jump", s: t("¿Puede | pasarme | corriente?", "Can you | pass me | current?", "Could you give me a jump?") },
         { id: "tow", s: t("¿Puede | llamar | a | una | grúa?", "Can you | call | to | a | tow truck?", "Could you call a tow truck?") },
       ],
     },
@@ -1137,6 +1139,7 @@ export const gas: SituationDef = {
     // the pump at zero
     { say: "Espere, no está en ceros", intent: "zeros_ctx", step: "zeros" },
     { say: "¿La puede poner en ceros?", intent: "zeros_ctx", step: "zeros" },
+    { say: "¿Puede ponerla en ceros?", intent: "zeros_ctx", step: "zeros" },
     { say: "¿Está en ceros?", intent: "zeros_q" },
     { say: "Ya marca ciento cincuenta", intent: "zeros_ctx", step: "zeros" },
     // the checks

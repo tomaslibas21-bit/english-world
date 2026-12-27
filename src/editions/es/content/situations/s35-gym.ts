@@ -798,12 +798,12 @@ export const gym: SituationDef = {
     ],
     have_yes: [t("¡Sí, | claro!", "Yes, | of course!", "Yes, we do!")],
     no_discount: [
-      t("Ahorita | no hay | promociones, | pero | este | mes | no cobramos | inscripción.", "Right now | there are no | deals, | but | this | month | we don't charge | a sign-up fee.",
+      t("Ahorita | no hay | promociones, | pero | este | mes | no cobramos | inscripción.", "Right now | there are no | promotions, | but | this | month | we don't charge | a sign-up fee.",
         "There aren't any deals right now, but there's no sign-up fee this month.",
         { flags: { 0: "Mexican: ahorita = right now." },
-          neutral: t("Ahora | no hay | promociones, | pero | este | mes | no cobramos | inscripción.", "Now | there are no | deals, | but | this | month | we don't charge | a sign-up fee.",
+          neutral: t("Ahora | no hay | promociones, | pero | este | mes | no cobramos | inscripción.", "Now | there are no | promotions, | but | this | month | we don't charge | a sign-up fee.",
             "There aren't any deals right now, but there's no sign-up fee this month."),
-          spain: t("Ahora | no hay | promociones, | pero | este | mes | no cobramos | matrícula.", "Now | there are no | deals, | but | this | month | we don't charge | a sign-up fee.",
+          spain: t("Ahora | no hay | promociones, | pero | este | mes | no cobramos | matrícula.", "Now | there are no | promotions, | but | this | month | we don't charge | a sign-up fee.",
             "There aren't any deals right now, but there's no sign-up fee this month.", { flags: {} }) }),
     ],
     have_no: [t("Perdón, | eso | no lo tenemos.", "Sorry, | that | we don't have it.", "Sorry, we don't have that.")],
@@ -1163,7 +1163,7 @@ export const gym: SituationDef = {
     bye_tu: [
       t("¡Nos vemos!", "See you!", "See you!"),
       t("¡Cuídate!", "Take care!", "Take care!"),
-      t("¡Hasta luego! | ¡Que | te | vaya | bien!", "See you later! | (I hope) | (for) you | it-goes | well!", "See you! Take care!"),
+      t("¡Hasta luego! | ¡Que | te | vaya | bien!", "See you later! | May | (for) you | it-go | well!", "See you! Take care!"),
     ],
     // The learner table translates this copy in place.
     ...structuredClone(GYM_LINES),
@@ -1281,8 +1281,8 @@ export const gym: SituationDef = {
       lt: "Ask if the machine is free",
       items: [
         { id: "machine_free", s: t("¿Está | libre | esta | máquina?", "Is | free | this | machine?", "Is this machine free?") },
-        { id: "anyone_using", s: t("¿Alguien | la | está | usando?", "Someone | it | is | using?", "Is anyone using this?", { flags: { 1: "la before a verb is a pronoun: it (la máquina)." } }) },
-        { id: "you_using", s: t("Perdón, | ¿la | estás | usando?", "Excuse me, | it | are you | using?", "Excuse me, are you using this?", { flags: { 1: "la before a verb is a pronoun: it (la máquina)." } }), note: "Ask the person sitting at the machine." },
+        { id: "anyone_using", s: t("¿Alguien | está | usándola?", "Someone | is | using it?", "Is anyone using this?", { flags: { 2: "usándola = usando + la: it (la máquina)." } }) },
+        { id: "you_using", s: t("Perdón, | ¿estás | usándola?", "Excuse me, | are you | using it?", "Excuse me, are you using this?", { flags: { 2: "usándola = usando + la: it (la máquina)." } }), note: "Ask the person sitting at the machine." },
         { id: "much_left", s: t("¿Te falta | mucho?", "Do you have left | much?", "Are you almost done?"), note: "The polite way to ask someone who's using it." },
         { id: "can_use", s: t("¿Puedo | usar | esta | máquina?", "Can I | use | this | machine?", "Can I use this machine?") },
       ],

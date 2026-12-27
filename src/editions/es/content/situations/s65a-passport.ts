@@ -1010,8 +1010,8 @@ export const passport: SituationDef = {
     ],
     here_passport: [t("Aquí tiene | su | pasaporte. | ¡Que | disfrute | su | estancia!", "Here's | your | passport. | May | you enjoy | your | stay!", "Here's your passport. Enjoy your stay!")],
     welcome_res: [t("Aquí tiene | su | pasaporte. | {m:Bienvenido|f:Bienvenida} | a | Puerto Colibrí.", "Here's | your | passport. | Welcome | to | Puerto Colibrí.", "Here's your passport. Welcome to Puerto Colibrí.")],
-    closing_reply: [t("De nada. | ¡Que | le | vaya | bien!", "You're welcome. | (I hope) | (for) you | it-goes | well!", "You're welcome. Take care!")],
-    you_too: [t("¡Igualmente! | ¡Que | le | vaya | bien!", "Likewise! | (I hope) | (for) you | it-goes | well!", "You too! Take care!")],
+    closing_reply: [t("De nada. | ¡Que | le | vaya | bien!", "You're welcome. | May | (for) you | it-go | well!", "You're welcome. Take care!")],
+    you_too: [t("¡Igualmente! | ¡Que | le | vaya | bien!", "Likewise! | May | (for) you | it-go | well!", "You too! Take care!")],
   },
   domains: { num: () => DAY_STEPS },
 
@@ -1125,7 +1125,7 @@ export const passport: SituationDef = {
       { id: "b_sure", s: t("Claro.", "Sure.", "Sure.") },
     ] },
     days: { lt: "Ask politely for more days", items: [
-      { id: "dy_more", s: t("¿Me | puede | dar | treinta | días, | por favor?", "(To) me | can you | give | thirty | days, | please?", "Could you give me thirty days, please?") },
+      { id: "dy_more", s: t("¿Puede | darme | treinta | días, | por favor?", "Can you | give me | thirty | days, | please?", "Could you give me thirty days, please?") },
       { id: "dy_more2", s: t("Disculpe, | es que | voy | a | estar | un | mes.", "Excuse me, | it's just that | I'm going | to | be | a | month.", "Excuse me, but I'll be here for a month.") },
       { id: "r_fly", s: t("Mi | vuelo | de | regreso | es | el | veinte | de | junio.", "My | flight | of | return | is | on | the twentieth | of | June.", "My return flight is on June 20th.", { flags: { 5: "el before a date: English says on." }, spain: t("Mi | vuelo | de | vuelta | es | el | veinte | de | junio.", "My | flight | of | return | is | on | the twentieth | of | June.", "My return flight is on June 20th.") }) },
       { id: "dy_ok", s: t("Con | quince | días | está bien.", "With | fifteen | days | it's fine.", "Fifteen days is fine.") },

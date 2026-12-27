@@ -274,15 +274,15 @@ export const tienda: SituationDef = {
       "A small is twenty-five pesos, and a large is thirty-five.",
       { spain: t("El | pequeño | cuesta | veinticinco | pesos, | y | el | grande, | treinta y cinco.", "The | small | costs | twenty-five | pesos, | and | the | large, | thirty-five.",
         "A small is twenty-five pesos, and a large is thirty-five.") })],
-    coffee_served: [t("Aquí tiene | su | café. | El | azúcar | y | la | crema | están | junto | a | la | cafetera.", "Here's | your | coffee. | The | sugar | and | the | creamer | are | next | to | the | coffee maker.",
+    coffee_served: [t("Aquí tiene | su | café. | El | azúcar | y | la | crema | están | junto | a | la | cafetera.", "Here's | your | coffee. | The | sugar | and | the | cream | are | next | to | the | coffee maker.",
       "Here's your coffee. Sugar and creamer are by the coffee maker.",
       { spain: t("Aquí tiene | su | café. | El | azúcar | y | la | leche | están | junto | a | la | cafetera.", "Here's | your | coffee. | The | sugar | and | the | milk | are | next | to | the | coffee maker.",
         "Here's your coffee. Sugar and milk are by the coffee maker.") })],
-    coffees_served: [t("Aquí tiene | sus | cafés. | El | azúcar | y | la | crema | están | junto | a | la | cafetera.", "Here are | your | coffees. | The | sugar | and | the | creamer | are | next | to | the | coffee maker.",
+    coffees_served: [t("Aquí tiene | sus | cafés. | El | azúcar | y | la | crema | están | junto | a | la | cafetera.", "Here are | your | coffees. | The | sugar | and | the | cream | are | next | to | the | coffee maker.",
       "Here are your coffees. Sugar and creamer are by the coffee maker.",
       { spain: t("Aquí tiene | sus | cafés. | El | azúcar | y | la | leche | están | junto | a | la | cafetera.", "Here are | your | coffees. | The | sugar | and | the | milk | are | next | to | the | coffee maker.",
         "Here are your coffees. Sugar and milk are by the coffee maker.") })],
-    sugar: [t("El | azúcar | y | la | crema | están | junto | a | la | cafetera.", "The | sugar | and | the | creamer | are | next | to | the | coffee maker.", "Sugar and creamer are by the coffee maker.",
+    sugar: [t("El | azúcar | y | la | crema | están | junto | a | la | cafetera.", "The | sugar | and | the | cream | are | next | to | the | coffee maker.", "Sugar and creamer are by the coffee maker.",
       { spain: t("El | azúcar | y | la | leche | están | junto | a | la | cafetera.", "The | sugar | and | the | milk | are | next | to | the | coffee maker.", "Sugar and milk are by the coffee maker.") })],
     fresh_yes: [
       t("Sí, | lo | acabo de | hacer.", "Yes, | it | I-have-just | made.", "Yes, I just made it.", { flags: { 1: "lo: “it” (el café), an object pronoun." } }),
@@ -408,10 +408,10 @@ export const tienda: SituationDef = {
     tip_thanks: [t("¡Ay, | gracias, | muy | amable!", "Oh, | thanks, | very | kind!", "Oh, thank you, that's very kind!")],
     extra_due: [t("Claro. | Son | {$price} | más.", "Sure. | That's | {$price} | more.", "Sure. That's {$price} more.")],
     bye: [
-      t("¡Que | le | vaya | bien!", "(I hope) | (for) you | it-goes | well!", "Take care!"),
+      t("¡Que | le | vaya | bien!", "May | (for) you | it-go | well!", "Take care!"),
       t("¡Buen | viaje!", "Good | trip!", "Have a good trip!"),
     ],
-    bye_nothing: [t("Está bien. | ¡Que | le | vaya | bien!", "It's fine. | (I hope) | (for) you | it-goes | well!", "No problem. Take care!")],
+    bye_nothing: [t("Está bien. | ¡Que | le | vaya | bien!", "It's fine. | May | (for) you | it-go | well!", "No problem. Take care!")],
   },
 
   domains: {

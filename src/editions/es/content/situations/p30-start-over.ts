@@ -409,7 +409,7 @@ export const startOver: SituationDef = {
       "no (va a volver a pasar | se va a repetir | volvera a pasar) [te lo prometo] #h:wont_happen", "(nunca | jamas | nunca mas) (va a volver a pasar | se va a repetir | volvera a pasar | va a pasar | pasara)",
       "te (lo)? prometo que (no (va a volver a pasar | se va a repetir | vuelve a pasar) | voy a (llamarte | estar ahi | cambiar) | va a ser diferente)", "te prometo que te voy a (llamar | buscar | visitar) [mas | mas seguido | mas a menudo]",
       "hechos no palabras [ya veras] #h:words_cheap", "ya (veras | lo veras)",
-      "(te voy a | voy a) (llamar | buscar | visitar | ver) (mas seguido | mas a menudo | mas) [te lo prometo] #h:call_more", "te (llamo | llamaré) mas (seguido | a menudo) [te lo prometo]",
+      "[te] prometo (llamarte | buscarte | visitarte) (mas seguido | mas a menudo | mas) #h:call_more", "(te voy a | voy a) (llamar | buscar | visitar | ver) (mas seguido | mas a menudo | mas) [te lo prometo]", "te (llamo | llamaré) mas (seguido | a menudo) [te lo prometo]",
       "(voy a | te prometo que voy a) estar (ahi | contigo | presente) [para (tu cumpleanos | las carnes asadas | ti)] [de ahora en adelante]",
       "(nunca | jamas) (voy a volver a | vuelvo a) (decir | hacer) (eso | algo asi)", "nunca (mas voy a | volveré a) desaparecer",
       "voy a (ser | hacerlo) mejor", "voy a ser (un mejor amigo | una mejor amiga)", "te lo (voy a demostrar | demostraré)",
@@ -774,7 +774,7 @@ export const startOver: SituationDef = {
     make_up: {
       lt: "Ask how you can make it up to him",
       items: [
-        { id: "make_it_up", s: t("¿Cómo | te | lo | puedo | compensar?", "How | (to) you | it | I-can | make up?", "How can I make it up to you?") },
+        { id: "make_it_up", s: t("¿Cómo | puedo | compensarte?", "How | can-I | make it up to you?", "How can I make it up to you?") },
         { id: "what_do", s: t("¿Qué | puedo | hacer | para | arreglarlo?", "What | I-can | do | to | fix it?", "What can I do to fix this?") },
         { id: "buy_dinner", s: t("Déjame | invitarte | a | cenar.", "Let me | treat you | to | dinner.", "Let me buy you dinner."),
           note: "Invitar: you pay." },
@@ -786,8 +786,8 @@ export const startOver: SituationDef = {
       items: [
         { id: "wont_happen", s: t("No se va a repetir.", "It's not going to happen again.", "It won't happen again.", { flags: { 0: "Ir a + infinitive looks ahead. Repetirse means “happen again.”" } }) },
         { id: "words_cheap", s: t("Hechos, | no | palabras. | Ya | verás.", "Actions, | not | words. | Already | you'll-see.", "Actions, not words. You'll see.") },
-        { id: "call_more", s: t("Te | voy a llamar | más seguido. | Te | lo | prometo.", "You | I'm-going-to-call | more often. | (To) you | it | I-promise.",
-          "I'll call more often. I promise.", { flags: { 1: "Ir a + infinitive looks ahead. Voy a llamar means “I’m going to call.”" }, spain: t("Te | voy a llamar | más a menudo. | Te | lo | prometo.", "You | I'm-going-to-call | more often. | (To) you | it | I-promise.", "I'll call more often. I promise.", { flags: { 1: "Ir a + infinitive looks ahead. Voy a llamar means “I’m going to call.”" } }) }) },
+        { id: "call_more", s: t("Prometo | llamarte | más seguido.", "I-promise | to-call-you | more often.", "I promise to call more often.",
+          { spain: t("Prometo | llamarte | más a menudo.", "I-promise | to-call-you | more often.", "I promise to call more often.") }) },
       ],
     },
     deal: {

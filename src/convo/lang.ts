@@ -133,6 +133,9 @@ export interface LangPack {
   noNegates?(toks: Tokens, i: number): boolean;
   /** "I want" read as "I would like" when nothing else was understood, or null. */
   wantAsWouldLike(toks: Tokens): Tokens | null;
+  /** Pronouns said after the verb, read as said before it, the way most patterns have them (Spanish "¿Puede darme…?" as
+   *  "¿Me puede dar…?", "Voy a pensarlo" as "Lo voy a pensar"); null if there are none. Off where the language has none. */
+  cliticsFirst?(toks: Tokens): Tokens | null;
   /** A goodbye followed by this word is no goodbye ("I have to go | to the airport"). */
   leavingContinues: ReadonlySet<string>;
 

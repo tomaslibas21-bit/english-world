@@ -696,7 +696,7 @@ export const neighbor: SituationDef = {
       "(me)? (le)? (da | daria | das #tip:tu_older) de comer a (mi gato | mi perro | mis peces | mi gata) [@away] [@away]",
     ] },
     take_package: { patterns: [
-      "(me)? @could (recibir | recoger | guardar | agarrar) (un | mi | el) @pkg [@away | el {day} | manana] #h:package",
+      "(me)? @could (recibir | recoger | guardar | agarrar) (un | mi | el) @pkg [por mi] [@away | el {day} | manana] #h:package",
       "me (recibe | guarda) (un | mi | el) @pkg [@away | el {day} | manana] [por favor]",
       "(espero | estoy esperando) (un | una)? @pkg [@away | el {day} | manana] [(me lo | lo) @could (recibir | guardar)]",
       "si (llega | viene) (un | mi) @pkg [@away | el {day} | manana] [(me lo | lo) @could (recibir | guardar)]",
@@ -838,8 +838,8 @@ export const neighbor: SituationDef = {
     intro_again: [
       t("Perdón, | ¿usted | es | {m:nuevo|f:nueva} | en | el | edificio?", "Sorry, | you | are | new | in | the | building?", "Sorry, are you new in the building?"),
     ],
-    not_neighbor: [t("¡Ay, | perdón! | Me confundí.", "Oh, | sorry! | My mistake.", "Oh, sorry! My mistake.",
-        { spain: t("¡Ay, | perdón! | Me he confundido.", "Oh, | sorry! | My mistake.", "Oh, sorry! My mistake.") })],
+    not_neighbor: [t("¡Ay, | perdón! | Me confundí.", "Oh, | sorry! | I got confused.", "Oh, sorry! My mistake.",
+        { spain: t("¡Ay, | perdón! | Me he confundido.", "Oh, | sorry! | I've gotten confused.", "Oh, sorry! My mistake.") })],
     rita_nice: [
       t("¡Mucho gusto! | Yo | soy | Guadalupe, | pero | todos | me | dicen | Doña | Lupita.", "Nice to meet you! | I | am | Guadalupe, | but | everyone | me | they-call | Doña | Lupita.",
         "Nice to meet you! I'm Guadalupe, but everyone calls me Doña Lupita.", { flags: { 8: DONA } }),
@@ -1240,7 +1240,7 @@ export const neighbor: SituationDef = {
 
     // --- the global intents in usted (see the note at the top) ---
     bye_usted: [
-      t("¡Adiós! | ¡Que | le | vaya | bien!", "Bye! | (I hope) | for you | it-goes | well!", "Bye! Take care!"),
+      t("¡Adiós! | ¡Que | le | vaya | bien!", "Bye! | May | (for) you | it-go | well!", "Bye! Take care!"),
       t("¡Cuídese | mucho!", "Take care | a lot!", "Take care of yourself!"),
     ],
     howareyou_reply: [
@@ -1309,11 +1309,11 @@ export const neighbor: SituationDef = {
     favor: {
       lt: "Ask a favor",
       items: [
-        { id: "water_plants", s: t("¿Me | podría | regar | las | plantas | la | próxima | semana?", "(For) me | could-you | water | the | plants | — | next | week?",
-          "Could you water my plants next week?", { flags: { 5: "la próxima semana: next week; the article has no English word." } }) },
-        { id: "package", s: t("¿Me | podría | recibir | un | paquete | el | lunes?", "(For) me | could-you | take in | a | package | on | Monday?",
-          "Could you take in a package for me on Monday?", { flags: { 5: EL_DAY } }) },
-        { id: "ask_favor", s: t("¿Le | puedo | pedir | un | favor?", "(Of) you | I-can | ask | a | favor?", "Can I ask you a favor?") },
+        { id: "water_plants", s: t("¿Podría | regar | mis | plantas | la | próxima | semana?", "Could-you | water | my | plants | — | next | week?", "Could you water my plants next week?",
+          { flags: { 4: "la próxima semana: next week; the article has no English word." } }) },
+        { id: "package", s: t("¿Podría | recibir | un | paquete | por | mí | el | lunes?", "Could-you | receive | a | package | for | me | on | Monday?", "Could you take in a package for me on Monday?",
+          { flags: { 6: EL_DAY } }) },
+        { id: "ask_favor", s: t("¿Puedo | pedirle | un | favor?", "Can-I | ask you | a | favor?", "Can I ask you a favor?") },
       ],
     },
     away: {
@@ -1331,10 +1331,10 @@ export const neighbor: SituationDef = {
           { spain: t("¿Me | deja | {X.the}?", "(To) me | you-lend | {X.the}?", "Could I borrow your {X}?") }), only: (e) => !e.attrs?.mass,
           note: "Mexicans say “¿Me presta…?” (will you lend me…?) to borrow something.",
           noteSpain: "In Spain, “¿Me deja…?” (literally: will you let me have…?) is the usual way to borrow something; “¿Me presta…?” works too." },
-        { id: "borrow_some", s: t("¿Me | podría | dar | un | poco | de | {X}?", "(To) me | could-you | give | a | little | of | {X}?", "Could you spare a little {X}?"),
+        { id: "borrow_some", s: t("¿Podría | darme | un | poco | de | {X}?", "Could-you | give me | a | little | of | {X}?", "Could you spare a little {X}?"),
           only: (e) => !!e.attrs?.mass && !e.attrs?.count },
         // eggs are counted: "dos huevos" (the hint said "un poco de huevos")
-        { id: "borrow_two", s: t("¿Me | podría | dar | dos | {X}?", "(To) me | could-you | give | two | {X}?", "Could you spare two {X}?"),
+        { id: "borrow_two", s: t("¿Podría | darme | dos | {X}?", "Could-you | give me | two | {X}?", "Could you spare two {X}?"),
           only: (e) => !!e.attrs?.count },
         { id: "have_one", s: t("¿Tiene | {X.np}?", "Do you have | {X.np}?", "Do you have {X.np}?"), only: (e) => !e.attrs?.mass },
       ],
@@ -1349,9 +1349,7 @@ export const neighbor: SituationDef = {
         { id: "little_party", s: t("Hicimos | una | reunión | con | unos | amigos.", "We-had | a | get-together | with | some | friends.", "We had a few friends over.",
         { spain: t("Hicimos | una | cena | con | unos | amigos.", "We-had | a | dinner | with | some | friends.", "We had dinner with a few friends.") }) },
         { id: "my_birthday", s: t("Fue | mi | cumpleaños.", "It-was | my | birthday.", "It was my birthday.") },
-        { id: "turn_down", s: t("¿Le | podría | bajar | un | poquito | a | la | música?", "(To) it | could-you | turn down | a | little bit | — | the | music?",
-          "Could you turn the music down a little?", { flags: { 0: "le … a la música: Spanish names the music twice (bajarle a la música).", 5: "a has no English word here." },
-        spain: t("¿Podría | bajar | un | poquito | la | música?", "Could-you | turn down | a | little bit | the | music?", "Could you turn the music down a little?", { flags: {} }) }) },
+        { id: "turn_down", s: t("¿Podría | bajar | un | poquito | la | música?", "Could-you | turn down | a | little bit | the | music?", "Could you turn the music down a little?") },
       ],
     },
     coffee: {
@@ -1387,7 +1385,7 @@ export const neighbor: SituationDef = {
       items: [
         { id: "s_thanks", s: t("¡Muchas | gracias!", "Many | thanks!", "Thank you so much!") },
         { id: "so_kind", s: t("¡Qué | amable!", "How | kind!", "That's so kind of you!") },
-        { id: "star", s: t("¡Es | usted | un | amor!", "Are | you | a | love!", "You're a sweetheart!", { flags: { 3: "un amor: “a sweetheart”, warm praise." },
+        { id: "star", s: t("¡Es | usted | un | amor!", "You-are | (you) | a | love!", "You're a sweetheart!", { flags: { 3: "un amor: “a sweetheart”, warm praise." },
           spain: t("¡Es | usted | un | sol!", "Are | you | a | sun!", "You're a sweetheart!", { flags: { 3: "un sol: “a sweetheart” (literally: a sun), warm praise in Spain." } }) }) },
       ],
     },
@@ -1643,6 +1641,7 @@ export const neighbor: SituationDef = {
     { say: "¿Me podría regar las plantas la próxima semana?", intent: "water_plants" },
     { say: "¿Podrías regar mis plantas mientras no estoy?", intent: "water_plants" },
     { say: "¿Me podría recibir un paquete el lunes?", intent: "take_package" },
+    { say: "¿Podría recibir un paquete por mí el lunes?", intent: "take_package" },
     { say: "Estoy esperando un paquete mañana, ¿me lo puede recibir?", intent: "take_package" },
     { say: "¿Me presta su escalera?", intent: "borrow", slots: { thing: "escalera" } },
     { say: "¿Tiene un taladro?", intent: "borrow", slots: { thing: "taladro" } },

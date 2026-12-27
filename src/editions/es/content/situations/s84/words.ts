@@ -477,7 +477,7 @@ export const eveningHints: Record<string, HintGroup> = {
   pc_topic_hobby_reply: { lt: "Talk about cooking together", items: [
     { id: "bt_help", s: t("Yo | te ayudo.", "I | help-you.", "I'll help you.") },
     { id: "bt_dishes", s: t("Yo | lavo | los | platos.", "I | wash | the | dishes.", "I'll do the dishes.", { spain: t("Yo | friego | los | platos.", "I | wash | the | dishes.", "I'll do the dishes.") }) },
-    { id: "bt_what_cook", s: t("¿Qué | me | vas a | cocinar?", "What | for-me | are-you-going-to | cook?", "What are you going to make me?") },
+    { id: "bt_what_cook", s: t("¿Qué | vas a | cocinarme?", "What | are-you-going-to | cook-(for)-me?", "What are you going to make me?") },
   ] },
   pc_topic_travel_reply: { lt: "Say why you travel", items: [
     { id: "bt_food", s: t("Por | la | comida.", "For | the | food.", "For the food.") },
@@ -599,13 +599,13 @@ export const eveningHints: Record<string, HintGroup> = {
     { id: "me_cumbia_no", s: t("Gracias, | pero | prefiero | que | no.", "Thanks, | but | I-prefer | that | not.", "Thanks, but I'd rather not.") },
   ] },
   pc_end_wait_reply: { lt: "Ask to meet again or say goodbye", items: [
-    { id: "me_ask", s: t("¿Te | puedo | volver a | ver?", "You | can-I | again | see?", "Can I see you again?") },
+    { id: "me_ask", s: t("¿Puedo | verte | otra vez?", "Can-I | see you | again?", "Can I see you again?") },
     { id: "me_thanks", s: t("Gracias | por | esta | noche.", "Thanks | for | this | night.", "Thanks for tonight.") },
     { id: "me_wait_no", s: t("Prefiero | dejarlo | aquí.", "I-prefer | to-leave-it | here.", "I'd rather leave it here.") },
   ] },
   pc_end_coffee_reply: { lt: "Answer the coffee invitation", items: [
     { id: "me_coffee", s: t("Sí, | un | café | suena | bien.", "Yes, | a | coffee | sounds | good.", "Yes, coffee sounds good.") },
-    { id: "me_think", s: t("¿Lo | puedo | pensar?", "It | can-I | think-over?", "Can I think it over?") },
+    { id: "me_think", s: t("¿Puedo | pensarlo?", "Can-I | think-it-over?", "Can I think it over?") },
     { id: "me_coffee_no", s: t("No, | pero | gracias.", "No, | but | thanks.", "No, but thank you.") },
   ] },
   pc_end_decline_reply: { lt: "Politely decline to meet again", items: [

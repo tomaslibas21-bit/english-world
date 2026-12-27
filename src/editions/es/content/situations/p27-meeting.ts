@@ -1531,7 +1531,7 @@ export const meeting: SituationDef = {
     ],
     v_q_answer: [
       t("Porque | el | director | la | quiere | para | el | viernes. | Y | porque | lo | digo | yo. | Es broma. | Bueno, | más o menos.",
-        "Because | the | CEO | it | wants | by | — | Friday. | And | because | so | I-say | myself. | Just kidding. | Well, | more or less.",
+        "Because | the | director | it | wants | by | — | Friday. | And | because | so | I-say | myself. | Just kidding. | Well, | more or less.",
         "Because the CEO wants it by Friday. And because I said so. Kidding. Mostly.", { flags: { 3: F_LA, 6: F_ART } }),
     ],
     v_not_convinced: [
@@ -1690,7 +1690,7 @@ export const meeting: SituationDef = {
       t("¿Un | correo | a | los | clientes? | Bueno. | Eso | es | fácil.", "An | email | to | the | customers? | Okay. | That | is | easy.", "An email to customers? Fine. That's easy."),
     ],
     v_a_fix: [
-      t("¿Arreglar | los | errores | primero? | Está bien, | es | justo.", "Fix | the | bugs | first? | Okay, | it's | fair.", "Fix the bugs first? Fine, that's fair.", { spain: t("¿Arreglar | los | errores | primero? | Vale, | es | justo.", "Fix | the | bugs | first? | Okay, | it's | fair.", "Fix the bugs first? Fine, that's fair.") }),
+      t("¿Arreglar | los | errores | primero? | Está bien, | es | justo.", "Fix | the | errors | first? | Okay, | it's | fair.", "Fix the bugs first? Fine, that's fair.", { spain: t("¿Arreglar | los | errores | primero? | Vale, | es | justo.", "Fix | the | errors | first? | Okay, | it's | fair.", "Fix the bugs first? Fine, that's fair.") }),
     ],
     v_a_other: [
       t("Mmm. | Interesante. | Sigue.", "Hmm. | Interesting. | Go on.", "Hmm. Interesting. Go on."),
@@ -1860,7 +1860,7 @@ export const meeting: SituationDef = {
     alt: {
       lt: "Suggest another way",
       items: [
-        { id: "look_another_way", s: t("¿Lo | podríamos | ver | de otra forma?", "It | we-could | see | another way?", "Could we look at it another way?"), note: "From the song." },
+        { id: "look_another_way", s: t("¿Podríamos | verlo | de otra forma?", "Could we | see it | another way?", "Could we look at it another way?"), note: "From the song." },
         { id: "have_we_considered", s: t("¿Ya | consideramos | un | lanzamiento de prueba?", "Already | we-considered | a | soft launch?", "Have we considered a soft launch?", { spain: t("¿Hemos pensado | en | un | lanzamiento de prueba?", "Have we thought | about | a | soft launch?", "Have we considered a soft launch?") }),
           note: "From the song. Mexicans use ya with the simple past here.", noteSpain: "From the song. Spain uses the present perfect here: ¿Hemos pensado…?" },
         { id: "what_if", s: t("¿Y si | dejamos | la | página | vieja | un | mes | más?", "What if | we-leave | the | site | old | a | month | more?", "What if we keep the old site for another month?"),

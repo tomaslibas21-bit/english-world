@@ -1030,8 +1030,8 @@ export const inviteCall: SituationDef = {
     accept: [
       t("¿En serio? | ¡Me encantaría!", "Really? | I'd love to!", "Are you kidding? I'd love to!"),
       t("¡Ay, | sí! | ¡Me encantaría!", "Oh, | yes! | I'd love to!", "Oh my gosh, yes! I'd love to!"),
-      t("¡Qué padre! | ¡Cuenta conmigo!", "How cool! | Count me in!", "Cool! Count me in!", { flags: { 0: MEX + "qué padre = how cool." },
-        neutral: t("¡Qué | bien! | ¡Cuenta conmigo!", "How | nice! | Count me in!", "Great! Count me in!", { flags: {} }) }),
+      t("¡Qué padre! | ¡Cuenta conmigo!", "How cool! | Count on me!", "Cool! Count me in!", { flags: { 0: MEX + "qué padre = how cool." },
+        neutral: t("¡Qué | bien! | ¡Cuenta conmigo!", "How | nice! | Count on me!", "Great! Count me in!", { flags: {} }) }),
       t("¡Sí! | ¡Claro que sí! | ¡Gracias!", "Yes! | Of course! | Thanks!", "Yes! Of course! Thank you!"),
     ],
     already_yes: [
@@ -1273,7 +1273,7 @@ export const inviteCall: SituationDef = {
         { id: "inv_how_about", s: t("¿Qué tal si | vamos | a | un | concierto | de | {X}?", "How about if | we-go | to | a | concert | of | {X}?", "How about going to a {X} concert?"), register: "casual" },
         { id: "inv_lets", s: t("¿Vamos | a | un | concierto | de | {X} | el | viernes?", "Shall we go | to | a | concert | of | {X} | on | Friday?", "Want to go to a {X} concert on Friday?", { flags: { 6: ON } }), register: "casual" },
         { id: "inv_feel_like", s: t("¿Tienes | ganas | de | ir | a | un | concierto?", "Do you have | desire | of | to go | to | a | concert?", "Do you feel like going to a concert?") },
-        { id: "inv_invite", s: t("Te | quiero | invitar | a | un | concierto | de | {X}.", "You | I-want | to invite | to | a | concert | of | {X}.", "I'd like to invite you to a {X} concert.") },
+        { id: "inv_invite", s: t("Quiero | invitarte | a | un | concierto | de | {X}.", "I-want | to invite you | to | a | concert | of | {X}.", "I'd like to invite you to a {X} concert.") },
         { id: "inv_wondering", s: t("Quería | ver | si | te | gustaría | venir.", "I-wanted | to see | if | (to) you | it-would-please | to come.", "I was wondering if you'd like to come."),
           register: "polite", note: "A soft, friendly way to invite." },
         { id: "inv_animas", s: t("¿Te animas?", "Are you up for it?", "Are you in?"), register: "casual", note: "Very common among friends: “Are you up for it?”" },
@@ -1364,7 +1364,7 @@ export const inviteCall: SituationDef = {
         { id: "rep_love", s: t("¡Me encantaría!", "I'd love to!", "I'd love to!") },
         { id: "rep_cant", s: t("Perdón, | no puedo. | Estoy | {m:ocupado|f:ocupada}.", "Sorry, | I can't. | I-am | busy.", "Sorry, I can't. I'm busy.") },
         { id: "rep_another", s: t("Será | para | la | próxima.", "It-will-be | for | the | next one.", "Maybe next time.") },
-        { id: "rep_count_in", s: t("¡Claro! | ¡Cuenta conmigo!", "Sure! | Count me in!", "Sure! Count me in!"), register: "casual" },
+        { id: "rep_count_in", s: t("¡Claro! | ¡Cuenta conmigo!", "Sure! | Count on me!", "Sure! Count me in!"), register: "casual" },
         { id: "rep_plans", s: t("Gracias, | pero | ya | tengo | planes.", "Thanks, | but | already | I-have | plans.", "Thanks, but I already have plans.") },
       ],
     },

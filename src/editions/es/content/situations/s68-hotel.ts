@@ -65,13 +65,13 @@ const rows = (list: { lt: string; hint?: string }[]): Suggestion[] => list.filte
 // The hotel's other questions (checkout time, bags, taxi, ocean view, parking), each left out once asked or answered.
 const Q_MORE: HintItem[] = [
   { id: "q_checkout", s: t("¿A | qué | hora | es | la | salida?", "At | what | time | is | the | checkout?", "What time is checkout?") },
-  { id: "q_luggage", s: t("¿Puedo | dejar | mis | maletas | aquí | después | de | salir?", "Can I | leave | my | bags | here | after | — | leaving?", "Can I leave my bags here after checkout?", { flags: { 6: "de links después to the infinitive; English after already carries this link." } }) },
-  { id: "q_taxi", s: t("¿Me | puede | pedir | un | taxi?", "(For) me | can you | order | a | taxi?", "Could you call me a taxi?") },
+  { id: "q_luggage", s: t("¿Puedo | dejar | mis | maletas | aquí | después | de | salir?", "Can I | leave | my | suitcases | here | after | — | leaving?", "Can I leave my bags here after checkout?", { flags: { 6: "de links después to the infinitive; English after already carries this link." } }) },
+  { id: "q_taxi", s: t("¿Puede | pedirme | un | taxi?", "Can you | order me | a | taxi?", "Could you call me a taxi?") },
   { id: "q_view", s: t("¿Tiene | una | habitación | con | vista | al | mar?", "Do you have | a | room | with | view | of the | sea?", "Do you have a room with an ocean view?") },
   { id: "q_parking", s: t("¿Tienen | estacionamiento?", "Do you have | parking?", "Do you have parking?", { spain: t("¿Tienen | aparcamiento?", "Do you have | parking?", "Do you have parking?") }) },
 ];
 // A problem visit's other wishes: towels, the Wi-Fi password, the new room's floor (only after a move to 518).
-const Q_TOWELS: HintItem = { id: "q_towels", s: t("¿Me | puede | traer | más | toallas?", "(To) me | can you | bring | more | towels?", "Could you bring me some more towels?") };
+const Q_TOWELS: HintItem = { id: "q_towels", s: t("¿Puede | traerme | más | toallas?", "Can you | bring me | more | towels?", "Could you bring me some more towels?") };
 const Q_WIFI: HintItem = { id: "q_wifi", s: t("¿Cuál | es | la | contraseña | del | wifi?", "What | is | the | password | of the | Wi-Fi?", "What's the Wi-Fi password?") };
 const Q_PROBLEM: HintItem[] = [
   Q_TOWELS, Q_WIFI,
@@ -437,9 +437,9 @@ export const hotel: SituationDef = {
 
   lines: {
     greet: [
-      t("¡Buenas tardes! | ¡{m:Bienvenido|f:Bienvenida} | al | Hotel | Mar Azul! | ¿Tiene | reservación?", "Good afternoon! | Welcome | to the | Hotel | Blue Sea! | Do you have | a reservation?", "Good afternoon! Welcome to Hotel Mar Azul! Do you have a reservation?", { spain: t("¡Buenas tardes! | ¡{m:Bienvenido|f:Bienvenida} | al | Hotel | Mar Azul! | ¿Tiene | reserva?", "Good afternoon! | Welcome | to the | Hotel | Blue Sea! | Do you have | a reservation?", "Good afternoon! Welcome to Hotel Mar Azul! Do you have a reservation?") }),
+      t("¡Buenas tardes! | ¡{m:Bienvenido|f:Bienvenida} | al | Hotel | Mar Azul! | ¿Tiene | reservación?", "Good afternoon! | Welcome | to the | Hotel | Mar Azul! | Do you have | a reservation?", "Good afternoon! Welcome to Hotel Mar Azul! Do you have a reservation?", { spain: t("¡Buenas tardes! | ¡{m:Bienvenido|f:Bienvenida} | al | Hotel | Mar Azul! | ¿Tiene | reserva?", "Good afternoon! | Welcome | to the | Hotel | Blue Sea! | Do you have | a reservation?", "Good afternoon! Welcome to Hotel Mar Azul! Do you have a reservation?") }),
       t("¡Hola! | ¿En | qué | le | puedo | ayudar?", "Hi! | In | what | (to) you | can I | help?", "Hi! How can I help you?"),
-      t("¡Buenas tardes! | ¿Viene | a | registrarse?", "Good afternoon! | Are you here | to | check in?", "Good afternoon! Are you checking in?"),
+      t("¡Buenas tardes! | ¿Viene | a | registrarse?", "Good afternoon! | Are you coming | to | check in?", "Good afternoon! Are you checking in?"),
     ],
     ask_help: [t("¿En | qué | le | puedo | ayudar?", "In | what | (to) you | can I | help?", "How can I help you?")],
     ack: [t("Perfecto.", "Perfect.", "Perfect."), t("Muy | bien.", "Very | good.", "Okay."), t("Claro.", "Sure.", "Sure.")],
@@ -484,7 +484,7 @@ export const hotel: SituationDef = {
     deposit_required: [t("Entiendo. | Para | entregar | la | habitación | necesitamos | una | garantía: | tarjeta | o | depósito | en efectivo.", "I understand. | To | hand over | the | room | we need | a | security deposit: | card | or | deposit | in cash.", "I understand. We need a card or cash deposit before we can give you the room.")],
     lodging_tax: [t("El | impuesto | de | hospedaje, | del | 5%, | no está | incluido; | se suma | a | su | cuenta.", "The | tax | on | lodging, | of | 5%, | isn't | included; | it's added | to | your | bill.", "The 5% lodging tax isn't included; it's added to your bill.", { flags: { 4: "del 5%: Spanish gives the rate after the noun, with de + el." }, say: "El impuesto de hospedaje, del cinco por ciento, no está incluido; se suma a su cuenta." })],
     tax_info: [t("Es | un | impuesto | del | estado: | el | 5% | de | la | tarifa. | No está | incluido; | se suma | a | su | cuenta, | por separado.", "It's | a | tax | of the | state: | — | 5% | of | the | rate. | It isn't | included; | it's added | to | your | bill, | separately.", "It's a state tax: 5% of the room rate. It isn't included; it's added to your bill separately.", { flags: { 5: "Spanish puts el before a percentage; English has no article." }, say: "Es un impuesto del estado: el cinco por ciento de la tarifa. No está incluido; se suma a su cuenta, por separado." })],
-    eco_fee: [t("Además, | el | municipio | cobra | un | derecho | ambiental: | unos | {$price} | por | noche | por | la | primera | persona, | y | menos | por | cada | persona | más.", "Also, | the | town | charges | a | fee | environmental: | about | {$price} | per | night | for | the | first | person, | and | less | for | each | person | more.", "The town also charges an environmental fee: about {$price} a night for the first guest, and less for each additional guest.", { flags: { 5: "derecho: here a fee charged by a government, not a right.", 7: "unos before an amount means about, roughly." } })],
+    eco_fee: [t("Además, | el | municipio | cobra | un | derecho | ambiental: | unos | {$price} | por | noche | por | la | primera | persona, | y | menos | por | cada | persona | más.", "Besides, | the | town | charges | a | fee | environmental: | about | {$price} | per | night | for | the | first | person, | and | less | for | each | person | more.", "The town also charges an environmental fee: about {$price} a night for the first guest, and less for each additional guest.", { flags: { 5: "derecho: here a fee charged by a government, not a right.", 7: "unos before an amount means about, roughly." } })],
     ask_sign: [t("Firme | aquí | en | la | hoja | de | registro, | por favor.", "Sign | here | on | the | sheet | of | registration, | please.", "Please sign the registration form here."), t("¿Puede | firmar | aquí, | por favor?", "Can you | sign | here, | please?", "Could you sign here, please?")],
     sign_where: [t("Aquí, | abajo, | donde | dice | firma.", "Here, | at the bottom, | where | it says | signature.", "Here at the bottom, where it says signature.")],
     ask_keys: [t("¿Cuántas | llaves | necesita? | ¿Una | o | dos?", "How many | keys | do you need? | One | or | two?", "How many keys would you like? One or two?")],
@@ -515,7 +515,7 @@ export const hotel: SituationDef = {
     // a bare "Sí" / "Está bien" to the choice (noon free or two for 700) chooses neither
     late_which: [t("Entonces, | ¿al | mediodía | o | a | las | dos?", "So, | at | noon | or | at | — | two?", "So, noon or 2 p.m.?", { flags: { 5: "Spanish uses an article before clock times; English has no separate word." } })],
     late_price: [t("Hasta | las | dos | son | {$price}; | al | mediodía, | sin | costo.", "Until | — | two | it's | {$price}; | at | noon, | without | charge.", "Until 2 p.m. it's {$price}; noon is free.", { flags: { 1: "Spanish uses an article before clock times; English has no separate word." }, spain: t("Hasta | las | dos | son | {$price}; | al | mediodía, | sin | coste.", "Until | — | two | it's | {$price}; | at | noon, | without | charge.", "Until 2 p.m. it's {$price}; noon is free.", {flags: {1: "Spanish uses an article before clock times; English has no separate word."}}) })],
-    luggage_ok: [t("Con gusto. | Guardamos | sus | maletas | aquí | en | recepción.", "Gladly. | We'll keep | your | bags | here | at | reception.", "Of course. We can keep your bags here at the front desk.", { spain: t("Por supuesto. | Guardamos | sus | maletas | aquí | en | recepción.", "Of course. | We'll keep | your | bags | here | at | reception.", "Of course. We can keep your bags here at the front desk.") })],
+    luggage_ok: [t("Con gusto. | Guardamos | sus | maletas | aquí | en | recepción.", "Gladly. | We'll keep | your | suitcases | here | at | reception.", "Of course. We can keep your bags here at the front desk.", { spain: t("Por supuesto. | Guardamos | sus | maletas | aquí | en | recepción.", "Of course. | We'll keep | your | suitcases | here | at | reception.", "Of course. We can keep your bags here at the front desk.") })],
     taxi_when: [t("Claro. | ¿Para | qué | hora | lo | necesita?", "Sure. | For | what | time | it | do you need?", "Of course. What time do you need it?")],
     taxi_now: [t("Claro, | se lo | pido | enseguida.", "Sure, | it for you | I'll-order | right away.", "Sure, I'll call one for you right away.")],
     taxi_ok: [t("Muy | bien, | se lo | pido | para | esa | hora.", "Very | good, | it for you | I'll-order | for | that | time.", "Great, I'll arrange it for that time.")],
@@ -533,7 +533,7 @@ export const hotel: SituationDef = {
     quiet_ok: [t("Claro, | le | asigno | una | habitación | tranquila | en | el | quinto | piso.", "Sure, | (to) you | I'll-assign | a | room | quiet | on | the | fifth | floor.", "Of course, I'll put you in a quiet room on the fifth floor.", { spain: t("Claro, | le | asigno | una | habitación | tranquila | en | la | quinta | planta.", "Sure, | (to) you | I'll-assign | a | room | quiet | on | the | fifth | floor.", "Of course, I'll put you in a quiet room on the fifth floor.") })],
     twobeds_ok: [t("Claro, | le | doy | una | habitación | doble, | con | dos | camas.", "Sure, | (to) you | I'll-give | a | room | double, | with | two | beds.", "Of course, I'll give you a room with two beds.")],
     nonsmoking: [t("Todas | nuestras | habitaciones | son | para | no fumadores.", "All | our | rooms | are | for | nonsmokers.", "All our rooms are nonsmoking.")],
-    restaurant: [t("Le | recomiendo | el | Restaurante | El Muelle. | Está | a | dos | cuadras.", "(To) you | I-recommend | the | Restaurant | The Pier. | It's | at | two | blocks.", "I recommend Restaurante El Muelle. It's two blocks away.", { write: "Restaurante El Muelle · a dos cuadras", spell: "El Muelle", spain: t("Le | recomiendo | el | Restaurante | El Muelle. | Está | a | dos | calles.", "(To) you | I-recommend | the | Restaurant | The Pier. | It's | at | two | streets.", "I recommend Restaurante El Muelle. It's two blocks away.") })],
+    restaurant: [t("Le | recomiendo | el | Restaurante | El Muelle. | Está | a | dos | cuadras.", "(To) you | I-recommend | the | Restaurant | El Muelle. | It's | at | two | blocks.", "I recommend Restaurante El Muelle. It's two blocks away.", { write: "Restaurante El Muelle · a dos cuadras", spell: "El Muelle", spain: t("Le | recomiendo | el | Restaurante | El Muelle. | Está | a | dos | calles.", "(To) you | I-recommend | the | Restaurant | El Muelle. | It's | at | two | streets.", "I recommend Restaurante El Muelle. It's two blocks away.") })],
     // the 3D town: out of the hotel's door left to the corner of calle Flamboyán, then left up Flamboyán to the sea (72 m)
     beach: [t("La | playa | está | a | dos | minutos. | Saliendo, | a la izquierda, | y | en | la | esquina, | otra vez | a la izquierda, | hasta | el | mar.", "The | beach | is | at | two | minutes. | Going out, | to the left, | and | at | the | corner, | again | to the left, | as far as | the | sea.", "The beach is two minutes away. Go left out the door, then left again at the corner, all the way to the sea.", { spain: t("La | playa | está | a | dos | minutos. | Al salir, | a la izquierda, | y | en | la | esquina, | otra vez | a la izquierda, | hasta | el | mar.", "The | beach | is | at | two | minutes. | Going out, | to the left, | and | at | the | corner, | again | to the left, | as far as | the | sea.", "The beach is two minutes away. Go left out the door, then left again at the corner, all the way to the sea.") })],
     dollars: [t("Sí, | pero | al | tipo de cambio | del | hotel. | Le | conviene | más | en | pesos.", "Yes, | but | at the | exchange rate | of the | hotel. | (To) you | it-suits | more | in | pesos.", "Yes, but at the hotel's exchange rate. You're better off paying in pesos.")],
@@ -541,10 +541,10 @@ export const hotel: SituationDef = {
     wakeup: [t("Claro, | dejamos | programada | su | llamada.", "Sure, | we'll-leave | scheduled | your | call.", "Of course, we'll schedule your wake-up call.")],
     room_is: [t("Al | terminar | el | registro | le | doy | su | número | de | habitación.", "Upon | finishing | the | registration | (to) you | I'll-give | your | number | of | room.", "I'll give you your room number once you're checked in.")],
     checkin_now: [t("El | registro | es | a partir de | las | tres, | pero | su | habitación | ya | está | lista.", "The | check-in | is | from | — | three, | but | your | room | already | is | ready.", "Check-in starts at 3 p.m., but your room is ready now.", { flags: { 4: "Spanish uses an article before clock times; English has no separate word." } })],
-    room_not_ready: [t("Lo siento, | su | habitación | todavía | no está | lista. | Regrese | a | las | tres, | por favor. | ¿Gusta | dejar | sus | maletas | aquí | mientras tanto?", "I'm sorry, | your | room | still | isn't | ready. | Come back | at | — | three, | please. | Would you like | to leave | your | bags | here | in the meantime?", "I'm sorry, your room isn't ready yet. Please come back at 3 p.m. Would you like to leave your bags here in the meantime?", { flags: { 8: "Spanish uses an article before clock times; English has no separate word.", 11: "Mexican and very polite: “¿Gusta…?” = would you like…?" },
-      neutral: t("Lo siento, | su | habitación | todavía | no está | lista. | Regrese | a | las | tres, | por favor. | ¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "I'm sorry, | your | room | still | isn't | ready. | Come back | at | — | three, | please. | Do you want | to leave | your | bags | here | in the meantime?", "I'm sorry, your room isn't ready yet. Please come back at 3 p.m. Would you like to leave your bags here in the meantime?", { flags: { 8: "Spanish uses an article before clock times; English has no separate word." } }), spain: t("Lo siento, | su | habitación | todavía | no está | lista. | Vuelva | a | las | tres, | por favor. | ¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "I'm sorry, | your | room | still | isn't | ready. | Come back | at | — | three, | please. | Do you want | to leave | your | bags | here | in the meantime?", "I'm sorry, your room isn't ready yet. Please come back at 3 p.m. Would you like to leave your bags here in the meantime?", {flags: {8: "Spanish uses an article before clock times; English has no separate word."}}) })],
-    bags_offer: [t("¿Gusta | dejar | sus | maletas | aquí | mientras tanto?", "Would you like | to leave | your | bags | here | in the meantime?", "Would you like to leave your bags here in the meantime?", { flags: { 0: "Mexican and very polite: “¿Gusta…?” = would you like…?" },
-      neutral: t("¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "Do you want | to leave | your | bags | here | in the meantime?", "Would you like to leave your bags here in the meantime?"), spain: t("¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "Do you want | to leave | your | bags | here | in the meantime?", "Would you like to leave your bags here in the meantime?", { flags: {} }) })],
+    room_not_ready: [t("Lo siento, | su | habitación | todavía | no está | lista. | Regrese | a | las | tres, | por favor. | ¿Gusta | dejar | sus | maletas | aquí | mientras tanto?", "I'm sorry, | your | room | still | isn't | ready. | Come back | at | — | three, | please. | Would you like | to leave | your | suitcases | here | in the meantime?", "I'm sorry, your room isn't ready yet. Please come back at 3 p.m. Would you like to leave your bags here in the meantime?", { flags: { 8: "Spanish uses an article before clock times; English has no separate word.", 11: "Mexican and very polite: “¿Gusta…?” = would you like…?" },
+      neutral: t("Lo siento, | su | habitación | todavía | no está | lista. | Regrese | a | las | tres, | por favor. | ¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "I'm sorry, | your | room | still | isn't | ready. | Come back | at | — | three, | please. | Do you want | to leave | your | suitcases | here | in the meantime?", "I'm sorry, your room isn't ready yet. Please come back at 3 p.m. Would you like to leave your bags here in the meantime?", { flags: { 8: "Spanish uses an article before clock times; English has no separate word." } }), spain: t("Lo siento, | su | habitación | todavía | no está | lista. | Vuelva | a | las | tres, | por favor. | ¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "I'm sorry, | your | room | still | isn't | ready. | Come back | at | — | three, | please. | Do you want | to leave | your | suitcases | here | in the meantime?", "I'm sorry, your room isn't ready yet. Please come back at 3 p.m. Would you like to leave your bags here in the meantime?", {flags: {8: "Spanish uses an article before clock times; English has no separate word."}}) })],
+    bags_offer: [t("¿Gusta | dejar | sus | maletas | aquí | mientras tanto?", "Would you like | to leave | your | suitcases | here | in the meantime?", "Would you like to leave your bags here in the meantime?", { flags: { 0: "Mexican and very polite: “¿Gusta…?” = would you like…?" },
+      neutral: t("¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "Do you want | to leave | your | suitcases | here | in the meantime?", "Would you like to leave your bags here in the meantime?"), spain: t("¿Quiere | dejar | sus | maletas | aquí | mientras tanto?", "Do you want | to leave | your | suitcases | here | in the meantime?", "Would you like to leave your bags here in the meantime?", { flags: {} }) })],
     wait_lobby: [t("Muy | bien. | Le | aviso | apenas | esté | lista.", "Very | well. | (To) you | I'll-let-know | as soon as | it-is | ready.", "Okay. I'll let you know as soon as it's ready.",
       { flags: { 2: "Le: “you” (usted), the person she will tell." },
         spain: t("Muy | bien. | Le | aviso | en | cuanto | esté | lista.", "Very | well. | (To) you | I'll-let-know | as soon | as | it-is | ready.", "Okay. I'll let you know as soon as it's ready.",
@@ -618,12 +618,12 @@ export const hotel: SituationDef = {
     walk_price: { lt: "Say it’s too expensive or think it over", items: [
       { id: "wk_expensive", s: t("Está | demasiado | caro.", "It's | too | expensive.", "That's too expensive.", { spain: t("Es | demasiado | caro.", "It's | too | expensive.", "That's too expensive.") }) },
       { id: "wk_cheaper", s: t("¿Tiene | algo | más | barato?", "Do you have | anything | more | cheap?", "Do you have anything cheaper?") },
-      { id: "wk_think", s: t("Lo | voy | a | pensar.", "It | I'm going | to | think over.", "I'll think about it.") },
+      { id: "wk_think", s: t("Voy | a | pensarlo.", "I'm going | to | think it over.", "I'll think about it.") },
     ] },
     // the smaller single room is the cheapest: take it or think it over (no "anything cheaper?")
     walk_cheap: { lt: "Take the room or think it over", items: [
       { id: "wk_take_that", s: t("Sí, | me quedo | con | esa.", "Yes, | I'll stay | with | that one.", "Yes, I'll take that one.") },
-      { id: "wk_think", s: t("Lo | voy | a | pensar.", "It | I'm going | to | think over.", "I'll think about it.") },
+      { id: "wk_think", s: t("Voy | a | pensarlo.", "I'm going | to | think it over.", "I'll think about it.") },
     ] },
     // "Entonces, ¿sí la quiere?"
     walk_confirm: { lt: "Answer yes or no", items: [
@@ -645,7 +645,7 @@ export const hotel: SituationDef = {
     idcard_photo: { lt: "Show your ID", items: [
       { id: "idc_here", s: t("Aquí tiene.", "Here you go.", "Here you go.") },
       { id: "idc_passport", s: t("Aquí | tiene | mi | pasaporte.", "Here | you have | my | passport.", "Here's my passport.") },
-      { id: "idc_serve", s: t("¿Le sirve | mi | pasaporte?", "Does it work for you | my | passport?", "Is my passport okay?") },
+      { id: "idc_serve", s: t("¿Puedo | usar | mi | pasaporte?", "Can I | use | my | passport?", "Can I use my passport?") },
     ] },
     card: { lt: "Hand over your card or deposit", items: [
       { id: "idc_here", s: t("Aquí tiene.", "Here you go.", "Here you go.") },
@@ -722,7 +722,7 @@ export const hotel: SituationDef = {
     // "¿Gusta dejar sus maletas aquí mientras tanto?"
     bags: { lt: "Accept or decline", items: [
       { id: "yn_yes_please", s: t("Sí, | por favor.", "Yes, | please.", "Yes, please.") },
-      { id: "bg_leave", s: t("Sí, | gracias, | aquí | se las | dejo.", "Yes, | thanks, | here | them to you | I-leave.", "Yes, thanks, I'll leave them here.") },
+      { id: "bg_leave", s: t("Sí, | gracias, | voy | a | dejarlas | aquí.", "Yes, | thanks, | I'm going | to | leave them | here.", "Yes, thanks, I'll leave them here.") },
       { id: "bg_take", s: t("No, | gracias, | las | llevo | conmigo.", "No, | thanks, | them | I-take | with me.", "No, thanks, I'll take them with me.", { flags: { 2: "las: them, the bags (a pronoun here, not the article)." } }) },
     ] },
     wait: { lt: "Say you’ll come back or wait", items: [RR_LATER,
@@ -730,10 +730,11 @@ export const hotel: SituationDef = {
     ] },
     // only after "Perfecto, aquí lo esperamos a las tres."
     room_wait: { lt: "Ask if the room is ready", items: [
-      { id: "rw_ready", s: t("¿Ya | está | lista | mi | habitación?", "Already | is | ready | my | room?", "Is my room ready yet?") },
+      { id: "rw_ready", s: t("¿Mi | habitación | ya | está | lista?", "My | room | already | is | ready?", "Is my room ready yet?") },
     ] },
     room_return: { lt: "Return for your room", items: [
-      { id: "rr_ready", s: t("Ya | volví. | ¿Está | lista | mi | habitación?", "Already | I-came-back. | Is | ready | my | room?", "I'm back. Is my room ready?", { spain: t("Ya | he vuelto. | ¿Está | lista | mi | habitación?", "Already | I've-come-back. | Is | ready | my | room?", "I'm back. Is my room ready?") }) },
+      { id: "rr_ready", s: t("Ya | volví. | ¿Mi | habitación | está | lista?", "Already | I-came-back. | My | room | is | ready?", "I'm back. Is my room ready?",
+        { spain: t("Ya | he vuelto. | ¿Mi | habitación | está | lista?", "Already | I've-come-back. | My | room | is | ready?", "I'm back. Is my room ready?") }) },
       { id: "rr_back", s: t("Ya | regresé.", "Already | I-returned.", "I'm back.", { spain: t("Ya | he vuelto.", "Already | I've-come-back.", "I'm back.") }) },
     ] },
   },

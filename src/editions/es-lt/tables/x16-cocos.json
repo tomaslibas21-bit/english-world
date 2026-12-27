@@ -92,11 +92,11 @@
       "gloss": "Jūsų | grąža: | {$amount}.",
       "nat": "Jūsų grąža – {$amount}."
     },
-    "Aquí tiene | su | cambio.␟Here-you-go | your | change.␟Here's your change.": {
+    "Aquí tiene | su | cambio.␟Here you have | your | change.␟Here's your change.": {
       "gloss": "Štai | Jūsų | grąža.",
       "nat": "Štai Jūsų grąža."
     },
-    "¡Ese | billete | pesa | más | que | el | coco! | Aquí tiene | su | cambio.␟That | bill | weighs | more | than | the | coconut! | Here-you-go | your | change.␟That bill weighs more than the coconut! Here's your change.": {
+    "¡Ese | billete | pesa | más | que | el | coco! | Aquí tiene | su | cambio.␟That | bill | weighs | more | than | the | coconut! | Here you have | your | change.␟That bill weighs more than the coconut! Here's your change.": {
       "gloss": "Tas | banknotas | sveria | daugiau | už | — | kokosą! | Štai | Jūsų | grąža.",
       "nat": "Tas banknotas sunkesnis už kokosą! Štai Jūsų grąža."
     },
@@ -223,7 +223,7 @@
       "gloss": "Be | šiaudelio, | ačiū.",
       "nat": "Be šiaudelio, ačiū."
     },
-    "Aquí tiene | cincuenta | pesos.␟Here-you-go | fifty | pesos.␟Here's fifty pesos.": {
+    "Aquí tiene | cincuenta | pesos.␟Here you have | fifty | pesos.␟Here's fifty pesos.": {
       "gloss": "Štai | penkiasdešimt | pesų.",
       "nat": "Štai penkiasdešimt pesų."
     },
@@ -231,7 +231,7 @@
       "gloss": "Jums | moku | — | šimtu | pesų.",
       "nat": "Mokėsiu šimtu pesų."
     },
-    "Aquí tiene | el | dinero | exacto.␟Here-you-go | the | money | exact.␟Here's the exact amount.": {
+    "Aquí tiene | el | dinero | exacto.␟Here you have | the | money | exact.␟Here's the exact amount.": {
       "gloss": "Štai | — | pinigai | tikslūs.",
       "nat": "Štai lygiai tiek, kiek reikia."
     },

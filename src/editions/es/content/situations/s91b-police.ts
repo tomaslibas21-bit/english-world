@@ -959,8 +959,8 @@ export const police: SituationDef = {
     sign_where: [t("Aquí | abajo, | en | la | línea.", "Here | below, | on | the | line.", "Down here, on the line.")],
     sign_where_yes: [t("Sí, | ahí, | en | la | línea.", "Yes, | there, | on | the | line.", "Yes, right there, on the line.")],
     pen: [
-      t("Claro, | aquí tiene | una | pluma.", "Sure, | here you go | a | pen.", "Sure, here's a pen.",
-        { flags: { 3: "Mexican: pluma = pen (bolígrafo elsewhere)." }, neutral: t("Claro, | aquí tiene | un | bolígrafo.", "Sure, | here you go | a | pen.", "Sure, here's a pen.", { flags: {} }) }),
+      t("Claro, | aquí tiene | una | pluma.", "Sure, | here you have | a | pen.", "Sure, here's a pen.",
+        { flags: { 3: "Mexican: pluma = pen (bolígrafo elsewhere)." }, neutral: t("Claro, | aquí tiene | un | bolígrafo.", "Sure, | here you have | a | pen.", "Sure, here's a pen.", { flags: {} }) }),
     ],
     form_yes: [t("No, | yo | lleno | el | reporte. | Usted | solo | lo | revisa | y | firma.", "No, | I | fill out | the | report. | You | only | it | check | and | sign.", "No, I'll fill out the report. You just check it and sign.", { spain: t("No, | yo | relleno | el | reporte. | Usted | solo | lo | revisa | y | firma.", "No, | I | fill out | the | report. | You | only | it | check | and | sign.", "No, I'll fill out the report. You just check it and sign.") })],
     case_number: [
@@ -1012,13 +1012,13 @@ export const police: SituationDef = {
     our_number: [t("Le | anoto | el | teléfono | de | aquí.", "(For) you | I-write-down | the | phone number | of | here.", "I'll write down our number for you.")],
     chances_not: [t("Para | eso | es | el | reporte: | con | él | puede | hacer | sus | trámites.", "For | that | is | the | report: | with | it | you-can | do | your | paperwork.",
       "That's what the report is for: you can use it for the paperwork.")],
-    copy: [t("Claro. | Aquí tiene | una | copia.", "Sure. | Here you go | a | copy.", "Sure. Here's a copy.")],
+    copy: [t("Claro. | Aquí tiene | una | copia.", "Sure. | Here you have | a | copy.", "Sure. Here's a copy.")],
     copy_later: [t("Claro, | al | terminar | el | reporte | le | doy | una | copia.", "Sure, | on | finishing | the | report | (to) you | I-give | a | copy.",
       "Sure, I'll give you a copy when we finish the report.", { flags: { 1: "al + infinitive: when (doing something)." } })],
-    copy_seguro: [t("Claro, | aquí tiene | una | copia | para | su | seguro.", "Sure, | here you go | a | copy | for | your | insurance.", "Sure, here's a copy for your insurance.")],
+    copy_seguro: [t("Claro, | aquí tiene | una | copia | para | su | seguro.", "Sure, | here you have | a | copy | for | your | insurance.", "Sure, here's a copy for your insurance.")],
     copy_mp: [
       t("Aquí tiene | una | copia. | Pero | para | el | seguro | normalmente | piden | la | denuncia | del | Ministerio Público.",
-        "Here you go | a | copy. | But | for | the | insurance | usually | they-ask-for | the | complaint | from the | prosecutor's office.",
+        "Here you have | a | copy. | But | for | the | insurance | normally | they-ask-for | the | complaint | from the | prosecutor's office.",
         "Here's a copy. But for insurance they usually ask for the formal complaint from the Ministerio Público.", { flags: { 12: F_MP } }),
     ],
     q_denuncia_ans: [

@@ -1323,7 +1323,7 @@ export const usedCar: SituationDef = {
     // a bare number ("Setenta mil.", "¿Setenta y cinco?") only answers her price questions
     make_offer_ctx: { patterns: ["[mejor] @money [entonces | mejor | final | maximo | y ya]", "(tal vez | quizas | a lo mejor) @money", "@money (que le parece | que dice | como ve)"] },
     ask_better: { patterns: [
-      "[no] (me lo | lo) (puede | podria) dejar en menos #h:do_better", "[no] (me lo | lo) deja en menos", "(puede | podria) mejorar (el precio | su precio | la oferta) #h:do_better_price",
+      "[no] (puede | podria) bajar [@poco] el precio [@poco] #h:do_better", "[no] (me lo | lo) (puede | podria) dejar en menos", "[no] (me lo | lo) deja en menos", "(puede | podria) mejorar (el precio | su precio | la oferta) #h:do_better_price",
       "(es lo mejor | es todo lo) que puede hacer", "(puede | podria) (bajarle | bajar) (mas | un poco mas | otro poco | otro poquito | tantito mas)",
       "(bajele | bajale #tip:tu_staff) (un poco | tantito | otro poquito) [mas]", "(un poco | un poquito | tantito | otro poquito) mas (abajo | barato)", "mas barato", "[ya] no le (baja | bajaria | puede bajar) (mas | un poco mas | otro poquito)", "(le baja | le puede bajar | le bajaria) (mas | un poco mas | otro poquito)",
       "(andele | ande) (bajele | un poco mas)", "(no hay manera | hay manera) de (bajarle | dejarlo en menos)", "que tan abajo (puede | llega)",
@@ -1550,7 +1550,7 @@ export const usedCar: SituationDef = {
     a_fees_yes: [t("Sí, | está | al corriente: | todos | los | pagos | están | en | la | carpeta.", "Yes, | it's | up to date: | all | the | payments | are | in | the | folder.", "Yes, it's all paid up. Every receipt is in the folder.")],
     a_fees_no: [t("No, | no debe | nada: | todos | los | pagos | están | en | la | carpeta.", "No, | it doesn't owe | anything: | all | the | payments | are | in | the | folder.", "No, nothing's owed. Every receipt is in the folder.")],
     a_plates: [t("Sí, | tiene | placas | de | aquí.", "Yes, | it has | plates | from | here.", "Yes, it has local plates.", { spain: t("Sí, | tiene | matrícula | de | aquí.", "Yes, | it has | plates | from | here.", "Yes, it has local plates.") })],
-    a_national: [t("Sí, | es | nacional, | con | factura | original.", "Yes, | it's | Mexican, | with | invoice | original.", "Yes, it was sold new in Mexico, with the original factura.",
+    a_national: [t("Sí, | es | nacional, | con | factura | original.", "Yes, | it's | National, | with | invoice | original.", "Yes, it was sold new in Mexico, with the original factura.",
       { flags: { 2: "nacional: sold new in Mexico, not an imported used car.", 4: F_FACTURA } })],
     a_repuve: [t("Claro. | Aquí | está | el | número | de | serie.", "Sure. | Here | is | the | number | of | series.", "Sure. Here's the VIN.",
       { flags: { 4: "número de serie: the VIN, which anyone can check in Mexico's public vehicle registry (REPUVE)." }, spain: t("Claro. | Aquí | está | el | número | de | bastidor.", "Sure. | Here | is | the | number | of | chassis.", "Sure. Here's the VIN.", { flags: { 4: "número de bastidor: the VIN (Spain); in Mexico it can be checked in the public vehicle registry (REPUVE)." } }) })],
@@ -1754,7 +1754,8 @@ export const usedCar: SituationDef = {
       items: [
         { id: "round_block", s: t("¿Puedo | darle | una | vuelta | a | la | manzana?", "Can I | give it | a | spin | around | the | block?", "Can I take it around the block?") },
         { id: "test_drive", s: t("¿Puedo | hacer | una | prueba de manejo?", "Can I | do | a | test drive?", "Can I test-drive it?", { spain: t("¿Puedo | hacer | una | prueba de conducción?", "Can I | do | a | test drive?", "Can I test-drive it?") }) },
-        { id: "drive_first", s: t("¿Lo | puedo | manejar | primero?", "It | can I | drive | first?", "Could I drive it first?", { spain: t("¿Lo | puedo | conducir | primero?", "It | can I | drive | first?", "Could I drive it first?") }) },
+        { id: "drive_first", s: t("¿Puedo | manejarlo | primero?", "Can I | drive it | first?", "Could I drive it first?",
+          { spain: t("¿Puedo | conducirlo | primero?", "Can I | drive it | first?", "Could I drive it first?") }) },
         { id: "trust", s: t("No hace falta. | Confío | en | usted.", "It's not needed. | I trust | in | you.", "No need. I trust you.") },
       ],
     },
@@ -1797,7 +1798,7 @@ export const usedCar: SituationDef = {
         { id: "little_from_you", s: t("Un poco | usted | y | un poco | yo.", "A little | you | and | a little | me.", "A little from you, a little from me.") },
         { id: "best_offer", s: t("¿Es | su | mejor | oferta?", "Is it | your | best | offer?", "Is that your best offer?") },
         { id: "lo_menos", s: t("¿Cuánto | es | lo menos?", "How much | is | the lowest?", "What's the lowest you'll go?"), note: "The classic Mexican question for a seller's lowest price.", noteSpain: "¿Cuánto es lo menos? = what's the lowest you'll take? Common at markets and in private sales." },
-        { id: "do_better", s: t("¿Me lo | puede | dejar | en | menos?", "It to me | can you | let go | for | less?", "Can you do any better?") },
+        { id: "do_better", s: t("¿Puede | bajar | el | precio?", "Can you | lower | the | price?", "Can you come down on the price?") },
         { id: "split", s: t("¿Partimos | la | diferencia?", "Should we split | the | difference?", "Let's split the difference.") },
       ],
     },
@@ -1805,7 +1806,7 @@ export const usedCar: SituationDef = {
       lt: "Use the AC problem",
       items: [
         { id: "ac_point", s: t("Pero | el | aire | acondicionado | no sirve, | así que…", "But | the | air | conditioning | doesn't work, | so…", "But the AC doesn't work, so…", { spain: t("Pero | el | aire | acondicionado | no funciona, | así que…", "But | the | air | conditioning | doesn't work, | so…", "But the AC doesn't work, so…") }) },
-        { id: "ac_cost", s: t("Arreglar | el | aire | me | va | a | costar | dinero.", "Fixing | the | AC | (to) me | is going | to | cost | money.", "Fixing the AC will cost me money.") },
+        { id: "ac_cost", s: t("Arreglar | el | aire | va | a | costarme | dinero.", "Fixing | the | AC | is going | to | cost me | money.", "Fixing the AC will cost me money.") },
       ],
     },
     flaw_brakes: {
@@ -1836,7 +1837,7 @@ export const usedCar: SituationDef = {
       lt: "Say how you'll pay",
       items: [
         { id: "pay_cash_p", s: t("Le | pago | en efectivo.", "(To) you | I'll pay | in cash.", "I'll pay cash.") },
-        { id: "pay_transfer", s: t("¿Le | puedo | pagar | por | transferencia?", "(To) you | can I | pay | by | transfer?", "Can I pay by bank transfer?") },
+        { id: "pay_transfer", s: t("¿Puedo | pagarle | por | transferencia?", "Can I | pay you | by | transfer?", "Can I pay by bank transfer?") },
         { id: "pay_check", s: t("¿Le sirve | un | cheque de caja?", "Does it work for you | a | cashier's check?", "Is a cashier's check okay?", { spain: t("¿Le vale | un | cheque bancario?", "Does it work for you | a | bank check?", "Is a cashier's check okay?") }) },
       ],
     },
@@ -1845,7 +1846,7 @@ export const usedCar: SituationDef = {
       items: [
         { id: "pleasure", s: t("Fue | un | placer | hacer | negocios | con | usted.", "It was | a | pleasure | to do | business | with | you.", "It was a pleasure doing business with you.",
           { spain: t("Ha sido | un | placer | hacer | negocios | con | usted.", "It has been | a | pleasure | to do | business | with | you.", "It was a pleasure doing business with you.") }) },
-        { id: "look_after", s: t("Le | prometo | que | lo | voy | a | cuidar.", "(To) you | I promise | that | it | I'm going | to | look after.", "I promise to look after her.") },
+        { id: "look_after", s: t("Prometo | que | voy | a | cuidarlo.", "I promise | that | I'm going | to | look after it.", "I promise to look after her.") },
         { id: "thanks_so_much", s: t("¡Muchísimas | gracias!", "Very many | thanks!", "Thank you so much!") },
         { id: "thanks_time", s: t("Gracias | por | su | tiempo | de todos modos.", "Thanks | for | your | time | anyway.", "Thanks for your time anyway.") },
       ],
@@ -1859,6 +1860,7 @@ export const usedCar: SituationDef = {
     "ha venido": { reason: "grammatical_fusion", split: "ha → have (usted) + venido (participle): Spain's present perfect for what has just happened.", minimal: "Auxiliary and participle." },
     "a los cien": { reason: "lexical_expression", split: "a → to + los → the + cien → hundred; = per hundred kilometers, how Spain gives fuel use.", minimal: "Three words." },
     "ha visto": { reason: "grammatical_fusion", split: "ha → you have + visto (participle) → seen; Spain's present perfect for the recent past.", minimal: "Auxiliary and participle." },
+    "pongámonos de acuerdo": { reason: "lexical_expression", split: "pongámonos → let's put ourselves + de → of + acuerdo → agreement; = let's agree.", minimal: "The phrase." },
     "no lo sé": { reason: "lexical_expression", split: "no → not + lo → it + sé → I know; = I don't know.", minimal: "The negated verb with its pronoun." },
     "a mitad de camino": { reason: "lexical_expression", split: "a → at + mitad → half + de → of + camino → way; = halfway.", minimal: "The phrase." },
     "nevera portátil": { reason: "lexical_expression", split: "nevera → fridge + portátil → portable; = a cooler (Spain).", minimal: "Two words." },
@@ -2110,6 +2112,8 @@ export const usedCar: SituationDef = {
     { say: "¿Es su mejor oferta?", intent: "ask_best" },
     { say: "¿Cuánto es lo menos?", intent: "ask_best" },
     { say: "¿Me lo puede dejar en menos?", intent: "ask_better" },
+    { say: "¿Puede bajar el precio?", intent: "ask_better" },
+    { say: "¿Puede dejármelo en menos?", intent: "ask_better" },
     { say: "¿Partimos la diferencia?", intent: "halfway" },
     { say: "Pero el aire acondicionado no sirve, así que…", intent: "use_flaw" },
     { say: "Arreglar el aire me va a costar dinero.", intent: "use_flaw" },

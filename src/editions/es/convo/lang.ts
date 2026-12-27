@@ -150,6 +150,31 @@ function cliticVerb(c: string, a: string | undefined, b: string | undefined, ope
   if (!isFiniteVerb(a) && !isPast(a)) return false;
   return !((c === "la" || c === "las") && (isArPresentA(a) || NOUN_LIKE.has(a!)));
 }
+/** Verbs that take the pronoun of the infinitive (or gerund) after them: "¿Puede darme…?" and "¿Me puede dar…?", "Voy a
+ *  pensarlo" and "Lo voy a pensar", "¿Está usándola?" and "¿La está usando?" are the same sentence. */
+const RAISING = /^(?:pued(?:o|es|e|en)|podemos|podr(?:ia|ias|ian|iamos|as|a|an)|quier(?:o|es|e|en)|queremos|quisier(?:a|as|an|amos)|deb(?:o|es|e|emos|en))$/;
+const RAISING_A = /^(?:voy|vas|va|vamos|van)$/;
+const RAISING_QUE = /^(?:tengo|tienes|tiene|tenemos|tienen)$/;
+const RAISING_GERUND = /^(?:estoy|estas|esta|estamos|estan)$/;
+const ENCLITIC = /^([a-z]*[aei]r|[a-z]+ndo)(me|te|se|nos|les|le|los|lo|las|la)(los|lo|las|la)?$/;
+/** "puede darmelo" → "me lo puede dar" (see LangRules.cliticsFirst). */
+function cliticsFirst(toks: readonly string[]): string[] | null {
+  let out: string[] | null = null;
+  const src = [...toks];
+  for (let i = 0; i < src.length; i++) {
+    const at = RAISING.test(src[i]) || RAISING_GERUND.test(src[i]) ? i + 1
+      : RAISING_A.test(src[i]) && src[i + 1] === "a" ? i + 2
+      : RAISING_QUE.test(src[i]) && src[i + 1] === "que" ? i + 2 : 0;
+    const m = at ? ENCLITIC.exec(src[at] ?? "") : null;
+    if (!m || m[1].endsWith("ndo") !== RAISING_GERUND.test(src[i])) continue;
+    src.splice(at, 1, m[1]);
+    const moved = [m[2], ...(m[3] ? [m[3]] : [])];
+    src.splice(i, 0, ...moved);
+    i = at + moved.length;
+    out = src;
+  }
+  return out;
+}
 /** "Si no hay problema" typed without its comma and accent is "Sí, no hay problema" (a yes and a reassurance) when
  *  nothing follows it; "Si no hay problema, me lo llevo" is an "if". */
 const REASSURANCE = new Set(["hay problema", "hay ningun problema", "pasa nada", "importa", "se preocupe", "te preocupes",
@@ -447,6 +472,7 @@ export const LANG: LangPack = {
   // "no" negates, so no piece starts there; but "No, la roja", "No, la cuenta" (la + a noun or adjective) are corrections
   noNegates: (toks, i) => (CLITICS.has(toks[i]) ? cliticVerb(toks[i], toks[i + 1], toks[i + 2]) : NEGATED_VERB.has(toks[i])),
   wantAsWouldLike: () => null,
+  cliticsFirst,
   leavingContinues: new Set(["a", "al", "para"]),
 
   /** Folded Spanish spelling as consonants, with what an English speaker's accent or a recogniser blurs made

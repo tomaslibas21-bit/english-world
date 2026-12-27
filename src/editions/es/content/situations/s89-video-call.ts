@@ -1037,7 +1037,7 @@ export const videoCall: SituationDef = {
       t("¡Sofía, | te congelaste!", "Sofía, | you froze!", "Sofía, you froze!", { spain: t("¡Sofía, | te has congelado!", "Sofía, | you've frozen!", "Sofía, you froze!") }),
     ],
     freeze_fix: [
-      t("¡Perdón! | Hoy | el | internet | está | horrible. | ¿Ya | me | escuchan?", "Sorry! | Today | the | internet | is | terrible. | Now | me | do you hear?",
+      t("¡Perdón! | Hoy | el | internet | está | horrible. | ¿Ya | me | escuchan?", "Sorry! | Today | the | internet | is | horrible. | Now | me | do you hear?",
         "Sorry about that! My Wi-Fi is terrible today. Can you hear me now?", { flags: { 6: F_YA }, spain: t("¡Perdón! | Hoy | internet | va | fatal. | ¿Ya | me | oís?", "Sorry! | Today | the internet | is going | terribly. | Now | me | do you (all) hear?", "Sorry about that! My Wi-Fi is terrible today. Can you hear me now?", { flags: { 5: F_YA } }) }),
     ],
     freeze_missed: [
@@ -1418,7 +1418,7 @@ export const videoCall: SituationDef = {
     questions: {
       lt: "Ask something, or say you have no questions",
       items: [
-        { id: "q_slides", s: t("¿Nos | puedes | mandar | las | diapositivas?", "(To) us | can you | send | the | slides?", "Could you send us the slides?") },
+        { id: "q_slides", s: t("¿Puedes | mandarnos | las | diapositivas?", "Can you | send us | the | slides?", "Could you send us the slides?") },
         { id: "q_link", s: t("¿Puedes | compartir | el | link?", "Can you | share | the | link?", "Could you share the link?", { spain: t("¿Puedes | compartir | el | enlace?", "Can you | share | the | link?", "Could you share the link?") }),
           note: "El enlace is the neutral word; el link is what offices say.", noteSpain: "El enlace: the link (offices also say el link)." },
         { id: "q_deadline", s: t("¿Cuál | es | la | fecha límite?", "Which | is | the | deadline?", "When's the deadline?") },

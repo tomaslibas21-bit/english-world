@@ -175,7 +175,7 @@ function askNext(c: Ctx) {
 }
 
 // Hint items shared by several groups (the guide shows a group's first items as model answers).
-const H_HELP: HintItem = { id: "help_me", s: t("Disculpe, | ¿me | puede | ayudar?", "Excuse me, | (to) me | can you | help?", "Excuse me, can you help me?") };
+const H_HELP: HintItem = { id: "help_me", s: t("Disculpe, | ¿puede | ayudarme?", "Excuse me, | can you | help me?", "Excuse me, can you help me?") };
 const H_LOST: HintItem = { id: "lost_item", s: t("Perdí | mi | {X}.", "I lost | my | {X}.", "I lost my {X}.", { spain: t("He perdido | mi | {X}.", "I've lost | my | {X}.", "I lost my {X}.") }) };
 const H_SE_ME: HintItem = { id: "lost_item", s: t("Se me perdió | {X.the}.", "I lost | {X.the}.", "I lost my {X}.", { spain: t("Se me ha perdido | {X.the}.", "I've lost | {X.the}.", "I lost my {X}.") }),
   note: "Se me perdió…: “it got lost on me”, the commonest way to say it in Mexico.", noteSpain: "Se me ha perdido…: “it got lost on me”, with Spain's perfect for what just happened (Mexico: se me perdió)." };
@@ -384,7 +384,8 @@ export const lostWallet: SituationDef = {
       "[en | por] (el | la) {place} [verdad | no]",
     ] },
     map: { patterns: [
-      "(me (la | lo) puede | me puede | puede | podria | me podria | me (la | lo) podria) (ensenar | mostrar | marcar | senalar) [en (el | mi | su) (mapa | celular)] #h:q_map",
+      "(me (la | lo) puede | me puede | puede | podria | me podria | me (la | lo) podria) (ensenar | mostrar | marcar | senalar) [en (el | mi | su) (mapa | celular)]", "(me puede | me podria | puede | podria) (ensenar | mostrar | marcar | senalar) en (el | mi | su) (mapa | celular) donde (esta | queda) [la policia] #h:q_map",
+      "(puede | podria) (ensenarme | mostrarme | marcarme | senalarme) en (el | mi | su) (mapa | celular) donde (esta | queda) [la policia] #h:q_map",
       "(me (la | lo) puedes | me puedes | puedes | me (la | lo) podrias | podrias) (ensenar | mostrar | marcar) [en (el | mi | tu) (mapa | celular)] #tip:tu_staff",
       "(me la | me lo) (marca | ensena | muestra) en (el | mi) mapa", "(tiene | trae) (un | su) mapa",
       "(me puede | puede) (ensenar | mostrar | decir) (el camino | donde esta | por donde es)",
@@ -731,8 +732,8 @@ export const lostWallet: SituationDef = {
     // (only "Mari": María is s88's coworker; the cross-cutting audit's near-clash stays mild)
     her_name: [t("Mari, | {m:mijo|f:mija}, | para servirle.", "Mari, | dear, | at your service.", "I'm Mari, dear. At your service.",
       { flags: { 1: MIJA, 2: "para servirle: “to serve you”, a warm, polite Mexican way to give your name or offer help." }, spain: t("Mari, | {m:hijo|f:hija}, | para | lo que | necesite.", "Mari, | dear, | for | whatever | you-need.", "Mari, dear. Here for whatever you need.", { flags: { 1: "hijo / hija: “dear”, warm, from an older person." } }) })],
-    closing_welcome: [t("De nada, | {m:mijo|f:mija}. | ¡Que | le | vaya | bien!", "You're welcome, | dear. | May | (to) you | it-go | well!", "You're welcome, dear. Take care!", { flags: { 1: MIJA }, spain: t("De nada, | {m:hijo|f:hija}. | ¡Que | le | vaya | bien!", "You're welcome, | dear. | May | (to) you | it-go | well!", "You're welcome, dear. Take care!", { flags: { 1: "hijo / hija: “dear”, warm, from an older person." } }) })],
-    closing_bye: [t("¡Adiós, | {m:mijo|f:mija}! | ¡Que | le | vaya | bien!", "Bye, | dear! | May | (to) you | it-go | well!", "Bye, dear! Take care!", { flags: { 1: MIJA }, spain: t("¡Adiós, | {m:hijo|f:hija}! | ¡Que | le | vaya | bien!", "Bye, | dear! | May | (to) you | it-go | well!", "Bye, dear! Take care!", { flags: { 1: "hijo / hija: “dear”, warm, from an older person." } }) })],
+    closing_welcome: [t("De nada, | {m:mijo|f:mija}. | ¡Que | le | vaya | bien!", "You're welcome, | dear. | May | (for) you | it-go | well!", "You're welcome, dear. Take care!", { flags: { 1: MIJA }, spain: t("De nada, | {m:hijo|f:hija}. | ¡Que | le | vaya | bien!", "You're welcome, | dear. | May | (to) you | it-go | well!", "You're welcome, dear. Take care!", { flags: { 1: "hijo / hija: “dear”, warm, from an older person." } }) })],
+    closing_bye: [t("¡Adiós, | {m:mijo|f:mija}! | ¡Que | le | vaya | bien!", "Bye, | dear! | May | (for) you | it-go | well!", "Bye, dear! Take care!", { flags: { 1: MIJA }, spain: t("¡Adiós, | {m:hijo|f:hija}! | ¡Que | le | vaya | bien!", "Bye, | dear! | May | (to) you | it-go | well!", "Bye, dear! Take care!", { flags: { 1: "hijo / hija: “dear”, warm, from an older person." } }) })],
     enjoy_day: [t("¡Cuídese | mucho! | Y | que | disfrute | el | resto | del | día.", "Take care | a lot! | And | may | you-enjoy | the | rest | of the | day.", "Take care! And enjoy the rest of your day.")],
   },
 
@@ -761,7 +762,7 @@ export const lostWallet: SituationDef = {
       items: [
         H_AT_PLACE,
         { id: "ls_paid", choices: ["cafe"], s: t("Cuando | pagué | mi | café.", "When | I-paid (for) | my | coffee.", "When I paid for my coffee.",
-          { spain: t("Cuando | he pagado | el | café.", "When | I-paid (for) | the | coffee.", "When I paid for my coffee.") }) },
+          { spain: t("Cuando | he pagado | el | café.", "When | I've-paid (for) | the | coffee.", "When I paid for my coffee.") }) },
         { id: "ls_time", s: t("Hace | como | una | hora.", "Ago | about | an | hour.", "About an hour ago.", { flags: { 0: "hace + a time = … ago; it comes first in Spanish." }, spain: t("Hace | una | hora, | más o menos.", "Ago | an | hour, | more or less.", "About an hour ago.", { flags: { 0: "hace + a time = … ago; it comes first in Spanish." } }) }) },
         { id: "ls_time", only: notRide, s: t("Hoy | en | la | mañana, | en | {X.the}.", "Today | in | the | morning, | at | {X.the}.", "This morning, at {X.the}.", { spain: t("Esta | mañana, | en | {X.the}.", "This | morning, | at | {X.the}.", "This morning, at {X.the}.") }) },
         H_WAS_AT, H_NEAR, H_TOOK,
@@ -786,8 +787,7 @@ export const lostWallet: SituationDef = {
       lt: "Say whether you know where it is",
       items: [
         { id: "no_where", s: t("No, | ¿dónde | está?", "No, | where | is it?", "No, where is it?") },
-        { id: "q_map", s: t("No. | ¿Me | la | puede | enseñar | en | el | mapa?", "No. | (To) me | it | can you | show | on | the | map?", "No. Could you show me on the map?",
-          { flags: { 2: "la: it, la policía." } }) },
+        { id: "q_map", s: t("No. | ¿Puede | enseñarme | en | el | mapa | dónde | está?", "No. | Can you | show me | on | the | map | where | it is?", "No. Could you show me on the map?") },
         { id: "i_know", s: t("Sí, | ya | sé | dónde | está.", "Yes, | already | I-know | where | it is.", "Yes, I know where it is.") },
       ],
     },
@@ -795,7 +795,7 @@ export const lostWallet: SituationDef = {
       lt: "Ask where the police are and how to get there",
       items: [
         { id: "q_police", s: t("¿Dónde | está | la | policía?", "Where | is | the | police-station?", "Where's the police station?") },
-        { id: "q_map", s: t("¿Me | la | puede | enseñar | en | el | mapa?", "(To) me | it | can you | show | on | the | map?", "Could you show me on the map?", { flags: { 1: "la: it, la policía." } }) },
+        { id: "q_map", s: t("¿Puede | enseñarme | en | el | mapa | dónde | está?", "Can you | show me | on | the | map | where | it is?", "Could you show me on the map?") },
         { id: "q_get_there", s: t("¿Cómo | llego?", "How | do I get there?", "How do I get there?") },
         { id: "q_far", s: t("¿Está | lejos?", "Is it | far?", "Is it far?") },
       ],
@@ -1317,6 +1317,7 @@ export const lostWallet: SituationDef = {
     { say: "No, ¿dónde está?", intent: "police_where_ctx", step: "police" },
     { say: "¿Dónde está la policía?", intent: "police_where" },
     { say: "¿Me la puede enseñar en el mapa?", intent: "map" },
+    { say: "¿Puede enseñarme en el mapa dónde está?", intent: "map" },
     { say: "Sí, ya sé dónde está.", intent: "police_known_ctx", step: "police" },
     { say: "¿Cómo llego?", intent: "how_get" },
     { say: "¿Está lejos?", intent: "far" },

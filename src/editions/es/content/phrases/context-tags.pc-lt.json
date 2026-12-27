@@ -5856,6 +5856,12 @@
       "needsContext": true,
       "kind": "lit",
       "hint": "vardu"
+    },
+    "pc-lt:pair:194c00396dab726dda0a": {
+      "base": "mineralinis"
+    },
+    "pc-lt:pair:711d57a5be1e5f98d3c8": {
+      "base": "mineralinis"
     }
   },
   "byPair": {
@@ -7399,7 +7405,9 @@
     "[\"lo que\",\"bet\"]": "pc-lt:pair:fb37b1c0dd5fba639c7d",
     "[\"otra vez\",\"paskui vėl\"]": "pc-lt:pair:750a746ee95af93c2f4f",
     "[\"razón\",\"teisus\"]": "pc-lt:pair:983447fa25ae27d6375a",
-    "[\"a nombre de\",\"pavarde\"]": "pc-lt:pair:e2bd4a2f7529526005b6"
+    "[\"a nombre de\",\"pavarde\"]": "pc-lt:pair:e2bd4a2f7529526005b6",
+    "[\"mineral\",\"mineralinio\"]": "pc-lt:pair:194c00396dab726dda0a",
+    "[\"mineral\",\"mineralinį\"]": "pc-lt:pair:711d57a5be1e5f98d3c8"
   },
   "byText": {
     "[\"¡Con gusto!\",\"Jau nešu!\"]": "pc-lt:pair:15940e81f3f1e4f054ad",

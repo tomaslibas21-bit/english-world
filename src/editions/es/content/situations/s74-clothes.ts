@@ -1138,7 +1138,7 @@ export const clothes: SituationDef = {
           { flags: { 0: "probarse: to try on (on yourself); te lo quieres probar = would you like to try it on." } }) }),
       t("¿Gusta | probárse{lo@X}?", "Would you like | to try it on?", "Would you like to try it on?",
         { flags: { 0: "Mexican: ¿gusta…? = would you like…? (very polite)." }, neutral: t("¿Quiere | probárse{lo@X}?", "Do you want | to try it on?", "Would you like to try it on?"),
-        spain: t("¿Quieres | probárte{lo@X}?", "Would you like | to try it on?", "Would you like to try it on?", { flags: {} }) }),
+        spain: t("¿Quieres | probárte{lo@X}?", "Do you want | to try it on?", "Would you like to try it on?", { flags: {} }) }),
     ],
     offer_try_pl: [
       t("¿Se | {lo@X:pl} | quiere | probar?", "(Yourself) | them | do you want | to try on?", "Would you like to try them on?",
@@ -1147,7 +1147,7 @@ export const clothes: SituationDef = {
           { flags: { 0: "probarse: to try on (on yourself); te los quieres probar = would you like to try them on." } }) }),
       t("¿Gusta | probárse{lo@X:pl}?", "Would you like | to try them on?", "Would you like to try them on?",
         { flags: { 0: "Mexican: ¿gusta…? = would you like…? (very polite)." }, neutral: t("¿Quiere | probárse{lo@X:pl}?", "Do you want | to try them on?", "Would you like to try them on?"),
-        spain: t("¿Quieres | probárte{lo@X:pl}?", "Would you like | to try them on?", "Would you like to try them on?", { flags: {} }) }),
+        spain: t("¿Quieres | probárte{lo@X:pl}?", "Do you want | to try them on?", "Would you like to try them on?", { flags: {} }) }),
     ],
     fitting_rooms: [
       t("Los | probadores | están | al fondo.", "The | fitting rooms | are | at the back.", "The fitting rooms are in the back."),
@@ -1164,13 +1164,13 @@ export const clothes: SituationDef = {
     let_me_know_pl: [t("¡Me | avisa | cómo | le | quedan!", "Me | you-tell | how | (on) you | they-fit!", "Let me know how they fit!",
         { spain: t("¡Ya | me | dices | qué tal | te | quedan!", "(Then) | me | you-tell | how | (on) you | they-fit!", "Let me know how they fit!") })],
     ask_fit: [
-      t("¿Qué tal | le | quedó?", "How | (on) you | does-it-fit?", "So, how does it fit?",
+      t("¿Qué tal | le | quedó?", "How | (on) you | did-it-fit?", "So, how does it fit?",
         { spain: t("¿Qué tal | te | queda?", "How | (on) you | does-it-fit?", "So, how does it fit?") }),
       t("¿Cómo | le | queda?", "How | (on) you | does it fit?", "How does it fit?",
         { spain: t("¿Cómo | te | queda?", "How | (on) you | does it fit?", "How does it fit?") }),
     ],
     ask_fit_pl: [
-      t("¿Qué tal | le | quedaron?", "How | (on) you | do-they-fit?", "So, how do they fit?",
+      t("¿Qué tal | le | quedaron?", "How | (on) you | did-they-fit?", "So, how do they fit?",
         { spain: t("¿Qué tal | te | quedan?", "How | (on) you | do-they-fit?", "So, how do they fit?") }),
       t("¿Cómo | le | quedan?", "How | (on) you | do they fit?", "How do they fit?",
         { spain: t("¿Cómo | te | quedan?", "How | (on) you | do they fit?", "How do they fit?") }),
@@ -1347,7 +1347,7 @@ export const clothes: SituationDef = {
         { spain: t("¿Y | tienes | tarjeta | de | cliente?", "And | do you have | card | of | customer?", "And do you have a loyalty card?") })],
     rewards_offer: [
       t("¿Quiere | registrarse? | Es | gratis | y | junta | puntos.", "Do you want | to sign up? | It's | free | and | you-collect | points.", "Would you like to sign up? It's free, and you earn points.",
-        { spain: t("¿Quieres | registrarte? | Es | gratis | y | acumulas | puntos.", "Do you want | to sign up? | It's | free | and | you-earn | points.", "Would you like to sign up? It's free, and you earn points.") }),
+        { spain: t("¿Quieres | registrarte? | Es | gratis | y | acumulas | puntos.", "Do you want | to sign up? | It's | free | and | you-accumulate | points.", "Would you like to sign up? It's free, and you earn points.") }),
     ],
     rewards_free: [t("No cuesta | nada. | ¿{m:Lo|f:La} | registro?", "It doesn't cost | anything. | You | I-sign up?", "It doesn't cost anything. Should I sign you up?",
       { flags: { 2: "lo / la: “you” (usted), as an object; it follows your gender." },
@@ -1400,7 +1400,7 @@ export const clothes: SituationDef = {
       t("¿Gusta | una | bolsita?", "Would you like | a | little bag?", "Would you like a bag?",
         { flags: { 0: "Mexican: ¿gusta…? = would you like…? (very polite).", 2: "-ita: a friendly diminutive, not a small bag." },
           neutral: t("¿Quiere | una | bolsita?", "Do you want | a | little bag?", "Would you like a bag?", { flags: { 2: "-ita: a friendly diminutive, not a small bag." } }),
-        spain: t("¿Quieres | una | bolsa?", "Would you like | a | bag?", "Would you like a bag?", { flags: {} }) }),
+        spain: t("¿Quieres | una | bolsa?", "Do you want | a | bag?", "Would you like a bag?", { flags: {} }) }),
     ],
     bag_here: [
       t("Aquí | tiene.", "Here | you-have.", "Here you go.",
@@ -1730,7 +1730,7 @@ export const clothes: SituationDef = {
     think: {
       lt: "Think it over, or say no", slot: "clothing", examples: ["guayabera", "vestido", "pantalon"],
       items: ordered(
-        { id: "think", s: t("Lo | voy | a | pensar.", "It | I'm going | to | think.", "I'll think about it.") },
+        { id: "think", s: t("Voy | a | pensarlo.", "I'm going | to | think it over.", "I'll think about it.") },
         { id: "not_style", s: t("No es | mi | estilo.", "It's not | my | style.", "It's not really my style.") },
         hp("too_expensive", "Está | un poco | {caro@X}.", "It's | a bit | expensive.", "It's a little expensive.", "Están | un poco | {caro@X:pl}.", "They're | a bit | expensive.", "They're a little expensive."),
       ),
@@ -1836,8 +1836,8 @@ export const clothes: SituationDef = {
     ret_choice: {
       lt: "Choose: refund, exchange or store credit",
       items: [
-        { id: "ret_refund", s: t("¿Me | puede | devolver | el | dinero?", "(To) me | can you | give back | the | money?", "Could I get a refund?",
-        { spain: t("¿Me | puedes | devolver | el | dinero?", "(To) me | can you | give back | the | money?", "Could I get a refund?") }) },
+        { id: "ret_refund", s: t("¿Puede | devolverme | el | dinero?", "Can you | give me back | the | money?", "Could I get a refund?",
+          { spain: t("¿Puedes | devolverme | el | dinero?", "Can you | give me back | the | money?", "Could I get a refund?") }) },
         { id: "ret_exchange_an", s: t("Prefiero | un | cambio, | por favor.", "I-prefer | an | exchange, | please.", "I'd like an exchange, please.") },
         { id: "ret_credit", s: t("Saldo a favor | está | bien.", "Store credit | is | fine.", "Store credit is fine."),
           note: "Saldo a favor: money you can spend in the same store later (often on a gift card)." },
@@ -1861,8 +1861,8 @@ export const clothes: SituationDef = {
         spain: t("No llevo | el | ticket.", "I don't have (with me) | the | receipt.", "I don't have the receipt with me.") }) },
         { id: "ret_mind", s: t("Cambié | de | opinión.", "I-changed | of | opinion.", "I changed my mind.",
         { spain: t("He cambiado | de | opinión.", "I-changed | of | opinion.", "I changed my mind.") }) },
-        { id: "ret_refund", s: t("¿Me | puede | devolver | el | dinero?", "(To) me | can you | give back | the | money?", "Could I get a refund?",
-        { spain: t("¿Me | puedes | devolver | el | dinero?", "(To) me | can you | give back | the | money?", "Could I get a refund?") }) },
+        { id: "ret_refund", s: t("¿Puede | devolverme | el | dinero?", "Can you | give me back | the | money?", "Could I get a refund?",
+          { spain: t("¿Puedes | devolverme | el | dinero?", "Can you | give me back | the | money?", "Could I get a refund?") }) },
         { id: "ret_exchange_short", s: t("Quisiera | hacer | un | cambio.", "I'd like | to make | an | exchange.", "I'd like to exchange it.") },
         { id: "ret_credit", s: t("Saldo a favor | está | bien.", "Store credit | is | fine.", "Store credit is fine."),
           note: "Saldo a favor: money you can spend in the same store later (often on a gift card)." },

@@ -403,9 +403,9 @@ export const kitchen: SituationDef = {
     accept_idea: { patterns: [
       "no lo (habia | había) pensado (asi | de esa forma | de esa manera) #h:hadnt_thought",
       "no lo (habia | había) pensado [@fa] #h:hadnt_that", "no (habia | había) pensado en (eso | la tortilla | el habanero | @cruj)",
-      "(buena | muy buena | gran | excelente | interesante) idea [@chef | @fa] [lo voy a probar | la voy a probar | lo pruebo | la pruebo] #h:good_idea",
-      "(buen | muy buen | gran) punto [@fa] [lo voy a probar | lo pruebo] #h:good_point",
-      "tienes razon [@fa] (lo voy a probar | lo pruebo) #h:good_point",
+      "(buena | muy buena | gran | excelente | interesante) idea [@chef | @fa] [lo voy a probar | la voy a probar | voy a (probarlo | probarla) | lo pruebo | la pruebo] #h:good_idea",
+      "(buen | muy buen | gran) punto [@fa] [lo voy a probar | voy a (probarlo | probarla) | lo pruebo] #h:good_point",
+      "tienes razon [@fa] (lo voy a probar | voy a (probarlo | probarla) | lo pruebo) #h:good_point",
       "que (buena | gran | interesante) idea",
       "(lo | la) (pruebo | voy a probar | intento | voy a intentar) de las dos (maneras | formas) #h:try_both",
       "(lo | la) (voy a probar | pruebo | intento) [con @cruj] [hoy | esta noche]",
@@ -710,8 +710,8 @@ export const kitchen: SituationDef = {
       t("Bueno, | a ver | qué | tienes.", "Okay, | let's see | what | you-have.", "Okay, let's see what you've got."),
     ],
     greet_back: [
-      t("¿Otra vez | por | más | comentarios? | A ver, | ¿qué | traes?", "Again | for | more | feedback? | Let's see, | what | are-you-bringing?", "Back for more feedback? So, what have you got?",
-        { spain: t("¿Otra vez | por | más | comentarios? | A ver, | ¿qué | me | traes?", "Again | for | more | feedback? | Let's see, | what | (to) me | are-you-bringing?", "Back for more feedback? So, what have you got?") }),
+      t("¿Otra vez | por | más | comentarios? | A ver, | ¿qué | traes?", "Again | for | more | comments? | Let's see, | what | are-you-bringing?", "Back for more feedback? So, what have you got?",
+        { spain: t("¿Otra vez | por | más | comentarios? | A ver, | ¿qué | me | traes?", "Again | for | more | comments? | Let's see, | what | (to) me | are-you-bringing?", "Back for more feedback? So, what have you got?") }),
     ],
     serve_again: [
       t("¿Y? | ¿Me | vas | a | dejar | probarlo, | o | nomás | lo | vas | a | admirar?", "So? | Me | you're-going | to | let | taste it, | or | just | it | you're-going | to | admire?",
@@ -931,8 +931,8 @@ export const kitchen: SituationDef = {
     // --- Fátima ----------------------------------------------------------------------------------------
     mia_hi: [
       t("Hola. | Este... | el | chef | dijo | que | ibas | a | probar | mi | ceviche. | Perdón. | Seguro | está | horrible.",
-        "Hi. | Um... | The | chef | said | that | you-were-going | to | taste | my | ceviche. | Sorry. | Surely | it's | terrible.",
-        "Hi. Um… Chef said you'd taste my ceviche. Sorry. It's probably terrible.", { flags: { 1: "este…: “um”, a filler while you think." }, spain: t("Hola. | Eh... | el | chef | ha dicho | que | ibas | a | probar | mi | ceviche. | Perdón. | Seguro que | está | horrible.", "Hi. | Um... | The | chef | has said | that | you-were-going | to | taste | my | ceviche. | Sorry. | Surely | it's | terrible.", "Hi. Um… Chef said you'd taste my ceviche. Sorry. It's probably terrible.", { flags: { 1: "eh…: “um”, a filler while you think." } }) }),
+        "Hi. | Um... | The | chef | said | that | you-were-going | to | taste | my | ceviche. | Sorry. | Surely | it's | horrible.",
+        "Hi. Um… Chef said you'd taste my ceviche. Sorry. It's probably terrible.", { flags: { 1: "este…: “um”, a filler while you think." }, spain: t("Hola. | Eh... | el | chef | ha dicho | que | ibas | a | probar | mi | ceviche. | Perdón. | Seguro que | está | horrible.", "Hi. | Um... | The | chef | has said | that | you-were-going | to | taste | my | ceviche. | Sorry. | Surely | it's | horrible.", "Hi. Um… Chef said you'd taste my ceviche. Sorry. It's probably terrible.", { flags: { 1: "eh…: “um”, a filler while you think." } }) }),
     ],
     mia_hi_nice: [
       t("Hola. | Bueno, | este... | aquí | está | mi | ceviche. | Porfa, | no seas | dur{m:o|f:a} | conmigo.",
@@ -954,9 +954,9 @@ export const kitchen: SituationDef = {
     // "¿Qué lleva?": a ceviche as made on the Yucatán coast
     mia_recipe: [
       t("Pescado | y | camarón, | limón, | cebolla | morada, | tomate, | pepino, | cilantro | y | un | poquito | de | habanero. | Y | aguacate | arriba.",
-        "Fish | and | shrimp, | lime, | onion | red, | tomato, | cucumber, | cilantro | and | a | little | of | habanero. | And | avocado | on top.",
+        "Fish | and | shrimp, | lime, | onion | purple, | tomato, | cucumber, | cilantro | and | a | little | of | habanero. | And | avocado | on top.",
         "Fish and shrimp, lime, red onion, tomato, cucumber, cilantro, and a little habanero. And avocado on top.",
-        { flags: { 13: "habanero: the very hot chili of the Yucatán peninsula.", 3: F_LIME, 5: "cebolla morada: red onion (morada = purple)." }, spain: t("Pescado | y | gambas, | limón, | cebolla | morada, | tomate, | pepino, | cilantro | y | un | poquito | de | habanero. | Y | aguacate | por encima.", "Fish | and | shrimp, | lime, | onion | red, | tomato, | cucumber, | cilantro | and | a | little | of | habanero. | And | avocado | on top.", "Fish and shrimp, lime, red onion, tomato, cucumber, cilantro, and a little habanero. And avocado on top.", { flags: { 13: "habanero: the very hot chili of the Yucatán peninsula." } }) }),
+        { flags: { 13: "habanero: the very hot chili of the Yucatán peninsula.", 3: F_LIME, 5: "cebolla morada: red onion (morada = purple)." }, spain: t("Pescado | y | gambas, | limón, | cebolla | morada, | tomate, | pepino, | cilantro | y | un | poquito | de | habanero. | Y | aguacate | por encima.", "Fish | and | shrimp, | lime, | onion | purple, | tomato, | cucumber, | cilantro | and | a | little | of | habanero. | And | avocado | on top.", "Fish and shrimp, lime, red onion, tomato, cucumber, cilantro, and a little habanero. And avocado on top.", { flags: { 13: "habanero: the very hot chili of the Yucatán peninsula." } }) }),
     ],
     mia_calm_react: [t("¡Estoy | tranquila! | Totalmente | tranquila.", "I-am | calm! | Totally | calm.", "I am calm! Totally calm.")],
     mia_nice: [t("Mucho gusto.", "Nice to meet you.", "Nice to meet you.")],
@@ -1041,7 +1041,7 @@ export const kitchen: SituationDef = {
     ],
     g_soundcheck_no: [
       t("¡Ay, | perdón! | ¿Me | lo | repites?", "Oh, | sorry! | (To) me | it | you-repeat?", "Oh, sorry! Could you say it again?"),
-      t("¡Me equivoqué! | ¿Qué | dijiste?", "My mistake! | What | did you say?", "My mistake! What did you say?", { spain: t("¡Me he equivocado! | ¿Qué | has dicho?", "My mistake! | What | have you said?", "My mistake! What did you say?") }),
+      t("¡Me equivoqué! | ¿Qué | dijiste?", "I made a mistake! | What | did you say?", "My mistake! What did you say?", { spain: t("¡Me he equivocado! | ¿Qué | has dicho?", "I've made a mistake! | What | have you said?", "My mistake! What did you say?") }),
     ],
     g_slow_intro: [
       t("Claro, | te | hablo | más despacio.", "Sure, | (to) you | I'll-speak | more slowly.", "Sure, I'll speak more slowly."),
@@ -1090,7 +1090,7 @@ export const kitchen: SituationDef = {
     serve: {
       lt: "Ask the chef to taste your chowder",
       items: [
-        { id: "could_taste", s: t("Chef, | ¿lo | puede | probar?", "Chef, | it | can-you | taste?", "Chef, could you taste this?"), register: "polite", note: F_USTED },
+        { id: "could_taste", s: t("Chef, | ¿puede | probarlo?", "Chef, | can-you | taste it?", "Chef, could you taste this?"), register: "polite", note: F_USTED },
         { id: "would_mind", s: t("¿Le | importaría | probarlo?", "(To) you | would-it-matter | to taste it?", "Would you mind tasting it?") },
         { id: "love_feedback", s: t("Me encantaría | saber | su | opinión.", "I'd love | to know | your | opinion.", "I'd love your feedback.") },
         { id: "heres_soup", s: t("Aquí | está | mi | chowder | de | pescado.", "Here | is | my | chowder | of | fish.", "Here's my fish chowder.") },
@@ -1118,7 +1118,7 @@ export const kitchen: SituationDef = {
       lt: "Take the feedback well",
       items: [
         { id: "thanks_helpful", s: t("Gracias, | me | sirve | mucho.", "Thanks, | (to) me | it-helps | a lot.", "Thanks, that's really helpful.") },
-        { id: "work_on_that", s: t("Lo | voy | a | mejorar.", "It | I'm-going | to | improve.", "I'll work on that.") },
+        { id: "work_on_that", s: t("Voy | a | mejorarlo.", "I'm-going | to | improve it.", "I'll work on that.") },
         { id: "makes_sense", s: t("Tiene | sentido.", "It-has | sense.", "That makes sense.") },
         { id: "thanks_for_fb", s: t("Gracias | por | los | comentarios.", "Thanks | for | the | comments.", "Thanks for the feedback.") },
         { id: "youre_right", s: t("Tiene | razón, | le falta | vida.", "You-have | reason, | it's missing | life.", "You're right, it's a bit flat.",
@@ -1130,7 +1130,7 @@ export const kitchen: SituationDef = {
     example: {
       lt: "Ask for an example",
       items: [
-        { id: "give_example", s: t("¿Me | puede | dar | un | ejemplo?", "(To) me | can-you | give | an | example?", "Could you give me an example?") },
+        { id: "give_example", s: t("¿Puede | darme | un | ejemplo?", "Can-you | give me | an | example?", "Could you give me an example?") },
         { id: "what_add", s: t("¿Qué | le | pondría | usted?", "What | (in) it | would-put | you?", "What would you add?") },
         { id: "what_mean", s: t("¿Qué | quiere | decir | con | acidez?", "What | you-want | to say | with | acidity?", "What do you mean by acid?") },
         { id: "like_what", s: t("¿Como | qué?", "Like | what?", "Like what?"), register: "casual" },
@@ -1140,7 +1140,7 @@ export const kitchen: SituationDef = {
     again: {
       lt: "Ask him to taste it again",
       items: [
-        { id: "taste_again", s: t("¿Lo | puede | probar | otra vez?", "It | can-you | taste | again?", "Could you taste it again?"),
+        { id: "taste_again", s: t("¿Puede | probarlo | otra vez?", "Can-you | taste it | again?", "Could you taste it again?"),
           note: "The song title “Pruébalo otra vez” uses the informal command you’d use with a friend." },
         { id: "better_now", s: t("¿Ya | está | mejor?", "Already | it-is | better?", "Is it better now?") },
         { id: "i_added", s: t("Le | puse | unas | gotas | de | limón.", "(In) it | I-put | some | drops | of | lime.", "I added a squeeze of lime.", { spain: t("Le | he puesto | unas | gotas | de | limón.", "(In) it | I've put | some | drops | of | lime.", "I added a squeeze of lime.") }) },
@@ -1150,7 +1150,7 @@ export const kitchen: SituationDef = {
       lt: "Agree, or politely stick to your method",
       items: [
         { id: "hadnt_thought", s: t("No lo había | pensado | así.", "I hadn't | thought (of it) | that way.", "I hadn't thought of it that way.") },
-        { id: "good_idea", s: t("Buena | idea. | Lo | voy | a | probar.", "Good | idea. | It | I'm-going | to | try.", "Good idea. I'll try that.") },
+        { id: "good_idea", s: t("Buena | idea. | Voy | a | probarlo.", "Good | idea. | I'm-going | to | try it.", "Good idea. I'll try that.") },
         { id: "try_both", s: t("Lo | pruebo | de | las | dos | maneras.", "It | I'll-try | in | the | two | ways.", "I'll try it both ways.") },
         { id: "see_point", s: t("Entiendo | su | punto, | pero | prefiero | dejarlo | tradicional.", "I-understand | your | point, | but | I-prefer | to leave it | traditional.",
           "I see your point, but I'd like to keep it traditional.", { spain: t("Entiendo | lo que | dice, | pero | prefiero | dejarlo | tradicional.", "I-understand | what | you-say, | but | I-prefer | to leave it | traditional.", "I see your point, but I'd like to keep it traditional.") }), note: "Disagree politely: first grant the other person's point, then say yours." },
@@ -1171,7 +1171,7 @@ export const kitchen: SituationDef = {
     mia_open: {
       lt: "Ask if you can taste it and give feedback",
       items: [
-        { id: "can_i_give", s: t("¿Te | puedo | hacer | unos | comentarios?", "(To) you | I-can | make | some | comments?", "Can I give you some feedback?"),
+        { id: "can_i_give", s: t("¿Puedo | hacerte | unos | comentarios?", "Can-I | make you | some | comments?", "Can I give you some feedback?"),
           note: "The chef's own question, now from you." },
         { id: "let_me_taste", s: t("A ver, | déjame | probarlo.", "Let's see, | let me | taste it.", "Here, let me taste it.") },
         { id: "chef_asked", s: t("El | chef | me | pidió | que | lo | probara.", "The | chef | (of) me | asked | that | it | I-taste.", "Chef asked me to taste it.",
@@ -1227,8 +1227,9 @@ export const kitchen: SituationDef = {
     mia_encourage: {
       lt: "Encourage Fátima",
       items: [
-        { id: "get_there", s: t("Ya | lo | vas | a | lograr.", "Soon | it | you're-going | to | manage.", "You'll get there.", { flags: { 0: "ya with a future: you'll see." },
-          spain: t("Ya | lo | conseguirás.", "Soon | it | you'll-manage.", "You'll get there.", { flags: { 0: "ya with a future: you'll see." } }) }),
+        { id: "get_there", s: t("Ya | vas | a | lograrlo.", "Soon | you're-going | to | manage it.", "You'll get there.",
+          { flags: { 0: "ya with a future: you'll see." },
+          spain: t("Vas | a | conseguirlo.", "You're-going | to | manage it.", "You'll get there.") }),
           note: "From the song. In Mexico you'll also hear “¡Échale ganas!”: keep at it.", noteSpain: "From the song. You'll also hear “¡Ánimo!”: keep at it." },
         { id: "first_week", s: t("No te preocupes, | es | tu | primera | semana.", "Don't worry, | it's | your | first | week.", "Don't worry, it's your first week.") },
         { id: "slow_too", s: t("Yo | también | era | {m:lento|f:lenta} | al principio.", "I | also | was | slow | at first.", "I was slow at first too.") },
@@ -1240,8 +1241,8 @@ export const kitchen: SituationDef = {
       lt: "Take Fátima's feedback",
       items: [
         { id: "thanks_mia", s: t("Gracias, | Fátima. | Me | sirve | mucho.", "Thanks, | Fátima. | (To) me | it-helps | a lot.", "Thanks, Fátima. That's really helpful.") },
-        { id: "good_point", s: t("Buen | punto. | Lo | voy | a | probar.", "Good | point. | It | I'm-going | to | try.", "Good point. I'll try it.",
-          { spain: t("Tienes razón. | Lo | voy | a | probar.", "You're right. | It | I'm-going | to | try.", "You're right. I'll try it.") }) },
+        { id: "good_point", s: t("Buen | punto. | Voy | a | probarlo.", "Good | point. | I'm-going | to | try it.", "Good point. I'll try it.",
+          { spain: t("Tienes razón. | Voy | a | probarlo.", "You're right. | I'm-going | to | try it.", "You're right. I'll try it.") }) },
         { id: "hadnt_that", s: t("No lo había | pensado.", "I hadn't | thought (of it).", "I hadn't thought of that.") },
       ],
     },
@@ -1894,6 +1895,7 @@ export const kitchen: SituationDef = {
     // the tortilla strips
     { say: "No lo había pensado así.", intent: "accept_idea", step: "second" },
     { say: "Buena idea. Lo voy a probar.", intent: "accept_idea", step: "second" },
+    { say: "Buena idea. Voy a probarlo.", intent: "accept_idea", step: "second" },
     { say: "Lo pruebo de las dos maneras.", intent: "accept_idea", step: "second" },
     { say: "Entiendo su punto, pero prefiero dejarlo tradicional.", intent: "keep_own", step: "second" },
     { say: "En mi país lo servimos con galletas saladas aparte.", intent: "keep_own", step: "second" },

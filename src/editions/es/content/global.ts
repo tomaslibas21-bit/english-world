@@ -41,8 +41,8 @@ export const GLOBAL_LINES: Record<string, SentSrc[]> = {
   ],
   g_soundcheck_no: [
     t("¡Ay, | perdón! | ¿Me | lo | {u:repite|t:repites}?", "Oh, | sorry! | (To) me | it | you-repeat?", "Oh, sorry! Could you say it again?"),
-    t("¡Me equivoqué! | ¿Qué | {u:dijo|t:dijiste}?", "My mistake! | What | did you say?", "My mistake! What did you say?",
-      { spain: t("¡Me he equivocado! | ¿Qué | {u:ha dicho|t:has dicho}?", "My mistake! | What | did you say?", "My mistake! What did you say?") }),
+    t("¡Me equivoqué! | ¿Qué | {u:dijo|t:dijiste}?", "I made a mistake! | What | did you say?", "My mistake! What did you say?",
+      { spain: t("¡Me he equivocado! | ¿Qué | {u:ha dicho|t:has dicho}?", "I've made a mistake! | What | did you say?", "My mistake! What did you say?") }),
   ],
   g_repeat_intro: [
     t("¡Claro!", "Sure!", "Sure!"),
@@ -81,7 +81,7 @@ export const GLOBAL_LINES: Record<string, SentSrc[]> = {
   g_bye: [
     t("¡{u:Cuídese|t:Cuídate}!", "Take care!", "Take care!"),
     t("¡Nos vemos!", "See you!", "See you!"),
-    t("¡Hasta luego! | ¡Que | {u:le|t:te} | vaya | bien!", "See you later! | (I hope) | (for) you | it-goes | well!", "See you later! Take care!"),
+    t("¡Hasta luego! | ¡Que | {u:le|t:te} | vaya | bien!", "See you later! | May | (for) you | it-go | well!", "See you later! Take care!"),
   ],
   g_bye_day: [
     // México says it without "un"; the neutral text and Spain (which falls back to it) with "un" (the owner, 14 Nov)
@@ -552,7 +552,7 @@ export const GLOBAL_HINTS: Record<string, HintGroup> = {
       { id: "c_dont_understand", s: t("Perdón, | no entiendo.", "Sorry, | I don't understand.", "Sorry, I don't understand.") },
       { id: "c_spell", s: t("¿Cómo | se escribe?", "How | is it spelled?", "How do you spell that?") },
       { id: "c_meaning", s: t("¿Qué | significa | eso?", "What | means | that?", "What does that mean?") },
-      { id: "c_write", s: t("¿Me | lo | {u:puede|t:puedes} | escribir, | por favor?", "(For) me | it | can you | write, | please?", "Could you write it down for me, please?") },
+      { id: "c_write", s: t("¿{u:Puede|t:Puedes} | escribirlo, | por favor?", "Can you | write it, | please?", "Could you write it down for me, please?") },
       { id: "c_learning", s: t("Estoy | aprendiendo | español.", "I'm | learning | Spanish.", "I'm learning Spanish.") },
       { id: "c_moment", s: t("Un | momento, | por favor.", "One | moment, | please.", "Just a moment, please.") },
     ],

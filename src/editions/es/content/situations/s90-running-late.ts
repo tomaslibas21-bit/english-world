@@ -1053,9 +1053,9 @@ export const runningLate: SituationDef = {
         { id: "start_without", s: t("Empiecen | sin | mí, | por favor.", "Start | without | me, | please.", "Please start without me.") },
         { id: "dont_wait", s: t("No me esperen.", "Don't wait for me.", "Don't wait for me.") },
         { id: "save_seat", s: t("¿Me | guarda | un | lugar?", "(for) me | will you save | a | seat?", "Could you save me a seat?", { spain: t("¿Me | guarda | un | sitio?", "(for) me | will you save | a | seat?", "Could you save me a seat?") }) },
-        { id: "tell_team", s: t("¿Les | puede | avisar | a | los | demás?", "(to) them | can you | let know | — | the | others?", "Could you let the others know?",
-          { flags: { 3: "a los demás repeats “les” (them); English has no word here." } }) },
-        { id: "join_online", s: t("¿Me | puedo | conectar | en línea?", "(myself) | can I | connect | online?", "Can I join online?") },
+        { id: "tell_team", s: t("¿Puede | avisar | a | los | demás?", "Can you | notify | — | the | others?", "Could you let the others know?",
+          { flags: { 2: "a: Spanish puts a before people; English has no word here." } }) },
+        { id: "join_online", s: t("¿Puedo | conectarme | en línea?", "Can I | connect | online?", "Can I join online?") },
       ],
     },
     room: {

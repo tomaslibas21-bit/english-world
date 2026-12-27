@@ -581,7 +581,7 @@ export const surf: SituationDef = {
       t("Te | voy | a | ser | honesta: | aquí | en | el | Caribe | las | olas | son | chiquitas, | de | un | metro | si | hay | viento.", "(To) you | I'm going | to | be | honest: | here | in | the | Caribbean | the | waves | are | tiny, | of | one | meter | if | there's | wind.",
         "I'll be honest with you: here in the Caribbean the waves are small, about a meter when it's windy.",
         { flags: { 12: "chiquitas: chicas (small) + -itas, the diminutive: tiny." },
-          spain: t("Te | voy | a | ser | sincera: | aquí | en | el | Caribe | las | olas | son | pequeñas, | de | un | metro | si | hay | viento.", "(To) you | I'm going | to | be | honest: | here | in | the | Caribbean | the | waves | are | small, | of | one | meter | if | there's | wind.",
+          spain: t("Te | voy | a | ser | sincera: | aquí | en | el | Caribe | las | olas | son | pequeñas, | de | un | metro | si | hay | viento.", "(To) you | I'm going | to | be | sincere: | here | in | the | Caribbean | the | waves | are | small, | of | one | meter | if | there's | wind.",
             "I'll be honest with you: here in the Caribbean the waves are small, about a meter when it's windy.") }),
     ],
     adv_pacific: [t("Las | olas | de verdad | están | en | el | Pacífico, | en | Puerto Escondido. | Yo | soy | de | allá.", "The | waves | real | are | in | the | Pacific, | in | Puerto Escondido. | I | am | from | there.",

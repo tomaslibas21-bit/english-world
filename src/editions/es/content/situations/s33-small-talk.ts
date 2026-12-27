@@ -941,8 +941,8 @@ export const smallTalk: SituationDef = {
     ],
     g_soundcheck_no: [
       t("¡Ay, | perdón! | ¿Me | lo | repite?", "Oh, | sorry! | (To) me | it | you-repeat?", "Oh, sorry! Could you say it again?"),
-      t("¡Me equivoqué! | ¿Qué | dijo?", "My mistake! | What | did you say?", "My mistake! What did you say?",
-        { spain: t("¡Me he equivocado! | ¿Qué | ha dicho?", "My mistake! | What | did you say?", "My mistake! What did you say?") }),
+      t("¡Me equivoqué! | ¿Qué | dijo?", "I made a mistake! | What | did you say?", "My mistake! What did you say?",
+        { spain: t("¡Me he equivocado! | ¿Qué | ha dicho?", "I've made a mistake! | What | did you say?", "My mistake! What did you say?") }),
     ],
     g_slow_intro: [t("Claro, | le | hablo | más despacio.", "Sure, | (to) you | I'll-speak | more slowly.", "Sure, I'll speak more slowly.")],
     g_learning: [
@@ -1019,7 +1019,7 @@ export const smallTalk: SituationDef = {
           neutral: t("Ojalá | llegue | el | autobús | antes que | la | lluvia.", "Hopefully | arrives | the | bus | before | the | rain.", "I hope the bus gets here before the rain does.",
             { flags: { 0: "Ojalá: “I hope”; the verb after it is in the subjunctive (llegue)." } }) }),
       t("Aquí, | cuando | llueve, | llueve | fuerte, | pero | rápido | se quita.", "Here, | when | it-rains, | it-rains | hard, | but | quickly | it-clears-up.", "When it rains here, it really pours, but it clears up fast.",
-        { spain: t("Aquí, | cuando | llueve, | llueve | fuerte, | pero | se quita | enseguida.", "Here, | when | it-rains, | it-rains | hard, | but | it-clears-up | quickly.", "When it rains here, it really pours, but it clears up fast.") }),
+        { spain: t("Aquí, | cuando | llueve, | llueve | fuerte, | pero | se quita | enseguida.", "Here, | when | it-rains, | it-rains | hard, | but | it-clears-up | right away.", "When it rains here, it really pours, but it clears up fast.") }),
     ],
     sure_is: [
       t("¡Ya lo creo!", "I'll say!", "I'll say!"),
@@ -1060,7 +1060,7 @@ export const smallTalk: SituationDef = {
       t("Más o menos | de | mayo | a | octubre. | Muchas | tardes | cae | un | aguacero, | pero | rápido | se quita.",
         "More or less | from | May | to | October. | Many | afternoons | falls | a | downpour, | but | quickly | it-clears-up.",
         "Roughly May to October. A lot of afternoons there's a downpour, but it clears up fast.",
-        { spain: t("Más o menos | de | mayo | a | octubre. | Muchas | tardes | cae | un | aguacero, | pero | se quita | enseguida.", "More or less | from | May | to | October. | Many | afternoons | falls | a | downpour, | but | it-clears-up | quickly.", "Roughly May to October. A lot of afternoons there's a downpour, but it clears up fast.") }),
+        { spain: t("Más o menos | de | mayo | a | octubre. | Muchas | tardes | cae | un | aguacero, | pero | se quita | enseguida.", "More or less | from | May | to | October. | Many | afternoons | falls | a | downpour, | but | it-clears-up | right away.", "Roughly May to October. A lot of afternoons there's a downpour, but it clears up fast.") }),
     ],
     frank_always: [
       t("Casi | todo | el | año, | sí. | Nada más | en | invierno | entra | un | norte | de vez en cuando | y | refresca.",
@@ -1070,7 +1070,7 @@ export const smallTalk: SituationDef = {
     frank_rainy: [
       t("En | temporada | de | lluvias, | muchas | tardes | cae | un | aguacero. | Pero | rápido | se quita.", "In | season | of | rains, | many | afternoons | falls | a | downpour. | But | quickly | it-clears-up.",
         "In the rainy season there's a downpour a lot of afternoons. But it clears up fast.",
-        { spain: t("En | temporada | de | lluvias, | muchas | tardes | cae | un | aguacero. | Pero | se quita | enseguida.", "In | season | of | rains, | many | afternoons | falls | a | downpour. | But | it-clears-up | quickly.", "In the rainy season there's a downpour a lot of afternoons. But it clears up fast.") }),
+        { spain: t("En | temporada | de | lluvias, | muchas | tardes | cae | un | aguacero. | Pero | se quita | enseguida.", "In | season | of | rains, | many | afternoons | falls | a | downpour. | But | it-clears-up | right away.", "In the rainy season there's a downpour a lot of afternoons. But it clears up fast.") }),
     ],
     frank_hurricane: [
       t("La | temporada | de | huracanes | es | de | junio | a | noviembre. | No | todos | los | años | llega | uno, | pero | hay que | estar | pendiente.",
@@ -1336,7 +1336,7 @@ export const smallTalk: SituationDef = {
         { flags: { 2: F_CAMION }, neutral: t("¡Espere, | su | autobús | todavía | no llega!", "Wait, | your | bus | still | isn't arriving!", "Wait, your bus isn't here yet!"),
         spain: t("¡Espere, | su | autobús | todavía | no ha llegado!", "Wait, | your | bus | still | hasn't arrived!", "Wait, your bus isn't here yet!") }),
     ],
-    early_bye: [t("¡Ah, | bueno! | ¡Que | le | vaya | bien!", "Oh, | okay! | (I hope) | (for) you | it-goes | well!", "Oh, okay! Take care!")],
+    early_bye: [t("¡Ah, | bueno! | ¡Que | le | vaya | bien!", "Oh, | okay! | May | (for) you | it-go | well!", "Oh, okay! Take care!")],
     bus_here: [
       t("¡Ah, | mire, | ahí | viene | su | camión!", "Oh, | look, | there | comes | your | bus!", "Oh, look, here comes your bus!",
         { flags: { 5: F_CAMION }, neutral: t("¡Mire, | ahí | viene | su | autobús!", "Look, | there | comes | your | bus!", "Look, here comes your bus!"),
@@ -1362,9 +1362,9 @@ export const smallTalk: SituationDef = {
           "Oh, there's my bus! I'd better get going. Nice talking to you!", { flags: { 7: F_QUE } }), spain: t("¡Ah, | ahí | viene | mi | autobús! | Ya | me voy. | ¡Ha | sido | un | placer | charlar | con | usted!", "Oh, | there | comes | my | bus! | Now | I'm off. | It-has | been | a | pleasure | to chat | with | you!", "Oh, there's my bus! I'd better get going. Nice talking to you!", { flags: {} }) }),
     ],
     frank_wave: [t("¡Nos vemos, | {m:vecino|f:vecina}!", "See you, | neighbor!", "See you, neighbor!")],
-    bye_you_too: [t("¡Igualmente! | ¡Que | le | vaya | bien!", "Likewise! | (I hope) | (for) you | it-goes | well!", "You too! Have a good one!")],
+    bye_you_too: [t("¡Igualmente! | ¡Que | le | vaya | bien!", "Likewise! | May | (for) you | it-go | well!", "You too! Have a good one!")],
     bye_you_too_wk: [t("¡Igualmente! | ¡Buen | fin de semana!", "Likewise! | Good | weekend!", "You too! Have a great weekend!")],
-    bye_plain: [t("¡Adiós! | ¡Que | le | vaya | bien!", "Bye! | (I hope) | (for) you | it-goes | well!", "Bye! Have a good one!")],
+    bye_plain: [t("¡Adiós! | ¡Que | le | vaya | bien!", "Bye! | May | (for) you | it-go | well!", "Bye! Have a good one!")],
     bye_plain_wk: [t("¡Adiós! | ¡Que | pase | buen | fin de semana!", "Bye! | (I hope) | you-spend | good | weekend!", "Bye! Have a great weekend!",
         { spain: t("¡Adiós! | ¡Que | pase | un | buen | fin de semana!", "Bye! | (I hope) | you-spend | a | good | weekend!", "Bye! Have a great weekend!") })],
     bye_thanks: [t("¡Gracias, | igualmente!", "Thanks, | likewise!", "Thanks, you too!")],
@@ -1595,14 +1595,14 @@ export const smallTalk: SituationDef = {
         { id: "by_nice", s: t("¡Fue | un | gusto | platicar | con | usted!", "It-was | a | pleasure | to chat | with | you!", "Nice talking to you!",
             { flags: { 3: F_PLATICAR }, neutral: t("¡Fue | un | gusto | conversar | con | usted!", "It-was | a | pleasure | to chat | with | you!", "Nice talking to you!"),
             spain: t("¡Me | ha encantado | hablar | con | usted!", "(To) me | it-has-delighted | to talk | with | you!", "Nice talking to you!", { flags: {} }) }) },
-        { id: "by_good_one", s: t("¡Que | le | vaya | bien!", "(I hope) | (for) you | it-goes | well!", "Have a good one!"), note: "A warm goodbye wish (usted)." },
+        { id: "by_good_one", s: t("¡Que | le | vaya | bien!", "May | (for) you | it-go | well!", "Have a good one!"), note: "A warm goodbye wish (usted)." },
         { id: "by_tomorrow", s: t("¡Nos vemos | mañana!", "See you | tomorrow!", "See you tomorrow!") },
       ],
     },
     bye_reply: {
       lt: "Say goodbye to Don Pancho",
       items: [
-        { id: "br_you_too", s: t("¡Igualmente! | ¡Que | le | vaya | bien!", "Likewise! | (I hope) | (for) you | it-goes | well!", "You too! Have a good one!") },
+        { id: "br_you_too", s: t("¡Igualmente! | ¡Que | le | vaya | bien!", "Likewise! | May | (for) you | it-go | well!", "You too! Have a good one!") },
         { id: "br_see_you", s: t("¡Nos vemos, | Don Pancho!", "See you, | Don Pancho!", "See you around, Don Pancho!", { flags: { 1: "Don: a respectful title for an older man, used with his first name." } }) },
       ],
     },

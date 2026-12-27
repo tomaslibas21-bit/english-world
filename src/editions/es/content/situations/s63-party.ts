@@ -264,7 +264,7 @@ const HOBBY_VERBS = HOB_ROWS.filter((r) => r[6].length).map(([id, , , , , , verb
 /** Drinks (Ximena's cooler) and the food on the grill. alc: an alcoholic drink. */
 const DRINKS: EntityDef[] = [
   ent("water", "agua", "water", "f", { art: "un", def: "el", forms: ["agua natural", "agua simple", "un vaso de agua", "vaso de agua", "agua de garrafon"] }),
-  ent("sparkling", "agua | mineral", "water | sparkling", "f", { art: "un", def: "el", forms: ["agua mineral", "agua con gas", "mineral", "agua gasificada"], attrs: { nat: "sparkling water" } }),
+  ent("sparkling", "agua | mineral", "water | mineral", "f", { art: "un", def: "el", forms: ["agua mineral", "agua con gas", "mineral", "agua gasificada"], attrs: { nat: "sparkling water" } }),
   ent("agua_jamaica", "agua | de | jamaica", "water | of | hibiscus", "f", { art: "un", def: "el", forms: ["jamaica", "agua de flor de jamaica", "agua fresca de jamaica"], attrs: { nat: "hibiscus water" } }),
   ent("horchata", "horchata", "rice drink", "f", { forms: ["agua de horchata", "orchata"] }),
   ent("lemonade", "limonada", "lemonade", "f", { forms: ["agua de limon", "limonada mineral", "limonada natural"] }),
@@ -922,10 +922,10 @@ export const party: SituationDef = {
         "We have beer, soda, lemonade and hibiscus water. And tequila, of course!"),
     ],
     drink_ok: [
-      t("¡Va! | Aquí tienes | {X.np}. | ¡Salud!", "Okay! | Here you go: | {X.np}. | Cheers!", "Sure! Here's {X.np}. Cheers!",
-        { flags: { 0: VA }, neutral: t("¡Claro! | Aquí tienes | {X.np}. | ¡Salud!", "Sure! | Here you go: | {X.np}. | Cheers!", "Sure! Here's {X.np}. Cheers!"),
-        spain: t("¡Vale! | Aquí tienes | {X.np}. | ¡Salud!", "Okay! | Here you go: | {X.np}. | Cheers!", "Sure! Here's {X.np}. Cheers!", { flags: {} }) }),
-      t("¡Claro! | Aquí tienes | {X.np}. | ¡Salud!", "Sure! | Here you go: | {X.np}. | Cheers!", "Of course! Here's {X.np}. Cheers!"),
+      t("¡Va! | Aquí tienes | {X.np}. | ¡Salud!", "Okay! | Here you have | {X.np}. | Cheers!", "Sure! Here's {X.np}. Cheers!",
+        { flags: { 0: VA }, neutral: t("¡Claro! | Aquí tienes | {X.np}. | ¡Salud!", "Sure! | Here you have | {X.np}. | Cheers!", "Sure! Here's {X.np}. Cheers!"),
+        spain: t("¡Vale! | Aquí tienes | {X.np}. | ¡Salud!", "Okay! | Here you have | {X.np}. | Cheers!", "Sure! Here's {X.np}. Cheers!", { flags: {} }) }),
+      t("¡Claro! | Aquí tienes | {X.np}. | ¡Salud!", "Sure! | Here you have | {X.np}. | Cheers!", "Of course! Here's {X.np}. Cheers!"),
     ],
     drink_pick: [
       t("¡Claro! | Te | traigo | un | agua | de | jamaica. | ¡La | hice | yo!", "Sure! | (For) you | I-bring | a | water | of | hibiscus. | It | made | I!",
@@ -971,10 +971,10 @@ export const party: SituationDef = {
     know_work: [t("¡Ah, | qué | bien! | Entonces | trabajan | {m:juntos|f:juntas}.", "Oh, | how | nice! | So | you-work | together.", "Oh, nice! So you work together.", { spain: t("¡Ah, | qué | bien! | Entonces | trabajáis | {m:juntos|f:juntas}.", "Oh, | how | nice! | So | you-all-work | together.", "Oh, nice! So you work together.") })],
     know_neigh: [t("¡Ah, | mira! | ¡Son | {m:vecinos|f:vecinas}!", "Oh, | look! | You're | neighbors!", "Oh, cool! Neighbors!", { spain: t("¡Ah, | mira! | ¡Sois | {m:vecinos|f:vecinas}!", "Oh, | look! | You-all-are | neighbors!", "Oh, cool! Neighbors!") })],
     know_dance: [
-      t("¡No te creo! | ¡Nosotros | también | nos conocimos | en | una | clase | de | baile!", "No way! | We | also | met | in | a | class | of | dance!", "No way! We met at a dance class too!"),
+      t("¡No te creo! | ¡Nosotros | también | nos conocimos | en | una | clase | de | baile!", "I don't believe you! | We | also | met | in | a | class | of | dance!", "No way! We met at a dance class too!"),
     ],
     // a dance class when Marcos has already said where he met Ximena
-    know_dance_too: [t("¡No te creo! | ¡Igual | que | nosotros!", "No way! | Same | as | us!", "No way! Just like us!")],
+    know_dance_too: [t("¡No te creo! | ¡Igual | que | nosotros!", "I don't believe you! | Same | as | us!", "No way! Just like us!")],
     know_class: [t("¡Ah, | qué | divertido!", "Oh, | how | fun!", "Oh, fun!")],
     know_friends: [t("¡Ah, | qué | bien!", "Oh, | how | nice!", "Oh, nice."), t("¡Ah, | mira!", "Oh, | look!", "Oh, cool!")],
     know_none: [t("¡Ja! | Bueno, | ¡ahora | ya | me | conoces!", "Ha! | Well, | now | already | me | you-know!", "Ha! Well, now you know me!")],
@@ -1031,9 +1031,9 @@ export const party: SituationDef = {
       t("¡Ah, | {X}! | Ha | de | ser | interesante.", "Oh, | {X}! | It-has | to | be | interesting.", "Oh, {X.np}! That must be interesting.",
         { spain: t("¡Ah, | {X}! | Debe de | ser | interesante.", "Oh, | {X}! | It must | be | interesting.", "Oh, {X.np}! That must be interesting.") }),
     ],
-    job_chef: [t("¡No te creo! | ¡Yo | también | soy | chef!", "No way! | I | also | am | chef!", "No way! I'm a chef too!")],
+    job_chef: [t("¡No te creo! | ¡Yo | también | soy | chef!", "I don't believe you! | I | also | am | chef!", "No way! I'm a chef too!")],
     // the learner is a chef too, after Marcos has said he is one
-    job_chef_too: [t("¡No te creo! | ¡Somos | colegas!", "No way! | We-are | colleagues!", "No way! A fellow chef!")],
+    job_chef_too: [t("¡No te creo! | ¡Somos | colegas!", "I don't believe you! | We-are | colleagues!", "No way! A fellow chef!")],
     field_q: [t("¡Ah, | qué | bien! | ¿Y | qué | haces | exactamente?", "Oh, | how | nice! | And | what | you-do | exactly?", "Oh, nice! And what do you do exactly?")],
     student_react: [t("¡Ah, | qué | bien! | ¡La | vida | de | estudiante!", "Oh, | how | nice! | The | life | of | student!", "Oh, nice! Student life!")],
     retired_react: [t("¡Qué | bien! | ¡A disfrutar!", "How | nice! | Time to enjoy it!", "Nice! Time to enjoy life!")],
@@ -1103,7 +1103,7 @@ export const party: SituationDef = {
     like_adjust: [t("Te | entiendo. | Al principio | todo | es | diferente.", "You | I-understand. | At first | everything | is | different.", "I get it. Everything's different at first.")],
     like_heat: [t("¡Uf, | sí! | Al | calor | nadie | se acostumbra.", "Phew, | yes! | To-the | heat | nobody | gets-used.", "Ugh, yes! Nobody ever gets used to the heat.")],
     like_no: [t("¡Ay, | no! | Dale | tiempo. | ¡Luego | te acostumbras!", "Oh, | no! | Give-it | time. | Later | you-get-used-to-it!", "Oh no! Give it time. You'll get used to it!")],
-    mark_like: [t("¡Me encanta! | Y | el | mar | está | increíble.", "I love it! | And | the | sea | is | amazing.", "I love it! And the ocean is amazing.")],
+    mark_like: [t("¡Me encanta! | Y | el | mar | está | increíble.", "I love it! | And | the | sea | is | incredible.", "I love it! And the ocean is amazing.")],
 
     // --- free time --------------------------------------------------------------------------------------------
     fun_q: [
@@ -1116,7 +1116,7 @@ export const party: SituationDef = {
     fun_dancing: [t("¿Bailar? | ¡Qué | valor! | Yo | no sé | bailar | nada.", "To-dance? | What | courage! | I | don't know-how | to-dance | at all.", "Dancing? You're braver than me! I can't dance at all.")],
     fun_hockey: [t("¡Claro! | En | Canadá | todos | juegan | hockey, | ¿verdad?", "Of course! | In | Canada | everyone | they-play | hockey, | right?", "Of course! Everyone in Canada plays hockey, right?", { spain: t("¡Claro! | En | Canadá | todos | juegan | al | hockey, | ¿verdad?", "Of course! | In | Canada | everyone | they-play | — | hockey, | right?", "Of course! Everyone in Canada plays hockey, right?") })],
     knew_it: [t("¡Lo | sabía!", "It | I-knew!", "I knew it!")],
-    fun_diving: [t("¿Bucear? | ¡Aquí | hay | cenotes | increíbles!", "To-dive? | Here | there-are | cenotes | amazing!", "Diving? There are amazing cenotes here!",
+    fun_diving: [t("¿Bucear? | ¡Aquí | hay | cenotes | increíbles!", "To-dive? | Here | there-are | cenotes | incredible!", "Diving? There are amazing cenotes here!",
       { flags: { 3: "cenote: a natural sinkhole pool, typical of the Yucatán." } })],
     fun_swim: [t("¡Qué | bien! | Aquí | el | mar | es | perfecto | para | nadar.", "How | nice! | Here | the | sea | is | perfect | for | to-swim.", "Nice! The ocean here is perfect for swimming.")],
     fun_soccer: [t("¡Aquí | el | fútbol | es | casi | una | religión!", "Here | the | soccer | is | almost | a | religion!", "Soccer is almost a religion here!")],

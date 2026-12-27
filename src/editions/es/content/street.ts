@@ -214,8 +214,8 @@ export const STREET_MOMENTS: StreetMoment[] = [
         b: [L("¡Hamacas y sombreros! Todo hecho en Yucatán.", "Hammocks and hats! All made in Yucatán.", { g: ["¡Hamacas | y | sombreros! | Todo | hecho | en | Yucatán.", "Hammocks | and | hats! | Everything | made | in | Yucatán."] })],
       } },
       choices: [
-        { say: L("¿De qué material son las hamacas?", "What are the hammocks made of?", { g: ["¿De | qué | material | son | las | hamacas?", "From | what | material | they-are | the | hammocks?"] }),
-          reply: [L("De algodón. Se siente fresco con este calor.", "Cotton. It feels cool in this heat.", { g: ["De | algodón. | Se siente | fresco | con | este | calor.", "From | cotton. | It-feels | cool | in | this | heat."] })] },
+        { say: L("¿De qué material son las hamacas?", "What are the hammocks made of?", { g: ["¿De | qué | material | son | las | hamacas?", "Of | what | material | are | the | hammocks?"] }),
+          reply: [L("De algodón. Se siente fresco con este calor.", "Cotton. It feels cool in this heat.", { g: ["De | algodón. | Se siente | fresco | con | este | calor.", "Of | cotton. | It-feels | cool | with | this | heat."] })] },
         { say: L("Solo estoy viendo, gracias.", "I'm just looking, thanks.", { g: ["Solo | estoy viendo, | gracias.", "Only | I'm-looking, | thank you."] }), helped: false,
           reply: [L("Con toda confianza. Mire lo que quiera.", "Of course. Feel free to look around.", { g: ["Con toda confianza. | Mire | lo que | quiera.", "Feel free. | Look | whatever | you-want."] })] },
       ],
@@ -460,7 +460,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("Sí, por favor. Bien frío.", "Yes, please. Nice and cold.", { g: ["Sí, | por favor. | Bien | frío.", "Yes, | please. | Nice-and | cold."] }),
           reply: { byCast: {
             a: [L("Le abro uno y le pongo un popote.", "I'll open one up and put a straw in it.", { g: ["Le | abro | uno | y | le | pongo | un | popote.", "To-you | I-open | one | and | for-it | I-put | a | straw."], neutral: "Le abro uno y le pongo una pajilla.", spain: "Te abro uno y te pongo una pajita." })],
-            b: [L("Claro. Aquí tiene su vaso de agua de coco.", "Sure. Here's your cup of coconut water.", { g: ["Claro. | Aquí tiene | su | vaso | de | agua de coco.", "Of course. | Here you go | your | glass | of | coconut water."], spain: "Claro. Aquí tienes tu vaso de agua de coco." })],
+            b: [L("Claro. Aquí tiene su vaso de agua de coco.", "Sure. Here's your cup of coconut water.", { g: ["Claro. | Aquí tiene | su | vaso | de | agua de coco.", "Of course. | Here you have | your | glass | of | coconut water."], spain: "Claro. Aquí tienes tu vaso de agua de coco." })],
           } } },
         { say: L("En otro rato, gracias.", "Maybe in a bit, thanks.", { g: ["En | otro | rato, | gracias.", "In | another | while, | thank you."], spain: "En un rato, gracias." }), helped: false,
           reply: [L("Claro. Aquí seguimos en la playa.", "Sure. I'll be here on the beach.", { g: ["Claro. | Aquí | seguimos | en | la | playa.", "Of course. | Here | we-remain | on | the | beach."] })] },
@@ -598,9 +598,9 @@ export const STREET_MOMENTS: StreetMoment[] = [
       choices: [
         { say: L("¡Disculpe! ¡Se le cayó algo otra vez!", "Excuse me! You dropped something again!", { g: ["¡Disculpe! | ¡Se | le | cayó | algo | otra vez!", "Excuse-me! | — | To-you | it-fell | something | again!"], spain: "¡Perdone! ¡Se le ha vuelto a caer algo!" }) },
         { say: { byCast: {
-          a: L("¡Oiga! Aquí tiene su cartera.", "Hey! Here's your wallet.", { g: ["¡Oiga! | Aquí tiene | su | cartera.", "Listen! | Here you go | your | wallet."], neutral: "¡Oiga! Aquí tiene su billetera.", spain: "¡Oiga! Aquí tiene su cartera." }),
-          b: L("¡Oiga! Aquí tiene sus llaves.", "Hey! Here are your keys.", { g: ["¡Oiga! | Aquí tiene | sus | llaves.", "Listen! | Here you go | your | keys."] }),
-          c: L("¡Señora! Aquí tiene sus lentes de sol.", "Ma'am! Here are your sunglasses.", { g: ["¡Señora! | Aquí tiene | sus | lentes de sol.", "Ma'am! | Here you go | your | sunglasses."], neutral: "¡Señora! Aquí tiene sus anteojos de sol.", spain: "¡Señora! Aquí tiene sus gafas de sol." }),
+          a: L("¡Oiga! Aquí tiene su cartera.", "Hey! Here's your wallet.", { g: ["¡Oiga! | Aquí tiene | su | cartera.", "Listen! | Here you have | your | wallet."], neutral: "¡Oiga! Aquí tiene su billetera.", spain: "¡Oiga! Aquí tiene su cartera." }),
+          b: L("¡Oiga! Aquí tiene sus llaves.", "Hey! Here are your keys.", { g: ["¡Oiga! | Aquí tiene | sus | llaves.", "Listen! | Here you have | your | keys."] }),
+          c: L("¡Señora! Aquí tiene sus lentes de sol.", "Ma'am! Here are your sunglasses.", { g: ["¡Señora! | Aquí tiene | sus | lentes de sol.", "Ma'am! | Here you have | your | sunglasses."], neutral: "¡Señora! Aquí tiene sus anteojos de sol.", spain: "¡Señora! Aquí tiene sus gafas de sol." }),
         } } },
       ],
       reply: { byCast: {
@@ -884,9 +884,9 @@ export const STREET_MOMENTS: StreetMoment[] = [
       } },
       choices: [
         { say: { byCast: {
-          a: L("¡Otra vez el viento! Aquí tiene su sombrero.", "That wind again! Here's your hat.", { g: ["¡Otra vez | el | viento! | Aquí tiene | su | sombrero.", "Again | the | wind! | Here you go | your | hat."] }),
-          b: L("¡Otra vez el viento! Aquí tiene su pareo.", "That wind again! Here's your beach wrap.", { g: ["¡Otra vez | el | viento! | Aquí tiene | su | pareo.", "Again | the | wind! | Here you go | your | sarong."] }),
-          c: L("¡Otra vez el viento! Aquí tiene su gorra.", "That wind again! Here's your cap.", { g: ["¡Otra vez | el | viento! | Aquí tiene | su | gorra.", "Again | the | wind! | Here you go | your | cap."], spain: "¡Otra vez el viento! Aquí tienes tu gorra." }),
+          a: L("¡Otra vez el viento! Aquí tiene su sombrero.", "That wind again! Here's your hat.", { g: ["¡Otra vez | el | viento! | Aquí tiene | su | sombrero.", "Again | the | wind! | Here you have | your | hat."] }),
+          b: L("¡Otra vez el viento! Aquí tiene su pareo.", "That wind again! Here's your beach wrap.", { g: ["¡Otra vez | el | viento! | Aquí tiene | su | pareo.", "Again | the | wind! | Here you have | your | sarong."] }),
+          c: L("¡Otra vez el viento! Aquí tiene su gorra.", "That wind again! Here's your cap.", { g: ["¡Otra vez | el | viento! | Aquí tiene | su | gorra.", "Again | the | wind! | Here you have | your | cap."], spain: "¡Otra vez el viento! Aquí tienes tu gorra." }),
         } } },
         { say: L("¡Uf! ¡Por poco! Aquí está.", "Whew! That was close. Here it is.", { g: ["¡Uf! | ¡Por poco! | Aquí está.", "Whew! | Almost! | Here it is."] }) },
       ],
@@ -1238,7 +1238,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("¡Qué gusto encontrarnos por aquí!", "It's good to run into you around here!", { g: ["¡Qué | gusto | encontrarnos | por aquí!", "What | pleasure | to-meet-each-other | around here!"], spain: "¡Qué alegría coincidir por aquí!" }),
           reply: [L("Igualmente. Siempre alegra un buen saludo.", "Same here. A friendly hello always cheers me up.", { g: ["Igualmente. | Siempre | alegra | un | buen | saludo.", "Likewise. | Always | it-cheers-up | a | good | greeting."] })] },
         { say: L("¡Que siga bien el día!", "Enjoy the rest of your day!", { g: ["¡Que | siga | bien | el | día!", "May | it-keep-going | well | the | day!"] }),
-          reply: [L("¡Gracias! Que también le vaya bien.", "Thanks! Hope you have a good day, too.", { g: ["¡Gracias! | Que | también | le | vaya | bien.", "Thank you! | May | also | to-you | it-go | well."], spain: "¡Gracias! Igualmente, que vaya bien." })] },
+          reply: [L("¡Gracias! Que también le vaya bien.", "Thanks! Hope you have a good day, too.", { g: ["¡Gracias! | Que | también | le | vaya | bien.", "Thank you! | May | also | (for) you | it-go | well."], spain: "¡Gracias! Igualmente, que vaya bien." })] },
       ],
       away: L("¡Hasta que nos volvamos a cruzar!", "Till we cross paths again!", { g: ["¡Hasta que | nos | volvamos a | cruzar!", "Until | each-other | again | we-cross!"] }),
     },
@@ -1361,9 +1361,9 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("La voy a guardar de recuerdo.", "I'll keep it as a souvenir.", { g: ["La | voy a guardar | de | recuerdo.", "It | I'm-going-to-keep | as | souvenir."] }) },
       ],
       reply: { byCast: {
-        a: [L("Es un detalle. Gracias por lo del cenote.", "A little something to thank you for the tip about the cenote.", { g: ["Es | un | detalle. | Gracias | por | lo del | cenote.", "It-is | a | kind gesture. | Thank you | for | what concerns | cenote."] })],
+        a: [L("Es un detalle. Gracias por lo del cenote.", "A little something to thank you for the tip about the cenote.", { g: ["Es | un | detalle. | Gracias | por | lo del | cenote.", "It-is | a | kind gesture. | Thank you | for | the-thing of-the | cenote."] })],
         b: [L("Es un detalle. Gracias por ayudarme con el hotel.", "A little something to thank you for helping me find my hotel.", { g: ["Es | un | detalle. | Gracias | por | ayudarme | con | el | hotel.", "It-is | a | kind gesture. | Thank you | for | helping-me | with | the | hotel."] })],
-        c: [L("Es un detalle. Gracias por lo del museo.", "A little something to thank you for the help with the museum.", { g: ["Es | un | detalle. | Gracias | por | lo del | museo.", "It-is | a | kind gesture. | Thank you | for | what concerns | museum."] })],
+        c: [L("Es un detalle. Gracias por lo del museo.", "A little something to thank you for the help with the museum.", { g: ["Es | un | detalle. | Gracias | por | lo del | museo.", "It-is | a | kind gesture. | Thank you | for | the-thing of-the | museum."] })],
       } },
       away: L("Bueno, me despido. ¡Que le vaya bien!", "Well, I'll say goodbye. Take care!", { g: ["Bueno, | me despido. | ¡Que le vaya bien!", "Well, | I'll-say-goodbye. | May things go well for you!"], spain: "Bueno, me despido. ¡Que vaya bien!" }),
       card: L("Es un detalle.", "It's a little something.", { g: ["Es | un | detalle.", "It-is | a | kind gesture."] }),

@@ -82,7 +82,7 @@ const weatherOrTime = /^(?:rain(?:ing|s|ed)?|snow(?:ing|s|ed)?|sunny|cloudy|hot|
 function permitsDash(word: string, previous: string | undefined, next: string | undefined, after: string | undefined, town: Town, before: readonly string[] = []) {
   if (town === "PC") return stopEs.has(word) ||
     /^(?:estoy|está|estás|estamos|están|estáis)$/.test(word) && (
-      /(?:ando|iendo|yendo)$/.test(next ?? "") ||
+      /(?:[aá]ndo|i[eé]ndo|y[eé]ndo)(?:me|te|se|nos|l[aeo]s?)?$/.test(next ?? "") ||
       /^(?:el|la|los|las)$/.test(next ?? "") && before.some((token) => /(?:ando|iendo|yendo)$/.test(token))
     );
   if (stopEn.has(word)) return true;

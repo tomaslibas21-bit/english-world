@@ -545,7 +545,7 @@ export const pharmacy: SituationDef = {
       t("¡Buenos días! | ¿En qué | le | puedo | ayudar?", "Good morning! | In what | (to) you | I-can | help?", "Good morning! How can I help you?"),
       t("¡Buenas! | Pásele. | ¿Qué | se le ofrece?", "Hi! | Come on in. | What | do you need?", "Hi, come on in! What can I do for you?",
         { flags: { 1: "Mexican: pásele = come in / go ahead." }, neutral: t("¡Buenas! | Pase. | ¿Qué | se le ofrece?", "Hi! | Come in. | What | do you need?", "Hi, come on in! What can I do for you?"),
-        spain: t("¡Buenas! | Pase. | ¿Qué | desea?", "Hi! | Come in. | What | would you like?", "Hi, come on in! What can I do for you?", { flags: {} }) }),
+        spain: t("¡Buenas! | Pase. | ¿Qué | desea?", "Hi! | Come in. | What | do you wish?", "Hi, come on in! What can I do for you?", { flags: {} }) }),
     ],
     greet_back: [t("¡Buenas | tardes! | ¿Qué | le | damos | hoy?", "Good | afternoon! | What | (to) you | we-give | today?", "Good afternoon! What can I get you today?",
         { spain: t("¡Buenas | tardes! | ¿Qué | necesita | hoy?", "Good | afternoon! | What | do you need | today?", "Good afternoon! What can I get you today?") })],
@@ -575,7 +575,7 @@ export const pharmacy: SituationDef = {
     ask_more: [
       t("¿Algo | más?", "Something | more?", "Anything else?"),
       t("¿Se le ofrece | algo | más?", "Do you need | something | more?", "Can I get you anything else?",
-        { spain: t("¿Desea | algo | más?", "Would you like | something | more?", "Can I get you anything else?") }),
+        { spain: t("¿Desea | algo | más?", "Do you wish | something | more?", "Can I get you anything else?") }),
     ],
     what_else: [t("¿Qué | más | le | doy?", "What | more | (to) you | I-give?", "What else can I get you?")],
     go_ahead: [t("Claro, | dígame.", "Sure, | tell me.", "Sure, go ahead.")],

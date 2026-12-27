@@ -499,7 +499,7 @@ export const firstDay: SituationDef = {
     ],
     a_badge: [t("¡Aquí | está | tu | gafete! | Lo | necesitas | para | entrar.", "Here | is | your | badge! | It | you-need | to | get in.", "Here's your badge! You need it to get in.",
       { flags: { 3: GAFETE },
-        neutral: t("¡Aquí | está | tu | credencial! | La | necesitas | para | entrar.", "Here | is | your | badge! | It | you-need | to | get in.", "Here's your badge! You need it to get in.", { flags: { 4: "La: here the pronoun “it” (la credencial)." } }), spain: t("¡Aquí | está | tu | tarjeta de acceso! | La | necesitas | para | entrar.", "Here | is | your | badge! | It | you-need | to | get in.", "Here's your badge! You need it to get in.", { flags: { 4: "La: here the pronoun “it” (la tarjeta)." } }) })],
+        neutral: t("¡Aquí | está | tu | credencial! | La | necesitas | para | entrar.", "Here | is | your | badge! | It | you-need | to | get in.", "Here's your badge! You need it to get in.", { flags: { 4: "La: here the pronoun “it” (la credencial)." } }), spain: t("¡Aquí | está | tu | tarjeta de acceso! | La | necesitas | para | entrar.", "Here | is | your | access card! | It | you-need | to | get in.", "Here's your badge! You need it to get in.", { flags: { 4: "La: here the pronoun “it” (la tarjeta)." } }) })],
     a_badge_have: [t("¡Ya | lo | tienes! | Es | el | que | te | di.", "Already | it | you-have! | It's | the one | that | (to) you | I-gave.", "You already have it! It's the one I gave you.",
       { neutral: t("¡Ya | la | tienes! | Es | la | que | te | di.", "Already | it | you-have! | It's | the one | that | (to) you | I-gave.", "You already have it! It's the one I gave you.", { flags: { 1: "la: here the pronoun “it” (la credencial)." } }), spain: t("¡Ya | la | tienes! | Es | la | que | te | he dado.", "Already | it | you-have! | It's | the one | that | (to) you | I've-given.", "You already have it! It's the one I gave you.", { flags: { 1: "la: here the pronoun “it” (la tarjeta)." } }) })],
     a_wifi: [t("La | contraseña | del | wifi | también | viene | en | tu | tarjeta.", "The | password | of the | Wi-Fi | also | it-comes | on | your | card.", "The Wi-Fi password is on your card too.")],
@@ -545,7 +545,7 @@ export const firstDay: SituationDef = {
           neutral: t("Solo | aprietas | este | botón | y | esperas | un | minuto.", "Just | you-press | this | button | and | you-wait | a | minute.", "Just press this button and wait a minute.", { flags: {} }) }),
     ],
     a_how_broken: [
-      t("Normalmente | aprietas | este | botón. | Pero | hoy | no funciona, | ¡perdón!", "Usually | you-press | this | button. | But | today | it doesn't work, | sorry!",
+      t("Normalmente | aprietas | este | botón. | Pero | hoy | no funciona, | ¡perdón!", "Normally | you-press | this | button. | But | today | it doesn't work, | sorry!",
         "Usually you just press this button. But today it's not working, sorry!"),
     ],
     // (not "¡Bueno!": the first task's "¡Bueno! Tu primera tarea…" / "Bueno, ¡a la chamba!" comes right after it)
@@ -732,7 +732,7 @@ export const firstDay: SituationDef = {
     see_tomorrow: [t("¡Nos vemos | mañana!", "See you | tomorrow!", "See you tomorrow!")],
     bye_reply: [
       t("¡Bye! | ¡Que | descanses!", "Bye! | — | Rest well!", "Bye! Get some rest!", { flags: { 1: "que + verb: a wish (may you rest)." }, spain: t("¡Chao! | ¡Que | descanses!", "Bye! | — | Rest well!", "Bye! Get some rest!", { flags: { 1: "que + verb: a wish (may you rest)." } }) }),
-      t("¡Que | te | vaya | bien!", "— | (For) you | may-it-go | well!", "Have a good evening!", { flags: { 0: "que + verb: a wish." } }),
+      t("¡Que | te | vaya | bien!", "May | (for) you | it-go | well!", "Have a good evening!", { flags: { 0: "que + verb: a wish." } }),
     ],
     bye_early: [t("¡Nos vemos!", "See you!", "See you!")],
     bye_same: [t("¡Igualmente! | ¡Bye!", "Likewise! | Bye!", "You too! Bye!", { spain: t("¡Igualmente! | ¡Hasta mañana!", "Likewise! | See you tomorrow!", "You too! See you tomorrow!") })],
@@ -774,7 +774,7 @@ export const firstDay: SituationDef = {
         { id: "q_password", s: t("¿Cuál | es | mi | contraseña?", "What | is | my | password?", "What's my password?") },
         { id: "q_change", s: t("¿Tengo | que | cambiar | la | contraseña?", "I-have | to | change | the | password?", "Do I need to change the password?") },
         { id: "q_badge", s: t("¿Me | dan | un | gafete?", "(To) me | they-give | a | badge?", "Do I get a badge?", { flags: { 3: GAFETE },
-          neutral: t("¿Me | dan | una | credencial?", "(To) me | they-give | a | badge?", "Do I get a badge?"), spain: t("¿Me | dan | una | tarjeta de acceso?", "(To) me | they-give | a | badge?", "Do I get a badge?", { flags: {} }) }) },
+          neutral: t("¿Me | dan | una | credencial?", "(To) me | they-give | a | badge?", "Do I get a badge?"), spain: t("¿Me | dan | una | tarjeta de acceso?", "(To) me | they-give | an | access card?", "Do I get a badge?", { flags: {} }) }) },
       ],
     },
     where: {

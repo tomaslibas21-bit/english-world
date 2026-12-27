@@ -1202,12 +1202,12 @@ const GOTIT: HintItem[] = [
 const WHERE_BASE: HintItem[] = [
   { id: "q_how_get", s: t("¿Cómo | llego | a | {X.the}?", "How | do I get | to | {X.the}?", "How do I get to {X.the}?") },
   { id: "q_where", s: t("¿Dónde | está | {X.the}?", "Where | is | {X.the}?", "Where's {X.the}?") },
-  { id: "q_tell_me", s: t("¿Me | puede | decir | cómo | llegar | a | {X.the}?", "(To) me | can you | tell | how | to get | to | {X.the}?", "Could you tell me how to get to {X.the}?"), register: "polite" },
+  { id: "q_tell_me", s: t("¿Puede | decirme | cómo | llegar | a | {X.the}?", "Can you | tell me | how | to get | to | {X.the}?", "Could you tell me how to get to {X.the}?"), register: "polite" },
   { id: "q_looking", s: t("Busco | {X.the}.", "I'm looking for | {X.the}.", "I'm looking for {X.the}.") },
   { id: "q_which_way", s: t("¿Por | dónde | queda | {X.the}?", "Along | where | is | {X.the}?", "Which way is {X.the}?") },
-  { id: "q_far", s: t("¿Está | lejos | {X.the}?", "Is | far | {X.the}?", "Is {X.the} far from here?") },
+  { id: "q_far", s: t("¿{X.the} | está | lejos?", "{X.the} | is | far?", "Is {X.the} far from here?") },
   { id: "q_want_go", s: t("Quisiera | ir | a | {X.the}.", "I'd like | to go | to | {X.the}.", "I'd like to go to {X.the}.") },
-  { id: "q_show", s: t("¿Me | puede | mostrar | {X.the} | en | el | mapa?", "(To) me | can you | show | {X.the} | on | the | map?", "Could you show me {X.the} on the map?") },
+  { id: "q_show", s: t("¿Puede | mostrarme | {X.the} | en | el | mapa?", "Can you | show me | {X.the} | on | the | map?", "Could you show me {X.the} on the map?") },
   { id: "q_short", s: t("A | {X.the}, | por favor.", "To | {X.the}, | please.", "To {X.the}, please."), note: "A short answer when Don Chuy asks “¿A dónde va?”" },
 ];
 

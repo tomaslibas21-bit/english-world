@@ -50,7 +50,7 @@ const DRINKS: EntityDef[] = [
     attrs: { nat: "beer with lime and chili" } }),
   ent("cocktail", "coctel", "cocktail", "m", { pl: "cocteles", ltPl: "cocktails",
     forms: ["cocteles", "coctel", "un trago", "trago", "mojito", "un mojito", "pina colada", "una pina colada", "mezcal", "un mezcal", "tequila", "un tequila", "paloma", "una paloma", "un cuba", "cuba libre"], chip: "coctel" }),
-  ent("sparkling_water", "agua | mineral", "water | sparkling", "f", { art: "un", def: "el", forms: ["agua mineral", "mineral", "una mineral", "agua con gas", "agua gasificada"], chip: "agua mineral",
+  ent("sparkling_water", "agua | mineral", "water | mineral", "f", { art: "un", def: "el", forms: ["agua mineral", "mineral", "una mineral", "agua con gas", "agua gasificada"], chip: "agua mineral",
     attrs: { nat: "sparkling water" } }),
   ent("water", "agua", "water", "f", { art: "un", def: "el", forms: ["agua natural", "agua sin gas", "agua simple", "un vaso de agua"], chip: "agua" }),
   ent("lemonade", "limonada", "lemonade", "f", { pl: "limonadas", ltPl: "lemonades", forms: ["limonadas", "limonada natural", "limonada mineral", "naranjada", "naranjada mineral"], chip: "limonada" }),
@@ -1332,7 +1332,7 @@ export const date: SituationDef = {
     ],
     open_early: [
       t("¡Hola! | ¡Aquí | estás! | Oye, | ¡te ves | muy | bien!", "Hi! | Here | you-are! | Hey, | you look | very | good!", "Hi! There you are! Wow, you look great!", { spain: t("¡Hola! | ¡Aquí | estás! | Oye, | ¡estás | muy | {m:guapo|f:guapa}!", "Hi! | Here | you are! | Hey, | you look | very | good-looking!", "Hi! There you are! Wow, you look great!") }),
-      t("¡Hola, | ya | llegaste! | ¡Te ves | increíble!", "Hi, | already | you-arrived! | You look | amazing!", "Hey, you made it! You look amazing.", { spain: t("¡Hola, | ya | has llegado! | ¡Estás | increíble!", "Hi, | already | you've arrived! | You-are | amazing!", "Hey, you made it! You look amazing.") }),
+      t("¡Hola, | ya | llegaste! | ¡Te ves | increíble!", "Hi, | already | you-arrived! | You look | incredible!", "Hey, you made it! You look amazing.", { spain: t("¡Hola, | ya | has llegado! | ¡Estás | increíble!", "Hi, | already | you've arrived! | You-are | incredible!", "Hey, you made it! You look amazing.") }),
     ],
     open_meet: [
       t("¡Hola! | ¡Qué | gusto | conocerte | en persona!", "Hi! | What a | pleasure | to meet you | in person!", "Hi! It's so nice to meet you in person!", { spain: t("¡Hola! | ¡Qué | ilusión | conocerte | en persona!", "Hi! | What | a thrill | to meet you | in person!", "Hi! It's so nice to meet you in person!") }),
@@ -1362,7 +1362,7 @@ export const date: SituationDef = {
     ],
     view: [
       t("¿Verdad? | Me encanta | el | atardecer | aquí.", "Right? | I love | the | sunset | here.", "Isn't it? I love the sunset here."),
-      t("¡Sí! | La | vista | está | increíble.", "Yes! | The | view | is | amazing.", "I know, right? The view is amazing."),
+      t("¡Sí! | La | vista | está | increíble.", "Yes! | The | view | is | incredible.", "I know, right? The view is amazing."),
     ],
     not_often: [
       t("¡Ja! | No | mucho. | Pero | me encanta | la | vista.", "Ha! | Not | much. | But | I love | the | view.", "Ha! Not really. But I love the view."),
@@ -1481,7 +1481,7 @@ export const date: SituationDef = {
     ],
     travel_yes_react: [
       t("¡Qué | suerte! | Yo | fui | el | verano | pasado.", "What | luck! | I | went | the | summer | past.", "Lucky you! I went there last summer."),
-      t("¡Yo | también! | ¿Verdad | que | es | increíble?", "I | too! | True | that | it's | amazing?", "Me too! Isn't it amazing?"),
+      t("¡Yo | también! | ¿Verdad | que | es | increíble?", "I | too! | True | that | it's | incredible?", "Me too! Isn't it amazing?"),
     ],
     travel_no_react: [
       t("¡Ay, | tienes que | ir! | Te | va a encantar.", "Oh, | you have to | go! | (To) you | it’s-going-to-delight.", "Oh, you have to go! You'll love it."),
@@ -1875,7 +1875,7 @@ export const date: SituationDef = {
     again: {
       lt: "Suggest meeting again", slot: "activity", examples: ["coffee", "movie", "dinner", "cenote"],
       items: [
-        { id: "ag_see", s: t("¿Te | puedo | volver a | ver?", "You | can I | again | see?", "Can I see you again?") },
+        { id: "ag_see", s: t("¿Puedo | verte | otra vez?", "Can I | see you | again?", "Can I see you again?") },
         { id: "ag_free", s: t("¿Estás | libre | el | sábado?", "Are you | free | on | Saturday?", "Are you free on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_activity", s: t("¿Te gustaría | {X} | el | sábado?", "Would you like | to {X} | on | Saturday?", "Would you like to {X} on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_id_love", s: t("¡Me encantaría!", "I'd love that!", "I'd love that!") },

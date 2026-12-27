@@ -466,7 +466,7 @@ export const apartment: SituationDef = {
       "aqui (esta | tiene) el contrato [firmado]",
     ] },
     passport_ok: { patterns: [
-      "(le sirve | sirve | esta bien) (mi | el | un) pasaporte #h:passport_ok", "(puedo | le puedo) (mostrar | ensenar | dar) mi pasaporte",
+      "(le sirve | sirve | esta bien) (mi | el | un) pasaporte", "(puedo | le puedo) (mostrar | ensenar | dar) mi pasaporte", "puedo usar (mi | el) pasaporte #h:passport_ok",
       "(solo | nomas) tengo (mi | el) pasaporte", "(tengo | traigo) (mi | la) (tarjeta de residente | identificacion | pasaporte)", "(necesita | quiere | ocupa) mi (pasaporte | identificacion)",
       "(le sirve | sirve) mi (identificacion | licencia | credencial | tarjeta de residente)",
     ] },
@@ -684,7 +684,7 @@ export const apartment: SituationDef = {
     ],
     rent_full: [t("La | renta | es | de | {$rent} | al mes.", "The | rent | is | — | {$rent} | a month.", "The rent is {$rent} a month.", { neutral: t("El | alquiler | es | de | {$rent} | al mes.", "The | rent | is | — | {$rent} | a month.", "The rent is {$rent} a month."), flags: { 3: F_DE_AMOUNT }, spain: t("El | alquiler | es | de | {$rent} | al mes.", "The | rent | is | — | {$rent} | a month.", "The rent is {$rent} a month.", { flags: { 3: F_DE_AMOUNT } }) })],
     deposit_full: [t("El | depósito | es | de | un | mes | de | renta.", "The | deposit | is | — | one | month | of | rent.", "The security deposit is one month's rent.", { neutral: t("El | depósito | es | de | un | mes | de | alquiler.", "The | deposit | is | — | one | month | of | rent.", "The security deposit is one month's rent."), flags: { 3: F_DE_AMOUNT }, spain: t("La | fianza | es | de | un | mes | de | alquiler.", "The | deposit | is | — | one | month | of | rent.", "The security deposit is one month's rent.", { flags: { 3: F_DE_AMOUNT } }) })],
-    lease_full: [t("El | contrato | es | por | un | año.", "The | lease | is | for | one | year.", "The lease is for one year.")],
+    lease_full: [t("El | contrato | es | por | un | año.", "The | contract | is | for | one | year.", "The lease is for one year.")],
     rent_due: [t("La | renta | se paga | los | primeros | cinco | días | de | cada | mes.", "The | rent | is paid | the | first | five | days | of | each | month.", "Rent is due in the first five days of each month.", { neutral: t("El | alquiler | se paga | los | primeros | cinco | días | de | cada | mes.", "The | rent | is paid | the | first | five | days | of | each | month.", "Rent is due in the first five days of each month."), spain: t("El | alquiler | se paga | los | primeros | cinco | días | de | cada | mes.", "The | rent | is paid | the | first | five | days | of | each | month.", "Rent is due in the first five days of each month.") })],
     rent_pay_how: [t("Me | puede | pagar | por | transferencia | o | en efectivo.", "(To) me | you can | pay | by | transfer | or | in cash.", "You can pay me by bank transfer or in cash.")],
     rent_firm: [
@@ -719,12 +719,12 @@ export const apartment: SituationDef = {
     ],
     // after two months' deposit was agreed (no guarantor)
     deposit_two: [t("Son | {$deposit} | de | depósito: | dos | meses | de | renta.", "It's | {$deposit} | of | deposit: | two | months | of | rent.", "It's {$deposit} for the deposit: two months' rent.", { neutral: t("Son | {$deposit} | de | depósito: | dos | meses | de | alquiler.", "It's | {$deposit} | of | deposit: | two | months | of | rent.", "It's {$deposit} for the deposit: two months' rent."), spain: t("Son | {$deposit} | de | fianza: | dos | meses | de | alquiler.", "It's | {$deposit} | of | deposit: | two | months | of | rent.", "It's {$deposit} for the deposit: two months' rent.") })],
-    deposit_first: [t("Y | el | primer | mes | de | renta, | al | firmar | el | contrato.", "And | the | first | month | of | rent, | upon | signing | the | lease.", "And the first month's rent when you sign the lease.", { neutral: t("Y | el | primer | mes | de | alquiler, | al | firmar | el | contrato.", "And | the | first | month | of | rent, | upon | signing | the | lease.", "And the first month's rent when you sign the lease."), spain: t("Y | el | primer | mes | de | alquiler, | al | firmar | el | contrato.", "And | the | first | month | of | rent, | upon | signing | the | lease.", "And the first month's rent when you sign the lease.") })],
+    deposit_first: [t("Y | el | primer | mes | de | renta, | al | firmar | el | contrato.", "And | the | first | month | of | rent, | upon | signing | the | contract.", "And the first month's rent when you sign the lease.", { neutral: t("Y | el | primer | mes | de | alquiler, | al | firmar | el | contrato.", "And | the | first | month | of | rent, | upon | signing | the | contract.", "And the first month's rent when you sign the lease."), spain: t("Y | el | primer | mes | de | alquiler, | al | firmar | el | contrato.", "And | the | first | month | of | rent, | upon | signing | the | contract.", "And the first month's rent when you sign the lease.") })],
     deposit_back: [t("Se lo | devuelvo | cuando | se vaya, | si | todo | está | en orden.", "It to you | I'll return | when | you leave, | if | everything | is | in order.", "You get it back when you move out, if everything's in order.")],
-    furnished_semi: [t("Está | semiamueblado: | tiene | estufa, | refrigerador | y | clósets, | pero | no tiene | muebles.", "It's | semi-furnished: | it-has | ceramic-cooktop, | fridge | and | closets, | but | it doesn't have | furniture.", "It's semi-furnished: it has a stove, a fridge and closets, but no furniture.",
+    furnished_semi: [t("Está | semiamueblado: | tiene | estufa, | refrigerador | y | clósets, | pero | no tiene | muebles.", "It's | semi-furnished: | it-has | stove, | fridge | and | closets, | but | it doesn't have | furniture.", "It's semi-furnished: it has a stove, a fridge and closets, but no furniture.",
       { flags: { 1: "semiamueblado: in Mexico, kitchen appliances and closets, but no furniture." }, spain: t("Está | semiamueblado: | tiene | vitrocerámica, | frigorífico | y | armarios empotrados, | pero | no tiene | muebles.", "It's | semi-furnished: | it-has | ceramic-cooktop, | fridge | and | closets, | but | it doesn't have | furniture.", "It's semi-furnished: it has a ceramic cooktop, a fridge and closets, but no furniture.", { flags: { 1: "semiamueblado: kitchen appliances and closets, but no furniture." } }) })],
     furnished: [
-      t("Está | semiamueblado: | tiene | estufa, | refrigerador | y | clósets, | pero | no tiene | muebles.", "It's | semi-furnished: | it-has | ceramic-cooktop, | fridge | and | closets, | but | it doesn't have | furniture.", "It's semi-furnished: it has a stove, a fridge and closets, but no furniture.",
+      t("Está | semiamueblado: | tiene | estufa, | refrigerador | y | clósets, | pero | no tiene | muebles.", "It's | semi-furnished: | it-has | stove, | fridge | and | closets, | but | it doesn't have | furniture.", "It's semi-furnished: it has a stove, a fridge and closets, but no furniture.",
         { flags: { 1: "semiamueblado: in Mexico, kitchen appliances and closets, but no furniture." }, spain: t("Está | semiamueblado: | tiene | vitrocerámica, | frigorífico | y | armarios empotrados, | pero | no tiene | muebles.", "It's | semi-furnished: | it-has | ceramic-cooktop, | fridge | and | closets, | but | it doesn't have | furniture.", "It's semi-furnished: it has a ceramic cooktop, a fridge and closets, but no furniture.", { flags: { 1: "semiamueblado: kitchen appliances and closets, but no furniture." } }) }),
       t("No, | no está | amueblado, | pero | la | cocina | tiene | estufa | y | refrigerador | nuevos.", "No, | it isn't | furnished, | but | the | kitchen | has | stove | and | fridge | new.", "No, it's unfurnished, but the kitchen has a new stove and fridge.", { spain: t("No, | no está | amueblado, | pero | la | cocina | tiene | vitrocerámica | y | frigorífico | nuevos.", "No, | it isn't | furnished, | but | the | kitchen | has | stove | and | fridge | new.", "No, it's unfurnished, but the kitchen has a new ceramic cooktop and fridge.") }),
     ],
@@ -734,8 +734,8 @@ export const apartment: SituationDef = {
     app_ac: [t("Sí, | hay | aire | acondicionado | en | la | recámara, | y | ventiladores | de techo | en | los | demás | cuartos.", "Yes, | there's | air | conditioning | in | the | bedroom, | and | fans | ceiling | in | the | other | rooms.", "Yes, there's AC in the bedroom and ceiling fans in the other rooms.",
       { flags: { 6: F_RECAMARA }, neutral: t("Sí, | hay | aire | acondicionado | en | la | habitación, | y | ventiladores | de techo | en | los | demás | cuartos.", "Yes, | there's | air | conditioning | in | the | bedroom, | and | fans | ceiling | in | the | other | rooms.", "Yes, there's AC in the bedroom and ceiling fans in the other rooms.", { flags: {} }) })],
     lease: [
-      t("El | contrato | es | por | un | año.", "The | lease | is | for | one | year.", "The lease is for one year."),
-      t("Es | un | contrato | de | un | año.", "It's | a | lease | of | one | year.", "It's a one-year lease."),
+      t("El | contrato | es | por | un | año.", "The | contract | is | for | one | year.", "The lease is for one year."),
+      t("Es | un | contrato | de | un | año.", "It's | a | contract | of | one | year.", "It's a one-year lease."),
     ],
     lease_min: [t("El | mínimo | es | un | año, | lo siento.", "The | minimum | is | one | year, | I'm sorry.", "The minimum is one year, sorry.")],
     // "¿Puedo cancelar el contrato antes?" / "¿Qué pasa si me voy antes?"
@@ -843,8 +843,8 @@ export const apartment: SituationDef = {
     no_job_ok: [t("No hay | problema. | Sus | estados de cuenta | también | sirven.", "There's no | problem. | Your | bank statements | also | work.", "That's okay. Your bank statements work too.",
       { spain: t("No hay | problema. | Sus | extractos bancarios | también | sirven.", "There's no | problem. | Your | bank statements | also | work.", "That's okay. Your bank statements work too.") })],
     sign_ask: [
-      t("Aquí | está | el | contrato. | Firme | abajo, | por favor.", "Here | is | the | lease. | Sign | at the bottom, | please.", "Here's the lease. Please sign at the bottom."),
-      t("Bueno, | este | es | el | contrato. | Firme | aquí, | por favor.", "Well, | this | is | the | lease. | Sign | here, | please.", "So, here's the lease. Just sign here, please."),
+      t("Aquí | está | el | contrato. | Firme | abajo, | por favor.", "Here | is | the | contract. | Sign | at the bottom, | please.", "Here's the lease. Please sign at the bottom."),
+      t("Bueno, | este | es | el | contrato. | Firme | aquí, | por favor.", "Well, | this | is | the | contract. | Sign | here, | please.", "So, here's the lease. Just sign here, please."),
     ],
     sign_remind: [t("Entonces, | firme | aquí, | por favor.", "So, | sign | here, | please.", "So, just sign here, please.")],
     sign_where: [t("Aquí, | abajo.", "Here, | at the bottom.", "Right here, at the bottom.")],
@@ -876,7 +876,7 @@ export const apartment: SituationDef = {
     // --- the guarantor (aval) ---
     aval_ask: [t("Una | cosa | más: | ¿tiene | aval?", "One | thing | more: | do you have | a guarantor?", "One more thing: do you have a guarantor?",
       { flags: { 4: "aval: a guarantor, usually someone with a home in the same town who co-signs the lease. Most Mexican landlords ask for one." } })],
-    aval_explain: [t("Un | aval | es | una | persona | con | casa | propia | aquí | que | firma | el | contrato | con | usted. | Si | usted | no paga, | paga | el | aval.", "A | guarantor | is | a | person | with | house | own | here | who | signs | the | lease | with | you. | If | you | don't pay, | pays | the | guarantor.", "A guarantor is someone who owns a home here and co-signs the lease with you. If you don't pay, they do.")],
+    aval_explain: [t("Un | aval | es | una | persona | con | casa | propia | aquí | que | firma | el | contrato | con | usted. | Si | usted | no paga, | paga | el | aval.", "A | guarantor | is | a | person | with | house | own | here | who | signs | the | contract | with | you. | If | you | don't pay, | pays | the | guarantor.", "A guarantor is someone who owns a home here and co-signs the lease with you. If you don't pay, they do.")],
     aval_needed: [t("Sí, | normalmente | pido | un | aval.", "Yes, | normally | I ask for | a | guarantor.", "Yes, I usually ask for a guarantor.")],
     aval_not_needed: [t("No hace falta; | con | el | depósito | es | suficiente.", "It's not needed; | with | the | deposit | it's | enough.", "You don't need one; the deposit is enough.", { spain: t("No hace falta; | con | la | fianza | es | suficiente.", "It's not needed; | with | the | deposit | it's | enough.", "You don't need one; the deposit is enough.") })],
     aval_yes_ok: [t("Perfecto. | Antes de | la | mudanza, | tráigame | los | datos | de | su | aval | y | una | copia | de | sus | escrituras.", "Perfect. | Before | the | move, | bring me | the | details | of | your | guarantor | and | a | copy | of | their | deeds.", "Perfect. Before you move in, bring me your guarantor's details and a copy of their property deed.",
@@ -918,7 +918,7 @@ export const apartment: SituationDef = {
       { flags: { 5: F_NOMAS }, neutral: t("¡Qué | bueno! | Si | algo | se descompone, | solo | avíseme.", "How | good! | If | something | breaks, | just | let me know.", "Good to hear! If anything breaks, just let me know."), spain: t("¡Me alegro! | Si | algo | se estropea, | solo | avíseme.", "I'm glad! | If | something | breaks, | just | let me know.", "Good to hear! If anything breaks, just let me know.", { flags: {} }) })],
     no_bother: [t("¡No es | ninguna | molestia!", "It isn't | any | bother!", "Not at all!")],
     sorry_problem: [t("Ay, | lo siento | mucho.", "Oh, | I'm sorry | very much.", "Oh no, sorry about that!"), t("Uy, | qué pena.", "Oh, | what a shame.", "Oh, I'm sorry to hear that.")],
-    plan_repairman: [t("Llamo | al | técnico | enseguida.", "I'll call | the | repairman | right away.", "I'll call the repairman right away.", { flags: { 1: F_AL } })],
+    plan_repairman: [t("Llamo | al | técnico | enseguida.", "I'll call | the | technician | right away.", "I'll call the repairman right away.", { flags: { 1: F_AL } })],
     plan_plumber: [t("Llamo | al | plomero | enseguida.", "I'll call | the | plumber | right away.", "I'll call the plumber right away.", { flags: { 1: F_AL }, spain: t("Llamo | al | fontanero | enseguida.", "I'll call | the | plumber | right away.", "I'll call the plumber right away.", { flags: { 1: F_AL } }) })],
     plan_electrician: [t("Llamo | al | electricista | enseguida.", "I'll call | the | electrician | right away.", "I'll call the electrician right away.", { flags: { 1: F_AL } })],
     plan_someone: [t("Mando | a | alguien | a | revisarlo.", "I'll send | — | someone | to | check it.", "I'll send someone to look at it.", { flags: { 1: "Personal a marks the person being sent; English needs no word." } })],
@@ -957,12 +957,14 @@ export const apartment: SituationDef = {
       { id: "q_util", s: t("¿Están | incluidos | los | servicios?", "Are | included | the | utilities?", "Are utilities included?"), note: "Los servicios: water, electricity, gas and the like." },
       { id: "q_util2", s: t("¿La | luz | está | incluida?", "The | electricity | is | included?", "Is electricity included?"), note: "In Mexico, la luz (the light) is the everyday word for electricity.", noteSpain: "La luz (the light): the everyday word for electricity and its bill." },
       { id: "q_deposit", s: t("¿Cuánto | es | el | depósito?", "How much | is | the | deposit?", "How much is the security deposit?", { spain: t("¿Cuánto | es | la | fianza?", "How much | is | the | deposit?", "How much is the security deposit?") }) },
-      { id: "q_lease", s: t("¿Por | cuánto | tiempo | es | el | contrato?", "For | how much | time | is | the | lease?", "How long is the lease?") },
+      { id: "q_lease", s: t("¿Por | cuánto | tiempo | es | el | contrato?", "For | how much | time | is | the | contract?", "How long is the lease?") },
       { id: "q_furnished", s: t("¿Está | amueblado?", "Is it | furnished?", "Is it furnished?") },
       { id: "q_pets", s: t("¿Se aceptan | mascotas?", "Are allowed | pets?", "Are pets allowed?") },
       { id: "q_movein", s: t("¿Cuándo | puedo | mudarme?", "When | can I | move in?", "When can I move in?") },
       { id: "q_aval", s: t("¿Necesito | aval?", "Do I need | a guarantor?", "Do I need a guarantor?"), note: "Most Mexican landlords ask for an aval, a local guarantor. Ask early." },
-      { id: "q_lower", s: t("¿Me | puede | bajar | un poco | la | renta?", "(For) me | can you | lower | a little | the | rent?", "Could you lower the rent a little?", { neutral: t("¿Me | puede | bajar | un poco | el | alquiler?", "(For) me | can you | lower | a little | the | rent?", "Could you lower the rent a little?"), spain: t("¿Me | puede | bajar | un poco | el | alquiler?", "(For) me | can you | lower | a little | the | rent?", "Could you lower the rent a little?") }) },
+      { id: "q_lower", s: t("¿Puede | bajar | un poco | la | renta?", "Can you | lower | a little | the | rent?", "Could you lower the rent a little?",
+        { neutral: t("¿Puede | bajar | un poco | el | alquiler?", "Can you | lower | a little | the | rent?", "Could you lower the rent a little?"),
+        spain: t("¿Puede | bajar | un poco | el | alquiler?", "Can you | lower | a little | the | rent?", "Could you lower the rent a little?") }) },
     ] },
     ask_more: { lt: "Ask about the building and the area", items: [
       { id: "q_parking", s: t("¿Hay | estacionamiento?", "Is there | parking?", "Is there parking?", { spain: t("¿Hay | aparcamiento?", "Is there | parking?", "Is there parking?") }) },
@@ -981,8 +983,8 @@ export const apartment: SituationDef = {
     decide: { lt: "Decide", items: [
       { id: "take_it", s: t("¡Me lo quedo!", "I'll take it!", "I'll take it!") },
       { id: "like_to_rent", s: t("Me gustaría | rentarlo.", "I'd like | to rent it.", "I'd like to rent it.", { neutral: t("Me gustaría | alquilarlo.", "I'd like | to rent it.", "I'd like to rent it."), spain: t("Me gustaría | alquilarlo.", "I'd like | to rent it.", "I'd like to rent it.") }), register: "polite" },
-      { id: "think", s: t("Lo | tengo | que | pensar.", "It | I have | to | think over.", "I need to think about it.") },
-      { id: "let_know", s: t("¿Le | puedo | avisar | mañana?", "(To) you | can I | let know | tomorrow?", "Can I let you know tomorrow?") },
+      { id: "think", s: t("Tengo | que | pensarlo.", "I have | to | think it over.", "I need to think about it.") },
+      { id: "let_know", s: t("¿Puedo | avisarle | mañana?", "Can I | let you know | tomorrow?", "Can I let you know tomorrow?") },
       { id: "too_expensive", s: t("Está | un poco | caro | para | mí.", "It's | a little | expensive | for | me.", "It's a little too expensive for me.") },
       { id: "not_for_me", s: t("Creo | que | no es | para | mí.", "I think | that | it isn't | for | me.", "I don't think it's right for me.") },
     ] },
@@ -1014,7 +1016,7 @@ export const apartment: SituationDef = {
     ] },
     docs: { lt: "Show your ID and proof of income", items: [
       { id: "here_passport", s: t("Aquí | tiene | mi | pasaporte.", "Here | you have | my | passport.", "Here's my passport.") },
-      { id: "passport_ok", s: t("¿Le sirve | mi | pasaporte?", "Does it work for you | my | passport?", "Is my passport okay?") },
+      { id: "passport_ok", s: t("¿Puedo | usar | mi | pasaporte?", "Can I | use | my | passport?", "Can I use my passport?") },
       { id: "here_you_go", s: t("Aquí tiene.", "Here you go.", "Here you go.") },
       { id: "job_letter", s: t("Tengo | una | carta | de | mi | trabajo.", "I have | a | letter | from | my | work.", "I have a letter from my employer.",
         { spain: t("Tengo | mi | contrato | de | trabajo.", "I have | my | contract | of | work.", "I have my employment contract.") }) },
@@ -1032,7 +1034,7 @@ export const apartment: SituationDef = {
     ] },
     sign: { lt: "Sign the lease", items: [
       { id: "where_sign", s: t("Claro. | ¿Dónde | firmo?", "Sure. | Where | do I sign?", "Sure. Where do I sign?") },
-      { id: "read_first", s: t("¿Lo | puedo | leer | primero?", "It | can I | read | first?", "Can I read it first?") },
+      { id: "read_first", s: t("¿Puedo | leerlo | primero?", "Can I | read it | first?", "Can I read it first?") },
       { id: "copy", s: t("¿Me | da | una | copia?", "(To) me | you give | a | copy?", "Could I get a copy?") },
     ] },
     problem: { lt: "Report a problem", items: [
@@ -1671,6 +1673,7 @@ export const apartment: SituationDef = {
     { say: "Un perro chico", intent: "have_pet", step: "pets_q", slots: { pet: "dog" } },
     { say: "Aquí tiene mi pasaporte", intent: "here_you_go", step: "docs" },
     { say: "¿Le sirve mi pasaporte?", intent: "passport_ok" },
+    { say: "¿Puedo usar mi pasaporte?", intent: "passport_ok" },
     { say: "Aquí tiene", intent: "here_you_go", step: "docs" },
     { say: "Tengo una carta de mi trabajo", intent: "have_job" },
     { say: "No, no tengo aval", intent: "aval_none", not: ["aval_yes"] },

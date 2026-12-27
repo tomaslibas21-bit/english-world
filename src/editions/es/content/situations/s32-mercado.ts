@@ -451,7 +451,7 @@ export const mercado: SituationDef = {
     closing: [
       t("¡Gracias, | {m:joven|f:joven}! | ¡Vuelva | pronto!", "Thanks, | {m:young man|f:young lady}! | Come back | soon!", "Thank you! Come back soon!",
         { spain: t("¡Muchas | gracias! | ¡Hasta | la | próxima!", "Many | thanks! | Until | the | next (time)!", "Thank you! See you next time!") }),
-      t("¡Que | le | vaya | bien!", "(I hope) | (for) you | it-goes | well!", "Take care!"),
+      t("¡Que | le | vaya | bien!", "May | (for) you | it-go | well!", "Take care!"),
     ],
     unknown: [t("Mmm, | eso | no lo vendo | aquí.", "Hmm, | that | I don't sell it | here.", "Hmm, I don't sell that here.")],
   },

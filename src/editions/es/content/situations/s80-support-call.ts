@@ -547,9 +547,9 @@ export const support: SituationDef = {
     ],
     bot_sales: [
       t("Nuestra | área | de | ventas | está | cerrada | en este momento. | {m:Lo|f:La} | comunico | con | atención a clientes.",
-        "Our | department | of | sales | is | closed | at the moment. | You | I-connect | with | customer service.",
+        "Our | area | of | sales | is | closed | at the moment. | You | I-connect | with | customer service.",
         "Our sales team is closed right now. I'll connect you to customer service.", { flags: { 7: FLAG_YOU_LO },
-        spain: t("Nuestra | área | de | ventas | está | cerrada | en este momento. | Le | paso | con | atención al cliente.", "Our | department | of | sales | is | closed | at the moment. | (To) you | I-put-through | with | customer service.", "Our sales team is closed right now. I'll connect you to customer service.", { flags: { 7: "le: “you” (usted); pasar con = to put you through to." } }) }),
+        spain: t("Nuestra | área | de | ventas | está | cerrada | en este momento. | Le | paso | con | atención al cliente.", "Our | area | of | sales | is | closed | at the moment. | (To) you | I-put-through | with | customer service.", "Our sales team is closed right now. I'll connect you to customer service.", { flags: { 7: "le: “you” (usted); pasar con = to put you through to." } }) }),
     ],
     bot_connect_support: [
       t("Por favor, | espere | en | la | línea | mientras | {m:lo|f:la} | comunico | con | soporte | técnico.", "Please, | wait | on | the | line | while | you | I-connect | with | support | technical.",
@@ -557,12 +557,12 @@ export const support: SituationDef = {
         spain: t("Por favor, | espere | en | la | línea | mientras | le | paso | con | el | servicio | técnico.", "Please, | wait | on | the | line | while | (to) you | I-put-through | with | the | service | technical.", "Please hold while I connect you to technical support.", { flags: { 6: "le: “you” (usted); pasar con = to put you through to." } }) }),
     ],
     bot_connect_billing: [
-      t("Por favor, | espere | en | la | línea | mientras | {m:lo|f:la} | comunico | con | el | área | de | pagos.", "Please, | wait | on | the | line | while | you | I-connect | with | the | department | of | payments.",
+      t("Por favor, | espere | en | la | línea | mientras | {m:lo|f:la} | comunico | con | el | área | de | pagos.", "Please, | wait | on | the | line | while | you | I-connect | with | the | area | of | payments.",
         "Please hold while I connect you to billing.", { flags: { 6: FLAG_YOU_LO, 10: "el área: área is feminine but takes el, like el agua." },
-        spain: t("Por favor, | espere | en | la | línea | mientras | le | paso | con | el | área | de | facturación.", "Please, | wait | on | the | line | while | (to) you | I-put-through | with | the | department | of | billing.", "Please hold while I connect you to billing.", { flags: { 6: "le: “you” (usted); pasar con = to put you through to.", 10: "el área: área is feminine but takes el, like el agua." } }) }),
+        spain: t("Por favor, | espere | en | la | línea | mientras | le | paso | con | el | área | de | facturación.", "Please, | wait | on | the | line | while | (to) you | I-put-through | with | the | area | of | billing.", "Please hold while I connect you to billing.", { flags: { 6: "le: “you” (usted); pasar con = to put you through to.", 10: "el área: área is feminine but takes el, like el agua." } }) }),
     ],
     bot_connect_agent: [
-      t("Por favor, | espere | al | siguiente | asesor | disponible.", "Please, | wait | for the | next | agent | available.", "Please hold for the next available agent.",
+      t("Por favor, | espere | al | siguiente | asesor | disponible.", "Please, | wait | for the | next | adviser | available.", "Please hold for the next available agent.",
         { flags: { 4: "asesor: what Mexican companies call their phone agents." },
           spain: t("En breve | le | atenderá | uno | de | nuestros | agentes.", "Shortly | (to) you | will-attend | one | of | our | agents.", "One of our agents will be with you shortly.",
             { flags: { 2: "atender: to attend to, to serve (the call-center word)." } }) }),
@@ -574,7 +574,7 @@ export const support: SituationDef = {
     ],
     bot_wait_long: [
       t("Todos | nuestros | asesores | están | ocupados. | El | tiempo | de | espera | aproximado | es | de | 20 | minutos.",
-        "All | our | agents | are | busy. | The | time | of | wait | approximate | is | — | 20 | minutes.",
+        "All | our | advisers | are | busy. | The | time | of | wait | approximate | is | — | 20 | minutes.",
         "All of our agents are busy. The current wait time is about 20 minutes.",
         { say: "Todos nuestros asesores están ocupados. El tiempo de espera aproximado es de veinte minutos.", flags: { 11: "de: Spanish puts de before an amount here; English has no word." },
           spain: t("Todos | nuestros | agentes | están | ocupados. | El | tiempo | de | espera | aproximado | es | de | 20 | minutos.",
@@ -658,9 +658,9 @@ export const support: SituationDef = {
       t("¿Qué | luces | ve | en | el | aparato?", "What | lights | do you see | on | the | device?", "What lights do you see on the box?"),
     ],
     lights_meaning: [
-      t("Okey, | eso | normalmente | quiere decir | que | no hay | señal.", "Okay, | that | usually | means | that | there isn't | signal.",
+      t("Okey, | eso | normalmente | quiere decir | que | no hay | señal.", "Okay, | that | normally | means | that | there isn't | signal.",
         "Okay, that usually means there's no signal.",
-        { spain: t("Vale, | eso | normalmente | quiere decir | que | no hay | señal.", "Okay, | that | usually | means | that | there isn't | signal.", "Okay, that usually means there's no signal.") }),
+        { spain: t("Vale, | eso | normalmente | quiere decir | que | no hay | señal.", "Okay, | that | normally | means | that | there isn't | signal.", "Okay, that usually means there's no signal.") }),
     ],
     lights_off: [
       t("Mmm, | entonces | no le está llegando | señal.", "Hmm, | so | it's not reaching you | signal.", "Hmm, so no signal is getting through to you."),
@@ -774,8 +774,8 @@ export const support: SituationDef = {
         "There's no charge, since the problem is on our end.",
         { spain: t("No tiene | ningún | coste, | porque | la | avería | es | cosa | nuestra.", "It doesn't have | any | cost, | because | the | fault | is | thing | ours.", "There's no charge, since the problem is on our end.") }),
     ],
-    tech_takes: [t("Normalmente | como | una | hora.", "Usually | about | an | hour.", "Usually about an hour.",
-      { spain: t("Normalmente, | más o menos | una | hora.", "Usually, | more or less | an | hour.", "Usually about an hour.") })],
+    tech_takes: [t("Normalmente | como | una | hora.", "Normally | about | an | hour.", "Usually about an hour.",
+      { spain: t("Normalmente, | más o menos | una | hora.", "Normally, | more or less | an | hour.", "Usually about an hour.") })],
     // "¿Tengo que estar en casa?"
     home_needed: [t("Sí, | usted | o | alguien | mayor de edad.", "Yes, | you | or | someone | adult.", "Yes, you or another adult.")],
 
@@ -859,7 +859,7 @@ export const support: SituationDef = {
         { id: "menu_two", s: t("Dos.", "Two.", "Two (the second option)."), note: "Or just say the number: “dos”." },
         { id: "menu_tech", s: t("Soporte | técnico, | por favor.", "Support | technical, | please.", "Technical support, please.") },
         { id: "menu_billing", s: t("Pagos.", "Payments.", "Billing.") },
-        { id: "menu_agent", s: t("Un | asesor, | por favor.", "An | agent, | please.", "An agent, please.", { spain: t("Un | operador, | por favor.", "An | operator, | please.", "An operator, please.") }),
+        { id: "menu_agent", s: t("Un | asesor, | por favor.", "An | adviser, | please.", "An agent, please.", { spain: t("Un | operador, | por favor.", "An | operator, | please.", "An operator, please.") }),
           note: "If the menu doesn't understand you, “asesor” or “operador” usually gets you a person.",
           noteSpain: "If the menu doesn't understand you, “operador” or “agente” usually gets you a person." },
       ],
@@ -934,7 +934,7 @@ export const support: SituationDef = {
           { flags: { 0: "llevar + time + -ando: how long you've been doing something." } }) },
         { id: "ref_q", s: t("¿Me | da | un | número | de | reporte?", "(To) me | you-give | a | number | of | report?", "Could I get a reference number?", { spain: t("¿Me | da | un | número | de | incidencia?", "(To) me | you-give | a | number | of | incident?", "Could I get a reference number?") }),
           note: "Mexicans also say el folio." },
-        { id: "text_me", s: t("¿Me lo | puede | mandar | por | mensaje?", "It to me | can you | send | by | message?", "Could you text it to me?") },
+        { id: "text_me", s: t("¿Puede | mandármelo | por | mensaje?", "Can you | send it to me | by | message?", "Could you text it to me?") },
       ],
     },
     phone: {

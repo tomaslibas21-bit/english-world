@@ -309,9 +309,10 @@ export class Nlu {
     all.sort((a, b) => a.cost - b.cost);
     // "I want to change rooms" where only "I'd like to change rooms" is written: nothing (or only a catch-all)
     // understood, so read "I want" / "we want" as "I would like" / "we would like" (the same request)
+    // ("¿Puede darme un recibo?" where only "¿Me puede dar un recibo?" is written: LANG.cliticsFirst)
     const onlyCatchAll = (ps: Parse[]) => !ps.length || ps[0].segments.every((sg) => this.catchAll.has(sg.intent));
     if (onlyCatchAll(all)) {
-      const wantVars = variants.map(wantAsWouldLike).filter((v): v is Tokens => !!v);
+      const wantVars = variants.flatMap((v) => [wantAsWouldLike(v), LANG.cliticsFirst?.(v)]).filter((v): v is Tokens => !!v);
       const more: Parse[] = [];
       if (wantVars.length) readAll(wantVars, more);
       more.sort((a, b) => a.cost - b.cost);
@@ -413,7 +414,8 @@ export class Nlu {
     const { variants, please } = tokenizeInput(text);
     const top = this.build(expected);
     let pre = false;
-    for (const toks of variants) {
+    const clitics = variants.map((v) => LANG.cliticsFirst?.(v)).filter((v): v is Tokens => !!v);
+    for (const toks of clitics.length ? [...variants, ...clitics] : variants) {
       if (!toks.length) continue;
       const res = this.g.match(top, toks, true);
       const full = res.filter((r) => r.end === toks.length && !r.partial);

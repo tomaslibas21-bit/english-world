@@ -60,7 +60,7 @@ const GIFTS: EntityDef[] = [
 
 const DRINKS: EntityDef[] = [
   ent("water", "agua", "water", "f", { art: "", def: "el", forms: ["agua natural", "agua simple", "agua sin gas", "un vaso de agua", "vaso de agua", "agua de la llave", "aguita"], chip: "agua" }),
-  ent("sparkling_water", "agua | mineral", "water | sparkling", "f", { art: "", def: "el", forms: ["agua con gas", "mineral", "agua gasificada", "una mineral"], chip: "agua mineral", attrs: { nat: "sparkling water" } }),
+  ent("sparkling_water", "agua | mineral", "water | mineral", "f", { art: "", def: "el", forms: ["agua con gas", "mineral", "agua gasificada", "una mineral"], chip: "agua mineral", attrs: { nat: "sparkling water" } }),
   ent("jamaica", "agua | de | jamaica", "water | of | hibiscus", "f", { art: "", def: "el", forms: ["jamaica", "agua de flor de jamaica", "aguita de jamaica"], chip: "agua de jamaica", attrs: { nat: "agua de jamaica (hibiscus water)" } }),
   ent("lemonade", "limonada", "lemonade", "f", { forms: ["agua de limon", "limonada natural"], chip: "una limonada" }),
   ent("red_wine", "vino | tinto", "wine | red", "m", { forms: ["tinto", "copa de vino tinto", "vinito tinto", "copa de tinto"], chip: "un vino tinto", attrs: { nat: "red wine" } }),
@@ -1221,7 +1221,7 @@ export const dinner: SituationDef = {
       lt: "Ask them to pass something", slot: "pass", examples: ["salt", "tortillas", "salsa", "lime"],
       items: [
         { id: "ps_pasas", s: t("¿Me | pasas | {X}?", "(To) me | you-pass | {X}?", "Could you pass {X}?") },
-        { id: "ps_podrias", s: t("¿Me | podrías | pasar | {X}, | por favor?", "(To) me | could-you | pass | {X}, | please?", "Could you pass {X}, please?") },
+        { id: "ps_podrias", s: t("¿Podrías | pasarme | {X}, | por favor?", "Could-you | pass me | {X}, | please?", "Could you pass {X}, please?") },
       ],
     },
     more: {
@@ -1307,7 +1307,7 @@ export const dinner: SituationDef = {
       lt: "Say thanks and good night",
       items: [
         { id: "gb_everything", s: t("¡Gracias | por | todo!", "Thanks | for | everything!", "Thanks for everything!") },
-        { id: "gb_dinner", s: t("Gracias | por | la | cena, | ¡estuvo | deliciosa!", "Thanks | for | — | dinner, | it-was | delicious!", "Thanks for dinner, it was delicious!", { flags: { 2: ART_GEN }, spain: t("Gracias | por | la | cena, | ¡estaba | buenísima!", "Thanks | for | the | dinner, | it was | delicious!", "Thanks for dinner, it was delicious!") }) },
+        { id: "gb_dinner", s: t("Gracias | por | la | cena, | ¡estuvo | deliciosa!", "Thanks | for | — | dinner, | it-was | delicious!", "Thanks for dinner, it was delicious!", { flags: { 2: ART_GEN }, spain: t("Gracias | por | la | cena, | ¡estaba | buenísima!", "Thanks | for | the | dinner, | it was | really good!", "Thanks for dinner, it was delicious!") }) },
         { id: "gb_great", s: t("¡La pasé | muy | bien!", "I-had-a-time | very | good!", "I had a great time!", { spain: t("¡Me lo he pasado | muy | bien!", "I-had-a-time | very | good!", "I had a great time!") }) },
         { id: "gb_text", s: t("Les | aviso | cuando | llegue.", "(To) you all | I'll-let-know | when | I-arrive.", "I'll text you when I get home.", { spain: t("Os | aviso | cuando | llegue.", "(To) you (all) | I'll let know | when | I arrive.", "I'll text you when I get home.") }), note: "Mexican hosts like to know you got home safe.", noteSpain: "Hosts like to know you got home safe." },
         { id: "gb_night", s: t("¡Buenas noches!", "Good night!", "Good night!") },

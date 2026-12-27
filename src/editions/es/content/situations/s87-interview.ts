@@ -940,7 +940,7 @@ export const interview: SituationDef = {
     ask_about_again: [
       t("Cuénteme | un | poco | de | usted.", "Tell me | a | little | about | yourself.", "Tell me a little about yourself."),
       t("Solo | cuénteme | un | poco | de | usted: | su | trabajo | y | su | experiencia.", "Just | tell me | a | little | about | yourself: | your | work | and | your | experience.",
-        "Just tell me a little about yourself: your work and your experience.", { spain: t("Simplemente | cuénteme | un | poco | de | usted: | su | trabajo | y | su | experiencia.", "Just | tell me | a | little | about | yourself: | your | work | and | your | experience.", "Just tell me a little about yourself: your work and your experience.") }),
+        "Just tell me a little about yourself: your work and your experience.", { spain: t("Simplemente | cuénteme | un | poco | de | usted: | su | trabajo | y | su | experiencia.", "Simply | tell me | a | little | about | yourself: | your | work | and | your | experience.", "Just tell me a little about yourself: your work and your experience.") }),
     ],
     ask_job_more: [
       t("¿Y | a | qué | se dedica?", "And | to | what | do you devote yourself?", "And what do you do?", { flags: { 1: "dedicarse a: to do for a living; a links it to qué." } }),
@@ -1046,7 +1046,7 @@ export const interview: SituationDef = {
       t("¿Y | cómo | se | imagina | en | cinco | años?", "And | how | yourself | you-picture | in | five | years?", "And how do you picture yourself in five years?"),
     ],
     future_ack: [t("Me gusta | eso.", "I like | that.", "I like that."), t("Suena | muy | bien.", "It sounds | very | good.", "That sounds great.")],
-    future_away_ack: [t("Entiendo. | Gracias | por | ser | {m:sincero|f:sincera}.", "I understand. | Thanks | for | being | honest.", "I see. Thanks for being honest.")],
+    future_away_ack: [t("Entiendo. | Gracias | por | ser | {m:sincero|f:sincera}.", "I understand. | Thanks | for | being | sincere.", "I see. Thanks for being honest.")],
     future_help: [t("No se preocupe. | ¿Qué | le gustaría | hacer | aquí?", "Don't worry. | What | would you like | to do | here?", "That's okay. What would you like to do here?")],
     // Teamwork
     ask_teamwork: [
@@ -1171,8 +1171,8 @@ export const interview: SituationDef = {
       t("Le | llamamos | en | unos | días.", "You | we'll-call | in | a few | days.", "We'll call you in a few days."),
     ],
     closing_reply: [
-      t("Al contrario. | ¡Mucha | suerte | y | que | tenga | buen día!", "Thank you. | Much | luck | and | (I hope) | you have | a good day!", "Thank you! Good luck, and have a great day!",
-        { flags: { 0: "al contrario: on the contrary, the polite answer to “thank you for your time”." }, neutral: t("Al contrario. | ¡Mucha | suerte | y | que | tenga | un | buen día!", "Thank you. | Much | luck | and | (I hope) | you have | a | good day!", "Thank you! Good luck, and have a great day!", { flags: { 0: "al contrario: on the contrary, the polite answer to “thank you for your time”." } }), spain: t("A usted. | ¡Mucha | suerte | y | que | tenga | un | buen | día!", "Thank you. | Much | luck | and | (I hope) | you have | a | good | day!", "Thank you! Good luck, and have a great day!", { flags: { 0: "a usted: thank you, the polite answer to “thank you for your time”." } }) }),
+      t("Al contrario. | ¡Mucha | suerte | y | que | tenga | buen día!", "On the contrary. | Much | luck | and | (I hope) | you have | a good day!", "Thank you! Good luck, and have a great day!",
+        { flags: { 0: "al contrario: on the contrary, the polite answer to “thank you for your time”." }, neutral: t("Al contrario. | ¡Mucha | suerte | y | que | tenga | un | buen día!", "On the contrary. | Much | luck | and | (I hope) | you have | a | good day!", "Thank you! Good luck, and have a great day!", { flags: { 0: "al contrario: on the contrary, the polite answer to “thank you for your time”." } }), spain: t("A usted. | ¡Mucha | suerte | y | que | tenga | un | buen | día!", "Thank you. | Much | luck | and | (I hope) | you have | a | good | day!", "Thank you! Good luck, and have a great day!", { flags: { 0: "a usted: thank you, the polite answer to “thank you for your time”." } }) }),
       t("Con mucho gusto. | ¡Que | tenga | buen día!", "With great pleasure. | (I hope) | you have | a good day!", "My pleasure. Have a great day!", { neutral: t("Con mucho gusto. | ¡Que | tenga | un | buen día!", "With great pleasure. | (I hope) | you have | a | good day!", "My pleasure. Have a great day!"), spain: t("Nada, | a usted. | ¡Que | tenga | un | buen | día!", "Not at all, | thank you. | (I hope) | you have | a | good | day!", "Not at all, thank you. Have a good day!") }),
     ],
     closing_bye: [t("Fue | un | gusto | {m:conocerlo|f:conocerla}. | ¡Que | tenga | buen día!", "It was | a | pleasure | to meet you. | (I hope) | you have | a good day!", "It was nice to meet you. Have a great day!", { neutral: t("Fue | un | gusto | {m:conocerlo|f:conocerla}. | ¡Que | tenga | un | buen día!", "It was | a | pleasure | to meet you. | (I hope) | you have | a | good day!", "It was nice to meet you. Have a great day!"), spain: t("Ha sido | un | placer | {m:conocerlo|f:conocerla}. | ¡Que | tenga | un | buen | día!", "It's been | a | pleasure | to meet you. | (I hope) | you have | a | good | day!", "It was nice to meet you. Have a great day!") })],
@@ -1410,11 +1410,11 @@ export const interview: SituationDef = {
     offer: { lt: "Answer the job offer", items: [
       { id: "o_accept", s: t("¡Muchas | gracias! | ¡Acepto!", "Many | thanks! | I accept!", "Thank you! I accept!") },
       { id: "o_wonderful", s: t("¡Qué | buena | noticia!", "What | good | news!", "That's wonderful news!") },
-      { id: "o_think", s: t("¿Lo | puedo | pensar?", "It | can I | think over?", "Can I think about it?") },
+      { id: "o_think", s: t("¿Puedo | pensarlo?", "Can I | think it over?", "Can I think about it?") },
     ] },
     side: { lt: "Say you're nervous, or ask her to repeat", items: [
       { id: "x_nervous", s: t("Perdón, | estoy | un | poco | {m:nervioso|f:nerviosa}.", "Sorry, | I'm | a | little | nervous.", "Sorry, I'm a little nervous.") },
-      { id: "c_say_again", s: t("¿Me | puede | repetir | la | pregunta?", "(To) me | can you | repeat | the | question?", "Could you repeat the question, please?") },
+      { id: "c_say_again", s: t("¿Puede | repetir | la | pregunta?", "Can you | repeat | the | question?", "Could you repeat the question, please?") },
       { id: "x_resume", s: t("Aquí tiene | mi | currículum.", "Here's | my | résumé.", "Here's my résumé.") },
     ] },
   },

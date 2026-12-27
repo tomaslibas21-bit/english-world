@@ -406,7 +406,7 @@ export const taxi: SituationDef = {
     bag_ok: [t("Claro, | yo | le | ayudo.", "Sure, | I | (to) you | I-help.", "Sure, I'll give you a hand.")],
     hurry_ok: [t("No se preocupe, | llegamos | rápido.", "Don't worry, | we-arrive | fast.", "Don't worry, we'll get there fast.")],
     recommend: [t("El | centro | está | muy | bonito, | y | la | playa | también.", "The | center | is | very | pretty, | and | the | beach | too.", "Downtown is really nice, and so is the beach.", { spain: t("El | centro | es | muy | bonito, | y | la | playa | también.", "The | center | is | very | pretty, | and | the | beach | too.", "Downtown is really nice, and so is the beach.") })],
-    bye: [t("¡Que | le | vaya | bien!", "(I hope) | (for) you | it-goes | well!", "Take care!")],
+    bye: [t("¡Que | le | vaya | bien!", "May | (for) you | it-go | well!", "Take care!")],
     bye_enjoy: [t("¡Disfrute | Puerto | Colibrí!", "Enjoy | Puerto | Colibrí!", "Enjoy Puerto Colibrí!")],
     unknown_place: [t("Mmm, | no conozco | ese | lugar. | ¿Me | dice | otro?", "Hmm, | I don't know | that | place. | (To) me | you-tell | another?", "Hmm, I don't know that place. Can you give me another one?")],
     ok: [t("Muy | bien.", "Very | good.", "Okay.")],

@@ -1289,7 +1289,7 @@ export const doctor: SituationDef = {
         { id: "take_cards", s: t("¿Aceptan | tarjeta?", "Do you accept | card?", "Do you take cards?") },
         { id: "pay_cash", s: t("En efectivo.", "In cash.", "Cash.") },
         { id: "here_you_go", s: t("Aquí tiene.", "Here you go.", "Here you go.") },
-        { id: "pay_transfer", s: t("¿Le | puedo | hacer | una | transferencia?", "(To) you | can I | make | a | transfer?", "Can I send you a bank transfer?"), note: "Bank transfers from a phone are very common in Mexico." },
+        { id: "pay_transfer", s: t("¿Puedo | hacerle | una | transferencia?", "Can I | make you | a | transfer?", "Can I send you a bank transfer?"), note: "Bank transfers from a phone are very common in Mexico." },
         { id: "q_receipt", s: t("¿Me | da | un | recibo?", "(To) me | you-give | a | receipt?", "Can I have a receipt?") },
       ],
     },

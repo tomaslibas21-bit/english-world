@@ -861,9 +861,9 @@ export const local: SituationDef = {
     ],
     rec_marquesitas: [
       t("¡Las | marquesitas! | Las | venden | en | la | noche, | aquí | en | la | plaza. | Pídala | con | queso de bola: | suena | raro, | ¡pero | es | lo | típico!",
-        "The | crêpe rolls! | Them | they-sell | in | the | evening, | here | in | the | square. | Order-it | with | Edam cheese: | it-sounds | strange, | but | it's | the | classic!",
+        "The | crêpe rolls! | Them | they-sell | in | the | evening, | here | in | the | square. | Order-it | with | Edam cheese: | it-sounds | strange, | but | it's | the | typical!",
         "Crêpe rolls! They sell them in the evening, right here in the square. Get one with Edam cheese: sounds strange, but that's the classic!",
-        { flags: { 1: "marquesita: a crispy rolled crêpe, a Yucatán street sweet.", 2: "Las here is a pronoun: them (the marquesitas).", 11: "Pídala: order it (la = una marquesita)." }, spain: t("¡Las | marquesitas! | Las | venden | por | la | noche, | aquí | en | la | plaza. | Pídala | con | queso de bola: | suena | raro, | ¡pero | es | lo | típico!", "The | crêpe rolls! | Them | they-sell | in | the | evening, | here | in | the | square. | Order-it | with | Edam cheese: | it-sounds | strange, | but | it's | the | classic!", "Crêpe rolls! They sell them in the evening, right here in the square. Get one with Edam cheese: sounds strange, but that's the classic!", {flags: {1: "marquesita: a crispy rolled crêpe, a Yucatán street sweet.",2: "Las here is a pronoun: them (the marquesitas).",11: "Pídala: order it (la = una marquesita)."}}) }),
+        { flags: { 1: "marquesita: a crispy rolled crêpe, a Yucatán street sweet.", 2: "Las here is a pronoun: them (the marquesitas).", 11: "Pídala: order it (la = una marquesita)." }, spain: t("¡Las | marquesitas! | Las | venden | por | la | noche, | aquí | en | la | plaza. | Pídala | con | queso de bola: | suena | raro, | ¡pero | es | lo | típico!", "The | crêpe rolls! | Them | they-sell | in | the | evening, | here | in | the | square. | Order-it | with | Edam cheese: | it-sounds | strange, | but | it's | the | typical!", "Crêpe rolls! They sell them in the evening, right here in the square. Get one with Edam cheese: sounds strange, but that's the classic!", {flags: {1: "marquesita: a crispy rolled crêpe, a Yucatán street sweet.",2: "Las here is a pronoun: them (the marquesitas).",11: "Pídala: order it (la = una marquesita)."}}) }),
     ],
     then_try: [t("Entonces, | mire:", "Then, | look:", "Then how about this:")],
     cheaper: [t("¿Algo | más | barato? | Claro.", "Something | more | cheap? | Sure.", "Something cheaper? Sure.")],
@@ -1115,7 +1115,7 @@ export const local: SituationDef = {
     food: {
       lt: "Ask where to eat", slot: "cuisine", examples: ["mariscos", "yucateca", "tacos"],
       items: [
-        { id: "f_recommend", s: t("¿Me | puede | recomendar | un | buen | lugar | para | comer?", "(To) me | can you | recommend | a | good | place | for | eating?", "Can you recommend a good place to eat?") },
+        { id: "f_recommend", s: t("¿Puede | recomendarme | un | buen | lugar | para | comer?", "Can you | recommend me | a | good | place | for | eating?", "Can you recommend a good place to eat?") },
         { id: "f_where_good", s: t("¿Dónde | se come | bien | por | aquí?", "Where | does one eat | well | around | here?", "Where's a good place to eat around here?") },
         { id: "f_cheap", s: t("Busco | un | lugar | para | comer | que | no sea | muy | caro.", "I'm looking for | a | place | for | eating | that | isn't | very | expensive.", "I'm looking for somewhere to eat that's not too expensive.") },
         { id: "f_locals", s: t("¿Dónde | come | la | gente | de | aquí?", "Where | eat | the | people | from | here?", "Where do the locals eat?"), note: "Mexicans say “la gente de aquí” for locals.", noteSpain: "“La gente de aquí”: the locals, the people who live here." },
@@ -1227,11 +1227,11 @@ export const local: SituationDef = {
       lt: "Ask about a place", slot: "spot", examples: ["cenote", "lancha", "museo"],
       items: [
         { id: "p_worth", s: t("¿Vale la pena | {X.the}?", "Is it worth it | {X.the}?", "Is {X.the} worth it?"), only: notPl },
-        { id: "p_far", s: t("¿Está | lejos | {X.the}?", "Is | far | {X.the}?", "Is {X.the} far from here?"), only: notPl },
+        { id: "p_far", s: t("¿{X.the} | está | lejos?", "{X.the} | is | far?", "Is {X.the} far from here?"), only: notPl },
         { id: "f_cuisine", choices: ["marquesitas"], pickedIntent: "spot_ctx", afterPick: true, s: t("¿Dónde | puedo | comer | algo | dulce?", "Where | can I | eat | something | sweet?", "Where can I get something sweet?") },
-        { id: "p_far", choices: ["muelle"], afterPick: true, s: t("¿Está | lejos | el | restaurante | El Muelle?", "Is | far | the | restaurant | El Muelle?", "Is El Muelle restaurant far?") },
-        { id: "p_far", choices: ["cafe"], afterPick: true, s: t("¿Está | lejos | el | café | La Ceiba?", "Is | far | the | café | La Ceiba?", "Is the La Ceiba café far?") },
-        { id: "p_far", choices: ["trattoria"], afterPick: true, s: t("¿Está | lejos | la | Cocina | de | Lucía?", "Is | far | the | kitchen | of | Lucía?", "Is La Cocina de Lucía far?") },
+        { id: "p_far", choices: ["muelle"], afterPick: true, s: t("¿El | restaurante | El Muelle | está | lejos?", "The | restaurant | El Muelle | is | far?", "Is El Muelle restaurant far?") },
+        { id: "p_far", choices: ["cafe"], afterPick: true, s: t("¿El | café | La Ceiba | está | lejos?", "The | café | La Ceiba | is | far?", "Is the La Ceiba café far?") },
+        { id: "p_far", choices: ["trattoria"], afterPick: true, s: t("¿La | Cocina | de | Lucía | está | lejos?", "La | Cocina | de | Lucía | is | far?", "Is La Cocina de Lucía far?") },
       ],
     },
   },

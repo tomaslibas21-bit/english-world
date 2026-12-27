@@ -766,7 +766,7 @@ export const landlord: SituationDef = {
       "[si] trabajo desde casa", "si (voy a estar | ahi estoy | ahi voy a estar)", "[si] (en la manana | ese dia | {day}) (estoy | voy a estar) en casa", "[si] (ahi | aqui) (voy a estar | estoy | estare)", "(puedo | voy a) estar en casa",
     ] },
     leave_key: { patterns: [
-      "(le | se la) (puedo | voy a) dejar (la | una | mi) llave a (dona lupita | la vecina | mi vecina) #h:key_with_rita",
+      "(le | se la) (puedo | voy a) dejar (la | una | mi) llave a (dona lupita | la vecina | mi vecina)", "(puedo | voy a) dejar (la | una | mi) llave con (dona lupita | la vecina | mi vecina) #h:key_with_rita",
       "no voy a estar [en casa] pero (dona lupita | la vecina) (tiene llave | tiene una llave | tiene mi llave | le puede abrir)",
       "(dona lupita | la vecina) tiene (una | mi) llave", "(dona lupita | la vecina) (le puede abrir | puede abrirle | le abre)", "le dejo la llave a (dona lupita | la vecina)",
     ] },
@@ -899,7 +899,7 @@ export const landlord: SituationDef = {
 
     // --- how long ------------------------------------------------------------------
     duration_ask: [
-      t("¿Desde | cuándo | no enfría?", "Since | when | hasn't it cooled?", "When did it stop cooling?"),
+      t("¿Desde | cuándo | no enfría?", "Since | when | doesn't it cool?", "When did it stop cooling?"),
       t("¿Cuánto | tiempo | lleva | así?", "How much | time | has it been | like this?", "How long has it been like this?"),
     ],
     since_when: [t("¿Desde | cuándo?", "Since | when?", "Since when?")],
@@ -921,7 +921,7 @@ export const landlord: SituationDef = {
     rita_irony: [t("¡Y | como | usted | siempre | arregla | todo | tan | rápido!", "And | since | you | always | fix | everything | so | fast!", "And you always fix everything so fast!",
       { spain: t("¡Y | como | usted | siempre | lo | arregla | todo | tan | rápido!", "And | since | you | always | — | fix | everything | so | fast!", "And you always fix everything so fast!", { flags: { 4: "lo doubles todo (everything); English needs no word." } }) })],
     rita_tech: [
-      t("Y | si | no, | yo | conozco | a | un | técnico | muy | bueno, | ¿eh?", "And | if | not, | I | know | — | a | repairman | very | good, | you know?",
+      t("Y | si | no, | yo | conozco | a | un | técnico | muy | bueno, | ¿eh?", "And | if | not, | I | know | — | a | technician | very | good, | you know?",
         "And if not, I know a really good AC repairman.", { flags: { 5: F_A } }),
     ],
     patel_rita: [t("Gracias, | Doña | Lupita. | Muy | amable.", "Thank you, | Doña | Lupita. | Very | kind.", "Thank you, Doña Lupita. Very helpful.", { flags: { 1: "Doña: a respectful title for an older woman, used with her first name." } })],
@@ -966,8 +966,8 @@ export const landlord: SituationDef = {
       { spain: t("Ya lo sé, | ya lo sé, | y | se lo | agradezco.", "I know, | I know, | and | it to you | I appreciate.", "I know, I know, and I appreciate it.") })],
     i_know: [t("Ya sé, | ya sé.", "I know, | I know.", "I know, I know.", { spain: t("Ya lo sé, | ya lo sé.", "I know, | I know.", "I know, I know.") })],
     resp_react: [
-      t("Bueno, | bueno. | Ya | leyó | el | contrato. | Eso | lo | respeto.", "Okay, | okay. | Already | you read | the | lease. | That | it | I respect.",
-        "Okay, okay. You've read the lease. I respect that.", { flags: { 7: "lo repeats eso (that): Spanish doubles a fronted object." }, spain: t("Bueno, | bueno. | Ya | se ha leído | el | contrato. | Eso | lo | respeto.", "Okay, | okay. | Already | you've read | the | lease. | That | it | I respect.", "Okay, okay. You've read the lease. I respect that.", { flags: { 7: "lo repeats eso (that): Spanish doubles a fronted object." } }) }),
+      t("Bueno, | bueno. | Ya | leyó | el | contrato. | Eso | lo | respeto.", "Okay, | okay. | Already | you read | the | contract. | That | it | I respect.",
+        "Okay, okay. You've read the lease. I respect that.", { flags: { 7: "lo repeats eso (that): Spanish doubles a fronted object." }, spain: t("Bueno, | bueno. | Ya | se ha leído | el | contrato. | Eso | lo | respeto.", "Okay, | okay. | Already | you've read | the | contract. | That | it | I respect.", "Okay, okay. You've read the lease. I respect that.", { flags: { 7: "lo repeats eso (that): Spanish doubles a fronted object." } }) }),
     ],
     resp_lease: [
       t("La | cláusula | de | las | reparaciones, | ya sé. | Me la | sé | de memoria.", "The | clause | about | the | repairs, | I know. | It | I know | by heart.",
@@ -976,7 +976,7 @@ export const landlord: SituationDef = {
             "The repairs clause, I know. I know it by heart.", { flags: { 6: "me la: la is the clause; me marks knowing it for oneself (saberse algo)." } }) }),
     ],
     resp_heat: [
-      t("Sí, | sí, | el | aire | viene | incluido. | Conozco | mi | propio | contrato.", "Yes, | yes, | the | AC | comes | included. | I know | my | own | lease.",
+      t("Sí, | sí, | el | aire | viene | incluido. | Conozco | mi | propio | contrato.", "Yes, | yes, | the | AC | comes | included. | I know | my | own | contract.",
         "Yes, yes, the AC comes with the place. I know my own lease."),
     ],
     resp_neg_react: [t("¿Ah, | no? | Pues... | ¿entonces | qué | quiere | que | haga?", "Oh, | no? | Well... | then | what | do you want | that | I do?", "Oh, it isn't? Well… then what do you want me to do?")],
@@ -1009,7 +1009,7 @@ export const landlord: SituationDef = {
         "Tell you what: fix it yourself, and I'll pay half.", { flags: { 4: "usted after the command: “you yourself”.", 8: "The present pago for a promise: I'll pay." } }),
     ],
     offer2: [
-      t("Chucho, | mi | técnico, | le | puede | prestar | su | escalera | y | sus | herramientas.", "Chucho, | my | repairman, | (to) you | can | lend | his | ladder | and | his | tools.",
+      t("Chucho, | mi | técnico, | le | puede | prestar | su | escalera | y | sus | herramientas.", "Chucho, | my | technician, | (to) you | can | lend | his | ladder | and | his | tools.",
         "My repairman, Chucho, can lend you his ladder and tools.", { flags: { 0: "Chucho: a common nickname for Jesús." } }),
     ],
     offer_price: [
@@ -1107,7 +1107,7 @@ export const landlord: SituationDef = {
         { flags: { 2: F_AHORITA }, neutral: t("¿Por escrito? | Claro, | ahora mismo | le | mando | un | mensaje.", "In writing? | Sure, | right now | (to) you | I'll send | a | message.", "In writing? Sure, I'll text you right now.", { flags: {} }) }),
     ],
     writing_lease: [
-      t("De veras | leyó | el | contrato. | Bueno, | le | mando | un | mensaje.", "Really | you read | the | lease. | Okay, | (to) you | I'll send | a | message.", "You really did read the lease. Okay, I'll text you.", { spain: t("De verdad | se ha leído | el | contrato. | Bueno, | le | mando | un | mensaje.", "Really | you've read | the | lease. | Okay, | (to) you | I'll send | a | message.", "You really did read the lease. Okay, I'll text you.") }),
+      t("De veras | leyó | el | contrato. | Bueno, | le | mando | un | mensaje.", "Really | you read | the | contract. | Okay, | (to) you | I'll send | a | message.", "You really did read the lease. Okay, I'll text you.", { spain: t("De verdad | se ha leído | el | contrato. | Bueno, | le | mando | un | mensaje.", "Really | you've read | the | contract. | Okay, | (to) you | I'll send | a | message.", "You really did read the lease. Okay, I'll text you.") }),
     ],
     text_sent_wednesday: [
       t("Listo: | “Chucho, | miércoles, | de | 9 | a | 12.” | ¿{m:Contento?|f:Contenta?}", "Done: | “Chucho, | Wednesday, | from | 9 | to | 12.” | Happy?",
@@ -1261,7 +1261,7 @@ export const landlord: SituationDef = {
         { id: "your_resp", s: t("Arreglarlo | le toca | a | usted.", "Fixing it | falls | to | you.", "Fixing it is your job.", { flags: { 1: "le toca (a alguien): it's someone's turn or job." } }) },
         { id: "afraid_resp", s: t("Me temo | que | es | su | responsabilidad.", "I'm afraid | that | it's | your | responsibility.", "I'm afraid it's your responsibility."),
           note: "Me temo que…: polite but firm." },
-        { id: "contract", s: t("Según | el | contrato, | las | reparaciones | le tocan | a | usted.", "According to | the | lease, | the | repairs | fall | to | you.",
+        { id: "contract", s: t("Según | el | contrato, | las | reparaciones | le tocan | a | usted.", "According to | the | contract, | the | repairs | fall | to | you.",
           "According to the lease, repairs are your job.", { flags: { 3: "las: Spanish uses the article; English says just “repairs”." } }), note: "El contrato (de arrendamiento): the lease." },
         { id: "heat_included", s: t("El | aire | acondicionado | está | incluido | en | la | renta.", "The | air | conditioning | is | included | in | the | rent.", "The AC is included in the rent.", { neutral: t("El | aire | acondicionado | está | incluido | en | el | alquiler.", "The | air | conditioning | is | included | in | the | rent.", "The AC is included in the rent."), spain: t("El | aire | acondicionado | está | incluido | en | el | alquiler.", "The | air | conditioning | is | included | in | the | rent.", "The AC is included in the rent.") }) },
         { id: "been_patient", s: t("He | tenido | paciencia, | pero | la | paciencia | no me refresca.", "I've | had | patience, | but | — | patience | doesn't cool me down.",
@@ -1275,7 +1275,7 @@ export const landlord: SituationDef = {
       items: [
         { id: "not_agreed", s: t("Eso | no es | lo que | acordamos.", "That | isn't | what | we agreed.", "That's not what we agreed on.") },
         { id: "not_plumber", s: t("Yo | no soy | {m:técnico.|f:técnica.}", "I | am not | a-technician.", "I'm not a technician.") },
-        { id: "no_thanks_pro", s: t("No, | gracias. | Mande | a | un | técnico, | por favor.", "No, | thanks. | Send | — | a | repairman, | please.", "No, thanks. Please send a professional.",
+        { id: "no_thanks_pro", s: t("No, | gracias. | Mande | a | un | técnico, | por favor.", "No, | thanks. | Send | — | a | technician, | please.", "No, thanks. Please send a professional.",
           { flags: { 3: F_A } }) },
         { id: "rather_not", s: t("Prefiero | no | tocarlo.", "I'd rather | not | touch it.", "I'd rather not touch it.") },
         { id: "your_resp", s: t("Arreglarlo | le toca | a | usted.", "Fixing it | falls | to | you.", "Fixing it is your job.", { flags: { 1: "le toca (a alguien): it's someone's turn or job." } }) },
@@ -1309,16 +1309,16 @@ export const landlord: SituationDef = {
       lt: "Say whether you'll be home",
       items: [
         { id: "ill_be_home", s: t("Sí, | voy | a | estar | en casa.", "Yes, | I'm going | to | be | at home.", "Yes, I'll be home.") },
-        { id: "key_with_rita", s: t("Le | puedo | dejar | una | llave | a | Doña | Lupita.", "(With) her | I can | leave | a | key | with | Doña | Lupita.", "I can leave a key with Doña Lupita.",
-          { flags: { 6: "Doña: a respectful title for an older woman, used with her first name.", 0: "le points ahead to a Doña Lupita: Spanish doubles the person." } }) },
+        { id: "key_with_rita", s: t("Puedo | dejar | una | llave | con | Doña | Lupita.", "I can | leave | a | key | with | Doña | Lupita.", "I can leave a key with Doña Lupita.",
+          { flags: { 5: "Doña: a respectful title for an older woman, used with her first name." } }) },
         { id: "at_work", s: t("No, | voy | a | estar | en | el | trabajo.", "No, | I'm going | to | be | at | — | work.", "No, I'll be at work.", { flags: { 5: "el: Spanish uses the article; English says “at work”." } }) },
       ],
     },
     wrap: {
       lt: "Ask for it in writing",
       items: [
-        { id: "email_please", s: t("¿Me lo | puede | mandar | por | correo?", "It to me | can you | send | by | email?", "Could you email that to me?") },
-        { id: "in_writing", s: t("¿Me lo | puede | poner | por escrito?", "It to me | can you | put | in writing?", "Could I have that in writing?") },
+        { id: "email_please", s: t("¿Puede | mandármelo | por | correo?", "Can you | send it to me | by | email?", "Could you email that to me?") },
+        { id: "in_writing", s: t("¿Puede | ponerlo | por escrito?", "Can you | put it | in writing?", "Could I have that in writing?") },
         { id: "text_me", s: t("¿Me | manda | un | mensaje | con | la | fecha?", "(To) me | you send | a | message | with | the | date?", "Could you text me the date?") },
       ],
     },
@@ -1351,7 +1351,7 @@ export const landlord: SituationDef = {
       lt: "Thank Doña Lupita",
       items: [
         { id: "thanks_rita", s: t("¡Gracias, | Doña | Lupita!", "Thanks, | Doña | Lupita!", "Thanks, Doña Lupita!", { flags: { 1: "Doña: a respectful title for an older woman, used with her first name." } }) },
-        { id: "tech_number_q", s: t("¿Me | pasa | el | número | del | técnico?", "(To) me | you pass | the | number | of the | repairman?", "Could you give me the repairman's number?") },
+        { id: "tech_number_q", s: t("¿Me | pasa | el | número | del | técnico?", "(To) me | you pass | the | number | of the | technician?", "Could you give me the repairman's number?") },
       ],
     },
   },
@@ -1955,6 +1955,7 @@ export const landlord: SituationDef = {
     // home
     { say: "Sí, voy a estar en casa.", intent: "home_yes" },
     { say: "Le puedo dejar una llave a Doña Lupita.", intent: "leave_key" },
+    { say: "Puedo dejar una llave con Doña Lupita.", intent: "leave_key" },
     { say: "No, voy a estar en el trabajo.", intent: "not_home", not: ["home_yes"] },
     { say: "No voy a estar en casa.", intent: "not_home", not: ["home_yes"] },
     // wrapping up

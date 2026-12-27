@@ -22,7 +22,7 @@
 },
 {
 "en": "Ya | tienes que | atender | reportes | de | errores | y | correos | de | clientes.",
-"lt": "Already | you-have to | handle | reports | of | bugs | and | emails | from | customers.",
+"lt": "Already | you-have to | handle | reports | of | errors | and | emails | from | customers.",
 "nat": "You already have bug reports and customer emails to deal with."
 },
 {
@@ -653,7 +653,7 @@
 },
 {
 "en": "Normalmente | no tienes que | quitarte | los | zapatos.",
-"lt": "Usually | you do not have to | take-off | the | shoes.",
+"lt": "Normally | you do not have to | take-off | the | shoes.",
 "nat": "You usually keep your shoes on."
 }
 ],
@@ -987,7 +987,7 @@
 },
 {
 "en": "En | México, | un | empleado | te | pone | la | gasolina.",
-"lt": "In | Mexico, | an | attendant | for-you | pumps | the | gas.",
+"lt": "In | Mexico, | an | employee | for-you | pumps | the | gas.",
 "nat": "In Mexico, an attendant pumps the gas for you."
 },
 {
@@ -1007,7 +1007,7 @@
 },
 {
 "en": "Es | normal | dejar | una | propina | pequeña.",
-"lt": "It-is | usual | to-leave | a | tip | small.",
+"lt": "It-is | normal | to-leave | a | tip | small.",
 "nat": "It's usual to leave a small tip."
 }
 ],
@@ -1078,7 +1078,7 @@
 },
 {
 "en": "La | propina, | del | 10 | al | 15 | %, | normalmente | no viene | en | la | cuenta.",
-"lt": "The | tip, | from-the | 10 | to-the | 15 | %, | usually | is not included | on | the | check.",
+"lt": "The | tip, | from-the | 10 | to-the | 15 | %, | normally | is not included | on | the | check.",
 "nat": "The tip, 10–15%, is usually not included in the check.",
 "natSay": "The tip, ten to fifteen percent, is usually not included in the check.",
 "say": "La propina, del diez al quince por ciento, normalmente no viene en la cuenta."
@@ -1220,7 +1220,7 @@
 },
 {
 "en": "Ricardo | está | en | la | ventanilla.",
-"lt": "Ricardo | is | at | the | counter.",
+"lt": "Ricardo | is | at | the | window.",
 "nat": "Ricardo is at the counter."
 },
 {
@@ -1257,7 +1257,7 @@
 },
 {
 "en": "Gloria | está | en | la | ventanilla.",
-"lt": "Gloria | is | at | the | counter.",
+"lt": "Gloria | is | at | the | window.",
 "nat": "Gloria is at the counter."
 },
 {

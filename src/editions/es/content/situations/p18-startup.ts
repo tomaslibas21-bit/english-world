@@ -80,8 +80,8 @@ const F_SI = "sí stresses the contrast: what CAN you do.";
 // ---------------------------------------------------------------------------
 // Entities: the tasks and the areas somebody owns
 
-const SLIDES = ent("slides", "presentación | para | inversionistas", "deck | for | investors", "f",
-  { pl: "presentaciones | para | inversionistas", ltPl: "decks | for | investors", chip: "presentación", attrs: { nat: "investor deck", fresh: true, spain: "presentación | para | inversores", spainPl: "presentaciones | para | inversores" },
+const SLIDES = ent("slides", "presentación | para | inversionistas", "presentation | for | investors", "f",
+  { pl: "presentaciones | para | inversionistas", ltPl: "presentations | for | investors", chip: "presentación", attrs: { nat: "investor deck", fresh: true, spain: "presentación | para | inversores", spainPl: "presentaciones | para | inversores" },
     forms: ["presentacion", "la presentacion", "presentacion para los inversionistas", "la presentacion para los inversionistas", "presentacion para inversores",
       "las diapositivas", "diapositivas", "las diapos", "diapos", "el pitch deck", "pitch deck", "el deck", "deck", "el pitch", "pitch", "las slides", "slides",
       "las laminas", "laminas", "el power point", "power point", "la presentacion de los inversionistas", "presentacion para los inversores", "la presentacion para los inversores", "la presentacion de los inversores"] });
@@ -94,8 +94,8 @@ const PHOTO = ent("photo", "foto | para | el | boletín", "photo | for | the | n
       "la foto del newsletter", "el boletin", "boletin", "newsletter", "el newsletter", "la imagen", "imagen", "la foto para el boletin"] });
 // Always plural (attrs.plural: the lines bind them with qty 2, tv() below); natPl is their natural English then
 // ("the bug reports", never "the reports of bugs").
-const BUGS = ent("bugs", "reporte | de | errores", "report | of | bugs", "m",
-  { pl: "reportes | de | errores", ltPl: "reports | of | bugs", chip: "reportes de errores", attrs: { nat: "bug reports", natPl: "bug reports", mine: true, plural: true, spain: "informe | de | errores", spainPl: "informes | de | errores" },
+const BUGS = ent("bugs", "reporte | de | errores", "report | of | errors", "m",
+  { pl: "reportes | de | errores", ltPl: "reports | of | errors", chip: "reportes de errores", attrs: { nat: "bug reports", natPl: "bug reports", mine: true, plural: true, spain: "informe | de | errores", spainPl: "informes | de | errores" },
     forms: ["reportes de errores", "reportes de error", "los reportes de errores", "los errores", "errores", "los bugs", "bugs", "reportes de bugs", "los reportes de bugs",
       "los tickets", "tickets", "los reportes", "reportes", "las fallas", "fallas", "informes de errores", "los informes de errores", "informes de error", "los informes", "informes", "las incidencias", "incidencias"] });
 const EMAILS = ent("emails", "correo | de | clientes", "email | from | customers", "m",
@@ -817,8 +817,8 @@ export const startup: SituationDef = {
     ],
     pile_list: [
       t("Necesito | tres | cosas | de | ti: | la | presentación | para | los | inversionistas | para | el | viernes, | la | fiesta | de | lanzamiento | y | una | foto | para | el | boletín.",
-        "I-need | three | things | from | you: | the | deck | for | the | investors | by | — | Friday, | the | party | for | launch | and | a | photo | for | the | newsletter.",
-        "I need three things from you: the investor deck by Friday, the launch party and a photo for the newsletter.", { flags: { 11: F_ART }, spain: t("Necesito | tres | cosas | de | ti: | la | presentación | para | los | inversores | para | el | viernes, | la | fiesta | de | lanzamiento | y | una | foto | para | el | boletín.", "I-need | three | things | from | you: | the | deck | for | the | investors | by | — | Friday, | the | party | for | launch | and | a | photo | for | the | newsletter.", "I need three things from you: the investor deck by Friday, the launch party and a photo for the newsletter.", { flags: { 11: F_ART } }) }),
+        "I-need | three | things | from | you: | the | presentation | for | the | investors | by | — | Friday, | the | party | for | launch | and | a | photo | for | the | newsletter.",
+        "I need three things from you: the investor deck by Friday, the launch party and a photo for the newsletter.", { flags: { 11: F_ART }, spain: t("Necesito | tres | cosas | de | ti: | la | presentación | para | los | inversores | para | el | viernes, | la | fiesta | de | lanzamiento | y | una | foto | para | el | boletín.", "I-need | three | things | from | you: | the | presentation | for | the | investors | by | — | Friday, | the | party | for | launch | and | a | photo | for | the | newsletter.", "I need three things from you: the investor deck by Friday, the launch party and a photo for the newsletter.", { flags: { 11: F_ART } }) }),
     ],
     pile_box: [
       t("¡Y | piensa fuera de la caja!", "And | think outside the box!", "And think outside the box!"),
@@ -830,7 +830,7 @@ export const startup: SituationDef = {
     ],
     pile_q: [t("Fácil, | ¿no?", "Easy, | right?", "Easy, right?"), t("¿Cómo | lo | ves?", "How | it | do-you-see?", "Sound good?")],
     pile_reask: [
-      t("¿Y? | Presentación, | fiesta, | foto. | ¿Puedes | con | todo?", "So? | Deck, | party, | photo. | Can-you | with | everything?", "So? Deck, party, photo. Can you take them all on?", { flags: { 5: F_CON } }),
+      t("¿Y? | Presentación, | fiesta, | foto. | ¿Puedes | con | todo?", "So? | Presentation, | party, | photo. | Can-you | with | everything?", "So? Deck, party, photo. Can you take them all on?", { flags: { 5: F_CON } }),
       t("Entonces, | ¿puedes | con | las | tres | cosas?", "So, | can-you | with | the | three | things?", "So, can you handle all three?", { flags: { 2: F_CON } }),
     ],
     pile_know: [t("Ya sé, | ya sé. | Estás | hasta el cuello.", "I know, | I know. | You're | up to your neck.", "I know, I know. You're up to your ears.",
@@ -838,11 +838,11 @@ export const startup: SituationDef = {
     pile_yes: [t("¡Eso!", "That's it!", "Awesome!"), t("¡Me encanta!", "I love it!", "Love it!")],
     too_much_q: [
       t("Espera, | todavía | tienes | los | reportes | de | errores | y | los | correos | de | clientes, | ¿verdad? | ¿Es | demasiado?",
-        "Wait, | still | you-have | the | reports | of | bugs | and | the | emails | from | customers, | right? | Is-it | too much?",
-        "Wait, you still have the bug reports and the customer emails, right? Is that too much?", { spain: t("Espera, | todavía | tienes | los | informes | de | errores | y | los | correos | de | clientes, | ¿verdad? | ¿Es | demasiado?", "Wait, | still | you-have | the | reports | of | bugs | and | the | emails | from | customers, | right? | Is-it | too much?", "Wait, you still have the bug reports and the customer emails, right? Is that too much?") }),
+        "Wait, | still | you-have | the | reports | of | errors | and | the | emails | from | customers, | right? | Is-it | too much?",
+        "Wait, you still have the bug reports and the customer emails, right? Is that too much?", { spain: t("Espera, | todavía | tienes | los | informes | de | errores | y | los | correos | de | clientes, | ¿verdad? | ¿Es | demasiado?", "Wait, | still | you-have | the | reports | of | errors | and | the | emails | from | customers, | right? | Is-it | too much?", "Wait, you still have the bug reports and the customer emails, right? Is that too much?") }),
     ],
     too_much_honest: [
-      t("Pero | dime | la verdad: | con | los | errores | y | los | correos, | ¿es | demasiado?", "But | tell-me | the truth: | with | the | bugs | and | the | emails, | is-it | too much?",
+      t("Pero | dime | la verdad: | con | los | errores | y | los | correos, | ¿es | demasiado?", "But | tell-me | the truth: | with | the | errors | and | the | emails, | is-it | too much?",
         "But be honest: with the bugs and the emails, is it too much?"),
     ],
     too_much_reask: [t("Entonces, | ¿es | demasiado?", "So, | is-it | too much?", "So, is it too much?")],
@@ -869,24 +869,24 @@ export const startup: SituationDef = {
     ],
     prio_q_cool: [t("¡Genial! | Entonces, | ¿qué | va | primero?", "Great! | So, | what | goes | first?", "Cool. So, what comes first?")],
     prio_reask: [
-      t("¿Presentación? | ¿Fiesta? | ¿Foto? | Tú | decides.", "Deck? | Party? | Photo? | You | decide.", "Deck? Party? Photo? Your call."),
+      t("¿Presentación? | ¿Fiesta? | ¿Foto? | Tú | decides.", "Presentation? | Party? | Photo? | You | decide.", "Deck? Party? Photo? Your call."),
       t("¿Y? | ¿Qué | va | primero?", "So? | What | goes | first?", "So? What comes first?"),
     ],
     prio_deal: [
       t("Bueno, | te | propongo | algo: | primero | la | presentación, | y | todo | lo demás, | la próxima semana. | ¿Trato hecho?",
-        "Okay, | to-you | I-propose | something: | first | the | deck, | and | all | the rest, | next week. | Deal?",
+        "Okay, | to-you | I-propose | something: | first | the | presentation, | and | all | the rest, | next week. | Deal?",
         "Okay, how about this: the deck first, everything else next week. Deal?"),
     ],
-    deal_reask: [t("¿Y? | ¿Primero | la | presentación? | ¿Trato hecho?", "So? | First | the | deck? | Deal?", "So? Deck first? Deal?")],
+    deal_reask: [t("¿Y? | ¿Primero | la | presentación? | ¿Trato hecho?", "So? | First | the | presentation? | Deal?", "So? Deck first? Deal?")],
     deal_yes: [t("¡Trato hecho! | Estamos | en la misma página.", "Deal! | We-are | on the same page.", "Deal! We're on the same page.")],
     deal_no: [t("Bueno… | lo | vemos | mañana | en | el | check-in.", "Okay… | it | we'll-look-at | tomorrow | at | the | check-in.", "Okay... let's touch base about it tomorrow.", { flags: { 6: F_CHECK } })],
     prio_answer: [
       t("Fácil: | la | presentación. | El | viernes | no se mueve. | La | fiesta | y | la | foto | pueden | esperar.",
-        "Easy: | the | deck. | — | Friday | doesn't move. | The | party | and | the | photo | can | wait.",
+        "Easy: | the | presentation. | — | Friday | doesn't move. | The | party | and | the | photo | can | wait.",
         "Easy: the deck. Friday is a hard deadline. The party and the photo can wait.", { flags: { 3: F_ART } }),
       t("La | presentación | para | los | inversionistas, | sin duda. | Todo | lo demás | puede | esperar | a | la próxima semana.",
-        "The | deck | for | the | investors, | no doubt. | All | the rest | can | wait | until | next week.",
-        "The investor deck, for sure. Everything else can wait till next week.", { spain: t("La | presentación | para | los | inversores, | sin duda. | Todo | lo demás | puede | esperar | a | la próxima semana.", "The | deck | for | the | investors, | no doubt. | All | the rest | can | wait | until | next week.", "The investor deck, for sure. Everything else can wait till next week.") }),
+        "The | presentation | for | the | investors, | no doubt. | All | the rest | can | wait | until | next week.",
+        "The investor deck, for sure. Everything else can wait till next week.", { spain: t("La | presentación | para | los | inversores, | sin duda. | Todo | lo demás | puede | esperar | a | la próxima semana.", "The | presentation | for | the | investors, | no doubt. | All | the rest | can | wait | until | next week.", "The investor deck, for sure. Everything else can wait till next week.") }),
     ],
     prio_ok: [
       t("Me encanta. | Primero | {X.the}, | y | lo demás, | la próxima semana. | Estamos | en la misma página.", "I love it. | First | {X.the}, | and | the rest, | next week. | We-are | on the same page.",
@@ -894,9 +894,9 @@ export const startup: SituationDef = {
       t("Perfecto. | Primero | {X.the}. | ¡Ahora sí | estamos | en la misma página!", "Perfect. | First | {X.the}. | Now | we-are | on the same page!", "Perfect. First {X.the}. Now we're on the same page!"),
     ],
     prio_ok_then: [
-      t("Claro. | Primero | {X.the} | y | luego | la | presentación. | Estamos | en la misma página.", "Sure. | First | {X.the} | and | then | the | deck. | We-are | on the same page.",
+      t("Claro. | Primero | {X.the} | y | luego | la | presentación. | Estamos | en la misma página.", "Sure. | First | {X.the} | and | then | the | presentation. | We-are | on the same page.",
         "Sure. First {X.the}, then the deck. We're on the same page."),
-      t("Bueno. | Primero | {X.the}, | y | la | presentación | para | el | viernes. | Estamos | en la misma página.", "Okay. | First | {X.the}, | and | the | deck | by | — | Friday. | We-are | on the same page.",
+      t("Bueno. | Primero | {X.the}, | y | la | presentación | para | el | viernes. | Estamos | en la misma página.", "Okay. | First | {X.the}, | and | the | presentation | by | — | Friday. | We-are | on the same page.",
         "Okay. First {X.the}, and the deck by Friday. We're on the same page.", { flags: { 7: F_ART } }),
     ],
     prio_ok_generic: [
@@ -917,25 +917,25 @@ export const startup: SituationDef = {
         "Hire someone? Ha! My favorite words. I'll post a job ad.", { flags: { 1: F_A } }),
     ],
     pushback: [
-      t("Mmm. | Pero | los | inversionistas | vienen | el | viernes. | ¿Y si | primero | hacemos | la | presentación?", "Hmm. | But | the | investors | come | on | Friday. | What if | first | we-do | the | deck?",
-        "Hmm. The investors come Friday, though. Could we do the deck first?", { flags: { 5: "el viernes = on Friday: the article stands for “on”." }, spain: t("Mmm. | Pero | los | inversores | vienen | el | viernes. | ¿Y si | primero | hacemos | la | presentación?", "Hmm. | But | the | investors | come | on | Friday. | What if | first | we-do | the | deck?", "Hmm. The investors come Friday, though. Could we do the deck first?", { flags: { 5: "el viernes = on Friday: the article stands for “on”." } }) }),
+      t("Mmm. | Pero | los | inversionistas | vienen | el | viernes. | ¿Y si | primero | hacemos | la | presentación?", "Hmm. | But | the | investors | come | on | Friday. | What if | first | we-do | the | presentation?",
+        "Hmm. The investors come Friday, though. Could we do the deck first?", { flags: { 5: "el viernes = on Friday: the article stands for “on”." }, spain: t("Mmm. | Pero | los | inversores | vienen | el | viernes. | ¿Y si | primero | hacemos | la | presentación?", "Hmm. | But | the | investors | come | on | Friday. | What if | first | we-do | the | presentation?", "Hmm. The investors come Friday, though. Could we do the deck first?", { flags: { 5: "el viernes = on Friday: the article stands for “on”." } }) }),
     ],
-    push_reask: [t("Entonces, | ¿primero | la | presentación?", "So, | first | the | deck?", "So, deck first?")],
+    push_reask: [t("Entonces, | ¿primero | la | presentación?", "So, | first | the | presentation?", "So, deck first?")],
     push_no: [
-      t("Bueno, | tú | decides. | Nada más | no hagas | la | presentación | al aventón.", "Okay, | you | decide. | Just | don't do | the | deck | sloppily.",
+      t("Bueno, | tú | decides. | Nada más | no hagas | la | presentación | al aventón.", "Okay, | you | decide. | Just | don't do | the | presentation | sloppily.",
         "Okay, your call. Just don't cut corners on the deck.",
-        { flags: { 7: F_AVENTON }, neutral: t("Bueno, | tú | decides. | Solo | no hagas | la | presentación | a la carrera.", "Okay, | you | decide. | Just | don't do | the | deck | in a rush.",
+        { flags: { 7: F_AVENTON }, neutral: t("Bueno, | tú | decides. | Solo | no hagas | la | presentación | a la carrera.", "Okay, | you | decide. | Just | don't do | the | presentation | in a rush.",
           "Okay, your call. Just don't cut corners on the deck.", { flags: { 7: F_AVENTON_N } }),
-        spain: t("Bueno, | tú | decides. | Pero | no hagas | la | presentación | a la carrera.", "Okay, | you | decide. | But | don't do | the | deck | in a rush.",
+        spain: t("Bueno, | tú | decides. | Pero | no hagas | la | presentación | a la carrera.", "Okay, | you | decide. | But | don't do | the | presentation | in a rush.",
           "Okay, your call. Just don't cut corners on the deck.", { flags: { 7: F_AVENTON_N } }) }),
     ],
     prio_already: [t("¡Ya | estamos | en la misma página!", "Already | we-are | on the same page!", "We're already on the same page!")],
     same_page_yes: [t("Totalmente. | Misma | página, | mismo | libro.", "Totally. | Same | page, | same | book.", "Totally. Same page, same book.")],
     same_page_not_yet: [t("¡Casi! | ¿Qué | hacemos | primero?", "Almost! | What | do-we-do | first?", "Almost! What do we do first?")],
-    wa_slides: [t("¿La | presentación? | El | viernes, | pase lo que pase.", "The | deck? | — | Friday, | no matter what.", "The deck? Friday, no matter what.", { flags: { 2: F_ART } })],
+    wa_slides: [t("¿La | presentación? | El | viernes, | pase lo que pase.", "The | presentation? | — | Friday, | no matter what.", "The deck? Friday, no matter what.", { flags: { 2: F_ART } })],
     wa_party: [t("¿La | fiesta? | La próxima semana. | O | nunca. | ¡Es broma!", "The | party? | Next week. | Or | never. | Kidding!", "The party? Next week. Or never. Kidding!")],
     wa_photo: [t("¿La | foto? | La próxima semana | está bien.", "The | photo? | Next week | is fine.", "The photo? Next week is fine.")],
-    wa_bugs: [t("Los | errores, | a primera hora | cada | mañana. | Luego, | la | presentación.", "The | bugs, | first thing | every | morning. | Then, | the | deck.", "Bugs first thing every morning. Then the deck.")],
+    wa_bugs: [t("Los | errores, | a primera hora | cada | mañana. | Luego, | la | presentación.", "The | errors, | first thing | every | morning. | Then, | the | presentation.", "Bugs first thing every morning. Then the deck.")],
     wa_emails: [t("Contesta | hoy | los | de | los | clientes | enojados. | Los | demás | pueden | esperar.", "Answer | today | the-ones | from | the | customers | angry. | The | rest | can | wait.",
       "Answer the angry ones today. The rest can wait.", { spain: t("Contesta | hoy | los | de | los | clientes | enfadados. | Los | demás | pueden | esperar.", "Answer | today | the-ones | from | the | customers | angry. | The | rest | can | wait.",
         "Answer the angry ones today. The rest can wait.") })],
@@ -962,7 +962,7 @@ export const startup: SituationDef = {
     ],
     crash_what: [t("¿La verdad? | No sé. | Tú | dime: | ¿qué | hacemos | primero?", "Honestly? | I don't know. | You | tell-me: | what | do-we-do | first?", "Honestly? I don't know. You tell me: what do we do first?")],
     crash_help: [
-      t("Bueno, | respira. | ¿Primero | arreglamos | el | error | y | luego | les | avisamos | a | los | clientes?", "Okay, | breathe. | First | we-fix | the | bug | and | then | — | we-tell | — | the | customers?",
+      t("Bueno, | respira. | ¿Primero | arreglamos | el | error | y | luego | les | avisamos | a | los | clientes?", "Okay, | breathe. | First | we-fix | the | error | and | then | — | we-tell | — | the | customers?",
         "Okay, deep breath. Fix the bug first, then tell the customers?", { flags: { 8: "les doubles “a los clientes”; English needs no word.", 10: F_A } }),
     ],
     crash_ok_reask: [t("¿Y? | ¿Lo | arreglamos | y | luego | les | avisamos?", "So? | It | we-fix | and | then | them | we-tell?", "So? Fix it, then tell them?")],
@@ -1032,8 +1032,8 @@ export const startup: SituationDef = {
       { flags: { 3: "ponerse las pilas = to step it up (literally: to put your batteries in)." } })],
     mid_reask: [t("¿Y? | ¿Te | puedes | quedar?", "So? | — | Can-you | stay?", "So? Can you stay?", { flags: { 1: "te goes with quedar (quedarse = to stay); English needs no word." } })],
     // the reason for tonight: not the party (it waits until next week) and not mid_1's "semana intensa" again
-    mid_why: [t("Los | inversionistas, | la | presentación, | el | lanzamiento… | ¡todo | es | esta | semana!", "The | investors, | the | deck, | the | launch… | all | is | this | week!",
-      "The investors, the deck, the launch... it's all happening this week!", { spain: t("Los | inversores, | la | presentación, | el | lanzamiento… | ¡todo | es | esta | semana!", "The | investors, | the | deck, | the | launch… | all | is | this | week!", "The investors, the deck, the launch... it's all happening this week!") })],
+    mid_why: [t("Los | inversionistas, | la | presentación, | el | lanzamiento… | ¡todo | es | esta | semana!", "The | investors, | the | presentation, | the | launch… | all | is | this | week!",
+      "The investors, the deck, the launch... it's all happening this week!", { spain: t("Los | inversores, | la | presentación, | el | lanzamiento… | ¡todo | es | esta | semana!", "The | investors, | the | presentation, | the | launch… | all | is | this | week!", "The investors, the deck, the launch... it's all happening this week!") })],
     mid_limit: [t("¿Hasta | {$time}? | Me parece | justo. | Horas extra | pagadas, | y | a | {$time} | lo dejas por hoy.", "Until | {$time}? | It-seems | fair. | Overtime | paid, | and | at | {$time} | you call it a day.",
       "Until {$time}? Fair. Paid overtime, and at {$time} you call it a day.")],
     mid_limit_generic: [t("Bueno, | un par de | horas. | Pagadas, | obvio. | Luego | lo dejas por hoy.", "Okay, | a couple of | hours. | Paid, | obviously. | Then | you call it a day.", "Okay, a couple of hours. Paid, obviously. Then you call it a day.",
@@ -1148,7 +1148,7 @@ export const startup: SituationDef = {
     ],
     mean_crack: [
       t("¡Es | un | cumplido! | Un | crack | es | alguien | muy, | muy | bueno.", "It's | a | compliment! | A | crack | is | someone | very, | very | good.", "It's a compliment! “Un crack” is someone who's really, really good.", { flags: { 4: F_CRACK } }),
-      t("Quiere decir | que | lo | haces | increíble. | Como | un | futbolista | estrella.", "It-means | that | it | you-do | amazing. | Like | a | soccer-player | star.", "It means you're doing great. Like a star soccer player.",
+      t("Quiere decir | que | lo | haces | increíble. | Como | un | futbolista | estrella.", "It-means | that | it | you-do | incredible. | Like | a | soccer-player | star.", "It means you're doing great. Like a star soccer player.",
         { spain: t("Quiere decir | que | lo | haces | genial. | Como | un | futbolista | estrella.", "It-means | that | it | you-do | great. | Like | a | soccer-player | star.", "It means you're doing great. Like a star soccer player.") }),
     ],
     mean_manos: [
@@ -1197,7 +1197,7 @@ export const startup: SituationDef = {
     ],
     mean_aparte: [
       t("¡Perdón! | Quiere decir: | “Lo | hablamos | después, | tú | y | yo.”", "Sorry! | It-means: | “It | we'll-discuss | later, | you | and | me.”", "Sorry! It means “let's talk about it later, just us.”"),
-      t("Me descubriste. | Es | una | forma | elegante | de | decir | “ahora no”.", "You caught me. | It's | a | way | fancy | of | saying | “not now”.", "Busted. It's a fancy way to say “not now.”", { spain: t("Me has pillado. | Es | una | forma | elegante | de | decir | “ahora no”.", "You caught me. | It's | a | way | fancy | of | saying | “not now”.", "Busted. It's a fancy way to say “not now.”") }),
+      t("Me descubriste. | Es | una | forma | elegante | de | decir | “ahora no”.", "You caught me. | It's | a | way | elegant | of | saying | “not now”.", "Busted. It's a fancy way to say “not now.”", { spain: t("Me has pillado. | Es | una | forma | elegante | de | decir | “ahora no”.", "You caught me. | It's | a | way | elegant | of | saying | “not now”.", "Busted. It's a fancy way to say “not now.”") }),
     ],
     mean_por_hoy: [
       t("Quiere decir: | se acabó | el | trabajo | de | hoy. | ¡A casa!", "It-means: | it's over | the | work | of | today. | Home!", "It means stop working for today. Go home!"),
@@ -1230,7 +1230,7 @@ export const startup: SituationDef = {
           { neutral: t("Sí, | todo | me | suena a chino.", "Yes, | everything | to-me | sounds like Chinese.", "Yeah, it's all Greek to me.") }),
           note: "estar en chino (elsewhere: sonar a chino): too hard to understand (English says “Greek to me”).", noteSpain: "Sonar a chino: too hard to understand (English says “Greek to me”; Mexico: estar en chino)." },
         { id: "lot_learn", s: t("Hay | mucho | que aprender.", "There's | a lot | to learn.", "There's a lot to learn.") },
-        { id: "great", s: t("Está | increíble, | pero | es | mucho.", "It's | amazing, | but | it's | a lot.", "It's great, but it's a lot.",
+        { id: "great", s: t("Está | increíble, | pero | es | mucho.", "It's | incredible, | but | it's | a lot.", "It's great, but it's a lot.",
           { spain: t("Es | genial, | pero | es | mucho.", "It's | great, | but | it's | a lot.", "It's great, but it's a lot.") }) },
         { id: "love", s: t("¡Me encanta | estar | aquí!", "I love | being | here!", "I love it here!") },
         { id: "lost", s: t("La verdad, | estoy | un poco | {m:perdido|f:perdida}.", "Honestly, | I'm | a little | lost.", "Honestly, I'm a little lost.") },
@@ -1298,7 +1298,7 @@ export const startup: SituationDef = {
     crash: {
       lt: "Suggest a plan after the crash",
       items: [
-        { id: "fix_first", s: t("Primero | hay que | arreglar | el | error.", "First | we-have-to | fix | the | bug.", "Let's fix the bug first.") },
+        { id: "fix_first", s: t("Primero | hay que | arreglar | el | error.", "First | we-have-to | fix | the | error.", "Let's fix the bug first.") },
         { id: "tell_cust", s: t("Hay que | avisarles | a | los | clientes.", "We-have-to | tell-them | — | the | customers.", "We should tell the customers.", { flags: { 2: F_A } }) },
         { id: "ask_lalo", s: t("Hay que | llamar | a | Lalo.", "We-have-to | call | — | Lalo.", "We need to call Lalo.", { flags: { 2: F_A } }) },
         { id: "launch_later", s: t("Hay que | lanzar | la próxima semana.", "We-have-to | launch | next week.", "Let's launch next week.") },

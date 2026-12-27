@@ -263,7 +263,7 @@ export const aluxNikte: SituationDef = {
       lt: "Ask for help",
       items: [
         { id: "pista", s: t("¿Me | das | una | pista?", "(To) me | you-give | a | clue?", "Can you give me a clue?"), note: "una pista: a clue, a hint." },
-        { id: "repite", s: t("¿Me la | repites?", "It to me | you-repeat?", "Can you say it again?"), note: "la = la adivinanza (the riddle)." },
+        { id: "repite", s: t("¿Puedes | repetirla?", "Can you | repeat it?", "Can you say it again?"), note: "la = la adivinanza (the riddle)." },
         { id: "no_se", s: t("No sé.", "I don't know.", "I don't know.") },
         { id: "dificil", s: t("¡Qué | difícil!", "How | hard!", "That's a hard one!") },
         { id: "otra", s: t("¿Otra, | por favor?", "Another, | please?", "Another one, please?") },

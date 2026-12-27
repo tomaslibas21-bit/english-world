@@ -783,7 +783,7 @@ export const dentist: SituationDef = {
     ask_help: [
       t("¿En | qué | le | puedo | ayudar?", "In | what | (to) you | can I | help?", "How can I help you?"),
       t("Dígame, | ¿qué | se le ofrece?", "Tell me, | what | do you need?", "Yes, what can I do for you?", { flags: { 2: "¿Qué se le ofrece?: a polite Mexican “What can I do for you?”" },
-        spain: t("Dígame, | ¿qué | desea?", "Tell me, | what | would you like?", "Yes, what can I do for you?", { flags: {} }) }),
+        spain: t("Dígame, | ¿qué | desea?", "Tell me, | what | do you wish?", "Yes, what can I do for you?", { flags: {} }) }),
     ],
     ask_reason: [
       t("Claro. | ¿Es | para | una | revisión, | o | tiene | alguna | molestia?", "Sure. | Is it | for | a | checkup, | or | do you have | some | discomfort?",
@@ -968,15 +968,15 @@ export const dentist: SituationDef = {
     anything_else: [
       t("¿Algo | más | en | que | le | pueda | ayudar?", "Anything | else | in | which | (to) you | I can | help?", "Is there anything else I can help you with?"),
       t("¿Se le ofrece | algo | más?", "Do you need | anything | else?", "Anything else I can do for you?", { flags: { 0: "¿Se le ofrece…?: very polite and common in Mexico: is there anything you need?" },
-        spain: t("¿Desea | algo | más?", "Would you like | anything | else?", "Anything else I can do for you?", { flags: {} }) }),
+        spain: t("¿Desea | algo | más?", "Do you wish | anything | else?", "Anything else I can do for you?", { flags: {} }) }),
     ],
     anything_else_yes: [t("Claro, | dígame.", "Sure, | tell me.", "Sure, what can I do for you?")],
     see_you: [
-      t("¡{m:Lo|f:La} | esperamos | {$day}! | Que | le | vaya | bien.", "You | we-expect | {$day}! | May | (to) you | it-go | well.", "We'll see you {$day}! Take care.",
+      t("¡{m:Lo|f:La} | esperamos | {$day}! | Que | le | vaya | bien.", "You | we-expect | {$day}! | May | (for) you | it-go | well.", "We'll see you {$day}! Take care.",
         { flags: { 0: "lo / la: “you” (usted), lo for a man and la for a woman." } }),
       t("Gracias | por | llamar. | ¡Nos vemos | {$day}!", "Thank you | for | calling. | See you | {$day}!", "Thanks for calling. See you {$day}!"),
     ],
-    bye_plain: [t("Gracias | por | llamar. | ¡Que | le | vaya | bien!", "Thank you | for | calling. | May | (to) you | it-go | well!", "Thanks for calling. Take care!")],
+    bye_plain: [t("Gracias | por | llamar. | ¡Que | le | vaya | bien!", "Thank you | for | calling. | May | (for) you | it-go | well!", "Thanks for calling. Take care!")],
 
     // info
     // calle Hidalgo runs a block from the zócalo, across avenida Juárez (docs/es/TOWN.md "Getting around"; the office
@@ -1081,7 +1081,7 @@ export const dentist: SituationDef = {
       items: [
         { id: "book_like", s: t("Quisiera | hacer | una | cita.", "I'd like | to make | an | appointment.", "I'd like to make an appointment.",
         { spain: t("Quisiera | pedir | una | cita.", "I'd like | to ask for | an | appointment.", "I'd like to make an appointment.") }) },
-        { id: "book_could", s: t("¿Me | puede | dar | una | cita, | por favor?", "(To) me | can you | give | an | appointment, | please?", "Could I get an appointment, please?"), register: "polite" },
+        { id: "book_could", s: t("¿Puede | darme | una | cita, | por favor?", "Can you | give me | an | appointment, | please?", "Could I get an appointment, please?"), register: "polite" },
         { id: "book_calling", s: t("Llamo | para | hacer | una | cita.", "I'm calling | to | make | an | appointment.", "I'm calling to make an appointment.",
         { spain: t("Llamo | para | pedir | una | cita.", "I'm calling | to | ask for | an | appointment.", "I'm calling to make an appointment.") }) },
         { id: "book_asap", s: t("Necesito | ver | a | un | dentista | lo antes posible.", "I need | to see | — | a | dentist | as soon as possible.", "I need to see a dentist as soon as possible.",
@@ -1219,7 +1219,7 @@ export const dentist: SituationDef = {
         { id: "ph_breaking", s: t("Perdón, | se está cortando.", "Sorry, | it's breaking up.", "Sorry, you're breaking up.") },
         { id: "ph_hear", s: t("¿Me | escucha?", "Me | do you hear?", "Can you hear me?",
         { spain: t("¿Me | oye?", "Me | do you hear?", "Can you hear me?") }) },
-        { id: "c_repeat", s: t("Perdón, | ¿me | lo | puede | repetir?", "Sorry, | (to) me | it | can you | repeat?", "Sorry, could you say that again?") },
+        { id: "c_repeat", s: t("Perdón, | ¿puede | repetirlo?", "Sorry, | can you | repeat it?", "Sorry, could you say that again?") },
         { id: "c_spell", s: t("¿Cómo | se escribe?", "How | is it spelled?", "How do you spell that?") },
       ],
     },
@@ -1227,7 +1227,9 @@ export const dentist: SituationDef = {
       lt: "Ask about the appointment",
       items: [
         { id: "q_address", s: t("¿Cuál | es | la | dirección?", "What | is | the | address?", "What's the address?") },
-        { id: "q_park", s: t("¿Dónde | me | puedo | estacionar?", "Where | myself | can I | park?", "Where can I park?", { flags: { 1: "me: estacionarse is said with a reflexive pronoun." }, spain: t("¿Dónde | puedo | aparcar?", "Where | can I | park?", "Where can I park?", { flags: {} }) }) },
+        { id: "q_park", s: t("¿Dónde | puedo | estacionarme?", "Where | can I | park?", "Where can I park?",
+          { flags: { 2: "estacionarme: estacionarse is said with a reflexive pronoun." },
+          spain: t("¿Dónde | puedo | aparcar?", "Where | can I | park?", "Where can I park?") }) },
         { id: "q_long", s: t("¿Cuánto | dura | la | consulta?", "How long | lasts | the | appointment?", "How long does the appointment take?") },
         { id: "q_bring", s: t("¿Qué | tengo que | llevar?", "What | do I have to | bring?", "What should I bring?") },
         { id: "q_pay", s: t("¿Aceptan | tarjeta?", "Do you accept | card?", "Do you take cards?") },

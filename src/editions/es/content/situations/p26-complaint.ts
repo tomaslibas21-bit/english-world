@@ -1443,7 +1443,7 @@ export const complaint: SituationDef = {
     ],
     hold_long: [
       t("Todos | nuestros | asesores | están | ocupados. | El | tiempo | de | espera | aproximado | es | de | 47 | minutos.",
-        "All | our | agents | are | busy. | The | time | of | wait | approximate | is | — | 47 | minutes.",
+        "All | our | advisers | are | busy. | The | time | of | wait | approximate | is | — | 47 | minutes.",
         "All of our agents are currently busy. Your estimated wait time is 47 minutes.",
         { say: "Todos nuestros asesores están ocupados. El tiempo de espera aproximado es de cuarenta y siete minutos.", flags: { 11: "de: Spanish puts de before an amount here; English has no word." } }),
     ],
@@ -1602,17 +1602,17 @@ export const complaint: SituationDef = {
     ],
     kyle_cant_refund: [
       t("Me temo | que | yo | no puedo | autorizar | reembolsos. | Solo | mi | gerente | puede | hacerlo.",
-        "I'm afraid | that | I | can't | approve | refunds. | Only | my | manager | can | do it.",
+        "I'm afraid | that | I | can't | authorize | refunds. | Only | my | manager | can | do it.",
         "I'm afraid I can't approve refunds. Only my manager can do that.",
         { spain: t("Me temo | que | yo | no puedo | autorizar | reembolsos. | Solo | mi | responsable | puede | hacerlo.",
-          "I'm afraid | that | I | can't | approve | refunds. | Only | my | supervisor | can | do it.", "I'm afraid I can't approve refunds. Only my supervisor can do that.") }),
+          "I'm afraid | that | I | can't | authorize | refunds. | Only | my | supervisor | can | do it.", "I'm afraid I can't approve refunds. Only my supervisor can do that.") }),
     ],
     kyle_cant_replace: [
       t("Me temo | que | yo | no puedo | autorizar | un | cambio. | Solo | mi | gerente | puede | hacerlo.",
-        "I'm afraid | that | I | can't | approve | an | exchange. | Only | my | manager | can | do it.",
+        "I'm afraid | that | I | can't | authorize | an | exchange. | Only | my | manager | can | do it.",
         "I'm afraid I can't approve a replacement. Only my manager can do that.",
         { spain: t("Me temo | que | yo | no puedo | autorizar | un | cambio. | Solo | mi | responsable | puede | hacerlo.",
-          "I'm afraid | that | I | can't | approve | an | exchange. | Only | my | supervisor | can | do it.", "I'm afraid I can't approve a replacement. Only my supervisor can do that.") }),
+          "I'm afraid | that | I | can't | authorize | an | exchange. | Only | my | supervisor | can | do it.", "I'm afraid I can't approve a replacement. Only my supervisor can do that.") }),
     ],
     kyle_note: [t("Muy | bien, | lo | anoto | en | su | expediente.", "Very | good, | it | I-note | in | your | file.", "Okay, I'll add that to your file.")],
     kyle_writing: [t("Le | va | a | llegar | un | correo | con | todo.", "(To) you | it's going | to | arrive | an | email | with | everything.", "You'll get an email with everything.")],
@@ -1746,7 +1746,7 @@ export const complaint: SituationDef = {
       t("¿Prefiere | un | reembolso | o | un | cambio | por | uno | nuevo?", "Do you prefer | a | refund | or | an | exchange | for | one | new?", "Would you prefer a refund or a replacement?"),
     ],
     brenda_refund_ok: [
-      t("Le | puedo | autorizar | el | reembolso | completo: | {$price}.", "(For) you | I can | approve | the | refund | full: | {$price}.",
+      t("Le | puedo | autorizar | el | reembolso | completo: | {$price}.", "(For) you | I can | authorize | the | refund | full: | {$price}.",
         "I can approve a full refund of {$price}.", { say: "Le puedo autorizar el reembolso completo: {$price}." }),
     ],
     brenda_replace_ok: [
@@ -1755,17 +1755,17 @@ export const complaint: SituationDef = {
         "I can send you a brand-new sofa, same model or better."),
     ],
     brenda_pickup: [
-      t("Además, | recogemos | el | sofá | dañado | sin | costo.", "Also, | we-pick-up | the | sofa | damaged | without | cost.", "We'll also pick up the damaged sofa for free.", { spain: t("Además, | recogemos | el | sofá | dañado | sin | coste.", "Also, | we-pick-up | the | sofa | damaged | without | cost.", "We'll also pick up the damaged sofa for free.") }),
+      t("Además, | recogemos | el | sofá | dañado | sin | costo.", "Besides, | we-pick-up | the | sofa | damaged | without | cost.", "We'll also pick up the damaged sofa for free.", { spain: t("Además, | recogemos | el | sofá | dañado | sin | coste.", "Besides, | we-pick-up | the | sofa | damaged | without | cost.", "We'll also pick up the damaged sofa for free.") }),
     ],
     brenda_pickup_yes: [
       t("Sí, | recogemos | el | sofá | dañado | sin | costo.", "Yes, | we-pick-up | the | sofa | damaged | without | cost.", "Yes, we'll pick up the damaged sofa for free.", { spain: t("Sí, | recogemos | el | sofá | dañado | sin | coste.", "Yes, | we-pick-up | the | sofa | damaged | without | cost.", "Yes, we'll pick up the damaged sofa for free.") }),
     ],
     brenda_timeline: [
-      t("La | entrega | normalmente | tarda | de | 10 | a | 14 | días | hábiles.", "The | delivery | usually | takes | from | 10 | to | 14 | days | business.",
+      t("La | entrega | normalmente | tarda | de | 10 | a | 14 | días | hábiles.", "The | delivery | normally | takes | from | 10 | to | 14 | days | business.",
         "Delivery usually takes 10 to 14 business days.", { say: "La entrega normalmente tarda de diez a catorce días hábiles.", flags: { 9: "días hábiles: business days." } }),
     ],
     brenda_refund_time: [
-      t("El | reembolso | normalmente | tarda | de | 10 | a | 14 | días | hábiles.", "The | refund | usually | takes | from | 10 | to | 14 | days | business.",
+      t("El | reembolso | normalmente | tarda | de | 10 | a | 14 | días | hábiles.", "The | refund | normally | takes | from | 10 | to | 14 | days | business.",
         "Refunds usually take 10 to 14 business days.", { say: "El reembolso normalmente tarda de diez a catorce días hábiles.", flags: { 9: "días hábiles: business days." } }),
     ],
     brenda_timeline_q: [t("¿Le parece | bien | ese | plazo?", "Does it seem to you | good | that | time frame?", "Does that timeline work for you?")],
@@ -1976,8 +1976,8 @@ export const complaint: SituationDef = {
     confirm: {
       lt: "Ask for it in writing",
       items: [
-        { id: "in_writing", s: t("¿Me lo | puede | dar | por escrito?", "It to me | can you | give | in writing?", "Can I have that in writing?") },
-        { id: "email_confirm", s: t("¿Me lo | puede | confirmar | por | correo?", "It to me | can you | confirm | by | email?", "Could you confirm that by email, please?") },
+        { id: "in_writing", s: t("¿Puede | dármelo | por escrito?", "Can you | give it to me | in writing?", "Can I have that in writing?") },
+        { id: "email_confirm", s: t("¿Puede | confirmarlo | por | correo?", "Can you | confirm it | by | email?", "Could you confirm that by email, please?") },
         { id: "works", s: t("Sí, | me parece | bien.", "Yes, | it seems to me | good.", "Yes, that works for me.") },
       ],
     },
@@ -1989,7 +1989,7 @@ export const complaint: SituationDef = {
             neutral: t("¿Me | da | un | número | de | reporte, | por favor?", "(To) me | you-give | a | number | of | report, | please?", "Could I have a reference number, please?"), spain: t("¿Me | da | un | número | de | referencia, | por favor?", "(To) me | you-give | a | number | of | reference, | please?", "Could I have a reference number, please?") }) },
         { id: "go_ahead", s: t("Sí, | dígame.", "Yes, | tell me.", "Yes, go ahead.") },
         { id: "readback", s: t("HP-4471. | Anotado.", "HP-4471. | Noted.", "HP-4471. Got it.", { say: "Hache, pe, cuatro, cuatro, siete, uno. Anotado." }) },
-        { id: "repeat_num", s: t("¿Me | repite | el | número, | por favor?", "(To) me | you-repeat | the | number, | please?", "Could you repeat the number, please?") },
+        { id: "repeat_num", s: t("¿Puede | repetir | el | número, | por favor?", "Can you | repeat | the | number, | please?", "Could you repeat the number, please?") },
       ],
     },
     closing: {
