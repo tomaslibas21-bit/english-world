@@ -8,7 +8,7 @@ import type { Actor } from "../rooms/inside";
 import { STAND, standIn } from "../rooms/guests";
 
 /** Who of the townspeople comes closest to them; everybody else by `standIn`. */
-const LIKE: Record<string, string> = { st_polo: "st_polo", queta: "mrs_lee", renata: "sophie", ines: "ines", custodio: "beto", pintora: "ana", rosario: "rosa", mark: "mark" };
+const LIKE: Record<string, string> = { st_polo: "st_polo", queta: "mrs_lee", renata: "sophie", ines: "ines", custodio: "beto", pintora: "ana", rosario: "rosa", mark: "mark", /* (only in Maple Harbor; near by they have figures of their own) */ hana: "lucy", earl: "frank" };
 interface Extra { a: Actor; o: One }
 
 export class Extras {
