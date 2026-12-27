@@ -216,9 +216,9 @@ CAST = {
     "surf": who(F, .06, .42, .64, 1.68, "mx", "oval .45, cheekbones .45, narrow chin .2, narrow nose .3, lips .3, wide mouth .5, big eyes .34, eyes up .35, bust .62",
                face=dict(face_w=133, cheek_w=119.5, jaw_w=96, chin_w=36, eye_len=35, eye_open=13.4, eye_gap=33.5, eye_tilt=6, eye_nose=41.5, nose_w=32.5, nose_mouth=12.5, mouth_w=54, lip_up=8, lip_low=10.2, mouth_chin=32)),
     # Don Pancho, an old neighbour; Don Efraín, who keeps the ruins
-    "frank": who(M, .74, .46, .44, 1.69, "mix", "oval .2, long face .2, aged .32, cheeks .15, long nose .3, narrow nose .1, wide mouth .2, big ears .35, big eyes .2, eyes down .15, belly .18",
+    "frank": who(M, .74, .46, .44, 1.69, "mix", "oval .2, long face .2, aged .62, cheeks .15, long nose .3, narrow nose .1, wide mouth .2, big ears .35, big eyes .2, eyes down .15, belly .18",
                face=dict(face_w=141, cheek_w=129.5, jaw_w=112.5, chin_w=44.5, eye_len=31, eye_open=10.6, eye_gap=34, eye_tilt=0, eye_nose=46.5, nose_w=38, nose_mouth=14, mouth_w=55, lip_up=5.9, lip_low=8.3, mouth_chin=38)),
-    "custodio": who(M, .70, .52, .56, 1.70, "maya", "square .2, round .15, aged .38, cheekbones .3, broad nose .3, wide wings .2, wide mouth .2, big ears .3, big eyes .2, belly .18, neck .1",
+    "custodio": who(M, .70, .52, .56, 1.70, "maya", "square .2, round .15, aged .72, cheekbones .3, broad nose .3, wide wings .2, wide mouth .2, big ears .3, big eyes .2, belly .18, neck .1",
                face=dict(face_w=143.5, cheek_w=132, jaw_w=117, chin_w=46.5, eye_len=30.5, eye_open=10.4, eye_gap=33.5, eye_tilt=0, eye_nose=44, nose_w=41, nose_mouth=14, mouth_w=55, lip_up=6.4, lip_low=8.9, mouth_chin=38)),
     "vale": who(F, 0, .46, .5, 1.34, "mx", "round .35, cheeks .25, tip up .2, short nose .15, wide mouth .2, big eyes .35", kid=.95, baby=.06, ideal=0),
     "diego": who(M, 0, .40, .5, 1.45, "maya", "oval .3, cheekbones .1, short nose .1, wide mouth .25, big eyes .25, big ears .2", kid=.9, ideal=0),
