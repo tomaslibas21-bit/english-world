@@ -12,9 +12,9 @@ export const paced = () => share !== null;
 /** The flight is on the screen (or isn't any more, or is covered); told with every picture. All such work together gets 3 ms at sixty a second; a machine that draws fewer gets more for each (up to 12), or it would never be through before the landing. */
 export const filming = (on: boolean) => { flying = on; const now = performance.now(); every = on && share !== null ? every + (Math.min(100, now - seen) - every) * 0.1 : 16; seen = now; pace(on ? Math.min(12, Math.max(3, (every - 4) / 4)) : null); };
 let seen = 0, every = 16, flying = false;
-/** What has just been asked of the card takes the card long, not the page (it makes its own code for a new program when that first draws: some milliseconds, up to a third of a second, and nothing is shown meanwhile). Where pictures are being shown, the work after it waits for another one: thirty such things sent off within 3 ms of the page's time held up a single picture by 180 ms. */
-export const heavy = () => { full = flying || performance.now() - drawn < 250; };
-let full = false; const picture = () => new Promise<void>((ok) => { const go = () => { clearTimeout(late); ok(); }, late = setTimeout(go, 100); requestAnimationFrame(() => setTimeout(go, 0)); });
+/** What has just been asked of the card takes the card long, not the page (it makes its own code for a new program when that first draws: some milliseconds, up to a third of a second, and nothing is shown meanwhile). Where pictures are being shown, the work after it waits for another one: thirty such things sent off within 3 ms of the page's time held up a single picture by 180 ms. (A machine that draws fewer pictures gets more of them for each, fifty a second or so, or it would never be through before the landing.) */
+export const heavy = () => { if (!flying && performance.now() - drawn >= 250) return; if (++asked >= Math.max(1, Math.round((flying ? every : gap) / 20))) { asked = 0; full = true; } };
+let full = false, asked = 0, gap = 16; const picture = () => new Promise<void>((ok) => { const go = () => { clearTimeout(late); ok(); }, late = setTimeout(go, 100); requestAnimationFrame(() => setTimeout(go, 0)); });
 /** Nothing else for a while. */
 export const hold = (on: boolean) => { held = on; if (!on) for (const go of waiting.splice(0)) go(); };
 export const holding = () => held;
@@ -65,7 +65,7 @@ export async function bits<T>(w: Generator<void, T>, off?: () => boolean): Promi
 }
 /** Work on the canvas that is on the screen: some of it right before each picture, which then covers it (`before`, called by whoever draws). Where no picture comes for a while, it goes on without. */
 const turns: { w: Generator<void, void>; off?: () => boolean; ok: () => void; no: (e: unknown) => void }[] = []; let drawn = -Infinity; const some = () => { if (!turns.length || held) return; const from = performance.now(); do { const q = turns[0]; try { if (q.off?.()) { q.w.return(); throw new Unwanted(); } if (q.w.next().done) { turns.shift(); q.ok(); } } catch (e) { turns.shift(); q.no(e); } } while (turns.length && performance.now() - from < (share ?? 8)); since = served = from; /* (that was this picture's share: everything else waits for the next) */ };
-export const before = () => { drawn = performance.now(); some(); };
+export const before = () => { const now = performance.now(); if (now - drawn < 250) gap += (now - drawn - gap) * 0.1; drawn = now; some(); };
 export const pictures = (w: Generator<void, void>, off?: () => boolean) => new Promise<void>((ok, no) => { const q = { w, off, ok, no }, watch = () => { if (!turns.includes(q)) return; const alone = performance.now() - drawn > 250; if (alone) some(); if (turns.includes(q)) setTimeout(watch, alone && !held ? 0 : 60); }; turns.push(q); watch(); });
 /** Something of the start is done: a mark on the page's own clock, so that a measurement can say where the time went (tools/real/flight.mjs). */
 export const mark = (what: string) => { performance.mark?.(`look: ${what}`); };

@@ -37,9 +37,11 @@ describe("work between pictures", () => {
     globalThis.requestAnimationFrame = ((f: FrameRequestCallback) => setTimeout(() => { pictures++; before(); f(performance.now()); }, 5)) as unknown as typeof requestAnimationFrame;
     try {
       function* five() { for (let i = 0; i < 5; i++) { at.push(pictures); heavy(); yield; } }
-      before(); await bits(five()); expect(new Set(at).size).toBe(5); // (each in a picture of its own)
+      for (let i = 0; i < 40; i++) before(); /* (pictures came quickly so far) */ await bits(five()); expect(new Set(at).size).toBe(5); // (each in a picture of its own)
       at.length = 0; atOnce(five()); expect(new Set(at).size).toBe(1); // (nobody sees it: in one go)
       let quick = 0; const from = pictures; before(); await bits((function* () { for (let i = 0; i < 200; i++) { quick++; yield; } })()); expect(quick).toBe(200); expect(pictures - from).toBeLessThan(3); // (what is quick for the card doesn't wait)
+      globalThis.requestAnimationFrame = ((f: FrameRequestCallback) => setTimeout(() => { pictures++; before(); f(performance.now()); }, 60)) as unknown as typeof requestAnimationFrame;
+      function* many(n: number) { for (let i = 0; i < n; i++) { heavy(); yield; } } before(); await bits(many(20)); const p0 = pictures; await bits(many(12)); expect(pictures - p0).toBeLessThan(7); // (few pictures a second: more of them for each)
     } finally { globalThis.requestAnimationFrame = raf; }
   });
   it("closes a generator paused in a try block", async () => {
