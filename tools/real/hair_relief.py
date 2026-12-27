@@ -12,6 +12,7 @@ from scipy.optimize import least_squares
 from PIL import Image
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); DIM = .6; lin, srgb = P.lin, P.srgb;  # (DIM: dark hair and the skin of a parting on one sheet: laid down as light ^ .6; relief.ts, `dim`)
+FROM = 255.;  # (from where skin is looked for, mm before the eyes' plane as the picture sees it: from behind the head reaches 200 mm; it was 150 until 27 December, and the back of the head stood through the hair as a dark round spot)
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def even(c, k, s):
     """`c` evened out over `s` dots, counting only where `k`."""
@@ -74,7 +75,7 @@ def view(who, name, dir_, r, U, L, sheet):
 def bulk(who, dir_, r, U, L, sheet, q_, T):
     """How deep somebody's hair lies when no locks are laid out for it (HAIR[ID]["bulk"]: how thick it is on the head and where it hangs, mm): over skin and clothes as each view sees them, evened out where nothing is behind it."""
     from cast_hair import Scalp, worn
-    s_ = Scalp(who, {}, worn(os.environ.get("CAST_WORK", "/home/claude/work/cast"), who), 3); o = q_["o"] / 1000 * [0, 1, 1]; C = np.array([0, o[1] + .030, o[2] + float(q_["zc"]) / 1000]); pts = []; thin, thick = T["bulk"]; zs = np.arange(150., -240., -1.5)
+    s_ = Scalp(who, {}, worn(os.environ.get("CAST_WORK", "/home/claude/work/cast"), who), 3); o = q_["o"] / 1000 * [0, 1, 1]; C = np.array([0, o[1] + .030, o[2] + float(q_["zc"]) / 1000]); pts = []; thin, thick = T["bulk"]; zs = np.arange(FROM, -240., -1.5)
     for name in T["views"]:
         v, q, _ = view(who, name, dir_, r, U, L, sheet); z = cut_out(dir_, who, name, {})[0].shape[1] / v.shape[1]; q = np.r_[q[:3], q[3:] * z]; pure, al_, _ = cut_out(dir_, who, name, T, q); pure, al_ = [i if i is None or name != "look2" else further(i, q, T, AHEAD(who)) for i in (pure, al_)]; s = q[3]; R = P.rot(*q[:3]); m = cv2.morphologyEx((al_ > .45 if al_ is not None else pure.min(2) < (200 if T.get("fair") else 150)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((int(3 * s) | 1,) * 2)); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((int(3 * s) | 1,) * 2)); ed = cv2.distanceTransform(m, cv2.DIST_L2, 5) / s; g = 5.; ys, xs = np.where(m > 0); X = (np.arange(xs.min(), xs.max(), g * s) - q[4]) / s; Y = (q[5] - np.arange(ys.min(), ys.max(), g * s)) / s; gx, gy = np.meshgrid(X, Y); px, py = np.clip((gx * s + q[4]).astype(int), 0, m.shape[1] - 1), np.clip((q[5] - gy * s).astype(int), 0, m.shape[0] - 1); on = m[py, px] > 0; e = ed[py, px]
         S = np.stack([s_.far((o + P.there(q, np.stack([gx, gy, np.full(gx.shape, z_)], -1), P.away(name)) / 1000).reshape(-1, 3))[0].reshape(gx.shape) for z_ in zs]) < .0012; hit = S.any(0); sk = np.where(hit, zs[S.argmax(0)], 0.); low = ss(-55, -95, gy); t = (2.5 + (thin - 2.5) * ss(0, 22, e)) * (1 - low) + (5 + (thick - 5) * ss(0, 11, e)) * low; D = sk + t; ok = on & hit; f = np.where(ok, D, 0).astype(np.float32); Z = np.zeros_like(f); w = np.zeros_like(f)
@@ -117,15 +118,28 @@ def make(who, out, dir_):
         seen_ears = [(0., v_[1][:0]) if v_[0] is not None and v_[0] < T.get("hide", .15) else v_ for v_ in seen_ears]  # (one that is all but under hair is under hair)
         if "ear" in q_.files and T.get("loose") and abs(q[0]) < 2.: al, col, seen = roots.round_ears(al, [(P.seen_at(q, e, P.away(name)) - [x0, y0]) * k for e, v_ in zip(EARS(q_), seen_ears or [(1., 0), (1., 0)]) if v_[0]], s * k, (col, seen))  # (only ears one sees: the far one lies behind the corner of the eye)
         # ---- how deep: as the locks lie there, from this side
-        g = 7.; nx, ny = int(np.ceil((x1 - x0) / s / g)) + 1, int(np.ceil((y1 - y0) / s / g)) + 1; X = (x0 - q[4]) / s + np.arange(nx) * g; Y = (q[5] - y0) / s - np.arange(ny) * g; gx, gy = np.meshgrid(X, Y); p = P.plane(q, (lines - o) * 1000, P.away(name)); t = cKDTree(p[:, :2]); near = t.query_ball_point(np.c_[gx.ravel(), gy.ravel()], 9.); D = np.array([np.percentile(p[i, 2], 88) + 2. if len(i) > 1 else np.nan for i in near]).reshape(ny, nx); zs = np.arange(150., -240., -1.5); at_ = lambda z_: o + P.there(q, np.stack([np.broadcast_to(gx, z_.shape), np.broadcast_to(gy, z_.shape), z_], -1), P.away(name)) / 1000; S = np.stack([G["far"](at_(np.full(gx.shape, z_)).reshape(-1, 3))[0].reshape(gx.shape) for z_ in zs]) < .0024; skin_ = np.where(S.any(0), zs[S.argmax(0)] + 1.5, -999.)  # (skin and clothes, from this side)
+        g = T.get("net", 7.); nx, ny = int(np.ceil((x1 - x0) / s / g)) + 1, int(np.ceil((y1 - y0) / s / g)) + 1; X = (x0 - q[4]) / s + np.arange(nx) * g; Y = (q[5] - y0) / s - np.arange(ny) * g; gx, gy = np.meshgrid(X, Y); p = P.plane(q, (lines - o) * 1000, P.away(name)); t = cKDTree(p[:, :2]); near = t.query_ball_point(np.c_[gx.ravel(), gy.ravel()], 9.); D = np.array([np.percentile(p[i, 2], 88) + 2. if len(i) > 1 else np.nan for i in near]).reshape(ny, nx); zs = np.arange(FROM, -240., -1.5); at_ = lambda z_: o + P.there(q, np.stack([np.broadcast_to(gx, z_.shape), np.broadcast_to(gy, z_.shape), z_], -1), P.away(name)) / 1000; S = np.stack([G["far"](at_(np.full(gx.shape, z_)).reshape(-1, 3))[0].reshape(gx.shape) for z_ in zs]) < .0024; skin_ = np.where(S.any(0), zs[S.argmax(0)] + 1.5, -999.)  # (skin and clothes, from this side)
+        skin_ = np.where(skin_ > -900, skin_ + T.get("over", 0.) * (1. if abs(q[0]) < 2. else 2.6) * ss(-105, -142, gy), skin_)  # (clothes that were not hung beforehand: so much thicker than the body under them)
         D = np.where(D < skin_ - 1., np.nan, D); ok = np.isfinite(D); f = np.where(ok, D, 0).astype(np.float32); Z = np.zeros_like(f); wz = np.zeros_like(f)
         for z in (.8, 1.6, 3.2, 6.4, 12.8): n_, d_ = cv2.GaussianBlur(f, (0, 0), z), cv2.GaussianBlur(ok.astype(np.float32), (0, 0), z); b = np.clip(d_ * 6, 0, 1) * (1 - wz); Z += n_ / np.maximum(d_, 1e-4) * b; wz += b
         Z /= np.maximum(wz, 1e-4); at = lambda Z: o + P.there(q, np.stack([gx, gy, Z], -1), P.away(name)) / 1000  # (R's rows are the picture's across, up and towards us)
         Z = Z + T.get("lift", 0) * ss(-190, -290, gy)  # (clothes that hang further out than the ones known here)
         for turn in range(3): Z = np.maximum(Z, skin_); Z = Z if turn == 2 else cv2.GaussianBlur(Z.astype(np.float32), (0, 0), .7)
+        if T.get("edge"):  # (beside the face the relief went from the face's depth to that of the hair behind it, so locks beside a cheek stood before it: a place of the net that shows no hair takes the depth of the hair next to it)
+            px, py = ((gx * s + q[4] - x0) * k), ((q[5] - gy * s - y0) * k); am = cv2.blur(al, (int(2 * s * k) | 1,) * 2); bare = am[np.clip(py, 0, h - 1).astype(int), np.clip(px, 0, w - 1).astype(int)] < .06; fz = np.zeros_like(Z, np.float32); wf = np.zeros_like(fz)
+            for z in (.55, 1.1, 2.2, 4.4): n_, d_ = cv2.GaussianBlur(np.where(bare, 0, Z).astype(np.float32), (0, 0), z), cv2.GaussianBlur((~bare).astype(np.float32), (0, 0), z); b = np.clip(d_ * 8, 0, 1) * (1 - wf); fz += n_ / np.maximum(d_, 1e-4) * b; wf += b
+            fz /= np.maximum(wf, 1e-4); Z = np.where(bare, np.where(skin_ - fz > T["edge"], fz, np.maximum(fz, skin_)), Z)
         if seen_ears: Z = roots.behind_ears(Z, skin_, gx, gy, seen_ears); print(f"    {name}: of their ears one sees", [None if v_[0] is None else round(v_[0], 2) for v_ in seen_ears])
         if isinstance(T.get("behind"), int) and abs(np.degrees(q[0])) < 60: Z = roots.behind_shoulder(Z, skin_, (at(Z) - o) * 1000, T["behind"], T.get("apart", 42.))
-        u = np.clip((gx * s + q[4] - x0) / (x1 - x0), 0, 1); w_ = np.clip((q[5] - gy * s - y0) / (y1 - y0), 0, 1); cell = cv2.dilate((al > .03).astype(np.uint8), np.ones((3, 3))); F = []
+        if T.get("ring") and lobe is not None and abs(q[0]) < 2.:  # (an earring hangs before the hair, not in it: (how long, how wide) in mm)
+            for sg in (1, -1):
+                p_ = P.plane(q, np.array([lobe * [sg, 1, 1], lobe * [sg, 1, 1] - [0, T["ring"][0], 0]]), P.away(name)); t_ = np.clip((p_[0, 1] - gy) / max(p_[0, 1] - p_[1, 1], 1e-3), 0, 1); d_r = np.hypot(gx - (p_[0, 0] * (1 - t_) + p_[1, 0] * t_), gy - (p_[0, 1] * (1 - t_) + p_[1, 1] * t_)); Z = np.where(d_r < T["ring"][1] + g, np.minimum(Z, np.maximum(p_[0, 2] - 28., skin_)), Z)
+        u = np.clip((gx * s + q[4] - x0) / (x1 - x0), 0, 1); w_ = np.clip((q[5] - gy * s - y0) / (y1 - y0), 0, 1); 
+        if T.get("edge") and abs(q[0]) < 1.2:  # (beside cheek and jaw the hair goes on behind the face: a wall shone through between the two)
+            hh, ww = al.shape; Yp = q[5] / 1.; yy_ = ((q[5] - y0) * k - np.arange(hh)) / (s * k); from human import BASE_F, BASE_G; Q4 = [f for f, g_ in zip(BASE_F, BASE_G) if g_ == "body" and all(U[j, 1] > -135 for j in f)]; pp = ((P.seen_at(q, U, P.away(name)) - [x0, y0]) * k * 16).astype(np.int32); Fm = np.zeros((hh, ww), np.uint8); [cv2.fillConvexPoly(Fm, pp[list(f)], 1, cv2.LINE_8, 4) for f in Q4]; inner = cv2.erode(Fm, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(3.0 * s * k) | 1,) * 2)) > 0; rim = cv2.dilate(Fm, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(16 * s * k) | 1,) * 2)) > 0
+            solid = (al > .6).astype(np.uint8); d_, lab_ = cv2.distanceTransformWithLabels(1 - solid, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys_, xs_ = np.where(solid > 0); ly, lx = np.zeros(lab_.max() + 1, int), np.zeros(lab_.max() + 1, int); ly[lab_[ys_, xs_]], lx[lab_[ys_, xs_]] = ys_, xs_
+            mid_x = ((P.seen_at(q, L[[4]], P.away(name)) - [x0, y0]) * k)[0, 0]; far_side = np.broadcast_to((np.arange(ww) < mid_x)[None] & (abs(q[0]) > .3), (hh, ww)); al = np.where(far_side & ((yy_ < 66) & (yy_ > -52))[:, None], al * (ss(50, 66, yy_)[:, None] if True else 1), al).astype(np.float32); go = rim & ~far_side & ~inner & (d_ < T.get("under_face", 9.) * s * k * (ss(62, 48, yy_) * ss(-120, -96, yy_))[:, None]); near_c = col[ly[lab_], lx[lab_]]; near_s = seen[ly[lab_], lx[lab_]]; f_ = cv2.GaussianBlur(go.astype(np.float32), (0, 0), .4 * s * k); col = np.where((go & (al < .6))[..., None], cv2.GaussianBlur(near_c, (0, 0), 1.2 * s * k) * .8, col).astype(np.float32); seen = np.where((go & (al < .6))[..., None], cv2.GaussianBlur(near_s, (0, 0), 1.2 * s * k) * .8, seen).astype(np.float32); al = np.maximum(al, np.clip(f_ * 1.6, 0, 1)); print(f"    behind the face: {go.sum() / (s * k) ** 2:.0f} mm2")
+        cell = cv2.dilate((al > .03).astype(np.uint8), np.ones((3, 3))); F = []
         for j in range(ny - 1):
             for i in range(nx - 1):
                 b = cell[int(w_[j, i] * h):int(w_[j + 1, i] * h) + 1, int(u[j, i] * w):int(u[j, i + 1] * w) + 1]
@@ -173,6 +187,8 @@ def make(who, out, dir_):
         glow = float(np.percentile(np.concatenate([c["col"][c["al"] > .95].max(-1) for c in cells]), 99.97))
         for c in cells: c["col"] = np.minimum(c["col"] / glow, 1) ** DIM
         print(f"  its light: 1 on the sheet is {glow:.4f}; middle of the talk's {np.exp(np.median(lt)):.4f}")
+    if "gain" in T:
+        for c in cells: c["col"] = c["col"] * np.array(T["gain"], np.float32)
     # ---- one sheet, in rows
     SW = 2048 if sum(c["al"].shape[1] + 6 for c in cells) > 2048 else -(-sum(c["al"].shape[1] + 6 for c in cells) // 64) * 64; x = y = hi = 0
     for c in sorted(cells, key=lambda c: -c["al"].shape[0]):
