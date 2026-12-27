@@ -18,14 +18,14 @@ const CSS = `
 .real-veil b { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(74px + env(safe-area-inset-bottom)); text-align: center; color: #fff; font: 600 clamp(2.3em, 6vw, 3.6em)/1.1 var(--en, Georgia, serif); text-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
 .real-veil u { position: absolute; z-index: 1; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom)); width: 190px; height: 3px; margin-left: -95px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .28); }
 .real-veil u s { position: absolute; inset: 0; border-radius: 3px; background: #fff; transform: scaleX(.03); transform-origin: 0 50%; transition: transform 1.6s cubic-bezier(.2, .7, .3, 1); }
-.real-veil [role="status"] { position: absolute; z-index: 1; bottom: calc(8px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%; text-align: center; background: #081218cf; color: white; padding: 2px 12px; border-radius: 12px; font-size: min(1em, 26px); line-height: 1.15; font-weight: 600; }
+.real-veil [role="status"] { position: absolute; z-index: 1; bottom: calc(8px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%; text-align: center; background: #081218cf; color: white; padding: 2px 12px; border-radius: 12px; font-size: min(1.1em, 26px); line-height: 1.15; font-weight: 600; }
 .real-veil.gone [role="status"] { display: none; }
 .real-veil.arriving b { display: none; }
 .real-look .hud, .real-look .tag-layer, .real-look .flight-skip { transition: opacity .8s ease; }
 .real-look .flight-words { transition: opacity 1.6s ease; }
 /* The buttons have pointer-events of their own. Keep them out of the tab order and out from under a finger. */
 .real-wait .hud:not([data-pad-scope="flight"]), .real-wait .tag-layer, .real-wait .flight-skip { visibility: hidden; opacity: 0 !important; pointer-events: none !important; transition: none !important; }
-.real-wait .flight { pointer-events: none; interactivity: inert; }
+.real-wait .flight { pointer-events: none; interactivity: inert; } /* (one shade over the pictures is enough, the line and its words lie above it) */ .real-wait:not(.real-film) .flight { background: none; }
 .real-far .flight-words { opacity: 0; }
 /* The first flight as a film: over the waiting pictures, and one may cut it short. */
 .real-film .real-veil::after, .real-film .real-veil u, .real-film .real-veil [role="status"] { opacity: 0; }

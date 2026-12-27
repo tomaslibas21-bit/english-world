@@ -223,3 +223,15 @@ numbers of the moment, labels of programs, lists for another distance, the pictu
 - **Six pieces on the title page are still too long on computers** (above): the far country's sheets and land, which are painted in one go on purpose, the plants' first pass and the shades and face shapes of the two are the likely ones; nobody has a key answered late by them but whoever begins to
   type in just that moment.
 - The game's own town is still made whole, with pictures this look never shows (its signs, its people from afar). Leaving them out would shorten the title page's work, not what comes after Go.
+
+## 27 Dec, 5:00: the very first visit on a computer (no program ever seen by its graphics card)
+
+Measured on the Mac with programs renamed for each run (so that no cache knows them), one presses Go at once: the flight's film showed **422 of its 1155 pictures**, with stops of up to 2.8 s, stood on its last picture for ten seconds,
+and one was in the airport after 34 s. The browser plays a film beside the page, but everything on the screen goes through one thread of its graphics process, and that makes the card's own code for some 330 programs meanwhile (10 to 250 ms each),
+or waits for one that stands in a line behind three hundred others (up to 8 s in one piece). Even with everything known to the card, a film begun at once stood still for up to 1.2 s, because the town was being put up behind it.
+
+- **The film begins when nothing behind it takes the card long any more** (`FlightFilm.begin`, `needed()` in `shaders/prewarm.ts`): the list of programs says how many are needed up to the airport (`A`, written by `shader_list.mjs`); until then the title page's
+  pictures go on, the line grows, and after seven seconds the words under it say that the first time takes a little longer. Never longer than 30 s. The airport itself is put up behind the film (that is the page's work, not the card's).
+- **The list begins while one is still reading the title page** (computers only, 0.4 MB); the town's files still wait until somebody touches the form.
+- **Never more than twenty programs on their way at a time** (`warm.ts`, `MOST`): what is drawn without having been asked for (the film's own steps, a shade) no longer waits behind the whole town.
+- How to measure: `_light/lag/m/film.mjs ADDRESS x --cold --auto --read=10 --touch=15` (seconds reading, seconds with the form) says for every second how many of the film's pictures were shown.
