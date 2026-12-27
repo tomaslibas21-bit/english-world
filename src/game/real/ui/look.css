@@ -7,12 +7,12 @@ html[data-look="film"] {
   --line: #34434a; --line-soft: #27343a; --control-edge: #7f8d8e;
   --accent: #7fdccb; --accent-strong: #a5e9dc; --accent-hi: #a5e9dc; --accent-ink: #06211e;
   --accent-soft: #1d3638; --accent-soft-2: #234648;
-  --warm: #ff9f6e; --gold: #f6c86b; --gold-soft: #382d18; --good: #97e3a8; --bad: #ff9d8e;
+  --warm: #ff9f6e; --gold: #f6c86b; --gold-soft: #382d18; --good: #a9e36b; --bad: #ff7a8a;
   --lt: #dbd3c2; --dash: #b3ac9c; --ipa: #cdc6f5; --focus: #ffb27d;
   --shadow: 0 24px 70px -20px #000c; --shadow-sm: none; --shadow-md: 0 8px 26px -10px #000b;
   --g-page: #101719; --g-card: #1a2529; --g-well: #1a2529; --g-raise: #1f2c31; --g-cream: #1a2529; --g-strip: #172024; --g-head: #141d20; --g-chip: #1f2c31;
   --g-edge: var(--line); --g-frame: var(--line); --g-seg: #1f2c31; --g-track: #3a4a50; --g-switch: #56666c; --g-hover: #27383d; --g-hover-edge: var(--accent); --g-on-accent: var(--accent-ink);
-  --g-gold-bg: #382d18; --g-gold-fg: #f6c86b; --g-good-bg: #1a3626; --g-good-fg: #97e3a8; --g-warn-bg: #3b2519; --g-warn-fg: #ff9f6e; --g-bad-bg: #40201d; --g-bad-fg: #ff9d8e;
+  --g-gold-bg: #382d18; --g-gold-fg: #f6c86b; --g-good-bg: #26371a; --g-good-fg: #a9e36b; --g-warn-bg: #3b2519; --g-warn-fg: #ff9f6e; --g-bad-bg: #431d26; --g-bad-fg: #ff7a8a;
   --due-plate: #f6c86b; --due-ink: #2b1d05; --radius: 12px;
   --ui: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif; --en: "Atkinson Next", "Nunito", "Segoe UI", system-ui, sans-serif;
   /* what stands straight on the picture */
@@ -365,8 +365,33 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .cenote-tour-card > [role="status"] { background: rgba(255, 255, 255, .08); }
 [data-look="film"] .cenote-tour-look-hint { background: var(--glass); color: var(--ink); }
 
+/* ---------- making the orders at the café's counter: dark like the talks, with a café's orange and gold on it (its own sheet is cream and coffee) ---------- */
+[data-look="film"] .barista-panel { color: var(--ink); background: var(--panel); border-color: var(--line); box-shadow: 0 8px 26px -10px #000b; }
+[data-look="film"] .barista-cue::before { background: var(--panel); border-color: var(--line); }
+[data-look="film"] .barista-landing .kit-feedback { background: var(--g-good-bg); border-color: var(--g-good-fg); color: var(--g-good-fg); }
+[data-look="film"] .barista-listen-actions button { background: var(--accent-soft); color: var(--accent-strong); }
+[data-look="film"] .barista-order-text li + li { border-top-color: var(--line); }
+[data-look="film"] :is(.barista-order-text, .barista-turn, .barista-choice, .barista-chip) small { color: var(--ink-soft); }
+[data-look="film"] .barista-price strong { color: var(--gold); }
+[data-look="film"] .barista-choice { background: var(--g-raise); border-color: var(--accent); color: var(--ink); }
+[data-look="film"] .barista-tray { background: var(--panel); border-color: var(--line); border-top-color: var(--warm); }
+[data-look="film"] .barista-row-label { background: transparent; border-color: var(--line); color: var(--ink-soft); }
+[data-look="film"] .barista-row-active .barista-row-label { background: transparent; border-color: var(--warm); color: var(--warm); }
+[data-look="film"] .barista-row-value { color: var(--ink); }
+[data-look="film"] .barista-chip { background: var(--g-raise); border-color: #4a5a61; box-shadow: none; color: var(--ink); }
+[data-look="film"] .barista-chip[aria-pressed="true"] { background: var(--accent-soft-2); border-color: var(--accent); box-shadow: inset 0 -2px var(--accent); color: var(--accent-strong); }
+[data-look="film"] .barista-chip.barista-chip-glow:not([data-repair]) { background: var(--gold-soft); border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); color: var(--ink); }
+[data-look="film"] .barista-tray .barista-chip[data-repair] { border-color: var(--warm); outline-color: var(--warm); }
+[data-look="film"] .barista-chip[data-repair="add"], [data-look="film"] .barista-chip[data-repair="add"] small { color: #59310e; }
+[data-look="film"] .barista-chip[data-repair="add"] { background: #ffd995; }
+[data-look="film"] .barista-row:not([data-row="extras"]) .barista-chips:has([data-repair="add"]) .barista-chip[aria-pressed="true"] { background: var(--g-raise); border-color: var(--line); box-shadow: inset 0 -2px var(--line); color: var(--ink-faint); }
+[data-look="film"] .barista-tray-actions { border-top-color: var(--line); }
+[data-look="film"] :is(.barista-tray-actions .phrase-chooser-panel, .barista-result .game-exit-header) { background: var(--panel); }
+[data-look="film"] .barista-result .mode-score { background: linear-gradient(transparent 45%, #0009); }
+[data-look="film"] .barista-result .mode-score-card { background: var(--panel); border-color: var(--line); border-top-color: var(--warm); box-shadow: 0 8px 32px #000a; }
+
 /* ---------- things made of paper, wood and glass (games, books, the passport, notices): each has colours of its own and keeps the game's names for the rest ---------- */
-[data-look="film"] :is(.barista-overlay, .arcade, .karaoke-picker, .karaoke-performance, .cinema-view, .loteria-play, .passport, .posting-paper, .photo-sheet, .photo-page, .glyph-card, .surf-pick-card) {
+[data-look="film"] :is(.arcade, .karaoke-picker, .karaoke-performance, .cinema-view, .loteria-play, .passport, .posting-paper, .photo-sheet, .photo-page, .glyph-card, .surf-pick-card) {
   --ink: #252d30; --ink-soft: #554f44; --ink-faint: #665e50; --ink-muted: #554f44; --panel: #fff7e7; --panel-solid: #fff7e7; --line: #cfc2a6; --line-soft: #e1d7c2; --control-edge: #665e50;
   --accent: #164e50; --accent-strong: #103e42; --accent-hi: #1d6563; --accent-ink: #fff9e9; --accent-soft: #f1e3ca; --accent-soft-2: #fae6c2; --warm: #a14135; --gold: #805c24; --gold-soft: #f7edd8;
   --good: #285940; --bad: #983d34; --lt: #554f44; --dash: #706758; --ipa: #514d69; --focus: #895022;
@@ -433,7 +458,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] :is(.surf-said, [data-repeat-queued] .gym-repeat, .gym-choices [data-key-accent] .gym-keys, .rv-badge) { color: var(--accent-ink); }
 [data-look="film"] :is(.billiards .bl-nudge, .billiards .bl-replay, .billiards .bl-choice, .barista-row-label) { min-width: 44px; min-height: 44px; }
 /* (the workout's sheet names its light colours itself: here they are the dark page's, with words one can read) */
-[data-look="film"] .gym-overlay { --panel-solid: #141d20; --ink: #f8f1e3; --accent: #7fdccb; --accent-hi: #a5e9dc; --gold: #f6c86b; --good: #97e3a8; --gym-retry: #ffb27d; }
+[data-look="film"] .gym-overlay { --panel-solid: #141d20; --ink: #f8f1e3; --accent: #7fdccb; --accent-hi: #a5e9dc; --gold: #f6c86b; --good: #a9e36b; --gym-retry: #ffb27d; }
 [data-look="film"] .gym-overlay .gym-paper { background: rgba(14, 21, 23, 0.9); border-color: var(--glass-edge); }
 [data-look="film"] .gym-ready p { color: var(--ink); font-weight: 600; }
 [data-look="film"] :is(.gym-choices button, .gym-actions > button) { border-color: #4a6468; background: #1d3638; }
