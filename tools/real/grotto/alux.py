@@ -5,7 +5,7 @@ import numpy as np, sys
 import cave as G, pack, pyfqmr
 from skimage.measure import marching_cubes
 SKIN, DARK, SHIRT, SHORT, STRAW, BAND, EYE, YEL, TEAL, PETAL, GOLD, RED, JADE = range(13)
-COL = {SKIN: (.44, .215, .115), DARK: (.030, .022, .018), SHIRT: (.16, .21, .095), SHORT: (.22, .14, .075), STRAW: (.52, .39, .20), BAND: (.035, .035, .038), EYE: (.95, .55, .16), YEL: (.50, .32, .085), TEAL: (.055, .165, .145), PETAL: (.80, .74, .62), GOLD: (.75, .45, .10), RED: (.26, .075, .045), JADE: (.10, .42, .30)}
+COL = {SKIN: (.52, .285, .165), DARK: (.030, .022, .018), SHIRT: (.17, .29, .12), SHORT: (.22, .14, .075), STRAW: (.52, .39, .20), BAND: (.035, .035, .038), EYE: (.95, .55, .16), YEL: (.62, .40, .10), TEAL: (.06, .22, .19), PETAL: (.80, .74, .62), GOLD: (.75, .45, .10), RED: (.26, .075, .045), JADE: (.10, .42, .30)}
 def noise(p, s, seed=0):  # smooth values between scattered numbers
     q = p * s + 17.3 * seed; i = np.floor(q).astype(np.int64); f = q - i; f = f * f * (3 - 2 * f); r = 0
     for c in range(8):
@@ -18,25 +18,27 @@ class Clay:
     def ell(s, c, r, turn=None): q = s.p - c; q = q @ turn if turn is not None else q; r = np.array(r, float); k0 = np.linalg.norm(q / r, axis=-1); k1 = np.linalg.norm(q / (r * r), axis=-1) + 1e-9; return k0 * (k0 - 1) / k1
     def cap(s, a, b, ra, rb): a, b = np.array(a, float), np.array(b, float); ba = b - a; h = np.clip(((s.p - a) @ ba) / (ba @ ba), 0, 1); return np.linalg.norm(s.p - a - h[..., None] * ba, axis=-1) - (ra + (rb - ra) * h)
     def tor(s, c, R, r, ax=1): q = s.p - c; o = [i for i in range(3) if i != ax]; return np.hypot(np.hypot(q[..., o[0]], q[..., o[1]]) - R, q[..., ax]) - r
-    def mesh(s, n, moss=.75):
-        v, f, _, _ = marching_cubes(s.d + ((noise(s.p, 34) - .5) * .0065 - np.clip(1 - np.abs(noise(s.p + noise(s.p, 30, 11)[..., None] * .02, 19, 10) - .5) * 60, 0, 1) * .0022 * -1 + (noise(s.p, 90, 1) - .5) * .002).astype(np.float32), 0.); q = np.clip(np.round(v).astype(int), 0, np.array(s.d.shape) - 1); v = v * s.st + s.lo
+    def mesh(s, n, moss=.40, old=.35):
+        """`old`: how weathered (1: cracked and overgrown); faces and hands are smooth"""
+        skin = (s.c == SKIN) | (s.c == EYE); rough = np.where(skin, .10, old)
+        v, f, _, _ = marching_cubes(s.d + (rough * ((noise(s.p, 34) - .5) * .0065 + np.clip(1 - np.abs(noise(s.p + noise(s.p, 30, 11)[..., None] * .02, 19, 10) - .5) * 60, 0, 1) * .0022 + (noise(s.p, 90, 1) - .5) * .002)).astype(np.float32), 0.); q = np.clip(np.round(v).astype(int), 0, np.array(s.d.shape) - 1); v = v * s.st + s.lo
         S = pyfqmr.Simplify(); S.setMesh(v, f.astype(np.int32)); S.simplify_mesh(target_count=n, aggressiveness=4, preserve_border=True); v, f, _ = S.getMesh(); v, f = G.biggest(np.array(v), np.array(f)); q = np.clip(np.round((v - s.lo) / s.st).astype(int), 1, np.array(s.d.shape) - 2); g = np.stack([s.d[tuple((q + e).T)] - s.d[tuple((q - e).T)] for e in np.eye(3, dtype=int)], -1); nn = g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9)
-        t = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); f = f[:, ::-1] if (t * nn[f[:, 0]]).sum() < 0 else f; k = s.c[tuple(q.T)]; c = np.array([COL[i] for i in range(13)])[k]; w = noise(v, 26, 3) * .6 + noise(v, 70, 4) * .4; c = c * (.72 + .56 * w)[:, None]
+        t = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); f = f[:, ::-1] if (t * nn[f[:, 0]]).sum() < 0 else f; k = s.c[tuple(q.T)]; c = np.array([COL[i] for i in range(13)])[k]; w = noise(v, 26, 3) * .6 + noise(v, 70, 4) * .4; c = c * (1 + ((.72 + .56 * w) - 1) * np.where(k == SKIN, .30, .75))[:, None]
         # (the paint is old: it has gone from what sticks out, and the clay shows; fine cracks run through it)
-        wear = np.clip((noise(v, 42, 8) * .6 + noise(v, 110, 9) * .4 - .50) * 7, 0, 1) * np.where((k == SKIN) | (k == EYE) | (k == JADE) | (k == DARK), 0, np.where(k == STRAW, .25, np.where(k == TEAL, .15, .42))); c = c * (1 - wear[:, None]) + np.array([.34, .20, .115]) * (.7 + .6 * w)[:, None] * wear[:, None]; cr = np.clip(1 - np.abs(noise(v + noise(v, 30, 11)[:, None] * .02, 19, 10) - .5) * 60, 0, 1) * (k != EYE); c = c * (1 - .6 * cr)[:, None]
+        wear = np.clip((noise(v, 42, 8) * .6 + noise(v, 110, 9) * .4 - .50) * 7, 0, 1) * np.where((k == SKIN) | (k == EYE) | (k == JADE) | (k == DARK), 0, np.where(k == STRAW, .25, np.where(k == TEAL, .15, .42))) * old; c = c * (1 - wear[:, None]) + np.array([.34, .20, .115]) * (.7 + .6 * w)[:, None] * wear[:, None]; cr = np.clip(1 - np.abs(noise(v + noise(v, 30, 11)[:, None] * .02, 19, 10) - .5) * 60, 0, 1) * (k != EYE) * np.where(k == SKIN, 0, old); c = c * (1 - .6 * cr)[:, None]
         # lichen and moss where things settle, pale lime where water has run
-        m = np.clip((nn[:, 1] * .55 + noise(v, 15, 5) * 1.1 - 1.12 + moss * .35) * 5, 0, 1) * (k != EYE) * np.where((k == SKIN) | (k == PETAL), .3, np.where((k == DARK) | (k == STRAW), .45, .7)); c = c * (1 - m[:, None]) + np.array([.055, .085, .022]) * (.7 + .6 * w)[:, None] * m[:, None]; l = np.clip((noise(v * [1, .25, 1], 30, 6) - .72) * 6, 0, 1) * .35 * (k != EYE); c = c * (1 - l[:, None]) + np.array([.42, .38, .30]) * l[:, None]
+        m = np.clip((nn[:, 1] * .55 + noise(v, 15, 5) * 1.1 - 1.12 + moss * .35) * 5, 0, 1) * (k != EYE) * np.where((k == SKIN) | (k == PETAL), 0, np.where((k == DARK) | (k == STRAW), .3, .5)); c = c * (1 - m[:, None]) + np.array([.055, .085, .022]) * (.7 + .6 * w)[:, None] * m[:, None]; l = np.clip((noise(v * [1, .25, 1], 30, 6) - .72) * 6, 0, 1) * .35 * old * ((k != EYE) & (k != SKIN)); c = c * (1 - l[:, None]) + np.array([.42, .38, .30]) * l[:, None]
         shine = np.select([k == JADE, k == STRAW, (k == SHIRT) | (k == SHORT) | (k == YEL) | (k == TEAL) | (k == BAND), k == DARK], [.0625, .16, .3025, .49], 0); return v, nn, np.concatenate([np.clip(c, 0, 1), shine[:, None]], 1), f
 rot = lambda ax, a: (lambda c, s: np.array([[1, 0, 0], [0, c, -s], [0, s, c]] if ax == 0 else [[c, 0, s], [0, 1, 0], [-s, 0, c]] if ax == 1 else [[c, -s, 0], [s, c, 0], [0, 0, 1]]))(np.cos(a), np.sin(a))
 def face(K, y, girl):
-    e = K.ell; K.add(e((0, y, 0), (.118, .122, .112)), SKIN); K.add(e((0, y - .055, .022), (.080 if girl else .092, .070 if girl else .072, .088)), SKIN, .04)  # skull, jaw
+    e = K.ell; K.add(e((0, y, 0), (.120, .122, .114)), SKIN); K.add(e((0, y - .052, .020), (.084 if girl else .094, .066 if girl else .070, .088)), SKIN, .05)  # skull, jaw
     for s in (-1, 1):
-        K.add(e((s * .058, y - .035, .080), (.040, .034, .030)), SKIN, .03); K.add(e((s * .118, y - .012, -.005), (.018, .036, .026)), SKIN, .012)  # cheeks, ears
-        K.cut(e((s * .044, y + .010, .118), (.027, .020, .020)), .020); K.add(e((s * .044, y + .010, .088), (.0225, .0185, .0185)), SKIN, .003)  # sockets, eyeballs
-        K.add(K.cap((s * .018, y + .036, .108), (s * .072, y + .032, .090), .0085, .0065), SKIN, .014); K.add(K.cap((s * .026, y - .006, .106), (s * .064, y - .004, .094), .005, .004), SKIN, .010)  # brow bones, lower lids
-    K.add(e((0, y - .018, .112 if girl else .118), (.0130 if girl else .022, .013 if girl else .020, .017 if girl else .020)), SKIN, .016); K.add(K.cap((0, y + .02, .106), (0, y - .012, .114 if girl else .122), .007 if girl else .009, .008 if girl else .012), SKIN, .014)
-    K.add(e((0, y - .046, .100), (.030, .010, .014)), SKIN, .016); K.add(e((0, y - .064, .098), (.026, .010, .014)), SKIN, .014); K.cut(K.cap((-.034, y - .051, .117), (.034, y - .051, .117), .004, .004), .010)  # lips
-    for s in (-1, 1): K.cut(e((s * .009, y - .032, .134), (.0045, .004, .006)), .004)
+        K.add(e((s * .062, y - .034, .080), (.040, .034, .032)), SKIN, .035); K.add(e((s * .119, y - .014, -.005), (.018, .034, .026)), SKIN, .012)  # cheeks, ears
+        K.cut(e((s * .046, y + .008, .120), (.028, .023, .018)), .024); K.add(e((s * .046, y + .008, .086), (.0265, .0225, .0215)), SKIN, .003)  # sockets, eyeballs
+        K.add(K.cap((s * .020, y + .041, .104), (s * .074, y + .038, .088), .0060, .0050), SKIN, .016); K.add(K.cap((s * .028, y - .012, .105), (s * .066, y - .010, .093), .0050, .0045), SKIN, .012)  # soft brows, lower lids
+    K.add(e((0, y - .022, .110 if girl else .114), (.0135 if girl else .0185, .0115 if girl else .0155, .0145 if girl else .0170)), SKIN, .018); K.add(K.cap((0, y + .012, .104), (0, y - .014, .110 if girl else .114), .006 if girl else .008, .007 if girl else .010), SKIN, .016)
+    K.add(e((0, y - .049, .099), (.031, .009, .013)), SKIN, .018); K.add(e((0, y - .066, .097), (.025, .009, .013)), SKIN, .016)  # lips
+    # (the line between them, with its corners up, is drawn by the page: alux.ts)
 def kin():
     B = Clay((-.29, -.01, -.17), (.29, .60, .19)); e, c = B.ell, B.cap
     for s in (-1, 1):
@@ -54,7 +56,7 @@ def kin():
 def nikte():
     # (0 is the rail she sits on)
     B = Clay((-.22, -.36, -.16), (.22, .34, .30)); e, c = B.ell, B.cap
-    for s in (-1, 1): B.add(c((s * .062, -.125, .200), (s * .058, -.290, .175), .032, .026), SKIN, .02); B.add(e((s * .060, -.318, .205), (.030, .022, .054)), SKIN, .02); [B.add(e((s * .060 + (j - 1.5) * .014, -.327, .252), (.008, .0085, .011)), SKIN, .005) for j in range(4)]
+    for s in (-1, 1): B.add(c((s * .056, -.110, .185), (s * .056, -.258, .172), .037, .033), SKIN, .02); B.add(e((s * .058, -.274, .196), (.033, .027, .056)), SKIN, .03); [B.add(e((s * .058 + (j - 1.5) * .0150, -.284, .246 - .004 * abs(j - 1.)), (.0088, .0092, .0115)), SKIN, .006) for j in range(4)]
     B.add(c((0, .035, -.01), (0, .030, .135), .100, .092), TEAL, .04); q = B.p; a = np.arctan2(q[..., 0], q[..., 2] - .10); skirt = np.maximum(np.maximum(np.hypot(q[..., 0] * .92, (q[..., 2] - .105)) - (.128 + .10 * np.clip(.03 - q[..., 1], 0, .3) + .0055 * np.sin(a * 15)), q[..., 1] - .055), -.205 - q[..., 1] + .004 * np.sin(a * 15)); B.add(skirt, TEAL, .03); B.cut(np.maximum(np.hypot(q[..., 0], q[..., 2] - .115) - .105, q[..., 1] + .10), .01); B.add(B.tor((0, .085, -.004), .083, .014), TEAL, .01)
     B.add(e((0, .155, -.005), (.093, .105, .072)), YEL, .02); B.add(e((0, .225, -.006), (.108, .045, .060)), YEL, .03); B.add(c((0, .245, 0), (0, .315, .004), .036, .034), SKIN, .015)
     for s in (-1, 1): B.add(c((s * .105, .222, 0), (s * .142, .150, .010), .040, .042), YEL, .02); B.add(B.tor((s * .143, .146, .010), .033, .009), YEL, .012); B.add(c((s * .143, .140, .012), (s * .150, .085, .040), .027, .024), SKIN, .01); B.add(c((s * .150, .085, .040), (s * .030, .072, .150), .024, .018), SKIN, .015); B.add(e((s * .020, .072, .160), (.030, .017, .020)), SKIN, .01)
@@ -67,7 +69,7 @@ def nikte():
     f = np.array([-.108, y + .052, .062]); T = rot(1, -.85)
     for j in range(5): a = j / 5 * 6.283; H.add(e(f + T @ np.array([np.cos(a) * .024, np.sin(a) * .024, .006]), (.018, .018, .0052), T @ rot(2, a)), PETAL, .003)
     H.add(e(f + T @ np.array([0, 0, .010]), (.008,) * 3), GOLD, .003); [H.add(e((s * .122, y - .055, .004), (.0095,) * 3), GOLD, .003) for s in (-1, 1)]
-    return B.mesh(15000), H.mesh(20000, .45), .345
+    return B.mesh(15000), H.mesh(20000), .345
 if __name__ == "__main__":
     info, arr = {"parts": []}, {}
     for nm, (b, h, neck) in (("kin", kin()), ("nikte", nikte())):

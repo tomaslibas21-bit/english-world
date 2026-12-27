@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 27 Dec, 3:30, everybody: **the owner's numbered list of the people one talks to is done** (`status/cast.md`): hands, collars, faces, bodies, exactly what he wrote. Ten people in the street are drawn as finely as those in rooms once one is near (`town/neighbours.ts`).
+  For whoever makes the shader lists: castskin has `uMatte`, photoskin14 instead of photoskin13, new text in the aluxes' eyes, and the ten neighbours need the cast's programs in the open now.
 - 26 Dec, 19:35, everybody: **the people one talks to, what was done before the owner stopped it** (`status/cast.md`): Mariana, Ramírez, Fernanda, Lucía, Luis, Valeria, Paty, Gloria and Itzel have skin with pores, brows with hairs, irises, hair, necks and collars nearer to their photographs. All the others are as they were. Nobody is improved any further until the owner's numbered list is there.
   For whoever makes the shader lists: new programs castyoke33, :worn29, :under13(b), castcloth8, photoskin13, :photo11-, castunderglow10, castunder10, castrelief6, photoeye12, castwhite3 (and talk-film, only with the switch below).
   New and off unless chosen: **talks as film** (`?talk=film`, `talkfilm.ts`; the clips aren't on the branch before the owner has chosen a style, until then the switch changes nothing). For it `stage.ts` can draw something onto the page after the picture has been steadied (`LAST`), and `talkcam.ts` can go to the learner's own eyes (`face`).

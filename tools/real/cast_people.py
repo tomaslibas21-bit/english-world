@@ -50,6 +50,8 @@ trained: torso/torso-vshape-incr
 strong arms: arms/l-upperarm-fat-incr
 neck: neck/neck-scale-horiz-incr
 thin neck: neck/neck-scale-horiz-decr
+bust: breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness
+old bust: breast/female-old-averagemuscle-averageweight-maxcup-averagefirmness
 """.strip().split("\n"))}
 # what a word means in millimetres on the face (face_shape.py), for each whole 1 of it
 SIZES = {k.strip(): {a: float(b) for a, b in zip(v.split()[::2], v.split()[1::2])} for k, v in (l.split(":") for l in """
@@ -104,7 +106,7 @@ def who(sex, old, weight, muscle, tall, race, d, face={}, **more): return dict(s
 CAST = {
     "mia": who(F, .05, .40, .52, 1.65, "cafe", "oval .4, young .15, cheekbones .35, cheeks .1, fine tip .2",
                face=dict(face_w=134, cheek_w=118, jaw_w=96, chin_w=35.5, eye_len=34.6, eye_open=13.0, eye_gap=33, eye_tilt=6, eye_nose=40.5, nose_w=32.5, nose_tip=1, nose_mouth=12.5, mouth_w=52, lip_up=7.7, lip_low=9.8, mouth_chin=31.5)),
-    "marco_host": who(F, .14, .64, .50, 1.62, "maya", "round .5, cheekbones .35, cheeks .35, wide chin .1, broad nose .1, wide wings .15, short nose .1, lips .22, wide mouth .45, big eyes .6, eyes up .3, strong arms .2",
+    "marco_host": who(F, .14, .64, .50, 1.62, "maya", "round .5, cheekbones .35, cheeks .35, wide chin .1, broad nose .1, wide wings .15, short nose .1, lips .22, wide mouth .45, big eyes .6, eyes up .3, strong arms .2, bust .55",
                face=dict(face_w=133, cheek_w=123, jaw_w=104, chin_w=41, eye_len=34.5, eye_open=12.5, eye_gap=32, eye_tilt=5, eye_nose=40, nose_w=37, nose_mouth=12.5, mouth_w=52, lip_up=7.7, lip_low=9.8, mouth_chin=33)),
     "marco": who(M, .04, .44, .58, 1.75, "mx", "oval .3, long face .2, narrow head .25, wide chin .15, strong chin .2, cheekbones .35, narrow nose .2, long nose .1, wide mouth .45, big eyes .6, big ears .15, trained .1",
                face=dict(face_w=139.5, cheek_w=129, jaw_w=114, chin_w=45, eye_len=33, eye_open=12, eye_gap=33, eye_tilt=3, eye_nose=44.5, nose_w=36.5, nose_mouth=14, mouth_w=57, lip_up=6.5, lip_low=8.9, mouth_chin=35.5)),
@@ -163,7 +165,7 @@ CAST = {
                face=dict(face_w=140.5, cheek_w=133.5, jaw_w=120, chin_w=49.5, eye_len=31, eye_open=9.7, eye_gap=31, eye_tilt=-1, eye_nose=45, nose_w=38, nose_mouth=14, mouth_w=56.5, lip_up=5.2, lip_low=7.6, mouth_chin=45.5)),
     "denise": who(F, .32, .50, .50, 1.66, "dark", "oval .4, cheekbones .45, aged .1, broad nose .1, lips .35, wide mouth .35, big eyes .4, eyes up .3, lean face .1",
                face=dict(face_w=133, cheek_w=120.5, jaw_w=99, chin_w=38.5, eye_len=33, eye_open=12.1, eye_gap=32, eye_tilt=5, eye_nose=41.5, nose_w=36.5, nose_mouth=12.5, mouth_w=52.5, lip_up=8.3, lip_low=10.5, mouth_chin=36.5)),
-    "diaz": who(F, .10, .44, .58, 1.66, "mx", "oval .4, cheekbones .4, narrow chin .15, narrow nose .2, lips .25, wide mouth .2, big eyes .5, eyes up .35",
+    "diaz": who(F, .10, .44, .58, 1.66, "mx", "oval .4, cheekbones .4, narrow chin .15, narrow nose .2, lips .25, wide mouth .2, big eyes .5, eyes up .35, bust .42",
                face=dict(face_w=132.5, cheek_w=119, jaw_w=99, chin_w=38, eye_len=32.5, eye_open=12, eye_gap=32.5, eye_tilt=6, eye_nose=42, nose_w=35.5, nose_mouth=12.5, mouth_w=52, lip_up=7.9, lip_low=10.1, mouth_chin=34.5)),
     "grant": who(M, .18, .54, .78, 1.86, "dark", "square .25, strong chin .2, cheekbones .35, broad nose .25, wide wings .2, lips .25, wide mouth .25, big eyes .25, trained .4, neck .4, shoulders .35, wide chin .15",
                face=dict(face_w=140, cheek_w=128.5, jaw_w=115, chin_w=46, eye_len=31.5, eye_open=11.3, eye_gap=33.5, eye_tilt=2, eye_nose=43, nose_w=38.5, nose_mouth=14, mouth_w=54.5, lip_up=7.2, lip_low=9.6, mouth_chin=44)),
@@ -200,6 +202,24 @@ CAST = {
     "lizzie": who(F, .06, .40, .52, 1.67, "pale", "oval .45, round .15, cheekbones .45, cheeks .1, narrow chin .25, narrow nose .6, narrow wings .4, fine tip .4, tip up .2, lips .2, wide mouth .45, big eyes .55, eyes up .25, short nose .1"),
     # (a colleague one meets only on the screen of a video call)
     "sara": who(F, .07, .42, .50, 1.66, "cafe", "oval .5, cheekbones .4, narrow chin .2, narrow nose .1, lips .35, wide mouth .45, big eyes .55, eyes up .35"),
+    # ---- whom one talks to in the street (town/neighbours.ts), all grown up: Paola, a friend from school days; Ximena, who gives the party; Doña Mari with her flowers; Doña Queta; Renata, a tourist; Nayeli, who teaches surfing
+    "lucy": who(F, .07, .41, .48, 1.67, "pale", "oval .5, heart .1, cheekbones .4, narrow chin .25, narrow nose .45, fine tip .3, tip up .15, lips .3, wide mouth .45, big eyes .34, eyes up .35, bust .55",
+               face=dict(face_w=131.5, cheek_w=119.5, jaw_w=95.5, chin_w=35.5, eye_len=34.5, eye_open=13.4, eye_gap=33, eye_tilt=7, eye_nose=42, nose_w=31.5, nose_tip=0.8, nose_mouth=12.5, mouth_w=53.5, lip_up=8, lip_low=10.2, mouth_chin=31.5)),
+    "sophie": who(F, .10, .45, .48, 1.65, "mx", "oval .4, round .1, cheekbones .45, narrow chin .2, narrow nose .3, lips .4, wide mouth .5, big eyes .34, eyes up .4, bust .72",
+               face=dict(face_w=132.5, cheek_w=121, jaw_w=96.5, chin_w=36, eye_len=35, eye_open=13.4, eye_gap=33, eye_tilt=7, eye_nose=41, nose_w=33.5, nose_mouth=12.5, mouth_w=54, lip_up=8.6, lip_low=10.9, mouth_chin=32)),
+    "mrs_lee": who(F, .66, .58, .42, 1.56, "maya", "round .4, full face .12, cheeks .3, aged .22, cheekbones .25, short nose .1, round tip .15, lips .2, wide mouth .3, big eyes .35, old bust .60, bust .20",
+               face=dict(face_w=133, cheek_w=125.5, jaw_w=103, chin_w=39, eye_len=32.5, eye_open=11.8, eye_gap=32.5, eye_tilt=4, eye_nose=40, nose_w=35.5, nose_mouth=12.5, mouth_w=53, lip_up=7.4, lip_low=9.6, mouth_chin=35)),
+    "queta": who(F, .74, .52, .42, 1.54, "maya", "oval .3, round .2, cheeks .2, aged .3, cheekbones .35, broad nose .1, lips .1, wide mouth .3, big eyes .3, old bust .45",
+               face=dict(face_w=132.5, cheek_w=123, jaw_w=101, chin_w=38.5, eye_len=32.5, eye_open=11.4, eye_gap=32.5, eye_tilt=3, eye_nose=41.5, nose_w=36, nose_mouth=13, mouth_w=52.5, lip_up=6.6, lip_low=8.8, mouth_chin=35.5)),
+    "renata": who(F, .08, .42, .48, 1.66, "mix", "oval .5, cheekbones .35, cheeks .1, narrow chin .2, narrow nose .35, tip up .1, lips .3, wide mouth .45, big eyes .34, eyes up .25, bust .48",
+               face=dict(face_w=132, cheek_w=120.5, jaw_w=96, chin_w=36, eye_len=34.5, eye_open=13.5, eye_gap=33.5, eye_tilt=5, eye_nose=42, nose_w=32.5, nose_tip=0.6, nose_mouth=12.5, mouth_w=53, lip_up=8, lip_low=10.2, mouth_chin=32)),
+    "surf": who(F, .06, .42, .64, 1.68, "mx", "oval .45, cheekbones .45, narrow chin .2, narrow nose .3, lips .3, wide mouth .5, big eyes .34, eyes up .35, bust .62",
+               face=dict(face_w=133, cheek_w=119.5, jaw_w=96, chin_w=36, eye_len=35, eye_open=13.4, eye_gap=33.5, eye_tilt=6, eye_nose=41.5, nose_w=32.5, nose_mouth=12.5, mouth_w=54, lip_up=8, lip_low=10.2, mouth_chin=32)),
+    # Don Pancho, an old neighbour; Don Efraín, who keeps the ruins
+    "frank": who(M, .74, .46, .44, 1.69, "mix", "oval .2, long face .2, aged .32, cheeks .15, long nose .3, narrow nose .1, wide mouth .2, big ears .35, big eyes .2, eyes down .15, belly .18",
+               face=dict(face_w=141, cheek_w=129.5, jaw_w=112.5, chin_w=44.5, eye_len=31, eye_open=10.6, eye_gap=34, eye_tilt=0, eye_nose=46.5, nose_w=38, nose_mouth=14, mouth_w=55, lip_up=5.9, lip_low=8.3, mouth_chin=38)),
+    "custodio": who(M, .70, .52, .56, 1.70, "maya", "square .2, round .15, aged .38, cheekbones .3, broad nose .3, wide wings .2, wide mouth .2, big ears .3, big eyes .2, belly .18, neck .1",
+               face=dict(face_w=143.5, cheek_w=132, jaw_w=117, chin_w=46.5, eye_len=30.5, eye_open=10.4, eye_gap=33.5, eye_tilt=0, eye_nose=44, nose_w=41, nose_mouth=14, mouth_w=55, lip_up=6.4, lip_low=8.9, mouth_chin=38)),
     "vale": who(F, 0, .46, .5, 1.34, "mx", "round .35, cheeks .25, tip up .2, short nose .15, wide mouth .2, big eyes .35", kid=.95, baby=.06, ideal=0),
     "diego": who(M, 0, .40, .5, 1.45, "maya", "oval .3, cheekbones .1, short nose .1, wide mouth .25, big eyes .25, big ears .2", kid=.9, ideal=0),
     "santi": who(M, 0, .55, .5, 1.17, "mx", "round .5, cheeks .45, tip up .25, short nose .25, big eyes .45, big ears .15", kid=1, baby=.34, ideal=0),

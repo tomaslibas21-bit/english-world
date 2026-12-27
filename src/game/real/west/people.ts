@@ -8,7 +8,7 @@ export function westfolk(few: boolean): Spot[] {
   const L: Spot[] = [
     // Don Efraín, the keeper of the ruins: straw hat, white moustache, guayabera; Citlali before her easel, drawing; Doña Rosario by the bench with her thread; Inés at the cenote with her list
     { who: "nacho", x: -121.0, z: -65.7, rot: 2.34, move: "wait", t: 3, busy: { do: "drink" }, wear: { skin: "#a8734b", hair: "#9a958f", top: "#f4efe2", bottom: "#6b5a44" } },
-    { who: "itzel", x: -129.9, z: -66.27, rot: P - 0.12, move: "shift", t: 2, busy: { do: "order" }, wear: { skin: "#b9814f", hair: "#1f1a17", top: "#e9f2f7", bottom: "#3a5a78" } },
+    { who: "itzel", x: -129.84, z: -66.36, rot: P - 0.12, move: "shift", t: 2, busy: { do: "draw", at: [RU.x + RU.easel.x, 1.245, RU.z + RU.easel.z + 0.318], face: [0, 0.1] }, wear: { skin: "#b9814f", hair: "#1f1a17", top: "#e9f2f7", bottom: "#3a5a78" } },
     { who: "rosa", x: -135.7, z: -64.8, rot: P / 2, move: "wait", t: 6, size: 1.0, busy: { do: "basket" }, wear: { skin: "#a8734b", hair: "#e6e0d8", top: "#f9f3ee", bottom: "#f6f0ea" }, print: [2, 0, "#c8352a"] },
     { who: "surf", x: -122.4, z: -1.4, rot: P / 2, move: "hip", t: 1, busy: { do: "order" }, wear: { skin: "#a9704e", hair: "#372820", top: "#287e79", bottom: "#bf965f" } },
     // visitors

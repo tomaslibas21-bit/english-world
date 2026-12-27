@@ -113,8 +113,8 @@ def pack(name, files, dst, soft=0.0):
     """Cuts every picture out and writes the film, large and small. The last pictures go over into the first, so that the joint can't be seen."""
     for k, f in files.items():
         L = list(frames(f)); J = 8; n = len(L); cut = Cut(L[0], soft); edge = [0, 0]; tag = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", "-color_range", "tv"]
-        enc = lambda out, scale, crf: ["-map", "0:v", "-vf", f"scale={scale}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-g", "12", "-keyint_min", "12", "-sc_threshold", "0", "-bf", "2", *tag, "-movflags", "+faststart", "-an", out]
-        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H + H // 2}", "-r", "24", "-i", "-", *enc(f"{dst}/{name}-{k}.mp4", f"{W}:{H + H // 2}", 20), *enc(f"{dst}/{name}-{k}-s.mp4", "504:1344", 22)], stdin=subprocess.PIPE)
+        enc = lambda out, scale, crf: ["-map", "0:v", "-vf", f"scale={scale}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "veryslow", "-crf", str(crf), "-g", "12", "-keyint_min", "12", "-sc_threshold", "0", "-bf", "2", *tag, "-movflags", "+faststart", "-an", out]
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H + H // 2}", "-r", "24", "-i", "-", *enc(f"{dst}/{name}-{k}.mp4", f"{W}:{H + H // 2}", 23), *enc(f"{dst}/{name}-{k}-s.mp4", "504:1344", 24)], stdin=subprocess.PIPE)  # (nobody sees a difference to 20 and 22, which need half as much again)
         for i, x in enumerate(L):
             if i >= n - J: t = (i - (n - J) + 1) / (J + 1); x = cv2.addWeighted(x, 1 - t, L[0], t, 0)
             col, a = cut(x); edge[0] = max(edge[0], int(a[200:900, 0].max())); edge[1] = max(edge[1], int(a[200:900, -1].max())); m = cv2.resize(a, (W, H // 2), interpolation=cv2.INTER_AREA); p.stdin.write(cv2.cvtColor(np.vstack([col, cv2.merge([m] * 3)]), cv2.COLOR_BGR2RGB).tobytes())
