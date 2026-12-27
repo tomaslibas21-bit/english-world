@@ -9,11 +9,11 @@ import type { Tier } from "../materials";
 import type { Field, Speech } from "../person";
 import { warm } from "../shaders/warm";
 
-export const NEIGHBOURS = new Set(["lucy", "sophie", "mrs_lee", "queta", "renata", "surf", "frank", "custodio", /* (only in Maple Harbor) */ "hana", "earl"]);
+export const NEIGHBOURS = new Set(["lucy", "sophie", "mrs_lee", "queta", "renata", "surf", "frank", "custodio", /* (only in Maple Harbor) */ "hana", "earl", "maren"]);
 /** Who sits: at a table (how high it is, how far its edge is before them), or, null, with their hands in their lap. (Nobody yet: the lotería's own Doña Toña has other hair than the one on the square and in her film.) */
 const SITS: Record<string, { y: number; z: number } | null> = {};
 /** Who stands a little further back than the game has them (m): Nayeli leaned with her chest on the counter. */
-const BACK: Record<string, number> = { surf: 0.20 };
+const BACK: Record<string, number> = { surf: 0.20, maren: 0.20 };
 export interface NeighbourHost { renderer: THREE.WebGLRenderer; tier: Tier; scene: THREE.Scene; group: THREE.Group; field?: Field; /** how high the ground is */ floor(x: number, z: number): number; /** somebody's figure is thrown away */ gone?(root: THREE.Object3D): void }
 interface Person { id: string; ch: { root: THREE.Object3D } & Speaks }
 interface Kept { n: Npc; voice: Voice; line: Speech | null; gaze: THREE.Vector3; shade: THREE.Group; /** who stands there otherwise, and where */ stand: { o: One; x: number } | null; on: boolean; t: number }

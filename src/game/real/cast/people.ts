@@ -269,6 +269,8 @@ export const PEOPLE: Record<string, Look> = {
   earl: { face: { scalp: "#c4b2a0", skin: "#b77c63", irises: ["#2d3436", "#5c6b6a", "#86938e"], wide: 11.7, lash: 0.5 }, hair: photo("#c4beb3", "#e9e4da"), hat: { cap: ["#94836d", "#4a4037"] },
     wear: { top: shirt("#e6dbc4", { print: ["check", ["#e6dbc4", "#7c3f3f", "#4d6660"]], buttons: "#cbbd9f", neck: { v: 1.338, wide: 0.030, r: 0.067, front: 1.368 }, points: 0.039, sleeves: 0, loose: 0.7, pockets: [{ x: 0.092, y: 1.165, w: 0.090, h: 0.105 }] }), over: { color: "#6d5747", cloth: "knit", sleeves: 1.93, hem: 0.86, open: [0.050, 1.12, 0.066], band: 0.030, roll: 0.046, loose: 0.75, creases: 1.0, waist: 1.05, buttons: [[1.080, 1.005, 0.930], "#33251d", 0.082] }, bottom: trousers("#4a433b", "#3a2820", { buckle: "#a99f90" }), shoes: "#3f2c20" }, nature: { warm: 1.4, lively: 0.65, beam: 0.1, wake: 0.04, smiling: 0.5, glad: 0.6 }, work: null, stand: "paper", side: -1, thing: ["paper", "#e8e1cf"] },
 };
+// (Maren Pike, who teaches surfing in the live Maple Harbor, is Nayeli's figure, as nearly everybody there is one of ours under another name)
+PEOPLE.maren = { ...PEOPLE.surf, body: "surf" };
 // (what those who wear their name are called in Maple Harbor)
 if (EDITION.id === "en") for (const [id, name] of Object.entries({ chloe: "Chloe", okafor: "Okafor", aaron: "Aaron", olivia: "Olivia", ben: "Ben", walter: "Walter", priya: "Priya", kevin: "Kevin", nina: "Nina", jake: "Jake", emily: "Emily", denise: "Denise", diaz: "Diaz", grant: "Grant", maria: "Maria", carter: "Carter", jordan: "Jordan" })) {
   const w = PEOPLE[id].wear; w.with = w.with?.map((e) => ("name" in e ? { ...e, name } : e));
