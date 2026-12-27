@@ -18,7 +18,7 @@
 }
 /* The asterisk and save-on-tap area are separate buttons. */
 .npc-caption-text { position: relative; }
-.npc-caption-tap { position: absolute; inset: 0; border-radius: inherit; background: transparent; }
+.npc-caption-tap { position: absolute; inset: 0; border: 0; border-radius: inherit; background: transparent; }
 .npc-caption-text .street-bubble-copy { position: relative; }
 .npc-caption-text .nat-star { pointer-events: auto; z-index: 1; }
 .npc-caption-text:has(.npc-caption-tap:hover) { color: var(--accent-strong); }
