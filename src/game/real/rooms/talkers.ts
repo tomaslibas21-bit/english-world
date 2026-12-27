@@ -14,7 +14,7 @@ export interface Speaker { id: string; ch: { root: THREE.Object3D } & Speaks }
 interface One { n: Npc; work: Npc["work"]; voice: Voice; line: Speech | null; gaze: THREE.Vector3; t: number }
 const v = new THREE.Vector3(), d = new THREE.Vector3(), ball = new THREE.Sphere(new THREE.Vector3(), 1.15), view = new THREE.Frustum(), m = new THREE.Matrix4();
 /** The pictures and shapes of a room's people come down before its door opens. */
-export function fetchTalkers(at: string, tier: Tier, id: string) { const L = PLANS[id]?.npcs ?? []; if (!L.length) return; const s = tier === "pc" ? "" : "-s", b = `${at}cast/`; void import("../cast").then(({ isCast }) => { const ids = L.map((n) => n.npc).filter(isCast); if (ids.length) for (const f of ["cast.bin", `skin${s}.webp`, "marks.webp", `relief${s}.webp`, "lines.webp", ...ids.map((x) => x + ".bin")]) void fetch(b + f).catch(() => 0); }).catch(() => 0); }
+export function fetchTalkers(at: string, tier: Tier, id: string) { const L = PLANS[id]?.npcs ?? []; if (!L.length) return; const s = tier === "pc" ? "" : "-s", b = `${at}cast/`; void import("../cast").then(({ isCast, fileOf }) => { const ids = L.map((n) => n.npc).filter(isCast).map(fileOf); if (ids.length) for (const f of ["cast.bin", `skin${s}.webp`, "marks.webp", `relief${s}.webp`, "lines.webp", ...ids.map((x) => x + ".bin")]) void fetch(b + f).catch(() => 0); }).catch(() => 0); }
 
 /** One stands before this room's door (`on`), or has walked on: its people are begun beside the page, or let go of again. */
 export function expectTalkers(tier: Tier, id: string, on = true) { const L = (PLANS[id]?.npcs ?? []).map((n) => n.npc); if (L.length) void import("../cast").then((m) => { if (on) m.awaited(tier, L); else m.unawaited(tier, L); }).catch(() => 0); }
