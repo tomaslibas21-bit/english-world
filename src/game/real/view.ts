@@ -32,7 +32,7 @@ type Post = [number, number, number, number];
 function side(p: Piece): [number, number, number, number] | null {
   if (p.o.fine || p.mat === "rubber" || p.mat === "cloth" || Math.min(p.w, p.h) > 0.2 || Math.max(p.w, p.h) < 1.9) return null; let a = 1e9, b = -1e9, c = 1e9, d = -1e9, lo = 1e9, hi = -1e9; for (let i = 0; i < p.pos.length; i += 3) { a = Math.min(a, p.pos[i]); b = Math.max(b, p.pos[i]); lo = Math.min(lo, p.pos[i + 1]); hi = Math.max(hi, p.pos[i + 1]); c = Math.min(c, p.pos[i + 2]); d = Math.max(d, p.pos[i + 2]); } return lo < 1.2 && hi - lo > 1.9 && Math.max(b - a, d - c) < 0.2 ? [(a + b) / 2, (c + d) / 2, Math.max(b - a, d - c) / 2, hi] : null;
 }
-export interface Sight { posts: Post[]; slim: Post[]; bars: Post[]; t: Float32Array; from: Int32Array; list: Int32Array; x0: number; z0: number; w: number; h: number }
+export interface Sight { posts: Post[]; slim: Post[]; bars?: Post[]; t: Float32Array; from: Int32Array; list: Int32Array; x0: number; z0: number; w: number; h: number }
 const cell = (v: number, o: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - o) / G)));
 export class View {
   /** posts, columns and trunks: x, z, radius, height */
@@ -47,7 +47,7 @@ export class View {
   get size() { return this.t.length / 9; }
   /** All it has worked out, as plain numbers: the town's is made beside the page (town/shapes.ts) and sent there. */
   get sight(): Sight { const { posts, slim, bars, t, from, list, x0, z0, w, h } = this; return { posts, slim, bars, t, from, list, x0, z0, w, h }; }
-  static of(s: Sight): View { return Object.assign(Object.create(View.prototype) as View, s, { n: 0, seen: new Int32Array(s.t.length / 9) }); }
+  static of(s: Sight): View { return Object.assign(Object.create(View.prototype) as View, s, { bars: s.bars ?? [], n: 0, seen: new Int32Array(s.t.length / 9) }); }
   private span(x0: number, x1: number, z0: number, z1: number) { return [cell(x0, this.x0, this.w), cell(x1, this.x0, this.w), cell(z0, this.z0, this.h), cell(z1, this.z0, this.h)]; }
   /** how far one gets from a towards b (0 to 1) */
   private hit(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
