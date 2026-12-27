@@ -40,12 +40,13 @@ describe("the beat of the look's pictures", () => {
   it("a Mac's chip that is held down gets its long break within three seconds, a hitch or two none", () => {
     vi.stubGlobal("navigator", { userAgent: "Macintosh; Intel Mac OS X", hardwareConcurrency: 10 }); vi.stubGlobal("location", { search: "" }); vi.stubGlobal("document", { hidden: false }); vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     try {
-      const gl = { getExtension: () => null, fenceSync: () => null, flush: () => {}, RENDERER: 1, getParameter: () => "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro)" }, r = { getContext: () => gl, getDrawingBufferSize: (v: { x: number; y: number }) => Object.assign(v, { x: 3456, y: 1840 }) } as unknown as WebGLRenderer;
+      let slow = false; const gl = { getExtension: () => null, isContextLost: () => false, fenceSync: () => ({}), deleteSync: () => {}, flush: () => {}, TIMEOUT_EXPIRED: 1, clientWaitSync: () => (slow ? 1 : 2), RENDERER: 1, getParameter: () => "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro)" }, r = { getContext: () => gl, getDrawingBufferSize: (v: { x: number; y: number }) => Object.assign(v, { x: 3456, y: 1840 }) } as unknown as WebGLRenderer;
       for (const making of [false, true]) {
         const b = new Beat(), p = new Pace(r, b), asked: number[] = [], long = b.relieve.bind(b); expect(b.rest).toBeGreaterThan(100); const px = p.px; b.relieve = (t) => { const ok = long(t); if (ok) asked.push(t); return ok; };
         let t = 1000; const go = (seconds: number, ms: (i: number) => number) => { for (let i = 0, end = t + seconds * 1000; t < end; i++) { t += ms(i); p.frame(t, true, false, 3, 1, making); } };
-        go(6, () => 16.7); go(1.2, (i) => (i % 9 ? 16.7 : 70)); go(4, () => 16.7); expect(asked).toEqual([]); /* (what is new comes and goes) */
-        const from = t; go(3.2, (i) => (i % 3 ? 16.7 : 33.3)); expect(asked.length).toBe(1); expect(asked[0] - from).toBeLessThan(3000); expect(p.px).toBe(px); /* (and not with fewer points) */
+        slow = false; go(6, () => 16.7); go(1.2, (i) => (i % 9 ? 16.7 : 70)); go(4, () => 16.7); expect(asked).toEqual([]); /* (what is new comes and goes) */
+        slow = true; const from = t; go(3.2, (i) => (i % 3 ? 16.7 : 33.3)); expect(asked.length).toBe(1); expect(asked[0] - from).toBeLessThan(3000); expect(p.px).toBe(px); /* (and not with fewer points) */
+        slow = false; go(40, (i) => (i % 3 ? 16.7 : 33.3)); expect(asked.length).toBe(1); /* (another program keeps the Mac busy: no long break for that) */
       }
     } finally { vi.unstubAllGlobals(); }
   });
