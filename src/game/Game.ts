@@ -4135,7 +4135,9 @@ export class Game implements GameApi {
       void until.catch((e) => console.warn("cinematic recovery", e)).finally(() => lift(v));
     };
     const veil = show();
-    const done = () => { patience(); lift(veil); };
+    // (the film begins once all is ready behind it. Nobody waits longer than half a minute for that: then it begins, and the rest is made meanwhile, as well as it goes)
+    const enough = film ? window.setTimeout(() => { if (film.there) void film.begin(); }, 30000) : 0;
+    const done = () => { clearTimeout(enough); patience(); lift(veil); };
     void import("./real/cinematic").then((m) => (veil.step(0.12), m.cinematic({
       signal, renderer: this.renderer, camera: () => this.rig.cam, player: () => this.player.root,
       boards: () => ({
@@ -4192,9 +4194,10 @@ export class Game implements GameApi {
       await c.rehearse((k) => veil.step(0.45 + k * 0.25));
       if (signal.aborted) return;
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
-      if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight || film?.on) await whole; } // (the flight shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
+      if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight || film?.there) await whole; } // (a flight that is drawn live shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
       veil.step(1);
-      if (!film?.on) { film?.cancel(); this.flightFilm = undefined; return; }
+      if (signal.aborted) return;
+      if (!film || !(await film.begin())) { this.flightFilm = undefined; return; }
       // The flight is a film, and everything is ready behind it: when it is over (or cut short) its last picture melts into the airport's hall.
       await film.over; if (signal.aborted) return;
       this.flightFilm = undefined; this.lookWaits = false; this.enterZone("airport", ARRIVAL, true);
