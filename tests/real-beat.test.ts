@@ -50,4 +50,14 @@ describe("the beat of the look's pictures", () => {
       }
     } finally { vi.unstubAllGlobals(); }
   });
+  it("is back at sixty a few seconds after another program was busy, and tries more and more seldom while it still is", () => {
+    vi.stubGlobal("navigator", { userAgent: "Macintosh; Intel Mac OS X", hardwareConcurrency: 10 }); vi.stubGlobal("location", { search: "" }); vi.stubGlobal("document", { hidden: false }); vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    try {
+      const gl = { getExtension: () => null, isContextLost: () => false, fenceSync: () => ({}), deleteSync: () => {}, flush: () => {}, TIMEOUT_EXPIRED: 1, clientWaitSync: () => 2, RENDERER: 1, getParameter: () => "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro)" }, r = { getContext: () => gl, getDrawingBufferSize: (v: { x: number; y: number }) => Object.assign(v, { x: 3456, y: 1840 }) } as unknown as WebGLRenderer;
+      const b = new Beat(), p = new Pace(r, b), px = p.px; let t = 1000, tries = 0, was = false; const go = (seconds: number, bad: boolean) => { for (let i = 0, end = t + seconds * 1000; t < end; i++) { t += b.half ? 33.4 : bad ? (i % 2 ? 41 : 22) : 16.7; p.frame(t, true, false, 3, 1, false); if (was && !b.half) tries++; was = b.half; } };
+      go(10, false); expect(b.half).toBe(false); go(90, true); expect(tries).toBeGreaterThan(1); expect(tries).toBeLessThan(6);
+      const c = new Beat(), q = new Pace(r, c); let u = 1000, back = 0; const on = (seconds: number, bad: boolean) => { for (let i = 0, end = u + seconds * 1000; u < end; i++) { u += c.half ? 33.4 : bad ? (i % 2 ? 41 : 22) : 16.7; q.frame(u, true, false, 3, 1, false); if (!c.half && !back && !bad) back = u; } };
+      on(5, false); back = 0; for (let k = 0; k < 40 && !c.half; k++) on(1, true); expect(c.half).toBe(true); const from = u; on(60, false); expect(back - from).toBeLessThan(6000); expect(c.half).toBe(false); expect(q.px).toBeLessThanOrEqual(px); /* (and with as many points as before within a minute) */
+    } finally { vi.unstubAllGlobals(); }
+  });
 });
