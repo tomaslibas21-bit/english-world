@@ -62,13 +62,15 @@ for f in [f for c in CODE for f in files(c)]:
 GREG = [("export const office: RoomSpec = {", "/** Greg has turned his chair to the screen (the way it looks): towards Vanessa and the learner; with his chair straight at the table one talked to his side. */\nconst TO_SCREEN = -1.88;\nexport const office: RoomSpec = {"),
   ("stands: { brooks: [-7.45, -3.9] }, chairs:", "stands: { brooks: [-7.45, -3.9] }, faces: { greg: TO_SCREEN }, chairs:"), ("caneChair(k, -6.1, -3.95, P, {", "caneChair(k, -6.1, -3.95, TO_SCREEN, {"),
   ("    // ---- the rooms of glass\n", """    yield; R.wall("back", () => k.poly("hood", [4.42, 2.38, -0.45], [1, 0, 0], [0, 1, 0], Array.from({ length: 18 }, (_, i): [number, number] => { const a = (i / 18) * 2 * P, l = i % 2 ? 1 : 0.84; return [Math.cos(a) * 0.29 * l, Math.sin(a) * 0.33 * l]; }), [], { tint: [0.3, 0.3, 0.3], lm: 0.05, part: "tree" })); /* (a twig outside: the sun would stand right in Greg's face now that he sits towards the screen) */\n    // ---- the rooms of glass\n""")]
-t = os.path.join(other, R + "rooms/linea.ts"); q = open(t).read() if os.path.exists(t) else ""
-if q and "TO_SCREEN" not in q:
-    if all(q.count(a) == 1 for a, _ in GREG):
-        for a, b in GREG: q = q.replace(a, b)
-        print("changed ", R + "rooms/linea.ts (Greg's chair)")
-        if not dry: open(t, "w").write(q)
-    else: clash.append(R + "rooms/linea.ts (Greg's chair)")
+# Marco stood in the middle of a small table for two that only the look has: it goes, with what is laid on it (nobody sits there)
+MARCO = [("[[-2, -1.0], [2, -1.0]].entries()", "[[-2, -1.0]].entries()")], [("[-2,-1],[2,-1]].entries()", "[-2,-1]].entries()")]
+for f, L, done, what in ((R + "rooms/linea.ts", GREG, "TO_SCREEN", "Greg's chair"), (R + "rooms/trattoria.ts", MARCO[0], MARCO[0][0][1], "no table where Marco stands"), (R + "maple/r-trattoria.ts", MARCO[1], MARCO[1][0][1], "nothing laid on it")):
+    t = os.path.join(other, f); q = open(t).read() if os.path.exists(t) else ""
+    if not q or done in q: continue
+    if not all(q.count(a) == 1 for a, _ in L): clash.append(f"{f} ({what})"); continue
+    for a, b in L: q = q.replace(a, b)
+    print("changed ", f, f"({what})")
+    if not dry: open(t, "w").write(q)
 k = 0
 for f in [f for c in DATA for f in files(c)]:
     t = os.path.join(other, f)
