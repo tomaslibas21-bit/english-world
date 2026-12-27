@@ -2,7 +2,7 @@
 // makes its own code for it: a first picture with three hundred new things in it stands still for as long as all of that takes. One thing after the other (turns.ts), so it can be done
 // behind the title page and behind the flight. Its program has to be there already (warm.ts), or the page would wait for it here.
 import * as THREE from "three";
-import { anew, bare, halfSamples, thinShadow } from "../thrift";
+import { anew, bare, thinShadow } from "../thrift";
 import { bits, pictures } from "../turns";
 import { lights } from "./warm";
 
@@ -20,7 +20,7 @@ function alone(o: Drawn, cam: THREE.Camera, draw: () => void) {
 }
 /** A picture of `scene` with nothing in it but its lights and `things`; `shade`: what is drawn when a picture has its turn for the shades (as a rule neither the sun's nor a room's). */
 function picture(r: THREE.WebGLRenderer, pc: boolean, scene: THREE.Scene, cam: THREE.Camera, things: THREE.Object3D[], shade: () => void = none) {
-  if (pc && !film) { anew(() => { film?.dispose(); film = null; }); film = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: halfSamples(r, 4) }); film.depthTexture = new THREE.DepthTexture(8, 8); } // (of the same kind as the computers' film, stage.ts `Film`; phones draw to the page itself)
+  if (pc && !film) { anew(() => { film?.dispose(); film = null; }); film = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); film.depthTexture = new THREE.DepthTexture(8, 8); } // (of the same kind as the computers' film, stage.ts `Film`, down to the one look at each point: the card makes its code anew for another number of them, up to 0.3 seconds for one thing, and the page stands still meanwhile; phones draw to the page itself)
   const lit = lights(scene), lent = (lit as THREE.DirectionalLight[]).filter((l) => l.castShadow && l.shadow && !l.shadow.map), sh = r.shadowMap as unknown as { render: () => void }, was = { rt: r.getRenderTarget(), tone: r.toneMapping, on: r.shadowMap.enabled, type: r.shadowMap.type, clear: r.autoClear, shade: sh.render, all: scene.children, port: r.getViewport(new THREE.Vector4()) };
   try {
     r.setRenderTarget(pc ? film : null); if (!pc) r.setViewport(0, 0, 8, 8); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false; sh.render = shade;
