@@ -629,7 +629,7 @@ export const rental: SituationDef = {
     ] },
     fuel_q: { patterns: [
       "[lo] (tengo que | hay que | debo) (devolver | regresar | entregar) (lleno | con el @tank lleno) #h:q_fuel",
-      "(tengo que | hay que | debo) (devolverlo | regresarlo | entregarlo | llenarlo) [lleno | con el @tank lleno]",
+      "(tengo que | hay que | debo) (devolverlo | regresarlo | entregarlo | llenarlo) [lleno | con el @tank lleno] #h:q_fuel",
       "(viene | esta | me lo dan | lo entregan) con el @tank lleno", "(viene | esta | lo entregan) lleno", "el @tank (esta | viene) lleno", "cual es la politica de (gasolina | combustible)",
       "(hay | donde hay | donde esta) (una | la) gasolinera [cerca | por aqui | mas cercana] #h:q_gas_station",
       "donde (puedo | hay que) (cargar | poner | echar) gasolina", "hay gasolineras cerca",
@@ -701,7 +701,7 @@ export const rental: SituationDef = {
     ] },
     ret_q: { patterns: [
       "(cuando | que dia | a que hora) [lo] (tengo que | debo | hay que) (devolver | entregar | regresar) [el @car] #h:q_return",
-      "(cuando | a que hora) (lo devuelvo | lo entrego | lo regreso)", "[a que hora] (tengo que | debo) (devolverlo | entregarlo | regresarlo)",
+      "(cuando | a que hora) (lo devuelvo | lo entrego | lo regreso)", "(a que hora | cuando | que dia) (tengo que | debo) (devolverlo | entregarlo | regresarlo) #h:q_return",
       "que pasa si (llego tarde | me retraso | lo devuelvo tarde | lo entrego tarde) #h:q_late", "(hay | tienen) (tolerancia | tiempo de tolerancia | periodo de gracia)",
       "donde (lo devuelvo | lo entrego | lo dejo | se devuelve)", "(donde | a donde) (tengo que | debo | hay que) (devolverlo | entregarlo | regresarlo | traerlo)",
       // "¿Y si llego a las seis?" / "¿Lo puedo devolver en la noche?": after five, the grace hour and the extra day
@@ -1682,6 +1682,8 @@ export const rental: SituationDef = {
     { say: "¿Hay límite de kilometraje?", intent: "mileage_q" },
     { say: "¿Es automático?", intent: "auto_q" },
     { say: "¿Lo tengo que devolver lleno?", intent: "fuel_q" },
+    { say: "¿Tengo que devolverlo lleno?", intent: "fuel_q", step: "ret", not: ["ret_q"] },
+    { say: "¿A qué hora tengo que devolverlo?", intent: "ret_q" },
     { say: "¿Hay que dejar un depósito?", intent: "deposit_q" },
     { say: "No, gracias. Uso mi celular", intent: "extras_no", step: "extras", not: ["extras_yes"] },
     { say: "¿Me puede dar un GPS?", intent: "extras_yes", slots: { extra: "gps" } },

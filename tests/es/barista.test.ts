@@ -21,7 +21,7 @@ const genders = ["f", "m"] as const;
 const recorded = [
   ["¿Me da un latte, por favor?", "Mediano, por favor.", "Leche entera, por favor.", "Para aquí, por favor."],
   ["Quisiera un capuchino, por favor.", "Mediano, por favor.", "Con leche de avena, por favor.", "Para llevar, por favor."],
-  ["¿Me puede dar un americano?", "Grande, por favor.", "Sin leche, gracias.", "Y un cuernito, por favor.", "Me lo llevo."],
+  ["¿Puede darme un americano?", "Grande, por favor.", "Sin leche, gracias.", "Y un cuernito, por favor.", "Me lo llevo."],
   ["Voy a querer un chocolate.", "Chico, por favor.", "Me lo tomo aquí."],
   ["Quiero un moka, por favor.", "Grande, por favor.", "Leche de almendra, por favor.", "Y una dona, por favor.", "Es para llevar."],
   ["Para mí, un latte.", "Chico, por favor.", "Frío, por favor.", "Leche de avena, por favor.", "Para aquí, por favor."],

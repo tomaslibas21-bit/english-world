@@ -599,7 +599,7 @@ export const eveningHints: Record<string, HintGroup> = {
     { id: "me_cumbia_no", s: t("Gracias, | pero | prefiero | que | no.", "Thanks, | but | I-prefer | that | not.", "Thanks, but I'd rather not.") },
   ] },
   pc_end_wait_reply: { lt: "Ask to meet again or say goodbye", items: [
-    { id: "me_ask", s: t("¿Puedo | verte | otra vez?", "Can-I | see you | again?", "Can I see you again?") },
+    { id: "me_ask", s: t("¿Te | puedo | volver a ver?", "You | can I | see again?", "Can I see you again?") },
     { id: "me_thanks", s: t("Gracias | por | esta | noche.", "Thanks | for | this | night.", "Thanks for tonight.") },
     { id: "me_wait_no", s: t("Prefiero | dejarlo | aquí.", "I-prefer | to-leave-it | here.", "I'd rather leave it here.") },
   ] },

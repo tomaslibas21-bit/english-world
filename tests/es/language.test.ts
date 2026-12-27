@@ -222,6 +222,25 @@ describe("1. 'no' + a clitic + a verb keeps the 'no' on the verb", () => {
   });
 });
 
+describe("1b. the pronoun after the verb is the pronoun before it", () => {
+  it("'puede darme' is read as 'me puede dar', 'voy a pensarlo' as 'lo voy a pensar', 'está usándola' as 'la está usando'", () => {
+    const said = (s: string) => LANG.cliticsFirst!(toks(s))?.join(" ") ?? null;
+    expect(said("¿Puede darme un recibo?")).toBe("me puede dar un recibo");
+    expect(said("¿Puede mandármelo por correo?")).toBe("me lo puede mandar por correo");
+    expect(said("Voy a pensarlo.")).toBe("lo voy a pensar");
+    expect(said("¿A qué hora tengo que devolverlo?")).toBe("a que hora lo tengo que devolver");
+    expect(said("¿Alguien está usándola?")).toBe("alguien la esta usando");
+    expect(said("¿Me puede dar un recibo?")).toBeNull();
+    expect(said("Quiero la carne.")).toBeNull();
+    expect(said("Va a la playa.")).toBeNull();
+  });
+  it("a conversation written with 'me puede…' understands both", () => {
+    const nlu = buildNlu(SITUATION_BY_ID["s68-hotel"], GLOBAL, NPCS);
+    for (const say of ["¿Me puede pedir un taxi?", "¿Puede pedirme un taxi?"]) expect(nlu.parse(say).best?.segments.map((x) => x.intent), say).toEqual(["ask_taxi"]);
+    expect(nlu.probe("¿Puede pedirme un taxi?")).toBe("complete");
+  });
+});
+
 describe("2. 'no traigo' is a no", () => {
   const nlu = toy({ cash: ["(traigo | tengo) efectivo"] });
   it("a bare 'No traigo' answers '¿Trae efectivo?'", () => {

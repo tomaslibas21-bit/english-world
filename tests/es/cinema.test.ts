@@ -172,7 +172,7 @@ describe("Iván's box office", () => {
       expect(keys).toContain(key);
       expect(manifest[key]).toBeGreaterThan(0);
     }
-    expect(createHash("sha256").update(keys.sort().join("\n")).digest("hex")).toBe("8ebdb680602cf5e37dec58d3e5f514ba90aa36502b0fab49e9c92b5d528f1229");
+    expect(createHash("sha256").update(keys.sort().join("\n")).digest("hex")).toBe("74a0ad41b89e014412974e2d0b0d61150426753942d965b9b1903c94a213f850");
   });
 
   it("shows missing lines immediately and stamps the session once on completion", async () => {

@@ -1875,7 +1875,7 @@ export const date: SituationDef = {
     again: {
       lt: "Suggest meeting again", slot: "activity", examples: ["coffee", "movie", "dinner", "cenote"],
       items: [
-        { id: "ag_see", s: t("¿Puedo | verte | otra vez?", "Can I | see you | again?", "Can I see you again?") },
+        { id: "ag_see", s: t("¿Te | puedo | volver a ver?", "You | can I | see again?", "Can I see you again?") },
         { id: "ag_free", s: t("¿Estás | libre | el | sábado?", "Are you | free | on | Saturday?", "Are you free on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_activity", s: t("¿Te gustaría | {X} | el | sábado?", "Would you like | to {X} | on | Saturday?", "Would you like to {X} on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_id_love", s: t("¡Me encantaría!", "I'd love that!", "I'd love that!") },
