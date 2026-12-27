@@ -437,7 +437,7 @@ export const firstDay: SituationDef = {
     // --- hello ---------------------------------------------------------------------------------
     greet_new: [
       t("¡Hola! | ¿Eres | {m:nuevo|f:nueva} | aquí?", "Hi! | Are-you | new | here?", "Hi! Are you new here?"),
-      t("¡Hola! | Tú | debes | ser | {m:el|f:la} | {m:nuevo|f:nueva}, | ¿verdad?", "Hi! | You | must | be | the | new one, | right?", "Hi! You must be the new one, right?"),
+      t("¡Hola! | Tú | debes | ser | {m:el|f:la} | {m:nuevo|f:nueva}, | ¿verdad?", "Hi! | You | must | be | the | new one, | right?", "Hi! You must be the new hire, right?"),
     ],
     greet_help: [
       t("¡Hola! | ¿Te | ayudo | en | algo?", "Hi! | (To) you | I-help | in | something?", "Hi! Can I help you?"),
@@ -644,7 +644,7 @@ export const firstDay: SituationDef = {
     task_again: [t("Entonces, | ¿lo | puedes | hacer?", "So, | it | you-can | do?", "So, can you do that?")],
     show_system: [
       t("¡Claro! | Entras, | le das clic | a | “Nuevo” | y | luego | a | “Guardar”. | ¿Ves? | ¡Es | fácil!", "Sure! | You-log-in, | you-click | on | “New” | and | then | on | “Save”. | See? | It's | easy!",
-        "Sure! Log in, click “New”, then “Save”. See? It's easy!", { say: "¡Claro! Entras, le das clic a Nuevo y luego a Guardar. ¿Ves? ¡Es fácil!", spain: t("¡Claro! | Entras, | haces clic | en | “Nuevo” | y | luego | en | “Guardar”. | ¿Ves? | ¡Es | fácil!", "Sure! | You-log-in, | you-click | on | “New” | and | then | on | “Save”. | See? | It's | easy!", "Sure! Log in, click “New”, then “Save”. See? It's easy!") }),
+        "Sure! Log in, click “New,” then “Save.” See? It's easy!", { say: "¡Claro! Entras, le das clic a Nuevo y luego a Guardar. ¿Ves? ¡Es fácil!", spain: t("¡Claro! | Entras, | haces clic | en | “Nuevo” | y | luego | en | “Guardar”. | ¿Ves? | ¡Es | fácil!", "Sure! | You-log-in, | you-click | on | “New” | and | then | on | “Save”. | See? | It's | easy!", "Sure! Log in, click “New,” then “Save.” See? It's easy!") }),
     ],
     file_sent: [t("¡Listo! | Ya | te lo | mandé | por | correo.", "Done! | Already | it to you | I-sent | by | email.", "Done! I just emailed it to you.", { spain: t("¡Ya está! | Ya | te lo | he mandado | por | correo.", "Done! | Already | it to you | I've-sent | by | email.", "Done! I just emailed it to you.") })],
     which_file: [t("¡Claro! | ¿Cuál | archivo?", "Sure! | Which | file?", "Sure! Which file?", { spain: t("¡Claro! | ¿Qué | archivo?", "Sure! | Which | file?", "Sure! Which file?") })],
@@ -799,7 +799,7 @@ export const firstDay: SituationDef = {
     where3: {
       lt: "Ask something else about the office",
       items: [
-        { id: "q_home", s: t("¿A | qué | hora | salimos?", "At | what | time | we-leave?", "What time do we finish?") },
+        { id: "q_home", s: t("¿A | qué | hora | salimos?", "At | what | time | we-leave?", "What time do we get off work?") },
         { id: "q_who", s: t("¿Quién | es | ella?", "Who | is | she?", "Who's that?") },
         { id: "q_meeting", s: t("¿Dónde | está | la | sala de juntas?", "Where | is | the | meeting room?", "Where's the meeting room?", { flags: { 3: JUNTAS },
           neutral: t("¿Dónde | está | la | sala de reuniones?", "Where | is | the | meeting room?", "Where's the meeting room?", { flags: {} }) }),

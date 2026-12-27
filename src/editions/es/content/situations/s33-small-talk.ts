@@ -1065,7 +1065,7 @@ export const smallTalk: SituationDef = {
     frank_always: [
       t("Casi | todo | el | año, | sí. | Nada más | en | invierno | entra | un | norte | de vez en cuando | y | refresca.",
         "Almost | all | the | year, | yes. | Only | in | winter | comes-in | a | norte | once in a while | and | it-cools-down.",
-        "Most of the year, yes. Only in the winter a norte blows in now and then and cools things down.", { flags: { 10: F_NORTE }, spain: t("Casi | todo | el | año, | sí. | Solo | en | invierno | entra | un | norte | de vez en cuando | y | refresca.", "Almost | all | the | year, | yes. | Only | in | winter | comes-in | a | norte | once in a while | and | it-cools-down.", "Most of the year, yes. Only in the winter a norte blows in now and then and cools things down.", { flags: { 10: F_NORTE } }) }),
+        "Most of the year, yes. But in the winter, a norte blows in now and then and cools things down.", { flags: { 10: F_NORTE }, spain: t("Casi | todo | el | año, | sí. | Solo | en | invierno | entra | un | norte | de vez en cuando | y | refresca.", "Almost | all | the | year, | yes. | Only | in | winter | comes-in | a | norte | once in a while | and | it-cools-down.", "Most of the year, yes. But in the winter, a norte blows in now and then and cools things down.", { flags: { 10: F_NORTE } }) }),
     ],
     frank_rainy: [
       t("En | temporada | de | lluvias, | muchas | tardes | cae | un | aguacero. | Pero | rápido | se quita.", "In | season | of | rains, | many | afternoons | falls | a | downpour. | But | quickly | it-clears-up.",
@@ -1075,7 +1075,7 @@ export const smallTalk: SituationDef = {
     frank_hurricane: [
       t("La | temporada | de | huracanes | es | de | junio | a | noviembre. | No | todos | los | años | llega | uno, | pero | hay que | estar | pendiente.",
         "The | season | of | hurricanes | is | from | June | to | November. | Not | all | the | years | arrives | one, | but | one has to | be | watchful.",
-        "Hurricane season runs from June to November. One doesn't come every year, but you have to keep an eye out."),
+        "Hurricane season runs from June to November. We don't get one every year, but you have to keep an eye out."),
     ],
     frank_sargazo: [
       t("Depende. | Hay | temporadas | en | que | llega | mucho | sargazo, | y | otras | en | que | no hay | nada.",
@@ -1112,7 +1112,7 @@ export const smallTalk: SituationDef = {
       t("Y | entonces, | ¿de | dónde | viene?", "And | so, | from | where | you-come?", "So, where are you from?"),
     ],
     welcome_hood: [t("¡Ah, | pues | {m:bienvenido|f:bienvenida} | a | Puerto | Colibrí!", "Oh, | well | welcome | to | Puerto | Colibrí!", "Oh, well, welcome to Puerto Colibrí!")],
-    new_no_react: [t("¡Ay, | perdón! | Ya | me | falla | la | memoria. | ¡Ja!", "Oh, | sorry! | Already | (to) me | fails | the | memory. | Ha!", "Oh, sorry! My memory's not what it was. Ha!")],
+    new_no_react: [t("¡Ay, | perdón! | Ya | me | falla | la | memoria. | ¡Ja!", "Oh, | sorry! | Already | (to) me | fails | the | memory. | Ha!", "Oh, sorry! My memory's not what it used to be. Ha!")],
     frank_intro: [
       t("Por cierto, | yo | soy | Pancho, | para servirle. | Vivo | en | la | casa | rosa | de | la | esquina.", "By the way, | I | am | Pancho, | at your service. | I-live | in | the | house | pink | of | the | corner.",
         "I'm Pancho, by the way, at your service. I live in the pink house on the corner.", { flags: { 4: "para servirle: “at your service”, a courteous Mexican way to introduce yourself." },
@@ -1210,8 +1210,8 @@ export const smallTalk: SituationDef = {
         "Just check whether there's sargassum first: sometimes a lot of it washes up.", { flags: { 4: F_SARGAZO }, spain: t("Eso sí, | fíjese | si | hay | sargazo: | a veces | llega | mucho.", "Just one thing, | check | if | there's | sargassum: | sometimes | arrives | a lot.", "Just check whether there's sargassum first: sometimes a lot of it washes up.", { flags: { 4: F_SARGAZO } }) }),
     ],
     react_cenote: [
-      t("¡Ah, | qué | rico! | El | agua | del | cenote | es | bien | fresquita.", "Oh, | how | nice! | The | water | of the | cenote | is | very | nice and cool.", "Oh, lovely! The water in a cenote is so refreshing.",
-        { flags: { 6: "cenote: a natural pool in a limestone sinkhole, typical of the Yucatán.", 8: "bien before an adjective: “very”.", 9: "fresquita: fresca + -ita, “nice and cool”." }, spain: t("¡Ah, | qué | maravilla! | El | agua | del | cenote | está | muy | fresquita.", "Oh, | how | wonderful! | The | water | of the | cenote | is | very | nice and cool.", "Oh, lovely! The water in a cenote is so refreshing.", { flags: { 6: "cenote: a natural pool in a limestone sinkhole, typical of the Yucatán.", 9: "fresquita: fresca + -ita, “nice and cool”." } }) }),
+      t("¡Ah, | qué | rico! | El | agua | del | cenote | es | bien | fresquita.", "Oh, | how | nice! | The | water | of the | cenote | is | very | nice and cool.", "Oh, nice! The water in a cenote is so refreshing.",
+        { flags: { 6: "cenote: a natural pool in a limestone sinkhole, typical of the Yucatán.", 8: "bien before an adjective: “very”.", 9: "fresquita: fresca + -ita, “nice and cool”." }, spain: t("¡Ah, | qué | maravilla! | El | agua | del | cenote | está | muy | fresquita.", "Oh, | how | wonderful! | The | water | of the | cenote | is | very | nice and cool.", "Oh, how wonderful! The water in a cenote is so refreshing.", { flags: { 6: "cenote: a natural pool in a limestone sinkhole, typical of the Yucatán.", 9: "fresquita: fresca + -ita, “nice and cool”." } }) }),
     ],
     react_home: [t("¡Los | fines de semana | tranquilos | son | los | mejores!", "The | weekends | quiet | are | the | best!", "Quiet weekends are the best!")],
     react_friends: [t("¡Ah, | qué | bonito!", "Oh, | how | lovely!", "Oh, that's nice!")],
@@ -1243,7 +1243,7 @@ export const smallTalk: SituationDef = {
     frank_plans_more: [t("Ya | está | viejita, | ¡pero | todavía | flota! | ¡Ja!", "Already | she's | old, | but | still | she-floats! | Ha!", "She's old, but she still floats! Ha!", { flags: { 2: "viejita: vieja + -ita, said with affection." } })],
     frank_week: [t("¿Yo? | ¡Estoy | jubilado! | ¡Para | mí | todos | los | días | son | sábado! | ¡Ja!", "Me? | I'm | retired! | For | me | all | the | days | are | Saturday! | Ha!", "Me? I'm retired! Every day is Saturday! Ha!")],
     story_catch: [t("¡Nada! | ¡Ni | un | pescadito! | ¡Ja!", "Nothing! | Not even | a | little fish! | Ha!", "Nothing! Not even a little one! Ha!",
-        { spain: t("¡Nada! | ¡Ni | un | pez! | ¡Ja!", "Nothing! | Not even | a | fish! | Ha!", "Nothing! Not even a little one! Ha!") })],
+        { spain: t("¡Nada! | ¡Ni | un | pez! | ¡Ja!", "Nothing! | Not even | a | fish! | Ha!", "Nothing! Not a single fish! Ha!") })],
     story_catch_when: [t("¿Cuándo? | ¿El | domingo? | ¡Nada! | Pero | nos | divertimos | mucho.", "When? | — | Sunday? | Nothing! | But | ourselves | we-enjoyed | a lot.", "When, on Sunday? Nothing! But we had a great time.", { flags: { 1: "El domingo: on Sunday (the article stands for “on”)." },
         spain: t("¿Cuándo? | ¿El | domingo? | ¡Nada! | Pero | lo | pasamos | muy | bien.", "When? | — | Sunday? | Nothing! | But | it | we-spent | very | well.", "When, on Sunday? Nothing! But we had a great time.", { flags: { 1: "El domingo: on Sunday (the article stands for “on”).", 5: "pasarlo bien: to have a good time (lo = it, the time)." } }) })],
     story_grandson: [t("Tiene | diez | años. | ¡Y | ya | pesca | mejor | que | yo! | ¡Ja!", "He-has | ten | years. | And | already | he-fishes | better | than | me! | Ha!", "He's ten. And he already fishes better than I do! Ha!")],
@@ -1255,7 +1255,7 @@ export const smallTalk: SituationDef = {
     // the house on the corner across calle Ceiba from the bus stop is pink in the 3D town (TOWN.md), and so is La Rosita
     story_color: [t("¡Rosa, | como | mi | casa! | ¡Ja!", "Pink, | like | my | house! | Ha!", "Pink, like my house! Ha!")],
     story_daughter: [t("Que | no paro | ni | un | momento. | ¡Ja!", "That | I don't stop | not even | a | moment. | Ha!", "That I never sit still! Ha!")],
-    story_work: [t("Un | poquito, | ¡pero | me gusta!", "A | little bit, | but | I like it!", "A bit, but I enjoy it!")],
+    story_work: [t("Un | poquito, | ¡pero | me gusta!", "A | little bit, | but | I like it!", "Just a little, but I like it!")],
     story_every: [t("¡Todos! | ¡Ja!", "All! | Ha!", "Every single one! Ha!")],
     frank_week_retired: [t("¡Ya | le | dije, | estoy | jubilado! | ¡Todos | los | días | son | sábado! | ¡Ja!", "Already | (to) you | I-told, | I'm | retired! | All | the | days | are | Saturday! | Ha!", "Like I said, I'm retired! Every day is Saturday! Ha!",
         { spain: t("¡Ya | se lo | he dicho, | estoy | jubilado! | ¡Todos | los | días | son | sábado! | ¡Ja!", "Already | it to you | I-have-told, | I'm | retired! | All | the | days | are | Saturday! | Ha!", "Like I said, I'm retired! Every day is Saturday! Ha!") })],
@@ -1281,7 +1281,7 @@ export const smallTalk: SituationDef = {
         { spain: t("Unos | veintisiete | grados, | pero | con | esta | humedad | parece | que | hace | más.", "Some | twenty-seven | degrees, | but | with | this | humidity | it-seems | that | it-makes | more.", "About 27 degrees, but with this humidity it feels hotter.") })],
     frank_house: [t("Aquí | a la vuelta, | en | la | casa | rosa | de | la | esquina.", "Here | around the corner, | in | the | house | pink | of | the | corner.", "Right around the corner, in the pink house on the corner.")],
     frank_family: [t("Tengo | una | hija | y | dos | nietos. | Viven | aquí | cerca.", "I-have | a | daughter | and | two | grandkids. | They-live | here | nearby.", "I've got a daughter and two grandkids. They live close by.")],
-    frank_bus: [t("Ya | no debe | tardar. | Bueno, | ¡eso | dicen! | ¡Ja!", "Now | it shouldn't | take long. | Well, | that | they-say! | Ha!", "It shouldn't be long now. Well, that's the theory! Ha!")],
+    frank_bus: [t("Ya | no debe | tardar. | Bueno, | ¡eso | dicen! | ¡Ja!", "Now | it shouldn't | take long. | Well, | that | they-say! | Ha!", "It shouldn't be long now. Well, that's what they say! Ha!")],
     told_already: [t("¡Ja! | ¡Como | le | decía!", "Ha! | As | (to) you | I-was-saying!", "Ha! Like I said!")],
     your_turn_mon: [
       t("Oiga, | ¿y | no me va | a | preguntar | por | mi | fin de semana? | ¡Ja!", "Say, | and | aren't you going | to | ask (me) | about | my | weekend? | Ha!",
@@ -1312,9 +1312,9 @@ export const smallTalk: SituationDef = {
         { spain: t("¡Ah, | qué | {m:precavido|f:precavida}! | Ha venido | {m:preparado|f:preparada}.", "Oh, | how | careful! | You-have-come | prepared.", "Oh, smart! You came prepared.") })],
     rain_you_have: [t("¡Qué bueno | que | trae | paraguas!", "Good thing | that | you-have | umbrella!", "Good thing you brought an umbrella!", { spain: t("¡Menos mal | que | lleva | paraguas!", "Good thing | that | you-have | umbrella!", "Good thing you brought an umbrella!") })],
     bus_late: [
-      t("Mmm, | el | camión | viene | tarde | otra vez. | ¡Como | siempre!", "Hmm, | the | bus | comes | late | again. | As | always!", "Hmm, the bus is late again. Typical!",
-        { flags: { 2: F_CAMION }, neutral: t("Mmm, | el | autobús | viene | tarde | otra vez. | ¡Como | siempre!", "Hmm, | the | bus | comes | late | again. | As | always!", "Hmm, the bus is late again. Typical!"),
-        spain: t("Mmm, | el | autobús | llega | tarde | otra vez. | ¡Como | siempre!", "Hmm, | the | bus | comes | late | again. | As | always!", "Hmm, the bus is late again. Typical!", { flags: {} }) }),
+      t("Mmm, | el | camión | viene | tarde | otra vez. | ¡Como | siempre!", "Hmm, | the | bus | comes | late | again. | As | always!", "Hmm, the bus is late again. Same as always!",
+        { flags: { 2: F_CAMION }, neutral: t("Mmm, | el | autobús | viene | tarde | otra vez. | ¡Como | siempre!", "Hmm, | the | bus | comes | late | again. | As | always!", "Hmm, the bus is late again. Same as always!"),
+        spain: t("Mmm, | el | autobús | llega | tarde | otra vez. | ¡Como | siempre!", "Hmm, | the | bus | comes | late | again. | As | always!", "Hmm, the bus is late again. Same as always!", { flags: {} }) }),
     ],
     more_time: [t("Bueno, | ¡así | platicamos | más!", "Well, | that way | we-chat | more!", "Well, more time to chat!",
       { flags: { 2: F_PLATICAR }, neutral: t("Bueno, | ¡así | conversamos | más!", "Well, | that way | we-chat | more!", "Well, more time to chat!"),
@@ -1351,9 +1351,9 @@ export const smallTalk: SituationDef = {
         spain: t("¡Por fin! | Ahí | viene | su | autobús.", "Finally! | There | comes | your | bus.", "Finally! Here comes your bus.", { flags: {} }) }),
     ],
     bus_hurry: [
-      t("¡Ándele, | que | se le va!", "Go on, | because | it's getting away from you!", "Go on, don't miss it!",
-        { flags: { 0: F_ANDELE }, neutral: t("¡Corra, | que | se le va!", "Run, | because | it's getting away from you!", "Go on, don't miss it!"),
-        spain: t("¡Corra, | que | se le va!", "Run, | because | it's getting away from you!", "Go on, don't miss it!", { flags: {} }) }),
+      t("¡Ándele, | que | se le va!", "Go on, | because | it's getting away from you!", "Hurry, you'll miss it!",
+        { flags: { 0: F_ANDELE }, neutral: t("¡Corra, | que | se le va!", "Run, | because | it's getting away from you!", "Run, or you'll miss it!"),
+        spain: t("¡Corra, | que | se le va!", "Run, | because | it's getting away from you!", "Run, or you'll miss it!", { flags: {} }) }),
     ],
     frank_bus_here: [
       t("¡Ah, | ahí | viene | mi | camión! | Ya | me voy. | ¡Qué | gusto | platicar | con | usted!", "Oh, | there | comes | my | bus! | Now | I'm off. | What a | pleasure | to chat | with | you!",
@@ -1571,7 +1571,7 @@ export const smallTalk: SituationDef = {
     late: {
       lt: "React to the late bus",
       items: [
-        { id: "l_typical", s: t("¿Otra vez? | ¡Como | siempre!", "Again? | As | always!", "Again? Typical!") },
+        { id: "l_typical", s: t("¿Otra vez? | ¡Como | siempre!", "Again? | As | always!", "Again? Same as always!") },
         { id: "l_late_work", s: t("¡Uy, | voy | a | llegar | tarde | al | trabajo!", "Oops, | I'm going | to | arrive | late | to the | work!", "Oh no, I'll be late for work!") },
         { id: "l_no_hurry", s: t("No pasa nada. | No tengo | prisa.", "It's no problem. | I don't have | hurry.", "No problem. I'm in no hurry.") },
       ],

@@ -585,8 +585,8 @@ export const security: SituationDef = {
       t("Los | zapatos | se quedan | puestos.", "The | shoes | stay | on.", "Shoes stay on."),
     ],
     laptop_out: [
-      t("La | laptop | va | afuera, | aparte.", "The | laptop | goes | out, | separately.", "Your laptop comes out, on its own.", { spain: t("El | portátil | va | fuera, | aparte.", "The | laptop | goes | out, | separately.", "Your laptop comes out, on its own.") }),
-      t("Sí, | sáquela | y | póngala | aparte.", "Yes, | take it out | and | put it | separately.", "Yes, take it out and put it on its own.", { spain: t("Sí, | sáquelo | y | póngalo | aparte.", "Yes, | take it out | and | put it | separately.", "Yes, take it out and put it on its own.") }),
+      t("La | laptop | va | afuera, | aparte.", "The | laptop | goes | out, | separately.", "Your laptop comes out and goes in by itself.", { spain: t("El | portátil | va | fuera, | aparte.", "The | laptop | goes | out, | separately.", "Your laptop comes out and goes in by itself.") }),
+      t("Sí, | sáquela | y | póngala | aparte.", "Yes, | take it out | and | put it | separately.", "Yes, take it out and put it in by itself.", { spain: t("Sí, | sáquelo | y | póngalo | aparte.", "Yes, | take it out | and | put it | separately.", "Yes, take it out and put it in by itself.") }),
     ],
     what_out: [t("La | laptop, | los | líquidos | y | lo | que | traiga | en | los | bolsillos.", "The | laptop, | the | liquids | and | what | — | you-have | in | the | pockets.", "Your laptop, your liquids, and whatever's in your pockets.", { flags: { 6: "lo que: what (whatever); que needs no word of its own here." }, spain: t("El | portátil, | los | líquidos | y | lo | que | lleve | en | los | bolsillos.", "The | laptop, | the | liquids | and | what | — | you-have | in | the | pockets.", "Your laptop, your liquids, and whatever's in your pockets.", {flags: {6: "lo que: what (whatever); que needs no word of its own here."}}) })],
     tablet_no_stay: [t("No, | la | tableta | también | tiene | que | salir.", "No, | the | tablet | also | has | to | come out.", "Sorry, tablets have to come out too.")],
@@ -602,7 +602,7 @@ export const security: SituationDef = {
     camera_why: [t("Solo | para | comparar | con | su | foto.", "Just | to | compare | with | your | photo.", "Just to compare you with your photo.")],
     alarm_what: [t("Nada | grave. | Solo | vamos | a | revisar.", "Nothing | serious. | Just | we're going | to | check.", "Nothing serious. We just need to check.")],
     shoes_why: [t("A veces | los | zapatos | tienen | metal.", "Sometimes | the | shoes | have | metal.", "Sometimes shoes have metal in them.")],
-    water_ahead: [t("Más adelante | venden | agua.", "Further on | they-sell | water.", "You can buy water further on.")],
+    water_ahead: [t("Más adelante | venden | agua.", "Further on | they-sell | water.", "They sell water up ahead.")],
     liquids_info: [t("Los | líquidos | van | en | una | bolsa | transparente.", "The | liquids | go | in | a | bag | clear.", "Liquids go in a clear bag.")],
     liquids_no_stay: [t("No, | los | líquidos | tienen | que | salir, | en | una | bolsa | transparente.", "No, | the | liquids | have | to | come out, | in | a | bag | clear.", "No, liquids have to come out, in a clear bag.")],
     liquids_info2: [t("En | envases | de | 100 | mililitros | o | menos.", "In | containers | of | 100 | milliliters | or | less.", "In containers of 100 milliliters or less.", { say: "En envases de cien mililitros o menos." })],
@@ -676,7 +676,7 @@ export const security: SituationDef = {
     shoes_yes: [t("Sí, | los | zapatos | también, | por favor.", "Yes, | the | shoes | too, | please.", "Yes, your shoes too, please.")],
     shoes_alarm: [t("Pueden | ser | los | zapatos. | Quíteselos, | por favor.", "They could | be | the | shoes. | Take them off, | please.", "It might be your shoes. Please take them off.")],
     shoes_remind: [t("Quíteselos, | por favor.", "Take them off, | please.", "Please take them off.")],
-    shoes_must: [t("Lo siento, | es | necesario | para | pasar.", "I'm sorry, | it's | necessary | to | go through.", "Sorry, I need you to do it to go through.")],
+    shoes_must: [t("Lo siento, | es | necesario | para | pasar.", "I'm sorry, | it's | necessary | to | go through.", "Sorry, you have to do it to get through.")],
     again_ask: [t("Muy | bien, | pase | otra vez, | por favor.", "Very | good, | go through | again, | please.", "Okay, walk through again, please.")],
     ask_your_bag: [
       t("¿Esta | maleta | es | suya?", "This | bag | is | yours?", "Is this your bag?"),

@@ -97,7 +97,7 @@ export const PHOTO_TEXT = {
   next: line("Sigue", "Continue", "Tęsk"),
   shutter: line("Toma | la | foto", "Take | the | photo", "Padaryk | — | nuotrauką", "Take the photo", "Padaryk nuotrauką"),
   far: line("Estás | lejos. | Acércate.", "You are | far. | Come closer.", "Esi | toli. | Priartėk.",
-    "You're far away. Move closer.", "Esi toli. Prieik arčiau."),
+    "You're too far away. Move closer.", "Esi toli. Prieik arčiau."),
   aim: line("Apunta | la | cámara.", "Aim | the | camera.", "Nukreipk | — | fotoaparatą.",
     "Aim the camera.", "Nutaikyk fotoaparatą."),
   partial: line("Puedes | fotografiar | solo | una | parte.", "You can | photograph | only | a | part.",
@@ -112,7 +112,7 @@ export const PHOTO_TEXT = {
   unavailable: line("Bájate | para | tomar | fotos.", "Get out | to | take | photos.", "Išlipk | kad | darytum | nuotraukas.",
     "Get out to take photos.", "Išlipk, kad galėtum fotografuoti."),
   swimming: line("Sal | a | la | orilla.", "Go out | to | the | shore.", "Išeik | į | — | krantą.",
-    "Go ashore.", "Išlipk į krantą."),
+    "Head back to shore.", "Išlipk į krantą."),
   waiting: line("Espera | un | momento.", "Wait | a | moment.", "Palauk | — | akimirką.",
     "Wait a moment.", "Palauk akimirką."),
 };

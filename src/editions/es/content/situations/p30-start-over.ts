@@ -462,7 +462,7 @@ export const startOver: SituationDef = {
     ],
     door_cold: [t("Hola.", "Hi.", "Hi."), t("Qué tal.", "Hey.", "Hey.")],
     door_what: [
-      t("¿Y | qué | se te ofrece?", "And | what | do-you-need?", "So what can I do for you?", { spain: t("¿Y | qué | quieres?", "And | what | do-you-want?", "So what can I do for you?") }),
+      t("¿Y | qué | se te ofrece?", "And | what | do-you-need?", "So what can I do for you?", { spain: t("¿Y | qué | quieres?", "And | what | do-you-want?", "So what do you want?") }),
       t("¿Qué | te | trae | por aquí?", "What | you | brings | around here?", "What brings you here?"),
     ],
     long_time_react: [
@@ -546,7 +546,7 @@ export const startOver: SituationDef = {
       t("Está bien. | Pero | ¿por qué | no me llamaste?", "Okay. | But | why | didn't you call me?", "Okay. But why didn't you call?", { spain: t("Vale. | Pero | ¿por qué | no me llamaste?", "Okay. | But | why | didn't you call me?", "Okay. But why didn't you call?") }),
       t("Ajá. | ¿Y | el | silencio?", "Uh-huh. | And | the | silence?", "Mm-hm. And the silence?"),
     ],
-    own_nudge: [t("¿Y | lo que | dijiste | en | la | fiesta?", "And | what | you-said | at | the | party?", "And what you said at the party?")],
+    own_nudge: [t("¿Y | lo que | dijiste | en | la | fiesta?", "And | what | you-said | at | the | party?", "And what about what you said at the party?")],
     heard_you: [
       t("Ya | te | oí.", "Already | you | I-heard.", "I heard you.", { spain: t("Ya | te | he oído.", "Already | you | I've heard.", "I heard you.") }),
       t("Sí. | Ya | me | lo | dijiste.", "Yeah. | Already | (to) me | it | you-said.", "Yeah. You said that.", { spain: t("Sí. | Ya | me | lo | has dicho.", "Yeah. | Already | (to) me | it | you've said.", "Yeah. You said that.") }),
@@ -665,7 +665,7 @@ export const startOver: SituationDef = {
         spain: t("Ya | hemos empezado, | hace | un | minuto.", "Already | we've-started, | ago | a | minute.", "We already did, a minute ago.", { flags: { 2: "hace + a time: … ago." } }) }),
     ],
     // a yes to "¿Borrón y cuenta nueva o qué?"
-    start_over_ok: [t("Pues | ya | está. | Tú | y | yo.", "Well | already | it-is. | You | and | me.", "Well, that's that. You and me.", { flags: { 1: "ya está: that's it, it's done." } })],
+    start_over_ok: [t("Pues | ya | está. | Tú | y | yo.", "Well | already | it-is. | You | and | me.", "Well, it's settled. You and me.", { flags: { 1: "ya está: that's it, it's done." } })],
     friends_react: [
       t("Nunca | dejamos | de | serlo. | Solo | dejamos | de | hablarnos.", "Never | we-stopped | — | being it. | Just | we-stopped | — | talking to each other.",
         "We never stopped. We just stopped talking.", { flags: { 2: "dejar de + a verb: stop (doing); de has no English word.", 6: "dejar de + a verb: stop (doing); de has no English word." } }),
@@ -796,7 +796,7 @@ export const startOver: SituationDef = {
         { id: "deal_ok", s: t("Trato hecho.", "Deal.", "Deal.") },
         { id: "you_got_it", s: t("¡Sale!", "You got it!", "You got it!", { flags: { 0: "Mexican: sale = okay, deal." },
           neutral: t("¡De acuerdo!", "Agreed!", "You got it!"), spain: t("¡Vale!", "Okay!", "You got it!", { flags: {} }) }), register: "casual" },
-        { id: "name_day", s: t("Tú | dime | cuándo.", "You | tell me | when.", "Name the day.") },
+        { id: "name_day", s: t("Tú | dime | cuándo.", "You | tell me | when.", "Just tell me when.") },
         { id: "cant_cook", s: t("¡Pero | yo | no sé | cocinar!", "But | I | don't know how | to cook!", "But I can't cook!"), note: "A joke works too." },
       ],
     },
@@ -814,7 +814,7 @@ export const startOver: SituationDef = {
       lt: "Thank him for hearing you out",
       items: [
         { id: "heard_out", s: t("Gracias | por | escucharme.", "Thanks | for | listening to me.", "Thank you for hearing me out.") },
-        { id: "thanks_door", s: t("Gracias | por | no cerrarme | la | puerta.", "Thanks | for | not shutting on me | the | door.", "Thanks for not slamming the door.") },
+        { id: "thanks_door", s: t("Gracias | por | no cerrarme | la | puerta.", "Thanks | for | not shutting on me | the | door.", "Thanks for not shutting the door on me.") },
         { id: "missed_you", s: t("Te | extrañé, | Diego.", "You | I-missed, | Diego.", "I missed you, Diego.", { spain: t("Te | he echado de menos, | Diego.", "You | I've missed, | Diego.", "I missed you, Diego.") }) },
       ],
     },

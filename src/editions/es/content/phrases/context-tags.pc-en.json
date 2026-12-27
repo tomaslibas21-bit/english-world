@@ -729,7 +729,6 @@
     "[\"popote de lujo para cliente de lujo\",\"a deluxe straw for a deluxe customer\"]": "pc-en:pair:83608d7c826e8da4c598",
     "[\"pajita de lujo para cliente de lujo\",\"a deluxe straw for a deluxe customer\"]": "pc-en:pair:69d9e125cb2addc78a8b",
     "[\"se llama pancho ya puede tomar\",\"his name is pancho you can take a sip now\"]": "pc-en:pair:1ee4da2e6c588e9f7a9a",
-    "[\"cuando termine se lo parto para sacar la pulpa\",\"when you finish shall i split it open for the coconut meat\"]": "pc-en:pair:f0df9cef6c1e256cd741",
     "[\"claro con limón sal y chile\",\"of course with lime salt and chile\"]": "pc-en:pair:c4a243b4502f9780d797",
     "[\"claro con lima sal y guindilla\",\"of course with lime salt and chile\"]": "pc-en:pair:ed092eaf17b0f94a318e",
     "[\"que disfrute su coco\",\"enjoy your coconut\"]": "pc-en:pair:19361040faf4d7baba04",
@@ -768,7 +767,8 @@
     "[\"de crédito\",\"credit\"]": "pc-en:pair:3b98042e1afc9824d00d",
     "[\"de débito\",\"debit\"]": "pc-en:pair:0a27f0bac7d833100d20",
     "[\"o sea\",\"does that mean\"]": "pc-en:pair:dca1f858677c1bc56aaa",
-    "[\"aquí tiene\",\"here are\"]": "pc-en:pair:9ba255811ba546e76f22"
+    "[\"aquí tiene\",\"here are\"]": "pc-en:pair:9ba255811ba546e76f22",
+    "[\"cuando termine se lo parto para sacar la pulpa\",\"when you finish want me to split it open for the coconut meat\"]": "pc-en:pair:f0df9cef6c1e256cd741"
   },
   "byText": {
     "[\"Un cuarto.\",\"A quarter kilo.\"]": "pc-en:pair:683ab50e5f4a5b1394ee",

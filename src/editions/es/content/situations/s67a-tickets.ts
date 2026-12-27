@@ -461,7 +461,7 @@ export const tickets: SituationDef = {
     greet_hay: [t("¡Buenos días! | ¿Cómo | está?", "Good morning! | How | are you?", "Good morning! How are you?")],
     ask_dest: [
       t("¿A | dónde | va?", "To | where | are you going?", "Where are you headed?"),
-      t("¿Para | dónde | quiere | su | boleto?", "For | where | do you want | your | ticket?", "Where would you like your ticket to?", { spain: t("¿Adónde | quiere | el | billete?", "To where | do you want | the | ticket?", "Where would you like your ticket to?") }),
+      t("¿Para | dónde | quiere | su | boleto?", "For | where | do you want | your | ticket?", "Where would you like a ticket to?", { spain: t("¿Adónde | quiere | el | billete?", "To where | do you want | the | ticket?", "Where would you like a ticket to?") }),
     ],
     dest_list: [t("Tenemos | salidas | a | Tulum, | Playa del Carmen, | Cancún | y | Mérida.", "We have | departures | to | Tulum, | Playa del Carmen, | Cancún | and | Mérida.", "We have buses to Tulum, Playa del Carmen, Cancún, and Mérida.")],
     ask_playa: [t("¿A | Playa del Carmen?", "To | Playa del Carmen?", "To Playa del Carmen?")],
@@ -537,7 +537,7 @@ export const tickets: SituationDef = {
       { flags: { 2: "el stands for el asiento before its number; English says seat." }, say: "Le doy el dieciséis, en pasillo." })],
     seat_front: [t("Le | doy | el | 3, | adelante.", "(To) you | I-give | — | 3, | in front.", "I'll give you seat 3, near the front.",
       { flags: { 2: "el stands for el asiento before its number; English says seat." }, say: "Le doy el tres, adelante.", spain: t("Le | doy | el | 3, | delante.", "(To) you | I-give | — | 3, | in front.", "I'll give you seat 3, near the front.", {flags: {2: "el stands for el asiento before its number; English says seat."},say: "Le doy el tres, delante."}) })],
-    seat_back: [t("Le | doy | el | 31, | atrás.", "(To) you | I-give | — | 31, | at the back.", "I'll give you seat 31, at the back.",
+    seat_back: [t("Le | doy | el | 31, | atrás.", "(To) you | I-give | — | 31, | at the back.", "I'll give you seat 31, in the back.",
       { flags: { 2: "el stands for el asiento before its number; English says seat." }, say: "Le doy el treinta y uno, atrás." })],
     seat_pair: [t("Les | doy | ventanilla | y | pasillo, | juntos.", "(To) you all | I-give | window | and | aisle, | together.", "I'll give you a window and an aisle seat, together.")],
     seat_together: [t("Listo, | van | juntos.", "Done, | you-go | together.", "All set, you'll be sitting together.", { spain: t("Perfecto, | van | juntos.", "Perfect, | you-go | together.", "All set, you'll be sitting together.") })],
@@ -599,7 +599,7 @@ export const tickets: SituationDef = {
     direct_yes: [t("Sí, | es | directo.", "Yes, | it's | direct.", "Yes, it's direct.")],
     direct_stops: [t("Sí, | no tiene | que | cambiar | de | autobús.", "Yes, | you don't have | to | change | — | bus.", "Yes, you don't have to change buses.",
       { flags: { 4: "cambiar de autobús: change buses; de marks what is changed." } })],
-    no_change: [t("No, | es | directo; | no tiene | que | cambiar.", "No, | it's | direct; | you don't have | to | change.", "No, it's direct; you don't have to change.")],
+    no_change: [t("No, | es | directo; | no tiene | que | cambiar.", "No, | it's | direct; | you don't have | to | change.", "No, it's direct; you don't have to change buses.")],
     no_stops: [t("No, | va | directo.", "No, | it-goes | direct.", "No, it goes straight there.")],
     stops_tulum: [t("Nada más | hace | parada | en | Tulum.", "Only | it-makes | a stop | in | Tulum.", "It just stops in Tulum.", { spain: t("Solo | hace | parada | en | Tulum.", "Only | it-makes | a stop | in | Tulum.", "It just stops in Tulum.") })],
     stops_playa: [t("Nada más | hace | parada | en | Tulum | y | en | Playa del Carmen.", "Only | it-makes | a stop | in | Tulum | and | in | Playa del Carmen.", "It just stops in Tulum and Playa del Carmen.", { spain: t("Solo | hace | parada | en | Tulum | y | en | Playa del Carmen.", "Only | it-makes | a stop | in | Tulum | and | in | Playa del Carmen.", "It just stops in Tulum and Playa del Carmen.") })],
@@ -621,7 +621,7 @@ export const tickets: SituationDef = {
     bus_extras: [t("Tiene | aire acondicionado | y | baño. | El | wifi | a veces | funciona | y | a veces | no.", "It has | air conditioning | and | a restroom. | The | Wi-Fi | sometimes | works | and | sometimes | not.",
       "It has AC and a restroom. The Wi-Fi works sometimes, and sometimes it doesn't.")],
     schedule: [t("Los | horarios | están | en | la | pantalla, | ahí | arriba.", "The | schedules | are | on | the | screen, | there | above.", "The schedules are on the screen up there.")],
-    restroom: [t("Los | baños | están | al fondo, | a la derecha.", "The | restrooms | are | at the back, | on the right.", "The restrooms are at the back, on the right.", { spain: t("Los | aseos | están | al fondo, | a la derecha.", "The | restrooms | are | at the back, | on the right.", "The restrooms are at the back, on the right.") })],
+    restroom: [t("Los | baños | están | al fondo, | a la derecha.", "The | restrooms | are | at the back, | on the right.", "The restrooms are in the back, on the right.", { spain: t("Los | aseos | están | al fondo, | a la derecha.", "The | restrooms | are | at the back, | on the right.", "The restrooms are in the back, on the right.") })],
     luggage: [t("Claro. | Su | maleta | va | abajo | del | autobús, | y | le | dan | un | comprobante | para | recogerla.",
       "Sure. | Your | suitcase | goes | under | the | bus, | and | (to) you | they-give | a | claim tag | to | pick it up.",
       "Sure. Your suitcase goes under the bus, and they give you a claim tag to pick it up.", { flags: { 5: "del = de + el; abajo de means under." }, spain: t("Claro. | Su | maleta | va | en el maletero | del | autobús, | y | le | dan | un | comprobante | para | recogerla.", "Sure. | Your | suitcase | goes | in the luggage hold | of the | bus, | and | (to) you | they-give | a | claim tag | to | pick it up.", "Sure. Your suitcase goes under the bus, and they give you a claim tag to pick it up.", {flags: {5: "del = de + el."}}) })],
@@ -736,7 +736,7 @@ export const tickets: SituationDef = {
       items: [
         { id: "s_window", s: t("Ventanilla, | por favor.", "Window, | please.", "A window seat, please.") },
         { id: "s_aisle", s: t("Pasillo, | por favor.", "Aisle, | please.", "An aisle seat, please.") },
-        { id: "s_any", s: t("Me da | igual.", "It's (to me) | the same.", "I don't mind.", { flags: { 0: "me da igual: it makes no difference to me." } }) },
+        { id: "s_any", s: t("Me da | igual.", "It's (to me) | the same.", "Either one's fine with me.", { flags: { 0: "me da igual: it makes no difference to me." } }) },
         { id: "s_together", s: t("Juntos, | por favor.", "Together, | please.", "Together, please.") },
       ],
     },
@@ -776,7 +776,7 @@ export const tickets: SituationDef = {
     pay: {
       lt: "Pay",
       items: [
-        { id: "pay_card_short", s: t("Con | tarjeta, | por favor.", "With | card, | please.", "By card, please.") },
+        { id: "pay_card_short", s: t("Con | tarjeta, | por favor.", "With | card, | please.", "Card, please.") },
         { id: "q_aceptan", s: t("¿Aceptan | tarjeta?", "Do you accept | card?", "Do you take cards?") },
         { id: "pay_card", s: t("¿Puedo | pagar | con | tarjeta?", "Can I | pay | with | card?", "Can I pay by card?") },
         { id: "pay_cash", s: t("En efectivo.", "In cash.", "Cash.") },

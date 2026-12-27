@@ -891,7 +891,7 @@ export const landlord: SituationDef = {
     ],
     thermostat_ok: [t("Bueno, | bueno, | le | creo.", "Okay, | okay, | (to) you | I believe.", "Okay, okay, I believe you.")],
     thermostat_no: [t("Pruébelo. | Estos | aparatos | viejos | tienen | su | carácter.", "Try it. | These | units | old | have | their | temper.", "Give it a try. These old units have a mind of their own.")],
-    thermostat_no2: [t("O | no. | Por | su | cara, | ya | lo | intentó.", "Or | not. | By | your | face, | already | it | you tried.", "Or not. From your face, I'd say you already tried.", { spain: t("O | no. | Por | su | cara, | ya | lo | ha intentado.", "Or | not. | By | your | face, | already | it | you've tried.", "Or not. From your face, I'd say you already tried.") })],
+    thermostat_no2: [t("O | no. | Por | su | cara, | ya | lo | intentó.", "Or | not. | By | your | face, | already | it | you tried.", "Or not. By the look on your face, you already tried.", { spain: t("O | no. | Por | su | cara, | ya | lo | ha intentado.", "Or | not. | By | your | face, | already | it | you've tried.", "Or not. By the look on your face, you already tried.") })],
     thermostat_where: [
       t("Es | el | control | blanco | del | aire: | póngalo | en | frío, | el | del | copo de nieve.", "It's | the | remote | white | of the | AC: | set it | on | cool, | the one | with the | snowflake.",
         "It's the white remote for the AC: set it to cool, the snowflake button.", { spain: t("Es | el | mando | blanco | del | aire: | póngalo | en | frío, | el | del | copo de nieve.", "It's | the | remote | white | of the | AC: | set it | on | cool, | the one | with the | snowflake.", "It's the white remote for the AC: set it to cool, the snowflake button.") }),
@@ -899,7 +899,7 @@ export const landlord: SituationDef = {
 
     // --- how long ------------------------------------------------------------------
     duration_ask: [
-      t("¿Desde | cuándo | no enfría?", "Since | when | hasn't it cooled?", "How long has it not been cooling?"),
+      t("¿Desde | cuándo | no enfría?", "Since | when | hasn't it cooled?", "When did it stop cooling?"),
       t("¿Cuánto | tiempo | lleva | así?", "How much | time | has it been | like this?", "How long has it been like this?"),
     ],
     since_when: [t("¿Desde | cuándo?", "Since | when?", "Since when?")],
@@ -988,8 +988,8 @@ export const landlord: SituationDef = {
     sure_sure: [t("Claro, | claro.", "Sure, | sure.", "Sure, sure.")],
     dodge_help: [
       t("Bueno, | ya | entendí. | Sin | aire, | con | este | calor, | no se puede.", "Okay, | now | I get it. | Without | AC, | with | this | heat, | it's impossible.",
-        "Okay, I hear you. No AC in this heat is no fun.", { spain: t("Bueno, | ya | lo | entiendo. | Sin | aire, | con | este | calor, | no se puede.", "Okay, | now | it | I-get. | Without | AC, | with | this | heat, | it's impossible.",
-          "Okay, I hear you. No AC in this heat is no fun.") }),
+        "Okay, I hear you. It's impossible without AC in this heat.", { spain: t("Bueno, | ya | lo | entiendo. | Sin | aire, | con | este | calor, | no se puede.", "Okay, | now | it | I-get. | Without | AC, | with | this | heat, | it's impossible.",
+          "Okay, I hear you. It's impossible without AC in this heat.") }),
     ],
     blunt_react: [
       t("¡Epa, | epa! | {m:Tranquilo.|f:Tranquila.} | Somos | adultos.", "Whoa, | whoa! | Easy. | We're | adults.", "Whoa, whoa. Easy. We're both adults here.", { spain: t("¡Eh, | eh! | {m:Tranquilo.|f:Tranquila.} | Somos | adultos.", "Whoa, | whoa! | Easy. | We're | adults.", "Whoa, whoa. Easy. We're both adults here.") }),
@@ -1042,7 +1042,7 @@ export const landlord: SituationDef = {
     ],
     vague_reask: [t("Entonces, | la | próxima | semana, | ¿sí?", "So, | — | next | week, | okay?", "So, sometime next week, okay?", { flags: { 1: "la: the article before próxima semana has no English word." }, spain: t("Entonces, | la | próxima | semana, | ¿vale?", "So, | — | next | week, | okay?", "So, sometime next week, okay?", { flags: { 1: "la: the article before próxima semana has no English word." } }) })],
     date_offer: [
-      t("A ver... | ¿qué tal | el | miércoles | de | la | próxima | semana?", "Let's see... | how about | — | Wednesday | of | — | next | week?", "Let me see… how about next Wednesday?",
+      t("A ver... | ¿qué tal | el | miércoles | de | la | próxima | semana?", "Let's see... | how about | — | Wednesday | of | — | next | week?", "Let me see… how about Wednesday of next week?",
         { flags: { 2: F_EL_DAY, 5: "la: the article before próxima semana has no English word." } }),
     ],
     date_reask: [t("¿Entonces... | el | miércoles?", "So... | — | Wednesday?", "So… Wednesday?", { flags: { 1: F_EL_DAY } })],
@@ -1051,7 +1051,7 @@ export const landlord: SituationDef = {
     // "¿El miércoles?" typed as a question (the audit, 5 Nov 2026): he confirms his day and asks; nothing is booked yet
     echo_wednesday: [
       t("Sí, | el | miércoles | de | la | próxima | semana. | ¿Le parece?", "Yes, | — | Wednesday | of | — | next | week. | Does that work for you?",
-        "Yes, next Wednesday. Does that work for you?", { flags: { 1: F_EL_DAY, 4: "la: the article before próxima semana has no English word." } }),
+        "Yes, Wednesday of next week. Does that work for you?", { flags: { 1: F_EL_DAY, 4: "la: the article before próxima semana has no English word." } }),
     ],
     echo_friday: [t("Sí, | este | viernes. | ¿Le parece?", "Yes, | this | Friday. | Does that work for you?", "Yes, this Friday. Does that work for you?")],
     sooner_react: [
@@ -1225,7 +1225,7 @@ export const landlord: SituationDef = {
     problem: {
       lt: "Explain what's wrong",
       items: [
-        { id: "song_broken", s: t("El | aire | no enfría | desde hace | una | semana.", "The | AC | doesn't cool | for | a | week.", "The AC hasn't been cooling for a week.",
+        { id: "song_broken", s: t("El | aire | no enfría | desde hace | una | semana.", "The | AC | doesn't cool | for | a | week.", "The AC stopped cooling a week ago.",
           { flags: { 3: "desde hace + a length of time, with the present: it started then and still goes on." } }) },
         { id: "heat_not_working", s: t("El | aire | acondicionado | no funciona.", "The | air | conditioning | doesn't work.", "The AC isn't working.") },
         { id: "radiator_cold", s: t("El | minisplit | solo | echa | aire | caliente.", "The | minisplit | only | blows | air | hot.", "The AC only blows warm air.",
@@ -1247,7 +1247,7 @@ export const landlord: SituationDef = {
     duration: {
       lt: "Say how long it's been going on",
       items: [
-        { id: "song_broken", s: t("El | aire | no enfría | desde hace | una | semana.", "The | AC | doesn't cool | for | a | week.", "The AC hasn't been cooling for a week.",
+        { id: "song_broken", s: t("El | aire | no enfría | desde hace | una | semana.", "The | AC | doesn't cool | for | a | week.", "The AC stopped cooling a week ago.",
           { flags: { 3: "desde hace + a length of time, with the present: it started then and still goes on." } }) },
         { id: "since_last", s: t("Desde | el | miércoles | pasado.", "Since | — | Wednesday | last.", "Since last Wednesday.", { flags: { 1: F_EL_DAY } }) },
         { id: "a_week", s: t("Ya | lleva | una | semana.", "Already | it's been | a | week.", "It's been a week now.") },
@@ -1273,7 +1273,7 @@ export const landlord: SituationDef = {
     offer: {
       lt: "Politely turn down the offer",
       items: [
-        { id: "not_agreed", s: t("Eso | no es | lo que | acordamos.", "That | isn't | what | we agreed.", "That's not what we agreed.") },
+        { id: "not_agreed", s: t("Eso | no es | lo que | acordamos.", "That | isn't | what | we agreed.", "That's not what we agreed on.") },
         { id: "not_plumber", s: t("Yo | no soy | {m:técnico.|f:técnica.}", "I | am not | a-technician.", "I'm not a technician.") },
         { id: "no_thanks_pro", s: t("No, | gracias. | Mande | a | un | técnico, | por favor.", "No, | thanks. | Send | — | a | repairman, | please.", "No, thanks. Please send a professional.",
           { flags: { 3: F_A } }) },

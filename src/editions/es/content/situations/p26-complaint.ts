@@ -1615,7 +1615,7 @@ export const complaint: SituationDef = {
           "I'm afraid | that | I | can't | approve | an | exchange. | Only | my | supervisor | can | do it.", "I'm afraid I can't approve a replacement. Only my supervisor can do that.") }),
     ],
     kyle_note: [t("Muy | bien, | lo | anoto | en | su | expediente.", "Very | good, | it | I-note | in | your | file.", "Okay, I'll add that to your file.")],
-    kyle_writing: [t("Le | va | a | llegar | un | correo | con | todo.", "(To) you | it's going | to | arrive | an | email | with | everything.", "You'll get an email with everything after the call.")],
+    kyle_writing: [t("Le | va | a | llegar | un | correo | con | todo.", "(To) you | it's going | to | arrive | an | email | with | everything.", "You'll get an email with everything.")],
     kyle_ref: [
       t("Claro, | es | el | mismo | de | antes: | {$text}.", "Sure, | it's | the | same | of | before: | {$text}.", "Sure, it's the same one as before: {$text}.",
         { say: "Claro, es el mismo de antes: {$text}.", spell: "HP4471", write: REF_WRITE, flags: { 4: "de antes: from before, as before." } }),
@@ -1805,9 +1805,9 @@ export const complaint: SituationDef = {
     ],
     brenda_ref_pen: [
       t("Le | voy a | dar | un | número | de | folio. | ¿Tiene | dónde | anotar?", "(To) you | I'm going to | give | a | number | of | reference. | Do you have | where | to write?",
-        "Let me give you a reference number. Do you have somewhere to write it down?", { flags: { 6: F_FOLIO },
+        "Let me give you a reference number. Do you have something to write with?", { flags: { 6: F_FOLIO },
           neutral: t("Le | voy a | dar | un | número | de | reporte. | ¿Tiene | dónde | anotar?", "(To) you | I'm going to | give | a | number | of | report. | Do you have | where | to write?",
-            "Let me give you a reference number. Do you have somewhere to write it down?"), spain: t("Le | voy a | dar | un | número | de | referencia. | ¿Tiene | dónde | apuntar?", "(To) you | I'm going to | give | a | number | of | reference. | Do you have | where | to write?", "Let me give you a reference number. Do you have somewhere to write it down?") }),
+            "Let me give you a reference number. Do you have something to write with?"), spain: t("Le | voy a | dar | un | número | de | referencia. | ¿Tiene | dónde | apuntar?", "(To) you | I'm going to | give | a | number | of | reference. | Do you have | where | to write?", "Let me give you a reference number. Do you have something to write with?") }),
     ],
     brenda_ref: [
       t("Es | el | {$text}.", "It's | — | {$text}.", "It's {$text}.", { say: "Es el {$text}.", spell: "HP4471", write: REF_WRITE, flags: { 1: F_EL_NUM } }),
@@ -1865,8 +1865,8 @@ export const complaint: SituationDef = {
       t("Cuídese | mucho, | y | que | tenga | buen | día.", "Take care of yourself | a lot, | and | (I hope) | you have | a good | day.", "Take care, and have a good day.", { neutral: t("Cuídese | mucho, | y | que | tenga | un | buen | día.", "Take care of yourself | a lot, | and | (I hope) | you have | a | good | day.", "Take care, and have a good day."), spain: t("Cuídese | mucho, | y | que | tenga | un | buen | día.", "Take care of yourself | a lot, | and | (I hope) | you have | a | good | day.", "Take care, and have a good day.") }),
     ],
     brenda_walk: [
-      t("Lamento | que | hoy | no pudiéramos | resolverlo.", "I regret | that | today | we couldn't | solve it.", "I'm sorry we couldn't sort this out today.",
-        { spain: t("Lamento | que | hoy | no hayamos podido | resolverlo.", "I regret | that | today | we haven't been able | to solve it.", "I'm sorry we couldn't sort this out today.") }),
+      t("Lamento | que | hoy | no pudiéramos | resolverlo.", "I regret | that | today | we couldn't | solve it.", "I'm sorry we couldn't resolve this today.",
+        { spain: t("Lamento | que | hoy | no hayamos podido | resolverlo.", "I regret | that | today | we haven't been able | to solve it.", "I'm sorry we couldn't resolve this today.") }),
     ],
     brenda_rude: [
       t("Entiendo | que | esté | {m:molesto|f:molesta}. | A ver | qué | puedo | hacer.", "I understand | that | you are | upset. | Let's see | what | I can | do.",
@@ -1950,7 +1950,7 @@ export const complaint: SituationDef = {
           note: "Formal Mexican courtesy: very polite and very firm at the same time.", noteSpain: "Le ruego que… (I'd ask you to…): very polite and very firm at the same time." },
         { id: "exijo", s: t("Exijo | que | me | devuelvan | mi | dinero.", "I demand | that | (to) me | they-return | my | money.", "I demand my money back."),
           note: "Exijo (I demand) is strong: fine in a formal complaint if you say it calmly." },
-        { id: "decline", s: t("Gracias, | pero | un | cupón | no es | suficiente.", "Thanks, | but | a | coupon | isn't | enough.", "Thank you, but I'm afraid a coupon isn't enough.") },
+        { id: "decline", s: t("Gracias, | pero | un | cupón | no es | suficiente.", "Thanks, | but | a | coupon | isn't | enough.", "Thank you, but a coupon isn't enough.") },
         { id: "keep_mug", s: t("Gracias, | pero | puede | quedarse con | el | cojín.", "Thanks, | but | you can | keep | the | cushion.", "Thank you, but you can keep the pillow.") },
         { id: "replacement", s: t("Quisiera | un | sofá | nuevo, | por favor.", "I'd like | a | sofa | new, | please.", "I'd like a replacement, please.") },
         { id: "refund_or", s: t("Quiero | un | reembolso | o | un | sofá | nuevo.", "I want | a | refund | or | a | sofa | new.", "I'd like a refund or a replacement.") },
@@ -1970,7 +1970,7 @@ export const complaint: SituationDef = {
         { id: "need_by", s: t("Lo | necesito | para | el | viernes.", "It | I-need | for | — | Friday.", "I need it by Friday.",
           { flags: { 2: "para + a day: a deadline, by Friday.", 3: F_EL_DAY } }) },
         { id: "asap", s: t("Lo antes posible, | por favor.", "As soon as possible, | please.", "As soon as possible, please.") },
-        { id: "too_long", s: t("Dos | semanas | es | demasiado | tiempo.", "Two | weeks | is | too much | time.", "Two weeks is too long, I'm afraid.") },
+        { id: "too_long", s: t("Dos | semanas | es | demasiado | tiempo.", "Two | weeks | is | too much | time.", "Two weeks is too long.") },
       ],
     },
     confirm: {
@@ -1995,7 +1995,7 @@ export const complaint: SituationDef = {
     closing: {
       lt: "Thank her and say goodbye",
       items: [
-        { id: "appreciate", s: t("Le | agradezco | mucho | su | ayuda, | de verdad.", "(To) you | I-thank | a lot | your | help, | really.", "I really appreciate your help, I truly do.") },
+        { id: "appreciate", s: t("Le | agradezco | mucho | su | ayuda, | de verdad.", "(To) you | I-thank | a lot | your | help, | really.", "I really appreciate your help. I mean it.") },
         { id: "thats_all", s: t("No, | es | todo. | Gracias.", "No, | it's | all. | Thanks.", "No, that's all. Thank you.") },
         { id: "nice_day", s: t("Que | tenga | muy | buen | día.", "(I hope) | you have | very | good | day.", "Have a nice day.", { spain: t("Que | tenga | un | buen | día.", "(I hope) | you have | a | good | day.", "Have a nice day.") }) },
       ],

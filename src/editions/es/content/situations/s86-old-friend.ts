@@ -1002,7 +1002,7 @@ export const oldFriend: SituationDef = {
     ],
     lets_sit: [t("¡Qué | bien! | Vamos | a | La Ceiba, | aquí | en | la | avenida | Juárez.", "How | nice! | Let's go | to | La Ceiba, | here | on | the | avenue | Juárez.", "Great! Let's go to La Ceiba, right here on Juárez Avenue.", { spain: t("¡Ay, | qué | bien! | Vamos | a | La Ceiba, | aquí | en | la | avenida | Juárez.", "Oh, | how | nice! | Let's go | to | La Ceiba, | here | on | the | avenue | Juárez.", "Oh, great! Let's go to La Ceiba, right here on Juárez Avenue.") })],
     alt_ok: [t("¡Claro, | lo que | quieras! | Vamos | a | La Ceiba, | aquí | en | la | avenida | Juárez.", "Sure, | whatever | you-want! | Let's go | to | La Ceiba, | here | on | the | avenue | Juárez.", "Sure, whatever you like! Let's go to La Ceiba, right here on Juárez Avenue.")],
-    no_coffee_ok: [t("¡Ah, | bueno! | Otro | día | vamos | por | un | jugo.", "Oh, | okay! | Another | day | we-go | for | a | juice.", "Oh, okay! Another day we'll go for a juice, then.", { spain: t("¡Ah, | vale! | Otro | día | vamos | a | tomar | un | zumo.", "Oh, | okay! | Another | day | we'll go | to | have | a | juice.", "Oh, okay! Another day we'll go for a juice, then.") })],
+    no_coffee_ok: [t("¡Ah, | bueno! | Otro | día | vamos | por | un | jugo.", "Oh, | okay! | Another | day | we-go | for | a | juice.", "Oh, okay! We'll grab a juice another day, then.", { spain: t("¡Ah, | vale! | Otro | día | vamos | a | tomar | un | zumo.", "Oh, | okay! | Another | day | we'll go | to | have | a | juice.", "Oh, okay! We'll grab a juice another day, then.") })],
     changed_mind: [t("¡Ah, | bueno! | ¡Vamos!", "Oh, | good! | Let's go!", "Oh, great! Let's go!", { spain: t("¡Ah, | vale! | ¡Vamos!", "Oh, | good! | Let's go!", "Oh, great! Let's go!") })],
     rain_check: [
       t("Me encantaría, | pero | voy | a | comer | con | mi | esposo | a | las | dos. | ¡Otro | día, | sin falta!",
@@ -1173,7 +1173,7 @@ export const oldFriend: SituationDef = {
           { say: "Mi número es nueve ocho cuatro, uno dos tres, cuarenta y cinco, sesenta y siete." }) },
         { id: "kt_ask", s: t("¿Me | pasas | tu | número?", "(To) me | you-pass | your | number?", "Can I get your number?") },
         { id: "kt_keep", s: t("¡Hay que | seguir | en contacto!", "We have to | stay | in touch!", "Let's keep in touch!") },
-        { id: "kt_swap", s: t("¿Nos | pasamos | los | números?", "(To) each other | we-pass | the | numbers?", "Shall we swap numbers?") },
+        { id: "kt_swap", s: t("¿Nos | pasamos | los | números?", "(To) each other | we-pass | the | numbers?", "Want to swap numbers?") },
       ],
     },
     goodbye: {

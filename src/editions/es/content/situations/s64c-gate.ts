@@ -777,7 +777,7 @@ export const gate: SituationDef = {
     ],
     free_wifi: [
       t("El | de | la | sala | es | gratis. | En | el | avión | no hay.", "The one | of | the | gate area | is | free. | On | the | plane | there isn't any.",
-        "The Wi-Fi here at the gate is free. There's none on the plane."),
+        "The Wi-Fi here at the gate is free. There isn't any on the plane."),
     ],
     coffee: [
       t("Hay | una | cafetería | enfrente de | la | sala | 2.", "There's | a | coffee shop | across from | the | gate | 2.", "There's a coffee shop across from gate 2.",
@@ -814,10 +814,10 @@ export const gate: SituationDef = {
         spain: t("Hay | enchufes | junto | a | las | ventanas.", "There are | outlets | next | to | the | windows.", "There are outlets by the windows.", { flags: {} }) }),
     ],
     duration: [
-      t("Son | unas | dos | horas | y cuarto, | más o menos.", "It's | some | two | hours | and a quarter, | more or less.", "About two and a quarter hours."),
+      t("Son | unas | dos | horas | y cuarto, | más o menos.", "It's | some | two | hours | and a quarter, | more or less.", "About two hours and fifteen minutes."),
     ],
     arrival: [
-      t("Llegamos | en | unas | dos | horas | y cuarto, | más o menos.", "We arrive | in | some | two | hours | and a quarter, | more or less.", "It takes about two and a quarter hours to get there."),
+      t("Llegamos | en | unas | dos | horas | y cuarto, | más o menos.", "We arrive | in | some | two | hours | and a quarter, | more or less.", "We'll be there in about two hours and fifteen minutes."),
     ],
     full_seats_no: [
       t("No, | hoy | va | lleno.", "No, | today | it's going | full.", "No, the flight's full today."),
@@ -837,7 +837,7 @@ export const gate: SituationDef = {
         "Let me see… I can give you 14C, an aisle seat.", { say: "Déjeme ver… Le puedo dar el catorce C, en el pasillo." }),
     ],
     seat_offer_q: [
-      t("¿Se lo | cambio?", "It for you | I-change?", "Shall I switch it for you?"),
+      t("¿Se lo | cambio?", "It for you | I-change?", "Want me to switch it for you?"),
     ],
     seat_changed: [
       t("¡Listo! | Aquí tiene | su | nuevo | pase de abordar.", "Done! | Here you have | your | new | boarding pass.", "Done! Here's your new boarding pass.",

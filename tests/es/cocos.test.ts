@@ -266,7 +266,7 @@ it.each(["default", "neutral", "spain"] as Variety[])("sells the coconut, captio
     expect(payment.find(item => item.current)?.id).toBe("pay");
     expect(payment.some(item => item.id === "pulp")).toBe(false);
     const watchLabel = learnerLabel(id, "Watch Don Polo");
-    expect(watchLabel).toBe(EDITION.helper === "lt" ? "Stebėkite Don Polo" : "Watch Don Polo");
+    expect(watchLabel).toBe(EDITION.helper === "lt" ? "Stebėk Don Polą" : "Watch Don Polo");
     const watch = cocosMission(conv.checklist(), "show", watchLabel);
     expect(watch.find(item => item.current)?.lt).toBe(watchLabel);
     expect(watch).toHaveLength(6);

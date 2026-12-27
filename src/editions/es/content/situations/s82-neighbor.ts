@@ -953,7 +953,7 @@ export const neighbor: SituationDef = {
     gas_what: [
       t("¡Es | el | camión | del | gas! | Pasa | todas | las | mañanas.", "It's | the | truck | of the | gas! | It-comes-by | all | the | mornings.", "That's the gas truck! It comes by every morning."),
     ],
-    morning: [t("En | la | mañana, | temprano.", "In | the | morning, | early.", "In the morning, early.", { spain: t("Por | la | mañana, | temprano.", "In | the | morning, | early.", "In the morning, early.") })],
+    morning: [t("En | la | mañana, | temprano.", "In | the | morning, | early.", "Early in the morning.", { spain: t("Por | la | mañana, | temprano.", "In | the | morning, | early.", "Early in the morning.") })],
     // "¿A qué hora pasa?" right after the gas truck
     gas_days: [t("Todos | los | días, | en | la | mañana.", "All | the | days, | in | the | morning.", "Every day, in the morning.", { spain: t("Todos | los | días, | por | la | mañana.", "All | the | days, | in | the | morning.", "Every day, in the morning.") })],
     gas_buy: [t("Si | necesita | gas, | nada más | lo | para.", "If | you-need | gas, | just | it | stop.", "If you need gas, just flag it down.", { spain: t("Si | necesita | gas, | solo | tiene | que | pararlo.", "If | you-need | gas, | just | you-have | to | stop-it.", "If you need gas, just flag it down.") })],
@@ -975,7 +975,7 @@ export const neighbor: SituationDef = {
     laundry: [
       t("Hay | lavadero | en | la | azotea. | Y | si no, | la | lavandería | de | la | esquina | lava | por | kilo.",
         "There's | a washing sink | on | the | roof. | And | if not, | the | laundry | on | the | corner | washes | by the | kilo.",
-        "There's a washing sink up on the roof. Otherwise, the laundry on the corner washes by the kilo.",
+        "There's a washing sink up on the roof. Otherwise, the laundromat on the corner charges by the kilo.",
         { flags: { 1: "lavadero: a concrete sink with a washboard, common on Mexican rooftops." } }),
     ],
     laundry2: [
@@ -1001,7 +1001,7 @@ export const neighbor: SituationDef = {
     quiet: [
       t("Es | tranquilo. | Nada más | los | gallos | del | vecino | en | la | mañana. | Eso sí, | las | paredes | son | delgadas.",
         "It's | quiet. | Only | the | roosters | of the | neighbor | in | the | morning. | Mind you, | the | walls | are | thin.",
-        "It's quiet. Just the neighbor's roosters in the morning. Mind you, the walls are thin.", { spain: t("Es | tranquilo. | Solo | los | gallos | del | vecino | por | la | mañana. | Eso sí, | las | paredes | son | finas.", "It's | quiet. | Only | the | roosters | of the | neighbor | in | the | morning. | Mind you, | the | walls | are | thin.", "It's quiet. Just the neighbor's roosters in the morning. Mind you, the walls are thin.") }),
+        "It's quiet. Just the neighbor's roosters in the morning. The walls are thin, though.", { spain: t("Es | tranquilo. | Solo | los | gallos | del | vecino | por | la | mañana. | Eso sí, | las | paredes | son | finas.", "It's | quiet. | Only | the | roosters | of the | neighbor | in | the | morning. | Mind you, | the | walls | are | thin.", "It's quiet. Just the neighbor's roosters in the morning. The walls are thin, though.") }),
     ],
     others_noise: [
       t("¡Ay, | sí! | Son | los | de | arriba. | Hacen | fiesta | cada | fin de semana.", "Oh, | yes! | It's | the ones | from | upstairs. | They-have | a party | every | weekend.",
@@ -1022,12 +1022,12 @@ export const neighbor: SituationDef = {
     repairs: [
       t("Si | algo | se descompone | en | su | departamento, | avísele | a | Don | Ernesto, | el | dueño. | Y | si | es | algo | del | edificio, | a | Don | Gilberto, | el | administrador.",
         "If | something | breaks | in | your | apartment, | tell | — | Don | Ernesto, | the | owner. | And | if | it's | something | of the | building, | — | Don | Gilberto, | the | manager.",
-        "If something breaks in your apartment, tell Don Ernesto, the owner. If it's the building, it's Don Gilberto, the building manager.",
+        "If something breaks in your apartment, tell Don Ernesto, the owner. If it's something with the building, tell Don Gilberto, the manager.",
         { flags: { 19: "Don: a respectful title for an older man, used with his first name.", 8: "Don: a respectful title for an older man, used with his first name.", 5: F_DEPA, 7: A_TELL, 18: A_TELL },
           neutral: t("Si | algo | se descompone | en | su | apartamento, | avísele | a | Don | Ernesto, | el | dueño. | Y | si | es | algo | del | edificio, | a | Don | Gilberto, | el | administrador.",
             "If | something | breaks | in | your | apartment, | tell | — | Don | Ernesto, | the | owner. | And | if | it's | something | of the | building, | — | Don | Gilberto, | the | manager.",
-            "If something breaks in your apartment, tell Don Ernesto, the owner. If it's the building, it's Don Gilberto, the building manager.",
-            { flags: { 19: "Don: a respectful title for an older man, used with his first name.", 8: "Don: a respectful title for an older man, used with his first name.", 7: A_TELL, 18: A_TELL } }), spain: t("Si | algo | se estropea | en | su | piso, | avísele | a | Don | Ernesto, | el | dueño. | Y | si | es | algo | del | edificio, | a | Don | Gilberto, | el | administrador.", "If | something | breaks | in | your | apartment, | tell | — | Don | Ernesto, | the | owner. | And | if | it's | something | of the | building, | — | Don | Gilberto, | the | manager.", "If something breaks in your apartment, tell Don Ernesto, the owner. If it's the building, it's Don Gilberto, the building manager.", { flags: { 19: "Don: a respectful title for an older man, used with his first name.", 8: "Don: a respectful title for an older man, used with his first name.", 7: A_TELL, 18: A_TELL } }) }),
+            "If something breaks in your apartment, tell Don Ernesto, the owner. If it's something with the building, tell Don Gilberto, the manager.",
+            { flags: { 19: "Don: a respectful title for an older man, used with his first name.", 8: "Don: a respectful title for an older man, used with his first name.", 7: A_TELL, 18: A_TELL } }), spain: t("Si | algo | se estropea | en | su | piso, | avísele | a | Don | Ernesto, | el | dueño. | Y | si | es | algo | del | edificio, | a | Don | Gilberto, | el | administrador.", "If | something | breaks | in | your | apartment, | tell | — | Don | Ernesto, | the | owner. | And | if | it's | something | of the | building, | — | Don | Gilberto, | the | manager.", "If something breaks in your apartment, tell Don Ernesto, the owner. If it's something with the building, tell Don Gilberto, the manager.", { flags: { 19: "Don: a respectful title for an older man, used with his first name.", 8: "Don: a respectful title for an older man, used with his first name.", 7: A_TELL, 18: A_TELL } }) }),
     ],
     store: [
       t("Hay | una | tiendita | en | la | esquina, | y | el | mercado | no está | lejos.", "There's | a | little store | on | the | corner, | and | the | market | isn't | far.",
@@ -1109,8 +1109,8 @@ export const neighbor: SituationDef = {
     ],
     borrow_no: [
       t("Ay, | fíjese | que | no tengo | {X}. | Pregúntele | a | Don | Ernesto.", "Oh, | you-see | that | I don't have | {X}. | Ask | — | Don | Ernesto.",
-        "Oh, I'm afraid I don't have {X.np}. Ask Don Ernesto.", { flags: { 7: "Don: a respectful title for an older man, used with his first name.", 1: "fíjese que: a soft way to break bad news (“I'm afraid…”).", 6: A_PERS },
-        spain: t("Ay, | pues | no tengo | {X}. | Pregúntele | a | Don | Ernesto.", "Oh, | well | I don't have | {X}. | Ask | — | Don | Ernesto.", "Oh, I'm afraid I don't have {X.np}. Ask Don Ernesto.", { flags: { 6: "Don: a respectful title for an older man, used with his first name.", 5: A_PERS } }) }),
+        "Oh, sorry, I don't have {X.np}. Ask Don Ernesto.", { flags: { 7: "Don: a respectful title for an older man, used with his first name.", 1: "fíjese que: a soft way to break bad news (“I'm afraid…”).", 6: A_PERS },
+        spain: t("Ay, | pues | no tengo | {X}. | Pregúntele | a | Don | Ernesto.", "Oh, | well | I don't have | {X}. | Ask | — | Don | Ernesto.", "Oh, sorry, I don't have {X.np}. Ask Don Ernesto.", { flags: { 6: "Don: a respectful title for an older man, used with his first name.", 5: A_PERS } }) }),
     ],
     borrow_unknown: [t("Mmm, | creo | que | no tengo, | perdón.", "Hmm, | I-think | that | I don't have (one), | sorry.", "Hmm, I don't think I have one, sorry.")],
 
@@ -1130,9 +1130,9 @@ export const neighbor: SituationDef = {
     ],
     noise_sorry_rita: [t("¡Ay, | perdóneme!", "Oh, | forgive me!", "Oh, I'm so sorry!")],
     noise_didnt_realize: [
-      t("Es que | a | mi | esposo | le gusta | la | música | fuerte.", "It's that | — | my | husband | likes | the | music | loud.", "My husband likes his music loud, you see.",
+      t("Es que | a | mi | esposo | le gusta | la | música | fuerte.", "It's that | — | my | husband | likes | the | music | loud.", "It's just that my husband likes his music loud.",
         { flags: { 1: "a marks who likes it (a mi esposo le gusta); English needs no word." },
-          spain: t("Es que | a | mi | marido | le gusta | la | música | fuerte.", "It's that | — | my | husband | likes | the | music | loud.", "My husband likes his music loud, you see.",
+          spain: t("Es que | a | mi | marido | le gusta | la | música | fuerte.", "It's that | — | my | husband | likes | the | music | loud.", "It's just that my husband likes his music loud.",
             { flags: { 1: "a marks who likes it (a mi marido le gusta); English needs no word." } }) }),
     ],
     noise_turn_down: [
@@ -1150,8 +1150,8 @@ export const neighbor: SituationDef = {
       t("¿Le | podría | bajar | un | poquito | en | la | noche?", "(To) it | could-you | turn down | a | little bit | in | the | night?", "Could you turn it down a little at night?",
         { flags: { 0: LE_MUSIC }, spain: t("¿La | podría | bajar | un | poquito | por | la | noche?", "It | could-you | turn down | a | little bit | at | the | night?", "Could you turn it down a little at night?", { flags: { 0: "la: it, la música." } }) }),
     ],
-    complain4: [t("Es que | las | paredes | son | muy | delgadas.", "It's that | the | walls | are | very | thin.", "The walls are really thin, you see.",
-        { spain: t("Es que | las | paredes | son | muy | finas.", "It's that | the | walls | are | very | thin.", "The walls are really thin, you see.") })],
+    complain4: [t("Es que | las | paredes | son | muy | delgadas.", "It's that | the | walls | are | very | thin.", "It's just that the walls are really thin.",
+        { spain: t("Es que | las | paredes | son | muy | finas.", "It's that | the | walls | are | very | thin.", "It's just that the walls are really thin.") })],
     // the learner asked her to turn her music down, but she meant the learner's music
     complain_yours: [t("¡Ay, | no! | Le | hablo | de | su | música, | la | de | anoche.", "Oh, | no! | (To) you | I-speak | about | your | music, | the one | from | last night.", "Oh, no! I mean your music last night!")],
     complain_which: [t("Su | música, | la | de | anoche.", "Your | music, | the one | from | last night.", "Your music, last night!")],
@@ -1241,7 +1241,7 @@ export const neighbor: SituationDef = {
     // --- the global intents in usted (see the note at the top) ---
     bye_usted: [
       t("¡Adiós! | ¡Que | le | vaya | bien!", "Bye! | (I hope) | for you | it-goes | well!", "Bye! Take care!"),
-      t("¡Cuídese | mucho!", "Take care | a lot!", "Take good care!"),
+      t("¡Cuídese | mucho!", "Take care | a lot!", "Take care of yourself!"),
     ],
     howareyou_reply: [
       t("Bien, | gracias. | ¿Y | usted?", "Good, | thanks. | And | you?", "Good, thanks. And you?"),
@@ -1346,7 +1346,7 @@ export const neighbor: SituationDef = {
         { id: "wont_happen", s: t("No vuelve a pasar.", "It won't happen again.", "It won't happen again.",
         { spain: t("No volverá a pasar.", "It won't happen again.", "It won't happen again.") }) },
         { id: "quieter", s: t("Vamos | a | hacer | menos | ruido.", "We're going | to | make | less | noise.", "We'll keep it down.") },
-        { id: "little_party", s: t("Hicimos | una | reunión | con | unos | amigos.", "We-had | a | get-together | with | some | friends.", "We had dinner with a few friends.",
+        { id: "little_party", s: t("Hicimos | una | reunión | con | unos | amigos.", "We-had | a | get-together | with | some | friends.", "We had a few friends over.",
         { spain: t("Hicimos | una | cena | con | unos | amigos.", "We-had | a | dinner | with | some | friends.", "We had dinner with a few friends.") }) },
         { id: "my_birthday", s: t("Fue | mi | cumpleaños.", "It-was | my | birthday.", "It was my birthday.") },
         { id: "turn_down", s: t("¿Le | podría | bajar | un | poquito | a | la | música?", "(To) it | could-you | turn down | a | little bit | — | the | music?",

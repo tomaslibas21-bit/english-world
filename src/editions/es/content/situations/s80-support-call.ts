@@ -534,10 +534,10 @@ export const support: SituationDef = {
     ],
     bot_menu_sales: [
       t("Para | contratar | o | hacer | una | recarga, | diga | «ventas» | o | marque | 3.", "For | signing up | or | making | a | top-up, | say | “ventas” | or | press | 3.",
-        "To sign up or top up your credit, say “ventas” or press 3.",
+        "To sign up or add credit, say “ventas” or press 3.",
         { say: "Para contratar o hacer una recarga, diga ventas, o marque tres.", flags: { 5: "Mexican: una recarga = a prepaid top-up; elsewhere recargar saldo." },
           neutral: t("Para | contratar | o | recargar | saldo, | diga | «ventas» | o | marque | 3.", "For | signing up | or | topping up | credit, | say | “ventas” | or | press | 3.",
-            "To sign up or top up your credit, say “ventas” or press 3.", { say: "Para contratar o recargar saldo, diga ventas, o marque tres.", flags: {} }) }),
+            "To sign up or add credit, say “ventas” or press 3.", { say: "Para contratar o recargar saldo, diga ventas, o marque tres.", flags: {} }) }),
     ],
     bot_didnt_get: [t("Lo siento, | no le entendí.", "I'm sorry, | I didn't understand you.", "Sorry, I didn't get that.",
         { spain: t("Lo siento, | no le he entendido.", "I'm sorry, | I didn't understand you.", "Sorry, I didn't get that.") })],
@@ -753,8 +753,8 @@ export const support: SituationDef = {
         "They'll call you half an hour before they arrive."),
     ],
     reference: [
-      t("Su | número | de | reporte | es | el | {$text}.", "Your | number | of | report | is | — | {$text}.", "Your report number is {$text}.",
-        { say: "Su número de reporte es el {$text}.", write: REF_NOTE, flags: { 5: "el (número): Spanish puts an article before a code or number; English has no word here." }, spain: t("Su | número | de | incidencia | es | el | {$text}.", "Your | number | of | incident | is | — | {$text}.", "Your report number is {$text}.", { flags: { 5: "el (número): Spanish puts an article before a code or number; English has no word here." }, say: "Su número de incidencia es el {$text}." }) }),
+      t("Su | número | de | reporte | es | el | {$text}.", "Your | number | of | report | is | — | {$text}.", "Your reference number is {$text}.",
+        { say: "Su número de reporte es el {$text}.", write: REF_NOTE, flags: { 5: "el (número): Spanish puts an article before a code or number; English has no word here." }, spain: t("Su | número | de | incidencia | es | el | {$text}.", "Your | number | of | incident | is | — | {$text}.", "Your reference number is {$text}.", { flags: { 5: "el (número): Spanish puts an article before a code or number; English has no word here." }, say: "Su número de incidencia es el {$text}." }) }),
     ],
     reference_again: [
       t("Claro. | Es | el | {$text}.", "Sure. | It's | — | {$text}.", "Sure. It's {$text}.",

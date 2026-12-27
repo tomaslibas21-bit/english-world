@@ -958,7 +958,7 @@ export const museum: SituationDef = {
     discount_student: [t("Los | estudiantes | pagan | {$price}, | con | credencial | vigente.", "The | students | pay | {$price}, | with | ID card | valid.", "Students pay {$price} with a valid student ID.", { flags: { 5: CRED }, spain: t("Los | estudiantes | pagan | {$price}, | con | carné | vigente.", "The | students | pay | {$price}, | with | ID card | valid.", "Students pay {$price} with a valid student ID.", { flags: { 5: CARNE } }) })],
     discount_senior: [t("Las | personas | de | sesenta | o | más | pagan | {$price}.", "The | people | of | sixty | or | more | pay | {$price}.", "People sixty and over pay {$price}.")],
     discount_senior_short: [t("Y | las | personas | de | sesenta | o | más, | también | {$price}.", "And | the | people | of | sixty | or | more, | also | {$price}.", "And people sixty and over pay {$price} too.")],
-    child_adult: [t("A partir de | los | doce | años | pagan | entrada | general.", "From | the | twelve | years | they-pay | admission | general.", "From age twelve, it's general admission.", { flags: { 1: "los doce años: age twelve (Spanish uses the article)." } })],
+    child_adult: [t("A partir de | los | doce | años | pagan | entrada | general.", "From | the | twelve | years | they-pay | admission | general.", "Ages twelve and up pay general admission.", { flags: { 1: "los doce años: age twelve (Spanish uses the article)." } })],
     kids_free: [t("Los | niños | menores | de | doce | entran | gratis.", "The | children | younger | than | twelve | get in | free.", "Kids under twelve get in free.")],
 
     // --- student ID ------------------------------------------------------------------
@@ -977,7 +977,7 @@ export const museum: SituationDef = {
     guide_again2: [t("Entonces, | ¿le | doy | una | audioguía?", "So, | (to) you | I-give | an | audio guide?", "So, can I get you an audio guide?")],
     guide_cost: [t("La | audioguía | cuesta | {$price}.", "The | audio guide | costs | {$price}.", "The audio guide is {$price}.")],
     guide_not_included: [t("No, | la | audioguía | cuesta | {$price} | aparte.", "No, | the | audio guide | costs | {$price} | extra.", "No, the audio guide is {$price} extra.")],
-    guide_again: [t("¿Y | la | audioguía? | ¿La | va | a | querer?", "And | the | audio guide? | It | are you going | to | want?", "And the audio guide, would you like one?", { flags: { 3: "la: it, the audio guide (la audioguía)." }, spain: t("¿Y | la | audioguía? | ¿La | quiere?", "And | the | audio guide? | It | do you want?", "And the audio guide, would you like one?") })],
+    guide_again: [t("¿Y | la | audioguía? | ¿La | va | a | querer?", "And | the | audio guide? | It | are you going | to | want?", "And how about an audio guide? Would you like one?", { flags: { 3: "la: it, the audio guide (la audioguía)." }, spain: t("¿Y | la | audioguía? | ¿La | quiere?", "And | the | audio guide? | It | do you want?", "And how about an audio guide? Would you like one?") })],
     // ends on a question a yes answers ("¿Se anima?"): after "¿Seguro?" a "Sí" meant "I'm sure" and took the guide
     guide_persuade: [t("Es | muy | buena | para | la | exposición | nueva. | ¿Se anima?", "It's | very | good | for | the | exhibition | new. | Will you go for it?", "It's really good for the new exhibition. Want to give it a try?",
       { flags: { 7: "¿Se anima? (animarse): will you go for it? A friendly push." } })],

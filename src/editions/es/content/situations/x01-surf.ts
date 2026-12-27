@@ -361,7 +361,7 @@ export const surf: SituationDef = {
     hours_ask: [t("¿Por | cuántas | horas?", "For | how many | hours?", "For how many hours?"), t("¿Por | cuánto | tiempo?", "For | how much | time?", "For how long?")],
     hours_reask: [t("¿Una | hora, | dos | o | tres?", "One | hour, | two | or | three?", "One hour, two or three?")],
     hours_whole: [t("Se cobra | por | hora | completa: | ¿una | o | dos?", "It's charged | by | hour | whole: | one | or | two?", "We charge by the full hour: one or two?")],
-    hours_max: [t("Lo | máximo | son | tres | horas.", "The | most | is | three | hours.", "Three hours is the most.")],
+    hours_max: [t("Lo | máximo | son | tres | horas.", "The | most | is | three | hours.", "Three hours is the max.")],
     hours_help: [t("Casi | todos | empiezan | con | una | hora.", "Almost | everyone | starts | with | one | hour.", "Most people start with an hour.")],
     deposit_ask: [
       t("Me | dejas | una | identificación | o | un | depósito | de | {$deposit}.", "(To) me | you-leave | an | ID | or | a | deposit | of | {$deposit}.", "I'll need an ID or a {$deposit} deposit.",
@@ -375,7 +375,7 @@ export const surf: SituationDef = {
       t("Necesito | una | de | las | dos: | identificación | o | depósito.", "I-need | one | of | the | two: | ID | or | deposit.", "I need one or the other: an ID or the deposit.",
         { spain: t("Necesito | una | de | las | dos | cosas: | documento | o | fianza.", "I-need | one | of | the | two | things: | ID | or | deposit.", "I need one or the other: an ID or the deposit.") }),
     ],
-    deposit_which: [t("¿Cuál | prefieres?", "Which one | do you prefer?", "Which would you rather?")],
+    deposit_which: [t("¿Cuál | prefieres?", "Which one | do you prefer?", "Which one do you prefer?")],
     no_id_deposit: [
       t("No pasa nada: | me | dejas | un | depósito | de | {$deposit} | y | te | lo | devuelvo | cuando | regreses. | ¿Te | parece?", "No problem: | (to) me | you-leave | a | deposit | of | {$deposit} | and | (to) you | it | I-return | when | you-come-back. | (To) you | does it seem (okay)?",
         "No problem: leave me a {$deposit} deposit and you'll get it back when you return. Okay?",
@@ -420,7 +420,7 @@ export const surf: SituationDef = {
     total_lesson: [t("Por | la | clase | son | {$total}.", "For | the | lesson | it's | {$total}.", "For the lesson, that's {$total}.")],
     pay_how: [t("¿Efectivo | o | tarjeta?", "Cash | or | card?", "Cash or card?"), t("¿Cómo | vas | a | pagar?", "How | are you going | to | pay?", "How would you like to pay?")],
     pay_again: [t("Son | {$total}, | entonces.", "It's | {$total}, | then.", "So that's {$total}.")],
-    pay_confirm: [t("¿Te | cobro?", "(To) you | I-charge?", "Shall I ring you up?")],
+    pay_confirm: [t("¿Te | cobro?", "(To) you | I-charge?", "Should I ring you up?")],
     card_yes: [t("Sí, | claro.", "Yes, | of course.", "Sure.")],
     no_signal: [
       t("Uy, | hoy | la | terminal | no tiene | señal | aquí | en | la | playa. | Solo | efectivo.", "Oh, | today | the | card machine | doesn't have | signal | here | on | the | beach. | Only | cash.",
@@ -494,13 +494,13 @@ export const surf: SituationDef = {
     reef: [
       t("El | arrecife | está | hacia | el | faro, | al | final | de | la | playa: | unos | diez | minutos | remando. | Es | lo | mejor | para | hacer | snorkel.",
         "The | reef | is | toward | the | lighthouse, | at the | end | of | the | beach: | about | ten | minutes | paddling. | It's | the | best | for | doing | snorkeling.",
-        "The reef is out toward the lighthouse, at the end of the beach: about ten minutes' paddle. It's the best spot for snorkeling.", { flags: { 1: F_ARRECIFE, 11: "unos before a number: about." } }),
+        "The reef is out toward the lighthouse, at the end of the beach: about a ten-minute paddle. It's the best spot for snorkeling.", { flags: { 1: F_ARRECIFE, 11: "unos before a number: about." } }),
     ],
     late: [
       t("Tienes | diez | minutos | de | tolerancia; | después | se cobra | la | otra | media hora: | {$price}.", "You-have | ten | minutes | of | grace; | after | is charged | the | next | half hour: | {$price}.",
-        "You get ten minutes' grace; after that, the next half hour is {$price}.",
+        "You get a ten-minute grace period; after that, the next half hour is {$price}.",
         { flags: { 4: F_TOLERANCIA }, spain: t("Tienes | diez | minutos | de | cortesía; | después | se cobra | la | otra | media hora: | {$price}.", "You-have | ten | minutes | of | courtesy; | after | is charged | the | next | half hour: | {$price}.",
-          "You get ten minutes' grace; after that, the next half hour is {$price}.") }),
+          "You get a ten-minute grace period; after that, the next half hour is {$price}.") }),
     ],
     waves_today: [t("Hoy | hay | olas | de | un | metro, | marea baja | y | viento | suave: | perfecto | para | empezar.", "Today | there are | waves | of | one | meter, | low tide | and | wind | light: | perfect | for | starting.",
       "Today we have one-meter waves, low tide and a light wind. Perfect for starting out.")],
@@ -611,12 +611,12 @@ export const surf: SituationDef = {
       "The town is easygoing. The sea at Zicatela isn't: it's powerful, and it's not for beginners.", { flags: { 7: F_ZICATELA } })],
 
     // --- the invitation ----------------------------------------------------------------------------
-    invite: [t("¿Probamos | una | ola?", "We-try | a | wave?", "Shall we try a wave?")],
-    invite_again: [t("¿Y? | ¿Probamos | una | ola?", "So? | We-try | a | wave?", "So? Shall we try a wave?")],
-    invite_rent: [t("Antes | de | irte, | ¿probamos | una | ola? | La | primera | va | por mi cuenta.", "Before | — | you-go, | we-try | a | wave? | The | first | goes | on me.", "Before you go, shall we try a wave? The first one's on me.")],
+    invite: [t("¿Probamos | una | ola?", "We-try | a | wave?", "Want to try a wave?")],
+    invite_again: [t("¿Y? | ¿Probamos | una | ola?", "So? | We-try | a | wave?", "So? Want to try a wave?")],
+    invite_rent: [t("Antes | de | irte, | ¿probamos | una | ola? | La | primera | va | por mi cuenta.", "Before | — | you-go, | we-try | a | wave? | The | first | goes | on me.", "Before you go, want to try a wave? The first one's on me.")],
     go_lend: [t("¡Vamos! | Te | presto | una | tabla | blanda.", "Let's go! | (To) you | I-lend | a | board | soft.", "Let's go! I'll lend you a soft board.")],
     boards_anytime: [t("Las | tablas | están | en | la | orilla: | vuelve | cuando | quieras.", "The | boards | are | at | the | shore: | come back | whenever | you-want.", "The boards are down by the water: come back anytime.")],
-    invite_adv: [t("Pero | hoy, | ¿probamos | una | ola | aquí? | La | primera | va | por mi cuenta.", "But | today, | we-try | a | wave | here? | The | first | goes | on me.", "But today, shall we try a wave here? The first one's on me.")],
+    invite_adv: [t("Pero | hoy, | ¿probamos | una | ola | aquí? | La | primera | va | por mi cuenta.", "But | today, | we-try | a | wave | here? | The | first | goes | on me.", "But today, want to try a wave here? The first one's on me.")],
     go: [
       t("¡Vamos! | Agarra | tu | tabla | y | al | agua.", "Let's go! | Grab | your | board | and | to the | water.", "Let's go! Grab your board and into the water.",
         { spain: t("¡Vamos! | Coge | tu | tabla | y | al | agua.", "Let's go! | Grab | your | board | and | to the | water.", "Let's go! Grab your board and into the water.") }),
@@ -734,18 +734,18 @@ export const surf: SituationDef = {
       lt: "Pay",
       items: [
         { id: "p_cash", s: t("En efectivo.", "In cash.", "Cash.") },
-        { id: "p_card", s: t("Con | tarjeta.", "With | card.", "By card.") },
+        { id: "p_card", s: t("Con | tarjeta.", "With | card.", "With a card.") },
         { id: "p_askcard", s: t("¿Aceptas | tarjeta?", "Do you accept | card?", "Do you take cards?") },
         { id: "p_here", s: t("Aquí tienes.", "Here you go.", "Here you go.") },
-        { id: "p_atm", s: t("¿Dónde | hay | un | cajero?", "Where | is there | an | ATM?", "Where's an ATM?") },
+        { id: "p_atm", s: t("¿Dónde | hay | un | cajero?", "Where | is there | an | ATM?", "Where can I find an ATM?") },
       ],
     },
     // after her "Sí, claro." to "¿Aceptas tarjeta?": the card, not the question again (owner, 16 Nov 2026)
     paycard: {
       lt: "Pay by card",
       items: [
-        { id: "pc_ok", s: t("Perfecto, | con | tarjeta.", "Perfect, | with | card.", "Great, by card then.") },
-        { id: "pc_then", s: t("Pago | con | tarjeta, | entonces.", "I-pay | with | card, | then.", "I'll pay by card, then.") },
+        { id: "pc_ok", s: t("Perfecto, | con | tarjeta.", "Perfect, | with | card.", "Great, I'll use my card.") },
+        { id: "pc_then", s: t("Pago | con | tarjeta, | entonces.", "I-pay | with | card, | then.", "I'll pay with a card, then.") },
         { id: "pc_here", s: t("Aquí tienes | la | tarjeta.", "Here you have | the | card.", "Here's my card.") },
         { id: "pc_cash", s: t("Mejor | en efectivo.", "Better | in cash.", "Actually, cash.") },
       ],

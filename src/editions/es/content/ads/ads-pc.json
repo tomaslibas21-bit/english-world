@@ -243,7 +243,7 @@
         "es": "Ya | suena | en | el | karaoke | «La cumbia del panadero».",
         "en": "Already | plays | at | the | karaoke | “The Baker’s Cumbia”.",
         "lt": "Jau | skamba | — | — | karaokėje | „Kepėjo kumbija“.",
-        "natEn": "“The Baker’s Cumbia” is on at karaoke.",
+        "natEn": "“The Baker’s Cumbia” is playing at karaoke now.",
         "natLt": "Karaokėje jau skamba „Kepėjo kumbija“."
       }
     ],
@@ -1387,7 +1387,7 @@
         "es": "El | carro | hace | ruido.",
         "en": "The | car | makes | noise.",
         "lt": "— | Automobilis | daro | triukšmą.",
-        "natEn": "The car makes noise.",
+        "natEn": "The car's making a noise.",
         "natLt": "Automobilis kelia triukšmą."
       },
       {
@@ -2045,7 +2045,7 @@
         "es": "En | la | maquinita | «Carretera del Desierto».",
         "en": "At | the | arcade-cabinet | “Desert Road”.",
         "lt": "— | — | Žaidimų automate | „Kelias per dykumą“.",
-        "natEn": "At the arcade cabinet “Desert Road.”",
+        "natEn": "On the “Desert Road” arcade game.",
         "natLt": "Žaidimų automate – „Kelias per dykumą“."
       }
     ],
@@ -2090,8 +2090,8 @@
         "es": "Con | palabras | e | imágenes, | puedes | entender | mejor | lo que | lees.",
         "en": "With | words | and | pictures, | you-can | understand | better | what | you-read.",
         "lt": "Su | žodžiais | ir | vaizdais, | gali | suprasti | geriau | tai, ką | skaitai.",
-        "natEn": "Pictures can help you understand what you read.",
-        "natLt": "Su paveikslėliais lengviau suprasti, ką skaitai."
+        "natEn": "Words and pictures together help you understand what you read better.",
+        "natLt": "Su žodžiais ir paveikslėliais lengviau suprasti, ką skaitai."
       }
     ],
     "signature": {
@@ -2208,7 +2208,7 @@
         "es": "Mi | cara | ya | lo | dijo.",
         "en": "My | face | already | it | said.",
         "lt": "Mano | veidas | jau | tai | pasakė.",
-        "natEn": "My face already said it.",
+        "natEn": "My face says it all.",
         "natLt": "Mano veidas jau viską pasakė."
       }
     ],
@@ -2438,7 +2438,7 @@
         "es": "¡Una | vuelta | sobre | el | agua!",
         "en": "One | spin | above | the | water!",
         "lt": "Vienas | apsisukimas | virš | — | vandens!",
-        "natEn": "One spin above the water!",
+        "natEn": "A spin over the water!",
         "natLt": "Vienas apsisukimas virš vandens!"
       }
     ],
@@ -2522,7 +2522,7 @@
       "es": "¿A | la | sombra, | porfa?",
       "en": "To | the | shade, | please?",
       "lt": "Į | — | pavėsį, | prašau?",
-      "natEn": "To the shade, please?",
+      "natEn": "In the shade, please?",
       "natLt": "Į pavėsį, prašau?"
     },
     "lines": [
@@ -2588,7 +2588,7 @@
         "es": "El | trato | dura | poco.",
         "en": "The | deal | lasts | a-short-time.",
         "lt": "— | Susitarimas | trunka | trumpai.",
-        "natEn": "The deal ends fast.",
+        "natEn": "This deal won’t last long.",
         "natLt": "Susitarimas greitai baigiasi."
       },
       {
@@ -3017,14 +3017,14 @@
         "es": "Salsa | del | mercado.",
         "en": "Salsa | of-the | market.",
         "lt": "Salsa | — | turgaus.",
-        "natEn": "A market salsa.",
+        "natEn": "Salsa from the market.",
         "natLt": "Turgaus salsa."
       },
       {
         "es": "Reggaetón | sobre | ropa.",
         "en": "Reggaeton | about | clothes.",
         "lt": "Regetonas | apie | drabužius.",
-        "natEn": "A reggaeton about clothes.",
+        "natEn": "A reggaeton song about clothes.",
         "natLt": "Regetonas apie drabužius."
       },
       {
@@ -3133,7 +3133,7 @@
         "es": "Y | yo | traigo | el | numerito | de | turno.",
         "en": "And | I | have-with-me | the | little-number | for | the-turn.",
         "lt": "O | aš | turiu su savimi | — | numerėlį | — | eilės.",
-        "natEn": "I’ve got a number for the line.",
+        "natEn": "And I’ve got my number.",
         "natLt": "O man atiteko eilės numerėlis."
       },
       {
@@ -3305,7 +3305,7 @@
         "es": "Solo | salí | tantito.",
         "en": "Only | I-went-out | a-little-while.",
         "lt": "Tik | išėjau | trumpam.",
-        "natEn": "I stepped out briefly.",
+        "natEn": "I only stepped out for a minute.",
         "natLt": "Išėjau tik trumpam."
       },
       {
@@ -3698,7 +3698,7 @@
         "es": "Y | yo | con | nervios.",
         "en": "And | I | with | nerves.",
         "lt": "O | aš | su | jauduliu.",
-        "natEn": "And I’ve got jitters.",
+        "natEn": "And I’ve got the jitters.",
         "natLt": "O man dreba rankos."
       }
     ],
@@ -3970,7 +3970,7 @@
         "es": "Tu | vuelo | también | cambia | de | planes.",
         "en": "Your | flight | too | changes | — | plans.",
         "lt": "Tavo | skrydis | irgi | keičia | — | planus.",
-        "natEn": "Your flight changes its plans, too.",
+        "natEn": "Your flight’s changing plans, too.",
         "natLt": "Pasirodo, ir lėktuvas kartais keičia planus."
       }
     ],
@@ -4524,7 +4524,7 @@
         "es": "Bueno, | a lo mejor | sí | cambió | el | peinado.",
         "en": "Well, | maybe | indeed | changed | the | hairstyle.",
         "lt": "Na, | gal | tikrai | pasikeitė | — | šukuosena.",
-        "natEn": "Well, maybe the hair has changed.",
+        "natEn": "Well, maybe the hairdo did change.",
         "natLt": "Na, gal tik šukuosena pasikeitė."
       }
     ],
@@ -5122,7 +5122,7 @@
       "en": "You | choose | what | follows",
       "lt": "Tu | renkiesi | kas | seka",
       "natEn": "You choose what’s next",
-      "natLt": "Pats spręsk, kas toliau"
+      "natLt": "Tu sprendi, kas toliau"
     },
     "lines": [
       {
@@ -5176,7 +5176,7 @@
         "es": "Los | días | pasan | lento | hasta | el | domingo.",
         "en": "The | days | pass | slowly | until | the | Sunday.",
         "lt": "— | Dienos | praeina | lėtai | iki | — | sekmadienio.",
-        "natEn": "The days go slowly until Sunday.",
+        "natEn": "The days drag by until Sunday.",
         "natLt": "Dienos slenka lėtai iki sekmadienio."
       },
       {
@@ -5344,7 +5344,7 @@
         "es": "A | la | sombra | está | Doña | Rosario.",
         "en": "In | the | shade | is | Ms. | Rosario.",
         "lt": "— | — | Pavėsyje | yra | ponia | Rosario.",
-        "natEn": "In the shade sits Doña Rosario.",
+        "natEn": "You’ll find Doña Rosario in the shade.",
         "natLt": "Vėsiame pavėsyje sėdi Doña Rosario."
       },
       {
@@ -5450,7 +5450,7 @@
         "es": "En | el | puente | está | Nikté.",
         "en": "On | the | bridge | is | Nikté.",
         "lt": "Ant | — | tilto | yra | Nikté.",
-        "natEn": "On the bridge sits Nikté.",
+        "natEn": "You’ll find Nikté on the bridge.",
         "natLt": "Ant tilto sėdi Nikté."
       },
       {

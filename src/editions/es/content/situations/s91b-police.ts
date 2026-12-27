@@ -910,7 +910,7 @@ export const police: SituationDef = {
     cash_echo: [t("Unos | {$price} | en efectivo. | Muy | bien.", "About | {$price} | in cash. | Very | good.", "About {$price} in cash. Okay.", { flags: { 0: "unos before a number: about." } })],
     contents_ok: [
       t("Bien, | ya | lo | anoté.", "Okay, | already | it | I-wrote-down.", "Okay, I've written that down.", { spain: t("Bien, | ya | lo | he apuntado.", "Okay, | already | it | I've-written-down.", "Okay, I've written that down.") }),
-      t("De acuerdo, | lo | anoto.", "Okay, | it | I-write-down.", "All right, I'm noting that."),
+      t("De acuerdo, | lo | anoto.", "Okay, | it | I-write-down.", "All right, I'll write that down."),
     ],
     passport_embassy: [
       t("Por | el | pasaporte, | avise | también | a | su | consulado.", "About | the | passport, | notify | also | — | your | consulate.",
@@ -923,7 +923,7 @@ export const police: SituationDef = {
     bank_good: [t("Muy | bien.", "Very | good.", "Good."), t("Perfecto.", "Perfect.", "Great.")],
     block_cards: [
       t("Llame | al | banco | lo antes posible | para | bloquear | sus | tarjetas.", "Call | the | bank | as soon as possible | to | block | your | cards.",
-        "Call the bank as soon as you can to block your cards.", { flags: { 1: "al = a + el: llamar a = call, so English only says the." } }),
+        "Call the bank as soon as you can to freeze your cards.", { flags: { 1: "al = a + el: llamar a = call, so English only says the." } }),
     ],
     ask_id: [t("¿Trae | alguna | identificación?", "Are you carrying | any | ID?", "Do you have any ID on you?", { spain: t("¿Lleva | algún | documento de identidad?", "Are you carrying | any | ID?", "Do you have any ID on you?") })],
     ask_id_other: [t("¿Trae | alguna | otra | identificación?", "Are you carrying | any | other | ID?", "Do you have any other ID on you?", { spain: t("¿Lleva | algún | otro | documento de identidad?", "Are you carrying | any | other | ID?", "Do you have any other ID on you?") })],
@@ -940,7 +940,7 @@ export const police: SituationDef = {
       t("¿Cómo | se escribe | su | apellido?", "How | is spelled | your | last name?", "How do you spell your last name?"),
     ],
     spell_ok: [t("Gracias.", "Thanks.", "Thank you."), t("Listo, | gracias.", "Done, | thanks.", "Got it, thanks.", { spain: t("Ya está, | gracias.", "Done, | thanks.", "Got it, thanks.") })],
-    spell_again: [t("Perdón, | letra | por | letra, | por favor.", "Sorry, | letter | by | letter, | please.", "Sorry, letter by letter, please.")],
+    spell_again: [t("Perdón, | letra | por | letra, | por favor.", "Sorry, | letter | by | letter, | please.", "Sorry, could you spell that out for me, please?")],
     ask_phone: [
       t("¿Y | un | teléfono | para | {m:localizarlo|f:localizarla}?", "And | a | phone number | to | reach you?", "And a phone number where we can reach you?"),
       t("¿A | qué | número | le | podemos | llamar?", "At | what | number | (to) you | can we | call?", "What's the best number to call you?"),
@@ -989,13 +989,13 @@ export const police: SituationDef = {
       { flags: { 3: "se: for you (le becomes se before lo / la)." } })],
     cards_yes: [
       t("Sí, | llame | a | su | banco | y | bloquéelas | cuanto antes.", "Yes, | call | — | your | bank | and | block them | as soon as possible.",
-        "Yes, call your bank and block them as soon as you can.", { flags: { 2: "a: llamar a = call; English has no word here." } }),
+        "Yes, call your bank and freeze them as soon as you can.", { flags: { 2: "a: llamar a = call; English has no word here." } }),
     ],
     cards_done: [t("Muy | bien. | Eso | es | lo | más | importante.", "Very | good. | That | is | the | most | important (thing).", "Good. That's the most important thing.")],
     what_now: [
       t("Llame | a | su | banco | para | bloquear | las | tarjetas, | y | si | {lo@X} | entregan, | le | llamamos.",
         "Call | — | your | bank | to | block | the | cards, | and | if | it | they-turn-in, | (to) you | we-call.",
-        "Call your bank to block your cards, and if someone turns it in, we'll call you.", { flags: { 1: "a: llamar a = call; English has no word here." } }),
+        "Call your bank to freeze your cards, and if someone turns it in, we'll call you.", { flags: { 1: "a: llamar a = call; English has no word here." } }),
     ],
     how_long: [t("Es | difícil | saber. | A veces | tarda | unos | días.", "It's | hard | to know. | Sometimes | it takes | a few | days.", "It's hard to say. Sometimes it takes a few days.")],
     chances: [t("Ojalá. | Muchas | veces | las | cosas | aparecen.", "Hopefully. | Many | times | the | things | turn up.", "I hope so. Things often turn up.")],
@@ -1070,8 +1070,8 @@ export const police: SituationDef = {
       { flags: { 6: "Mexican: folio = report number (número de reporte elsewhere)." },
         neutral: t("Una | identificación | y | el | número | de | reporte.", "An | ID | and | the | number | of | report.", "Some ID and the report number.", { flags: {} }) })],
     mp_hours_ans: [t("No | sé | el | horario | exacto. | Mejor | vaya | hoy | mismo.", "Not | I-know | the | hours | exact. | Better | go | today | itself.",
-      "I don't know their exact hours. Better go today.")],
-    mp_today_ans: [t("Mejor | hoy | mismo, | si | puede.", "Better | today | itself, | if | you can.", "Today if you can.")],
+      "I don't know their exact hours. I'd go today.")],
+    mp_today_ans: [t("Mejor | hoy | mismo, | si | puede.", "Better | today | itself, | if | you can.", "Today, if you can.")],
     mp_online_ans: [
       t("Algunos | trámites | se pueden | hacer | en línea, | pero | para | un | robo | mejor | vaya | en persona.",
         "Some | procedures | can be | done | online, | but | for | a | theft | better | go | in person.", "Some things can be done online, but for a theft it's better to go in person.", { spain: t("Algunos | trámites | se pueden | hacer | por internet, | pero | para | un | robo | mejor | vaya | en persona.", "Some | procedures | can be | done | online, | but | for | a | theft | better | go | in person.", "Some things can be done online, but for a theft it's better to go in person.") }),
@@ -1091,11 +1091,11 @@ export const police: SituationDef = {
       "A woman. She says she found it in the street.", { spain: t("Una | señora. | Dice | que | {lo@X} | ha encontrado | en | la | calle.", "A | lady. | She says | that | it | she's found | in | the | street.", "A woman. She says she found it in the street.") })],
     found_reask: [t("Entonces, | ¿es | {suyo@X} | o | no?", "So, | is it | yours | or | not?", "So, is it yours or not?")],
     found_sure: [t("¿Está | {m:seguro|f:segura}? | Usted | dijo | que | era | {X.np}.", "Are you | sure? | You | said | that | it was | {X.np}.", "Are you sure? You said it was {X.np}.", { spain: t("¿Está | {m:seguro|f:segura}? | Usted | ha dicho | que | era | {X.np}.", "Are you | sure? | You | said | that | it was | {X.np}.", "Are you sure? You said it was {X.np}.") })],
-    found_verify: [t("¡Qué | bien! | ¿Me | dice | su | nombre, | para | ver | que | coincida?", "How | nice! | (To) me | you-tell | your | name, | to | see | that | it matches?", "Great! Can you tell me your name, so I can check it matches?")],
+    found_verify: [t("¡Qué | bien! | ¿Me | dice | su | nombre, | para | ver | que | coincida?", "How | nice! | (To) me | you-tell | your | name, | to | see | that | it matches?", "Great! Can you tell me your name, so I can make sure it matches?")],
     found_match: [t("Perfecto, | coincide. | Aquí tiene. | Revise | que | esté | todo, | por favor.", "Perfect, | it matches. | Here you go. | Check | that | is-there | everything, | please.", "Perfect, it matches. Here you go. Please check that everything's there.")],
     look_closely: [t("Revise | bien, | por favor.", "Check | well, | please.", "Take a good look, please.")],
     lucky: [t("¡Qué | suerte | tuvo!", "What | luck | you had!", "You were lucky!", { spain: t("¡Qué | suerte | ha tenido!", "What | luck | you've had!", "You were lucky!") })],
-    not_yours: [t("Bueno, | entonces | seguimos | con | el | reporte.", "Okay, | then | we-continue | with | the | report.", "Okay, then let's go on with the report.")],
+    not_yours: [t("Bueno, | entonces | seguimos | con | el | reporte.", "Okay, | then | we-continue | with | the | report.", "Okay, then let's keep going with the report.")],
     missing_which: [t("Perdón, | ¿falta | algo | o | está | todo?", "Sorry, | is missing | something | or | is-there | everything?", "Sorry, is something missing, or is everything there?")],
     missing_what: [t("¿Qué | le | falta?", "What | (to) you | is missing?", "What's missing?", { flags: { 1: "le: from you; faltar works like gustar (le falta = you're missing)." } })],
     missing_some: [t("Lo siento. | Entonces | hacemos | el | reporte | de todos modos.", "I'm sorry. | Then | we-make | the | report | anyway.", "I'm sorry. Then let's file the report anyway.")],
@@ -1124,7 +1124,7 @@ export const police: SituationDef = {
       { id: "rep_stolen", s: t("Me | robaron | {X.the}.", "(From) me | they-stole | {X.the}.", "My {X} was stolen.", { flags: { 0: F_ME }, spain: t("Me | han robado | {X.the}.", "(From) me | they've stolen | {X.the}.", "My {X} was stolen.", { flags: { 0: "me: from me. Spanish says “they stole me the wallet”, with me where English says my." } }) }) },
       { id: "rep_someone", s: t("Alguien | me | robó | {X.the}.", "Someone | (from) me | stole | {X.the}.", "Someone stole my {X}.", { flags: { 1: F_ME }, spain: t("Alguien | me | ha robado | {X.the}.", "Someone | (from) me | has stolen | {X.the}.", "Someone stole my {X}.", { flags: { 1: "me: from me. Spanish says “they stole me the wallet”, with me where English says my." } }) }) },
       { id: "rep_lost", s: t("Perdí | mi | {X}.", "I lost | my | {X}.", "I lost my {X}.", { spain: t("He perdido | mi | {X}.", "I've lost | my | {X}.", "I lost my {X}.") }) },
-      { id: "rep_lost2", s: t("Se me perdió | {X.the}.", "I lost | {X.the}.", "I've lost my {X}.", { flags: { 0: "se me perdió: it got lost on me, the everyday way to say you lost something." }, spain: t("Se me ha perdido | {X.the}.", "I've lost | {X.the}.", "I've lost my {X}.", { flags: { 0: "se me ha perdido: it has got lost on me, the everyday way to say you lost something." } }) }) },
+      { id: "rep_lost2", s: t("Se me perdió | {X.the}.", "I lost | {X.the}.", "I lost my {X}.", { flags: { 0: "se me perdió: it got lost on me, the everyday way to say you lost something." }, spain: t("Se me ha perdido | {X.the}.", "I've lost | {X.the}.", "I lost my {X}.", { flags: { 0: "se me ha perdido: it has got lost on me, the everyday way to say you lost something." } }) }) },
       { id: "rep_cantfind", s: t("No encuentro | mi | {X}.", "I can't find | my | {X}.", "I can't find my {X}.") },
     ] },
     what: { lt: "Say what was stolen", slot: "item", examples: ["wallet"], items: [
@@ -1184,7 +1184,7 @@ export const police: SituationDef = {
     bank: { lt: "Say whether you've called your bank", items: [
       { id: "bank_called", s: t("Sí, | ya | llamé.", "Yes, | already | I-called.", "Yes, I already called.", { spain: t("Sí, | ya | he llamado.", "Yes, | already | I've-called.", "Yes, I already called.") }) },
       { id: "bank_not_yet", s: t("No, | todavía no.", "No, | not yet.", "No, not yet.") },
-      { id: "q_cancel", s: t("¿Tengo | que | bloquear | mis | tarjetas?", "Do I have | to | block | my | cards?", "Should I block my cards?") },
+      { id: "q_cancel", s: t("¿Tengo | que | bloquear | mis | tarjetas?", "Do I have | to | block | my | cards?", "Should I freeze my cards?") },
     ] },
     id: { lt: "Say whether you have ID", slot: "item", examples: ["wallet"], items: [
       { id: "no_id", s: t("No, | estaba | en | mi | {X}.", "No, | it-was | in | my | {X}.", "No, it was in my {X}.") },
@@ -1219,7 +1219,7 @@ export const police: SituationDef = {
       { id: "q_how_long", s: t("¿Cuánto | tiempo | tarda?", "How much | time | does it take?", "How long does it take?") },
       { id: "q_copy", s: t("¿Me | da | una | copia | para | el | seguro?", "(To) me | you-give | a | copy | for | the | insurance?", "Could I have a copy for my insurance?") },
       { id: "q_denuncia", s: t("¿Esto | es | una | denuncia?", "This | is | a | complaint?", "Is this a formal complaint?") },
-      { id: "q_cancel", s: t("¿Tengo | que | bloquear | mis | tarjetas?", "Do I have | to | block | my | cards?", "Should I block my cards?") },
+      { id: "q_cancel", s: t("¿Tengo | que | bloquear | mis | tarjetas?", "Do I have | to | block | my | cards?", "Should I freeze my cards?") },
     ] },
     found: { lt: "Say whether it's yours", slot: "item", examples: ["wallet"], items: [
       { id: "its_mine", s: t("¡Sí, | es | {mío@X}!", "Yes, | it's | mine!", "Yes, that's mine!") },

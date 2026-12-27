@@ -1130,7 +1130,7 @@ export const inviteCall: SituationDef = {
       "Next to the market, on Avenida del Puerto.")],
     where_send: [t("Luego | te | mando | la | ubicación.", "Later | (to) you | I-send | the | location.", "I'll send you the location.")],
     confirm_place: [t("¿Entonces | en | {P.the}?", "Then | at | {P.the}?", "So, at {P.the}?")],
-    pay_later: [t("Bueno, | luego | me | dices | cuánto | fue.", "Okay, | later | (to) me | you-tell | how much | it-was.", "Okay, just tell me later what it was.", { spain: t("Vale, | luego | me | dices | cuánto | es.", "Okay, | later | (to) me | you-tell | how much | it-is.", "Okay, just tell me later what it was.") })],
+    pay_later: [t("Bueno, | luego | me | dices | cuánto | fue.", "Okay, | later | (to) me | you-tell | how much | it-was.", "Okay, just tell me later how much it was.", { spain: t("Vale, | luego | me | dices | cuánto | es.", "Okay, | later | (to) me | you-tell | how much | it-is.", "Okay, just tell me later how much it is.") })],
     meet_change_q: [t("Entonces, | ¿nos vemos | en | la | taquería?", "So, | do we meet | at | the | taco place?", "So, can we meet at the taco place?")],
     ack_taqueria: [t("¡Gracias! | Entonces | en | la | taquería.", "Thanks! | Then | at | the | taco place.", "Thanks! The taco place, then.")],
     keep_kiosco: [t("Bueno, | no pasa nada. | El | kiosco | está | bien.", "Okay, | no problem. | The | bandstand | is | fine.", "Okay, no problem. The bandstand is fine.")],

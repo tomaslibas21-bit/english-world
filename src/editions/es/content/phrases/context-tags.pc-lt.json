@@ -5801,6 +5801,61 @@
     "pc-lt:pair:6a085bbbe7a0aa3079c4": {
       "needsContext": true,
       "kind": "lit"
+    },
+    "pc-lt:pair:4a1190857023933a62fe": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "gerai iškeptas"
+    },
+    "pc-lt:pair:465196e5a43ba063f58b": {
+      "base": "maršrutinis mikroautobusas"
+    },
+    "pc-lt:pair:3304dce945650a67339f": {
+      "base": "vadovė"
+    },
+    "pc-lt:pair:6f87307cde3ea3c8c8d2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vidutiniškai mažai iškeptas"
+    },
+    "pc-lt:pair:2b946f39945408a7f8be": {
+      "base": "mažai iškeptas"
+    },
+    "pc-lt:pair:bb79c3d66b6170ddde2d": {
+      "base": "saulė"
+    },
+    "pc-lt:pair:e11a38635d34ac663d58": {
+      "base": "ramus"
+    },
+    "pc-lt:pair:b733d0f647280893a0db": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "beveik gerai iškeptas"
+    },
+    "pc-lt:pair:23e456600587a06d6f66": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vidutiniškai iškeptas"
+    },
+    "pc-lt:pair:fb37b1c0dd5fba639c7d": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tai, kas"
+    },
+    "pc-lt:pair:750a746ee95af93c2f4f": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "vėl"
+    },
+    "pc-lt:pair:983447fa25ae27d6375a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "priežastis"
+    },
+    "pc-lt:pair:e2bd4a2f7529526005b6": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vardu"
     }
   },
   "byPair": {
@@ -7331,7 +7386,20 @@
     "[\"adelante\",\"kalbėk\"]": "pc-lt:pair:37a058f3aa7fbf766712",
     "[\"adelante\",\"prašom kalbėkite\"]": "pc-lt:pair:d719c5103a3a52a5982e",
     "[\"qué rápido\",\"greitai sugrįžai\"]": "pc-lt:pair:49b74c496eb5096c77e5",
-    "[\"placer\",\"poilsiui\"]": "pc-lt:pair:6a085bbbe7a0aa3079c4"
+    "[\"placer\",\"poilsiui\"]": "pc-lt:pair:6a085bbbe7a0aa3079c4",
+    "[\"bien cocida\",\"gerai iškepto\"]": "pc-lt:pair:4a1190857023933a62fe",
+    "[\"colectivo\",\"maršrutinį mikroautobusą\"]": "pc-lt:pair:465196e5a43ba063f58b",
+    "[\"gerente\",\"vadovės\"]": "pc-lt:pair:3304dce945650a67339f",
+    "[\"medio roja\",\"vidutiniškai mažai iškepto\"]": "pc-lt:pair:6f87307cde3ea3c8c8d2",
+    "[\"roja\",\"mažai iškepto\"]": "pc-lt:pair:2b946f39945408a7f8be",
+    "[\"sol\",\"saulėje\"]": "pc-lt:pair:bb79c3d66b6170ddde2d",
+    "[\"tranquilo\",\"ramios\"]": "pc-lt:pair:e11a38635d34ac663d58",
+    "[\"tres cuartos\",\"beveik gerai iškepto\"]": "pc-lt:pair:b733d0f647280893a0db",
+    "[\"término medio\",\"vidutiniškai iškepto\"]": "pc-lt:pair:23e456600587a06d6f66",
+    "[\"lo que\",\"bet\"]": "pc-lt:pair:fb37b1c0dd5fba639c7d",
+    "[\"otra vez\",\"paskui vėl\"]": "pc-lt:pair:750a746ee95af93c2f4f",
+    "[\"razón\",\"teisus\"]": "pc-lt:pair:983447fa25ae27d6375a",
+    "[\"a nombre de\",\"pavarde\"]": "pc-lt:pair:e2bd4a2f7529526005b6"
   },
   "byText": {
     "[\"¡Con gusto!\",\"Jau nešu!\"]": "pc-lt:pair:15940e81f3f1e4f054ad",

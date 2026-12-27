@@ -16,9 +16,9 @@ export const ROAD_LINES: Record<string, SentSrc[]> = {
     spain: t("¡Venga, | vámonos | a | la | carretera!", "All-right, | let's-go | to | the | road!", "All right, let's hit the road!"),
   })],
   rd_end: [t("¡Muy | bien | manejado! | Ya | regresamos | al | pueblo.",
-    "Very | well | driven! | Now | we-return | to-the | town.", "Nicely driven! Now we head back to town.", {
+    "Very | well | driven! | Now | we-return | to-the | town.", "Nice driving! Now let's head back to town.", {
       spain: t("¡Muy | bien | conducido! | Ya | volvemos | al | pueblo.",
-        "Very | well | driven! | Now | we-return | to-the | town.", "Nicely driven! Now we head back to town."),
+        "Very | well | driven! | Now | we-return | to-the | town.", "Nice driving! Now let's head back to town."),
     })],
 };
 

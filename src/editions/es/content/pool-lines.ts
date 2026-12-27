@@ -15,7 +15,7 @@ export const POOL_LINES: Record<string, SentSrc[]> = {
   pl_eso: [t("¡Eso!", "That-is-it!", "Yes! Nice!", { flags: { 0: "¡Eso!: “that's it!”, praise." } })],
   pl_bien: [t("¡Muy | bien!", "Very | well!", "Very good!")],
   pl_casi: [t("¡Casi!", "Almost!", "Almost!")],
-  pl_cayo: [t("¡Ay, | se cayó!", "Oh, | it fell!", "Oh no, it dropped!")],
+  pl_cayo: [t("¡Ay, | se cayó!", "Oh, | it fell!", "Oh no, it fell!")],
   pl_otra: [t("¡Otra vez!", "Again!", "Again!")],
   pl_notuya: [t("¡Esa | no era | tuya!", "That-one | was not | yours!", "That one wasn't yours!")],
   pl_record: [t("¡Nuevo | récord!", "New | record!", "New record!")],

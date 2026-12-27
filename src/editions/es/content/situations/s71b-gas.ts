@@ -296,8 +296,8 @@ export const gas: SituationDef = {
         { flags: { 2: "se lo: “it for you” (le becomes se before lo)." } }),
     ],
     ask_what: [
-      t("¿Lleno, | o | cuánto | le | pongo?", "Full, | or | how much | (for) you | I-put?", "Full, or how much?"),
-      t("¿Qué | le | pongo: | lleno, | o | cuánto?", "What | (for) you | I-put: | full, | or | how much?", "What'll it be: full, or how much?"),
+      t("¿Lleno, | o | cuánto | le | pongo?", "Full, | or | how much | (for) you | I-put?", "Fill it up, or how much?"),
+      t("¿Qué | le | pongo: | lleno, | o | cuánto?", "What | (for) you | I-put: | full, | or | how much?", "What'll it be: fill it up, or how much?"),
     ],
     want_gas_reply: [
       t("Claro. | ¿Lleno, | o | cuánto?", "Sure. | Full, | or | how much?", "Sure. Fill it up, or how much?"),
@@ -316,7 +316,7 @@ export const gas: SituationDef = {
       t("{X}, | perfecto.", "{X}, | perfect.", "{X}, perfect."),
     ],
     grade_then_magna: [t("Entonces | le | pongo | magna.", "Then | (for) you | I-put | regular.", "Regular, then.")],
-    grade_late: [t("Ya | le | estoy | poniendo | {X}, | ¿eh?", "Already | (for) you | I'm | putting | {X}, | eh?", "I've already started with {X}, you know.")],
+    grade_late: [t("Ya | le | estoy | poniendo | {X}, | ¿eh?", "Already | (for) you | I'm | putting | {X}, | eh?", "I've already started pumping {X}, okay?")],
     ask_amount: [
       t("¿Y | cuánto | le | pongo?", "And | how much | (for) you | I-put?", "And how much should I put in?"),
       t("¿Se lo | lleno, | o | cuánto | le | pongo?", "It for you | I-fill, | or | how much | (for) you | I-put?", "Should I fill it up, or how much?"),
@@ -328,7 +328,7 @@ export const gas: SituationDef = {
     ],
     // "Veinte litros": she works in pesos
     liters: [t("¿En | litros? | Mejor | dígame | en | pesos: | ¿cuánto | le | pongo?", "In | liters? | Better | tell me | in | pesos: | how much | (for) you | I-put?",
-      "In liters? Better tell me in pesos: how much should I put in?")],
+      "In liters? Just tell me in pesos: how much should I put in?")],
     how_much_then: [t("Bueno, | ¿cuánto | le | pongo?", "Okay, | how much | (for) you | I-put?", "Okay, how much should I put in?")],
     say_total: [t("Son | {$price}.", "That's | {$price}.", "That's {$price}.")],
     free_service: [t("No cuesta | nada; | es | parte | del | servicio.", "It doesn't cost | anything; | it's | part | of the | service.", "It's free, it's part of the service.")],
@@ -356,7 +356,7 @@ export const gas: SituationDef = {
         { flags: { 0: "Mexican: ahorita = right now, in a moment." }, neutral: t("Ahora | se lo | lleno.", "Now | it for you | I-fill.", "I'll fill it up for you now."), spain: t("Ahora | se lo | lleno.", "Now | it for you | I-fill.", "I'll fill it up for you now.", { flags: {} }) }),
       t("Se lo | lleno | enseguida.", "It for you | I-fill | right away.", "I'll fill it right up."),
     ],
-    amount_start: [t("Le | pongo | sus | {$price}.", "(For) you | I-put | your | {$price}.", "Putting in your {$price}.")],
+    amount_start: [t("Le | pongo | sus | {$price}.", "(For) you | I-put | your | {$price}.", "Okay, {$price} it is.")],
     zeros_fixed: [
       t("¡Ay, | tiene razón! | Se quedó | la | venta | anterior. | Perdón. | Ahora | sí | está | en | ceros.",
         "Oh, | you're right! | It stayed | the | sale | previous. | Sorry. | Now | yes | it-is | at | zero.",
@@ -392,7 +392,7 @@ export const gas: SituationDef = {
     res_oil: [t("El | aceite | está | bien.", "The | oil | is | fine.", "Your oil's fine.")],
     res_tires: [t("A | las | llantas | les | puse | aire.", "To | the | tires | (to) them | I-put | air.", "I put some air in the tires.",
       { flags: { 3: "les repeats “to the tires”: Spanish often doubles the indirect object." }, spain: t("A | las | ruedas | les | he puesto | aire.", "To | the | tires | (to) them | I've-put | air.", "I put some air in the tires.", {flags: {3: "les repeats “to the tires”: Spanish often doubles the indirect object."}}) })],
-    res_water: [t("El | agua | del | radiador | está | bien.", "The | water | of the | radiator | is | fine.", "The radiator water's fine.")],
+    res_water: [t("El | agua | del | radiador | está | bien.", "The | water | of the | radiator | is | fine.", "Your coolant's fine.")],
     res_glass: [t("El | parabrisas | ya | quedó | limpio.", "The | windshield | now | it-ended-up | clean.", "The windshield's clean now.", { spain: t("El | parabrisas | ya | está | limpio.", "The | windshield | now | is | clean.", "The windshield's clean now.") })],
     // --- paying
     total_fill: [t("¡Listo, | ya | quedó | lleno! | Son | {$price}.", "Done, | now | it-ended-up | full! | That's | {$price}.", "All done, it's full! That's {$price}.", { spain: t("¡Ya está, | ya | está | lleno! | Son | {$price}.", "Done, | now | it's | full! | That's | {$price}.", "All done, it's full! That's {$price}.") })],
@@ -632,7 +632,7 @@ export const gas: SituationDef = {
         { id: "tip_for_you", s: t("Esto | es | para | usted.", "This | is | for | you.", "This is for you.") },
         { id: "keep_change", s: t("Quédese | con | el | cambio.", "Keep | with | the | change.", "Keep the change."), note: "When the change is a few pesos: it's the tip." },
         { id: "tip_amount", s: t("Le | dejo | veinte | de | propina.", "(To) you | I-leave | twenty | of | tip.", "Here's twenty for you."), note: "A tip of ten or twenty pesos is usual, more if she cleaned or checked something." },
-        { id: "tip_refresco", s: t("Para | su | refresco.", "For | your | soda.", "Get yourself a coffee.", { spain: t("Para | un | café.", "For | a | coffee.", "Get yourself a coffee.") }), note: "A friendly Mexican way to give a small tip.", noteSpain: "Para un café: a friendly way to give a small tip (Mexico: para el refresco)." },
+        { id: "tip_refresco", s: t("Para | su | refresco.", "For | your | soda.", "Get yourself a soda.", { spain: t("Para | un | café.", "For | a | coffee.", "Get yourself a coffee.") }), note: "A friendly Mexican way to give a small tip.", noteSpain: "Para un café: a friendly way to give a small tip (Mexico: para el refresco)." },
       ],
     },
     receipt: {

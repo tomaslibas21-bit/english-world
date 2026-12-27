@@ -902,7 +902,7 @@ export const bank: SituationDef = {
     services: [
       t("Le | puedo | ayudar | a | abrir | una | cuenta, | enviar | dinero | al | extranjero | o | cambiar | dólares.",
         "(To) you | I-can | help | to | open | an | account, | send | money | (to-the) | abroad | or | change | dollars.",
-        "I can help you open an account, send money abroad or change dollars."),
+        "I can help you open an account, send money abroad or exchange dollars."),
     ],
     go_ahead: [
       t("Claro, | dígame.", "Sure, | tell me.", "Sure, go ahead."),
@@ -1223,7 +1223,7 @@ export const bank: SituationDef = {
     ask_customer: [t("¿Tiene | cuenta | con | nosotros?", "Do you have | an account | with | us?", "Do you have an account with us?")],
     ask_customer_again: [t("Entonces, | ¿tiene | cuenta | con | nosotros?", "So, | do you have | an account | with | us?", "So, do you have an account with us?")],
     customers_only: [t("Lo siento, | solo | cambiamos | dólares | a | nuestros | clientes.", "I'm sorry, | only | we-change | dollars | for | our | customers.",
-      "I'm sorry, we only change dollars for our customers.")],
+      "I'm sorry, we only exchange dollars for our customers.")],
     need_account_wire: [t("Para | enviar | una | transferencia | necesita | una | cuenta | con | nosotros.", "To | send | a | transfer | you-need | an | account | with | us.",
       "You'll need an account with us to send a transfer.")],
     offer_open: [t("¿Le gustaría | abrir | una? | Son | unos | veinte | minutos.", "Would you like | to open | one? | It's | about | twenty | minutes.",
@@ -1237,7 +1237,7 @@ export const bank: SituationDef = {
     ex_no_fee: [t("No cobramos | comisión; | ya | va | en | el | tipo de cambio.", "We don't charge | a fee; | already | it goes | in | the | exchange rate.", "There's no fee; it's built into the exchange rate.")],
     ex_limit: [t("Lo siento, | en | efectivo | solo | le | podemos | cambiar | hasta | 4,000 | dólares | al | mes.",
       "I'm sorry, | in | cash | only | (for) you | we-can | change | up to | 4,000 | dollars | per | month.",
-      "I'm sorry, we can only change up to 4,000 dollars in cash a month for you.", { say: "Lo siento, en efectivo solo le podemos cambiar hasta cuatro mil dólares al mes." })],
+      "I'm sorry, we can only exchange up to 4,000 dollars a month in cash.", { say: "Lo siento, en efectivo solo le podemos cambiar hasta cuatro mil dólares al mes." })],
     exchange_after: [t("Claro, | en cuanto | quede | abierta | su | cuenta | se los | cambio.", "Sure, | as soon as | it's | open | your | account | them for you | I'll-change.",
       "Sure, I'll change them for you as soon as your account is open.", { flags: { 2: "quede: subjunctive after en cuanto (as soon as), for something that hasn't happened yet." } })],
     pesos_only: [t("Su | cuenta | es | en | pesos.", "Your | account | is | in | pesos.", "Your account is in pesos.")],
@@ -1251,11 +1251,11 @@ export const bank: SituationDef = {
     exchange_quote: [t("Serían | {$amount}. | ¿Se los | cambio?", "It would be | {$amount}. | Them for you | should I change?", "That would be {$amount}. Should I change them for you?")],
     exchange_quote_rate: [t("Se los | compramos | a | $17.20 | cada uno. | ¿Se los | cambio?", "Them from you | we-buy | at | 17.20 pesos | each. | Them for you | should I change?",
       "We buy them at 17.20 pesos each. Should I change them for you?", { say: "Se los compramos a diecisiete con veinte cada uno. ¿Se los cambio?" })],
-    why_customer: [t("Porque | solo | cambiamos | dólares | a | nuestros | clientes.", "Because | only | we-change | dollars | for | our | customers.", "Because we only change dollars for our customers.")],
-    cant_change: [t("Entonces | no puedo | cambiárselos, | lo siento.", "Then | I can't | change them for you, | I'm sorry.", "Then I can't change them for you, I'm sorry.")],
+    why_customer: [t("Porque | solo | cambiamos | dólares | a | nuestros | clientes.", "Because | only | we-change | dollars | for | our | customers.", "Because we only exchange dollars for our customers.")],
+    cant_change: [t("Entonces | no puedo | cambiárselos, | lo siento.", "Then | I can't | change them for you, | I'm sorry.", "Then I can't exchange them for you, I'm sorry.")],
     ex_max: [t("A | nuestros | clientes | les | cambiamos | hasta | 4,000 | dólares | al | mes | en | efectivo.",
       "To | our | customers | (to) them | we-change | up to | 4,000 | dollars | per | month | in | cash.",
-      "We change up to 4,000 dollars in cash a month for our customers.", { say: "A nuestros clientes les cambiamos hasta cuatro mil dólares al mes en efectivo." })],
+      "Our customers can exchange up to 4,000 dollars a month in cash.", { say: "A nuestros clientes les cambiamos hasta cuatro mil dólares al mes en efectivo." })],
     usd_account_no: [t("Lo siento, | nuestras | cuentas | son | solo | en | pesos.", "I'm sorry, | our | accounts | are | only | in | pesos.", "I'm sorry, our accounts are only in pesos.")],
 
     // the card (twist)
@@ -1376,7 +1376,7 @@ export const bank: SituationDef = {
     proof: { lt: "Show proof of address", items: [
       { id: "proof_bill", choices: ["utility_bill"], s: t("Aquí | está | mi | recibo | de | luz.", "Here | is | my | bill | of | electricity.", "Here's my electric bill.") },
       { id: "proof_lease", choices: ["lease"], s: t("Tengo | mi | contrato | de | renta.", "I have | my | contract | of | rent.", "I have my lease.", { neutral: t("Tengo | mi | contrato | de | alquiler.", "I have | my | contract | of | rent.", "I have my lease."), spain: t("Tengo | mi | contrato | de | alquiler.", "I have | my | contract | of | rent.", "I have my lease.") }) },
-      { id: "proof_ok", choices: ["statement"], s: t("¿Sirve | un | estado | de | cuenta?", "Does it work | a | statement | of | account?", "Will a bank statement do?") },
+      { id: "proof_ok", choices: ["statement"], s: t("¿Sirve | un | estado | de | cuenta?", "Does it work | a | statement | of | account?", "Will a bank statement work?") },
       { id: "proof_moved", choices: [], s: t("Me acabo de | mudar.", "I just | moved.", "I just moved here."), note: "acabar de + infinitive: to have just done something." },
       { id: "proof_none", choices: [], s: t("Todavía | no tengo | recibos.", "Still | I don't have | bills.", "I don't have any bills yet.") },
     ] },
@@ -1407,7 +1407,7 @@ export const bank: SituationDef = {
       { id: "q_card_when", s: t("¿Cuándo | me | dan | la | tarjeta?", "When | (to) me | do they give | the | card?", "When do I get my card?") },
       { id: "q_abroad", s: t("¿Puedo | usar | la | tarjeta | en | el | extranjero?", "Can I | use | the | card | (in) | — | abroad?", "Can I use the card abroad?") },
       { id: "q_app", s: t("¿Tienen | app?", "Do you have | an app?", "Do you have an app?") },
-      { id: "q_atm", s: t("¿Dónde | hay | un | cajero?", "Where | is there | an | ATM?", "Where's an ATM?") },
+      { id: "q_atm", s: t("¿Dónde | hay | un | cajero?", "Where | is there | an | ATM?", "Where can I find an ATM?") },
       { id: "q_interest", s: t("¿Cuánto | interés | da?", "How much | interest | does it give?", "What's the interest rate?") },
     ] },
     transfer: { lt: "Ask how to send money abroad", items: [
@@ -1420,8 +1420,8 @@ export const bank: SituationDef = {
       { id: "tr_app", s: t("¿Lo | puedo | hacer | desde | la | app?", "It | can I | do | from | the | app?", "Can I do it in the app?") },
     ] },
     exchange: { lt: "Change dollars into pesos", items: [
-      { id: "ex_like", s: t("Quisiera | cambiar | unos | dólares | a | pesos.", "I'd like | to change | some | dollars | into | pesos.", "I'd like to change some dollars into pesos.") },
-      { id: "ex_could", s: t("¿Puedo | cambiar | dólares | aquí?", "Can I | change | dollars | here?", "Can I change dollars here?") },
+      { id: "ex_like", s: t("Quisiera | cambiar | unos | dólares | a | pesos.", "I'd like | to change | some | dollars | into | pesos.", "I'd like to exchange some dollars for pesos.") },
+      { id: "ex_could", s: t("¿Puedo | cambiar | dólares | aquí?", "Can I | change | dollars | here?", "Can I exchange dollars here?") },
       { id: "ex_rate", s: t("¿A | cuánto | está | el | dólar?", "At | how much | is | the | dollar?", "What's the exchange rate for the dollar?"), note: "The everyday Mexican way to ask the exchange rate.", noteSpain: "The everyday way to ask the exchange rate." },
       { id: "ex_fee", s: t("¿Cobran | comisión?", "Do you charge | a fee?", "Is there a fee?") },
     ] },
@@ -1435,7 +1435,7 @@ export const bank: SituationDef = {
       { id: "card_pin", s: t("Sí, | puse | mal | el | NIP.", "Yes, | I-entered | wrong | the | PIN.", "Yes, I entered the wrong PIN.",
         { flags: { 4: "Mexican: NIP = PIN (número de identificación personal); PIN is understood everywhere." }, neutral: t("Sí, | puse | mal | el | PIN.", "Yes, | I-entered | wrong | the | PIN.", "Yes, I entered the wrong PIN."),
         spain: t("Sí, | he puesto | mal | el | PIN.", "Yes, | I-have-entered | wrong | the | PIN.", "Yes, I entered the wrong PIN.") }), note: "Mexico says NIP for a PIN; PIN is understood too." },
-      { id: "card_block", s: t("¿Me | puede | bloquear | la | tarjeta?", "(For) me | can you | block | the | card?", "Could you block the card?") },
+      { id: "card_block", s: t("¿Me | puede | bloquear | la | tarjeta?", "(For) me | can you | block | the | card?", "Could you freeze the card?") },
       { id: "card_new", s: t("¿Me | pueden | dar | una | tarjeta | nueva?", "(To) me | can you | give | a | card | new?", "Can I get a new card?") },
     ] },
     digits: { lt: "Give the card's last four digits", items: [
@@ -1454,8 +1454,8 @@ export const bank: SituationDef = {
     ] },
     euros: { lt: "Say how many dollars you'll change", items: [
       { id: "ex_amount", s: t("Doscientos | dólares, | por favor.", "Two hundred | dollars, | please.", "Two hundred dollars, please.") },
-      { id: "ex_all", s: t("Todos | los | que | traigo.", "All | the ones | that | I-have-with-me.", "All the ones I have.",
-        { spain: t("Todos | los | que | llevo.", "All | the ones | that | I-have-with-me.", "All the ones I have.") }) },
+      { id: "ex_all", s: t("Todos | los | que | traigo.", "All | the ones | that | I-have-with-me.", "All the ones I have with me.",
+        { spain: t("Todos | los | que | llevo.", "All | the ones | that | I-have-with-me.", "All the ones I have with me.") }) },
     ] },
     pin: { lt: "Say whether you entered the wrong PIN", items: [
       { id: "card_pin", s: t("Sí, | puse | mal | el | NIP.", "Yes, | I-entered | wrong | the | PIN.", "Yes, I entered the wrong PIN.",

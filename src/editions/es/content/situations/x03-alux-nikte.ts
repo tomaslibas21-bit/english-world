@@ -164,7 +164,7 @@ export const aluxNikte: SituationDef = {
     ],
 
     // the riddles
-    r_platano: [t("Oro | parece, | plata | no es. | ¿Qué | es?", "Gold | it-looks like, | silver | it isn't. | What | is it?", "It looks like gold, but it isn't silver. What is it?",
+    r_platano: [t("Oro | parece, | plata | no es. | ¿Qué | es?", "Gold | it-looks like, | silver | it isn't. | What | is it?", "It looks like gold, and it isn't silver. What is it?",
       { flags: { 2: "Listen closely: the answer hides in the sound of “plata no es”." } })],
     r_aguacate: [t("Agua | pasa | por | mi | casa, | cate | de | mi | corazón. | ¿Qué | es?", "Water | passes | through | my | house, | (wordplay: a clue, not a word) | of | my | heart. | What | is it?",
       "Water runs through my house, “cate” of my heart. What is it?", { flags: { 5: "cate: no word on its own here. It's a clue: join it to a word you've just heard." } })],
@@ -207,7 +207,7 @@ export const aluxNikte: SituationDef = {
 
     right: [
       t("¡Sí! | ¡Muy | bien!", "Yes! | Very | good!", "Yes! Well done!"),
-      t("¡Eso | es! | ¡Qué | {m:listo|f:lista}!", "That | is (it)! | How | clever!", "That's it! Aren't you clever!",
+      t("¡Eso | es! | ¡Qué | {m:listo|f:lista}!", "That | is (it)! | How | clever!", "That's it! You're so smart!",
         { flags: { 3: "listo / lista: “ready” with estar, “clever” in “¡Qué listo!”." } }),
       t("¡Bravo! | ¡Adivinaste!", "Bravo! | You-guessed (it)!", "Bravo! You got it!",
         { spain: t("¡Bravo! | ¡Lo | has adivinado!", "Bravo! | It | you-have-guessed!", "Bravo! You got it!") }),
@@ -220,7 +220,7 @@ export const aluxNikte: SituationDef = {
     think: [t("Piensa, | piensa...", "Think, | think...", "Think, think…")],
     hard_offer: [t("Sí, | ¿verdad? | ¿Quieres | una | pista?", "Yes, | right? | Do you want | a | clue?", "It is, isn't it? Do you want a clue?")],
     skip_ok: [t("Bueno, | bueno... | ¡otra!", "Okay, | okay... | another!", "All right, all right… another one!")],
-    pass: [t("Pasa, | pasa. | El | puente | es | tuyo.", "Cross, | cross. | The | bridge | is | yours.", "Go on, cross. The bridge is yours.")],
+    pass: [t("Pasa, | pasa. | El | puente | es | tuyo.", "Cross, | cross. | The | bridge | is | yours.", "Go ahead, cross. The bridge is yours.")],
     pass_anyway: [t("Bueno... | pasa. | ¡Pero | vuelve | a | jugar!", "Well... | cross. | But | come back | to | play!", "Oh, all right… go on through. But come back and play again!")],
 
     // small talk

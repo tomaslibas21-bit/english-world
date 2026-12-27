@@ -640,13 +640,13 @@ export const bus: SituationDef = {
     dest_unknown: [
       t("Mire, | esta | ruta | pasa | por | la | clínica, | el | centro, | el | mercado | y | el | malecón, | y | termina | en | la | playa.",
         "Look, | this | route | goes | by | the | clinic, | the | center, | the | market | and | the | seafront, | and | it-ends | at | the | beach.",
-        "Look, this route goes past the clinic, the center, the market and the malecón, and ends at the beach."),
+        "Look, this route goes past the clinic, through downtown, past the market and the malecón, and ends at the beach."),
     ],
     // the learner doesn't know where to go ("No sé"): the route's main stops
     dest_help: [
       t("Sin problema. | Esta | ruta | pasa | por | la | clínica, | el | centro, | el | mercado | y | el | malecón, | y | termina | en | la | playa.",
         "No problem. | This | route | goes | by | the | clinic, | the | center, | the | market | and | the | seafront, | and | it-ends | at | the | beach.",
-        "No problem. This route goes past the clinic, the center, the market and the malecón, and ends at the beach."),
+        "No problem. This route goes past the clinic, through downtown, past the market and the malecón, and ends at the beach."),
     ],
     // Tulum, Playa del Carmen, Cancún, Mérida: the long-distance buses of this terminal (s67a's ticket window)
     goes_out: [
@@ -655,7 +655,7 @@ export const bus: SituationDef = {
     where_out: [
       t("Para allá | hay | autobuses | aquí | en | la | terminal: | el | boleto | se compra | en | la | taquilla.",
         "To there | there are | buses | here | in | the | terminal: | the | ticket | is bought | at | the | ticket window.",
-        "Buses to that destination leave from this terminal. You can buy your ticket at the ticket window.", { spain: t("Para allá | hay | autobuses | aquí | en | la | terminal: | el | billete | se compra | en | la | taquilla.", "To there | there are | buses | here | in | the | terminal: | the | ticket | is bought | at | the | ticket window.", "Buses to that destination leave from this terminal. You can buy your ticket at the ticket window.") }),
+        "There are buses that go there from right here at the station. You can get your ticket at the ticket window.", { spain: t("Para allá | hay | autobuses | aquí | en | la | terminal: | el | billete | se compra | en | la | taquilla.", "To there | there are | buses | here | in | the | terminal: | the | ticket | is bought | at | the | ticket window.", "There are buses that go there from right here at the station. You can get your ticket at the ticket window.") }),
     ],
     dest_neg_ack: [
       t("Ah, | bueno. | ¿Entonces | a | dónde | va?", "Oh, | okay. | Then | to | where | you-go?", "Oh, okay. So where are you headed?"),
@@ -706,7 +706,7 @@ export const bus: SituationDef = {
         "Only for local students, with their ID. Otherwise it's {$fare}.", { spain: t("Solo | para | estudiantes | de aquí, | con | carné. | Si no, | son | {$fare}.", "Only | for | students | from here, | with | ID card. | If not, | it's | {$fare}.", "Only for local students, with their ID. Otherwise it's {$fare}.") }),
     ],
     phone_no: [
-      t("Con | el | celular | no, | perdón. | Solo | efectivo.", "With | the | phone | no, | sorry. | Only | cash.", "Not by phone, sorry. Cash only.", { spain: t("Con | el | móvil | no, | perdón. | Solo | efectivo.", "With | the | phone | no, | sorry. | Only | cash.", "Not by phone, sorry. Cash only.") }),
+      t("Con | el | celular | no, | perdón. | Solo | efectivo.", "With | the | phone | no, | sorry. | Only | cash.", "You can't pay with your phone, sorry. Cash only.", { spain: t("Con | el | móvil | no, | perdón. | Solo | efectivo.", "With | the | phone | no, | sorry. | Only | cash.", "You can't pay with your phone, sorry. Cash only.") }),
     ],
     atm: [
       t("Hay | un | cajero | en | la | terminal, | ahí | adentro.", "There's | an | ATM | in | the | terminal, | there | inside.", "There's an ATM inside the terminal.", { spain: t("Hay | un | cajero | en | la | terminal, | ahí | dentro.", "There's | an | ATM | in | the | terminal, | there | inside.", "There's an ATM inside the terminal.") }),
@@ -770,7 +770,7 @@ export const bus: SituationDef = {
       t("Aquí | no hay | pase | de | día: | se paga | cada | viaje.", "Here | there isn't | pass | of | day: | you pay | each | ride.", "There's no day pass here: you pay for each ride."),
     ],
     transfer: [
-      t("No, | cada | viaje | se paga | aparte.", "No, | each | ride | is paid | separately.", "No, each ride is paid separately."),
+      t("No, | cada | viaje | se paga | aparte.", "No, | each | ride | is paid | separately.", "No, you pay for each ride separately."),
     ],
     stop_ok: [
       t("¡Claro! | Yo | le | aviso.", "Sure! | I | (to) you | I-let-know.", "Sure! I'll let you know."),
@@ -860,7 +860,7 @@ export const bus: SituationDef = {
     ],
     bus_back: [
       t("Para | regresar, | tómelo | enfrente, | del | otro | lado | de | la | calle.", "To | come back, | take it | across, | on the | other | side | of | the | street.",
-        "To come back, catch it across the street, on the other side.", { spain: t("Para | volver, | cójalo | enfrente, | al | otro | lado | de | la | calle.", "To | come back, | take it | across, | on the | other | side | of | the | street.", "To come back, catch it across the street, on the other side.") }),
+        "To come back, just catch it across the street.", { spain: t("Para | volver, | cójalo | enfrente, | al | otro | lado | de | la | calle.", "To | come back, | take it | across, | on the | other | side | of | the | street.", "To come back, just catch it across the street.") }),
     ],
     button: [
       t("Sí, | toque | el | timbre | o | diga | “¡Bajan!”.", "Yes, | press | the | buzzer | or | say | “Getting off!”", "Yes, press the buzzer or call out “¡Bajan!”", { spain: t("Sí, | pulse | el | timbre.", "Yes, | press | the | buzzer.", "Yes, press the buzzer.") }),
@@ -1010,7 +1010,7 @@ export const bus: SituationDef = {
       lt: "On the ride: your stop",
       items: [
         { id: "my_stop2", s: t("¿Aquí | me bajo?", "Here | I get off?", "Is this my stop?") },
-        { id: "my_stop", s: t("¿Ya | es | mi | parada?", "Already | is it | my | stop?", "Is this my stop yet?") },
+        { id: "my_stop", s: t("¿Ya | es | mi | parada?", "Already | is it | my | stop?", "Are we at my stop yet?") },
         { id: "button", s: t("¿Toco | el | timbre?", "I-press | the | buzzer?", "Should I press the buzzer?", { spain: t("¿Pulso | el | timbre?", "I-press | the | buzzer?", "Should I press the buzzer?") }) },
         { id: "bajan", s: t("¡Bajan!", "Getting off!", "Getting off, please!", { spain: t("¿Me | para | aquí, | por favor?", "(For) me | you-stop | here, | please?", "Could you stop here, please?") }), note: "What Mexicans call out so the driver stops: literally “(people) are getting off!”.", noteSpain: "Ask the driver politely to stop, with usted." },
       ],
@@ -1020,7 +1020,7 @@ export const bus: SituationDef = {
       items: [
         { id: "how_often", s: t("¿Cada | cuánto | pasa?", "Every | how much | it-comes?", "How often does it come?") },
         { id: "last_bus", s: t("¿A | qué | hora | pasa | el | último?", "At | what | time | comes | the | last one?", "What time's the last bus?") },
-        { id: "bus_back", s: t("¿Dónde | lo | tomo | de | regreso?", "Where | it | I-catch | on | return?", "Where do I catch it back?", { spain: t("¿Dónde | lo | cojo | para | volver?", "Where | it | I-catch | to | come back?", "Where do I catch it back?") }) },
+        { id: "bus_back", s: t("¿Dónde | lo | tomo | de | regreso?", "Where | it | I-catch | on | return?", "Where do I catch the bus back?", { spain: t("¿Dónde | lo | cojo | para | volver?", "Where | it | I-catch | to | come back?", "Where do I catch the bus back?") }) },
       ],
     },
   },

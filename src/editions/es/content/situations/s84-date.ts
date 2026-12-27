@@ -1446,7 +1446,7 @@ export const date: SituationDef = {
       t("Entonces, | ¿conoces | {C}?", "So, | do you know | {C}?", "So, have you been to {C}?"),
     ],
     music_again: [
-      t("Entonces, | ¿qué | música | te gusta?", "So, | what | music | do you like?", "So, what music do you like?"),
+      t("Entonces, | ¿qué | música | te gusta?", "So, | what | music | do you like?", "So, what kind of music do you like?"),
     ],
     // hobbies
     ask_hobby: [
@@ -1499,7 +1499,7 @@ export const date: SituationDef = {
       t("¿Y | qué | tipo | de | música | escuchas?", "And | what | kind | of | music | do you listen to?", "What kind of music do you listen to?"),
     ],
     music_react: [
-      t("¡Uy, | buen | gusto!", "Ooh, | good | taste!", "Ooh, nice taste!"),
+      t("¡Uy, | buen | gusto!", "Ooh, | good | taste!", "Ooh, good taste!"),
       t("¡Qué | bien!", "How | nice!", "Nice!"),
     ],
     music_react_all: [
@@ -1696,7 +1696,7 @@ export const date: SituationDef = {
       t("¡Buenas noches! | Que | llegues | bien.", "Good night! | (I hope) | you-arrive | well.", "Good night! Get home safe."),
     ],
     will_too: [
-      t("¡Sí, | yo | te | escribo! | ¡Buenas noches!", "Yes, | I | (to) you | I'll-write! | Good night!", "I will. Good night!"),
+      t("¡Sí, | yo | te | escribo! | ¡Buenas noches!", "Yes, | I | (to) you | I'll-write! | Good night!", "Yes, I'll text you! Good night!"),
     ],
     perfect: [
       t("¡Perfecto!", "Perfect!", "Perfect!"),
@@ -1798,7 +1798,7 @@ export const date: SituationDef = {
         { id: "cm_look", s: t("¡Te ves | muy | bien!", "You look | very | good!", "You look great!", { spain: t("¡Estás | genial!", "You look | great!", "You look great!") }) },
         { id: "cm_love", s: t("Me encanta | tu | camisa.", "I love | your | shirt.", "I love your shirt.") },
         { id: "cm_view", s: t("¡Qué | bonita | vista!", "What a | beautiful | view!", "The view is beautiful!") },
-        { id: "cm_place", s: t("¡Este | lugar | está | precioso!", "This | place | is | lovely!", "This place is great!") },
+        { id: "cm_place", s: t("¡Este | lugar | está | precioso!", "This | place | is | lovely!", "This place is beautiful!") },
       ],
     },
     drinks: {
@@ -1958,7 +1958,7 @@ export const date: SituationDef = {
     goodbye: {
       lt: "Say goodbye",
       items: [
-        { id: "tx_will", s: t("¡Te | escribo!", "(To) you | I'll-write!", "I will!") },
+        { id: "tx_will", s: t("¡Te | escribo!", "(To) you | I'll-write!", "I'll text you!") },
         { id: "tx_you_too", s: t("¡Tú | también!", "You | too!", "You too!") },
         { id: "tx_good_night", s: t("¡Buenas noches!", "Good night!", "Good night!") },
       ],

@@ -573,7 +573,7 @@ export const post: SituationDef = {
     perfume_keep: [t("Si | no | lo | saca, | no | lo | puedo | mandar.", "If | not | it | you-take-out, | not | it | I-can | send.", "If you don't take it out, I can't send it.")],
     perfume_rule: [t("Lo siento, | son | las | reglas.", "I'm sorry, | they are | the | rules.", "I'm sorry, those are the rules.")],
     perishable_no: [t("Ay, | perdón, | no podemos | mandar | comida | perecedera | al extranjero.", "Oh, | sorry, | we can't | send | food | perishable | abroad.", "Oh, sorry, we can't send perishable food abroad.")],
-    battery_no: [t("Las | baterías | sueltas | no se pueden | mandar | al extranjero, | lo siento.", "— | batteries | loose | can't be | sent | abroad, | I'm sorry.", "Loose batteries can't be sent abroad, I'm afraid.",
+    battery_no: [t("Las | baterías | sueltas | no se pueden | mandar | al extranjero, | lo siento.", "— | batteries | loose | can't be | sent | abroad, | I'm sorry.", "Sorry, loose batteries can't be sent abroad.",
       { flags: { 0: "Las: Spanish uses the article for things in general." } })],
     weigh: [
       t("Déjeme | pesarlo.", "Let me | weigh it.", "Let me weigh it."),
@@ -779,7 +779,7 @@ export const post: SituationDef = {
       t("Gracias. | ¡Que | lo | disfrute!", "Thanks. | (I hope) | it | you-enjoy!", "Thank you. Enjoy!"),
     ],
     need_id_pickup: [t("Lo siento, | sin | identificación | no puedo | entregárselo.", "I'm sorry, | without | ID | I can't | hand it over to you.", "I'm sorry, I can't give it to you without an ID.")],
-    id_which: [t("Sirve | su | pasaporte | o | su | tarjeta | de | residente.", "It works | your | passport | or | your | card | of | resident.", "Your passport or your residence card will do.")],
+    id_which: [t("Sirve | su | pasaporte | o | su | tarjeta | de | residente.", "It works | your | passport | or | your | card | of | resident.", "Your passport or your residence card works.")],
     id_original: [t("Lo siento, | tiene | que | ser | la | identificación | original.", "I'm sorry, | it has | to | be | the | ID | original.", "I'm sorry, it has to be the actual ID.")],
     keep_here: [t("Claro, | aquí | se lo | guardamos.", "Sure, | here | it for you | we-keep.", "Sure, we'll hold it for you here.", { flags: { 2: "se lo: it (el paquete) for you." } })],
     customs_here: [t("Mmm, | su | paquete | todavía | está | en | la | aduana.", "Hmm, | your | package | still | is | in | — | customs.", "Hmm, your package is still at customs.")],
@@ -962,7 +962,7 @@ export const post: SituationDef = {
       lt: "Add your return address",
       items: [
         { id: "return_ok", s: t("¡Ay, | perdón! | Claro.", "Oh, | sorry! | Sure.", "Oh, sorry! Sure.") },
-        { id: "what_return", s: t("¿Qué | es | el | remitente?", "What | is | the | sender?", "What's a return address?") },
+        { id: "what_return", s: t("¿Qué | es | el | remitente?", "What | is | the | sender?", "What does “remitente” mean?") },
       ],
     },
     gift: {

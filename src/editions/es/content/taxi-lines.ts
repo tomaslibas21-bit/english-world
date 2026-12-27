@@ -68,7 +68,7 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
     { flags: { 3: "Nos vemos literally means “we see each other.” It's a goodbye." } })],
 
   // ---- route 1: Hotel Mar Azul, $120
-  tx_r1_dest: [t("Al | Hotel Mar Azul, | por favor. | Yo | le | digo | por dónde.", "To-the | Blue Sea Hotel, | please. | I | to-you | tell | which way.", "To the Hotel Mar Azul, please. I'll tell you the way.")],
+  tx_r1_dest: [t("Al | Hotel Mar Azul, | por favor. | Yo | le | digo | por dónde.", "To-the | Blue Sea Hotel, | please. | I | to-you | tell | which way.", "To Hotel Mar Azul, please. I'll tell you how to get there.")],
   tx_r1_c1: [t("Dé vuelta | a la izquierda | en | el | Banco del Puerto.", "Turn | to the left | at | the | Harbor Bank.", "Turn left at Banco del Puerto.",
     { spain: t("Gire | a la izquierda | en | el | Banco del Puerto.", "Turn | to the left | at | the | Harbor Bank.", "Turn left at Banco del Puerto.") })],
   tx_r1_c2: [t("Tome | la | segunda | calle | a la derecha: | la | calle Uxmal.", "Take | the | second | street | on the right: | — | Uxmal Street.", "Take the second street on the right: Calle Uxmal.")],
@@ -82,12 +82,12 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   tx_r1_a_fare: [t("Son | ciento veinte | pesos.", "They-are | one hundred twenty | pesos.", "That's 120 pesos.", { flags: { 2: F_PESOS } })],
   tx_r1_tip_great: [t("¡Qué | bien | maneja! | Tenga | ciento cuarenta. | Quédese con el cambio.", "How | well | you-drive! | Take | one hundred forty. | Keep the change.", "You drive so well! Here's 140. Keep the change.",
     { spain: t("¡Qué | bien | conduce! | Tenga | ciento cuarenta. | Quédese con el cambio.", "How | well | you-drive! | Take | one hundred forty. | Keep the change.", "You drive so well! Here's 140. Keep the change.") })],
-  tx_r1_tip_good: [t("¡Muy | bien! | Tenga | ciento treinta. | Quédese con el cambio.", "Very | good! | Take | one hundred thirty. | Keep the change.", "Very good! Here's 130. Keep the change.")],
+  tx_r1_tip_good: [t("¡Muy | bien! | Tenga | ciento treinta. | Quédese con el cambio.", "Very | good! | Take | one hundred thirty. | Keep the change.", "Great job! Here's 130. Keep the change.")],
   tx_r1_tip_ok: [t("¡Llegamos! | Tenga | ciento veinticinco. | Quédese con el cambio.", "We-arrived! | Take | one hundred twenty-five. | Keep the change.", "We made it! Here's 125. Keep the change.",
     { spain: t("¡Hemos llegado! | Tenga | ciento veinticinco. | Quédese con el cambio.", "We have arrived! | Take | one hundred twenty-five. | Keep the change.", "We made it! Here's 125. Keep the change.") })],
 
   // ---- route 2: Mercado Municipal, $100
-  tx_r2_dest: [t("Al | Mercado Municipal, | por favor. | Yo | le | digo | por dónde.", "To-the | Municipal Market, | please. | I | to-you | tell | which way.", "To the town market, please. I'll tell you the way.")],
+  tx_r2_dest: [t("Al | Mercado Municipal, | por favor. | Yo | le | digo | por dónde.", "To-the | Municipal Market, | please. | I | to-you | tell | which way.", "To the town market, please. I'll tell you how to get there.")],
   tx_r2_c1: [t("Tome | la | primera | a la izquierda: | la | calle Itzamná.", "Take | the | first | on the left: | — | Itzamná Street.", "Take the first left: Calle Itzamná.", { flags: { 2: F_PRIMERA } })],
   tx_r2_c2: [t("Dé vuelta | a la derecha | en | la | calle Hidalgo.", "Turn | to the right | onto | — | Hidalgo Street.", "Turn right onto Calle Hidalgo.",
     { spain: t("Gire | a la derecha | en | la | calle Hidalgo.", "Turn | to the right | onto | — | Hidalgo Street.", "Turn right onto Calle Hidalgo.") })],
@@ -100,12 +100,12 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   tx_r2_a_fare: [t("Son | cien | pesos.", "They-are | one-hundred | pesos.", "That's 100 pesos.", { flags: { 2: F_PESOS } })],
   tx_r2_tip_great: [t("¡Qué | bien | maneja! | Tenga | ciento veinte. | Quédese con el cambio.", "How | well | you-drive! | Take | one hundred twenty. | Keep the change.", "You drive so well! Here's 120. Keep the change.",
     { spain: t("¡Qué | bien | conduce! | Tenga | ciento veinte. | Quédese con el cambio.", "How | well | you-drive! | Take | one hundred twenty. | Keep the change.", "You drive so well! Here's 120. Keep the change.") })],
-  tx_r2_tip_good: [t("¡Muy | bien! | Tenga | ciento diez. | Quédese con el cambio.", "Very | good! | Take | one hundred ten. | Keep the change.", "Very good! Here's 110. Keep the change.")],
+  tx_r2_tip_good: [t("¡Muy | bien! | Tenga | ciento diez. | Quédese con el cambio.", "Very | good! | Take | one hundred ten. | Keep the change.", "Great job! Here's 110. Keep the change.")],
   tx_r2_tip_ok: [t("¡Llegamos! | Tenga | ciento cinco. | Quédese con el cambio.", "We-arrived! | Take | one hundred five. | Keep the change.", "We made it! Here's 105. Keep the change.",
     { spain: t("¡Hemos llegado! | Tenga | ciento cinco. | Quédese con el cambio.", "We have arrived! | Take | one hundred five. | Keep the change.", "We made it! Here's 105. Keep the change.") })],
 
   // ---- route 3: Banco del Puerto, $100
-  tx_r3_dest: [t("Al | Banco del Puerto, | por favor. | Yo | le | digo | por dónde.", "To-the | Harbor Bank, | please. | I | to-you | tell | which way.", "To Banco del Puerto, please. I'll tell you the way.")],
+  tx_r3_dest: [t("Al | Banco del Puerto, | por favor. | Yo | le | digo | por dónde.", "To-the | Harbor Bank, | please. | I | to-you | tell | which way.", "To Banco del Puerto, please. I'll tell you how to get there.")],
   tx_r3_c1: [t("Dé vuelta | a la derecha | en | la | Policía Municipal.", "Turn | to the right | at | the | Municipal Police.", "Turn right at the police station.",
     { spain: t("Gire | a la derecha | en | la | Policía Municipal.", "Turn | to the right | at | the | Municipal Police.", "Turn right at the police station.") })],
   tx_r3_c2: [t("Luego | dé vuelta | a la izquierda, | en | la | avenida del Puerto.", "Then | turn | to the left, | onto | — | Harbor Avenue.", "Then turn left, onto Avenida del Puerto.",
@@ -120,7 +120,7 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   tx_r3_a_fare: [t("Son | cien | pesos.", "They-are | one-hundred | pesos.", "That's 100 pesos.", { flags: { 2: F_PESOS } })],
   tx_r3_tip_great: [t("¡Qué | bien | maneja! | Tenga | ciento veinte. | Quédese con el cambio.", "How | well | you-drive! | Take | one hundred twenty. | Keep the change.", "You drive so well! Here's 120. Keep the change.",
     { spain: t("¡Qué | bien | conduce! | Tenga | ciento veinte. | Quédese con el cambio.", "How | well | you-drive! | Take | one hundred twenty. | Keep the change.", "You drive so well! Here's 120. Keep the change.") })],
-  tx_r3_tip_good: [t("¡Muy | bien! | Tenga | ciento diez. | Quédese con el cambio.", "Very | good! | Take | one hundred ten. | Keep the change.", "Very good! Here's 110. Keep the change.")],
+  tx_r3_tip_good: [t("¡Muy | bien! | Tenga | ciento diez. | Quédese con el cambio.", "Very | good! | Take | one hundred ten. | Keep the change.", "Great job! Here's 110. Keep the change.")],
   tx_r3_tip_ok: [t("¡Llegamos! | Tenga | ciento cinco. | Quédese con el cambio.", "We-arrived! | Take | one hundred five. | Keep the change.", "We made it! Here's 105. Keep the change.",
     { spain: t("¡Hemos llegado! | Tenga | ciento cinco. | Quédese con el cambio.", "We have arrived! | Take | one hundred five. | Keep the change.", "We made it! Here's 105. Keep the change.") })],
 };

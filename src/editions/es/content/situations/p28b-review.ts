@@ -902,11 +902,11 @@ export const review: SituationDef = {
     plant_ok_q: [t("Yo | estoy | bien. | La | planta, | no | tanto.", "I | am | fine. | The | plant, | not | so much.", "I'm fine. The plant, not so much.")],
     fine_thanks: [t("¡Bien, | gracias!", "Fine, | thanks!", "I'm fine, thanks!")],
     feeling_ask: [
-      t("Entonces, | ¿cómo | te sientes | con | la | evaluación | de | hoy?", "So, | how | do you feel | about | the | review | of | today?", "So. How are you feeling about today?"),
+      t("Entonces, | ¿cómo | te sientes | con | la | evaluación | de | hoy?", "So, | how | do you feel | about | the | review | of | today?", "So, how are you feeling about today's review?"),
       t("Antes | de | empezar: | ¿cómo | te sientes | con | todo | esto?", "Before | — | starting: | how | do you feel | about | all | this?",
         "So, before we start: how are you feeling about all this?", { flags: { 1: F_DE_ANTES } }),
     ],
-    feeling_again: [t("¡En fin! | ¿Cómo | te sientes | con | la | evaluación?", "Anyway! | How | do you feel | about | the | review?", "Anyway! How are you feeling about today?")],
+    feeling_again: [t("¡En fin! | ¿Cómo | te sientes | con | la | evaluación?", "Anyway! | How | do you feel | about | the | review?", "Anyway! How are you feeling about the review?")],
     feel_nervous: [
       t("¿La verdad? | Yo | también. | Es | mi | primera | vez | de | este | lado | de | la | mesa.", "Honestly? | Me | too. | It's | my | first | time | on | this | side | of | the | table.",
         "Honestly? Me too. It's my first time on this side of the table."),
@@ -985,7 +985,7 @@ export const review: SituationDef = {
     ],
     praise_rescue: [t("Lo que | salió | muy | bien | fue | cómo | sacaste adelante | el | proyecto | del | cliente. | Todos | estuvieron | tranquilos | y | aun así | entregamos | a tiempo.",
       "What | turned out | really | well | was | how | you pulled off | the | project | of the | client. | Everyone | stayed | calm | and | still | we-delivered | on time.",
-      "What worked really well was how you rescued the client project. Everyone stayed calm, and we still delivered on time.", { spain: t("Lo que | ha salido | muy | bien | ha sido | cómo | has sacado adelante | el | proyecto | del | cliente. | Todos | han estado | tranquilos | y | aun así | hemos entregado | a tiempo.", "What | has turned out | really | well | has been | how | you've pulled off | the | project | of the | client. | Everyone | has stayed | calm | and | still | we've delivered | on time.", "What worked really well was how you rescued the client project. Everyone stayed calm, and we still delivered on time.") })],
+      "What worked really well was how you pulled off the client project. Everyone stayed calm, and we still delivered on time.", { spain: t("Lo que | ha salido | muy | bien | ha sido | cómo | has sacado adelante | el | proyecto | del | cliente. | Todos | han estado | tranquilos | y | aun así | hemos entregado | a tiempo.", "What | has turned out | really | well | has been | how | you've pulled off | the | project | of the | client. | Everyone | has stayed | calm | and | still | we've delivered | on time.", "What worked really well was how you pulled off the client project. Everyone stayed calm, and we still delivered on time.") })],
     praise_intern: [t("Lo que | salió | muy | bien | fue | cómo | ayudaste | al | practicante | nuevo. | Dice | que | le | enseñaste | todo | el | sistema | de | diseño | en | una | semana.",
       "What | turned out | really | well | was | how | you helped | the | intern | new. | He says | that | (to) him | you taught | all | the | system | of | design | in | one | week.",
       "What worked really well was how you helped the new intern. He says you taught him the whole design system in a week.", { spain: t("Lo que | ha salido | muy | bien | ha sido | cómo | has ayudado | al | becario | nuevo. | Dice | que | le | has enseñado | todo | el | sistema | de | diseño | en | una | semana.", "What | has turned out | really | well | has been | how | you've helped | the | intern | new. | He says | that | (to) him | you've taught | all | the | system | of | design | in | one | week.", "What worked really well was how you helped the new intern. He says you taught him the whole design system in a week.") })],
@@ -1051,7 +1051,7 @@ export const review: SituationDef = {
         spain: t("Y | estoy | segura | de | que | lo | vas | a | conseguir.", "And | I'm | sure | — | that | it | you're going | to | manage.", "And I'm sure you'll get there.", { flags: { 3: "estar seguro de que: de links segura to the clause." } }) })],
     fb_howso: [
       t("¿Ah, | sí? | ¿Por qué?", "Oh, | yes? | Why?", "Oh? How so?"),
-      t("A ver... | cuéntame | más.", "Let's see... | tell me | more.", "Okay... tell me more?"),
+      t("A ver... | cuéntame | más.", "Let's see... | tell me | more.", "Okay... tell me more."),
     ],
     fb_rude_react: [t("Ah. | Bueno. | ¿Me | cuentas | más?", "Oh. | Okay. | (To) me | you-tell | more?", "Oh. Okay. Can you tell me more?")],
     fb_fair: [
@@ -1250,9 +1250,9 @@ export const review: SituationDef = {
       "Your review? It's very good, honestly. I'll email it to you today.", { flags: { 5: "te la: it (la evaluación) to you." } })],
     money_when: [
       t("Los | aumentos | se deciden | el | próximo | mes, | después | de | las | evaluaciones.", "The | raises | are decided | — | next | month, | after | — | the | reviews.",
-        "Decisions about raises will be made next month, after the reviews.", { flags: { 3: F_EL_DAY, 7: F_DE_ANTES } }),
+        "Raises get decided next month, after the reviews.", { flags: { 3: F_EL_DAY, 7: F_DE_ANTES } }),
       t("Los | aumentos | se deciden | el | próximo | mes, | cuando | terminen | todas | las | evaluaciones.", "The | raises | are decided | — | next | month, | when | are-finished | all | the | reviews.",
-        "Decisions about raises will be made next month, once all the reviews are done.", { flags: { 3: F_EL_DAY, 7: "terminen: the subjunctive after cuando (a future time)." } }),
+        "Raises get decided next month, once all the reviews are done.", { flags: { 3: F_EL_DAY, 7: "terminen: the subjunctive after cuando (a future time)." } }),
     ],
     criteria_honest: [t("¿Sinceramente? | Todavía | no sé.", "Honestly? | Still | I don't know.", "Honestly? I don't know yet.", { spain: t("¿Sinceramente? | Todavía | no lo sé.", "Honestly? | Still | I don't know it.", "Honestly? I don't know yet.") })],
     criteria_volunteer: [t("Y | si | te | preguntas | qué | cuenta: | la verdad, | todavía | no estoy | segura.", "And | if | yourself | you-wonder | what | counts: | honestly, | still | I'm not | sure.",
@@ -1297,7 +1297,7 @@ export const review: SituationDef = {
       "And we check in again in a few weeks, like you said.", { spain: t("Y | nos | vemos | otra vez | en | unas | semanas, | como | has dicho.", "And | each other | we'll-see | again | in | a few | weeks, | as | you've-said.", "And we check in again in a few weeks, like you said.") })],
     checkin_like_said_other: [t("Y | nos | vemos | pronto, | como | dijiste. | Te | mando | una | invitación.", "And | each other | we'll-see | soon, | as | you-said. | (To) you | I'll-send | an | invite.",
       "And we check in again soon, like you said. I'll send you an invite.", { spain: t("Y | nos | vemos | pronto, | como | has dicho. | Te | mando | una | invitación.", "And | each other | we'll-see | soon, | as | you've-said. | (To) you | I'll-send | an | invite.", "And we check in again soon, like you said. I'll send you an invite.") })],
-    checkin_when: [t("Buena | pregunta. | Lo | decidimos | al final.", "Good | question. | It | we'll-decide | at the end.", "Good question. Let's set that at the end.")],
+    checkin_when: [t("Buena | pregunta. | Lo | decidimos | al final.", "Good | question. | It | we'll-decide | at the end.", "Good question. Let's figure that out at the end.")],
     checkin_other: [t("Claro. | Te | mando | una | invitación | y | tú | escoges | la | hora.", "Sure. | (To) you | I'll-send | an | invite | and | you | choose | the | time.",
       "Okay. I'll send you an invite, and you pick the time.")],
     bye_good: [
@@ -1334,11 +1334,11 @@ export const review: SituationDef = {
     proud: {
       lt: "Say what you're most proud of this year", slot: "win", examples: ["guide", "launch", "survey", "rescue"],
       items: [
-        { id: "most_proud", s: t("Estoy | muy | {m:orgulloso|f:orgullosa} | de | {X.the}.", "I am | very | proud | of | {X.the}.", "I'm most proud of {X.the}."), only: (e) => !e.attrs?.act },
+        { id: "most_proud", s: t("Estoy | muy | {m:orgulloso|f:orgullosa} | de | {X.the}.", "I am | very | proud | of | {X.the}.", "I'm really proud of {X.the}."), only: (e) => !e.attrs?.act },
         { id: "most_proud", s: t("Estoy | muy | {m:orgulloso|f:orgullosa} | de | haber | ayudado | a | {X.the}.", "I am | very | proud | of | having | helped | — | {X.the}.",
-          "I'm most proud of helping {X.the}.", { flags: { 6: F_PERS_A } }), only: (e) => e.attrs?.act === "help" },
+          "I'm really proud of helping {X.the}.", { flags: { 6: F_PERS_A } }), only: (e) => e.attrs?.act === "help" },
         { id: "most_proud", s: t("Estoy | muy | {m:orgulloso|f:orgullosa} | de | haber | sacado adelante | {X.the}.", "I am | very | proud | of | having | pulled off | {X.the}.",
-          "I'm most proud of rescuing {X.the}."), only: (e) => e.attrs?.act === "rescue" },
+          "I'm really proud of pulling off {X.the}."), only: (e) => e.attrs?.act === "rescue" },
         { id: "probably", s: t("Probablemente | {X.the}.", "Probably | {X.the}.", "Probably {X.the}."), only: (e) => !e.attrs?.act },
         { id: "probably", s: t("Probablemente | ayudar | a | {X.the}.", "Probably | helping | — | {X.the}.", "Probably helping {X.the}.", { flags: { 2: F_PERS_A } }),
           only: (e) => e.attrs?.act === "help" },
@@ -1402,7 +1402,7 @@ export const review: SituationDef = {
           note: "Disagree politely: a soft phrase first, then the facts, with no blame." },
         { id: "you_presented", s: t("En | esas | reuniones, | tú | presentaste | mis | partes.", "In | those | meetings, | you | presented | my | sections.", "In those meetings, you presented my sections.") },
         { id: "client_late", s: t("Es que | el | cliente | llegó | tarde, | ¿te acuerdas?", "The thing is | the | client | arrived | late, | remember?", "The client was late, remember?") },
-        { id: "no_chance", s: t("La verdad, | no tuve | la | oportunidad.", "Honestly, | I didn't get | the | chance.", "To be fair, I didn't get the chance.", { spain: t("La verdad, | no he tenido | la | oportunidad.", "Honestly, | I haven't had | the | chance.", "To be fair, I didn't get the chance.") }) },
+        { id: "no_chance", s: t("La verdad, | no tuve | la | oportunidad.", "Honestly, | I didn't get | the | chance.", "Honestly, I didn't get the chance.", { spain: t("La verdad, | no he tenido | la | oportunidad.", "Honestly, | I haven't had | the | chance.", "Honestly, I haven't had the chance.") }) },
       ],
     },
     protect: {
@@ -1420,7 +1420,7 @@ export const review: SituationDef = {
       lt: "Tactfully say the review on screen isn't yours",
       items: [
         { id: "someone_else", s: t("Creo | que | esa | es | la | evaluación | de | otra | persona.", "I-think | that | that | is | the | review | of | another | person.",
-          "I think that's someone else's review on the screen."), register: "polite", note: "Don't read a colleague's ratings aloud: just say it isn't yours." },
+          "I think that's someone else's review."), register: "polite", note: "Don't read a colleague's ratings aloud: just say it isn't yours." },
         { id: "not_mine", s: t("Perdón, | creo | que | esa | no es | la | mía.", "Sorry, | I-think | that | that | isn't | — | mine.", "Sorry, I don't think that one's mine.",
           { flags: { 5: F_ART_POSS } }) },
         { id: "wrong_tab", s: t("Creo | que | abriste | la | pestaña | equivocada.", "I-think | that | you-opened | the | tab | wrong.", "I think you have the wrong tab open.", { spain: t("Creo | que | has abierto | la | pestaña | equivocada.", "I-think | that | you've opened | the | tab | wrong.", "I think you have the wrong tab open.") }) },
@@ -1473,7 +1473,7 @@ export const review: SituationDef = {
       items: [
         { id: "rev_one_thing", s: t("Algo | que | podrías | probar: | {X}.", "Something | that | you could | try: | {X}.", "One thing you could try: {X}."),
           note: "The song's phrase: after what works, one thing to try." },
-        { id: "since_ask", s: t("Bueno, | ya que | preguntas: | {X}.", "Well, | since | you-ask: | {X}.", "Well, since you ask: {X}."), note: "From the song: “Well, since you ask…”" },
+        { id: "since_ask", s: t("Bueno, | ya que | preguntas: | {X}.", "Well, | since | you-ask: | {X}.", "Well, since you asked: {X}."), note: "From the song: “Well, since you ask…”" },
         { id: "maybe_x", s: t("¿Tal vez | {X}?", "Maybe | {X}?", "Maybe {X}?") },
         { id: "id_suggest", s: t("Yo | te | sugeriría | {X}.", "I | (to) you | would suggest | {X}.", "I'd suggest {X}."), only: (e) => !e.attrs?.fixed, note: "A soft piece of advice." },
         { id: "thought_about", s: t("¿Has pensado | en | {X}?", "Have you thought | about | {X}?", "Have you thought about {X}?"), only: (e) => !e.attrs?.fixed },
@@ -1496,7 +1496,7 @@ export const review: SituationDef = {
         { id: "exceeds", s: t("¿Me | puedes | dar | un | ejemplo | de | lo que | significa | “supera | las | expectativas”?",
           "(To) me | can you | give | an | example | of | what | means | “exceeds | — | expectations”?", "Could you give me an example of what “exceeds expectations” means here?",
           { flags: { 9: "las expectativas: Spanish uses the article here." } }), note: "From the story “The Box Marked Potential”." },
-        { id: "how_decided", s: t("¿Cómo | se deciden | los | aumentos?", "How | are decided | the | raises?", "How are decisions about raises made?") },
+        { id: "how_decided", s: t("¿Cómo | se deciden | los | aumentos?", "How | are decided | the | raises?", "How do raises get decided?") },
       ],
     },
     closing: {

@@ -46,10 +46,10 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Mi | abuela | siempre | pide | las | dos | cosas. | Luego | me organiza | el | día.", "My | grandmother | always | she-asks-for | the | two | things. | Then | she-plans-for-me | the | day.", "My grandma always wants both. Then she plans my day for me."),
   ],
   pc_abuela_check_beat: [
-    t("Mi | abuela | dice | que | paga | quien | invita. | A ver | si | la | moneda | se atreve | a | decirle | que | no.", "My | grandmother | she-says | that | pays | whoever | invites. | Let's-see | if | the | coin | dares | to | say-to-her | that | no.", "My grandma says whoever invited you pays. Let's see if the coin dares tell her no."),
+    t("Mi | abuela | dice | que | paga | quien | invita. | A ver | si | la | moneda | se atreve | a | decirle | que | no.", "My | grandmother | she-says | that | pays | whoever | invites. | Let's-see | if | the | coin | dares | to | say-to-her | that | no.", "My grandma says whoever does the inviting pays. Let's see if the coin dares to tell her no."),
   ],
   pc_abuela_payoff: [
-    t("Ya | me imagino | a | mi | abuela: | “{m:Tráelo|f:Tráela} | a | comer”. | Seguro | ya | tiene | tres | platos | en | la | mesa.", "Already | I-imagine | — | my | grandmother: | “{m:Bring-him|f:Bring-her} | to | eat”. | For-sure | already | she-has | three | plates | on | the | table.", "I can already hear my grandma: “Bring them over for lunch.” I bet she already has three plates out."),
+    t("Ya | me imagino | a | mi | abuela: | “{m:Tráelo|f:Tráela} | a | comer”. | Seguro | ya | tiene | tres | platos | en | la | mesa.", "Already | I-imagine | — | my | grandmother: | “{m:Bring-him|f:Bring-her} | to | eat”. | For-sure | already | she-has | three | plates | on | the | table.", "I can already hear my grandma: “Bring {m:him|f:her} over for lunch.” I bet she already has three plates out."),
   ],
   pc_abuela_joke_reply: [
     t("Te entiendo. | Con | ella | siempre | conviene | tener | un | plan.", "I-understand-you. | With | her | always | it-helps | to-have | a | plan.", "I get it. With her, it's good to have a plan."),
@@ -62,7 +62,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Para | mí, | el | pescado | a la talla, | por favor. | En casa | se me rompe. | Le | digo | “estilo | rústico”.", "For | me, | the | fish | split-and-grilled, | please. | At-home | it-falls-apart-on-me. | It | I-call | “style | rustic”.", "I’ll have the pescado a la talla, please. Mine falls apart at home. I call it “rustic style.”"),
   ],
   pc_food_share: [
-    t("¿Compartimos | una | entrada? | Las | tostadas | de | atún | se ven | bien.", "Shall-we-share | a | starter? | The | tostadas | with | tuna | they-look | good.", "Want to share a starter? The tuna tostadas look good.", { spain: t("¿Compartimos | un | entrante? | Las | tostadas | de | atún | tienen buena pinta.", "Shall-we-share | a | starter? | The | tostadas | with | tuna | they-look-good.", "Want to share a starter? The tuna tostadas look good.") }),
+    t("¿Compartimos | una | entrada? | Las | tostadas | de | atún | se ven | bien.", "Shall-we-share | a | starter? | The | tostadas | with | tuna | they-look | good.", "Want to share an appetizer? The tuna tostadas look good.", { spain: t("¿Compartimos | un | entrante? | Las | tostadas | de | atún | tienen buena pinta.", "Shall-we-share | a | starter? | The | tostadas | with | tuna | they-look-good.", "Want to share an appetizer? The tuna tostadas look good.") }),
   ],
   pc_food_taste: [
     t("Buena | elección. | ¿Se vale | probar | de | tu | plato?", "Good | choice. | Is-it-okay | to-taste | from | your | plate?", "Good choice. Can I steal a bite?", { spain: t("Buena | elección. | ¿Puedo | probar | de | tu | plato?", "Good | choice. | Can-I | taste | from | your | plate?", "Good choice. Can I steal a bite?"), neutral: t("Buena | elección. | ¿Puedo | probar | de | tu | plato?", "Good | choice. | Can-I | taste | from | your | plate?", "Good choice. Can I steal a bite?") }),
@@ -224,7 +224,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Te aviso: | luego | va a | preguntar | qué tal | cocinas.", "I-warn-you: | later | she’s-going-to | ask | how-well | you-cook.", "Fair warning, she'll ask how well you cook."),
   ],
   pc_abuela_order: [
-    t("Seguro. | A estas alturas | sabe | hasta | qué | pediste.", "For-sure. | By-now | she-knows | even | what | you-ordered.", "Pretty sure. By now she even knows what you ordered.", { spain: t("Seguro. | A estas alturas | sabe | hasta | qué | has pedido.", "For-sure. | By-now | she-knows | even | what | you've-ordered.", "Pretty sure. By now she even knows what you ordered.") }),
+    t("Seguro. | A estas alturas | sabe | hasta | qué | pediste.", "For-sure. | By-now | she-knows | even | what | you-ordered.", "For sure. By now she even knows what you ordered.", { spain: t("Seguro. | A estas alturas | sabe | hasta | qué | has pedido.", "For-sure. | By-now | she-knows | even | what | you've-ordered.", "For sure. By now she even knows what you ordered.") }),
   ],
   pc_abuela_wait: [
     t("Gracias. | Le | digo | que | todo | va | bien. | Muy | bien.", "Thanks. | To-her | I-tell | that | everything | is-going | well. | Very | well.", "Thanks. I'll tell her it's going well. Very well."),
@@ -335,7 +335,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Me gusta. | Hasta ahora, | va | bastante | bien.", "I-like-it. | So-far, | it’s-going | pretty | well.", "I like that. It's going pretty well so far."),
   ],
   pc_intent_casual: [
-    t("Gracias | por | decirlo. | Yo | sí | busco | algo | que | pueda | durar.", "Thanks | for | saying-it. | I | indeed | look-for | something | that | can | last.", "Thanks for saying so. I'm looking for something that could last."),
+    t("Gracias | por | decirlo. | Yo | sí | busco | algo | que | pueda | durar.", "Thanks | for | saying-it. | I | indeed | look-for | something | that | can | last.", "Thanks for telling me. I am looking for something that could last."),
   ],
   pc_intent_unsure: [
     t("Está bien. | Me basta | con que | me digas | la | verdad.", "All-right. | It’s-enough-for-me | that | you-tell-me | the | truth.", "That's fine. Just tell me the truth and we're good."),
@@ -374,7 +374,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Está bien. | Tú | ganas. | Hasta | a mí | me sonaste | convincente.", "All-right. | You | win. | Even | to-me | you-sounded-to-me | convincing.", "All right. You win. Even I found you convincing.", { spain: t("Está bien. | Tú | ganas. | Hasta | a mí | me has sonado | convincente.", "All-right. | You | win. | Even | to-me | you’ve-sounded-to-me | convincing.", "All right. You win. Even I found you convincing.") }),
   ],
   pc_check_split: [
-    t("Mitad y mitad. | Así | hasta | nos ahorramos | el | volado.", "Half-and-half. | That-way | even | we-spare-ourselves | the | toss.", "Half each. Saves us a coin toss.", { spain: t("Mitad y mitad. | Así | hasta | nos ahorramos | lanzar | la | moneda.", "Half-and-half. | That-way | even | we-spare-ourselves | tossing | the | coin.", "Half each. Saves us a coin toss."), neutral: t("Mitad y mitad. | Así | hasta | nos ahorramos | lanzar | la | moneda.", "Half-and-half. | That-way | even | we-spare-ourselves | tossing | the | coin.", "Half each. Saves us a coin toss.") }),
+    t("Mitad y mitad. | Así | hasta | nos ahorramos | el | volado.", "Half-and-half. | That-way | even | we-spare-ourselves | the | toss.", "Fifty-fifty. Saves us the coin toss.", { spain: t("Mitad y mitad. | Así | hasta | nos ahorramos | lanzar | la | moneda.", "Half-and-half. | That-way | even | we-spare-ourselves | tossing | the | coin.", "Fifty-fifty. Saves us the coin toss."), neutral: t("Mitad y mitad. | Así | hasta | nos ahorramos | lanzar | la | moneda.", "Half-and-half. | That-way | even | we-spare-ourselves | tossing | the | coin.", "Fifty-fifty. Saves us the coin toss.") }),
   ],
   pc_check_eagle: [
     t("Salió | el | águila.", "Came-up | the | eagle.", "It came up heads.", { spain: t("Ha salido | el | águila.", "Has-come-up | the | eagle.", "It came up heads.") }),
@@ -467,7 +467,7 @@ export const eveningHints: Record<string, HintGroup> = {
   ] },
   share_starter: { lt: "Accept or decline the starter", items: [
     { id: "fd_share", s: t("Sí, | las | compartimos.", "Yes, | them | we-share.", "Sure, let's share them.") },
-    { id: "fd_skip", s: t("No, | gracias. | Solo | el | plato fuerte.", "No, | thanks. | Only | the | main-course.", "No, thanks. Just the main.", { spain: t("No, | gracias. | Solo | el | plato | principal.", "No, | thanks. | Only | the | course | main.", "No, thanks. Just the main.") }) },
+    { id: "fd_skip", s: t("No, | gracias. | Solo | el | plato fuerte.", "No, | thanks. | Only | the | main-course.", "No, thanks. Just the main course.", { spain: t("No, | gracias. | Solo | el | plato | principal.", "No, | thanks. | Only | the | course | main.", "No, thanks. Just the main course.") }) },
   ] },
   pc_topic_job_reply: { lt: "Say what you do in photos", items: [
     { id: "bt_hide", s: t("Me escondo.", "I-hide-myself.", "I hide.") },
@@ -525,7 +525,7 @@ export const eveningHints: Record<string, HintGroup> = {
   ] },
   pc_abuela_speaker_reply: { lt: "Greet Grandma politely or pass", items: [
     { id: "ba_polite", s: t("Buenas noches. | ¿Cómo | está | usted?", "Good-evening. | How | are | you-formal?", "Good evening. How are you?"), note: "Usted addresses the grandmother politely. Use tú with your date." },
-    { id: "ba_pass", s: t("Mejor | salúdala | de mi parte.", "Better | say-hi-to-her | on-my-behalf.", "Better say hi for me.") },
+    { id: "ba_pass", s: t("Mejor | salúdala | de mi parte.", "Better | say-hi-to-her | on-my-behalf.", "Just say hi to her for me.") },
   ] },
   pc_abuela_resume_reply: { lt: "Return to the interrupted conversation", items: [
     { id: "ba_finish", s: t("Ibas a | decirme | algo.", "You-were-going-to | tell-me | something.", "You were going to tell me something.") },
@@ -571,13 +571,13 @@ export const eveningHints: Record<string, HintGroup> = {
     { id: "kc_insist", s: t("No, | yo | insisto.", "No, | I | insist.", "No, I insist.") },
     { id: "kc_split", s: t("¿Dividimos | la | cuenta?", "Shall-we-split | the | check?", "Should we split the check?") },
     { id: "kc_accept", s: t("Gracias, | qué | amable.", "Thanks, | how | kind.", "Thanks. That's really kind.") },
-    { id: "kc_game", s: t("¿Un | volado?", "A | coin-toss?", "A coin toss?", { spain: t("¿Lo | echamos | a cara o cruz?", "It | shall-we-decide | by-heads-or-tails?", "Shall we flip for it?"), neutral: t("¿Lanzamos | una | moneda?", "Shall-we-toss | a | coin?", "Shall we toss a coin?") }), note: "Un volado is a Mexican way to say a coin toss." },
+    { id: "kc_game", s: t("¿Un | volado?", "A | coin-toss?", "A coin toss?", { spain: t("¿Lo | echamos | a cara o cruz?", "It | shall-we-decide | by-heads-or-tails?", "Should we flip for it?"), neutral: t("¿Lanzamos | una | moneda?", "Shall-we-toss | a | coin?", "Should we flip a coin?") }), note: "Un volado is a Mexican way to say a coin toss." },
   ] },
   pc_check_counter_reply: { lt: "Insist again or settle the check", items: [
     { id: "kc_pay", s: t("En serio, | pago | yo.", "Seriously, | pay | I.", "Seriously, I'll pay.") },
     { id: "kc_half", s: t("Mejor | a la mitad.", "Better | in-half.", "Let's split it instead.", { spain: t("Mejor | a medias.", "Better | half-and-half.", "Let's split it instead.") }) },
     { id: "kc_let", s: t("Está bien, | invitas | tú.", "All-right, | treat | you.", "All right, you can get this.", { spain: t("Vale, | invitas | tú.", "Okay, | treat | you.", "All right, you can get this.") }) },
-    { id: "kc_volado_again", s: t("¿Un | volado?", "A | coin-toss?", "A coin toss?", { spain: t("¿Lo | echamos | a cara o cruz?", "It | shall-we-decide | by-heads-or-tails?", "Shall we flip for it?"), neutral: t("¿Lanzamos | una | moneda?", "Shall-we-toss | a | coin?", "Shall we toss a coin?") }), note: "Un volado is a Mexican way to say a coin toss." },
+    { id: "kc_volado_again", s: t("¿Un | volado?", "A | coin-toss?", "A coin toss?", { spain: t("¿Lo | echamos | a cara o cruz?", "It | shall-we-decide | by-heads-or-tails?", "Should we flip for it?"), neutral: t("¿Lanzamos | una | moneda?", "Shall-we-toss | a | coin?", "Should we flip a coin?") }), note: "Un volado is a Mexican way to say a coin toss." },
   ] },
   pc_check_coin_reply: { lt: "Pick a side of the peso", items: [
     { id: "kc_eagle", s: t("Elijo | águila.", "I-choose | eagle.", "I pick heads."), note: "Águila = heads, sol = tails (a Mexican coin)." },
@@ -609,8 +609,8 @@ export const eveningHints: Record<string, HintGroup> = {
     { id: "me_coffee_no", s: t("No, | pero | gracias.", "No, | but | thanks.", "No, but thank you.") },
   ] },
   pc_end_decline_reply: { lt: "Politely decline to meet again", items: [
-    { id: "me_no", s: t("Prefiero | que | no nos volvamos a ver.", "I-prefer | that | we-don’t-see-each-other-again.", "I'd rather not meet again.") },
-    { id: "me_leave", s: t("Mejor | lo dejamos | aquí.", "Better | we-leave-it | here.", "Better if we leave it here.") },
+    { id: "me_no", s: t("Prefiero | que | no nos volvamos a ver.", "I-prefer | that | we-don’t-see-each-other-again.", "I'd rather we didn't see each other again.") },
+    { id: "me_leave", s: t("Mejor | lo dejamos | aquí.", "Better | we-leave-it | here.", "Let's just leave it here.") },
   ] },
 };
 

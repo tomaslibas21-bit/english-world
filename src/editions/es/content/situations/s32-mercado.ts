@@ -388,8 +388,8 @@ export const mercado: SituationDef = {
     ask_bag: [
       t("¿Trae | bolsa?", "Do you bring | bag?", "Did you bring a bag?",
         { spain: t("¿Lleva | bolsa?", "Do you carry | bag?", "Did you bring a bag?") }),
-      t("¿Trae | su | bolsa?", "Do you bring | your | bag?", "Have you got your bag?",
-        { spain: t("¿Lleva | su | bolsa?", "Do you carry | your | bag?", "Have you got your bag?") }),
+      t("¿Trae | su | bolsa?", "Do you bring | your | bag?", "Do you have your bag?",
+        { spain: t("¿Lleva | su | bolsa?", "Do you carry | your | bag?", "Do you have your bag?") }),
     ],
     bag_ok: [t("Muy | bien, | aquí | se | lo | pongo.", "Very | good, | here | for you | it | I-put.", "Great, I'll put it in here.")],
     bag_give: [t("Aquí | le | pongo | una | bolsita.", "Here | (for) you | I-put | a | little bag.", "Here, I'll put it in a bag for you.",
@@ -405,17 +405,17 @@ export const mercado: SituationDef = {
         spain: t("De momento | van | {$price}.", "For now | they-add-up-to | {$price}.", "So far it's {$price}.", { flags: {} }) })],
     // she takes cash or a bank transfer, not cards
     cash_only: [
-      t("Tarjeta | no, | {m:joven|f:joven}. | Nomás | efectivo | o | transferencia.", "Card | no, | {m:young man|f:young lady}. | Only | cash | or | transfer.", "No cards, I'm afraid. Just cash or a bank transfer.",
+      t("Tarjeta | no, | {m:joven|f:joven}. | Nomás | efectivo | o | transferencia.", "Card | no, | {m:young man|f:young lady}. | Only | cash | or | transfer.", "Sorry, no cards. Just cash or a bank transfer.",
         { flags: { 3: "Mexican: nomás = only, just." },
-          neutral: t("Tarjeta | no, | {m:joven|f:joven}. | Solo | efectivo | o | transferencia.", "Card | no, | {m:young man|f:young lady}. | Only | cash | or | transfer.", "No cards, I'm afraid. Just cash or a bank transfer."),
-          spain: t("Con | tarjeta | no, | lo siento. | Solo | efectivo | o | transferencia.", "With | card | no, | I'm sorry. | Only | cash | or | transfer.", "No cards, I'm afraid. Just cash or a bank transfer.", { flags: {} }) }),
+          neutral: t("Tarjeta | no, | {m:joven|f:joven}. | Solo | efectivo | o | transferencia.", "Card | no, | {m:young man|f:young lady}. | Only | cash | or | transfer.", "Sorry, no cards. Just cash or a bank transfer."),
+          spain: t("Con | tarjeta | no, | lo siento. | Solo | efectivo | o | transferencia.", "With | card | no, | I'm sorry. | Only | cash | or | transfer.", "Sorry, no cards. Just cash or a bank transfer.", { flags: {} }) }),
     ],
     transfer_ok: [t("Sí, | también | por | transferencia.", "Yes, | also | by | transfer.", "Yes, a bank transfer is fine too.")],
     // "No traigo efectivo"
     transfer_offer: [t("Me | puede | pagar | por | transferencia, | si | quiere.", "(To) me | you-can | pay | by | transfer, | if | you-want.", "You can pay me by bank transfer, if you want.")],
     // "¿Acepta dólares?"
-    dollars_no: [t("Dólares | no, | {m:joven|f:joven}. | Solo | pesos.", "Dollars | no, | {m:young man|f:young lady}. | Only | pesos.", "No dollars, I'm afraid. Pesos only.",
-      { spain: t("Dólares | no, | lo siento. | Solo | pesos.", "Dollars | no, | I'm sorry. | Only | pesos.", "No dollars, I'm afraid. Pesos only.") })],
+    dollars_no: [t("Dólares | no, | {m:joven|f:joven}. | Solo | pesos.", "Dollars | no, | {m:young man|f:young lady}. | Only | pesos.", "Sorry, no dollars. Pesos only.",
+      { spain: t("Dólares | no, | lo siento. | Solo | pesos.", "Dollars | no, | I'm sorry. | Only | pesos.", "Sorry, no dollars. Pesos only.") })],
     no_change: [
       t("¿No trae | más | chico?", "Don't you have | more | small?", "Don't you have a smaller bill?",
         { flags: { 2: "Mexican: más chico = a smaller bill." }, neutral: t("¿No tiene | un | billete | más | pequeño?", "Don't you have | a | bill | more | small?", "Don't you have a smaller bill?"),
@@ -431,8 +431,8 @@ export const mercado: SituationDef = {
     thanks_tip: [t("¡Ay, | muchas | gracias, | {m:joven|f:joven}!", "Oh, | many | thanks, | {m:young man|f:young lady}!", "Oh, thank you so much!",
       { spain: t("¡Ay, | muchas | gracias! | ¡Qué | amable!", "Oh, | many | thanks! | How | kind!", "Oh, thank you so much! How kind!") })],
     // "¿Me da un recibo?"
-    no_receipt: [t("Aquí | no doy | recibo, | {m:joven|f:joven}.", "Here | I don't give | receipt, | {m:young man|f:young lady}.", "I don't do receipts here, I'm afraid.",
-      { spain: t("Lo siento, | aquí | no doy | ticket.", "I'm sorry, | here | I don't give | receipt.", "I don't do receipts here, I'm afraid.") })],
+    no_receipt: [t("Aquí | no doy | recibo, | {m:joven|f:joven}.", "Here | I don't give | receipt, | {m:young man|f:young lady}.", "Sorry, I don't do receipts here.",
+      { spain: t("Lo siento, | aquí | no doy | ticket.", "I'm sorry, | here | I don't give | receipt.", "Sorry, I don't do receipts here.") })],
     haggle_no: [
       t("Ya | está | en | buen | precio, | pero | le | pongo | un | pilón.", "Already | it's | at | good | price, | but | (for) you | I-put | a | little extra.", "It's already a good price, but I'll throw in a little extra.",
         { flags: { 9: "Mexican: el pilón = a little extra the seller adds for free." },
@@ -440,8 +440,8 @@ export const mercado: SituationDef = {
           spain: t("Ya | está | muy | bien | de precio, | pero | le | pongo | algo | de | regalo.", "Already | it's | very | good | price-wise, | but | (for) you | I-put | something | as | a gift.", "It's already a good price, but I'll throw in a little extra.", { flags: {} }) }),
     ],
     // a second "¿Me hace descuento?"
-    haggle_again: [t("Más | barato | no se puede, | {m:joven|f:joven}.", "More | cheap | it can't be done, | {m:young man|f:young lady}.", "I can't go any lower, I'm afraid.",
-      { spain: t("Más | barato | no puedo, | de verdad.", "More | cheap | I can't, | really.", "I can't go any lower, I'm afraid.") })],
+    haggle_again: [t("Más | barato | no se puede, | {m:joven|f:joven}.", "More | cheap | it can't be done, | {m:young man|f:young lady}.", "Sorry, I can't go any lower.",
+      { spain: t("Más | barato | no puedo, | de verdad.", "More | cheap | I can't, | really.", "I really can't go any lower.") })],
     pilon: [
       t("Le | puse | un | pilón | de | cilantro.", "(For) you | I-put | a | little extra | of | cilantro.", "I put in some cilantro for you, on the house.",
         { flags: { 3: "Mexican: el pilón = a little extra the seller adds for free." },
@@ -449,9 +449,9 @@ export const mercado: SituationDef = {
           neutral: t("Le | puse | un | poco | de | cilantro | de | regalo.", "(For) you | I-put | a | little | of | cilantro | as | a gift.", "I put in some cilantro for you, on the house.") }),
     ],
     closing: [
-      t("¡Gracias, | {m:joven|f:joven}! | ¡Vuelva | pronto!", "Thanks, | {m:young man|f:young lady}! | Come back | soon!", "Thank you! See you next time!",
+      t("¡Gracias, | {m:joven|f:joven}! | ¡Vuelva | pronto!", "Thanks, | {m:young man|f:young lady}! | Come back | soon!", "Thank you! Come back soon!",
         { spain: t("¡Muchas | gracias! | ¡Hasta | la | próxima!", "Many | thanks! | Until | the | next (time)!", "Thank you! See you next time!") }),
-      t("¡Que | le | vaya | bien!", "(I hope) | (for) you | it-goes | well!", "All the best!"),
+      t("¡Que | le | vaya | bien!", "(I hope) | (for) you | it-goes | well!", "Take care!"),
     ],
     unknown: [t("Mmm, | eso | no lo vendo | aquí.", "Hmm, | that | I don't sell it | here.", "Hmm, I don't sell that here.")],
   },
@@ -523,7 +523,7 @@ export const mercado: SituationDef = {
       lt: "Say that's all",
       items: [
         { id: "more_all", s: t("Es | todo, | gracias.", "It's | all, | thanks.", "That's all, thanks.", { spain: t("Eso | es | todo, | gracias.", "That | is | all, | thanks.", "That's all, thanks.") }) },
-        { id: "more_nothing", s: t("Nada más.", "That's all.", "Nothing else.") },
+        { id: "more_nothing", s: t("Nada más.", "That's all.", "That's all.") },
       ],
     },
     bag: {

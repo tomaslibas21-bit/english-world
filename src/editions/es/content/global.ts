@@ -81,7 +81,7 @@ export const GLOBAL_LINES: Record<string, SentSrc[]> = {
   g_bye: [
     t("¡{u:Cuídese|t:Cuídate}!", "Take care!", "Take care!"),
     t("¡Nos vemos!", "See you!", "See you!"),
-    t("¡Hasta luego! | ¡Que | {u:le|t:te} | vaya | bien!", "See you later! | (I hope) | (for) you | it-goes | well!", "See you! All the best!"),
+    t("¡Hasta luego! | ¡Que | {u:le|t:te} | vaya | bien!", "See you later! | (I hope) | (for) you | it-goes | well!", "See you later! Take care!"),
   ],
   g_bye_day: [
     // México says it without "un"; the neutral text and Spain (which falls back to it) with "un" (the owner, 14 Nov)
@@ -127,8 +127,8 @@ export const GLOBAL_LINES: Record<string, SentSrc[]> = {
   g_no_watch: [
     t("Ay, | no | traigo | reloj, | perdón.", "Oh, | not | I-carry | watch, | sorry.", "Oh, I don't have a watch on me, sorry.",
       { spain: t("Ay, | no | llevo | reloj, | perdón.", "Oh, | not | I-wear | watch, | sorry.", "Oh, I don't have a watch on me, sorry.") }),
-    t("Mmm, | no sé, | no | traigo | reloj.", "Hmm, | I don't know, | not | I-carry | watch.", "Hmm, I don't know, I don't have a watch on me.",
-      { spain: t("Mmm, | no sé, | no | llevo | reloj.", "Hmm, | I don't know, | not | I-wear | watch.", "Hmm, I don't know, I don't have a watch on me.") }),
+    t("Mmm, | no sé, | no | traigo | reloj.", "Hmm, | I don't know, | not | I-carry | watch.", "Hmm, I don't know. I don't have a watch on me.",
+      { spain: t("Mmm, | no sé, | no | llevo | reloj.", "Hmm, | I don't know, | not | I-wear | watch.", "Hmm, I don't know. I don't have a watch on me.") }),
   ],
   g_hello: [
     t("¡Hola!", "Hi!", "Hi!"),

@@ -1580,7 +1580,7 @@ export const meeting: SituationDef = {
     ],
     v_whats_problem: [
       t("Bueno, | ¿cuál | es | el | problema?", "Okay, | what | is | the | problem?", "Okay, so what's the problem?"),
-      t("Está bien. | ¿Qué | te | preocupa?", "Fine. | What | you | worries?", "Fine. What worries you?", { spain: t("Vale. | ¿Qué | te | preocupa?", "Fine. | What | you | worries?", "Fine. What worries you?") }),
+      t("Está bien. | ¿Qué | te | preocupa?", "Fine. | What | you | worries?", "Fine. What are you worried about?", { spain: t("Vale. | ¿Qué | te | preocupa?", "Fine. | What | you | worries?", "Fine. What are you worried about?") }),
     ],
     v_why_again: [
       t("Sí, | ya | lo | dijiste. | Pero | ¿por qué?", "Yes, | already | it | you-said. | But | why?", "Yes, you said that. But why?", { spain: t("Sí, | ya | lo | has dicho. | Pero | ¿por qué?", "Yes, | already | it | you've said. | But | why?", "Yes, you said that. But why?") }),
@@ -1593,14 +1593,14 @@ export const meeting: SituationDef = {
     ],
     v_c_vague: [
       t("¿No está | claro? | Está | clarísimo. | ¿Qué | te | preocupa | exactamente?", "Isn't it | clear? | It's | crystal-clear. | What | you | worries | exactly?",
-        "Not clear? It's crystal clear. What exactly worries you?", { flags: { 3: "-ísimo: very, extremely (clarísimo = crystal clear)." } }),
+        "Not clear? It's crystal clear. What exactly are you worried about?", { flags: { 3: "-ísimo: very, extremely (clarísimo = crystal clear)." } }),
     ],
     v_c_which: [
-      t("¿Cuál | problema? | ¿Qué | te | preocupa | exactamente?", "Which | problem? | What | you | worries | exactly?", "What problem? What exactly worries you?",
-        { spain: t("¿Qué | problema? | ¿Qué | te | preocupa | exactamente?", "What | problem? | What | you | worries | exactly?", "What problem? What exactly worries you?") }),
+      t("¿Cuál | problema? | ¿Qué | te | preocupa | exactamente?", "Which | problem? | What | you | worries | exactly?", "What problem? What exactly are you worried about?",
+        { spain: t("¿Qué | problema? | ¿Qué | te | preocupa | exactamente?", "What | problem? | What | you | worries | exactly?", "What problem? What exactly are you worried about?") }),
     ],
     v_c_why: [
-      t("¿Por qué? | A ver, | ¿qué | te | preocupa | exactamente?", "Why? | Let's see, | what | you | worries | exactly?", "Why? Okay, what exactly worries you?"),
+      t("¿Por qué? | A ver, | ¿qué | te | preocupa | exactamente?", "Why? | Let's see, | what | you | worries | exactly?", "Why? Okay, what exactly are you worried about?"),
     ],
     v_c_test: [
       t("Ya | la | probamos. | Bueno… | casi | toda.", "Already | it | we-tested. | Well… | almost | all-of-it.", "We tested it. Well… mostly.", { flags: { 1: F_LA }, spain: t("Ya | la | hemos probado. | Bueno… | casi | toda.", "Already | it | we've tested. | Well… | almost | all-of-it.", "We tested it. Well… mostly.", { flags: { 1: F_LA } }) }),
@@ -1665,7 +1665,7 @@ export const meeting: SituationDef = {
       t("Entonces, | ¿qué | propones?", "So, | what | do-you-propose?", "So what do you suggest?"),
     ],
     v_alt_ask_tease: [
-      t("A ver, | genio. | ¿Cuál | es | tu | plan?", "Let's see, | genius. | What | is | your | plan?", "Okay, smart one. What's your plan?"),
+      t("A ver, | genio. | ¿Cuál | es | tu | plan?", "Let's see, | genius. | What | is | your | plan?", "Okay, genius. What's your plan?"),
     ],
     v_a_beta: [
       t("¿Una | beta? | Mmm. | No es | la | peor | idea | que | he | oído | hoy.", "A | beta? | Hmm. | It's not | the | worst | idea | that | I-have | heard | today.",
@@ -1712,7 +1712,7 @@ export const meeting: SituationDef = {
       t("Tres | semanas. | Es | mi | última | oferta.", "Three | weeks. | It's | my | final | offer.", "Three weeks. Final offer."),
     ],
     v_halfway: [
-      t("¡Ay, | ya | te | estoy | dando | la | mitad!", "Oh, | already | you | I'm | giving | the | half!", "Come on, that's halfway!"),
+      t("¡Ay, | ya | te | estoy | dando | la | mitad!", "Oh, | already | you | I'm | giving | the | half!", "Come on, I'm already meeting you halfway!"),
     ],
     v_deal: [
       t("¡Listo! | Quedamos | así.", "Done! | We-agree | like-that.", "Done. It's a deal.", { flags: { 1: "quedar (en algo): to agree on it; quedamos así = that's settled." }, spain: t("¡Hecho! | Quedamos | así.", "Done! | We-agree | like-that.", "Done. It's a deal.", { flags: { 1: "quedar (en algo): to agree on it; quedamos así = that's settled." } }) }),
@@ -1723,10 +1723,10 @@ export const meeting: SituationDef = {
     ],
     v_stubborn: [
       t("Con todo respeto, | sigo | pensando | que | lo mejor | es | hacerlo | de un jalón.", "With all respect, | I-keep | thinking | that | the best | is | to-do-it | all at once.",
-        "With respect, I still think a clean break is the way to go.",
+        "With all due respect, I still think a clean break is the way to go.",
         { flags: { 7: F_JALON },
           neutral: t("Con todo respeto, | sigo | pensando | que | lo mejor | es | hacerlo | de una vez.", "With all respect, | I-keep | thinking | that | the best | is | to-do-it | all at once.",
-            "With respect, I still think a clean break is the way to go.", { flags: {} }) }),
+            "With all due respect, I still think a clean break is the way to go.", { flags: {} }) }),
     ],
     v_round: [
       t("Podríamos | darle vueltas | a | esto | todo | el | día.", "We-could | go round and round | on | this | all | the | day.", "We could go round and round all day."),
@@ -1738,7 +1738,7 @@ export const meeting: SituationDef = {
       t("Bueno. | Estamos | de acuerdo | en | que | no estamos | de acuerdo.", "Okay. | We-are | in agreement | on | that | we-aren't | in agreement.", "Fine. We agree to disagree."),
     ],
     v_impossible: [
-      t("Con todo respeto, | eres | imposible.", "With all respect, | you-are | impossible.", "With respect, you're impossible."),
+      t("Con todo respeto, | eres | imposible.", "With all respect, | you-are | impossible.", "With all due respect, you're impossible."),
     ],
     v_gave_in: [
       t("¡Gracias! | Sabía | que | ibas | a | cambiar | de | opinión.", "Thanks! | I-knew | that | you-were-going | to | change | — | mind.", "Thank you! I knew you'd come around.",
@@ -1747,7 +1747,7 @@ export const meeting: SituationDef = {
 
     // --- Vanessa: the twist ----------------------------------------------------------------------------------------------
     v_twist_cut: [
-      t("Perdón, | ¿puedo | interrumpir | un | segundo?", "Sorry, | can-I | interrupt | a | second?", "Sorry, can I just come in here?"),
+      t("Perdón, | ¿puedo | interrumpir | un | segundo?", "Sorry, | can-I | interrupt | a | second?", "Sorry, can I jump in for a second?"),
     ],
     v_twist_point: [
       t("Gracias. | Nada más | una | cosa: | los | celulares. | Sesenta | por ciento. | Acuérdate.", "Thanks. | Just | one | thing: | the | phones. | Sixty | percent. | Remember.",
@@ -1803,7 +1803,7 @@ export const meeting: SituationDef = {
         { id: "not_sure_about", s: t("No estoy | muy | {m:seguro|f:segura} | de | eso.", "I'm not | very | sure | of | that.", "I'm not so sure about that.") },
         { id: "have_concerns", s: t("Tengo | algunas | dudas | sobre | el | viernes.", "I-have | some | doubts | about | — | Friday.", "I have some concerns about Friday.",
           { flags: { 4: F_ART } }) },
-        { id: "with_respect", s: t("Con todo respeto, | yo | lo | veo | un poco | diferente.", "With all respect, | I | it | see | a little | differently.", "With respect, I see it a bit differently."),
+        { id: "with_respect", s: t("Con todo respeto, | yo | lo | veo | un poco | diferente.", "With all respect, | I | it | see | a little | differently.", "With all due respect, I see it a bit differently."),
           register: "polite", note: "“Con todo respeto” softens what comes next." },
         { id: "not_best", s: t("No estoy | {m:seguro|f:segura} | de | que | sea | la | mejor | opción.", "I'm not | sure | of | that | it-is | the | best | option.",
           "I'm not sure that's the best approach.", { flags: { 4: "sea: the subjunctive, because the sentence expresses doubt." } }) },
@@ -1822,7 +1822,7 @@ export const meeting: SituationDef = {
     interrupt: {
       lt: "Cut in politely",
       items: [
-        { id: "come_in", s: t("Perdón, | ¿puedo | interrumpir | un | momento?", "Sorry, | can-I | interrupt | a | moment?", "Sorry, can I just come in here?"),
+        { id: "come_in", s: t("Perdón, | ¿puedo | interrumpir | un | momento?", "Sorry, | can-I | interrupt | a | moment?", "Sorry, can I jump in for a second?"),
           note: "From the song. A “Perdón” first is enough to make it polite." },
         { id: "jump_in", s: t("¿Me | permites | un | segundo?", "(To) me | you-allow | a | second?", "Can I jump in for a second?",
           { spain: t("¿Me | dejas | un | segundo?", "(To) me | you-let | a | second?", "Can I jump in for a second?") }), note: "Very common in Mexico: “¿Me permites?”",
@@ -1838,7 +1838,7 @@ export const meeting: SituationDef = {
       lt: "Explain your concern",
       items: [
         { id: "not_clear", s: t("Con todo respeto, | no lo tengo | tan | claro. | Todavía | no está | probada.", "With all respect, | I don't have it | so | clear. | Still | it isn't | tested.",
-          "With respect, it's not that clear. It hasn't been tested yet."), note: "From the song. “No lo tengo claro” = I'm not sure about it." },
+          "With all due respect, it's not that clear to me. It hasn't been tested yet."), note: "From the song. “No lo tengo claro” = I'm not sure about it." },
         { id: "not_enough_time", s: t("Cuatro | días | no son | suficientes.", "Four | days | aren't | enough.", "Four days isn't enough.") },
         { id: "older_customers", s: t("Muchos | de | nuestros | clientes | tienen | más | de | sesenta | años.", "Many | of | our | customers | have | more | than | sixty | years.",
           "Many of our customers are over sixty.", { flags: { 4: "Spanish says age with tener: tienen … años = they are … years old." } }) },
@@ -1851,7 +1851,7 @@ export const meeting: SituationDef = {
         { id: "fair_point", s: t("Es | un | punto | válido. | Sin embargo…", "It's | a | point | valid. | However…", "That's a fair point. However…",
           { spain: t("Es | un | argumento | válido. | Sin embargo…", "It's | an | argument | valid. | However…", "That's a fair point. However…") }),
           note: "From the song: grant the point, then “sin embargo…”." },
-        { id: "take_point", s: t("Entiendo | tu | punto.", "I-understand | your | point.", "I take your point.", { spain: t("Entiendo | lo que | dices.", "I-understand | what | you-say.", "I take your point.") }) },
+        { id: "take_point", s: t("Entiendo | tu | punto.", "I-understand | your | point.", "I see your point.", { spain: t("Entiendo | lo que | dices.", "I-understand | what | you-say.", "I see what you're saying.") }) },
         { id: "right_about", s: t("En | eso | tienes razón.", "On | that | you're right.", "You're right about that.") },
         { id: "good_point", s: t("Buen | punto. | La | página | vieja | es | lenta.", "Good | point. | The | site | old | is | slow.", "Good point. The old site is slow.",
           { spain: t("Es | verdad. | La | página | vieja | es | lenta.", "It's | true. | The | site | old | is | slow.", "That's true. The old site is slow.") }) },
@@ -1873,7 +1873,7 @@ export const meeting: SituationDef = {
       lt: "Let Vanessa in, or ask to finish your point",
       items: [
         { id: "go_ahead", s: t("Claro, | adelante.", "Sure, | go ahead.", "Sure, go ahead.") },
-        { id: "finish_point", s: t("¿Me | dejas | terminar | mi | idea?", "Me | you-let | finish | my | idea?", "Could I just finish my point?") },
+        { id: "finish_point", s: t("¿Me | dejas | terminar | mi | idea?", "Me | you-let | finish | my | idea?", "Can I finish my thought?") },
         { id: "one_second", s: t("Un | segundo, | por favor.", "One | second, | please.", "Just one second, please.") },
       ],
     },

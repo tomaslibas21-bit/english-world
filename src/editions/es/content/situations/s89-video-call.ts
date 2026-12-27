@@ -1422,7 +1422,7 @@ export const videoCall: SituationDef = {
         { id: "q_link", s: t("¿Puedes | compartir | el | link?", "Can you | share | the | link?", "Could you share the link?", { spain: t("¿Puedes | compartir | el | enlace?", "Can you | share | the | link?", "Could you share the link?") }),
           note: "El enlace is the neutral word; el link is what offices say.", noteSpain: "El enlace: the link (offices also say el link)." },
         { id: "q_deadline", s: t("¿Cuál | es | la | fecha límite?", "Which | is | the | deadline?", "When's the deadline?") },
-        { id: "q_back", s: t("¿Puedes | regresar | a | la | diapositiva | anterior?", "Can you | go back | to | the | slide | previous?", "Could you go back to the last slide?", { spain: t("¿Puedes | volver | a | la | diapositiva | anterior?", "Can you | go back | to | the | slide | previous?", "Could you go back to the last slide?") }) },
+        { id: "q_back", s: t("¿Puedes | regresar | a | la | diapositiva | anterior?", "Can you | go back | to | the | slide | previous?", "Could you go back to the previous slide?", { spain: t("¿Puedes | volver | a | la | diapositiva | anterior?", "Can you | go back | to | the | slide | previous?", "Could you go back to the previous slide?") }) },
         { id: "q_none", s: t("Ninguna | pregunta | de mi parte.", "No | question | from me.", "No questions from me.") },
       ],
     },

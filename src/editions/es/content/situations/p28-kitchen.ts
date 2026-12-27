@@ -793,7 +793,7 @@ export const kitchen: SituationDef = {
 
     // --- the example and the second taste --------------------------------------------------
     // "¿Me explico?" – "Sí." = no questions; "¿Alguna duda?" – "Sí." = one is coming
-    example_sense: [t("¿Me explico?", "Am I making myself clear?", "Makes sense?")],
+    example_sense: [t("¿Me explico?", "Am I making myself clear?", "Does that make sense?")],
     example_questions: [t("¿Alguna | duda?", "Any | question?", "Any questions?")],
     go_ahead: [t("Claro, | dime.", "Sure, | tell me.", "Sure, go ahead.")],
     example_give: [

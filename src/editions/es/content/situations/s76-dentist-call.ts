@@ -886,7 +886,7 @@ export const dentist: SituationDef = {
     hear_great: [t("¡Qué | bueno!", "How | good!", "Great!", { spain: t("¡Qué | bien!", "How | good!", "Great!") })],
     ask_insurance: [
       t("¿Tiene | algún | seguro | dental, | o | va | a | pagar | particular?", "Do you have | any | insurance | dental, | or | are you going | to | pay | privately?",
-        "Do you have dental insurance, or will you be paying yourself?", { flags: { 8: "particular: paying privately, without insurance. Most patients in Mexico pay this way." } }),
+        "Do you have dental insurance, or will you be paying out of pocket?", { flags: { 8: "particular: paying privately, without insurance. Most patients in Mexico pay this way." } }),
     ],
     selfpay: [
       t("Sin problema. | La | consulta | de | valoración | cuesta | {$price}.", "No problem. | The | appointment | of | assessment | costs | {$price}.",
@@ -947,11 +947,11 @@ export const dentist: SituationDef = {
       t("¡Listo! | Queda | su | cita | {$slot}.", "Done! | Is set | your | appointment | {$slot}.", "All set! Your appointment is {$slot}.",
         { spain: t("¡Ya está! | Queda | su | cita | {$slot}.", "Done! | Is set | your | appointment | {$slot}.", "All set! Your appointment is {$slot}.") }),
       // "para": without it, "le agendo la cita mañana…" could be heard as booking it tomorrow
-      t("Perfecto, | le | agendo | la | cita | para | {$slot}.", "Perfect, | (for) you | I-book | the | appointment | for | {$slot}.", "Perfect, I'll book you in for {$slot}.",
-        { spain: t("Perfecto, | le | apunto | la | cita | para | {$slot}.", "Perfect, | (for) you | I-write-down | the | appointment | for | {$slot}.", "Perfect, I'll book you in for {$slot}.") }),
+      t("Perfecto, | le | agendo | la | cita | para | {$slot}.", "Perfect, | (for) you | I-book | the | appointment | for | {$slot}.", "Perfect, I'll put you down for {$slot}.",
+        { spain: t("Perfecto, | le | apunto | la | cita | para | {$slot}.", "Perfect, | (for) you | I-write-down | the | appointment | for | {$slot}.", "Perfect, I'll put you down for {$slot}.") }),
     ],
-    appt_set: [t("Su | cita | ya | quedó | {$slot}.", "Your | appointment | already | is set for | {$slot}.", "Your appointment is already set for {$slot}.",
-        { spain: t("Su | cita | ya | ha quedado | {$slot}.", "Your | appointment | already | has been set for | {$slot}.", "Your appointment is already set for {$slot}.") })],
+    appt_set: [t("Su | cita | ya | quedó | {$slot}.", "Your | appointment | already | is set for | {$slot}.", "Your appointment is all set for {$slot}.",
+        { spain: t("Su | cita | ya | ha quedado | {$slot}.", "Your | appointment | already | has been set for | {$slot}.", "Your appointment is all set for {$slot}.") })],
     moved: [t("Listo, | su | cita | queda | cambiada | para | {$slot}.", "Done, | your | appointment | is | changed | to | {$slot}.", "Done! Your appointment is now {$slot}.",
         { spain: t("Hecho, | su | cita | queda | cambiada | para | {$slot}.", "Done, | your | appointment | is | changed | to | {$slot}.", "Done! Your appointment is now {$slot}.") })],
     text_reminder: [t("Un | día | antes | le | mandamos | un | mensaje | para | confirmar.", "One | day | before | (to) you | we-send | a | message | to | confirm.", "We'll send you a text the day before to confirm.")],
@@ -1052,11 +1052,11 @@ export const dentist: SituationDef = {
     only_offer: [
       t("Esta | semana | tenemos | la | agenda | muy | llena. | Lo | único | que | me | queda | es | {$slot}. | ¿Le | sirve?",
         "This | week | we have | the | schedule | very | full. | The | only thing | that | (to) me | remains | is | {$slot}. | (To) you | does it work?",
-        "We're very booked this week. The only opening I have left is {$slot}. Does that work for you?",
+        "We're really booked up this week. The only opening I have left is {$slot}. Does that work for you?",
         { flags: { 7: "lo único: “the only thing”; lo turns único into a noun." },
           spain: t("Esta | semana | tenemos | la | agenda | muy | llena. | Lo | único | que | me | queda | es | {$slot}. | ¿Le | va | bien?",
             "This | week | we have | the | schedule | very | full. | The | only thing | that | (to) me | remains | is | {$slot}. | (To) you | does it go | well?",
-            "We're very booked this week. The only opening I have left is {$slot}. Does that work for you?", { flags: { 7: "lo único: “the only thing”; lo turns único into a noun." } }) }),
+            "We're really booked up this week. The only opening I have left is {$slot}. Does that work for you?", { flags: { 7: "lo único: “the only thing”; lo turns único into a noun." } }) }),
     ],
     only_one: [t("Lo siento, | es | lo | único | que | tengo | esta | semana.", "I'm sorry, | it's | the | only thing | that | I have | this | week.", "I'm sorry, that's the only opening I have this week.")],
     week_full: [t("Lo siento, | esta | semana | ya | no tengo | nada | más.", "I'm sorry, | this | week | already | I don't have | anything | more.", "I'm sorry, I don't have anything else this week.")],
@@ -1192,7 +1192,7 @@ export const dentist: SituationDef = {
       lt: "Say if you have insurance",
       items: [
         { id: "ins_none", s: t("No, | no tengo | seguro.", "No, | I don't have | insurance.", "No, I don't have insurance.") },
-        { id: "ins_self", s: t("Voy | a | pagar | yo.", "I'm going | to | pay | myself.", "I'll pay myself."), note: "In Mexico most people pay the dentist themselves: “particular”." },
+        { id: "ins_self", s: t("Voy | a | pagar | yo.", "I'm going | to | pay | myself.", "I'll pay out of pocket."), note: "In Mexico most people pay the dentist themselves: “particular”." },
         { id: "ins_have", s: t("Sí, | tengo | seguro | dental.", "Yes, | I have | insurance | dental.", "Yes, I have dental insurance.") },
         { id: "q_cost", s: t("¿Cuánto | cuesta | la | consulta?", "How much | does it cost | the | appointment?", "How much is the appointment?") },
       ],

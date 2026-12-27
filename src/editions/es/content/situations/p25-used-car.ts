@@ -1480,7 +1480,7 @@ export const usedCar: SituationDef = {
     ],
     present2: [
       t("El | radio | funciona, | los | asientos | son | originales | y | jamás | me | ha dejado | tirada.", "The | radio | works, | the | seats | are | original | and | never | me | has left | stranded.",
-        "The radio works, the seats are original, and she's never let me down.", { flags: { 11: "dejar tirado/tirada: to leave someone stranded; tirada agrees with Margarita." }, spain: t("La | radio | funciona, | los | asientos | son | originales | y | jamás | me | ha dejado | tirada.", "The | radio | works, | the | seats | are | original | and | never | me | has left | stranded.", "The radio works, the seats are original, and she's never let me down.", { flags: { 11: "dejar tirado/tirada: to leave someone stranded; tirada agrees with Margarita." } }) }),
+        "The radio works, the seats are original, and she's never left me stranded.", { flags: { 11: "dejar tirado/tirada: to leave someone stranded; tirada agrees with Margarita." }, spain: t("La | radio | funciona, | los | asientos | son | originales | y | jamás | me | ha dejado | tirada.", "The | radio | works, | the | seats | are | original | and | never | me | has left | stranded.", "The radio works, the seats are original, and she's never left me stranded.", { flags: { 11: "dejar tirado/tirada: to leave someone stranded; tirada agrees with Margarita." } }) }),
     ],
     weather_react: [t("¡Sí! | Un | día | perfecto | para | un | convertible.", "Yes! | A | day | perfect | for | a | convertible.", "Yes! Perfect convertible weather.", { spain: t("¡Sí! | Un | día | perfecto | para | un | descapotable.", "Yes! | A | day | perfect | for | a | convertible.", "Yes! Perfect convertible weather.") })],
     compliment_react: [t("¡Gracias! | Yo | también | lo | creo.", "Thanks! | I | also | it | think.", "Thanks! I think so too."), t("¡Ay, | gracias!", "Aw, | thanks!", "Aw, thank you!")],
@@ -1543,7 +1543,7 @@ export const usedCar: SituationDef = {
     a_unknown: [t("Buena | pregunta. | La verdad, | no sé.", "Good | question. | Honestly, | I don't know.", "Good question. Honestly, I'm not sure.",
       { spain: t("Buena | pregunta. | La verdad, | no lo sé.", "Good | question. | Honestly, | I don't know.", "Good question. Honestly, I'm not sure.") })],
     a_papers_all: [t("Todo | en regla: | la | factura | original, | la | tarjeta | de | circulación | y | los | pagos | al corriente.", "Everything | in order: | the | invoice | original, | the | card | of | circulation | and | the | payments | up to date.",
-      "Everything's in order: the original factura, the registration card and all the fees paid.", { flags: { 3: F_FACTURA, 6: F_TARJETA } })],
+      "Everything's in order: the original factura, the registration card, and all the fees are paid.", { flags: { 3: F_FACTURA, 6: F_TARJETA } })],
     a_factura: [t("Sí, | tengo | la | factura | original. | Se la | endoso | a | su | nombre.", "Yes, | I have | the | invoice | original. | It to you | I'll sign over | in | your | name.",
       "Yes, I have the original factura. I'll sign it over to you.", { flags: { 3: F_FACTURA, 6: "endosar: to sign the factura over to the new owner, on its back." } })],
     a_tarjeta: [t("Sí, | y | la | tarjeta | de | circulación | está | vigente.", "Yes, | and | the | card | of | circulation | is | current.", "Yes, and the registration card is current.", { flags: { 3: F_TARJETA } })],
@@ -1647,7 +1647,7 @@ export const usedCar: SituationDef = {
     deal_deal: [t("¡Trato hecho!", "Deal!", "You have a deal.")],
     deal_full: [t("¡Vendido | por | {$price}! | Entre nos, | podía | haber | regateado | un poquito.", "Sold | for | {$price}! | Between us, | you could | have | haggled | a little.",
       "Sold for {$price}! Between us, you could have haggled a little.", { spain: t("¡Vendido | por | {$price}! | Entre nosotros, | podría | haber | regateado | un poquito.", "Sold | for | {$price}! | Between us, | you could | have | haggled | a little.", "Sold for {$price}! Between us, you could have haggled a little.") })],
-    firm: [t("Lo siento, | {$price} | es | lo menos | que | puedo | aceptar.", "I'm sorry, | {$price} | is | the least | that | I can | accept.", "I'm afraid {$price} is as low as I can go.")],
+    firm: [t("Lo siento, | {$price} | es | lo menos | que | puedo | aceptar.", "I'm sorry, | {$price} | is | the least | that | I can | accept.", "I'm sorry, {$price} is as low as I can go.")],
     final_reask: [t("¿Y? | ¿Tenemos | trato?", "So? | Do we have | a deal?", "So? Do we have a deal?")],
     final_reask_p: [t("Entonces: | {$price}. | ¿Trato hecho?", "So: | {$price}. | Deal?", "So: {$price}. Deal?")],
     rival1: [t("Ay, | perdón, | es | mi | celular. | Un | segundo.", "Oh, | sorry, | it's | my | cell phone. | One | second.", "Oh, sorry, that's my phone. One second.", { spain: t("Ay, | perdone, | es | mi | móvil. | Un | segundo.", "Oh, | sorry, | it's | my | cell phone. | One | second.", "Oh, sorry, that's my phone. One second.") })],
@@ -1737,7 +1737,7 @@ export const usedCar: SituationDef = {
     ask: {
       lt: "Ask about the car",
       items: [
-        { id: "q_miles", s: t("¿Cuántos | kilómetros | tiene?", "How many | kilometers | does it have?", "How many kilometers does it have?"), note: "Mexico counts in kilometers, not miles." },
+        { id: "q_miles", s: t("¿Cuántos | kilómetros | tiene?", "How many | kilometers | does it have?", "How many kilometers does it have on it?"), note: "Mexico counts in kilometers, not miles." },
         { id: "q_accident", s: t("¿Ha tenido | algún | choque?", "Has it had | any | crash?", "Has it ever been in an accident?", { spain: t("¿Ha tenido | algún | accidente?", "Has it had | any | accident?", "Has it ever been in an accident?") }) },
         { id: "q_why", s: t("¿Por qué | lo | vende?", "Why | it | are you selling?", "Why are you selling it?") },
         { id: "q_problems", s: t("¿Tiene | algún | problema?", "Does it have | any | problem?", "Does it have any problems?") },
@@ -1746,7 +1746,7 @@ export const usedCar: SituationDef = {
         { id: "q_fees", s: t("¿Está | al corriente | con | el | refrendo?", "Is it | up to date | with | the | registration fee?", "Is the yearly registration fee paid up?"),
           note: "Mexican states charge a yearly fee for every car (el refrendo; in some states also la tenencia). Ask if it's paid." },
         { id: "q_service", s: t("¿Tiene | el | historial | de | servicios?", "Do you have | the | history | of | services?", "Do you have the service records?", { spain: t("¿Tiene | el | historial | de | revisiones?", "Do you have | the | history | of | services?", "Do you have the service records?") }) },
-        { id: "q_fuel", s: t("¿Cuánto | gasta | de | gasolina?", "How much | does it use | of | gas?", "How much gas does it use?") },
+        { id: "q_fuel", s: t("¿Cuánto | gasta | de | gasolina?", "How much | does it use | of | gas?", "How's the gas mileage?") },
       ],
     },
     drive: {
@@ -1811,7 +1811,7 @@ export const usedCar: SituationDef = {
     flaw_brakes: {
       lt: "Use the brake problem to negotiate",
       items: [
-        { id: "brakes_work", s: t("Pero | los | frenos | necesitan | servicio, | así que…", "But | the | brakes | need | service, | so…", "But the brakes need to be checked, so…", { spain: t("Pero | los | frenos | necesitan | una | revisión, | así que…", "But | the | brakes | need | a | check, | so…", "But the brakes need to be checked, so…") }) },
+        { id: "brakes_work", s: t("Pero | los | frenos | necesitan | servicio, | así que…", "But | the | brakes | need | service, | so…", "But the brakes need work, so…", { spain: t("Pero | los | frenos | necesitan | una | revisión, | así que…", "But | the | brakes | need | a | check, | so…", "But the brakes need work, so…") }) },
       ],
     },
     decide: {
@@ -1820,7 +1820,7 @@ export const usedCar: SituationDef = {
         { id: "works_for_me", s: t("Me parece | bien.", "It seems to me | fine.", "That works for me.") },
         { id: "deal", s: t("¡Trato hecho!", "Deal!", "We have a deal.") },
         { id: "sleep_on_it", s: t("Déjeme | consultarlo | con | la | almohada.", "Let me | consult it | with | the | pillow.", "Let me sleep on it."), note: "Consultarlo con la almohada: to sleep on it." },
-        { id: "afraid_more", s: t("Lo siento, | sigue | siendo | más | de | lo que | puedo | gastar.", "I'm sorry, | it goes on | being | more | than | what | I can | spend.", "I'm afraid that's still more than I can spend.") },
+        { id: "afraid_more", s: t("Lo siento, | sigue | siendo | más | de | lo que | puedo | gastar.", "I'm sorry, | it goes on | being | more | than | what | I can | spend.", "Sorry, that's still more than I can spend.") },
         { id: "thanks_time", s: t("Gracias | por | su | tiempo | de todos modos.", "Thanks | for | your | time | anyway.", "Thanks for your time anyway.") },
       ],
     },

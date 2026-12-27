@@ -730,7 +730,7 @@ export const baggage: SituationDef = {
     sorry_bag: [
       t("Ay, | lo siento | mucho.", "Oh, | I'm sorry | very much.", "Oh, I'm so sorry."),
       t("Lamento | escuchar | eso. | Vamos | a | ver | qué | podemos | hacer.", "I regret | to hear | that. | We're going | to | see | what | we can | do.", "I'm sorry to hear that. Let's see what we can do.", { spain: t("Siento | mucho | oír | eso. | Vamos | a | ver | qué | podemos | hacer.", "I'm sorry | very much | to hear | that. | We're going | to | see | what | we can | do.", "I'm sorry to hear that. Let's see what we can do.") }),
-      t("¡Ay, | no! | No se preocupe, | lo | vamos | a | resolver.", "Oh, | no! | Don't worry, | it | we're going | to | sort out.", "Oh no! Don't worry, we'll sort it out.",
+      t("¡Ay, | no! | No se preocupe, | lo | vamos | a | resolver.", "Oh, | no! | Don't worry, | it | we're going | to | sort out.", "Oh no! Don't worry, we'll take care of it.",
         { flags: { 3: "lo: it, the problem in general." } }),
     ],
     ack: [t("Muy | bien.", "Very | good.", "Okay."), t("Entendido.", "Understood.", "Got it."), t("De acuerdo.", "Agreed.", "All right.")],
@@ -788,11 +788,11 @@ export const baggage: SituationDef = {
     ask_marks: [
       t("¿Tiene | algo | que | la | distinga? | ¿Un | listón, | calcomanías, | una | etiqueta | con | su | nombre?",
         "Does it have | something | that | it | sets apart? | A | ribbon, | stickers, | a | tag | with | your | name?",
-        "Is there anything that makes it stand out? A ribbon, stickers, a name tag?",
+        "Is there anything that makes it stand out? A ribbon, stickers, a tag with your name on it?",
         { flags: { 3: "la: it, the bag (la maleta).", 6: "Mexican: listón = ribbon; elsewhere cinta." },
           neutral: t("¿Tiene | algo | que | la | distinga? | ¿Una | cinta, | calcomanías, | una | etiqueta | con | su | nombre?",
             "Does it have | something | that | it | sets apart? | A | ribbon, | stickers, | a | tag | with | your | name?",
-            "Is there anything that makes it stand out? A ribbon, stickers, a name tag?", { flags: { 3: "la: it, the bag (la maleta)." } }), spain: t("¿Tiene | algo | que | la | distinga? | ¿Una | cinta, | pegatinas, | una | etiqueta | con | su | nombre?", "Does it have | something | that | it | sets apart? | A | ribbon, | stickers, | a | tag | with | your | name?", "Is there anything that makes it stand out? A ribbon, stickers, a name tag?", {flags: {3: "la: it, the bag (la maleta)."}}) }),
+            "Is there anything that makes it stand out? A ribbon, stickers, a tag with your name on it?", { flags: { 3: "la: it, the bag (la maleta)." } }), spain: t("¿Tiene | algo | que | la | distinga? | ¿Una | cinta, | pegatinas, | una | etiqueta | con | su | nombre?", "Does it have | something | that | it | sets apart? | A | ribbon, | stickers, | a | tag | with | your | name?", "Is there anything that makes it stand out? A ribbon, stickers, a tag with your name on it?", {flags: {3: "la: it, the bag (la maleta)."}}) }),
       t("¿Tiene | alguna | seña | particular?", "Does it have | any | mark | distinctive?", "Does it have any distinguishing marks?"),
     ],
     ask_brand: [t("¿Sabe | de | qué | marca | es?", "Do you know | of | what | brand | it is?", "Do you know the brand?")],
@@ -801,7 +801,7 @@ export const baggage: SituationDef = {
       t("Muy | bien, | {X.np}. | Anotado.", "Very | good, | {X.np}. | Noted.", "Okay, {X.np}. Got it."),
     ],
     // "azul marino" doesn't agree (never "azul marina"): it follows the noun phrase instead
-    echo_navy: [t("Entonces, | {X.np} | azul marino.", "So, | {X.np} | navy blue.", "So, {X.np} in navy blue.")],
+    echo_navy: [t("Entonces, | {X.np} | azul marino.", "So, | {X.np} | navy blue.", "So, {X.np}, navy blue.")],
     helpful: [
       t("Perfecto, | eso | ayuda | mucho.", "Perfect, | that | helps | a lot.", "Great, that helps a lot."),
       t("Muy | bien, | eso | nos | sirve | mucho.", "Very | good, | that | (to) us | is useful | a lot.", "Great, that's very helpful."),
@@ -878,8 +878,8 @@ export const baggage: SituationDef = {
     ],
     kit_here: [t("Aquí tiene.", "Here you go.", "Here you go."), t("Tenga.", "Take it.", "Here you are.")],
     // "¿Cuánto cuesta?" while the kit is offered; then the offer again, in short
-    ans_kit_free: [t("No tiene | costo, | es | de | cortesía.", "It doesn't have | cost, | it's | of | courtesy.", "It's free; it's complimentary.", { spain: t("No tiene | coste, | es | de | cortesía.", "It doesn't have | cost, | it's | of | courtesy.", "It's free; it's complimentary.") })],
-    kit_again: [t("¿Entonces | se lo | doy?", "So | it to you | I-give?", "So, shall I give you one?")],
+    ans_kit_free: [t("No tiene | costo, | es | de | cortesía.", "It doesn't have | cost, | it's | of | courtesy.", "There's no charge, it's complimentary.", { spain: t("No tiene | coste, | es | de | cortesía.", "It doesn't have | cost, | it's | of | courtesy.", "There's no charge, it's complimentary.") })],
+    kit_again: [t("¿Entonces | se lo | doy?", "So | it to you | I-give?", "So, should I give you one?")],
     buy_basics: [t("Puede | comprar | lo | indispensable | para | hoy.", "You can | buy | the | essentials | for | today.", "You can buy the basics for today.")],
     receipts: [t("Guarde | sus | recibos: | le | reembolsamos | los | gastos | básicos.", "Keep | your | receipts: | (to) you | we-refund | the | expenses | basic.", "Keep your receipts, and we'll reimburse basic expenses.")],
     // Report number
@@ -1092,7 +1092,7 @@ export const baggage: SituationDef = {
         { id: "d_its", s: t("Es | una | maleta | {X} | grande.", "It's | a | suitcase | {X} | large.", "It's a large {X} suitcase.") },
         { id: "d_color", s: t("Es | {X}.", "It's | {X}.", "It's {X}.") },
         { id: "d_its", s: t("Es | una | maleta | rígida | con | ruedas.", "It's | a | suitcase | hard-shell | with | wheels.", "It's a hard-shell suitcase with wheels.") },
-        { id: "d_its", s: t("Es | una | mochila | {X}.", "It's | a | backpack | {X}.", "It's a backpack in {X}.") },
+        { id: "d_its", s: t("Es | una | mochila | {X}.", "It's | a | backpack | {X}.", "It's a {X} backpack.") },
         { id: "d_has", s: t("Tiene | una | franja | roja | a | un | lado.", "It has | a | stripe | red | on | one | side.", "It has a red stripe on the side.") },
         { id: "d_there", s: t("Lleva | un | listón | amarillo | en | la | manija.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle.",
           { flags: { 2: "Mexican: listón = ribbon; elsewhere cinta." }, neutral: t("Lleva | una | cinta | amarilla | en | la | manija.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle."), spain: t("Lleva | una | cinta | amarilla | en | el | asa.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle.", { flags: { 6: "el asa: asa is feminine (un asa amarilla), but it takes el before a stressed a-." } }) }) },
@@ -1130,7 +1130,7 @@ export const baggage: SituationDef = {
     marks: {
       lt: "Say what makes it stand out",
       items: [
-        { id: "d_has", s: t("Tiene | una | etiqueta | con | mi | nombre.", "It has | a | tag | with | my | name.", "It has a name tag.") },
+        { id: "d_has", s: t("Tiene | una | etiqueta | con | mi | nombre.", "It has | a | tag | with | my | name.", "It has a tag with my name on it.") },
         { id: "d_there", s: t("Lleva | un | listón | amarillo | en | la | manija.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle.",
           { flags: { 2: "Mexican: listón = ribbon; elsewhere cinta." }, neutral: t("Lleva | una | cinta | amarilla | en | la | manija.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle."), spain: t("Lleva | una | cinta | amarilla | en | el | asa.", "It carries | a | ribbon | yellow | on | the | handle.", "There's a yellow ribbon on the handle.", { flags: { 6: "el asa: asa is feminine (un asa amarilla), but it takes el before a stressed a-." } }) }) },
         { id: "m_none", s: t("No, | nada | especial.", "No, | nothing | special.", "No, nothing special.") },
@@ -1255,7 +1255,7 @@ export const baggage: SituationDef = {
           note: "At Mexican customs, pressing a button used to trigger a red or green light (el semáforo). Cancún airport no longer uses this system.", noteSpain: "Pulsar: to press. At Mexican customs, pressing a button used to trigger a red or green light (el semáforo). Cancún airport no longer uses this system." },
         { id: "q_allowance", s: t("¿Cuánto | puedo | traer | sin | pagar | impuestos?", "How much | can I | bring | without | paying | duties?", "How much can I bring in duty-free?") },
         { id: "q_cash", s: t("¿Tengo | que | declarar | el | dinero?", "Do I have | to | declare | the | money?", "Do I have to declare my cash?") },
-        { id: "q_why", s: t("¿Por qué | no puede | pasar | la | fruta?", "Why | can't | go through | the | fruit?", "Why can't fruit come in?") },
+        { id: "q_why", s: t("¿Por qué | no puede | pasar | la | fruta?", "Why | can't | go through | the | fruit?", "Why can't I bring fruit in?") },
       ],
     },
     gift_value: {

@@ -1075,7 +1075,7 @@ export const interview: SituationDef = {
       t("¿Y | cuánto | le gustaría | ganar?", "And | how much | would you like | to earn?", "And what salary are you looking for?"),
     ],
     salary_noted: [
-      t("Muy | bien, | gracias. | Lo | anoto.", "Very | good, | thanks. | It | I'll-write-down.", "Okay, thank you. I'll note that down."),
+      t("Muy | bien, | gracias. | Lo | anoto.", "Very | good, | thanks. | It | I'll-write-down.", "Okay, thank you. I'll write that down."),
       t("Perfecto, | eso | me | sirve. | Gracias.", "Perfect, | that | me | it-helps. | Thanks.", "Okay, that's helpful. Thank you."),
     ],
     salary_range: [t("Para | este | puesto, | el | rango | es | de | $14,000 | a | $17,000 | al mes, | según | la | experiencia.",
@@ -1314,7 +1314,7 @@ export const interview: SituationDef = {
     strengths_more: { lt: "Say what you do well", items: [
       { id: "learn_fast", s: t("Aprendo | rápido.", "I-learn | fast.", "I learn fast.") },
       { id: "good_people", s: t("Soy | {m:bueno|f:buena} | con | los | clientes.", "I'm | good | with | the | customers.", "I'm good with customers.") },
-      { id: "team_well", s: t("Trabajo | bien | en equipo.", "I work | well | as a team.", "I work well in a team.") },
+      { id: "team_well", s: t("Trabajo | bien | en equipo.", "I work | well | as a team.", "I work well on a team.") },
       { id: "never_late", s: t("Nunca | llego | tarde.", "Never | I-arrive | late.", "I'm never late.") },
       { id: "s_very", s: t("Soy | {m:organizado|f:organizada} | y | aprendo | rápido.", "I'm | organized | and | I-learn | fast.", "I'm organized, and I learn fast.") },
       { id: "pressure", s: t("Mantengo | la | calma | bajo | presión.", "I-keep | — | calm | under | pressure.", "I stay calm under pressure.", { flags: { 1: "Spanish says la calma (the calm)." } }) },
@@ -1350,7 +1350,7 @@ export const interview: SituationDef = {
       { id: "tw_together", s: t("Trabajábamos | en equipo.", "We-worked | as a team.", "We worked together as a team.") },
       { id: "tw_each_other", s: t("Nos | ayudábamos | mucho.", "Each other | we-helped | a lot.", "We helped each other a lot.") },
       { id: "tw_helped", s: t("Ayudé | a | un | compañero | nuevo.", "I helped | — | a | colleague | new.", "I helped a new colleague.", { flags: { 1: "Personal a: Spanish marks a person as the object." } }) },
-      { id: "tw_team_of", s: t("Trabajé | en | un | equipo | de | cinco | personas.", "I worked | in | a | team | of | five | people.", "I worked in a team of five people.") },
+      { id: "tw_team_of", s: t("Trabajé | en | un | equipo | de | cinco | personas.", "I worked | in | a | team | of | five | people.", "I worked on a team of five people.") },
     ] },
     languages: {
       lt: "Say what languages you speak", slot: "language", examples: ["frances", "aleman", "portugues", "chino"],

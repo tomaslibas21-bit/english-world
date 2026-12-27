@@ -1133,7 +1133,7 @@ export const checkin: SituationDef = {
       t("A ver... | {$kg} | kilos. | ¡Ya está!", "Let's see... | {$kg} | kilos. | All set!", "Let's see… {$kg} kilos. You're good!"),
     ],
     ow_fee_card: [t("Muy | bien, | son | {$price}. | Puede | pagar | con | tarjeta | aquí.", "Very | good, | it's | {$price}. | You can | pay | with | card | here.",
-      "Okay, that's {$price}. You can pay by card right here.")],
+      "Okay, that's {$price}. You can pay with your card right here.")],
     ow_fee_ask: [t("Acerque | su | tarjeta | aquí, | por favor.", "Bring close | your | card | here, | please.", "Just tap your card here, please.")],
     // the fee in cash, asked again after a side question (it was "Acerque su tarjeta aquí")
     ow_cash_ask: [t("Son | {$price}, | por favor.", "It's | {$price}, | please.", "That's {$price}, please.")],
@@ -1162,8 +1162,8 @@ export const checkin: SituationDef = {
     fee_receipt: [t("Claro, | aquí tiene | su | recibo.", "Sure, | here's | your | receipt.", "Sure, here's your receipt.")],
     // "¿Aceptan dólares?" (as the town's other cashiers answer it)
     pesos_only: [t("Lo siento, | solo | aceptamos | pesos. | También | puede | pagar | con | tarjeta.", "I'm sorry, | only | we-accept | pesos. | Also | you can | pay | with | card.",
-      "Sorry, we only take pesos. You can also pay by card.")],
-    nothing_to_pay: [t("Hoy | no tiene | que | pagar | nada.", "Today | you don't have | to | pay | anything.", "There's nothing to pay today.")],
+      "Sorry, we only take pesos. You can also pay with a card.")],
+    nothing_to_pay: [t("Hoy | no tiene | que | pagar | nada.", "Today | you don't have | to | pay | anything.", "You don't have to pay anything today.")],
     // asked before the bag is weighed: the fee isn't known yet, so no "nothing to pay"
     pay_methods: [t("Sí, | aceptamos | tarjeta | y | efectivo.", "Yes, | we-accept | card | and | cash.", "Yes, we take cards and cash.")],
     ask_seat: [
@@ -1368,7 +1368,7 @@ export const checkin: SituationDef = {
       items: [
         { id: "packed_yes", s: t("Sí, | yo | {m:mismo|f:misma} | la | hice.", "Yes, | I | myself | it | packed.", "Yes, I packed it myself.",
           { flags: { 2: "mismo / misma: myself; it agrees with you.", 3: "la: it, the bag (la maleta)." }, spain: t("Sí, | yo | {m:mismo|f:misma} | la | he | hecho.", "Yes, | I | myself | it | I-have | packed.", "Yes, I packed it myself.", {flags: {2: "mismo / misma: myself; it agrees with you.",3: "la: it, the bag (la maleta)."}}) }) },
-        { id: "packed_did", s: t("Sí, | la | hice | yo.", "Yes, | it | I-packed | myself.", "Yes, I did it myself.", { flags: { 1: "la: it, the bag (la maleta)." }, spain: t("Sí, | la | he | hecho | yo.", "Yes, | it | I-have | packed | myself.", "Yes, I did it myself.", {flags: {1: "la: it, the bag (la maleta)."}}) }) },
+        { id: "packed_did", s: t("Sí, | la | hice | yo.", "Yes, | it | I-packed | myself.", "Yes, I packed it myself.", { flags: { 1: "la: it, the bag (la maleta)." }, spain: t("Sí, | la | he | hecho | yo.", "Yes, | it | I-have | packed | myself.", "Yes, I packed it myself.", {flags: {1: "la: it, the bag (la maleta)."}}) }) },
       ],
     },
     battery: {
@@ -1434,7 +1434,7 @@ export const checkin: SituationDef = {
         { id: "seat_prefer", s: t("Prefiero | {X}.", "I prefer | {X}.", "I'd prefer the {X}.") },
         { id: "seat_can_i", s: t("¿Me | da | {X}, | por favor?", "(To) me | you-give | {X}, | please?", "Can I have the {X}, please?"), only: (e) => e.id !== "middle",
           note: "Very common in Mexico: “¿Me da…?” for asking for something.", noteSpain: "“¿Me da…?”: a short, polite way to ask for something." },
-        { id: "seat_either", choices: [], s: t("Me | da | igual.", "(To) me | it's | the same.", "I don't mind.") },
+        { id: "seat_either", choices: [], s: t("Me | da | igual.", "(To) me | it's | the same.", "Either one's fine with me.") },
         { id: "seat_either2", choices: [], s: t("Cualquiera | está bien.", "Any | is fine.", "Either is fine.") },
       ],
     },
@@ -1456,7 +1456,7 @@ export const checkin: SituationDef = {
       lt: "Say you have no more questions",
       items: [
         { id: "more_all", s: t("Es | todo, | gracias.", "It's | all, | thanks.", "That's all, thanks.", { spain: t("Eso | es | todo, | gracias.", "That | is | all, | thanks.", "That's all, thanks.") }) },
-        { id: "more_good", s: t("Todo | claro, | gracias.", "All | clear, | thanks.", "Everything's clear, thanks.") },
+        { id: "more_good", s: t("Todo | claro, | gracias.", "All | clear, | thanks.", "Got it, thanks.") },
       ],
     },
   },

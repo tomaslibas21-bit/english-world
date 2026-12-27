@@ -1441,7 +1441,7 @@ export const flood: SituationDef = {
     l_i_know: [t("¡Jaja, | ya sé! | Vi | tu | nombre.", "Haha, | I know! | I-saw | your | name.", "Ha, I know! I saw your name.", { spain: t("¡Jaja, | ya lo sé! | He visto | tu | nombre.", "Haha, | I know! | I've seen | your | name.", "Ha, I know! I saw your name.") })],
     l_brunch_ok: [
       t("No pasa nada. | El | desayuno | puede | esperar.", "No problem. | The | breakfast | can | wait.", "Totally fine. Breakfast can wait."),
-      t("No te preocupes. | Me como | tus | chilaquiles.", "Don't worry. | I'll eat | your | tortilla chips in salsa.", "Don't worry. I'll eat your tortilla chips in salsa.",
+      t("No te preocupes. | Me como | tus | chilaquiles.", "Don't worry. | I'll eat | your | tortilla chips in salsa.", "Don't worry. I'll eat your chilaquiles.",
         { flags: { 3: "chilaquiles: fried tortilla chips in salsa, a classic Mexican breakfast." } }),
     ],
     l_cat: [t("¡Jaja! | Pobre | gatito. | Pero | qué | listo.", "Haha! | Poor | kitty. | But | how | smart.", "Ha! Poor kitty. Smart cat, though.")],
@@ -1582,9 +1582,9 @@ export const flood: SituationDef = {
         "Okay. I'll knock on Don Ernesto's door later.", { flags: { 7: "Don: a respectful title for an older man, used with his first name.", 6: F_PERSONAL_A }, spain: t("Vale. | Luego | llamo | a | la | puerta | de | Don Ernesto.", "Okay. | Later | I'll-knock | at | the | door | of | Don Ernesto.", "Okay. I'll knock on Don Ernesto's door later.", { flags: { 7: "Don: a respectful title for an older man, used with his first name." } }) }),
     ],
     gr_water_q: [
-      t("¿Ya | bajó | el | switch | de | la | luz?", "Already | did you turn off | the | switch | of | the | power?", "Have you switched off the power?",
+      t("¿Ya | bajó | el | switch | de | la | luz?", "Already | did you turn off | the | switch | of | the | power?", "Did you shut off the power?",
         { flags: { 3: F_SWITCH },
-          neutral: t("¿Ya | bajó | el | interruptor | de | la | luz?", "Already | did you turn off | the | switch | of | the | power?", "Have you switched off the power?"), spain: t("¿Ya | ha bajado | el | interruptor | de | la | luz?", "Already | have you turned off | the | switch | of | the | power?", "Have you switched off the power?", { flags: {} }) }),
+          neutral: t("¿Ya | bajó | el | interruptor | de | la | luz?", "Already | did you turn off | the | switch | of | the | power?", "Did you shut off the power?"), spain: t("¿Ya | ha bajado | el | interruptor | de | la | luz?", "Already | have you turned off | the | switch | of | the | power?", "Did you shut off the power?", { flags: {} }) }),
     ],
     gr_water_good: [
       t("Muy | bien. | Con | agua | en | el | piso, | es | lo | primero.", "Very | good. | With | water | on | the | floor, | it's | the | first (thing).", "Good. With water on the floor, that comes first.", { spain: t("Muy | bien. | Con | agua | en | el | suelo, | es | lo | primero.", "Very | good. | With | water | on | the | floor, | it's | the | first (thing).", "Good. With water on the floor, that comes first.") }),
@@ -1607,8 +1607,8 @@ export const flood: SituationDef = {
     gr_meanwhile: [
       t("Mientras tanto, | saque | el | agua | que | pueda | y | levante | sus | cosas | del | piso.",
         "Meanwhile, | take out | the | water | that | you-can | and | lift | your | things | off the | floor.",
-        "In the meantime, get out what water you can and get your things off the floor.",
-        { flags: { 5: "pueda: the subjunctive (whatever water you can)." }, spain: t("Mientras tanto, | saque | el | agua | que | pueda | y | levante | sus | cosas | del | suelo.", "Meanwhile, | take out | the | water | that | you-can | and | lift | your | things | off the | floor.", "In the meantime, get out what water you can and get your things off the floor.", { flags: { 5: "pueda: the subjunctive (whatever water you can)." } }) }),
+        "In the meantime, mop up as much water as you can and get your things off the floor.",
+        { flags: { 5: "pueda: the subjunctive (whatever water you can)." }, spain: t("Mientras tanto, | saque | el | agua | que | pueda | y | levante | sus | cosas | del | suelo.", "Meanwhile, | take out | the | water | that | you-can | and | lift | your | things | off the | floor.", "In the meantime, mop up as much water as you can and get your things off the floor.", { flags: { 5: "pueda: the subjunctive (whatever water you can)." } }) }),
     ],
     // "¿Le aviso a Don Ernesto?": the owner (s81, s82, p29), downstairs; the pipes are the building's
     gr_owner: [
@@ -1649,8 +1649,8 @@ export const flood: SituationDef = {
         "And I'll get my plumber to squeeze you in today, I promise.", { flags: { 3: F_PERSONAL_A, 7: F_QUE_SUBJ }, spain: t("Y | le | pido | a | mi | fontanero | que | pase | hoy, | se lo | prometo.", "And | (him) | I'll-ask | — | my | plumber | that | he-come-by | today, | it to you | I-promise.", "And I'll get my plumber to squeeze you in today, I promise.", { flags: { 3: F_PERSONAL_A, 7: F_QUE_SUBJ } }) }),
     ],
     gr_texting: [t("Permítame, | le | escribo | al | plomero... | ¡Listo!", "Allow me, | (to) him | I-write | to the | plumber... | Done!", "Hang on, I'm texting the plumber... Okay!", { spain: t("Un momento, | le | escribo | al | fontanero... | ¡Ya está!", "One moment, | (to) him | I-write | to the | plumber... | Done!", "Hang on, I'm texting the plumber... Okay!") })],
-    gr_already_today: [t("No, | no, | es | hoy. | Ya | quedamos.", "No, | no, | it's | today. | Already | we-agreed.", "No, no, it's today. That's settled.",
-      { spain: t("No, | no, | es | hoy. | Ya | hemos quedado.", "No, | no, | it's | today. | Already | we've-agreed.", "No, no, it's today. That's settled.") })],
+    gr_already_today: [t("No, | no, | es | hoy. | Ya | quedamos.", "No, | no, | it's | today. | Already | we-agreed.", "No, no, it's today. We already agreed.",
+      { spain: t("No, | no, | es | hoy. | Ya | hemos quedado.", "No, | no, | it's | today. | Already | we've-agreed.", "No, no, it's today. We already agreed.") })],
     gr_no_risk: [t("Mmm. | Mejor | no arriesgarnos.", "Hmm. | Better | not to take the risk.", "Hmm. Better safe than sorry.")],
     gr_tomorrow_final: [
       t("¡Bueno! | Mi | plomero | pasa | mañana | a las nueve.", "Okay! | My | plumber | comes by | tomorrow | at nine.", "Okay! My plumber will be there tomorrow at nine.",
@@ -1669,7 +1669,7 @@ export const flood: SituationDef = {
     gr_time_only: [
       t("Me temo | que | solo | puede | a las once | o | a la una.", "I'm afraid | that | only | he-can | at eleven | or | at one.", "I'm afraid he can only do eleven or one."),
     ],
-    gr_first_today: [t("Primero | veamos | el | día.", "First | let's see | the | day.", "Let's sort out the day first.")],
+    gr_first_today: [t("Primero | veamos | el | día.", "First | let's see | the | day.", "Let's figure out the day first.")],
     gr_estimate: [
       t("¡Jaja! | Buena | pregunta. | Con | él, | «a las once» | quiere decir | once y media.", "Haha! | Good | question. | With | him, | “at eleven” | means | eleven-thirty.",
         "Ha! Good question. With him, “eleven” means eleven-thirty."),
@@ -1722,7 +1722,7 @@ export const flood: SituationDef = {
     gr_callback_formal: [
       t("¡Qué | mensaje | tan | formal! | ¡Parece | carta | mía!", "What | message | so | formal! | It-looks-like | letter | of mine!", "What a formal message! Sounds like one of my letters!"),
     ],
-    gr_callback_casual: [t("Corto | y | al grano: | así | me gusta.", "Short | and | to the point: | that's how | I like it.", "Short and sweet, I like it.")],
+    gr_callback_casual: [t("Corto | y | al grano: | así | me gusta.", "Short | and | to the point: | that's how | I like it.", "Short and sweet. I like it.")],
   },
 
   domains: {},
@@ -1827,10 +1827,10 @@ export const flood: SituationDef = {
             neutral: t("Lo | llamo | para | reportar | una | filtración.", "You | I'm-calling | to | report | a | leak.", "I'm calling to report a leak.",
               { flags: { 0: F_LO_CALL, 5: "una filtración: water seeping in through a ceiling or wall." } }), spain: t("Le | llamo | para | avisar de | una | filtración.", "You | I'm-calling | to | report | a | leak.", "I'm calling to report a leak.", { flags: { 0: "le: you (usted), the one you call; Spain says le here.", 5: "una filtración: water seeping in through a ceiling or wall." } }) }), register: "polite" },
         { id: "afraid_flooded", s: t("Me temo | que | la | cocina | está | inundada.", "I'm afraid | that | the | kitchen | is | flooded.", "I'm afraid the kitchen is flooded."), register: "polite" },
-        { id: "last_night", s: t("Empezó | anoche, | en | la | madrugada.", "It-started | last night, | in | the | early morning.", "It started last night, in the early hours.",
-          { flags: { 4: "la madrugada: the small hours, after midnight." }, spain: t("Empezó | anoche, | de | madrugada.", "It-started | last night, | in | the early hours.", "It started last night, in the early hours.", { flags: { 3: "de madrugada: in the small hours, after midnight." } }) }), register: "polite" },
-        { id: "power_off", s: t("Ya | bajé | el | switch | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I've switched off the power.",
-          { flags: { 3: F_SWITCH }, neutral: t("Ya | bajé | el | interruptor | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I've switched off the power."), spain: t("Ya | he bajado | el | interruptor | de | la | luz.", "Already | I've-turned-off | the | switch | of | the | power.", "I've switched off the power.", { flags: {} }) }), register: "polite" },
+        { id: "last_night", s: t("Empezó | anoche, | en | la | madrugada.", "It-started | last night, | in | the | early morning.", "It started last night, in the wee hours.",
+          { flags: { 4: "la madrugada: the small hours, after midnight." }, spain: t("Empezó | anoche, | de | madrugada.", "It-started | last night, | in | the early hours.", "It started last night, in the wee hours.", { flags: { 3: "de madrugada: in the small hours, after midnight." } }) }), register: "polite" },
+        { id: "power_off", s: t("Ya | bajé | el | switch | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I already shut off the power.",
+          { flags: { 3: F_SWITCH }, neutral: t("Ya | bajé | el | interruptor | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I already shut off the power."), spain: t("Ya | he bajado | el | interruptor | de | la | luz.", "Already | I've-turned-off | the | switch | of | the | power.", "I already shut off the power.", { flags: {} }) }), register: "polite" },
         { id: "towels", s: t("Ya | puse | toallas | en | el | piso.", "Already | I-put | towels | on | the | floor.", "I've put towels down on the floor.", { spain: t("Ya | he puesto | toallas | en | el | suelo.", "Already | I've-put | towels | on | the | floor.", "I've put towels down on the floor.") }) },
       ],
     },
@@ -1842,13 +1842,13 @@ export const flood: SituationDef = {
           "I'm afraid it's reaching the apartment downstairs.", { flags: { 5: F_DEPA },
             neutral: t("Me temo | que | ya | está pasando | al | apartamento | de abajo.", "I'm afraid | that | already | it's going through | to the | apartment | downstairs.",
               "I'm afraid it's reaching the apartment downstairs."), spain: t("Me temo | que | ya | está pasando | al | piso | de abajo.", "I'm afraid | that | already | it's going through | to the | apartment | downstairs.", "I'm afraid it's reaching the apartment downstairs.", { flags: {} }) }), register: "polite" },
-        { id: "power_off", s: t("Ya | bajé | el | switch | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I've switched off the power.",
-          { flags: { 3: F_SWITCH }, neutral: t("Ya | bajé | el | interruptor | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I've switched off the power."), spain: t("Ya | he bajado | el | interruptor | de | la | luz.", "Already | I've-turned-off | the | switch | of | the | power.", "I've switched off the power.", { flags: {} }) }), register: "polite" },
+        { id: "power_off", s: t("Ya | bajé | el | switch | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I already shut off the power.",
+          { flags: { 3: F_SWITCH }, neutral: t("Ya | bajé | el | interruptor | de | la | luz.", "Already | I-turned-off | the | switch | of | the | power.", "I already shut off the power."), spain: t("Ya | he bajado | el | interruptor | de | la | luz.", "Already | I've-turned-off | the | switch | of | the | power.", "I already shut off the power.", { flags: {} }) }), register: "polite" },
         { id: "dont_know_switch", s: t("No sé | dónde | está | el | switch.", "I don't know | where | is | the | switch.", "I don't know where the breaker is.",
           { flags: { 4: F_SWITCH }, neutral: t("No sé | dónde | está | el | interruptor.", "I don't know | where | is | the | switch.", "I don't know where the breaker is."),
             spain: t("No sé | dónde | está | el | interruptor.", "I don't know | where | is | the | switch.", "I don't know where the breaker is.", { flags: {} }) }) },
-        { id: "last_night", s: t("Empezó | anoche, | en | la | madrugada.", "It-started | last night, | in | the | early morning.", "It started last night, in the early hours.",
-          { flags: { 4: "la madrugada: the small hours, after midnight." }, spain: t("Empezó | anoche, | de | madrugada.", "It-started | last night, | in | the early hours.", "It started last night, in the early hours.", { flags: { 3: "de madrugada: in the small hours, after midnight." } }) }), register: "polite" },
+        { id: "last_night", s: t("Empezó | anoche, | en | la | madrugada.", "It-started | last night, | in | the | early morning.", "It started last night, in the wee hours.",
+          { flags: { 4: "la madrugada: the small hours, after midnight." }, spain: t("Empezó | anoche, | de | madrugada.", "It-started | last night, | in | the early hours.", "It started last night, in the wee hours.", { flags: { 3: "de madrugada: in the small hours, after midnight." } }) }), register: "polite" },
       ],
     },
     request: {
@@ -1892,7 +1892,7 @@ export const flood: SituationDef = {
     thanks_g: {
       lt: "Thank him politely and say goodbye",
       items: [
-        { id: "prompt", s: t("Muchas | gracias | por | su | pronta | atención.", "Many | thanks | for | your | prompt | attention.", "Thank you for your prompt assistance."), register: "polite", note: "The song's phrase: a formal thank-you." },
+        { id: "prompt", s: t("Muchas | gracias | por | su | pronta | atención.", "Many | thanks | for | your | prompt | attention.", "Thank you for your prompt attention."), register: "polite", note: "The song's phrase: a formal thank-you." },
         { id: "apologize", s: t("Disculpe | las | molestias.", "Excuse | the | inconvenience.", "I apologize for any inconvenience."), register: "polite" },
         { id: "appreciate_it", s: t("Le | agradezco | mucho | su | ayuda.", "(To) you | I-thank | a lot | your | help.", "Thank you, I really appreciate your help."), register: "polite" },
         { id: "kind_regards", s: t("Saludos cordiales.", "Kind regards.", "Kind regards."), note: "How letters end. On the phone it sounds funnily formal, like the song." },

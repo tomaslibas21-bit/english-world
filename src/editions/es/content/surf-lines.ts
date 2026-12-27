@@ -107,7 +107,7 @@ export const SURF_LINES: Record<string, SentSrc[]> = {
       spain: t("Hoy | vamos | a por | olas | verdes, | más allá | de | la | rompiente.", "Today | we're going | for | waves | green, | farther | than | the | break.",
         "Today we're going for green waves, out past the break.", { flags: { 2: "ir a por: Spain's “to go for” (something).", 4: F_GREEN, 8: F_ROMPIENTE } }) })],
   sg_listen: [t("Yo | te | digo | qué | hacer. | Tú | escucha | y | hazlo.", "I | (to) you | tell | what | to do. | You | listen | and | do it.",
-    "I tell you what to do. You listen and do it.", { flags: { 8: refl("hazlo", "haz (do)", "lo (it)") } })],
+    "I'll tell you what to do. You just listen and do it.", { flags: { 8: refl("hazlo", "haz (do)", "lo (it)") } })],
   sg_board_ask: [t("¿Qué | tabla | quieres?", "Which | board | do you want?", "Which board do you want?", { flags: { 1: F_TABLA } })],
   sg_board_take_long: [t("Agarra | la | tabla | larga, | la | de | espuma.", "Grab | the | board | long, | the one | of | foam.", "Grab the long board, the foam one.",
     { flags: { 4: "la de: “the one of”: la de espuma = the foam one." },

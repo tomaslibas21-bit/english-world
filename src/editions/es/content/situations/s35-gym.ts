@@ -713,15 +713,15 @@ export const gym: SituationDef = {
     plan_offer: [
       t("Tenemos | dos | opciones: | la | mensualidad, | de | {$price}, | o | la | visita, | de | {$amount}, | por | un | solo | día.",
         "We have | two | options: | the | monthly membership, | — | {$price}, | or | the | visit, | — | {$amount}, | for | one | single | day.",
-        "We have two options: the monthly membership for {$price}, or a single visit for {$amount}, just for the day.",
+        "We have two options: the monthly membership for {$price}, or a day pass for {$amount}.",
         { flags: { 5: F_DE_AMOUNT, 9: F_VISITA, 10: F_DE_AMOUNT },
           spain: t("Tenemos | dos | opciones: | la | mensualidad, | de | {$price}, | o | el | pase de día, | de | {$amount}.",
             "We have | two | options: | the | monthly membership, | — | {$price}, | or | the | day pass, | — | {$amount}.",
-            "We have two options: the monthly membership for {$price}, or a single visit for {$amount}, just for the day.", { flags: { 5: F_DE_AMOUNT, 10: F_DE_AMOUNT } }) }),
+            "We have two options: the monthly membership for {$price}, or a day pass for {$amount}.", { flags: { 5: F_DE_AMOUNT, 10: F_DE_AMOUNT } }) }),
       t("Hay | dos | opciones: | mensualidad, | {$price} | al mes, | o | visita, | {$amount} | el | día.", "There are | two | options: | monthly membership, | {$price} | a month, | or | visit, | {$amount} | a | day.",
-        "There are two options: monthly, {$price} a month, or a single visit, {$amount} for the day.", { flags: { 7: F_VISITA },
+        "There are two options: monthly, {$price} a month, or a day pass, {$amount}.", { flags: { 7: F_VISITA },
           spain: t("Hay | dos | opciones: | mensualidad, | {$price} | al mes, | o | pase de día, | {$amount} | el | día.", "There are | two | options: | monthly membership, | {$price} | a month, | or | day pass, | {$amount} | a | day.",
-            "There are two options: monthly, {$price} a month, or a single visit, {$amount} for the day.", { flags: {} }) }),
+            "There are two options: monthly, {$price} a month, or a day pass, {$amount}.", { flags: {} }) }),
     ],
     plan_trainer_note: [
       t("Y | con | cualquiera | de | las | dos, | tu | primera | sesión | conmigo | es | gratis.", "And | with | either | of | the | two, | your | first | session | with me | is | free.",
@@ -731,16 +731,16 @@ export const gym: SituationDef = {
       t("¿Cuál | quieres?", "Which | do you want?", "Which one would you like?"),
       t("¿Cuál | prefieres?", "Which | do you prefer?", "Which one sounds good?"),
     ],
-    plan_which2: [t("¡Claro! | ¿La | mensualidad | o | una | visita?", "Sure! | The | monthly membership | or | a | visit?", "Sure! The monthly membership or a single visit?",
-      { spain: t("¡Claro! | ¿La | mensualidad | o | un | pase de día?", "Sure! | The | monthly membership | or | a | day pass?", "Sure! The monthly membership or a single visit?") })],
+    plan_which2: [t("¡Claro! | ¿La | mensualidad | o | una | visita?", "Sure! | The | monthly membership | or | a | visit?", "Sure! The monthly membership or a day pass?",
+      { spain: t("¡Claro! | ¿La | mensualidad | o | un | pase de día?", "Sure! | The | monthly membership | or | a | day pass?", "Sure! The monthly membership or a day pass?") })],
     // asked again after a side question: a bare "¿Cuál quieres?" right after the showers or the classes read as "which
     // shower / which class?" (audit, 5 Nov)
     plan_reask: [
-      t("Entonces, | ¿la | mensualidad | o | la | visita?", "So, | the | monthly membership | or | the | visit?", "So, the monthly membership or a single visit?",
-        { flags: { 5: F_VISITA }, spain: t("Entonces, | ¿la | mensualidad | o | el | pase de día?", "So, | the | monthly membership | or | the | day pass?", "So, the monthly membership or a single visit?", { flags: {} }) }),
+      t("Entonces, | ¿la | mensualidad | o | la | visita?", "So, | the | monthly membership | or | the | visit?", "So, the monthly membership or a day pass?",
+        { flags: { 5: F_VISITA }, spain: t("Entonces, | ¿la | mensualidad | o | el | pase de día?", "So, | the | monthly membership | or | the | day pass?", "So, the monthly membership or a day pass?", { flags: {} }) }),
       t("¿Y | cuál | prefieres: | la | mensualidad | o | la | visita?", "And | which | do you prefer: | the | monthly membership | or | the | visit?",
-        "So which would you like: the monthly membership or a single visit?", { flags: { 7: F_VISITA },
-        spain: t("¿Y | cuál | prefieres: | la | mensualidad | o | el | pase de día?", "And | which | do you prefer: | the | monthly membership | or | the | day pass?", "So which would you like: the monthly membership or a single visit?", { flags: {} }) }),
+        "So which would you like: the monthly membership or a day pass?", { flags: { 7: F_VISITA },
+        spain: t("¿Y | cuál | prefieres: | la | mensualidad | o | el | pase de día?", "And | which | do you prefer: | the | monthly membership | or | the | day pass?", "So which would you like: the monthly membership or a day pass?", { flags: {} }) }),
     ],
     plan_recommend: [
       t("Si | vas | a | venir | seguido, | te | conviene | la | mensualidad.", "If | you're going | to | come | often, | (for) you | is the better deal | the | monthly membership.",
@@ -748,13 +748,13 @@ export const gym: SituationDef = {
         { spain: t("Si | vas | a | venir | a menudo, | te | conviene | la | mensualidad.", "If | you're going | to | come | often, | (for) you | is the better deal | the | monthly membership.", "If you're going to come often, the monthly membership is the better deal.") }),
     ],
     plan_ok_monthly: [t("¡Excelente | elección!", "Excellent | choice!", "Great choice!", { spain: t("¡Buena | elección!", "Good | choice!", "Great choice!") }), t("¡Muy | bien, | la | mensualidad!", "Very | good, | the | monthly membership!", "Awesome, the monthly membership!")],
-    plan_ok_day: [t("Claro, | una | visita.", "Sure, | a | visit.", "Sure, a single visit.", { spain: t("Claro, | un | pase de día.", "Sure, | a | day pass.", "Sure, a single visit.") }), t("Perfecto, | solo | por | hoy.", "Perfect, | just | for | today.", "Perfect, just for today.")],
+    plan_ok_day: [t("Claro, | una | visita.", "Sure, | a | visit.", "Sure, a day pass.", { spain: t("Claro, | un | pase de día.", "Sure, | a | day pass.", "Sure, a day pass.") }), t("Perfecto, | solo | por | hoy.", "Perfect, | just | for | today.", "Perfect, just for today.")],
     free_session: [t("¡Y | tu | primera | sesión | conmigo | es | gratis!", "And | your | first | session | with me | is | free!", "And your first session with me is free!")],
     trial_info: [t("¡Tu | primera | sesión | con | una | entrenadora | es | gratis!", "Your | first | session | with | a | trainer | is | free!", "Your first session with a trainer is free!")],
     plan_alt_day: [
       t("¡No hay problema! | ¿Qué tal | una | visita? | Son | solo | {$amount}.", "No problem! | How about | a | visit? | It's | just | {$amount}.",
-        "No problem! How about a single visit? It's just {$amount}.",
-        { spain: t("¡No hay problema! | ¿Qué tal | un | pase de día? | Son | solo | {$amount}.", "No problem! | How about | a | day pass? | It's | just | {$amount}.", "No problem! How about a single visit? It's just {$amount}.") }),
+        "No problem! How about a day pass? It's just {$amount}.",
+        { spain: t("¡No hay problema! | ¿Qué tal | un | pase de día? | Son | solo | {$amount}.", "No problem! | How about | a | day pass? | It's | just | {$amount}.", "No problem! How about a day pass? It's just {$amount}.") }),
     ],
     plan_alt_monthly: [t("Bueno. | Entonces, | ¿qué tal | la | mensualidad?", "Okay. | Then, | how about | the | monthly membership?", "Okay! Then how about the monthly membership?")],
     both_no: [t("¡No hay problema! | Si | cambias de opinión, | me | avisas.", "No problem! | If | you change your mind, | (to) me | you let know.", "No problem! If you change your mind, just let me know.")],
@@ -769,8 +769,8 @@ export const gym: SituationDef = {
     price_fair: [t("Para | la | zona, | es | un | buen | precio.", "For | the | area, | it's | a | good | price.", "It's a good price for the area.")],
     // "Está bien, gracias" to "¿Qué tal una visita?": a yes or a polite no, so she asks
     alt_reask: [t("Entonces, | ¿quieres | {X.the}?", "So, | do you want | {X.the}?", "So, would you like {X.the}?")],
-    price_day: [t("La | visita | cuesta | {$price}.", "The | visit | costs | {$price}.", "A single visit is {$price}.", { flags: { 1: F_VISITA },
-      spain: t("El | pase de día | cuesta | {$price}.", "The | day pass | costs | {$price}.", "A single visit is {$price}.", { flags: {} }) })],
+    price_day: [t("La | visita | cuesta | {$price}.", "The | visit | costs | {$price}.", "A day pass is {$price}.", { flags: { 1: F_VISITA },
+      spain: t("El | pase de día | cuesta | {$price}.", "The | day pass | costs | {$price}.", "A day pass is {$price}.", { flags: {} }) })],
     included_monthly: [
       t("Incluye | todas | las | máquinas, | las | clases | y | una | sesión | gratis | conmigo.", "It includes | all | the | machines, | the | classes | and | a | session | free | with me.",
         "It includes all the machines, the classes, and a free session with me."),
@@ -778,8 +778,8 @@ export const gym: SituationDef = {
     included_day: [t("Puedes | usar | todas | las | máquinas | todo | el | día.", "You can | use | all | the | machines | all | the | day.", "You can use all the machines for the whole day.")],
     // "¿La visita incluye las clases?" (the classes are free for members: classes_info)
     included_day_classes: [t("Con | la | visita, | solo | las | máquinas. | Las | clases | son | para | los | socios.", "With | the | visit, | only | the | machines. | The | classes | are | for | the | members.",
-      "A single visit is just the machines. The classes are for members.", { flags: { 2: F_VISITA },
-      spain: t("Con | el | pase de día, | solo | las | máquinas. | Las | clases | son | para | los | socios.", "With | the | day pass, | only | the | machines. | The | classes | are | for | the | members.", "A single visit is just the machines. The classes are for members.", { flags: {} }) })],
+      "A day pass only covers the machines. The classes are for members.", { flags: { 2: F_VISITA },
+      spain: t("Con | el | pase de día, | solo | las | máquinas. | Las | clases | son | para | los | socios.", "With | the | day pass, | only | the | machines. | The | classes | are | for | the | members.", "A day pass only covers the machines. The classes are for members.", { flags: {} }) })],
     // "¿Seiscientos?" / "¿Cien pesos?" once a plan is chosen: the price on file, yes or no (rule 20)
     price_yes: [t("Sí, | son | {$price}.", "Yes, | it's | {$price}.", "Yes, it's {$price}.")],
     price_not: [t("No, | son | {$price}.", "No, | it's | {$price}.", "No, it's {$price}.")],
@@ -864,7 +864,7 @@ export const gym: SituationDef = {
       t("Claro, | aquí tienes | una | pluma.", "Sure, | here's | a | pen.", "Sure, here's a pen.",
         { flags: { 3: "Mexican: pluma = pen; bolígrafo is more widely used." }, neutral: t("Claro, | aquí tienes | un | bolígrafo.", "Sure, | here's | a | pen.", "Sure, here's a pen."), spain: t("Claro, | aquí tienes | un | bolígrafo.", "Sure, | here's | a | pen.", "Sure, here's a pen.", { flags: {} }) }),
     ],
-    form_is: [t("Es | la | ficha | de | inscripción: | tus | datos | y | tu | firma.", "It's | the | form | for | signing up: | your | details | and | your | signature.", "It's the sign-up form: your details and your signature.")],
+    form_is: [t("Es | la | ficha | de | inscripción: | tus | datos | y | tu | firma.", "It's | the | form | for | signing up: | your | details | and | your | signature.", "It's the sign-up form: just your info and your signature.")],
     form_ok: [t("¡Perfecto, | gracias!", "Perfect, | thanks!", "Perfect, thanks!"), t("Listo, | ¡gracias!", "Done, | thanks!", "All set, thanks!",
         { spain: t("Ya está, | ¡gracias!", "Done, | thanks!", "All set, thanks!") })],
     need_sign: [t("Perdón, | necesito | tu | firma | antes de | empezar.", "Sorry, | I need | your | signature | before | starting.", "Sorry, I need your signature before we start.")],
@@ -922,7 +922,7 @@ export const gym: SituationDef = {
     // the locker-room door is at the back, on the learner's right (src/game/world/interiors.ts, gym); asked twice, the
     // two variants follow each other, so both say the same place (the second said "a la izquierda" before the audit)
     lockers_info: [
-      t("Los | vestidores | están | al fondo, | a la derecha.", "The | locker rooms | are | at the back, | on the right.", "The locker rooms are at the back, on the right.", { spain: t("Los | vestuarios | están | al fondo, | a la derecha.", "The | locker rooms | are | at the back, | on the right.", "The locker rooms are at the back, on the right.") }),
+      t("Los | vestidores | están | al fondo, | a la derecha.", "The | locker rooms | are | at the back, | on the right.", "The locker rooms are in the back, on the right.", { spain: t("Los | vestuarios | están | al fondo, | a la derecha.", "The | locker rooms | are | at the back, | on the right.", "The locker rooms are in the back, on the right.") }),
       t("Los | vestidores | están | allá | atrás, | a la derecha.", "The | locker rooms | are | over there | in the back, | on the right.", "The locker rooms are back there, on the right.", { spain: t("Los | vestuarios | están | ahí | detrás, | a la derecha.", "The | locker rooms | are | there | in the back, | on the right.", "The locker rooms are back there, on the right.") }),
     ],
     bring_lock: [t("¿Trajiste | candado?", "Did you bring | a lock?", "Did you bring a lock?", { spain: t("¿Has | traído | candado?", "Have-you | brought | a lock?", "Did you bring a lock?") })],
@@ -1060,7 +1060,7 @@ export const gym: SituationDef = {
 
     // --- pain ------------------------------------------------------------------------------------------
     okay_q: [t("¡Uy! | ¿Estás | bien?", "Whoa! | Are you | okay?", "Whoa, are you okay?")],
-    pain_reply: [t("Para | ahí. | Vamos | a | probar | algo | más | ligero.", "Stop | there. | We're going | to | try | something | more | light.", "Stop right there. Let's try something easier.")],
+    pain_reply: [t("Para | ahí. | Vamos | a | probar | algo | más | ligero.", "Stop | there. | We're going | to | try | something | more | light.", "Stop right there. Let's try something lighter.")],
     arms_instead: [t("Mejor | trabajamos | los | brazos.", "Better | we work | the | arms.", "Let's work on your arms instead.")],
     pain_stop: [t("Bueno, | aquí | paramos.", "Okay, | here | we stop.", "Okay, let's stop here.")],
     easy_tonight: [t("¡Ay, | no! | Descansa | esta | noche, | ¿sí?", "Oh, | no! | Rest | this | night, | okay?", "Oh no! Rest up tonight, okay?",
@@ -1263,7 +1263,7 @@ export const gym: SituationDef = {
       lt: "Choose how to warm up", slot: "cardio", examples: ["bike", "treadmill"],
       items: [
         { id: "warm_the", s: t("{X.the}, | por favor.", "{X.the}, | please.", "{X.the}, please.") },
-        { id: "warm_take", s: t("Voy | a | usar | {X.the}.", "I'm going | to | use | {X.the}.", "I'll take {X.the}.") },
+        { id: "warm_take", s: t("Voy | a | usar | {X.the}.", "I'm going | to | use | {X.the}.", "I'll use {X.the}.") },
         { id: "warm_prefer", s: t("Prefiero | {X.the}.", "I prefer | {X.the}.", "I'd rather do {X.the}.") },
         { id: "q_how_long", s: t("¿Cuánto | tiempo?", "How much | time?", "For how long?") },
       ],
@@ -1272,8 +1272,8 @@ export const gym: SituationDef = {
       lt: "Say how you feel",
       items: [
         { id: "feel_great", s: t("¡Me siento | muy | bien!", "I feel | very | good!", "I feel great!") },
-        { id: "feel_warm", s: t("Ya | entré en calor.", "Already | I warmed up.", "I'm warm now.",
-        { spain: t("Ya | he entrado en calor.", "Already | I've warmed up.", "I'm warm now.") }) },
+        { id: "feel_warm", s: t("Ya | entré en calor.", "Already | I warmed up.", "I'm warmed up now.",
+        { spain: t("Ya | he entrado en calor.", "Already | I've warmed up.", "I'm warmed up now.") }) },
         { id: "feel_tired", s: t("Un poco | {m:cansado|f:cansada}.", "A little | tired.", "A little tired.") },
       ],
     },

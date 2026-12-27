@@ -178,7 +178,7 @@ export const aluxKin: SituationDef = {
 
   lines: {
     halt: [t("¡Alto | ahí! | ¿Quién | eres?", "Stop | there! | Who | are-you?", "Stop right there! Who are you?")],
-    halt_again: [t("¡Alto | ahí! | Ah, | eres | tú | otra vez. | ¿Quién | eres?", "Stop | there! | Oh, | it's | you | again. | Who | are-you?", "Stop right there! Oh, it's you again. Who are you, now?")],
+    halt_again: [t("¡Alto | ahí! | Ah, | eres | tú | otra vez. | ¿Quién | eres?", "Stop | there! | Oh, | it's | you | again. | Who | are-you?", "Stop right there! Oh, it's you again. Who are you?")],
     ask_name: [t("¿Cómo | te llamas?", "How | are-you-called?", "What's your name?")],
     ask_name_back: [t("¿Y | tú? | ¿Cómo | te llamas?", "And | you? | How | are-you-called?", "And you? What's your name?")],
     name_ok: [
@@ -186,7 +186,7 @@ export const aluxKin: SituationDef = {
         { flags: { 5: "Spanish doubles the negative: nunca … nadie = never … anybody." } }),
       t("¡Qué | bonito | nombre! | Mucho gusto.", "What | pretty | name! | Nice to meet you.", "What a lovely name! Nice to meet you."),
     ],
-    ask_from: [t("¿Y | de | dónde | vienes?", "And | from | where | you-come?", "And where are you from?")],
+    ask_from: [t("¿Y | de | dónde | vienes?", "And | from | where | you-come?", "And where did you come from?")],
     ask_from_again: [t("Ah, | entonces, | ¿de | dónde | eres?", "Oh, | so, | from | where | are-you?", "Oh, so where are you from?", { neutral: t("Entonces, | ¿de | dónde | eres?", "So, | from | where | are-you?", "So, where are you from?") })],
     from_far: [t("¡Uy, | de | muy | lejos! | Bienvenid{m:o|f:a} | a | mi | gruta.", "Wow, | from | very | far! | Welcome | to | my | grotto.", "Wow, from far away! Welcome to my grotto.")],
     from_near: [t("Ah, | eso | no | está | tan | lejos. | Bienvenid{m:o|f:a}.", "Oh, | that | not | is | so | far. | Welcome.", "Oh, that's not so far. Welcome.")],
@@ -275,8 +275,8 @@ export const aluxKin: SituationDef = {
       t("¿Tienes | otra | pregunta?", "You-have | another | question?", "Any other questions?"),
       t("¿Algo | más?", "Anything | else?", "Anything else?"),
     ],
-    more_yes: [t("¡Pregunta, | pregunta!", "Ask, | ask!", "Go on, ask!")],
-    pass: [t("Pasa, | pasa. | ¡Y | no toques | mi | sombrero!", "Go through, | go through. | And | don't touch | my | hat!", "Go on, go on through. And don't touch my hat!")],
+    more_yes: [t("¡Pregunta, | pregunta!", "Ask, | ask!", "Go ahead, ask!")],
+    pass: [t("Pasa, | pasa. | ¡Y | no toques | mi | sombrero!", "Go through, | go through. | And | don't touch | my | hat!", "Go on through. And don't touch my hat!")],
   },
 
   hints: {

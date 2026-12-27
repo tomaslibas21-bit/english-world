@@ -163,7 +163,7 @@ export const yaxche: SituationDef = {
       items: [
         { id: "p_seguir", s: t("Sí, | voy | a | seguir.", "Yes, | I'm-going | to | continue.", "Yes, I'll keep going.") },
         { id: "p_poco", s: t("Sí, | poco | a | poco.", "Yes, | little | by | little.", "Yes, little by little.") },
-        { id: "p_prometo", s: t("Te | lo | prometo.", "(To) you | it | I-promise.", "I promise you.") },
+        { id: "p_prometo", s: t("Te | lo | prometo.", "(To) you | it | I-promise.", "I promise.") },
         { id: "p_claro", s: t("¡Claro | que | sí!", "Of course | that | yes!", "Of course!") },
       ],
     },

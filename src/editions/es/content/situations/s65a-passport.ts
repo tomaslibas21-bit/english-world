@@ -1034,7 +1034,7 @@ export const passport: SituationDef = {
       { id: "p_visit", s: t("Vengo | a | visitar | a | mi | familia.", "I'm coming | to | visit | — | my | family.", "I'm here to visit my family.", { flags: { 3: "Personal a: Spanish marks a person as the object; English needs no word." } }) },
       { id: "p_friends", s: t("Visito | a | unos | amigos.", "I'm visiting | — | some | friends.", "I'm visiting friends.", { flags: { 1: "Personal a: Spanish marks a person as the object; English needs no word." } }) },
       { id: "p_study", s: t("Vengo | a | estudiar | español.", "I'm coming | to | study | Spanish.", "I'm here to study Spanish.") },
-      { id: "p_live", s: t("Vine | a | vivir | aquí.", "I came | to | live | here.", "I've moved here.", { spain: t("He venido | a | vivir | aquí.", "I've come | to | live | here.", "I've moved here.") }), note: "Moving here takes a resident visa from a Mexican consulate." },
+      { id: "p_live", s: t("Vine | a | vivir | aquí.", "I came | to | live | here.", "I'm moving here.", { spain: t("He venido | a | vivir | aquí.", "I've come | to | live | here.", "I'm moving here.") }), note: "Moving here takes a resident visa from a Mexican consulate." },
     ] },
     biz: { lt: "Say what kind of business", items: [
       { id: "bz_conf", s: t("Una | conferencia.", "A | conference.", "A conference.") },
@@ -1110,7 +1110,7 @@ export const passport: SituationDef = {
     ] },
     cash: { lt: "Answer about money", items: [
       { id: "c_about", s: t("Traigo | unos | mil | dólares.", "I have | about | a thousand | dollars.", "I have about a thousand dollars.", { flags: { 1: "unos before a number: about." }, spain: t("Llevo | unos | mil | dólares.", "I have | about | a thousand | dollars.", "I have about a thousand dollars.", {flags: {1: "unos before a number: about."}}) }) },
-      { id: "c_card", s: t("Pago | con | tarjeta.", "I pay | by | card.", "I'll pay by card.") },
+      { id: "c_card", s: t("Pago | con | tarjeta.", "I pay | by | card.", "I'll pay with my card.") },
     ] },
     bio_fingers: { lt: "Follow the instructions", items: [
       { id: "b_okay", s: t("Listo.", "Done.", "Done.", { spain: t("Ya está.", "Done.", "Done.") }) },

@@ -1008,7 +1008,7 @@ export const party: SituationDef = {
     cold_yes: [t("¡Uf! | Pues | aquí | nunca | vas | a | pasar | frío.", "Phew! | Well, | here | never | you're-going | to | feel | cold.", "Wow! Well, you'll never be cold here.")],
     rain_yes: [t("¡Ja! | Aquí | también | llueve, | pero | la | lluvia | es | calientita.", "Ha! | Here | also | it-rains, | but | the | rain | is | nice and warm.",
       "Ha! It rains here too, but the rain is warm.", { flags: { 8: "calientita: a diminutive of caliente, “nice and warm”." }, spain: t("¡Ja! | Aquí | también | llueve, | pero | la | lluvia | es | calentita.", "Ha! | Here | also | it-rains, | but | the | rain | is | nice and warm.", "Ha! It rains here too, but the rain is warm.", { flags: { 8: "calentita: a diminutive of caliente, “nice and warm”." } }) })],
-    bad_geography: [t("¿Ah, | no? | ¡Yo | pensaba | que | sí!", "Oh, | no? | I | was-thinking | that | yes!", "Oh, really? I thought so!")],
+    bad_geography: [t("¿Ah, | no? | ¡Yo | pensaba | que | sí!", "Oh, | no? | I | was-thinking | that | yes!", "Oh, no? I would've thought so!")],
     id_love_to: [t("¡Me encantaría!", "I'd love to!", "I'd love to!")],
     city_where: [t("¿Ah, | sí? | ¿Y | eso | dónde | queda?", "Oh, | yes? | And | that | where | is-it?", "Oh yeah? Where's that?",
       { flags: { 5: "quedar = to be (located) somewhere." } })],
@@ -1261,10 +1261,10 @@ export const party: SituationDef = {
       lt: "Ask him the same",
       items: [
         { id: "b_and_you", s: t("¿Y | tú?", "And | you?", "And you?") },
-        { id: "b_from", s: t("¿Y | tú | de | dónde | eres?", "And | you | from | where | are-you?", "Where are you from?") },
+        { id: "b_from", s: t("¿Y | tú | de | dónde | eres?", "And | you | from | where | are-you?", "And where are you from?") },
         { id: "b_job", s: t("¿Y | tú | a | qué | te dedicas?", "And | you | to | what | you-devote-yourself?", "And what do you do?") },
-        { id: "b_know", s: t("¿Y | tú | de | dónde | conoces | a | Ximena?", "And | you | from | where | you-know | — | Ximena?", "How do you know Ximena?", { flags: { 5: PERS_A } }) },
-        { id: "b_fun", s: t("¿Y | tú | qué | haces | en | tu | tiempo | libre?", "And | you | what | you-do | in | your | time | free?", "What do you do for fun?") },
+        { id: "b_know", s: t("¿Y | tú | de | dónde | conoces | a | Ximena?", "And | you | from | where | you-know | — | Ximena?", "And how do you know Ximena?", { flags: { 5: PERS_A } }) },
+        { id: "b_fun", s: t("¿Y | tú | qué | haces | en | tu | tiempo | libre?", "And | you | what | you-do | in | your | time | free?", "And what do you do for fun?") },
       ],
     },
     job: {

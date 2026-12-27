@@ -865,12 +865,12 @@ export const startup: SituationDef = {
     // --- priorities ----------------------------------------------------------------------------
     prio_q: [
       t("¿Entonces | qué | hacemos?", "So | what | do-we-do?", "So what do we do?"),
-      t("A ver, | tú | dime: | ¿qué | va | primero?", "Let's see, | you | tell-me: | what | goes | first?", "Okay. You tell me: what first?"),
+      t("A ver, | tú | dime: | ¿qué | va | primero?", "Let's see, | you | tell-me: | what | goes | first?", "Okay. You tell me: what comes first?"),
     ],
-    prio_q_cool: [t("¡Genial! | Entonces, | ¿qué | va | primero?", "Great! | So, | what | goes | first?", "Cool. So, what first?")],
+    prio_q_cool: [t("¡Genial! | Entonces, | ¿qué | va | primero?", "Great! | So, | what | goes | first?", "Cool. So, what comes first?")],
     prio_reask: [
       t("¿Presentación? | ¿Fiesta? | ¿Foto? | Tú | decides.", "Deck? | Party? | Photo? | You | decide.", "Deck? Party? Photo? Your call."),
-      t("¿Y? | ¿Qué | va | primero?", "So? | What | goes | first?", "So? What goes first?"),
+      t("¿Y? | ¿Qué | va | primero?", "So? | What | goes | first?", "So? What comes first?"),
     ],
     prio_deal: [
       t("Bueno, | te | propongo | algo: | primero | la | presentación, | y | todo | lo demás, | la próxima semana. | ¿Trato hecho?",
@@ -1043,12 +1043,12 @@ export const startup: SituationDef = {
     mid_cant: [
       t("Bueno, | bueno. | Es | justo. | Vete | a | tu | casa | a | las seis.", "Okay, | okay. | It's | fair. | Go | to | your | home | at | six.", "Okay, okay. Fair. Go home at six.",
         { spain: t("Bueno, | bueno. | Es | justo. | Vete | a casa | a | las seis.", "Okay, | okay. | It's | fair. | Go | home | at | six.", "Okay, okay. Fair. Go home at six.") }),
-      t("Me parece | justo. | Vete | a casa. | Mañana | empezamos | con todo.", "It-seems | fair. | Go | home. | Tomorrow | we-start | full force.", "Fair enough. Go home. We'll start fresh tomorrow."),
+      t("Me parece | justo. | Vete | a casa. | Mañana | empezamos | con todo.", "It-seems | fair. | Go | home. | Tomorrow | we-start | full force.", "Fair enough. Go home. Tomorrow we hit the ground running."),
     ],
     // Mexico's Ley Federal del Trabajo, art. 67: overtime pays double (the 2026 reform keeps it); six to nine is three hours
     mid_paid: [t("¿Pagadas? | Eh… | sí, | claro. | Se pagan | dobles, | como | dice | la | ley. | Y | paramos | a | las nueve. | ¿Trato hecho?",
       "Paid? | Um… | yes, | of course. | They're-paid | double, | as | says | the | law. | And | we-stop | at | nine. | Deal?",
-      "Paid? Um... yes, of course. Overtime pays double, it's the law. And we stop at nine. Deal?",
+      "Paid? Um... yes, of course. Overtime pays double. It's the law. And we stop at nine. Deal?",
       { flags: { 5: "Mexico's labor law: overtime is paid double." } })],
     // "No sé." at the midnight request: Toño proposes the deal himself
     mid_help: [t("Bueno, | te | propongo | algo: | hasta | las nueve, | con | horas extra | pagadas. | ¿Trato hecho?",
@@ -1096,7 +1096,7 @@ export const startup: SituationDef = {
     not_yet: [t("¡Ja! | Todavía no. | Buen | intento.", "Ha! | Not yet. | Good | try.", "Ha! Not yet. Nice try, though.")],
     close_good: [
       t("¡Muy bien! | Buen | trabajo | hoy. | ¡Dejémoslo por hoy!", "Very good! | Good | work | today. | Let's call it a day!", "Nice! Great work today. Let's call it a day!"),
-      t("¿Sabes qué? | Buen | día. | ¡Dejémoslo por hoy!", "You know what? | Good | day. | Let's call it a day!", "You know what? Good day. Let's call it a day!",
+      t("¿Sabes qué? | Buen | día. | ¡Dejémoslo por hoy!", "You know what? | Good | day. | Let's call it a day!", "You know what? It's been a good day. Let's call it a day!",
         { spain: t("¿Sabes qué? | Ha sido | un | buen | día. | ¡Dejémoslo por hoy!", "You know what? | It's-been | a | good | day. | Let's call it a day!", "You know what? It's been a good day. Let's call it a day!") }),
     ],
     close_partial: [t("Bueno… | mañana | hacemos | check-in | y | lo | resolvemos.", "Okay… | tomorrow | we-do | check-in | and | it | we-figure-out.", "Okay... let's touch base tomorrow and figure it out.", { flags: { 3: F_CHECK } })],
@@ -1134,7 +1134,7 @@ export const startup: SituationDef = {
       t("¡Ja! | Quiere decir | que | es | muy | difícil | de | entender. | Como | si | estuviera | en | chino.", "Ha! | It-means | that | it's | very | hard | to | understand. | As | if | it-were | in | Chinese.",
         "Ha! It means it's really hard to understand. As if it were in Chinese."),
       t("Cuando | algo | está | en chino, | no se entiende | nada. | Es | normal | la | primera | semana.", "When | something | is | in Chinese, | you-can't-understand | anything. | It's | normal | the | first | week.",
-        "When something's “in Chinese”, you can't understand any of it. Totally normal in week one.",
+        "When something's “in Chinese,” you can't understand any of it. Totally normal in week one.",
         { flags: { 3: F_CHINO }, neutral: t("Cuando | algo | te | suena a chino, | no entiendes | nada. | Es | normal | la | primera | semana.", "When | something | to-you | sounds like Chinese, | you-don't-understand | anything. | It's | normal | the | first | week.",
           "When something sounds like Chinese to you, you don't understand any of it. Totally normal in week one.", { flags: { 3: F_CHINO_N } }) }),
     ],
@@ -1175,7 +1175,7 @@ export const startup: SituationDef = {
         "Jalar parejo means doing your fair share of the work, like everyone else.",
         { flags: { 0: F_PAREJO }, neutral: t("Poner de tu parte | es | hacer | tu | trabajo, | igual que | los | demás.", "Doing your part | is | to-do | your | work, | same as | the | others.",
           "Poner de tu parte means doing your fair share of the work, like everyone else.", { flags: { 0: F_PAREJO_N } }) }),
-      t("Como | cuando | varios | jalan | una | cuerda: | todos | tienen que | jalar | igual.", "Like | when | several | pull | a | rope: | everyone | has-to | pull | equally.", "Like when a team pulls a rope: everybody has to pull the same.", { spain: t("Como | cuando | varios | tiran de | una | cuerda: | todos | tienen que | tirar | igual.", "Like | when | several | pull | a | rope: | everyone | has-to | pull | equally.", "Like when a team pulls a rope: everybody has to pull the same.") }),
+      t("Como | cuando | varios | jalan | una | cuerda: | todos | tienen que | jalar | igual.", "Like | when | several | pull | a | rope: | everyone | has-to | pull | equally.", "Like when a team pulls a rope: everybody has to pull just as hard.", { spain: t("Como | cuando | varios | tiran de | una | cuerda: | todos | tienen que | tirar | igual.", "Like | when | several | pull | a | rope: | everyone | has-to | pull | equally.", "Like when a team pulls a rope: everybody has to pull just as hard.") }),
     ],
     mean_aventon: [
       t("Al aventón | quiere decir | rápido | y | mal: | sin | cuidado, | saltándote | pasos.", "Sloppily | means | fast | and | badly: | without | care, | skipping | steps.", "Al aventón means fast and sloppy: skipping steps.",
@@ -1266,7 +1266,7 @@ export const startup: SituationDef = {
       lt: "Suggest what to do first and what can wait", slot: "task", examples: ["slides", "party", "photo"],
       items: [
         { id: "first_rest", s: t("Puedo | hacer | {X.the} | primero, | y | lo demás, | la próxima semana.", "I-can | do | {X.the} | first, | and | the rest, | next week.", "I can do {X.the} first, and the rest next week.") },
-        { id: "focus_on", s: t("Me voy a enfocar | en | {X.the}.", "I'm going to focus | on | {X.the}.", "I'll focus on {X.the} first.", { spain: t("Me voy a centrar | en | {X.the}.", "I'm going to focus | on | {X.the}.", "I'll focus on {X.the} first.") }) },
+        { id: "focus_on", s: t("Me voy a enfocar | en | {X.the}.", "I'm going to focus | on | {X.the}.", "I'm going to focus on {X.the}.", { spain: t("Me voy a centrar | en | {X.the}.", "I'm going to focus | on | {X.the}.", "I'm going to focus on {X.the}.") }) },
         { id: "start_with", s: t("Empecemos | con | {X.the}.", "Let's-start | with | {X.the}.", "Let's start with {X.the}.") },
         { id: "wait_week", s: t("¿{X.the} | puede | esperar | a | la próxima semana?", "{X.the} | can | wait | until | next week?", "Can {X.the} wait until next week?"), only: notPlural },
         { id: "someone_else", s: t("¿Alguien más | puede | hacer | {X.the}?", "Someone else | can | do | {X.the}?", "Could someone else do {X.the}?") },
@@ -1312,7 +1312,7 @@ export const startup: SituationDef = {
       lt: "Negotiate staying until midnight",
       items: [
         { id: "until_time", s: t("Puedo | quedarme | hasta | las siete, | pero | luego | lo dejo por hoy.", "I-can | stay | until | seven, | but | then | I'll call it a day.", "I can stay until seven, but then I'll call it a day.") },
-        { id: "paid", s: t("¿Se pagan | las | horas extra?", "Are-paid | the | overtime-hours?", "Will the overtime be paid?") },
+        { id: "paid", s: t("¿Se pagan | las | horas extra?", "Are-paid | the | overtime-hours?", "Is overtime paid?") },
         { id: "cant_stay", s: t("Perdón, | hoy | no puedo | quedarme | hasta tarde.", "Sorry, | today | I can't | stay | late.", "Sorry, I can't stay late tonight.") },
         { id: "plans", s: t("Tengo | planes | hoy | en la noche.", "I-have | plans | today | at night.", "I have plans tonight.", { spain: t("Tengo | planes | esta | noche.", "I-have | plans | this | night.", "I have plans tonight.") }) },
         { id: "finish_time", s: t("¿A qué hora | terminamos?", "What time | do-we-finish?", "What time do we finish?") },

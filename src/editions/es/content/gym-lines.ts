@@ -6,7 +6,7 @@ export type { GyLineId };
 
 export const GYM_LINES = {
   gy_jacks: [t("¡Haz | saltos de tijera!", "Do | jumping jacks!", "Do jumping jacks!")],
-  gy_toes: [t("¡Tócate | los | pies!", "Touch | the | feet!", "Bend down and touch your feet!")],
+  gy_toes: [t("¡Tócate | los | pies!", "Touch | the | feet!", "Touch your toes!")],
   gy_squats: [t("¡Haz | una | sentadilla!", "Do | a | squat!", "Do a squat!")],
   gy_circles: [t("¡Haz | círculos | con | los | brazos!", "Make | circles | with | the | arms!", "Circle your arms!")],
   gy_run: [t("¡Corre | en | tu | lugar!", "Run | in | your | spot!", "Run in place!")],

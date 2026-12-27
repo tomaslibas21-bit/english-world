@@ -403,8 +403,8 @@ export const cafe: SituationDef = {
   lines: {
     ...BARISTA_LINES,
     food_menu: [
-      t("De | comer | tenemos | conchas, | cuernitos, | donas | y | galletas.", "To | eat | we have | sweet buns, | croissants, | doughnuts | and | cookies.", "To eat, we have sweet buns, croissants, doughnuts and cookies.",
-        { flags: { 3: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." }, neutral: t("De | comer | tenemos | conchas, | croissants, | donas | y | galletas.", "To | eat | we have | sweet buns, | croissants, | doughnuts | and | cookies.", "To eat, we have sweet buns, croissants, doughnuts and cookies.", { flags: { 3: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }), spain: t("De | comer | tenemos | conchas, | cruasanes, | dónuts | y | galletas.", "To | eat | we have | sweet buns, | croissants, | doughnuts | and | cookies.", "To eat, we have sweet buns, croissants, doughnuts and cookies.", { flags: { 3: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }) }),
+      t("De | comer | tenemos | conchas, | cuernitos, | donas | y | galletas.", "To | eat | we have | sweet buns, | croissants, | doughnuts | and | cookies.", "For food, we have sweet buns, croissants, doughnuts and cookies.",
+        { flags: { 3: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." }, neutral: t("De | comer | tenemos | conchas, | croissants, | donas | y | galletas.", "To | eat | we have | sweet buns, | croissants, | doughnuts | and | cookies.", "For food, we have sweet buns, croissants, doughnuts and cookies.", { flags: { 3: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }), spain: t("De | comer | tenemos | conchas, | cruasanes, | dónuts | y | galletas.", "To | eat | we have | sweet buns, | croissants, | doughnuts | and | cookies.", "For food, we have sweet buns, croissants, doughnuts and cookies.", { flags: { 3: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }) }),
       t("Tenemos | pan dulce, | galletas | y | tortas | de | jamón.", "We have | sweet bread, | cookies | and | sandwiches | of | ham.", "We have Mexican pastries, cookies and ham tortas.",
         { flags: { 1: "pan dulce: Mexican sweet bread, the classic with coffee." }, neutral: t("Tenemos | pan dulce, | galletas | y | sándwiches | de | jamón.", "We have | sweet bread, | cookies | and | sandwiches | of | ham.", "We have Mexican pastries, cookies and ham sandwiches.", { flags: { 1: "pan dulce: Mexican sweet bread, the classic with coffee." } }) }),
     ],
@@ -529,7 +529,7 @@ export const cafe: SituationDef = {
     ],
     ask_dine: [
       t("¿Para aquí | o | para llevar?", "For here | or | to go?", "For here or to go?"),
-      t("¿Es | para | tomar | aquí | o | para llevar?", "Is it | for | drinking | here | or | to go?", "Will you have it here or take it with you?"),
+      t("¿Es | para | tomar | aquí | o | para llevar?", "Is it | for | drinking | here | or | to go?", "Is that for here or to go?"),
     ],
     ask_name: [
       t("¿A nombre de | quién?", "Under the name of | who?", "What's the name for the order?"),
@@ -659,8 +659,8 @@ export const cafe: SituationDef = {
     ],
     recommend: [
       t("Nuestro | café | de | olla | es | muy | famoso.", "Our | coffee | from | pot | is | very | famous.", "Our café de olla is very popular."),
-      t("¡Pruebe | la | horchata! | Es | mi | favorita.", "Try | the | rice drink! | It's | my | favorite.", "Try the rice drink! It's my favorite.",
-        { flags: { 2: "horchata: a cold, sweet rice drink with cinnamon." }, spain: t("¡Prueba | la | horchata! | Es | mi | favorita.", "Try | the | rice drink! | It's | my | favorite.", "Try the rice drink! It's my favorite.", { flags: { 2: "horchata: a cold, sweet rice drink with cinnamon." } }) }),
+      t("¡Pruebe | la | horchata! | Es | mi | favorita.", "Try | the | rice drink! | It's | my | favorite.", "Try the horchata! It's my favorite.",
+        { flags: { 2: "horchata: a cold, sweet rice drink with cinnamon." }, spain: t("¡Prueba | la | horchata! | Es | mi | favorita.", "Try | the | rice drink! | It's | my | favorite.", "Try the horchata! It's my favorite.", { flags: { 2: "horchata: a cold, sweet rice drink with cinnamon." } }) }),
       t("Las | conchas | están | recién | hechas.", "The | sweet buns | are | just | made.", "The sweet buns are fresh out of the oven.", { flags: { 1: "concha: a round sweet bun with a crunchy sugar topping shaped like a shell." } }),
     ],
     // prices without the item's name, so the voices can say every one ({$amount}: domains)
@@ -712,8 +712,8 @@ export const cafe: SituationDef = {
     ],
     // both say the same place (asked twice, the second variant comes)
     restroom: [
-      t("Está | al fondo, | a la izquierda.", "It's | at the back, | on the left.", "It's at the back, on the left."),
-      t("Es | la | puerta | del | fondo, | a la izquierda.", "It's | the | door | at the | back, | on the left.", "It's the door at the back, on the left."),
+      t("Está | al fondo, | a la izquierda.", "It's | at the back, | on the left.", "It's in the back, on the left."),
+      t("Es | la | puerta | del | fondo, | a la izquierda.", "It's | the | door | at the | back, | on the left.", "It's the door in the back, on the left."),
     ],
     water: [
       t("¡Claro! | Aquí tiene | un | vaso | de | agua.", "Sure! | Here's | a | glass | of | water.", "Sure! Here's a glass of water.",
@@ -900,7 +900,7 @@ export const cafe: SituationDef = {
         { id: "dine_short", s: t("Para llevar, | por favor.", "To go, | please.", "To go, please.") },
         { id: "dine_its", s: t("Es | para llevar.", "It's | to go.", "It's to go.") },
         { id: "dine_have_here", s: t("Me lo | tomo | aquí.", "It (myself) | I'll-drink | here.", "I'll have it here.") },
-        { id: "dine_take", s: t("Me lo | llevo.", "It (with me) | I'll-take.", "I'll take it with me.") },
+        { id: "dine_take", s: t("Me lo | llevo.", "It (with me) | I'll-take.", "I'll take it to go.") },
       ],
     },
     more: {

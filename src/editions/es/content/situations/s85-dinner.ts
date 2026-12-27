@@ -1122,7 +1122,7 @@ export const dinner: SituationDef = {
     // "Ya me voy" with dinner on the table
     but_eating: [
       t("¿Ya | te vas? | ¡Pero | si | apenas | estamos | cenando!", "Already | you're-leaving? | But | — | just | we-are | having-dinner!",
-        "Leaving already? But we've only just sat down to eat!", { flags: { 3: "pero si…: an emphatic protest; si here has no English word." }, spain: t("¿Ya | te vas? | ¡Pero | si | acabamos de | empezar | a cenar!", "Already | you're leaving? | But | — | we've just | started | eating dinner!", "Leaving already? But we've only just sat down to eat!", { flags: { 3: "si (no accent) adds protest here, like English “why…”; it isn't “if”." } }) }),
+        "Leaving already? But we just sat down to eat!", { flags: { 3: "pero si…: an emphatic protest; si here has no English word." }, spain: t("¿Ya | te vas? | ¡Pero | si | acabamos de | empezar | a cenar!", "Already | you're leaving? | But | — | we've just | started | eating dinner!", "Leaving already? But we just sat down to eat!", { flags: { 3: "si (no accent) adds protest here, like English “why…”; it isn't “if”." } }) }),
     ],
     thanks_for_coming: [
       t("¡Claro! | ¡Gracias | por | venir!", "Sure! | Thanks | for | coming!", "Of course! Thanks so much for coming!"),
