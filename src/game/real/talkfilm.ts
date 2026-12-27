@@ -32,7 +32,7 @@ const WHO: Record<string, Way> = {
 /** Who stands as in their film outside the talk, too, arms hanging: the talk begins, and nothing of them changes. (Everybody else goes on holding their cup, their bag or their papers until then.) */
 const SAME = new Set(Object.keys(WHO)); export const stands = (id: string): boolean => FILMED && SAME.has(id);
 /** Everybody else whose clips are there: all made in the same way, standing upright, the arms hanging, down to the hips; their own legs go on below. */
-for (const id of "".split(" ").filter(Boolean)) WHO[id] = { file: id, up: -0.035, legs: { turn: 0, wide: 1, aside: 0 }, face: true };
+for (const id of "aaron aduana ben brooks carter chuck custodio dan denise dot emily frank gloria grant greg harold jessie jordan kate kevin lucy maggie marco marco_host marcus maria mark memo mia mrs_lee nina nora okafor olivia patel paul pintora queta renata reyes rita rosa rosario russo sam sophie st_polo surf tienda tona tyler vanessa whitaker".split(" ").filter(Boolean)) WHO[id] = { file: id, up: -0.035, legs: { turn: 0, wide: 1, aside: 0 }, face: true };
 /** How long one clip takes to go over into the other, and the film into the figure (s). */
 const OVER = 0.25, IN = 0.3;
 /** Nodes across and down in the card the clips are drawn on (talk_clips.py, `ways`). */

@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 27 Dec, 5:55, everybody: **54 people of Puerto Colibrí as film in their talks**, off unless chosen (`?talk=film`, back with `?talk=figure`; `talkfilm.ts`, `status/cast.md`, "Talks as film"). The clips are on the branch now: `public/real/talk/`, 210 MB more, so the next `git fetch` takes longer. A person's clips (2.6 MB on a computer, 1.4 on a phone) are only fetched near them, and only with the switch on.
+  `pack_game.mjs` leaves them out of the private page, as before. A build for a website grows by the 210 MB. Still without the new film: diaz, chloe, walter, jake, vinnie, emma.
 - 27 Dec, 5:50, everybody: **the last pieces of the owner's numbered list** (`status/cast.md`): Lucía's hair lies beside her cheek, Licenciada Salinas, Natalia, Camila, Paola and Doña Lupita have finer hair that lies closer to the head, Gloria smiles a little, Agente Medina's eyes are smaller.
   For whoever makes the shader lists: two new programs, `castrelief6…fore-1` and `castrelief6soft…fore-1` (Lucía only); nobody else's text has changed.
   In a talk seen from the learner's own eyes one also stoops under an awning or looks over flowers (`talkcam.ts`, `LEAN`: side, up or down). The paper flags over the party's courtyard hang higher and tighter (`town/lists.ts`, `papel.ts`, `props.ts`), for they hung before people's faces.
