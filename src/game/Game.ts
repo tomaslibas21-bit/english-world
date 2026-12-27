@@ -4267,12 +4267,12 @@ export class Game implements GameApi {
       await c.rehearse((k) => veil.step(0.45 + k * 0.25), film?.there);
       if (signal.aborted) return;
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
-      if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight || film?.there) await whole; } // (a flight that is drawn live shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
+      const whole = room && c.room(room) && !this.disposed ? c.prepare(room, true) : null; if (!this.flight) await whole; // (the flight shows nothing of the airport: it is made meanwhile, and waited for where it ends)
       veil.step(1);
       if (signal.aborted) return;
       if (!film || !(await film.begin())) { this.flightFilm = undefined; return; }
-      // The flight is a film, and everything is ready behind it: when it is over (or cut short) its last picture melts into the airport's hall.
-      await film.over; if (signal.aborted) return;
+      // The flight is a film: when it is over (or cut short) its last picture melts into the airport's hall.
+      await whole; await film.over; if (signal.aborted) return;
       this.flightFilm = undefined; this.lookWaits = false; this.enterZone("airport", ARRIVAL, true);
       await new Promise<void>((ok) => { let n = 0; const next = () => (++n > 4 ? ok() : requestAnimationFrame(next)); requestAnimationFrame(next); }); if (!signal.aborted) veil.lift();
     }).catch((e) => { if (!signal.aborted) { console.warn("cinematic style", e); simple((e as { weak?: boolean } | undefined)?.weak === true); } }).finally(done);

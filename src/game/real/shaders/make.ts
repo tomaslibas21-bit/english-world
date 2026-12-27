@@ -7,18 +7,18 @@ import { fetchFile } from "../line";
 const SWITCHED = ["EXT_color_buffer_float", "WEBGL_clip_cull_distance", "OES_texture_float_linear", "EXT_color_buffer_half_float", "WEBGL_multisampled_render_to_texture", "WEBGL_render_shared_exponent"], DONE = 0x91b1;
 /** Lines, triangles or points; many at once; into what: the page (0) or a picture of its own: its colours' bits (red, green, blue, alpha, whether fractions, whether sRGB), its depth's (bits, stencil, whether fractions), points per point; how it mixes; which colours it writes; cut out by coverage; the figures' numbers: place, how many, kind, normalized, stride, per instance, whole numbers. */
 type Way = [number, number, 0 | [number[] | 0, number[] | 0, number], number[] | 0, number, number, number[][]];
-/** `L`: every line once. `P`: for the two texts of each program how far to jump from where the last run of lines ended and how many follow in a row; its numbers' places; pictures that aren't flat ones; ways of drawing (in `W`). */
-type List = { L: string; W: Way[]; P: [number[], number[], [number, string][], [string, number, number][], number[]][] };
+/** `A`: so many of them are needed up to the airport, where the first visit's flight ends (they come first). `L`: every line once. `P`: for the two texts of each program how far to jump from where the last run of lines ended and how many follow in a row; its numbers' places; pictures that aren't flat ones; ways of drawing (in `W`). */
+type List = { A?: number; L: string; W: Way[]; P: [number[], number[], [number, string][], [string, number, number][], number[]][] };
 export interface Job { url: string; /** how many at a time */ many: number; /** the game's own canvas has smoothed edges */ smooth: boolean }
 /** Whether the page wants the card for itself: for good, or just now (somebody is typing); `one`: only so many more, one after the other (the town is on the screen by now), then wait to be asked again. */
 export interface Say { over: boolean; quiet: boolean; one: number | null }
 
 const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
-/** How many of how many were made. `tell`: another one is there. */
-export async function make(c: HTMLCanvasElement | OffscreenCanvas, { url, many, smooth }: Job, say: Say, tell: (made: number, of: number) => void = () => {}): Promise<[number, number]> {
+/** How many of how many were made. `tell`: another one is there; `need`: that many are needed up to the airport. */
+export async function make(c: HTMLCanvasElement | OffscreenCanvas, { url, many, smooth }: Job, say: Say, tell: (made: number, of: number, need: number) => void = () => {}): Promise<[number, number]> {
   c.width = c.height = 8; const g = c.getContext("webgl2", { alpha: true, depth: true, stencil: false, antialias: smooth, powerPreference: "high-performance" }) as WebGL2RenderingContext | null; if (!g) throw new Error("no canvas");
   try {
-  const got = await fetchFile(url, { priority: "low" } as RequestInit); if (!got.ok || say.over) return [0, 0]; const { L: text, W, P } = JSON.parse(await new Response(got.body!.pipeThrough(new DecompressionStream("gzip"))).text()) as List, L = text.split("\n");
+  const got = await fetchFile(url, { priority: "low" } as RequestInit); if (!got.ok || say.over) return [0, 0]; const { A = Infinity, L: text, W, P } = JSON.parse(await new Response(got.body!.pipeThrough(new DecompressionStream("gzip"))).text()) as List, L = text.split("\n");
   const whole = (r: number[]) => { const o: string[] = []; let i = 0; for (let j = 0; j < r.length; j += 2) { i += r[j]; for (let n = r[j + 1]; n > 0; n--) o.push(L[i++]); } return o.join("\n"); }, aside = g.getExtension("KHR_parallel_shader_compile"); for (const e of SWITCHED) g.getExtension(e);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, 4096, g.STATIC_DRAW); g.enable(g.DEPTH_TEST); g.viewport(0, 0, 8, 8);
   const frames = new Map<string, WebGLFramebuffer>(), frame = (t: Way[2]): WebGLFramebuffer | null => {
@@ -37,7 +37,7 @@ export async function make(c: HTMLCanvasElement | OffscreenCanvas, { url, many, 
     if (k < P.length && busy.length < (slow ? 1 : many)) { const p = g.createProgram()!, s = [g.VERTEX_SHADER, g.FRAGMENT_SHADER].map((kind, i) => { const q = g.createShader(kind)!; g.shaderSource(q, whole(P[k][i] as number[])); g.compileShader(q); g.attachShader(p, q); return q; }); for (const [i, n] of P[k][2]) g.bindAttribLocation(p, i, n); g.linkProgram(p); busy.push({ k, p, s, w: 0 }); k++; if (k < many && !slow) continue; }
     if (sent) { if (g.clientWaitSync(sent, 0, 0) === g.TIMEOUT_EXPIRED) continue; g.deleteSync(sent); sent = null; } // (one stroke at a time: the page's own pictures need the card too)
     const b = busy.find((q) => !aside || g.getProgramParameter(q.p, DONE)); if (!b) continue; const pics = P[b.k][3], ways = P[b.k][4]; if (!b.w && ways.length) { g.useProgram(b.p); for (const [n, unit, size] of pics) g.uniform1iv(g.getUniformLocation(b.p, n), new Int32Array(size).fill(unit)); }
-    if (b.w < ways.length) { stroke(b.p, W[ways[b.w++]]); sent = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); } if (b.w >= ways.length) { busy.splice(busy.indexOf(b), 1); for (const q of b.s) g.deleteShader(q); g.deleteProgram(b.p); made++; tell(made, P.length); }
+    if (b.w < ways.length) { stroke(b.p, W[ways[b.w++]]); sent = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); } if (b.w >= ways.length) { busy.splice(busy.indexOf(b), 1); for (const q of b.s) g.deleteShader(q); g.deleteProgram(b.p); made++; tell(made, P.length, Math.min(A, P.length)); }
   }
   return [made, P.length];
   } finally { g.getExtension("WEBGL_lose_context")?.loseContext(); }
