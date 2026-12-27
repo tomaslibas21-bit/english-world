@@ -289,6 +289,7 @@
     {"target": "Soy abogada", "helper": "Esu advokatė", "en": "Soy abogada.", "nat": "Esu advokatė.", "units": [["Soy", "Esu"], ["abogada.", "advokatė."]]},
     {"target": "Soy administradora", "helper": "Esu vadybininkė", "en": "Soy administradora.", "nat": "Esu administratorė.", "units": [["Soy", "Esu"], ["administradora.", "administratorė."]]},
     {"target": "Soy arquitecta", "helper": "Esu architektė", "en": "Soy arquitecta.", "nat": "Esu architektė.", "units": [["Soy", "Esu"], ["arquitecta.", "architektė."]]},
+    {"target": "Soy arquitecto", "helper": "Esu architektas", "en": "Soy arquitecto.", "nat": "Esu architektas.", "units": [["Soy", "Esu"], ["arquitecto.", "architektas."]]},
     {"target": "Soy bombera", "helper": "Esu ugniagesė", "en": "Soy bombera.", "nat": "Esu ugniagesė.", "units": [["Soy", "Esu"], ["bombera.", "ugniagesė."]]},
     {"target": "Soy cajera", "helper": "Esu kasininkė", "en": "Soy cajera.", "nat": "Esu kasininkė.", "units": [["Soy", "Esu"], ["cajera.", "kasininkė."]]},
     {"target": "Soy carpintera", "helper": "Esu dailidė", "en": "Soy carpintera.", "nat": "Esu dailidė.", "units": [["Soy", "Esu"], ["carpintera.", "dailidė."]]},

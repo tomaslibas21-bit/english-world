@@ -265,6 +265,7 @@
     {"target": "Soy albañil", "helper": "I'm a bricklayer", "en": "Soy albañil.", "nat": "I'm a bricklayer.", "units": [["Soy", "I'm"], ["albañil.", "a bricklayer."]]},
     {"target": "Soy analista", "helper": "I'm an analyst", "en": "Soy analista.", "nat": "I'm an analyst.", "units": [["Soy", "I'm"], ["analista.", "an analyst."]]},
     {"target": "Soy arquitecta", "helper": "I'm an architect", "en": "Soy arquitecta.", "nat": "I'm an architect.", "units": [["Soy", "I'm"], ["arquitecta.", "an architect."]]},
+    {"target": "Soy arquitecto", "helper": "I'm an architect", "en": "Soy arquitecto.", "nat": "I'm an architect.", "units": [["Soy", "I'm"], ["arquitecto.", "an architect."]]},
     {"target": "Soy artista", "helper": "I'm an artist", "en": "Soy artista.", "nat": "I'm an artist.", "units": [["Soy", "I'm"], ["artista.", "an artist."]]},
     {"target": "Soy bartender", "helper": "I'm a bartender", "en": "Soy bartender.", "nat": "I'm a bartender.", "units": [["Soy", "I'm"], ["bartender.", "a bartender."]]},
     {"target": "Soy bombera", "helper": "I'm a firefighter", "en": "Soy bombera.", "nat": "I'm a firefighter.", "units": [["Soy", "I'm"], ["bombera.", "a firefighter."]]},

@@ -217,8 +217,8 @@ describe("live word rides", () => {
       .map(([en, lt]) => newCard({ en, lt, situationId, sentence: { en, lt } }, 0));
     const pool = await loadPool(progress, cards, () => true, true, true);
     const targets = [...pool.words, ...pool.borrowed ?? [], ...pool.reserve ?? []].map(word => wordKey(word.en));
-    expect(targets).toContain("soy enfermera");
-    expect(targets).toContain("soy enfermero");
+    expect(targets).toContain("soy arquitecta");
+    expect(targets).toContain("soy arquitecto");
     for (const card of cards) expect(targets).not.toContain(wordKey(card.en));
   });
 
