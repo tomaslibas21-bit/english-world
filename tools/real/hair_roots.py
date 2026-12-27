@@ -86,12 +86,12 @@ def ears_there(al, q, away, ears, dots):
     for s, e in zip((1, -1), ears):
         d = np.round(dots(e)).astype(int); in_ = (d[:, 0] >= 0) & (d[:, 1] >= 0) & (d[:, 0] < w) & (d[:, 1] < h); a = np.zeros(len(e), np.float32); a[in_] = al[d[in_, 1], d[in_, 0]]; free = a < .4; o.append((None if (R @ [s, 0, -.2])[2] < -.35 else float(free.mean()), P.plane(q, e, away)[free]))
     return o
-def behind_ears(Z, skin, gx, gy, there):
-    """Hair beside and behind an ear lies behind it, however thick it is elsewhere."""
+def behind_ears(Z, skin, gx, gy, there, near=4., far=13., deep=3.5):
+    """Hair beside and behind an ear lies behind it, however thick it is elsewhere. `near`, `far`: how many mm round the ear, wholly and running out; `deep`: how many mm behind it (HAIR[ID]["tuck"] in heads.py: these three)."""
     from scipy.spatial import cKDTree
     for share, p in there:
         if share is None or share < .15 or len(p) < 30: continue
-        d, i = cKDTree(p[:, :2]).query(np.c_[gx.ravel(), gy.ravel()], 6); w = (1 - ss(4., 13., d[:, 0])).reshape(Z.shape); lim = (p[i, 2].min(1) - 3.5).reshape(Z.shape); Z = Z * (1 - w) + np.minimum(Z, lim) * w
+        d, i = cKDTree(p[:, :2]).query(np.c_[gx.ravel(), gy.ravel()], 6); w = (1 - ss(near, far, d[:, 0])).reshape(Z.shape); lim = (p[i, 2].min(1) - deep).reshape(Z.shape); Z = Z * (1 - w) + np.minimum(Z, lim) * w
     return np.maximum(Z, skin)
 def by_shoulder(xyz, side, x0=42., y0=-88.):
     """How much a place (mm from between the eyes) belongs to the hair that goes behind a shoulder."""

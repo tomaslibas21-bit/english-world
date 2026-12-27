@@ -129,7 +129,7 @@ def make(who, out, dir_):
             px, py = ((gx * s + q[4] - x0) * k), ((q[5] - gy * s - y0) * k); am = cv2.blur(al, (int(2 * s * k) | 1,) * 2); bare = am[np.clip(py, 0, h - 1).astype(int), np.clip(px, 0, w - 1).astype(int)] < .06; fz = np.zeros_like(Z, np.float32); wf = np.zeros_like(fz)
             for z in (.55, 1.1, 2.2, 4.4): n_, d_ = cv2.GaussianBlur(np.where(bare, 0, Z).astype(np.float32), (0, 0), z), cv2.GaussianBlur((~bare).astype(np.float32), (0, 0), z); b = np.clip(d_ * 8, 0, 1) * (1 - wf); fz += n_ / np.maximum(d_, 1e-4) * b; wf += b
             fz /= np.maximum(wf, 1e-4); Z = np.where(bare, np.where(skin_ - fz > T["beside"], fz, np.maximum(fz, skin_)), Z)
-        if seen_ears: Z = roots.behind_ears(Z, skin_, gx, gy, seen_ears); print(f"    {name}: of their ears one sees", [None if v_[0] is None else round(v_[0], 2) for v_ in seen_ears])
+        if seen_ears: Z = roots.behind_ears(Z, skin_, gx, gy, seen_ears, *T.get("tuck", ())); print(f"    {name}: of their ears one sees", [None if v_[0] is None else round(v_[0], 2) for v_ in seen_ears])
         if isinstance(T.get("behind"), int) and abs(np.degrees(q[0])) < 60: Z = roots.behind_shoulder(Z, skin_, (at(Z) - o) * 1000, T["behind"], T.get("apart", 42.))
         if T.get("ring") and lobe is not None and abs(q[0]) < 2.:  # (an earring hangs before the hair, not in it: (how long, how wide) in mm)
             for sg in (1, -1):

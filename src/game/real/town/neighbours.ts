@@ -1,5 +1,5 @@
 // Some of those one talks to in the street are drawn as finely as the people in rooms (cast.ts, cast/people.ts) as soon as one comes near: Paola, Ximena, Doña Mari, Doña Queta, Renata,
-// Nayeli, Don Pancho and Don Efraín. Until they are made, and from further off, the townsperson in their clothes stands there (people.ts, extras.ts).
+// Nayeli, Don Pancho and Don Efraín; in Maple Harbor Hana and Earl too. Until they are made, and from further off, the townsperson in their clothes stands there (people.ts, extras.ts).
 import * as THREE from "three";
 import { useStore } from "../../../state/store";
 import type { Npc } from "../cast";
@@ -9,7 +9,7 @@ import type { Tier } from "../materials";
 import type { Field, Speech } from "../person";
 import { warm } from "../shaders/warm";
 
-export const NEIGHBOURS = new Set(["lucy", "sophie", "mrs_lee", "queta", "renata", "surf", "frank", "custodio"]);
+export const NEIGHBOURS = new Set(["lucy", "sophie", "mrs_lee", "queta", "renata", "surf", "frank", "custodio", /* (only in Maple Harbor) */ "hana", "earl"]);
 /** Who sits: at a table (how high it is, how far its edge is before them), or, null, with their hands in their lap. (Nobody yet: the lotería's own Doña Toña has other hair than the one on the square and in her film.) */
 const SITS: Record<string, { y: number; z: number } | null> = {};
 /** Who stands a little further back than the game has them (m): Nayeli leaned with her chest on the counter. */

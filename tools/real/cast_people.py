@@ -2,7 +2,7 @@
 ninety), weight and muscle (0 to 1), height in metres, where the family comes from, and `d`: what is particular, in words
 (WORDS says which of MakeHuman's shapes each word stands for) with how much of it.
 After their portraits (public/scenes-es/ref/cast/<id>.webp). Skin, hair and clothes are in src/game/real/cast/people.ts."""
-RACE = dict(mx=dict(caucasian=.42, asian=.30, african=.28), mix=dict(caucasian=.55, asian=.24, african=.21), pale=dict(caucasian=.86, asian=.10, african=.04), dark=dict(caucasian=.22, asian=.16, african=.62), cafe=dict(caucasian=.40, asian=.20, african=.40), maya=dict(caucasian=.30, asian=.48, african=.22))
+RACE = dict(mx=dict(caucasian=.42, asian=.30, african=.28), mix=dict(caucasian=.55, asian=.24, african=.21), pale=dict(caucasian=.86, asian=.10, african=.04), dark=dict(caucasian=.22, asian=.16, african=.62), cafe=dict(caucasian=.40, asian=.20, african=.40), maya=dict(caucasian=.30, asian=.48, african=.22), asia=dict(caucasian=.08, asian=.90, african=.02))
 M, F = "male", "female"
 WORDS = {k.strip(): v.split() for k, v in (l.split(":") for l in """
 oval: head/head-oval
@@ -226,6 +226,10 @@ CAST = {
                face=dict(face_w=141, cheek_w=129.5, jaw_w=112.5, chin_w=44.5, eye_len=31, eye_open=10.6, eye_gap=34, eye_tilt=0, eye_nose=46.5, nose_w=38, nose_mouth=14, mouth_w=55, lip_up=5.9, lip_low=8.3, mouth_chin=38)),
     "custodio": who(M, .70, .52, .56, 1.70, "maya", "square .2, round .15, aged .72, cheekbones .3, broad nose .3, wide wings .2, wide mouth .2, big ears .3, big eyes .2, belly .18, neck .1",
                face=dict(face_w=143.5, cheek_w=132, jaw_w=117, chin_w=46.5, eye_len=30.5, eye_open=10.4, eye_gap=33.5, eye_tilt=0, eye_nose=44, nose_w=41, nose_mouth=14, mouth_w=55, lip_up=6.4, lip_low=8.9, mouth_chin=38)),
+    # ---- the three one meets only in Maple Harbor: Tina, who owns the pool hall; Hana, a tourist with a camera; Earl, who has lived there all his life
+    "tina": who(F, .30, .38, .46, 1.65, "pale", "oval .5, cheekbones .2, cheeks .1, narrow nose .3, wide mouth .4, big eyes .3, bust .46, near bust .15, round bust .7, thin arms .3, narrow shoulders .25, hips .1", smooth=16),
+    "hana": who(F, .06, .26, .44, 1.63, "asia", "oval .4, round .15, cheekbones .3, narrow chin .2, lips .2, wide mouth .2, bust .30, near bust .15, round bust .7, thin arms .4, narrow shoulders .4", smooth=16),
+    "earl": who(M, .78, .38, .38, 1.70, "pale", "oval .2, long face .15, aged .6, long nose .3, big ears .3, belly .16, narrow shoulders .5"),
     "vale": who(F, 0, .46, .5, 1.34, "mx", "round .35, cheeks .25, tip up .2, short nose .15, wide mouth .2, big eyes .35", kid=.95, baby=.06, ideal=0),
     "diego": who(M, 0, .40, .5, 1.45, "maya", "oval .3, cheekbones .1, short nose .1, wide mouth .25, big eyes .25, big ears .2", kid=.9, ideal=0),
     "santi": who(M, 0, .55, .5, 1.17, "mx", "round .5, cheeks .45, tip up .25, short nose .25, big eyes .45, big ears .15", kid=1, baby=.34, ideal=0),

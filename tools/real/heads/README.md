@@ -88,3 +88,7 @@ to Google Gemini (Nano Banana 3): the same invented person, three portraits as u
   `uneven=1` only for hair that hangs on one side (a braid): the views from the other side are the mirrored ones; `joins`: how high the front view's braid still belongs to the mirrored side.
 - `pale` (`relief.ts`): the ends of such hair were cut out before white; where they stand before light skin or a wall their edge is made darker.
 - A moustache that the portraits don't have comes from another picture of the head: `moustache.py`.
+- **Somebody new** (27 December: `tina`, `hana`, `earl` of Maple Harbor): first the picture their talk film begins with (upright, before one flat colour, in the way of the other films' first pictures), then the portraits and the hair after it. So figure and film show the same person from the start.
+  Such profiles turn out 10 to 12 degrees short of a real one (one sees the far lashes) and in another size: read the front of the eye half way between the near and the far one, and bring eyes, nose and chin to the heights of the front portrait first.
+- `cap` (`heads.py`, HEADS): the shade a cap throws on the forehead. White hair under a cap: cut out of the sheet WITH the cap, for the hair of a sheet without one doesn't fit under it; its edges must run out softly (5 mm), or it lies on the temple like a patch.
+- `tuck` (`heads.py`, HAIR: how many mm round an ear, wholly and running out, and how deep): thick hair behind an ear cut into the ear when one looked from half behind.

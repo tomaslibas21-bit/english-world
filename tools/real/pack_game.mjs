@@ -11,8 +11,8 @@ if (!fs.existsSync(path.join(BUILT, TOWN.mark))) { console.log(`${BUILT} has no 
 // Where each file goes. The first rule that fits counts: null: left out; "": stays a file of its own; else the pack's name.
 // A pack over its size is split (name-2, name-3 ...). Only what is needed at the same time belongs into one.
 const FIRST = new Set(["cast", "marks", "lines", ...JSON.parse(fs.readFileSync(path.join(here, "../../src/game/real/rooms/plans.json"), "utf8")).airport.npcs.map((n) => n.npc)]); // (what all faces share, and who is in the airport)
-// who is in the same room comes down together, and so do the eight in the street who are made as finely as those in rooms (town/neighbours.ts)
-const ROOM = Object.fromEntries([...Object.entries(JSON.parse(fs.readFileSync(path.join(here, "../../src/game/real/rooms/plans.json"), "utf8"))).filter(([r, p]) => r !== "airport" && p.npcs?.length > 1).flatMap(([r, p]) => p.npcs.map((n) => [n.npc, r])), ...["lucy", "sophie", "mrs_lee", "queta", "renata", "surf", "frank", "custodio"].map((n) => [n, "street"])]), near = (n) => ROOM[n] ?? n;
+// who is in the same room comes down together, and so do those in the street who are made as finely as the ones in rooms (town/neighbours.ts)
+const ROOM = Object.fromEntries([...Object.entries(JSON.parse(fs.readFileSync(path.join(here, "../../src/game/real/rooms/plans.json"), "utf8"))).filter(([r, p]) => r !== "airport" && p.npcs?.length > 1).flatMap(([r, p]) => p.npcs.map((n) => [n.npc, r])), ...["lucy", "sophie", "mrs_lee", "queta", "renata", "surf", "frank", "custodio", "hana", "earl"].map((n) => [n, "street"])]), near = (n) => ROOM[n] ?? n;
 const FOLK = /^real\/folk\/(?:face-)?([a-z_]+?)(-up|-sit)?(-s)?\.(bin|webp)$/; let names; const townsfolk = () => (names ??= [...new Set(all.map((p) => FOLK.exec(p)?.[1]).filter(Boolean))].sort());
 const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
   // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), and what only the other town has
