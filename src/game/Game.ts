@@ -4264,7 +4264,7 @@ export class Game implements GameApi {
       if (signal.aborted) { c.dispose(); return; }
       this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
       veil.step(0.45);
-      await c.rehearse((k) => veil.step(0.45 + k * 0.25));
+      await c.rehearse((k) => veil.step(0.45 + k * 0.25), film?.there);
       if (signal.aborted) return;
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
       if (room && c.room(room) && !this.disposed) { const whole = c.prepare(room, true); if (!this.flight || film?.there) await whole; } // (a flight that is drawn live shows nothing of the airport: it is made meanwhile, `endFlight` waits for it)
