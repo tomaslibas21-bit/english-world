@@ -1,6 +1,7 @@
 // When the look's next picture is due (src/game/real/pace.ts, `Beat`), and the short break a Mac's graphics chip gets.
-import { describe, expect, it } from "vitest";
-import { Beat } from "../src/game/real/pace";
+import { describe, expect, it, vi } from "vitest";
+import type { WebGLRenderer } from "three";
+import { Beat, Pace } from "../src/game/real/pace";
 import { resting } from "../src/game/real/turns";
 
 /** Goes through `seconds` of a screen with `hz` pictures a second: when each of ours came. */
@@ -32,5 +33,20 @@ describe("the beat of the look's pictures", () => {
   it("a long one sets a chip free that is held down, seldom", () => {
     const b = new Beat(); expect(b.relieve(5000)).toBe(false); /* (another machine) */ b.rest = 126; const at: number[] = []; let asked = 0; for (let i = 1; i <= 60 * 60; i++) { const t = 1000 + (i * 1000) / 60; if (i % 300 === 0 && b.relieve(t)) asked++; if (b.due(t)) at.push(t); }
     expect(asked).toBe(2); expect(breaks(at).filter(([d]) => d > 640 && d < 720).length).toBe(2);
+  });
+  it("one taken while something was being made is followed by another after half the time", () => {
+    const b = new Beat(); b.rest = 126; b.unsure = true; const all = breaks(run(b, 45)); expect(all.length).toBe(4); for (let i = 1; i < 4; i++) expect(all[i][1] - all[i - 1][1]).toBeLessThan(10700);
+  });
+  it("a Mac's chip that is held down gets its long break within three seconds, a hitch or two none", () => {
+    vi.stubGlobal("navigator", { userAgent: "Macintosh; Intel Mac OS X", hardwareConcurrency: 10 }); vi.stubGlobal("location", { search: "" }); vi.stubGlobal("document", { hidden: false }); vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    try {
+      const gl = { getExtension: () => null, fenceSync: () => null, flush: () => {}, RENDERER: 1, getParameter: () => "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro)" }, r = { getContext: () => gl, getDrawingBufferSize: (v: { x: number; y: number }) => Object.assign(v, { x: 3456, y: 1840 }) } as unknown as WebGLRenderer;
+      for (const making of [false, true]) {
+        const b = new Beat(), p = new Pace(r, b), asked: number[] = [], long = b.relieve.bind(b); expect(b.rest).toBeGreaterThan(100); const px = p.px; b.relieve = (t) => { const ok = long(t); if (ok) asked.push(t); return ok; };
+        let t = 1000; const go = (seconds: number, ms: (i: number) => number) => { for (let i = 0, end = t + seconds * 1000; t < end; i++) { t += ms(i); p.frame(t, true, false, 3, 1, making); } };
+        go(6, () => 16.7); go(1.2, (i) => (i % 9 ? 16.7 : 70)); go(4, () => 16.7); expect(asked).toEqual([]); /* (what is new comes and goes) */
+        const from = t; go(3.2, (i) => (i % 3 ? 16.7 : 33.3)); expect(asked.length).toBe(1); expect(asked[0] - from).toBeLessThan(3000); expect(p.px).toBe(px); /* (and not with fewer points) */
+      }
+    } finally { vi.unstubAllGlobals(); }
   });
 });
