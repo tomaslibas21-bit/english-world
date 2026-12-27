@@ -8,7 +8,8 @@ import type { Actor } from "../rooms/inside";
 import { STAND, standIn } from "../rooms/guests";
 
 /** Who of the townspeople comes closest to them; everybody else by `standIn`. */
-const LIKE: Record<string, string> = { st_polo: "st_polo", queta: "mrs_lee", renata: "sophie", ines: "ines", custodio: "beto", pintora: "ana", rosario: "rosa", mark: "mark", /* (only in Maple Harbor; near by they have figures of their own) */ hana: "lucy", earl: "frank" };
+const LIKE: Record<string, string> = { st_polo: "st_polo", queta: "mrs_lee", renata: "sophie", ines: "ines", custodio: "beto", pintora: "ana", rosario: "rosa", mark: "mark", /* (only in Maple Harbor; near by they have figures of their own) */ hana: "lucy", earl: "frank", maren: "surf" };
+/** (Maren is Nayeli's figure near by, so from afar she keeps Nayeli's colours, too: her hair must not change as one comes nearer) */ const AS_IS = new Set(["maren"]);
 interface Extra { a: Actor; o: One }
 
 export class Extras {
@@ -23,7 +24,7 @@ export class Extras {
   }
   private idle = new Map<string, One>(); private mine = new Set<One>();
   private make(folk: Folk, a: Actor): One | null {
-    const L = NPCS[a.id]?.look as { skin?: string; hair?: { color?: string }; top?: string; bottom?: string } | undefined, own = STAND[a.id], who = LIKE[a.id] ?? own?.who ?? standIn(a.id).who, sit = !!(a as { sit?: boolean }).sit, p = a.ch.root.position; const s: Spot = { who, x: p.x, z: p.z, rot: a.ch.root.rotation.y, move: sit ? "sitTalk" : own?.move ?? "shift", t: (a.id.charCodeAt(0) * 7 + a.id.length * 3) % 9, wear: (own?.wear ?? { skin: L?.skin, hair: L?.hair?.color, top: L?.top, bottom: L?.bottom }) as Spot["wear"], ...(sit ? { seat: ((a as { seat?: number }).seat ?? 0.5) - 0.02 } : {}) }; if (s.wear) for (const k of Object.keys(s.wear) as (keyof NonNullable<Spot["wear"]>)[]) if (!s.wear[k]) delete s.wear[k];
+    const L = NPCS[a.id]?.look as { skin?: string; hair?: { color?: string }; top?: string; bottom?: string } | undefined, own = STAND[a.id], who = LIKE[a.id] ?? own?.who ?? standIn(a.id).who, sit = !!(a as { sit?: boolean }).sit, p = a.ch.root.position; const s: Spot = { who, x: p.x, z: p.z, rot: a.ch.root.rotation.y, move: sit ? "sitTalk" : own?.move ?? "shift", t: (a.id.charCodeAt(0) * 7 + a.id.length * 3) % 9, wear: (AS_IS.has(a.id) ? {} : own?.wear ?? { skin: L?.skin, hair: L?.hair?.color, top: L?.top, bottom: L?.bottom }) as Spot["wear"], ...(sit ? { seat: ((a as { seat?: number }).seat ?? 0.5) - 0.02 } : {}) }; if (s.wear) for (const k of Object.keys(s.wear) as (keyof NonNullable<Spot["wear"]>)[]) if (!s.wear[k]) delete s.wear[k];
     const o = folk.add(s); if (o) this.mine.add(o); return o;
   }
 }
