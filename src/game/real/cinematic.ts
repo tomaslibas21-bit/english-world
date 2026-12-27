@@ -269,9 +269,12 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
     was.set(1e6, 0, 0); return true;
   };
   /** What the flight shows only near its end, or not at all, gets ready while it is on: whatever hasn't been drawn yet, Don Rigo, the airport, and then the learner for the street. (Behind the title page all of it is done before.) */
-  const behind = async () => {
+  const behind = () => {
     const off = () => gone, ready = async (o: THREE.Object3D) => { if (gone) return; await warm(r, pc, o, world, cam); if (!gone) await unseen(r, pc, o, world, cam, true, off); };
-    await unseen(r, pc, stage.group, world, cam, true, off); mark("behind: the town"); await ready(rigo.root); mark("behind: Rigo"); if (!gone && T.flight() !== null) await rooms.prepare("airport", true); mark("behind: the airport"); await ready(hero.root); if (!gone) for (const o of await drive.cars()) await ready(o); mark("behind: the learner, the cars");
+    return {
+      town: async () => { await unseen(r, pc, stage.group, world, cam, true, off); mark("behind: the town"); await ready(rigo.root); mark("behind: Rigo"); },
+      rest: async () => { if (!gone && T.flight() !== null) await rooms.prepare("airport", true); mark("behind: the airport"); await ready(hero.root); if (!gone) for (const o of await drive.cars()) await ready(o); mark("behind: the learner, the cars"); },
+    };
   };
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet shows its soft picture (ui/pause.ts), never a moment of the drawn look. But nobody waits for ever: after twenty seconds the game draws its own until ours is there. */
@@ -313,7 +316,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
       if (!flight) { settle(); for (let i = 0; i < 3 && !gone; i++) { await breath(); if (!gone) own.draw(); } step?.(1); return; }
       await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 12000))]); if (gone) return; mark("people"); if (!filmed) settle(); step?.(0.6); if (!gone) for (const one of [rigo, hero]) one.shadow(r); /* (each has a shade of their own, whose program can only be made by drawing it) */
       // (a few pictures along the way, unseen, with everybody in them: shapes, pictures and shadows are on the card when it starts. Where each thing had its stroke behind the title page, one from the middle does. The last is the one it begins with)
-      const way = done ? [4, 0] : [6, 5, 4, 3, 2, 1, 0]; hold(true); try { for (const [k, i] of way.entries()) { if (gone) break; flying((i / 8) * ARRIVAL_SECONDS, !i); step?.(0.6 + (0.4 * k) / way.length); await moment(); } } finally { hold(false); } mark("first pictures"); if (filmed && !gone) { await Promise.race([needed(), new Promise((ok) => setTimeout(ok, 25000))]); settle(); mark("all programs"); } if (!gone) void behind().catch((e) => { if (!(e instanceof Unwanted)) console.warn("behind the flight", e); });
+      const way = done ? [4, 0] : [6, 5, 4, 3, 2, 1, 0]; hold(true); try { for (const [k, i] of way.entries()) { if (gone) break; flying((i / 8) * ARRIVAL_SECONDS, !i); step?.(0.6 + (0.4 * k) / way.length); await moment(); } } finally { hold(false); } mark("first pictures"); if (filmed && !gone) { await Promise.race([needed(), new Promise((ok) => setTimeout(ok, 25000))]); settle(); mark("all programs"); } if (gone) return; const { town, rest } = behind(), first = town(); /* (a film's first second isn't the time for four hundred strokes) */ if (filmed) await first.catch(() => 0); void first.then(rest).catch((e) => { if (!(e instanceof Unwanted)) console.warn("behind the flight", e); });
     },
     draw() {
       const tow = T.plane();
