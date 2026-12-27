@@ -35,7 +35,7 @@ interface Kept { choice?: Name; name?: Name; px?: number; card?: string; /** whe
 const read = (): Kept => { try { return JSON.parse(localStorage.getItem(KEEP) ?? "{}") as Kept; } catch { return {}; } }, write = (k: Kept) => { try { localStorage.setItem(KEEP, JSON.stringify(k)); } catch { /* (no store: it begins anew each time) */ } };
 
 /** How long the graphics chip may work without a break (ms): where a break wouldn't be noticed, and at most. And how long a break has to be once it is held down (a third of a second isn't enough), and how often there may be one like that. */
-const SOON = 14000, LONGEST = 20500, DEEP = 650, SELDOM = 45000;
+const SOON = 10000, LONGEST = 20500, DEEP = 650, SELDOM = 30000;
 /** When the next picture is due. A screen that shows a hundred and twenty a second gets one for every second of them: sixty, evenly, are smoother than a hundred now and seventy then. */
 export class Beat {
   private last = -1e9; private prev = 0; private gaps: number[] = []; /** ms between two of the screen's pictures */ gap = 1000 / 60; /** the machine can't do it: half as many, but evenly */ half = false;
@@ -46,7 +46,7 @@ export class Beat {
    *  as one goes on. (Measured on an M2 Pro on 26 December, standing still and running, many times over: 23 seconds each time.) A break of an eighth of a second and it counts anew; one of a tenth isn't enough, and
    *  once it is held down it takes more than half a second. So it gets one in time: when nobody moves, if there is such a moment, at the latest after `LONGEST`. Only a break in which nothing at all is asked of it is one: what is being made beside the game
    *  waits (turns.ts, `quiet`), and it counts from when the chip is through with what it had (`through`). When the page is busy and no picture comes, the chip may well have been, too: that doesn't count. `rest`: how long it is (ms; 0: this machine needs none). */
-  rest = 0; /** the view stands still, or nobody says anything just now (whoever draws says so with every picture) */ still = false; private rested = -1e9; private deep = -1e9; private pause: { from: number; long: number; /** when it was last seen at work, and since when it has nothing to do */ busy: number; idle: number; done: () => boolean } | null = null;
+  rest = 0; /** the view stands still, or nobody says anything just now (whoever draws says so with every picture) */ still = false; /** something is being made or fetched just now: three breaks in fourteen that fell into such a moment didn't count, so the next one comes after half the time */ unsure = false; private rested = -1e9; private deep = -1e9; private pause: { from: number; long: number; /** when it was last seen at work, and since when it has nothing to do */ busy: number; idle: number; done: () => boolean } | null = null;
   /** Asks the card: what comes back says whether it is through with everything it has been sent so far. */ through: () => () => boolean = () => () => true;
   private stop(t: number, long: number) { this.pause = { from: t, long, busy: t, idle: 0, done: this.through() }; quiet(true); }
   /** Picture after picture comes late: it may be held down. A long break sets it free; if that wasn't it, there is too much to draw (false: there was one not long ago). */
@@ -54,7 +54,7 @@ export class Beat {
   /** `t`: the time the browser gives with each of the screen's pictures */
   due(t: number) {
     if (this.rest) {
-      const P = this.pause; if (P) { if (!P.idle) { if (P.done() || t - P.from > 90) P.idle = (P.busy + t) / 2; else P.busy = t; } if (t >= P.from && t - P.from < 1000 && (!P.idle || t - P.idle < P.long - 4)) return false; this.pause = null; this.rested = t; quiet(false); }
+      const P = this.pause; if (P) { if (!P.idle) { if (P.done() || t - P.from > 90) P.idle = (P.busy + t) / 2; else P.busy = t; } if (t >= P.from && t - P.from < 1000 && (!P.idle || t - P.idle < P.long - 4)) return false; this.pause = null; this.rested = this.unsure ? t - LONGEST / 2 : t; quiet(false); }
       else { if (t - this.last > 1000 && t - this.rested > 5000) this.rested = -1e9; /* (the first one, or nobody was looking: a break to begin with, nobody sees it there) */ if (t - this.rested > (this.still ? SOON : LONGEST)) { this.stop(t, this.rest); return false; } }
     }
     const d = t - this.prev; this.prev = t; if (d > 2 && d < 40) { this.gaps.push(d); if (this.gaps.length > 40) this.gaps.shift(); if (this.gaps.length > 9) this.gap = Math.min(1000 / 60, Math.max(4, [...this.gaps].sort((a, b) => a - b)[this.gaps.length >> 2])); /* (never more than a sixtieth: where the page is busy all the time, it hears of every second one only) */ }
@@ -67,7 +67,7 @@ export const BEAT = new Beat();
 
 export class Pace {
   /** what the learner has chosen, or null: by itself */ choice: Name | null; name: Name; /** which of POINTS */ px: number;
-  private was = 0; private n = 0; private late = 0; /** late through the page's own work */ private mine = 0; private long = false; private span = 0; private page = 0; private quiet = 0; private good = 0; private card: string; /** what suits this machine, by what it says of itself */ private fit: ReturnType<typeof guess>; /** how long it waits before it tries more again (s), and what it last tried and when */ private wait = 14; private tried = 0; private fixed = false; private poor = 0; /** how many of the last looks were bad */ private bad = 0; /** when it last tried the full beat again after half of it */ private bold = 0;
+  private was = 0; private n = 0; private late = 0; /** late through the page's own work */ private mine = 0; private long = false; private span = 0; private page = 0; private quiet = 0; private good = 0; private card: string; /** what suits this machine, by what it says of itself */ private fit: ReturnType<typeof guess>; /** how long it waits before it tries more again (s), and what it last tried and when */ private wait = 14; private tried = 0; private fixed = false; private poor = 0; /** how many of the last looks were bad */ private bad = 0; /** when it last tried the full beat again after half of it */ private bold = 0; /** the last two thirds of a second, for a chip that is held down */ private held = { n: 0, late: 0, mine: 0, span: 0, bad: 0 };
   constructor(private r: THREE.WebGLRenderer, private beat = BEAT) {
     const gl = r.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); this.card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); if (/apple/i.test(this.card) && /mac/i.test(navigator.userAgent)) { beat.rest = 126; const G = gl as WebGL2RenderingContext; beat.through = () => { const f = G.fenceSync(G.SYNC_GPU_COMMANDS_COMPLETE, 0); G.flush(); return () => { if (!f) return true; if (!G.isContextLost() && G.clientWaitSync(f, 0, 0) === G.TIMEOUT_EXPIRED) return false; G.deleteSync(f); return true; }; }; } const asked = new URLSearchParams(location.search).get("picture"), k = read(), same = k.card === this.card && Date.now() - (k.when ?? 0) < 12 * 3600000;
     this.fixed = !!asked && asked in KINDS; this.choice = this.fixed ? (asked as Name) : k.choice && k.choice in KINDS ? k.choice : null; const nav = navigator as Navigator & { deviceMemory?: number };
@@ -98,13 +98,17 @@ export class Pace {
   frame(t: number, calm: boolean, busy = false, page = 0, wait = 0, making = false) {
     this.points(); const d = t - this.was; this.was = t; if (d > 600 || d <= 0 || document.hidden) { this.good = 0; this.fresh(t, 1200); return; } if (t < this.quiet || this.fixed) return;
     this.n++; this.span += d; this.page += page; const own = wait > this.beat.ms * 0.3 || this.long; this.long = page > this.beat.ms * 0.95 || wait > this.beat.ms * 0.3; if (d > this.beat.ms * 1.3) { if (own) this.mine++; else this.late++; }
+    if (this.beat.rest) { // a Mac's chip that is held down: forty-odd pictures a second from one moment to the next, and it stays so. Two seconds of it, and it gets its long break (what is new to the card, or too much, comes and goes)
+      const H = this.held; H.n++; H.span += d; if (d > this.beat.ms * 1.3) { if (own) H.mine++; else H.late++; }
+      if (H.span > 700) { const m = H.span / H.n / this.beat.ms; H.bad = m > 1.2 && m < 2.6 && H.late > H.n * 0.25 && H.mine < H.n * 0.2 ? H.bad + 1 : 0; H.n = H.late = H.mine = H.span = 0; if (H.bad > 2) { H.bad = 0; if (this.beat.relieve(t)) { this.good = 0; this.fresh(t, 1200); return; } } }
+    }
     // (whose fault is a late picture? Where the page came to it late, or had worked too long at the one before, it is the page's own thread: something was being made. Fewer points would not help there, and it passes.
     //  And one long picture is a hitch, not a load: only where several come late is there too much to draw. While a place is still being made that takes a longer look: the card is busy with new things then, too)
     if (this.span < (making ? 2600 : 900) || this.n < 14) return; const share = this.late / this.n, mean = this.span / this.n / this.beat.ms, heavy = this.mine / this.n > 0.2 && this.page / this.n > this.beat.ms * 0.8;
     if ((share > (making ? 0.3 : 0.07) && this.late > 3) || (heavy && !making)) {
       // (a hitch, something that is looked at for the first time, makes a dozen late and is over: only what is bad twice in a row is too much. While it isn't clear yet it isn't good either)
       if (++this.bad < 2) { this.good = 0; this.fresh(t, 0); return; }
-      /* (a Mac's chip may be held down: that comes first, or it would draw less and less and at last half as often, for as long as one plays) */ if (!heavy && share > 0.35 && this.beat.relieve(t)) { this.good = 0; this.fresh(t, 1200); return; }
+      /* (a Mac's chip may be held down: that comes first, or it would draw less and less and at last half as often, for as long as one plays) */ if (!heavy && mean > 1.2 && this.beat.relieve(t)) { this.good = 0; this.fresh(t, 1200); return; }
       const k = mean > 1.9 ? 4 : mean > 1.45 ? 3 : mean > 1.2 ? 2 : 1; this.bad = 0; this.down(k, t); this.fresh(t, 700); return; } this.bad = 0;
     this.good = share < 0.03 && !making ? this.good + this.span / 1000 : Math.max(0, this.good - 2); this.fresh(t, 0); if (this.good > this.wait * (busy ? 1.5 : 1) && calm) { this.up(t); this.fresh(t, 700); }
   }
