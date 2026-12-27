@@ -1,4 +1,5 @@
-// The first visit's flight as a film (computers only). It begins the moment one starts, and the town is put up behind it: whatever that work costs, the film doesn't stutter, because the browser plays it beside the page.
+// The first visit's flight as a film (computers only). It begins once the town stands behind the title page's pictures (`begin`), and then nothing holds it up any more. The browser does play it beside the page, but not
+// beside the graphics card: that makes its own code for some three hundred programs on a first visit, and shows nothing at all while it is at one of them. A film begun at once showed 422 of its 1155 pictures, with stops of up to three seconds.
 // It is the look's own flight (arrival.ts), drawn picture by picture with all the time in the world, with what one hears on the way (tools/real/flight-film.mjs). So its second is the flight's second, and the game's words over it stay the same.
 // Where there is none, or it isn't here in time, or the browser can't play it smoothly, one flies live, as phones always do.
 import { audio } from "../audio";
@@ -18,17 +19,28 @@ export const askFlight = (at: string): Promise<string | null> => (asked ??= (asy
 })().catch(() => null));
 
 export class FlightFilm {
-  readonly el = document.createElement("video"); /** it has begun (and may be over) */ on = false; /** settles when it is over, or has been cut short */ readonly over: Promise<void>;
-  private end = () => {}; private gone = false; private watch = 0; private last = -1; private still = 0;
+  readonly el = document.createElement("video"); /** it could begin at once */ there = false; /** it has begun (and may be over) */ on = false; /** settles when it is over, or has been cut short */ readonly over: Promise<void>;
+  private end = () => {}; private gone = false; private watch = 0; private last = -1; private still = 0; private asked: Promise<boolean> | null = null;
   constructor(address: Promise<string | null>) {
     const v = this.el, root = document.documentElement; v.className = "real-flight"; v.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease"; v.playsInline = true; v.preload = "auto"; v.disablePictureInPicture = true; v.setAttribute("aria-hidden", "true"); v.tabIndex = -1; this.over = new Promise((ok) => (this.end = () => { root.classList.remove("real-film"); ok(); }));
     v.addEventListener("ended", () => this.end()); v.addEventListener("error", () => (this.on ? this.end() : this.cancel()));
-    void address.then(async (u) => { if (!u || this.gone) return; v.src = u; v.volume = Math.min(1, Math.max(0, audio.volume * audio.sounds)); v.muted = v.volume === 0; try { await v.play(); } catch { if (this.gone) return; v.muted = true; try { await v.play(); } catch { this.cancel(); return; } } if (this.gone) return; const go = () => { if (this.gone || this.on) return; this.on = true; v.style.opacity = "1"; root.classList.add("real-film"); /* (veil.ts: no line that grows, and one may cut it short) */ }; if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(go); else go();
-      /* (never for good: if it stands still while somebody looks at it, it is over) */ this.watch = window.setInterval(() => { if (document.hidden || v.ended) return; if (v.currentTime !== this.last) { this.last = v.currentTime; this.still = 0; } else if (++this.still > 7) { clearInterval(this.watch); if (this.on) this.end(); else this.cancel(); } }, 1000); });
+    /* (a first moment of it at once, unheard and unseen, while the click still counts: some browsers let it sound later only then, and its first picture is ready) */
+    void address.then(async (u) => { if (!u || this.gone) return; v.src = u; v.volume = 0; if (!(await this.play()) || this.gone) return; v.pause(); v.currentTime = 0; this.there = true; });
+  }
+  /** Plays, with its sound where the browser lets it. */
+  private async play() { const v = this.el; try { await v.play(); return true; } catch { if (this.gone) return false; v.muted = true; try { await v.play(); return true; } catch { this.cancel(); return false; } } }
+  /** Everything is ready behind it: it begins. False: there is none (yet), one flies live. */
+  begin(): Promise<boolean> {
+    return (this.asked ??= (async () => {
+      if (this.gone || !this.there) { this.cancel(); return false; } const v = this.el; v.volume = Math.min(1, Math.max(0, audio.volume * audio.sounds)); if (v.volume === 0) v.muted = true; if (!(await this.play()) || this.gone) return false;
+      await new Promise<void>((ok) => { const go = () => { ok(); if (this.gone || this.on || late) return; this.on = true; v.style.opacity = "1"; document.documentElement.classList.add("real-film"); /* (veil.ts: no line that grows, and one may cut it short) */ }; let late = false; if (!v.requestVideoFrameCallback) return go(); v.requestVideoFrameCallback(go); setTimeout(() => { late = !this.on; ok(); }, 5000); });
+      if (!this.on) { this.cancel(); return false; }
+      /* (never for good: if it stands still while somebody looks at it, it is over) */ this.watch = window.setInterval(() => { if (document.hidden || v.ended) return; if (v.currentTime !== this.last) { this.last = v.currentTime; this.still = 0; } else if (++this.still > 7) { clearInterval(this.watch); this.end(); } }, 1000); return true;
+    })());
   }
   /** The flight's second. */
   get t() { return this.el.currentTime; }
-  /** The town is ready and the film hasn't begun: one flies live. */
+  /** The town is ready and the film isn't there: one flies live. */
   cancel() { if (this.on) return; this.dispose(); this.end(); }
   /** Enough of it: the picture stands, its sound goes. */
   skip() { if (!this.on || this.gone) return; const v = this.el, from = v.volume; v.pause(); v.volume = from; this.end(); }

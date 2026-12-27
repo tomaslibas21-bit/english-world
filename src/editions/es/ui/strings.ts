@@ -174,6 +174,7 @@ export const STRINGS: Record<string, string> = {
   "Išsaugoti kortelėse": "Save to cards",
   "Tavo kortelėse": "In your cards",
   "Įkeliama…": "Loading…",
+  "Pirmą kartą tai trunka kiek ilgiau…": "The first time takes a little longer…",
   "Šiandien frazės lentoje nėra.": "No phrase is posted today.",
   "Nepavyko paleisti garso įrašo": "Audio unavailable",
   "Kortelė išsaugota tik šiam kartui.": "Card saved for this visit only.",
