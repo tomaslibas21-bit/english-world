@@ -23,6 +23,8 @@ html[data-look="film"] {
 html[data-look="film"] :is(.hud, .tag-layer) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 html[data-look="film"] .hud :is(input, textarea) { user-select: text; -webkit-user-select: text; }
 html[data-look="film"] body { font-weight: 500; }
+/* (a button whose own sheet names no border has the browser's, and that is white in a dark scheme) */
+:where([data-look="film"] button) { border-style: solid; border-color: var(--line); }
 
 /* ---------- walking: almost nothing on the picture ---------- */
 [data-look="film"] .objective-card, [data-look="film"] .cave-card {
@@ -365,10 +367,14 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .cenote-tour-card > [role="status"] { background: rgba(255, 255, 255, .08); }
 [data-look="film"] .cenote-tour-look-hint { background: var(--glass); color: var(--ink); }
 
+/* the small tick beside what was right, the small arrow beside what is to be tried again, in every game (on paper these names are paper's own) */
+[data-look="film"] .kit-feedback { background: var(--g-good-bg); color: var(--g-good-fg); }
+[data-look="film"] .kit-feedback[data-feedback="retry"] { background: var(--g-warn-bg); color: var(--g-warn-fg); }
+
 /* ---------- making the orders at the café's counter: dark like the talks, with a café's orange and gold on it (its own sheet is cream and coffee) ---------- */
 [data-look="film"] .barista-panel { color: var(--ink); background: var(--panel); border-color: var(--line); box-shadow: 0 8px 26px -10px #000b; }
 [data-look="film"] .barista-cue::before { background: var(--panel); border-color: var(--line); }
-[data-look="film"] .barista-landing .kit-feedback { background: var(--g-good-bg); border-color: var(--g-good-fg); color: var(--g-good-fg); }
+[data-look="film"] .barista-landing .kit-feedback { border-color: var(--g-good-fg); }
 [data-look="film"] .barista-listen-actions button { background: var(--accent-soft); color: var(--accent-strong); }
 [data-look="film"] .barista-order-text li + li { border-top-color: var(--line); }
 [data-look="film"] :is(.barista-order-text, .barista-turn, .barista-choice, .barista-chip) small { color: var(--ink-soft); }
