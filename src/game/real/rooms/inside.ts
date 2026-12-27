@@ -236,7 +236,7 @@ export class Inside {
       seat.step(h, dt, !!c); this.speed = seat.speed; this.turn = seat.spin;
     }
     const who = chat ? actors.find((a) => a.id === chat.id) : undefined; { const A = this.eyes, M = h.move; M.open = false; M.desk = who || h.pose || this.speed > 0.05 ? null : deskAt(this.desks, v, f); M.glance = A.update(dt, v, h.height * 0.93, f, this.speed, !who && !this.ring && !this.back && !h.pose, () => this.around(v, actors), R.ground.free); if (!who) M.mood.greet = A.nod; }
-    for (const a of actors) { const s = this.stand.get(a.id), one = s && this.folk?.people.find((p) => p.s === s); if (!one || !s) continue; if (this.cast?.get(a.id)) { one.x = 1e4; continue; } one.x = a.ch.root.position.x; one.z = a.ch.root.position.z; one.rot = a.ch.root.rotation.y; const speaks = (a.ch.talking ?? 0) > 0; if (s.seat === undefined) s.move = speaks ? "talkA" : (standIn(a.id).move ?? "wait"); }
+    for (const a of actors) { const s = this.stand.get(a.id), one = s && this.folk?.people.find((p) => p.s === s); if (!one || !s) continue; if (this.cast?.get(a.id)) { one.x = 1e4; continue; } one.x = a.ch.root.position.x; one.z = a.ch.root.position.z; one.rot = R.spec.faces?.[a.id] ?? a.ch.root.rotation.y; const speaks = (a.ch.talking ?? 0) > 0; if (s.seat === undefined) s.move = speaks ? "talkA" : (standIn(a.id).move ?? "wait"); }
     // (two may share a place, as those one can have dinner with: only whom the game has there today is seen)
     if (actors.length) for (const [id2, s] of this.stand) if (!actors.some((a) => a.id === id2)) { const one = this.folk?.people.find((p) => p.s === s); if (one) one.x = 1e4; }
     const screen = who && R.spec.screens?.[useStore.getState().conv.npcId]; this.film.screen = !!screen;

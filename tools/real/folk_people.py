@@ -28,6 +28,8 @@ belly: stomach/stomach-pregnant-incr
 hips: hip/hip-scale-horiz-incr
 trained: torso/torso-vshape-incr
 strong arms: arms/l-upperarm-fat-incr
+full bust: breast/female-young-averagemuscle-averageweight-maxcup-maxfirmness
+firm bust: breast/female-young-averagemuscle-averageweight-averagecup-maxfirmness
 """.strip().split("\n"))}
 SIZES = {k.strip(): {a: float(b) for a, b in zip(v.split()[::2], v.split()[1::2])} for k, v in (l.split(":") for l in """
 oval: jaw_w -3 chin_w -2
@@ -78,7 +80,7 @@ FOLK = {
     "ines": who(F, .18, .50, 1.70, "dark", "#7a5238", "oval .3, lips .5, cheekbones .4, broad nose .3", H("curls", locks=130, long=.24, curl=(.0075, .046), clear=1), "#17120f", ("dress", "#d8447a", dict(hem=.33, flare=1.2)), None, ("sandal", "#b98a5a"), ["earrings"]),
     "pili": who(F, .36, .58, 1.60, "mix", "#c68e63", "round .4, cheeks .2, big eyes .3, short nose .3", H("bun", part=0.), "#3b2618", ("blouse", "#e9f0ea"), ("skirt", "#b5442f", dict(hem=.35)), ("flat", "#6b4a32"), ["earrings"]),
     "surf": who(F, .05, .42, 1.68, "mx", "#a06a42", "oval .3, cheekbones .5, wide mouth .4", H("braid", long=.24), "#3a2a1f", ("tee", "#ee5f38", dict(ease=.35, sleeve=.5)), ("shorts", "#17708a"), None, ["earrings"], muscle=.7),
-    "itzel": who(F, .08, .44, 1.58, "maya", "#a8714a", "round .3, cheekbones .5, eyes up .6, lips .3", H("long", part=.0, long=.40), "#15100d", ("blouse", "#f6f1e6"), ("trousers", "#6e7f5c", dict(wide=1.1, low=.10)), ("sandal", "#8a5f3c"), ["earrings"]),
+    "itzel": who(F, .08, .44, 1.58, "maya", "#a8714a", "round .3, cheekbones .5, eyes up .6, lips .3, firm bust .5, full bust .42", H("long", part=.0, long=.40), "#15100d", ("blouse", "#f6f1e6"), ("trousers", "#6e7f5c", dict(wide=1.1, low=.10)), ("sandal", "#8a5f3c"), ["earrings"]),
     "vera": who(F, .14, .48, 1.72, "cafe", "#8c5a3a", "long face .3, lips .4, narrow nose .2, big eyes .4", H("mane", long=.15), "#1a130f", ("shirt", "#dfe6ea", dict(vee=.16)), ("trousers", "#2f3a48", dict(wide=.9)), ("sneaker", "#efece4"), ["earrings"]),
     # ---- older women
     "maggie": who(F, .78, .50, 1.63, "pale", "#d6a988", "oval .3, aged .3, thin lips .3, narrow nose .2", H("pixie", part=-.02), "#cfc7bf", ("tee", "#5570a4", dict(ease=.9)), ("trousers", "#ece0cc", dict(wide=1.1)), ("loafer", "#8a6a4a"), ["glasses", "earrings"], age=.7),
@@ -88,7 +90,7 @@ FOLK = {
     "tona": who(F, .95, .64, 1.50, "maya", "#9c6a4e", "round .5, aged .6, cheeks .3, broad nose .3", H("bun", part=0., big=.024), "#e2ddd6", ("huipil", "#c894ae"), ("skirt", "#4b2a47", dict(hem=.28, flare=.9)), ("flat", "#2f2622"), [("shawl", "#60498d"), "earrings"], age=1.),
     # ---- young men
     "luis": who(M, .13, .44, 1.76, "mx", "#a0694a", "long face .3, strong chin .3, big eyes .3", H("side", part=.022), "#1c1714", ("tee", "#f1ece0", dict(ease=.9)), ("trousers", "#35506e", dict(wide=.8, taper=.95)), ("sneaker", "#e6e0d4"), muscle=.62, stubble=.45),
-    "mark": who(M, .22, .56, 1.78, "mix", "#bd855a", "square .4, wide chin .2, big eyes .2", H("short"), "#2a1f18", ("tee", "#d8562f", dict(ease=1.0)), ("shorts", "#4a5a6a"), ("sneaker", "#3a4048"), muscle=.66, beard=.85),
+    "mark": who(M, .22, .56, 1.78, "mix", "#bd855a", "square .4, wide chin .2, big eyes .2", H("short"), "#2a1f18", ("tee", "#d8562f", dict(ease=1.0)), ("shorts", "#4a5a6a"), ("sneaker", "#3a4048"), muscle=.66, beard=.85, calm={"mouth-corner-puller": .74, "eye-left-slit": .26, "eye-right-slit": .26, "eyebrows-left-up": .26, "eyebrows-right-up": .26, "eyebrows-left-inner-up": .14, "eyebrows-right-inner-up": .14}),  # (he smiles, with his eyes too)
     "rene": who(M, .28, .56, 1.74, "dark", "#6e4630", "broad nose .4, lips .4, square .2", H("crop"), "#15110f", ("shirt", "#f3e2b8", dict(vee=.15)), ("trousers", "#5c5648", dict(wide=1.0)), ("loafer", "#5a3f2a"), muscle=.6, beard=.9),
     "gael": who(M, .05, .40, 1.80, "pale", "#d9a783", "long face .4, strong chin .3, narrow nose .2, wide mouth .3", H("mane", long=.13, locks=100), "#8a6236", ("tee", "#2a8f9d", dict(ease=.8)), ("shorts", "#e0a13a", dict(wide=1.3)), ("sandal", "#4a3a2c"), muscle=.70, stubble=.5),
     "teo": who(M, .08, .42, 1.72, "maya", "#a4704a", "oval .3, cheekbones .4, lips .2, big ears .2", H("curly"), "#17110e", ("tee", "#7d9a6a", dict(ease=1.0)), ("trousers", "#c4b08a", dict(wide=1.0)), ("sneaker", "#f0ede6"), muscle=.56),

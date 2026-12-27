@@ -10,6 +10,7 @@ export const GRIPS = {
   rest: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], open: [-10, -14, -14, -20, -18, -24, -18, -24, -8, -12, -6, 4], point: [-8, -14, 40, 62, 44, 62, 44, 58, 26, 22, 24, 0],
   /** at one's side: each finger a little more bent than the one before, close together, the thumb in */ hang: [4, 10, 9, 17, 15, 24, 21, 30, 16, 14, 8, -3],
   /** nothing to do: the fingers lie close together, each a little more bent than the one before, the thumb beside them */ loose: [-14, -14, -14, -12, -12, -8, -10, -4, 8, 26, 6, 9.5],
+  /** the same, quite at ease: the fingers bend as they do when nobody thinks of them */ eased: [-9, -4, -7, 0, -3, 5, 0, 10, 8, 24, 7, 8.5],
   /** round a stick, a railing */ stick: [44, 50, 52, 58, 54, 58, 52, 56, 28, 12, 16, 0], fist: [62, 74, 62, 74, 60, 74, 58, 72, 34, 22, 26, 0],
   /** round a cup or a glass */ cup: [22, 30, 24, 32, 24, 32, 24, 30, 44, -6, 10, 2], /** a phone lying in the hand */ phone: [12, 26, 14, 30, 16, 34, 18, 38, 30, -4, 12, 2],
   /** both hands over the keys */ keys: [4, 18, 6, 18, 6, 16, 6, 16, 8, 0, 6, 5],

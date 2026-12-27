@@ -12,23 +12,25 @@ from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 # ID: whose photographs; `paint`: the hair in another colour (its middle, its darkest and its lightest as shares of that, in light); `light`: how the talk's picture was exposed and how bright it was there
 # (None: lit by the game alone, for people outdoors); `twice`: no picture of the talk, the one from in front stands in for it; the rest: hair_relief.py's own settings
-KIND = dict(edge=16.)  # (mm: where hair lies that much further back than the face beside it, it does not come forward to the face's edge)
+KIND = dict(beside=16.)  # (mm: where hair lies that much further back than the face beside it, it does not come forward to the face's edge)
 DRAWN = {
-    "rita": dict(of="rita", light=(23.67, .2445), set=dict(lighter=1.5, hide=.5, over=11., ring=(44., 10.))),
-    "nora": dict(of="nora", light=(23.67, .2445), set=dict(over=11., ring=(8., 5.))),
-    "brooks": dict(of="brooks", light=(23.67, .2445), twice=1.4, set=dict(over=15., ring=(8., 5.))),
-    "emma": dict(of="nora", light=(23.67, .2445), paint=("#4b3022", .25, 3.6), set=dict(hue=(1., 1.), lighter=.62, sober=1., over=3., ring=(8., 5.))),
-    "lucy": dict(of="denise", light=None, paint=("#241b18", .25, 3.4), set=dict(sober=.8, loose=1, gain=.62, over=12., ring=(34., 14.))),
+    "rita": dict(of="rita", light=(23.67, .2445), set=dict(lighter=1.5, hide=.5, cloth_over=11., ring=(44., 10.))),
+    "nora": dict(of="nora", light=(23.67, .2445), set=dict(cloth_over=11., ring=(8., 5.))),
+    "brooks": dict(of="brooks", light=(23.67, .2445), twice=1.4, set=dict(cloth_over=15., ring=(8., 5.))),
+    "kate": dict(of="chloe", light=(23.67, .2445), paint=("#6d4f3a", .30, 3.6), set=dict(hue=(.98, 1.16), cloth_over=11., ring=(8., 5.))),
+    "emily": dict(of="priya", light=(23.67, .2445), paint=("#523529", .28, 3.6), set=dict(hue=(1., 1.), parted=None, lay=None, roots=0, lighter=2.4, cloth_over=11., ring=(8., 5.))),
+    "renata": dict(of="denise", light=None, paint=("#63412c", .27, 3.6), set=dict(sober=.75, loose=1, gain=.9, cloth_over=12., ring=(8., 5.))),
+    "sophie": dict(of="mia", light=None, twice=1.4, paint=("#231712", .25, 3.6), set=dict(bulk=(16, 26), sober=.8, loose=1, gain=.62, cloth_over=8., ring=(34., 14.))),
 }
 lin, srgb = P.lin, P.srgb; W3 = np.array([.0722, .7152, .2126], np.float32)
 def paint(d, colour, low, high):
-    """How each hair lies and shines stays: its order from dark to light, with another middle."""
+    """How each hair lies and shines stays: its order from dark to light, with another middle. (Of the picture itself a margin round the hair, too: a red blouse behind it made its ends red.)"""
     c = colour.lstrip("#"); mid = lin(np.array([int(c[i:i + 2], 16) for i in (4, 2, 0)]) / 255.).astype(np.float32)
     for f in sorted(glob.glob(d + "/*-hair.png")):
         n = f[:-9]; I = cv2.imread(f).astype(np.float32); a = cv2.imread(n + "-hair-a.png", 0).astype(np.float32) / 255. if os.path.exists(n + "-hair-a.png") else np.clip((252 - I.min(2)) / 110., 0, 1); a3 = a[..., None]
         l = np.log(np.maximum(lin(np.clip((I - 254 * (1 - a3)) / np.maximum(a3, .12), 0, 255) / 255.) @ W3, 1e-4)); q = np.percentile(l[a > .9], [2, 50, 98]); new = lambda l: (lambda t: srgb(np.clip(mid * np.where(t < 0, low ** (-t), high ** np.maximum(t, 0))[..., None], 0, 1)) * 255)(np.interp(l, q, [-1, 0, 1]))
         cv2.imwrite(f, np.clip(new(l) * a3 + 254 * (1 - a3), 0, 255).astype(np.uint8))
-        if os.path.exists(n + ".png"): V = cv2.imread(n + ".png").astype(np.float32); m = np.clip((cv2.resize(a, V.shape[1::-1], interpolation=cv2.INTER_AREA) - .35) / .4, 0, 1)[..., None]; cv2.imwrite(n + ".png", np.clip(V * (1 - m) + new(np.log(np.maximum(lin(V / 255.) @ W3, 1e-4))) * m, 0, 255).astype(np.uint8))
+        if os.path.exists(n + ".png"): V = cv2.imread(n + ".png").astype(np.float32); m = cv2.GaussianBlur((cv2.dilate(cv2.resize(a, V.shape[1::-1], interpolation=cv2.INTER_AREA), np.ones((V.shape[0] // 90 | 1,) * 2)) > .1).astype(np.float32), (0, 0), 3)[..., None]; cv2.imwrite(n + ".png", np.clip(V * (1 - m) + new(np.log(np.maximum(lin(V / 255.) @ W3, 1e-4))) * m, 0, 255).astype(np.uint8))
 def bend(who, d, V, ears, talk):
     """At every height the face's edge in the picture goes to where this head has it, and with it the hair beside it; 6 to 12 cm away nothing moves any more."""
     r = H.fit(who, None); Vs, fg, Qs, _ = P.cameras(who, os.path.dirname(d), r); Lm = face_shape.at(V); ov = np.array(P.OVAL); W = Vs[0].shape[1]; sheet = cv2.imread(f"{d}/look.png")
@@ -54,15 +56,19 @@ def bend(who, d, V, ears, talk):
 def make(who, out, photos, work):
     T = DRAWN[who]; d = f"{work}/photo/{who}"; os.makedirs(d, exist_ok=True); os.makedirs(f"{work}/gb", exist_ok=True); [shutil.copy(f, d) for k in ("look", "talk") for f in glob.glob(f"{photos}/{T['of']}/{k}*")]
     if "twice" in T:
-        z = T["twice"]; [cv2.imwrite(f"{d}/talk{t}.png", cv2.resize(cv2.imread(f"{d}/look0{t}.png", cv2.IMREAD_UNCHANGED), None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC)) for t in ("", "-hair", "-hair-a")]; m = np.load(f"{d}/look0.npy"); m[:, :2] *= z; np.save(f"{d}/talk.npy", m)
+        z = T["twice"]; [cv2.imwrite(f"{d}/talk{t}.png", cv2.resize(cv2.imread(f"{d}/look0{t}.png", cv2.IMREAD_UNCHANGED), None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC)) for t in ("", "-hair", "-hair-a") if os.path.exists(f"{d}/look0{t}.png")]; m = np.load(f"{d}/look0.npy"); m[:, :2] *= z; np.save(f"{d}/talk.npy", m)
     if "paint" in T: paint(d, *T["paint"])
+    if "paint" in T:  # (the sheet of the four is what the tool reads)
+        S = cv2.imread(f"{d}/look.png"); W = S.shape[1] // 4
+        for i in range(4): v = cv2.imread(f"{d}/look{i}.png"); S[:, i * W:(i + 1) * W] = cv2.resize(v, (W, S.shape[0]), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(f"{d}/look.png", S)
     j = f"{work}/gb/{who}.json"; json.dump(dict(ev=T["light"][0], bright=T["light"][1]), open(j, "w")) if T["light"] else os.path.exists(j) and os.remove(j)
     # ---- the drawn head as if it had been fitted: its points, its ears (the free body's own), the lobe
     CAST[who]["head"] = None  # (also of whoever has a head after photographs in heads/ that the game does not use)
     b = cast_body.make(CAST[who])[0] * 1000.; e = b[group("helper-l-eye")]; o = np.array([0, (e[:, 1].max() + e[:, 1].min()) / 2, (e[:, 2].max() + e[:, 2].min()) / 2 + np.ptp(e[:, 1]) / 2 + .5]); V = (b - o)[:H.N]; m = np.linalg.norm(target("ears/l-ear-scale-incr")[:H.N], axis=1); l = np.where(m > m.max() * .25)[0]; r = face_shape.MIRROR[l]; ears = np.zeros(H.N, bool); ears[np.r_[l, r]] = True
     class Fitted(dict): files = property(lambda s: list(s))
     fitted = Fitted(o=o, zc=np.array(H.head_middle(b - o)), ear=np.stack([V[l], V[r]]) * 100, lobe=V[l][V[l, 1].argmin()] + o * [0, 1, 1]); load = np.load; np.load = lambda f, *a, **k: fitted if str(f).endswith(f"/heads/{who}.npz") else load(f, *a, **k); H.fit = lambda *a, **k: dict(U=V.copy(), o=o)
-    HAIR[who] = {**HAIR[T["of"]], **KIND, **T["set"], "views": ("talk", "look1", "look2", "look3")}; R.HEADS = {**R.HEADS, who: R.HEADS.get(T["of"], {})}; bend(who, d, V, ears, True)
+    HAIR[who] = {k: v for k, v in {**HAIR[T["of"]], **KIND, **T["set"], "views": ("talk", "look1", "look2", "look3")}.items() if v is not None}; R.HEADS = {**R.HEADS, who: R.HEADS.get(T["of"], {})}; bend(who, d, V, ears, True)
     im = np.zeros((512, 1024, 3), np.uint8); im[:] = (0x78, 0x9a, 0xcd); cv2.imwrite(f"{out}/{who}-face.webp", im, [cv2.IMWRITE_WEBP_QUALITY, 95])  # (relief.py reads the light of the views off the skin's sheet: here one even colour)
     R.make(who, out, f"{work}/photo")
 if __name__ == "__main__": make(*sys.argv[1:5])

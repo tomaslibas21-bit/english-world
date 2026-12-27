@@ -35,16 +35,18 @@ function onTop(T: number[], x: number, z: number): number {
 
 export class Talkers {
   private all = new Map<string, One>(); private turns = new Turns(); private gone = false; private n = 0;
-  private desks = new Map<object, { y: number; z: number } | null>();
+  private desks = new Map<string, { y: number; z: number } | null>();
   /** (the desks are looked for at once: later the room's shapes are on the graphics card only) */
-  constructor(private r: THREE.WebGLRenderer, private tier: Tier, private room: RoomStage) { const L = room.plan.npcs, tops = flats(room.group, L); L.forEach((p, i) => this.desks.set(p, this.desk(p, tops[i]))); }
+  constructor(private r: THREE.WebGLRenderer, private tier: Tier, private room: RoomStage) { const L = room.plan.npcs.map((p) => ({ ...p, rot: this.faces(p.npc, p.rot) })), tops = flats(room.group, L); L.forEach((p, i) => this.desks.set(p.npc, this.desk(p, tops[i]))); }
+  /** Which way they look: as the game has them, or as their chair stands in this room. */
+  private faces(id: string, rot: number) { return this.room.spec.faces?.[id] ?? rot; }
   get(id: string) { return this.all.get(id)?.n; }
   /** What stands under the feet: for the soft shadow on the floor. */
   get roots() { return [...this.all.values()].map((o) => o.n.root); }
   /** Makes them one after the other. Done when the first is there and `wait` ms are over, or all are. */
   async make(wait = 2500): Promise<void> {
     const { makeNpc, isCast, awaited } = await import("../cast"), P = this.room.plan, L = P.npcs.filter((n) => isCast(n.npc)).sort((a, b) => Math.hypot(a.x - P.spawn.x, a.z - P.spawn.z) - Math.hypot(b.x - P.spawn.x, b.z - P.spawn.z)), t0 = performance.now(); if (!L.length) return; awaited(this.tier, L.map((n) => n.npc));
-    await new Promise<void>((ok) => { void (async () => { for (const p of L) { if (this.gone) break; try { const n = await makeNpc(this.r, this.tier, p.npc, this.room.field ?? undefined); await breath(); if (this.gone) { n.dispose(); break; } n.root.position.set(p.x, 0, p.z); n.root.rotation.y = p.rot; const free = stands(p.npc), desk = free ? null : this.desks.get(p) ?? null; if (free) n.life.stand = "hang"; n.place = p.sit ? { pose: "sit", seat: p.seat ?? 0.48, desk: desk ?? undefined } : desk ? { pose: "counter", desk } : { pose: "stand" }; if (!desk) n.work = null; await warm(this.r, this.tier === "pc", n.root, this.room.scene, new THREE.PerspectiveCamera()); if (this.gone) { n.dispose(); break; } this.room.scene.add(n.root); n.shadow(this.r); this.all.set(p.npc, { n, work: n.work, voice: new Voice(), line: null, gaze: new THREE.Vector3(), t: p.x * 3 + p.z }); } catch (e) { console.warn("cast", p.npc, e); } if (performance.now() - t0 > wait) ok(); } ok(); })(); });
+    await new Promise<void>((ok) => { void (async () => { for (const p of L) { if (this.gone) break; try { const n = await makeNpc(this.r, this.tier, p.npc, this.room.field ?? undefined); await breath(); if (this.gone) { n.dispose(); break; } n.root.position.set(p.x, 0, p.z); n.root.rotation.y = this.faces(p.npc, p.rot); const free = stands(p.npc), desk = free ? null : this.desks.get(p.npc) ?? null; if (free) n.life.stand = "hang"; n.place = p.sit ? { pose: "sit", seat: p.seat ?? 0.48, desk: desk ?? undefined } : desk ? { pose: "counter", desk } : { pose: "stand" }; if (!desk) n.work = null; await warm(this.r, this.tier === "pc", n.root, this.room.scene, new THREE.PerspectiveCamera()); if (this.gone) { n.dispose(); break; } this.room.scene.add(n.root); n.shadow(this.r); this.all.set(p.npc, { n, work: n.work, voice: new Voice(), line: null, gaze: new THREE.Vector3(), t: p.x * 3 + p.z }); } catch (e) { console.warn("cast", p.npc, e); } if (performance.now() - t0 > wait) ok(); } ok(); })(); });
   }
   /** The counter or table before them: how high, and how far off its edge is. */
   private desk(p: { x: number; z: number; rot: number; sit?: boolean }, T: number[]): { y: number; z: number } | null {
@@ -55,7 +57,7 @@ export class Talkers {
   update(dt: number, cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3, actors: Speaker[], chat: string | null, /** somebody else moves these just now */ not?: ReadonlySet<string>, /** on which side of whom one talks with the camera is not */ side = 0) {
     if (!this.all.size) return; this.n++; view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let i = 0;
     for (const [id, o] of this.all) { if (not?.has(id)) continue;
-      const { n } = o, a = actors.find((q) => q.id === id); i++; if (!a && actors.length) { n.root.visible = false; continue; } if (a) { n.root.position.set(a.ch.root.position.x, 0, a.ch.root.position.z); n.root.rotation.y = a.ch.root.rotation.y; } const mine = chat === id, off = Math.hypot(me.x - n.root.position.x, me.z - n.root.position.z), near = mine || off < 2.6;
+      const { n } = o, a = actors.find((q) => q.id === id); i++; if (!a && actors.length) { n.root.visible = false; continue; } if (a) { n.root.position.set(a.ch.root.position.x, 0, a.ch.root.position.z); n.root.rotation.y = this.faces(id, a.ch.root.rotation.y); } const mine = chat === id, off = Math.hypot(me.x - n.root.position.x, me.z - n.root.position.z), near = mine || off < 2.6;
       const line = o.voice.read(dt, a?.ch, id), says = !!line; if (line !== o.line) { o.line = line; n.say(line, o.voice.clock); } n.life.turn = mine ? this.turns.read(dt, says) : null;
       ball.center.copy(n.root.position).setY(0.9); const was = n.root.visible; n.root.visible = view.intersectsSphere(ball); o.t += dt; if (!n.root.visible) continue;
       // (from afar they see to their work, or look about; whoever comes near is looked at)

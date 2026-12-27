@@ -80,3 +80,11 @@ the neck. Square format, not cropped, not moved, not scaled, so that it can be l
 
 **6. The mark.** "Left (two views): a photo-like target of an invented woman. Right: a frame out of our real-time 3D browser game … Be a strict judge of the right picture only. 1) From 0 to 10: could the woman
 on the right be a real person? 2) From 0 to 10: is she the same person as on the left? 3) The six things that most give away that she is computer-made …" Marks swing by about 0.3.
+
+**7. A head after somebody's film** (27 December, six of them: `emma`, `jordan`, `lucy`, `russo`, `walter`, `frank`). The talk films had given these people faces the owner liked better than the drawn ones ("more like in the video"). The first picture of the clip went
+to Google Gemini (Nano Banana 3): the same invented person, three portraits as under 2 (hair tied back, flat light, slightly smiling where the film does), as one wide picture or one by one. Then as under "From pictures to files", without a photograph of the talk: `head_fit.py`, `head_skin.py`, `cast.py`
+(settings in `heads.py`; `evenly`, `even_sides`, `neck`: the light of these pictures is less flat than that of the ChatGPT ones and is taken out by them).
+- Their hair: one picture with four views in a grid (front, half turned, side, back) with the hair as in the film, and the same picture again with only the hair in it, everything else white (grey and white hair: flat blue). `sheet4.py` cuts both up and lays them on each other, then `hair_relief.py ID`.
+  `uneven=1` only for hair that hangs on one side (a braid): the views from the other side are the mirrored ones; `joins`: how high the front view's braid still belongs to the mirrored side.
+- `pale` (`relief.ts`): the ends of such hair were cut out before white; where they stand before light skin or a wall their edge is made darker.
+- A moustache that the portraits don't have comes from another picture of the head: `moustache.py`.

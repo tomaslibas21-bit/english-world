@@ -52,6 +52,12 @@ neck: neck/neck-scale-horiz-incr
 thin neck: neck/neck-scale-horiz-decr
 bust: breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness
 old bust: breast/female-old-averagemuscle-averageweight-maxcup-averagefirmness
+full bust: breast/female-young-averagemuscle-averageweight-maxcup-maxfirmness
+firm bust: breast/female-young-averagemuscle-averageweight-averagecup-maxfirmness
+near bust: breast/breast-dist-decr
+round bust: breast/breast-point-decr
+thin arms: arms/l-upperarm-fat-decr arms/l-lowerarm-fat-decr
+narrow shoulders: torso/measure-shoulder-dist-decr
 """.strip().split("\n"))}
 # what a word means in millimetres on the face (face_shape.py), for each whole 1 of it
 SIZES = {k.strip(): {a: float(b) for a, b in zip(v.split()[::2], v.split()[1::2])} for k, v in (l.split(":") for l in """
@@ -156,7 +162,7 @@ CAST = {
                face=dict(face_w=132.5, cheek_w=120, jaw_w=95.5, chin_w=35.5, eye_len=34.5, eye_open=13.5, eye_gap=33.5, eye_tilt=7, eye_nose=41.5, nose_w=33.5, nose_mouth=12.5, mouth_w=53, lip_up=7.9, lip_low=10, mouth_chin=31.5)),
     "sam": who(M, .10, .45, .58, 1.80, "mix", "oval .2, long face .2, narrow head .2, strong chin .2, cheekbones .35, narrow nose .25, wide mouth .35, big eyes .4, trained .2",
                face=dict(face_w=141.5, cheek_w=129, jaw_w=110.5, chin_w=44.5, eye_len=34, eye_open=11.6, eye_gap=35.5, eye_tilt=3, eye_nose=44, nose_w=35, nose_mouth=14, mouth_w=54.5, lip_up=6.2, lip_low=8.6, mouth_chin=39.5)),
-    "emma": who(F, .07, .42, .50, 1.67, "mx", "oval .5, cheekbones .45, narrow chin .3, narrow nose .4, narrow wings .25, lips .4, wide mouth .4, big eyes .6, eyes up .5",
+    "emma": who(F, .07, .36, .48, 1.67, "mx", "oval .5, cheekbones .45, narrow chin .3, narrow nose .4, narrow wings .25, lips .4, wide mouth .4, big eyes .6, eyes up .5, firm bust .4, full bust .55, near bust .35, round bust 1.0, thin arms .25", smooth=24,
                face=dict(face_w=131.5, cheek_w=120.5, jaw_w=94.5, chin_w=35.5, eye_len=33.5, eye_open=13.5, eye_gap=34.5, eye_tilt=7, eye_nose=41.5, nose_w=32.5, nose_mouth=12.5, mouth_w=52.5, lip_up=8.3, lip_low=10.5, mouth_chin=31)),
     # ---- standing
     "jessie": who(F, .14, .52, .52, 1.66, "mix", "oval .3, round .2, cheekbones .45, narrow chin .2, narrow nose .3, lips .35, wide mouth .5, big eyes .55, eyes up .5, strong arms .1",
@@ -165,7 +171,7 @@ CAST = {
                face=dict(face_w=140.5, cheek_w=133.5, jaw_w=120, chin_w=49.5, eye_len=31, eye_open=9.7, eye_gap=31, eye_tilt=-1, eye_nose=45, nose_w=38, nose_mouth=14, mouth_w=56.5, lip_up=5.2, lip_low=7.6, mouth_chin=45.5)),
     "denise": who(F, .32, .50, .50, 1.66, "dark", "oval .4, cheekbones .45, aged .1, broad nose .1, lips .35, wide mouth .35, big eyes .4, eyes up .3, lean face .1",
                face=dict(face_w=133, cheek_w=120.5, jaw_w=99, chin_w=38.5, eye_len=33, eye_open=12.1, eye_gap=32, eye_tilt=5, eye_nose=41.5, nose_w=36.5, nose_mouth=12.5, mouth_w=52.5, lip_up=8.3, lip_low=10.5, mouth_chin=36.5)),
-    "diaz": who(F, .10, .44, .58, 1.66, "mx", "oval .4, cheekbones .4, narrow chin .15, narrow nose .2, lips .25, wide mouth .2, big eyes .5, eyes up .35, bust .42",
+    "diaz": who(F, .10, .44, .58, 1.66, "mx", "oval .4, cheekbones .4, narrow chin .15, narrow nose .2, lips .25, wide mouth .2, big eyes .5, eyes up .35",
                face=dict(face_w=132.5, cheek_w=119, jaw_w=99, chin_w=38, eye_len=32.5, eye_open=12, eye_gap=32.5, eye_tilt=6, eye_nose=42, nose_w=35.5, nose_mouth=12.5, mouth_w=52, lip_up=7.9, lip_low=10.1, mouth_chin=34.5)),
     "grant": who(M, .18, .54, .78, 1.86, "dark", "square .25, strong chin .2, cheekbones .35, broad nose .25, wide wings .2, lips .25, wide mouth .25, big eyes .25, trained .4, neck .4, shoulders .35, wide chin .15",
                face=dict(face_w=140, cheek_w=128.5, jaw_w=115, chin_w=46, eye_len=31.5, eye_open=11.3, eye_gap=33.5, eye_tilt=2, eye_nose=43, nose_w=38.5, nose_mouth=14, mouth_w=54.5, lip_up=7.2, lip_low=9.6, mouth_chin=44)),
@@ -190,7 +196,7 @@ CAST = {
                face=dict(face_w=137, cheek_w=121, jaw_w=97, chin_w=35.5, eye_len=36, eye_open=14.5, eye_gap=32.5, eye_tilt=2, eye_nose=39.5, nose_w=31.5, nose_tip=0.5, nose_mouth=12.5, mouth_w=50.5, lip_up=7.5, lip_low=9.6, mouth_chin=32.5)),
     "carter": who(F, .12, .42, .50, 1.66, "cafe", "oval .5, cheekbones .4, narrow chin .2, narrow nose .1, lips .3, wide mouth .4, big eyes .5, eyes up .25",
                face=dict(face_w=134.5, cheek_w=120.5, jaw_w=98, chin_w=37.5, eye_len=33.5, eye_open=13.1, eye_gap=32.5, eye_tilt=6, eye_nose=42, nose_w=34.5, nose_mouth=12.5, mouth_w=52.5, lip_up=7.9, lip_low=10.1, mouth_chin=31)),
-    "jordan": who(F, .06, .42, .72, 1.68, "mx", "oval .4, cheekbones .4, narrow chin .2, narrow nose .3, lips .2, wide mouth .4, big eyes .5, eyes up .3, square .1",
+    "jordan": who(F, .06, .28, .62, 1.68, "mx", "oval .4, cheekbones .4, narrow chin .2, narrow nose .3, lips .2, wide mouth .4, big eyes .5, eyes up .3, square .1, firm bust .7, near bust .2, round bust 1.0, thin arms .5, narrow shoulders .4", smooth=24,
                face=dict(face_w=134, cheek_w=118, jaw_w=95.5, chin_w=35.5, eye_len=36, eye_open=13.8, eye_gap=33, eye_tilt=6, eye_nose=41, nose_w=31.5, nose_mouth=12.5, mouth_w=51, lip_up=7.8, lip_low=9.9, mouth_chin=32)),
     "tyler": who(M, .10, .42, .54, 1.80, "mx", "long face .3, narrow head .25, strong chin .2, cheekbones .35, narrow nose .2, long nose .15, wide mouth .4, big eyes .4, trained .1, lean face .25",
                face=dict(face_w=139, cheek_w=125.5, jaw_w=109, chin_w=44, eye_len=33, eye_open=11.2, eye_gap=35.5, eye_tilt=2, eye_nose=43.5, nose_w=34.5, nose_mouth=14, mouth_w=55, lip_up=6.1, lip_low=8.5, mouth_chin=40)),
@@ -203,7 +209,7 @@ CAST = {
     # (a colleague one meets only on the screen of a video call)
     "sara": who(F, .07, .42, .50, 1.66, "cafe", "oval .5, cheekbones .4, narrow chin .2, narrow nose .1, lips .35, wide mouth .45, big eyes .55, eyes up .35"),
     # ---- whom one talks to in the street (town/neighbours.ts), all grown up: Paola, a friend from school days; Ximena, who gives the party; Doña Mari with her flowers; Doña Queta; Renata, a tourist; Nayeli, who teaches surfing
-    "lucy": who(F, .07, .41, .48, 1.67, "pale", "oval .5, heart .1, cheekbones .4, narrow chin .25, narrow nose .45, fine tip .3, tip up .15, lips .3, wide mouth .45, big eyes .34, eyes up .35, bust .55",
+    "lucy": who(F, .07, .27, .44, 1.67, "pale", "oval .5, heart .1, cheekbones .4, narrow chin .25, narrow nose .45, fine tip .3, tip up .15, lips .3, wide mouth .45, big eyes .34, eyes up .35, firm bust .7, near bust .2, round bust 1.0, thin arms .5, narrow shoulders .4", smooth=24,
                face=dict(face_w=131.5, cheek_w=119.5, jaw_w=95.5, chin_w=35.5, eye_len=34.5, eye_open=13.4, eye_gap=33, eye_tilt=7, eye_nose=42, nose_w=31.5, nose_tip=0.8, nose_mouth=12.5, mouth_w=53.5, lip_up=8, lip_low=10.2, mouth_chin=31.5)),
     "sophie": who(F, .10, .45, .48, 1.65, "mx", "oval .4, round .1, cheekbones .45, narrow chin .2, narrow nose .3, lips .4, wide mouth .5, big eyes .34, eyes up .4, bust .72",
                face=dict(face_w=132.5, cheek_w=121, jaw_w=96.5, chin_w=36, eye_len=35, eye_open=13.4, eye_gap=33, eye_tilt=7, eye_nose=41, nose_w=33.5, nose_mouth=12.5, mouth_w=54, lip_up=8.6, lip_low=10.9, mouth_chin=32)),
@@ -213,7 +219,7 @@ CAST = {
                face=dict(face_w=132.5, cheek_w=123, jaw_w=101, chin_w=38.5, eye_len=32.5, eye_open=11.4, eye_gap=32.5, eye_tilt=3, eye_nose=41.5, nose_w=36, nose_mouth=13, mouth_w=52.5, lip_up=6.6, lip_low=8.8, mouth_chin=35.5)),
     "renata": who(F, .08, .42, .48, 1.66, "mix", "oval .5, cheekbones .35, cheeks .1, narrow chin .2, narrow nose .35, tip up .1, lips .3, wide mouth .45, big eyes .34, eyes up .25, bust .48",
                face=dict(face_w=132, cheek_w=120.5, jaw_w=96, chin_w=36, eye_len=34.5, eye_open=13.5, eye_gap=33.5, eye_tilt=5, eye_nose=42, nose_w=32.5, nose_tip=0.6, nose_mouth=12.5, mouth_w=53, lip_up=8, lip_low=10.2, mouth_chin=32)),
-    "surf": who(F, .06, .42, .64, 1.68, "mx", "oval .45, cheekbones .45, narrow chin .2, narrow nose .3, lips .3, wide mouth .5, big eyes .34, eyes up .35, bust .62",
+    "surf": who(F, .06, .42, .64, 1.68, "mx", "oval .45, cheekbones .45, narrow chin .2, narrow nose .3, lips .3, wide mouth .5, big eyes .34, eyes up .35, firm bust .35, full bust .52, near bust .25, round bust 1.0", smooth=24,
                face=dict(face_w=133, cheek_w=119.5, jaw_w=96, chin_w=36, eye_len=35, eye_open=13.4, eye_gap=33.5, eye_tilt=6, eye_nose=41.5, nose_w=32.5, nose_mouth=12.5, mouth_w=54, lip_up=8, lip_low=10.2, mouth_chin=32)),
     # Don Pancho, an old neighbour; Don Efraín, who keeps the ruins
     "frank": who(M, .74, .46, .44, 1.69, "mix", "oval .2, long face .2, aged .62, cheeks .15, long nose .3, narrow nose .1, wide mouth .2, big ears .35, big eyes .2, eyes down .15, belly .18",
@@ -301,7 +307,7 @@ WEAR = {
     "jessie": [("shirt", dict(vee=None, scoop=(.076, 1.300), sleeve=.66, hem=.92, waist=1.045, soft=.2), "#242328 linen .0014")] + apron("#8c2653", y=1.045, hem=.52, bib=dict(top=1.262, w0=.112, w1=.146)) + [("rims", dict(of="shirt", wide=.012, which=("neck",)), "#242328 rib fine")],
     "harold": put_in(shirt("#294470", "long", vee=None, button="#c0c4ca", pockets=BOTH, flap=True, fab="twill"), "buttons", ("tie", {}, "#1b1e26 twill fine")),
     "denise": shirt("#658dc4", vee=1.255, gap=.058, kind="camp", button="#466698", pockets=((.096, 1.160, .088, .100),), waist=1.02),
-    "diaz": put_in(shirt("#96b0e6", vee=1.312, gap=.066, most=.056, seat="near", kind="stand", button="#d9dde2", pockets=((.097, 1.214, .096, .112), (-.097, 1.214, .096, .112)), fab="twill", waist=1.02, ys=(1.301, 1.222, 1.143, 1.064)), "collar", ("boards", {}, "#1d2234 twill fine")),
+    "diaz": put_in(shirt("#96b0e6", puff=1.4, vee=1.312, gap=.066, most=.056, seat="near", kind="stand", button="#d9dde2", pockets=((.097, 1.214, .096, .112), (-.097, 1.214, .096, .112)), fab="twill", waist=1.02, ys=(1.301, 1.222, 1.143, 1.064)), "collar", ("boards", {}, "#1d2234 twill fine")),
     "grant": shirt("#dddcd8", vee=1.285, gap=.046, button="#bfbdb6", pockets=BOTH, flap=True, fab="twill"),
     "rita": shirt("#ffffff", vee=1.240, gap=.054, kind="camp", button="#e8ddc8", waist=1.02),
     "patel": shirt("#d6cbb3", vee=1.262, gap=.056, kind="camp", inside=False, pleats=(-.072, .072), pockets=((.098, 1.160, .088, .098), (-.098, 1.160, .088, .098))),

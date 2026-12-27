@@ -48,6 +48,10 @@ def make(S, arms=1.0):
     a, b = np.array(a + b), np.array(b + a); n = np.bincount(a, minlength=len(P)).astype(float); on = n > 0; n[~on] = 1; w = np.zeros(len(P))
     for s in "lr": w = np.maximum(w, np.clip(1.35 - np.linalg.norm(P - J[f"upperarm_{s}"] - [0, .01, 0], axis=1) / (.118 if man else .10), 0, 1))
     for _ in range(round((8 if man else 6) * arms)): m = np.stack([np.bincount(a, P[b, c], len(P)) for c in range(3)], 1) / n[:, None]; P = P + (m - P) * (w * .5)[:, None] * on[:, None]
+    if S.get("smooth"):  # (under a close top: no tips that show through the cloth)
+        t = np.linalg.norm(target("breast/nipple-size-incr"), axis=1)[:N]; w = np.zeros(len(P))
+        for k in (1, -1): c = P[:N][(t > t.max() * .5) & (P[:N, 0] * k > 0)].mean(0); w = np.maximum(w, np.clip(1.6 - np.linalg.norm(P - c, axis=1) / .030, 0, 1))
+        for _ in range(int(S["smooth"])): m = np.stack([np.bincount(a, P[b, c], len(P)) for c in range(3)], 1) / n[:, None]; P = P + (m - P) * (w * .5)[:, None] * on[:, None]
     P = P.copy(); P[:N] = bones(P, J, S["tall"] / 1.66, man, float(np.clip(1.35 - 1.5 * S["weight"], 0, 1)) if not S.get("kid") else 0)
     if has_head(S): q = np.load(HEADS_ + S["head"] + ".npz"); P = P.copy(); P[q["i"]] += q["m"] / 1e5
     return P, J, names, W, up, race
