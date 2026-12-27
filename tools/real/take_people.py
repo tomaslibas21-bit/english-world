@@ -8,6 +8,12 @@ other, dry = os.path.abspath(sys.argv[1]), "--dry" in sys.argv; here = subproces
 CODE = [R + f for f in """cast.ts cast hands.ts rigo.ts talkfilm.ts folk.ts folk rooms/talkers.ts rooms/inside.ts rooms/set.ts rooms/guests.ts town/people.ts town/neighbours.ts town/extras.ts talkcam.ts view.ts see.ts shaders/movers.ts shaders/steady.ts cinematic.ts stage.ts""".split()]
 DATA = ["public/real/cast", "public/real/folk", "public/real/talk", "public/real/rigo.bin", "public/real/folk.bin"]
 git = lambda *a: subprocess.run(["git", *a], capture_output=True).stdout
+cat = subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+def show(what):
+    """A file as it was then (one git for all of them: hundreds of single calls took minutes in a large repository); b"" if it wasn't there."""
+    cat.stdin.write(what.encode() + b"\n"); cat.stdin.flush(); h = cat.stdout.readline().split()
+    if h[-1] == b"missing": return b""
+    b = cat.stdout.read(int(h[2])); cat.stdout.read(1); return b
 def files(p): return [p] if os.path.isfile(p) else sorted(f for f in git("ls-files", p).decode().split("\n") if f)
 def versions(f): return git("log", "--format=%h", "-n", "300", "HEAD", "--", f).decode().split()
 def words(text):
@@ -36,7 +42,7 @@ for f in [f for c in CODE for f in files(c)]:
     if theirs == ours: same += 1; continue
     V = []  # (our older versions, nearest first)
     for h in versions(f):
-        b = git("show", f"{h}:{f}")
+        b = show(f"{h}:{f}")
         if b == theirs: V = [(0, h, b)]; break
         if b: V.append((sum(1 for l in difflib.unified_diff(b.decode(errors="replace").split("\n"), theirs.decode(errors="replace").split("\n"), n=0) if l[:1] in "+-"), h, b))
     if not V: clash.append(f); print("unknown ", f); continue
