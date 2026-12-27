@@ -3,7 +3,7 @@
 // behind the title page and behind the flight. Its program has to be there already (warm.ts), or the page would wait for it here.
 import * as THREE from "three";
 import { anew, bare, thinShadow } from "../thrift";
-import { bits, pictures } from "../turns";
+import { bits, heavy, pictures } from "../turns";
 import { lights } from "./warm";
 
 /** what has had its stroke, scene by scene (another light is another program) */
@@ -29,10 +29,11 @@ function picture(r: THREE.WebGLRenderer, pc: boolean, scene: THREE.Scene, cam: T
     for (const l of lent) l.shadow.map = null; scene.children = was.all; sh.render = was.shade; r.autoClear = was.clear; r.toneMapping = was.tone; r.shadowMap.enabled = was.on; r.shadowMap.type = was.type; if (!pc) r.setViewport(was.port); r.setRenderTarget(was.rt);
   }
 }
-const ready = (r: THREE.WebGLRenderer, m: THREE.Material) => { const p = (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; return !!p && p.isReady(); };
+const program = (r: THREE.WebGLRenderer, m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram, ready = (r: THREE.WebGLRenderer, m: THREE.Material) => !!program(r, m)?.isReady();
+/** programs that have drawn into the computers' film: the card has its own code for them */ const made = new WeakSet<object>();
 function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): Generator<void, void> {
   const done = had_(scene), L: Drawn[] = []; what.traverse((o) => { const q = o as Drawn; if ((q.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && !done.has(o)) L.push(q); });
-  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o])); yield; }
+  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o])); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!made.has(p)) { made.add(p); fresh = true; } } if (fresh) heavy(); } yield; }
 }
 /** Whether a thing had its stroke and is still as it was then: its program needn't be asked for again. */
 export const stroked = (r: THREE.WebGLRenderer, scene: THREE.Object3D) => { const done = had_(scene); return (o: THREE.Object3D) => done.has(o) && [(o as THREE.Mesh).material].flat().every((m) => (r.properties.get(m) as { __version?: number }).__version === m.version && ready(r, m)); };

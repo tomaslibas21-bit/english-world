@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { watch } from "../src/game/real/shaders/warm";
-import { before, bits, pictures, Unwanted } from "../src/game/real/turns";
+import { atOnce, before, bits, heavy, pictures, Unwanted } from "../src/game/real/turns";
 
 describe("work between pictures", () => {
   it("releases the learner and everything they carry on each move", () => {
@@ -31,6 +31,16 @@ describe("work between pictures", () => {
       vi.advanceTimersByTime(300);
       expect(vi.getTimerCount()).toBe(0);
     } finally { vi.useRealTimers(); }
+  });
+  it("one thing that takes the card long in each picture, while pictures are being shown", async () => {
+    let pictures = 0; const at: number[] = [], raf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = ((f: FrameRequestCallback) => setTimeout(() => { pictures++; before(); f(performance.now()); }, 5)) as unknown as typeof requestAnimationFrame;
+    try {
+      function* five() { for (let i = 0; i < 5; i++) { at.push(pictures); heavy(); yield; } }
+      before(); await bits(five()); expect(new Set(at).size).toBe(5); // (each in a picture of its own)
+      at.length = 0; atOnce(five()); expect(new Set(at).size).toBe(1); // (nobody sees it: in one go)
+      let quick = 0; const from = pictures; before(); await bits((function* () { for (let i = 0; i < 200; i++) { quick++; yield; } })()); expect(quick).toBe(200); expect(pictures - from).toBeLessThan(3); // (what is quick for the card doesn't wait)
+    } finally { globalThis.requestAnimationFrame = raf; }
   });
   it("closes a generator paused in a try block", async () => {
     const released = vi.fn();

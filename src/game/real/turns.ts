@@ -10,8 +10,11 @@ let share: number | null = null, held = false, since = 0, served = -1; const wai
 export const pace = (ms: number | null) => { if (share === null && ms !== null) since = performance.now(); share = ms; };
 export const paced = () => share !== null;
 /** The flight is on the screen (or isn't any more, or is covered); told with every picture. All such work together gets 3 ms at sixty a second; a machine that draws fewer gets more for each (up to 12), or it would never be through before the landing. */
-export const filming = (on: boolean) => { const now = performance.now(); every = on && share !== null ? every + (Math.min(100, now - seen) - every) * 0.1 : 16; seen = now; pace(on ? Math.min(12, Math.max(3, (every - 4) / 4)) : null); };
-let seen = 0, every = 16;
+export const filming = (on: boolean) => { flying = on; const now = performance.now(); every = on && share !== null ? every + (Math.min(100, now - seen) - every) * 0.1 : 16; seen = now; pace(on ? Math.min(12, Math.max(3, (every - 4) / 4)) : null); };
+let seen = 0, every = 16, flying = false;
+/** What has just been asked of the card takes the card long, not the page (it makes its own code for a new program when that first draws: some milliseconds, up to a third of a second, and nothing is shown meanwhile). Where pictures are being shown, the work after it waits for another one: thirty such things sent off within 3 ms of the page's time held up a single picture by 180 ms. */
+export const heavy = () => { full = flying || performance.now() - drawn < 250; };
+let full = false; const picture = () => new Promise<void>((ok) => { const go = () => { clearTimeout(late); ok(); }, late = setTimeout(go, 100); requestAnimationFrame(() => setTimeout(go, 0)); });
 /** Nothing else for a while. */
 export const hold = (on: boolean) => { held = on; if (!on) for (const go of waiting.splice(0)) go(); };
 export const holding = () => held;
@@ -37,7 +40,7 @@ export const breath = async (): Promise<void> => {
   while (held) await new Promise<void>((ok) => waiting.push(ok));
 };
 /** Work that can stop at each `yield`: in one go … */
-export function atOnce<T>(w: Generator<void, T>): T { for (;;) { const q = w.next(); if (q.done) return q.value; } }
+export function atOnce<T>(w: Generator<void, T>): T { for (;;) { const q = w.next(); full = false; if (q.done) return q.value; } }
 /** Nobody wants any more what is being made. */
 export class Unwanted extends Error {}
 /** … or bit by bit, so that nobody sees it. (`off`: is it still wanted?) */
@@ -53,7 +56,7 @@ export async function bits<T>(w: Generator<void, T>, off?: () => boolean): Promi
       await breath(); arrived(); from = performance.now();
       if (off?.()) { w.return(undefined as T); throw new Unwanted(); }
     }
-    const q = w.next(); if (q.done) return q.value;
+    const q = w.next(); if (full) { full = false; if (!q.done) { await picture(); from = performance.now(); } } if (q.done) return q.value;
   }
 }
 /** Work on the canvas that is on the screen: some of it right before each picture, which then covers it (`before`, called by whoever draws). Where no picture comes for a while, it goes on without. */
