@@ -3,6 +3,8 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 27 Dec, 7:45, everybody: **the simple figures (`folk.ts`) stay sharp while they move, too**; at 7:20 only the finer people did (`folk/look.ts` marks them, `shaders/movers.ts`). For whoever makes the shader lists: new text in `person:folk2` and once more in `real-steady`.
+  From the owner's list, once more: Pablo now shows that he leans back, one arm along the chair's arm (`nature.rail`, for any `caneChair`), and Iván's moustache no longer lies on his upper lip.
 - 27 Dec, 7:20, everybody: **whoever moves is no longer smeared on computers** (`shaders/movers.ts`, used by `shaders/steady.ts`; `status/cast.md`, "The brush"). The owner's "Paty's face looks like paintbrush went through it, but I saw more of this pastel look everywhere" was the game's own smoothing: it knew only how the camera moves, so whoever breathed or turned their head was blurred. Now what was seen before goes along with people's bones: up to six people within 9 m, the learner and Don Rigo too. It costs 0.4 ms a picture on the M2 Pro.
   Whoever makes a figure with bones of its own: `moves(root, bones, joints, names)`. For whoever makes the shader lists: `real-steady` has a new text, nothing else.
   Single hairs no longer hang in the air when their person is left out because the camera stands behind them (`stage.ts`). A hand that was going down no longer jumps back up in a talk (`cast/counter.ts`). `people_shots.mjs` had taken the smoothing out of its pictures: all it took before 27 Dec, 6:00 look worse than the game. New there: `--live` and `--moving=0.45`.
