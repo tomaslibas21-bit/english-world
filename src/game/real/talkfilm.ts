@@ -10,6 +10,7 @@
 // every picture was worked out beforehand). It begins as a line begins (the voice comes a moment later) and goes back only after the
 // last word.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
 import { useStore } from "../../state/store";
 import { heard } from "./cast/voice";
 import { fetchFile } from "./line";
@@ -32,7 +33,7 @@ const SAME = new Set(Object.keys(WHO)); export const stands = (id: string): bool
 /** Everybody else whose clips are there: all made in the same way, standing upright, the arms hanging, down to the hips; their own legs go on below. */
 for (const id of "aaron aduana ben brooks carter chloe chuck custodio dan denise diaz dot earl emily emma frank gloria grant greg hana harold jake jessie jordan kate kevin lucy maggie marco marco_host marcus maria mark memo mia mrs_lee nina nora okafor olivia patel paul pintora queta renata reyes rita rosa rosario russo sam sophie st_polo surf tienda tina tona tyler vanessa vinnie walter whitaker".split(" ").filter(Boolean)) WHO[id] = { file: id, up: -0.035, legs: { turn: 0, wide: 1, aside: 0 }, face: true };
 /** Whoever has no table before them. */
-for (const id of ["rosa", "tona"]) WHO[id].lap = true; /* (Maren of Maple Harbor is Nayeli's figure) */ WHO.maren = { ...WHO.surf };
+for (const id of ["rosa", "tona"]) WHO[id].lap = true; /* (Maren of Maple Harbor is Nayeli's figure) */ WHO.maren = { ...WHO.surf }; /* (and Marcus there is a young man, not Doña Licha) */ if (EDITION.id === "en") WHO.marcus = { ...WHO.marcus, file: "cashier" };
 /** Whoever is one of the townspeople indoors, too, without a figure of their own (cast/people.ts): Dot of Maple Harbor behind the counter of the gas station. Their film stands on that one. */
 export const PLAIN = new Set(["dot"]);
 /** How long one clip takes to go over into the other, and the film into the figure (s). */

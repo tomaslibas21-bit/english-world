@@ -119,5 +119,5 @@ for who, S in CAST.items():
         if "ear" in q:  # (as what is left when the one net is stretched and tilted to theirs: y and z are the same on both sides)
             ER = ear.shape_(); v = ear.plain(ER); A1 = np.c_[v, np.ones(len(v))]; e_ = q["ear"] / 1e5 + np.array([0, *o[1:]]); fit, left = [], []
             for w_ in (e_[0, :, 1], e_[0, :, 2], e_[0, :, 0], -e_[1, :, 0]): c_, *_ = np.linalg.lstsq(A1, w_, rcond=None); fit.append([float(f"{x:.6g}") for x in c_]); left.append(np.round((w_ - A1 @ np.array(fit[-1])) / 4e-5).astype(np.int64))
-            info["ears"] = fit; more.append(("ears", ((np.diff(np.array(left), axis=1, prepend=0) + 32768) % 65536), "uint16")); i = np.sort(np.concatenate([np.where(full == g)[0] for g in q["gone"]])); more.append(("gone", np.diff(i, prepend=0), "uint16"))
+            info["ears"] = fit; more.append(("ears", ((np.diff(np.array(left), axis=1, prepend=0) + 32768) % 65536), "uint16")); i = np.sort(np.concatenate([np.where(full == g)[0] for g in q["gone"]])); i = i[np.any([ear.shut_in(ER, e_[s_], P[full[i]]) for s_ in (0, 1)], 0)]; more.append(("gone", np.diff(i, prepend=0), "uint16"))
     pack(f"{OUT}/{who}.bin", info, [("d", low.T, "uint8"), ("e", (big[np.lexsort((wide[0], wide[1]))] + 32768), "uint16")] + more)

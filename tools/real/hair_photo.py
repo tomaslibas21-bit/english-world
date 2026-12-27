@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import head_fit as H, face_shape
 from head_skin import filled, place
 from scipy.optimize import least_squares
+from heads import HAIR
 HERE = os.path.dirname(os.path.abspath(__file__)); lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 def rot(a, b, c):
@@ -31,7 +32,8 @@ def cameras(who, dir_, r):
     fg = [np.abs(v.astype(int) - np.median(v[4:30, [*range(4, 60), *range(W - 60, W - 4)]].reshape(-1, 3), 0)).max(2) > 14 for v in V]; s = (out[0][3] + out[1][3]) / 2
     # (the side: its outline from the brow to the chin; the back: as high as the front, its middle that of its crown)
     y = np.arange(-108, 32, 2.); mid = np.abs(U[:, 0]) < 11; z = np.array([next((U[m][:, 2].max() for m in (mid & (np.abs(U[:, 1] - v) < h) for h in (3, 5, 8, 12)) if m.any()), np.nan) for v in y]); y, z = y[~np.isnan(z)], z[~np.isnan(z)]; C = np.stack([0 * y, y, z], 1); row = lambda v: np.array([np.argmax(fg[2][int(np.clip(j, 0, len(fg[2]) - 1))]) for j in v], float)
-    f = lambda q: (lambda p: p[:, 0] - np.interp(p[:, 1], np.arange(len(fg[2])), edge))(seen_at([-np.pi / 2, 0, q[0], s, q[1], q[2]], C, away("look"))); edge = row(np.arange(len(fg[2]))); best = min((least_squares(f, [n, edge[int(out[0][5]) + 60] + 25 * s, out[0][5] + d], loss="soft_l1", f_scale=2., x_scale=[.1, 10, 10]) for n in (0., .1, -.1) for d in (-10, 0, 10)), key=lambda q: q.cost + (q.x[2] - out[0][5]) ** 2 * .05); print(f"  view 2: nods {np.degrees(best.x[0]):.1f}, off by {np.median(np.abs(best.fun)):.1f} dots"); out.append(np.array([-np.pi / 2, 0, best.x[0], s, best.x[1], best.x[2]]))
+    f = lambda q: (lambda p: p[:, 0] - np.interp(p[:, 1], np.arange(len(fg[2])), edge))(seen_at([-np.pi / 2, 0, q[0], s, q[1], q[2]], C, away("look"))); edge = row(np.arange(len(fg[2]))); best = min((least_squares(f, [n, edge[int(out[0][5]) + 60] + 25 * s, out[0][5] + d], loss="soft_l1", f_scale=2., x_scale=[.1, 10, 10]) for n in (0., .1, -.1) for d in (-10, 0, 10)), key=lambda q: q.cost + (q.x[2] - out[0][5]) ** 2 * .05); print(f"  view 2: nods {np.degrees(best.x[0]):.1f}, off by {np.median(np.abs(best.fun)):.1f} dots"); out.append(np.array([-np.pi / 2, 0, best.x[0], s, best.x[1], best.x[2]])); eye = HAIR.get(who, {}).get("eye")
+    if eye: out[2][[2, 4, 5]] = 0., *eye; print("  view 2: its eye read by hand")  # (`eye` in heads.py: the front of the eye in the side's picture, x and y. A profile that is not quite one slid 27 mm up its own outline)
     fg[3][:, :10] = False; fg[3][:, -10:] = False  # (the edge of the sheet itself is not somebody: the back of the head lay 4 cm beside the head)
     n_, lb_, st_, _ = cv2.connectedComponentsWithStats(fg[3].astype(np.uint8)); fg[3] = lb_ == 1 + int(np.argmax(st_[1:, 4]))
     def alone(m): m = m.copy(); m[:, :10] = False; m[:, -10:] = False; m[:6] = False; _, l_, t_, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8)); return l_ == 1 + int(np.argmax(t_[1:, 4]))

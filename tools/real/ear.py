@@ -43,11 +43,15 @@ def shape(step=25., creases=17.):
     back, bh, bt, F = [], [], [], []; mid = np.array([210., 640.]); prev = np.arange(no)
     under = cv2.GaussianBlur(cv2.erode(D, np.ones((13, 13))), (0, 0), 6.)  # (its back follows the hollows of its front)
     for j, (g, hh, tt) in enumerate(((.045, 2.0, .15), (.16, 2.8, .4), (.32, 3.0, .7), (.50, 3.2, 1.))):
-        k = np.arange(no) + n + j * no; back.append(o + (mid - o) * g); bh.append(at(under, back[-1]) - hh); bt.append(np.full(no, tt)); F += [q for i in range(no - 1) for q in ((prev[i], k[i], prev[i + 1]), (prev[i + 1], k[i], k[i + 1]))]; prev = k
+        k = np.arange(no) + n + j * no; back.append(o + (mid - o) * g); bh.append(at(under, back[-1]) - hh); bt.append(np.full(no, tt)); F += [q for i in range(no - 1) for q in ((prev[i], prev[i + 1], k[i]), (prev[i + 1], k[i + 1], k[i]))]; prev = k  # (its back looks back: turned the other way one saw through it from behind)
     lp = lambda s: cv2.GaussianBlur(D, (0, 0), s); ao = np.clip(1 + (D - lp(14)) * .10 + (D - lp(40)) * .035, .25, 1.05); ao = at(ao.astype(np.float32), A); X = np.concatenate([A, *back]); h = np.r_[h, np.concatenate(bh)]; bk = np.r_[np.zeros(n), np.concatenate(bt)]; ao = np.r_[ao, .72 - .32 * np.concatenate(bt)]; f = np.r_[T, np.array(F)]
     row = np.floor(X[:n, 1] / 34).astype(int); od = np.r_[np.lexsort((np.where(row % 2, -X[:n, 0], X[:n, 0]), row)), np.arange(n, len(X))]; to = np.empty(len(X), int); to[od] = np.arange(len(X)); f = to[f]; f = f[np.lexsort((f.max(1), f.min(1)))]; q = dict(uv=np.r_[X[:n], np.tile(o - lo * 16, (4, 1))][od], xy=X[od], h=h[od], back=bk[od], ao=ao[od], f=f, front=n)
     # (which way each point looks: in front after the smooth relief, not after its faces, or an edge gets teeth of light; kept as what is to be added to the faces' own direction)
     G = cv2.GaussianBlur(D, (0, 0), 2.6); gx = cv2.Sobel(G, cv2.CV_32F, 1, 0, scale=1 / 32.); gy = cv2.Sobel(G, cv2.CV_32F, 0, 1, scale=1 / 32.); V = plain(q); m = turned(V, f); c = q["xy"][:n]; e = np.array([.5, 0]); fn = np.stack([np.ones(n), K * at(gy, c), K * (at(gx, c) + (off(c + e) - off(c - e)))], 1); fn /= np.linalg.norm(fn, axis=1, keepdims=True); k = np.ones(n); k[np.linalg.norm(c[:, None] - o[None], axis=2).min(1) < 6] = 0; q["n"] = np.zeros_like(V); q["n"][:n] = (fn - m[:n]) * k[:, None]; return q
+def shut_in(q, e, p):
+    """Which points `p` of a head lie quite closed in under the ear `e` (one side; metres): its front over them, its back all round them. Only those need not be drawn: what lies between its back and its edge is seen from behind, and there one looked into the head."""
+    from matplotlib.path import Path
+    c = q["xy"]; r = np.where(q["back"] > .95)[0]; at_ = lambda y: int(np.argmin(np.linalg.norm(c - [6, y], axis=1) + 9999 * (q["back"] > 0))); return Path(e[[*r, at_(c[r[-1], 1]), at_(c[r[0], 1])]][:, [2, 1]]).contains_points(p[:, [2, 1]]) & (p[:, 0] * e[r, 0].mean() > 0)
 def plain(q): return np.c_[off(q["xy"]) + q["h"], -q["xy"][:, 1] / K, -q["xy"][:, 0] / K]
 def turned(V, f): n = np.zeros_like(V); g = np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]); [np.add.at(n, f[:, i], g) for i in range(3)]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
 KEPT = []
