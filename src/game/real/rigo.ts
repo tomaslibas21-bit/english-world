@@ -7,6 +7,7 @@ import { still } from "./squeeze";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Tier } from "./materials";
 import { bits, breath } from "./turns";
+import { moves } from "./shaders/movers";
 import { OwnShadow, Pack, Strands, eyeMaterial, follow, hairMaterial, normalFrom, normals, personMaterial, random, refine, refined, rooted, shaped, type Root, sheet, skinMaterial, type Body, type PersonLook, type Speech, type Surf } from "./person";
 
 type N3 = [number, number, number];
@@ -127,7 +128,7 @@ export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: Rig
   const n = normals(s, p), mn: Float32Array[] = []; for (const d of mo.d) { await breath(); const q = normals(s, p.map((x, i) => x + d[i])); for (let i = 0; i < q.length; i++) q[i] -= n[i]; mn.push(q); }
   const body: Body = { s, p, n, w, k, m: mo.d, mn };
   await breath(); // ---- bones
-  const bones = I.bones.map((nm, i) => { const b = new THREE.Bone(); b.name = nm; const P = I.parents[i], j = I.joints[i], o = P < 0 ? [0, 0, 0] : I.joints[P]; b.position.set(j[0] - o[0], j[1] - o[1], j[2] - o[2]); return b; }); I.parents.forEach((P, i) => (P < 0 ? root : bones[P]).add(bones[i])); root.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones), rest = bones.map((b) => b.position.clone()), B = Object.fromEntries(I.bones.map((b, i) => [b, bones[i]])) as Record<string, THREE.Bone>, hj = I.joints[I.bones.indexOf("head")];
+  const bones = I.bones.map((nm, i) => { const b = new THREE.Bone(); b.name = nm; const P = I.parents[i], j = I.joints[i], o = P < 0 ? [0, 0, 0] : I.joints[P]; b.position.set(j[0] - o[0], j[1] - o[1], j[2] - o[2]); return b; }); I.parents.forEach((P, i) => (P < 0 ? root : bones[P]).add(bones[i])); root.updateMatrixWorld(true); const away = pc ? moves(root, bones, I.joints, I.bones) : null, skeleton = new THREE.Skeleton(bones), rest = bones.map((b) => b.position.clone()), B = Object.fromEntries(I.bones.map((b, i) => [b, bones[i]])) as Record<string, THREE.Bone>, hj = I.joints[I.bones.indexOf("head")];
   const own = new OwnShadow(pc ? 2048 : 1280), px = { value: 0.001 }, L: PersonLook = { tier, own, px };
   const skinned = (g: THREE.BufferGeometry, m: THREE.Material, name: string) => { const o = new THREE.SkinnedMesh(g, m); o.name = name; o.bind(skeleton, new THREE.Matrix4()); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.castShadow = o.receiveShadow = true; root.add(o); return o; };
   // (the brim and the brow keep the sky off his eyes)
@@ -179,7 +180,7 @@ export async function makeRigo(renderer: THREE.WebGLRenderer, tier: Tier, a: Rig
       const jx = (noise(Math.floor(time * 1.3) * 3.7, 1) - 0.5) * 0.05, jy = (noise(Math.floor(time * 1.3) * 5.1, 7) - 0.5) * 0.03; eye.x = near(eye.x, Math.max(-0.42, Math.min(0.42, lookY - look.yaw * 1.02 + jx)), dt, 26); eye.y = near(eye.y, Math.max(-0.22, Math.min(0.22, lookP - look.pitch + jy)), dt, 26); eyes.forEach((e, z) => e.rotation.set(-eye.y - 0.01, eye.x + (z ? 0.018 : -0.018), 0)); self.over?.(dt);
     },
     shadow(rr) { root.updateMatrixWorld(true); skeleton.update(); hairs.visible = false; /* (three.js skips the bones once after a frame that drew the sun's shadows) */ inShade(() => own.draw(rr, root, v.set(0, 0.94, 0).applyMatrix4(root.matrixWorld))); hairs.visible = true; },
-    dispose() { skeleton.dispose(); own.dispose(); skin.dispose(); rel.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
+    dispose() { away?.(); skeleton.dispose(); own.dispose(); skin.dispose(); rel.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); },
   };
   /* (how the face moves is in its shape now: the lists it was worked out from go) */ for (const l of [body.m, body.mn, mo.d]) l.length = 0;
   void hat; void cloth; return self;

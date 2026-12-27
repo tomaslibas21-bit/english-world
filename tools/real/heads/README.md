@@ -29,7 +29,7 @@ the neck. Square format, not cropped, not moved, not scaled, so that it can be l
 **From pictures to files**, one person after the other (each step writes into `public/real/cast/`):
 1. `head_fit.py`, `head_skin.py ID`: the head's shape, its skin's sheet, the ears. `ahead` in `heads.py` is what it prints about the side's picture.
 2. `cast.py`: packs shapes and ears.
-3. `hair_relief.py ID`: the hair as reliefs from four sides and one for the talk; `hair_roots.py` lays hairline, parting and beard on the skin.
+3. `hair_relief.py ID`: the hair as reliefs from four sides and one for the talk; `hair_roots.py` lays hairline, parting and beard on the skin. `hair_strip.py`: takes a strip of forehead off a hair sheet that was cut out with the hair. `light_line.py`: takes a pale thread along the jaw off a sheet of light.
 4. `moment.mjs` and `head_light.py`, two rounds: the photograph's light. After the last one `head_fine.py`: pores, lines and brow hairs out of the same photograph (it always starts from the sheet as `head_skin.py` and the hair left it; after hair is made anew it has to run again, and one more picture shows it).
 5. `cloth_photo.py ID`: the photographed clothes, as seen from in front on the resting body. They move with it; what no photograph shows takes their colour.
 6. `num.py ID SHOT`, `whites.py`: ours beside the photograph in numbers (width of the face in mm, colours, grain, irises, whites). What it says about widths goes into `wide` and `ears` (`heads.py`).

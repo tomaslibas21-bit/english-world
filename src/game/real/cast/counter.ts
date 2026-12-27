@@ -40,7 +40,7 @@ export class Signs {
   constructor(private r: () => number) {}
   /** A word counts now: a sign goes with it, if it is time for one. `may`: which hands are free (left, right). */
   word(kind: Sign | null, may: [boolean, boolean], lively: number) {
-    this.stroke = 0; if (this.kind) { if (this.t > this.up + this.hold * 0.5) this.hold = Math.max(this.hold, this.t - this.up + 0.25); return; } if (this.free > 0 || !(may[0] || may[1]) || this.r() > 0.35 + 0.65 * lively) return;
+    this.stroke = 0; if (this.kind) { if (this.t > this.up + this.hold * 0.5 && this.t < this.up + this.hold) this.hold = Math.max(this.hold, this.t - this.up + 0.25); /* (one that is on its way back goes back: held again it would be up at once, from one picture to the next) */ return; } if (this.free > 0 || !(may[0] || may[1]) || this.r() > 0.35 + 0.65 * lively) return;
     let k = kind ?? (["offer", "count", "both", "offer", "you"] as Sign[])[Math.floor(this.r() * 5)]; if (k === this.last) k = k === "offer" ? "count" : "offer"; if ((k === "both" || k === "shrug") && !(may[0] && may[1])) k = "offer";
     this.kind = this.last = k; this.t = 0; this.sd = !may[1] ? 1 : !may[0] ? -1 : this.r() < 0.72 ? -1 : 1; this.up = 0.34 + this.r() * 0.10; this.hold = 0.30 + this.r() * 0.45; this.back = 0.55 + this.r() * 0.20; this.amp = 0.72 + 0.3 * lively; this.free = 1.5 + (1 - lively) * 2.2 + this.r() * 1.6;
   }

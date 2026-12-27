@@ -25,10 +25,11 @@
   `page-shim.js`; the talk films are left out.
 - **Hands:** `CLASP` and the finger angles `round` in `hero-move.ts` were found by a search over the two hands' shapes: every
   joint bends until the finger lies on the other hand. If the hands' shapes change, look at `back`, `hold` and `clasp` again.
+- **What was seen before of people goes along with them** (27 December, `shaders/movers.ts`, used by `shaders/steady.ts`): up to six people within 9 m, up to 28 pieces on their bones; a point asks for the person first and only then for the pieces, and only
+  in the part of the picture where somebody is. Before, everybody who breathed was smeared as with a brush. 0.4 ms a picture on the M2 Pro with somebody's face filling it, less in the street.
 
 ## 27 Dec, 6:10: the finished pages once more, and other programs beside them
 
 - **Undisturbed, a minute of running each:** sixty a second in both games, 95 of 100 pictures under 18.3 to 19.6 ms, the chip never held; what one can see are its short breaks (0.15 s every ten to twenty seconds).
 - **With another test browser on the same Mac** (another chat's `people_shots.mjs`): 20 to 45 a second, stops of up to 0.75 s, and the chip is held, because its breaks are no breaks when somebody else draws in them; the long break sets it free again.
   Nothing in the game can help while it lasts. What it did wrong was to stay at thirty for up to half a minute afterwards: now it tries sixty again after four seconds (`again`), and more and more seldom only if that fails; a hitch among the few pictures at half the beat no longer sends it back, nor does what is being made; and the points come back two steps at a time.
-

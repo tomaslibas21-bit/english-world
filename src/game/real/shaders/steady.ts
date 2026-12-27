@@ -2,14 +2,16 @@
 // fraction of a point beside the one before, and what the last ones have seen is carried along to where it is now: after a tenth of a second every point has been looked at in many places,
 // at the size of the page, although each single picture is smaller. (The idea is as old as temporal anti-aliasing with upsampling; written anew for this look.)
 // Where something has come into view, or moves by itself, what was seen before doesn't fit what is round the point now: there it is held back to that, and the new picture counts for more.
+// (People near the camera are told apart by their bones, movers.ts: what was seen of them goes along with them.)
 import * as THREE from "three";
 import { MANY } from "../light";
+import { MOVERS_GLSL, moversU, tell, told } from "./movers";
 
 /** How each picture is moved (in points, -0.5 to 0.5): sixteen places spread evenly (Halton 2, 3). */
 const PLACES = Array.from({ length: 16 }, (_, k) => { const h = (b: number) => { let f = 1, r = 0; for (let i = k + 1; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r - 0.5; }; return [h(2), h(3)] as const; });
 
 const V = "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }";
-const MAKE = `precision highp float; varying vec2 v; uniform sampler2D t, h; uniform highp sampler2D z; uniform vec2 big, j; uniform mat4 back; uniform vec2 nf; uniform float keep, turn;
+const MAKE = `precision highp float; varying vec2 v; uniform sampler2D t, h; uniform highp sampler2D z; uniform vec2 big, j; uniform mat4 back; uniform vec2 nf; uniform float keep, turn; ${MOVERS_GLSL}
   vec3 to(vec3 c){ return vec3(dot(c, vec3(.25, .5, .25)), c.r - c.b, dot(c, vec3(-.5, 1., -.5))); } vec3 from(vec3 y){ float a = y.x - .5 * y.z; return vec3(a + .5 * y.y, y.x + .5 * y.z, a - .5 * y.y); }
   /* (kept with each point, in one number: in how many pictures it has been seen, whole, and behind the point whether it had to be held back in the last picture (a half) and how often lately) */
   float said(vec2 u){ return texelFetch(h, clamp(ivec2(u * big), ivec2(0), ivec2(big) - 1), 0).a; }
@@ -24,7 +26,7 @@ const MAKE = `precision highp float; varying vec2 v; uniform sampler2D t, h; uni
       who = max(who, s.a); float e = texelFetch(z, p, 0).r; if (e < near) { near = e; at = m0 + vec2(x, y) + .5; } }
     vec3 now = sum / W, mean = m1 / 5., sd = sqrt(max(m2 / 5. - mean * mean, 0.));
     // where this point was in the last picture: the town stands still and only the camera has moved
-    vec2 u0 = (at - j) / small; vec4 c0 = back * vec4(u0 * 2. - 1., near * 2. - 1., 1.); vec2 u1 = v - (u0 - (c0.xy / c0.w * .5 + .5)); float dist = 2. * nf.x * nf.y / (nf.y + nf.x - (near * 2. - 1.) * (nf.y - nf.x));
+    vec2 u0 = (at - j) / small; vec4 clip = vec4(u0 * 2. - 1., near * 2. - 1., 1.), c0 = back * clip; float mine = mn > 0 && all(greaterThan(v, mBox.xy)) && all(lessThan(v, mBox.zw)) ? moved(clip, who, c0) : 0.; /* (somebody near: movers.ts) */ who *= 1. - mine; vec2 u1 = v - (u0 - (c0.xy / c0.w * .5 + .5)); float dist = 2. * nf.x * nf.y / (nf.y + nf.x - (near * 2. - 1.) * (nf.y - nf.x));
     float there = keep * step(0., min(min(u1.x, u1.y), min(1. - u1.x, 1. - u1.y))) * step(0., c0.w); vec4 h1 = was(clamp(u1, vec2(0.), vec2(1.))); vec3 old = to(h1.rgb); float mem = h1.a * there, age = floor(mem), often = fract(mem); vec2 gone = (u1 - v) * big;
     vec3 half_ = max(sd * 1.25, vec3(.004)), a = max(mean - half_, lo), b = min(mean + half_, hi); a = min(a, now); b = max(b, now); vec3 held = clamp(old, a, b); float off = length(old - held);
     // (whoever the camera goes with, the learner before all, stays where they are in the picture while the town goes by)
@@ -40,11 +42,11 @@ const SHOW = `precision highp float; varying vec2 v; uniform sampler2D h; unifor
 type Pass = (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => void;
 export class Steady {
   private a: THREE.WebGLRenderTarget; private b: THREE.WebGLRenderTarget; private make: THREE.ShaderMaterial; private show: THREE.ShaderMaterial; private n = 0; private k = 0;
-  private now = new THREE.Matrix4(); private last = new THREE.Matrix4(); private back = new THREE.Matrix4(); private plain = new THREE.Matrix4(); private plainI = new THREE.Matrix4(); private j = new THREE.Vector2(); private eye = new THREE.Vector3(1e6, 0, 0); private way = new THREE.Vector3(); private wide = 0; private e = new THREE.Vector3(); private d = new THREE.Vector3(); private at = 0;
+  private now = new THREE.Matrix4(); private last = new THREE.Matrix4(); private back = new THREE.Matrix4(); private inv = new THREE.Matrix4(); private folk = told(); private plain = new THREE.Matrix4(); private plainI = new THREE.Matrix4(); private j = new THREE.Vector2(); private eye = new THREE.Vector3(1e6, 0, 0); private way = new THREE.Vector3(); private wide = 0; private e = new THREE.Vector3(); private d = new THREE.Vector3(); private at = 0;
   constructor() {
     const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter } as const; this.a = new THREE.WebGLRenderTarget(2, 2, o); this.b = new THREE.WebGLRenderTarget(2, 2, o);
     const mk = (name: string, f: string, u: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ name, vertexShader: V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending });
-    this.make = mk("real-steady", MAKE, { t: { value: null }, h: { value: null }, z: { value: null }, big: { value: new THREE.Vector2(1, 1) }, j: { value: this.j }, back: { value: this.back }, nf: { value: new THREE.Vector2() }, keep: { value: 0 }, turn: { value: 0 } });
+    this.make = mk("real-steady", MAKE, { t: { value: null }, h: { value: null }, z: { value: null }, big: { value: new THREE.Vector2(1, 1) }, j: { value: this.j }, back: { value: this.back }, nf: { value: new THREE.Vector2() }, keep: { value: 0 }, turn: { value: 0 }, ...moversU(this.folk, this.inv) });
     this.show = mk("real-steady-show", SHOW, { h: { value: null }, n: { value: 0 } });
   }
   /** What was seen before is no longer wanted (another place, another film). */
@@ -56,13 +58,13 @@ export class Steady {
     if (this.a.width !== page.x || this.a.height !== page.y) { this.a.setSize(page.x, page.y); this.b.setSize(page.x, page.y); this.n = 0; }
     // (a cut, a door, a jump: nothing of before fits; nor after a pause)
     cam.updateMatrixWorld(); this.e.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(this.d); const t = performance.now(); if (this.e.distanceTo(this.eye) > 2.2 || this.d.dot(this.way) < 0.94 || Math.abs(cam.fov - this.wide) > 6 || t - this.at > 700) this.n = 0; this.eye.copy(this.e); this.way.copy(this.d); this.wide = cam.fov; this.at = t;
-    this.plain.copy(cam.projectionMatrix); this.plainI.copy(cam.projectionMatrixInverse); this.last.copy(this.now); this.now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.back.copy(this.now).invert().premultiply(this.last);
+    this.plain.copy(cam.projectionMatrix); this.plainI.copy(cam.projectionMatrixInverse); this.last.copy(this.now); this.now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.inv.copy(this.now).invert(); this.back.copy(this.last).multiply(this.inv);
     const [x, y] = PLACES[(this.k = (this.k + 1) % PLACES.length)]; this.j.set(x, y); const e = cam.projectionMatrix.elements; e[8] -= (2 * x) / w; e[9] -= (2 * y) / h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); MANY.value[0] = this.k + 1;
   }
   settle(cam: THREE.PerspectiveCamera) { MANY.value[0] = 0; cam.projectionMatrix.copy(this.plain); cam.projectionMatrixInverse.copy(this.plainI); }
   /** `t`: this picture, finished, as the page wants it (its fourth channel: here is somebody); `z`: how far away everything in it is. Draws onto the page. */
   draw(cam: THREE.PerspectiveCamera, t: THREE.Texture, z: THREE.Texture, page: THREE.Vector2, pass: Pass, /** only made, not shown yet (`present`) */ later = false) {
-    const u = this.make.uniforms; u.t.value = t; u.z.value = z; u.h.value = this.b.texture; (u.big.value as THREE.Vector2).copy(page); (u.nf.value as THREE.Vector2).set(cam.near, cam.far); u.keep.value = this.n ? 1 : 0; u.turn.value = this.k; pass(this.make, this.a); this.n++;
+    const u = this.make.uniforms; u.t.value = t; u.z.value = z; u.h.value = this.b.texture; (u.big.value as THREE.Vector2).copy(page); (u.nf.value as THREE.Vector2).set(cam.near, cam.far); u.keep.value = this.n ? 1 : 0; u.turn.value = this.k; tell(this.folk, cam, this.now, this.inv, this.last); u.mn.value = this.folk.n; pass(this.make, this.a); this.n++;
     const q = this.a; this.a = this.b; this.b = q; if (!later) this.present(pass);
   }
   /** The picture made last, onto the page. */
