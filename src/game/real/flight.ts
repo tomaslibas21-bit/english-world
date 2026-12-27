@@ -32,7 +32,7 @@ export class FlightFilm {
   /** Everything is ready behind it: it begins. False: there is none (yet), one flies live. */
   begin(): Promise<boolean> {
     return (this.asked ??= (async () => {
-      if (this.gone || !this.there) { this.cancel(); return false; } const v = this.el; v.volume = Math.min(1, Math.max(0, audio.volume * audio.sounds)); if (v.volume === 0) v.muted = true; if (!(await this.play()) || this.gone) return false;
+      if (this.gone || !this.there) { this.cancel(); return false; } const v = this.el; /* (whoever looks at another tab meanwhile sees it from its beginning) */ while (document.hidden) await new Promise((ok) => document.addEventListener("visibilitychange", ok, { once: true })); if (this.gone) return false; v.volume = Math.min(1, Math.max(0, audio.volume * audio.sounds)); if (v.volume === 0) v.muted = true; if (!(await this.play()) || this.gone) return false;
       await new Promise<void>((ok) => { const go = () => { ok(); if (this.gone || this.on || late) return; this.on = true; v.style.opacity = "1"; document.documentElement.classList.add("real-film"); /* (veil.ts: no line that grows, and one may cut it short) */ }; let late = false; if (!v.requestVideoFrameCallback) return go(); v.requestVideoFrameCallback(go); setTimeout(() => { late = !this.on; ok(); }, 5000); });
       if (!this.on) { this.cancel(); return false; }
       /* (never for good: if it stands still while somebody looks at it, it is over) */ this.watch = window.setInterval(() => { if (document.hidden || v.ended) return; if (v.currentTime !== this.last) { this.last = v.currentTime; this.still = 0; } else if (++this.still > 7) { clearInterval(this.watch); this.end(); } }, 1000); return true;
