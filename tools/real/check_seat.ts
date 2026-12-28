@@ -1,5 +1,5 @@
 // Follow the learner's joints past each table and chair, in and out, without a browser.
-// VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_seat.ts  (also en)
+// VITE_EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/real/check_seat.ts  [room]  (also en)
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { mover } from "./gait";
@@ -16,7 +16,7 @@ import { LIBRARY_CHAIRS } from "../../src/game/world/libraryRoom";
 const Y = new THREE.Vector3(0, 1, 0), dt = 1 / 60;
 for (const [id, load] of Object.entries(ROOMS)) {
   const spec = await load(), reading = id === "library";
-  if (!spec.chairs && !reading) continue;
+  if ((!spec.chairs && !reading) || (process.argv[2] && process.argv[2] !== id)) continue;
   const plan = (plans as unknown as Record<string, Plan>)[id], set = new RoomSet(spec, plan.w, plan.d);
   fill(spec, set);
   const block = new Block(plan.w, plan.d);
@@ -30,7 +30,7 @@ for (const [id, load] of Object.entries(ROOMS)) {
     const group = new THREE.Group(), part = new THREE.Group(); part.name = "#seat-" + c[0]; group.add(part);
     const place = { block, group, set, plan };
     const distant = new Seat(place, c, plan.spawn, plan.spawn.rot, people, reading);
-    assert(distant.cut && distant.total < 2.45, key + " long approach");
+    assert(distant.cut && distant.total < 3.45, key + " long approach");
     if (!reading) {
       assert(set.k.pieces.some(p => p.o.part === "seat-" + c[0]), key + " chair");
       const side = new Seat(place, c, { x, z }, f, people);
@@ -44,7 +44,7 @@ for (const [id, load] of Object.entries(ROOMS)) {
         const a = k * Math.PI / 16, from = { x: c[0] + Math.sin(a) * radius, z: c[1] + Math.cos(a) * radius };
         const actor = { root: new THREE.Group(), move: {}, who: "man" } as Hero;
         const seat = new Seat(place, c, from, Math.atan2(n!.x - from.x, n!.z - from.z), people);
-        assert(seat.total <= 2.45);
+        assert(seat.total <= 3.45);
         for (const enter of [true, false]) for (let i = 0; i < 30; i++) {
           seat.step(actor, 1 / 30, enter);
           fastest = Math.max(fastest, seat.speed); turn = Math.max(turn, Math.abs(seat.spin));
@@ -60,7 +60,7 @@ for (const [id, load] of Object.entries(ROOMS)) {
       m.ground = () => 0;
       for (let i = 0; i < 50; i++) m.update(dt, root, 0, 0);
       const seat = new Seat(place, c, root.position, f, people, reading);
-      let table = 10, leg = 10, rail = 10, glass = 10, guest = 10, speed = 0, spin = 0, pull = 0, error = 0;
+      let table = 10, leg = 10, rail = 10, glass = 10, guest = 10, speed = 0, spin = 0, pull = 0, error = 0, held = 0; const palms: THREE.Vector3[] = [];
       const at = (i: number) => m.P[i].clone().applyAxisAngle(Y, root.rotation.y).add(root.position);
       const local = (v: THREE.Vector3) => v.clone().sub(part.position).sub(new THREE.Vector3(c[0], 0, c[1])).applyAxisAngle(Y, -c[2]);
       for (const enter of [true, false]) for (let i = 0; i < Math.ceil(seat.total / dt) + 10; i++) {
@@ -116,12 +116,14 @@ for (const [id, load] of Object.entries(ROOMS)) {
               const d = Math.hypot(p.x - s * 0.21, p.z - 0.19) - 0.08;
               leg = Math.min(leg, d);
             }
-            rail = Math.min(rail, Math.hypot(hand.x - s * 0.25, hand.y - 0.735, hand.z - 0.085) - 0.055);
+            // (both hands lie on its arms while the chair is drawn in: then they must not slip)
+            if (!m.chair?.grip) rail = Math.min(rail, Math.hypot(hand.x - s * 0.25, hand.y - 0.735, hand.z - 0.085) - 0.055);
           }
+          if (m.chair?.grip === 1 && m.chair.ends[o ? 1 : 0]) held = Math.max(held, hand.distanceTo(palms[o ? 1 : 0] ??= hand.clone()));
         }
       }
-      console.log(key, who, seat.side, seat.cut ? "cut" : "walk", seat.total.toFixed(2), "s, m/s, rad/s", speed.toFixed(2), spin.toFixed(2), "mm pull, seat error, table, leg, rail, door, guest", ...[pull, error, table, leg, rail, glass, guest].map(v => v === 10 ? "—" : Math.round(v * 1000)));
-      assert(seat.cut === (key === "kate") && seat.total <= 2.5 && speed < 1.6 && error < 0.03);
+      console.log(key, who, seat.side, seat.cut ? "cut" : "walk", seat.total.toFixed(2), "s, m/s, rad/s", speed.toFixed(2), spin.toFixed(2), "mm pull, seat error, hands slip, table, leg, rail, door, guest", ...[pull, error, held, table, leg, rail, glass, guest].map(v => v === 10 ? "—" : Math.round(v * 1000)));
+      assert(seat.cut === (key === "kate") && seat.total <= 3.5 && speed < 1.6 && error < 0.03 && held < 0.02);
       assert(Math.min(table, leg, rail, glass, guest) >= 0);
       assert(root.position.distanceTo(seat.path[0]) < 1e-5);
       assert(part.position.length() < 1e-6);

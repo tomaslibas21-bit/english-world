@@ -33,9 +33,9 @@ const SAME = new Set(Object.keys(WHO)); export const stands = (id: string): bool
 /** Everybody else whose clips are there: all made in the same way, standing upright, the arms hanging, down to the hips; their own legs go on below. */
 for (const id of "aaron aduana ben brooks carter chloe chuck custodio dan denise diaz dot earl emily emma frank gloria grant greg hana harold jake jessie jordan kate kevin lucy maggie marco marco_host marcus maria mark memo mia mrs_lee nina nora okafor olivia patel paul pintora queta renata reyes rita rosa rosario russo sam sophie st_polo surf tienda tina tona tyler vanessa vinnie walter whitaker".split(" ").filter(Boolean)) WHO[id] = { file: id, up: -0.035, legs: { turn: 0, wide: 1, aside: 0 }, face: true };
 /** Whoever has no table before them. */
-for (const id of ["rosa", "tona"]) WHO[id].lap = true; /* (Maren of Maple Harbor is Nayeli's figure) */ WHO.maren = { ...WHO.surf }; /* (and Marcus there is a young man, not Doña Licha) */ if (EDITION.id === "en") WHO.marcus = { ...WHO.marcus, file: "cashier" };
-/** Whoever is one of the townspeople indoors, too, without a figure of their own (cast/people.ts): Dot of Maple Harbor behind the counter of the gas station. Their film stands on that one. */
-export const PLAIN = new Set(["dot"]);
+for (const id of ["rosa", "tona"]) WHO[id].lap = true; WHO.maren = { ...WHO.surf }; /* (Maple Harbor has people of its own by the same names, cast/people.ts, `OWN`, with films of their own; and Marcus there is a young man, not Doña Licha) */ if (EDITION.id === "en") { WHO.marcus = { ...WHO.marcus, file: "cashier" }; for (const id of "nina mia ben chloe okafor jessie patel brooks kate emma tyler lucy mrs_lee sophie frank maggie maren".split(" ")) WHO[id] = { ...WHO[id], file: "mh_" + id }; }
+/** Whoever is one of the townspeople indoors, too, without a figure of their own (cast/people.ts): their film stands on that one. (Nobody at present: Dot, the last one, has her own.) */
+export const PLAIN = new Set<string>([]);
 /** How long one clip takes to go over into the other, and the film into the figure (s). */
 const OVER = 0.25, IN = 0.3;
 /** Nodes across and down in the card the clips are drawn on (talk_clips.py, `ways`). */

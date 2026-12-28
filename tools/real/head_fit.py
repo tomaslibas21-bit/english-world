@@ -65,8 +65,10 @@ def under(P):
     cx, cy = P.H["cornea"]; m = P.mask["side"]; r = []
     x0 = int(cx - 10 / P.mms); 
     for x in range(x0, m.shape[1], 4):
-        c = np.where(m[:, x])[0]; c = c[c > cy + 60 / P.mms]
-        if not len(c): break
+        c = np.where(m[:, x])[0]; c = c[(c > cy + 60 / P.mms) & ((c < cy + 128 / P.mms) | bool(r))]
+        if not len(c):
+            if r: break
+            continue  # (a chin that lies further back than usual: here there is only the shirt further down)
         gap = np.where(np.diff(c) > 3)[0]; y = c[gap[0]] if len(gap) else c[-1]
         if y > m.shape[0] - 8: break
         r.append(((cy - y) * P.mms, (cx - x) * P.mms))
@@ -160,6 +162,10 @@ def fit(who, dir_, look=None):
         y = int(round(P.front([0, h, -40])[1])); r = np.where(m[y])[0]
         if len(r): neck.append((h, (r.max() - P.c[0]) * P.mm, (P.c[0] - r.min()) * P.mm))
     least = min((l + r for _, l, r in neck), default=0); neck = [q for q in neck if q[1] + q[2] < least * 1.12]; print("  neck", [tuple(np.round(q, 0).astype(int).tolist()) for q in neck])  # (a short neck: further down the outline is the shoulders' already)
+    if H.get("free"):  # (`free`: the rows of the front picture between jaw and shoulder, where the neck's outline is seen: with the chin low over the shoulders the rows under it are the shoulders' already)
+        neck = []
+        for h in np.arange((P.c[1] - H["free"][0]) * P.mm, (P.c[1] - H["free"][1]) * P.mm - 1, -7.): r = np.where(m[int(round(P.front([0, h, -40])[1]))])[0]; neck.append((h, (r.max() - P.c[0]) * P.mm, (P.c[0] - r.min()) * P.mm))
+        print("  free neck", [tuple(np.round(q, 0).astype(int).tolist()) for q in neck])
     if H.get("shirt"):  # (a heavy neck goes down straight from the cheeks: its outline counts from under the ears to where the shirt begins, `shirt`: a row of the front picture)
         neck = []
         for h in np.arange((P.c[1] - H["ear"]["lobe"][0]) * P.mm - 16, (P.c[1] - H["shirt"]) * P.mm + 3, -6.):

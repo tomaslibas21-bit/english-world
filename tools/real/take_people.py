@@ -5,7 +5,7 @@
 # theirs, their own changes stay; where both changed the same words it says so and leaves the marks in the file. Pictures and shapes are copied. Nothing is committed.
 import subprocess, sys, os, re, difflib, tempfile, shutil
 other, dry = os.path.abspath(sys.argv[1]), "--dry" in sys.argv; here = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip(); os.chdir(here); R = "src/game/real/"
-CODE = [R + f for f in """cast.ts cast hands.ts rigo.ts talkfilm.ts folk.ts folk rooms/talkers.ts rooms/inside.ts rooms/set.ts rooms/guests.ts rooms/block.ts town/people.ts town/neighbours.ts town/extras.ts talkcam.ts view.ts see.ts shaders/movers.ts shaders/steady.ts cinematic.ts stage.ts grotto/alux.ts""".split()]
+CODE = [R + f for f in """cast.ts cast hands.ts rigo.ts talkfilm.ts folk.ts folk rooms/talkers.ts rooms/inside.ts rooms/set.ts rooms/guests.ts rooms/block.ts town/people.ts town/neighbours.ts town/extras.ts talkcam.ts view.ts see.ts shaders/movers.ts shaders/steady.ts cinematic.ts stage.ts grotto/alux.ts hero-move.ts rooms/seat.ts""".split()]
 DATA = ["public/real/cast", "public/real/folk", "public/real/talk", "public/real/rigo.bin", "public/real/folk.bin", "public/real/grotto-alux.bin"]
 git = lambda *a: subprocess.run(["git", *a], capture_output=True).stdout
 cat = subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
