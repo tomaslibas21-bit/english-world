@@ -1,5 +1,6 @@
 // Who is outdoors in the realistic town, and where: the game's own people at their places (src/game/world/layout.ts),
 // people in twos, on benches, at café tables and on the beach, and those who stroll round the blocks.
+import { EDITION } from "../../../edition";
 import { AFAR, type Spot } from "../folk";
 import { rng } from "../kit";
 import { atOnce } from "../turns";
@@ -30,13 +31,21 @@ function* bend(L: Spot[], resolve: (p: THREE.Vector3, r: number) => void): Gener
     s.way = q; }
   return L;
 }
+/** Some of the game's people look otherwise in Maple Harbor (cast/people.ts, `OWN`): from far off, and until their fine figure is there (town/neighbours.ts), a townsperson with hair and clothes in those colours stands in for them, so nobody turns into somebody else as one comes nearer. */
+const MAPLE: Record<string, Partial<Spot>> = EDITION.id !== "en" ? {} : {
+  lucy: { who: "itzel", size: 1.06, wear: { skin: "#cd987d", hair: "#b08c5e", top: "#c05d43", bottom: "#222a3d" }, busy: { do: "bag", tint: "#7a4a2c" } },
+  sophie: { who: "itzel", size: 1.05, wear: { skin: "#d2a187", hair: "#6e311c", top: "#92bdb3", bottom: "#ece6da" } },
+  maggie: { who: "itzel", size: 1.04, wear: { skin: "#cd9674", hair: "#b9b6b0", top: "#50739a", bottom: "#b39c78" }, print: undefined },
+  mrs_lee: { wear: { skin: "#d09672", hair: "#acaaa6", top: "#66754b", bottom: "#45464c" } },
+  frank: { who: "vinnie", wear: { skin: "#b8755a", hair: "#dbd7d0", top: "#69714f", bottom: "#3f4147" } },
+}, own = (s: Spot): Spot => ({ ...s, ...MAPLE[s.who] });
 /** Everyone outdoors; `few`: for phones. */
 export const townsfolk = (few: boolean, resolve: (p: THREE.Vector3, r: number) => void): Spot[] => atOnce(everyone(few, resolve));
 /** (bit by bit: bending the ways of those who stroll takes a tenth of a second and more) */
 export function* everyone(few: boolean, resolve: (p: THREE.Vector3, r: number) => void): Generator<void, Spot[]> {
   const L: Spot[] = [
     // ---- the game's people
-    bench(18, -23.2, 0, 0, "rosa", { print: [0, 0, "#ffffff"], busy: { do: "talk", bench: true } }), { who: "lucy", x: 34, z: -38, rot: -0.6, move: "shift", y: 0.152, t: 3 }, { who: "mrs_lee", x: 14, z: -43.35, rot: 0, move: "wait", t: 6, y: Y }, { who: "sophie", x: -47.3, z: 61.3, rot: P / 2, move: "drink", hold: "cup", t: 1 }, { who: "mark", x: -50.6, z: 62.9, rot: P / 2 + 0.35, move: "hip", busy: { do: "drink", thing: "glass" }, print: [5, 0, "#f2c98a"] }, { who: "frank", x: -7.5, z: 43.9, rot: P, move: "wait", t: 8, busy: { do: "bag" } }, { who: "maggie", x: 101.2, z: 47.7, rot: P, move: "hip", t: 2, print: [1, 0, "#e9e4d6"] }, { who: "dot", x: 111.35, z: 6.1, rot: 0.11, move: "shift", t: 4 }, { who: "surf", x: -45.45, z: -68.15, rot: -P / 2, move: "hip", t: 5 }, { who: "st_polo", x: -13.9, z: -64.52, rot: 0, move: "wait", t: 2 },
+    bench(18, -23.2, 0, 0, "rosa", { print: [0, 0, "#ffffff"], busy: { do: "talk", bench: true } }), own({ who: "lucy", x: 34, z: -38, rot: -0.6, move: "shift", y: 0.152, t: 3 }), own({ who: "mrs_lee", x: 14, z: -43.35, rot: 0, move: "wait", t: 6, y: Y }), own({ who: "sophie", x: -47.3, z: 61.3, rot: P / 2, move: "drink", hold: "cup", t: 1 }), { who: "mark", x: -50.6, z: 62.9, rot: P / 2 + 0.35, move: "hip", busy: { do: "drink", thing: "glass" }, print: [5, 0, "#f2c98a"] }, own({ who: "frank", x: -7.5, z: 43.9, rot: P, move: "wait", t: 8, busy: { do: "bag" } }), own({ who: "maggie", x: 101.2, z: 47.7, rot: P, move: "hip", t: 2, print: [1, 0, "#e9e4d6"] }), { who: "dot", x: 111.35, z: 6.1, rot: 0.11, move: "shift", t: 4 }, { who: "surf", x: -45.45, z: -68.15, rot: -P / 2, move: "hip", t: 5 }, { who: "st_polo", x: -13.9, z: -64.52, rot: 0, move: "wait", t: 2 },
     // the lotería on the square: the caller stands, the neighbours sit
     { who: "beto", x: 24.25, z: -30.55, rot: 0, move: "talkB", y: Y, t: 1 }, { who: "tona", x: 22.75, z: -26.02, rot: -0.78, y: Y, seat: 0.49, move: "sit", t: 3, busy: { do: "rest" } }, { who: "maggie", x: 25.1, z: -26.02, rot: P + 0.1, y: Y, seat: 0.49, move: "sitTalk", t: 1, wear: { top: "#e6b04a", bottom: "#7a5a44", skin: "#b98058" } }, { who: "rene", x: 26.2, z: -26.02, rot: P, y: Y, seat: 0.49, move: "sit", t: 2, wear: { top: "#4f86a8" } }, { who: "pili", x: 21.2, z: -27.98, rot: 0.15, y: Y, seat: 0.49, move: "sitTalk", t: 2, wear: { top: "#f2c9d4", bottom: "#28506a" } }, { who: "frank", x: 25.2, z: -27.98, rot: 0.08, y: Y, seat: 0.49, move: "sit", t: 4, wear: { top: "#e8dcc0", skin: "#a8754f" } },
     // ---- the stalls' keepers and their customers
