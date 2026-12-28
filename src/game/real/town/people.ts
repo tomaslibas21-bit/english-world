@@ -35,7 +35,7 @@ function* bend(L: Spot[], resolve: (p: THREE.Vector3, r: number) => void): Gener
 const MAPLE: Record<string, Partial<Spot>> = EDITION.id !== "en" ? {} : {
   lucy: { who: "itzel", size: 1.06, wear: { skin: "#cd987d", hair: "#b08c5e", top: "#c05d43", bottom: "#222a3d" }, busy: { do: "bag", tint: "#7a4a2c" } },
   sophie: { who: "itzel", size: 1.05, wear: { skin: "#d2a187", hair: "#6e311c", top: "#92bdb3", bottom: "#ece6da" } },
-  maggie: { who: "itzel", size: 1.04, wear: { skin: "#cd9674", hair: "#b9b6b0", top: "#50739a", bottom: "#b39c78" }, print: undefined },
+  maggie: { who: "itzel", size: 1.04, wear: { skin: "#cd9674", hair: "#b9b6b0", top: "#5b7187", bottom: "#b39c78" }, print: undefined },
   mrs_lee: { wear: { skin: "#d09672", hair: "#acaaa6", top: "#66754b", bottom: "#45464c" } },
   frank: { who: "vinnie", wear: { skin: "#b8755a", hair: "#dbd7d0", top: "#69714f", bottom: "#3f4147" } },
 }, own = (s: Spot): Spot => ({ ...s, ...MAPLE[s.who] });
