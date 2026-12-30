@@ -145,7 +145,7 @@ Open
 - **Very light skin stays skin-coloured** (31 people's `-face.webp`): in the shade under brows and nose the sheets had grey-green patches (`skin_warm.py`, which `head_skin.py` calls by itself now).
 - **Number 55** (Maggie, "a ghost?") was a picture for the page taken while she was just coming in. Nothing is wrong in the game.
 - **A real build of Puerto Colibrí made some people as Maple Harbor has them** (found on the way; since 27 and 28 Dec): what works beside the page has the shared files alone, and those say Maple Harbor. The page tells it now which town it is (`maple()` in `people.ts`; `ahead.ts`, `worker.ts`). It never showed in the test server. The private pages are older, they don't have it.
-- **Sample pages**, one for each game, with the look and the talks as film on: `briefs/page.md`, "Sample pages with the talks as film".
+- **Sample pages**, one for each game, with the look, the talks as film and the recorded voices on: `briefs/page.md`, "Sample pages with the talks as film".
 - Checked: type check of both games, real builds of Puerto Colibrí with and without the look (without it 1526 files, 128.6 MB, as before), both pages played on the Mac and opened in the owner's Chrome up to a talk as film; everybody's talk filmed with the new view.
 - New texts of programs: `photoskin15…` instead of `photoskin14…`; `photoeye12…` keeps its name, but its text is another one for whoever has light eyes.
 

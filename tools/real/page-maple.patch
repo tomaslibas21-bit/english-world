@@ -1,24 +1,26 @@
 diff --git a/tools/real/pack_game.mjs b/tools/real/pack_game.mjs
-index 60374e1f5..4f24d1cc2 100644
+index 60374e1f5..d664fe580 100644
 --- a/tools/real/pack_game.mjs
 +++ b/tools/real/pack_game.mjs
-@@ -1,16 +1,22 @@
+@@ -1,16 +1,24 @@
  // Makes a folder ready for the private page out of the built game (briefs/page.md):
 -//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]
 -// BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json), what the start needs
-+//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json]
++//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json] [--voices=FOLDER]
 +// BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json, x/*.webp), what the start needs
  // and the host serves by itself stays as it is, what the game never asks for is left out. OUT.json lists every file with its
  // size and hash; with --sent (the list of what the page has now: page-sent.json) it says which files have to be sent and which to be removed.
  import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { EDITION, TOWN } from "./page-editions.mjs";
  const [BUILT, OUT, ...flags] = process.argv.slice(2), here = path.dirname(new URL(import.meta.url).pathname), MB = 1e6;
 -if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]"); process.exit(1); }
-+if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json]"); process.exit(1); }
++if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json] [--voices=FOLDER]"); process.exit(1); }
  if (!fs.existsSync(path.join(BUILT, TOWN.mark))) { console.log(`${BUILT} has no ${TOWN.mark}: it isn't a build of ${TOWN.title.split(",")[0]} (EDITION=${EDITION})`); process.exit(1); }
  
 +// The talks as film (off unless the game was built with TALK=film, page.config.mjs): their clips don't fit beside the game in one page, so they lie in the store the host keeps for a page's films, and so does the
 +// film of the first flight. FILMS.json (page-films.mjs) says where each one lies ("real/talk/diaz-hear.mp4": "/_blob/…"); the sheets that go with the clips travel in packs. Without it nothing of the talks comes along.
 +const filmed = flags.find((f) => f.startsWith("--films="))?.slice(8), FILMS = filmed ? JSON.parse(fs.readFileSync(filmed, "utf8")) : {};
++// The recorded voices lie there, too (page-voices.mjs; the game built with VOICES=1): FOLDER has their list, their sizes and the long files' addresses.
++const spoken = flags.find((f) => f.startsWith("--voices="))?.slice(9), VOICES = spoken ? { of: TOWN.voices, at: JSON.parse(fs.readFileSync(path.join(spoken, "voices.json"), "utf8")).map((v) => { if (!v.at) throw new Error(`${v.name} has no address yet (page-voices.mjs)`); return [v.at, v.first]; }) } : null;
 +
  // Where each file goes. The first rule that fits counts: null: left out; "": stays a file of its own; else the pack's name.
  // A pack over its size is split (name-2, name-3 ...). Only what is needed at the same time belongs into one.
@@ -28,7 +30,7 @@ index 60374e1f5..4f24d1cc2 100644
  const FOLK = /^real\/folk\/(?:face-)?([a-z_]+?)(-up|-sit)?(-s)?\.(bin|webp)$/; let names; const townsfolk = () => (names ??= [...new Set(all.map((p) => FOLK.exec(p)?.[1]).filter(Boolean))].sort());
  const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RULES = [
    // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), and what only the other town has
-@@ -18,15 +24,15 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
+@@ -18,15 +26,15 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
    // what a style sheet, the title page or the first minute asks for, and what the host serves as it is
    [/^scenes-es\/s63-party\/welcome\.webp$|^title\/|^(loteria|gofish)\/back\.webp$|^scenes\/road\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
    [/^assets\/(pc|mh)-.*\.bin$/, "town"],
@@ -46,10 +48,14 @@ index 60374e1f5..4f24d1cc2 100644
    [/^real\/grotto-(light-)?(\d)(-s)?\.\w+$/, (m) => `real/grotto-${m[2]}-${tier(m.input)}`, 3 * MB], [/^real\/grotto/, "real/grotto"],
    [/^real\/west-(cenote|rock|ruins)(-s)?\./, (m) => `real/west-${tier(m.input)}`, 3 * MB],
    [/^real\/places\//, "real/places"], [/^real\/desert/, (m) => `real/desert-${tier(m.input)}`, 3 * MB], [/^real\/surf/, "real/surf", 3 * MB],
-@@ -60,10 +66,22 @@ for (const p of all) {
+@@ -58,12 +66,24 @@ for (const p of all) {
+   const max = rule[2] ?? 6 * MB; let n = 1, name = to; for (;;) { const q = packs.get(name); if (!q || (q.size + size <= max && q.files.length < 60)) break; name = `${to}-${++n}`; }
+   const q = packs.get(name) ?? { size: 0, files: [] }; q.size += size; q.files.push(p); packs.set(name, q);
  }
- for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, "{}\n"); // (the lists of the recorded voices, empty: the game uses the device's own voice then, and asks nobody for a recording)
+-for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, "{}\n"); // (the lists of the recorded voices, empty: the game uses the device's own voice then, and asks nobody for a recording)
++for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, spoken ? fs.readFileSync(path.join(spoken, `${n}.json`)) : "{}\n"); // (the lists of the recorded voices. Empty ones without --voices: the game uses the device's own voice then, and asks nobody for a recording)
  for (const p of ["loteria/back.webp", "gofish/back.webp"]) if (fs.existsSync(path.join(OUT, p))) put(`assets/${p}`, read(p)); // (a relative address inside a CSS variable counts from the style sheet)
+-const index = {};
 +// A pack of pictures only travels as one WebP file whose frames are those pictures, none of them encoded anew: page-shim.js takes them out again byte for byte. (As text they would be a third
 +// larger, and a version of a page may hold 256 MiB: Puerto Colibrí came to 283 on 26 December.) A picture with more in its file than the picture itself (see-through ones) stays in a pack of text.
 +const plain = (b) => b.toString("latin1", 0, 4) === "RIFF" && b.readUInt32LE(4) === b.length - 8 && /^VP8[ L]$/.test(b.toString("latin1", 12, 16)) && b.readUInt32LE(16) + (b.readUInt32LE(16) & 1) === b.length - 20;
@@ -60,7 +66,7 @@ index 60374e1f5..4f24d1cc2 100644
 +  const body = Buffer.concat([Buffer.from("WEBP"), chunk("VP8X", few(clear | 2, 4), most(0), most(1)), chunk("ANIM", Buffer.alloc(6)), ...list.map((b, i) => chunk("ANMF", Buffer.alloc(6), few(size[i][0] - 1, 3), few(size[i][1] - 1, 3), few(1000, 3), few(2, 1), b.subarray(12)))]);
 +  return Buffer.concat([Buffer.from("RIFF"), few(body.length, 4), body]);
 +};
- const index = {};
++const index = {}; if (spoken) { index.voices = { [`${TOWN.voices}/`]: "sizes.bin" }; put("x/voices.json", `{\n"${TOWN.voices}/sizes.bin": "${fs.readFileSync(path.join(spoken, "sizes.bin")).toString("base64")}"\n}\n`); }
  for (const [name, q] of packs) {
 -  put(`x/${name}.json`, "{\n" + q.files.map((p) => `${JSON.stringify(p)}: "${read(p).toString("base64")}"`).join(",\n") + "\n}\n");
 -  const by = (index[name] = {}); for (const p of q.files) { const i = p.lastIndexOf("/") + 1, d = p.slice(0, i); by[d] = by[d] ? `${by[d]} ${p.slice(i)}` : p.slice(i); }
@@ -71,16 +77,16 @@ index 60374e1f5..4f24d1cc2 100644
  }
  
  // index.html: its own title, what the page is, and the helper before everything else
-@@ -73,7 +91,7 @@ const listed = ({ code, then, who, ...ahead }) => {
+@@ -73,7 +93,7 @@ const listed = ({ code, then, who, ...ahead }) => {
    const todo = code.map((n) => `assets/${n}.js`), mine = []; while (todo.length) { const p = todo.shift(); if (pieces.has(p)) continue; pieces.add(p); mine.push(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
    return { ...each({ ...ahead, both: [...ahead.both, ...mine] }, there), ...(who ? { who: each(who, there) } : {}), ...(then ? { then: listed(then) } : {}) };
  }, start = listed(START);
 -const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store, course: TOWN.course })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
-+const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*FILMS*/{}", () => JSON.stringify(FILMS)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store, course: TOWN.course })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
++const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*FILMS*/{}", () => JSON.stringify(FILMS)).replace("/*VOICES*/null", () => JSON.stringify(VOICES)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store, course: TOWN.course })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
  let html = read("index.html").toString("utf8"); const change = (a, b) => { if (!html.match(a)) throw new Error(`index.html has no ${a}`); html = html.replace(a, b); };
  change(/<title>[^<]*<\/title>/, () => ""); change(/<meta name="description"[^>]*>\s*/, () => ""); change(/<meta charset="UTF-8" \/>/i, () => `<meta charset="UTF-8" />\n    <title>${TOWN.title}</title>\n    <meta name="claude:search" content="${TOWN.about}" />\n    <script>\n${shim}</script>`);
  put("index.html", html);
-@@ -81,7 +99,7 @@ put("index.html", html);
+@@ -81,7 +101,7 @@ put("index.html", html);
  // the list, and what has changed since the last time
  const files = {}; let bytes = 0; (function walk(d) { for (const e of fs.readdirSync(path.join(OUT, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) walk(p); else { const b = fs.readFileSync(path.join(OUT, p)); bytes += b.length; files[p] = [b.length, crypto.createHash("sha256").update(b).digest("hex").slice(0, 16)]; } } })("");
  fs.writeFileSync(`${OUT.replace(/\/$/, "")}.json`, "{\n" + Object.keys(files).sort().map((p) => `${JSON.stringify(p)}: ${JSON.stringify(files[p])}`).join(",\n") + "\n}\n");
@@ -106,14 +112,14 @@ index 0cf06bb35..fccdca590 100644
      site: { VITE_RADIO_INDEX: "/songs/index.json", VITE_RADIO_FILES: "https://audio.dvikalbesdainos.lt/fluent-steps" },
      /** where the game asks that site for songs, books and their pictures: a page can't reach it, its helper says at once that they aren't there, without asking anybody */
 diff --git a/tools/real/page-serve.mjs b/tools/real/page-serve.mjs
-index bc489928a..8e969e15b 100644
+index bc489928a..b07ab7899 100644
 --- a/tools/real/page-serve.mjs
 +++ b/tools/real/page-serve.mjs
 @@ -1,6 +1,6 @@
  // page-serve.mjs FOLDER [PORT] [--plain] [--slow=MS] [--line=KB (a slow line: so many a second for all files together)] [--drop=N (the line breaks N times for every packed file and every picture of the look)] : shows a folder the way the page's host does: the page on an origin of its own
  // (http://127.0.0.1:PORT/_f/v1/) under the same policy, in a sandboxed frame of an outer page (http://localhost:PORT/).
 -// Only the host's own types are served; --plain serves .bin and .glb too (for the usual build, to compare). --slow waits before every answer.
-+// --blobs=FOLDER: what the page asks its host's store for (/_blob/NAME: films) comes out of that folder. Only the host's own types are served; --plain serves .bin and .glb too (for the usual build, to compare). --slow waits before every answer.
++// --blobs=FOLDER,FOLDER: what the page asks its host's store for (/_blob/NAME: films, voices) comes out of these folders. Only the host's own types are served; --plain serves .bin and .glb too (for the usual build, to compare). --slow waits before every answer.
  import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib";
  const [dir, port = "5432"] = process.argv.slice(2).filter((a) => !a.startsWith("--")), has = (f) => process.argv.includes("--" + f), slow = +(process.argv.find((a) => a.startsWith("--slow="))?.slice(7) ?? 0), P = +port, self = `http://127.0.0.1:${P}`;
  const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json; charset=utf-8", webp: "image/webp", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml", mp3: "audio/mpeg", wav: "audio/wav", woff2: "font/woff2", ttf: "font/ttf", csv: "text/csv; charset=utf-8", txt: "text/plain; charset=utf-8", ...(has("plain") ? { bin: "application/octet-stream", glb: "model/gltf-binary", woff: "font/woff" } : {}) };
@@ -122,14 +128,14 @@ index bc489928a..8e969e15b 100644
  const line = +(process.argv.find((x) => x.startsWith("--line="))?.slice(7) ?? 0) * 100 /* (bytes in a tenth of a second) */, coming = new Set(); if (line) setInterval(() => { const each = Math.ceil(line / (coming.size || 1)); for (const c of coming) { c.r.write(c.b.subarray(c.at, (c.at += each))); if (c.at >= c.b.length || c.r.destroyed) { c.r.end(); coming.delete(c); } } }, 100);
  http.createServer((q, r) => {
 -  const u = new URL(q.url, self); if (!u.pathname.startsWith("/_f/v1/")) { if (u.pathname === "/") { r.writeHead(200, { "content-type": "text/html" }); r.end(outer); } else { console.log("404 outside", u.pathname); r.writeHead(404, { "content-type": "text/plain" }); r.end("not found"); } return; }
-+  const u = new URL(q.url, self), blobs = process.argv.find((x) => x.startsWith("--blobs="))?.slice(8), clip = blobs && /^\/_blob\/([\w/-]+\.(mp4|webm))$/.exec(u.pathname);
-+  if (clip) { const f = path.join(blobs, clip[1]); if (!fs.existsSync(f)) { console.log("404", clip[1]); r.writeHead(404); r.end(); return; } const b = fs.readFileSync(f); r.writeHead(200, { "content-type": `video/${clip[2]}`, "content-length": b.length, "content-security-policy": CSP }); r.end(b); return; }
++  const u = new URL(q.url, self), blobs = process.argv.find((x) => x.startsWith("--blobs="))?.slice(8), clip = blobs && /^\/_blob\/([\w/-]+\.(mp4|webm|zip))$/.exec(u.pathname);
++  if (clip) { const f = blobs.split(",").map((d) => path.join(d, clip[1])).find((x) => fs.existsSync(x)); if (!f) { console.log("404", clip[1]); r.writeHead(404); r.end(); return; } const type = clip[2] === "zip" ? "application/zip" : `video/${clip[2]}`, all = fs.statSync(f).size, m = /^bytes=(\d+)-(\d+)$/.exec(q.headers.range ?? ""); /* (a part of it, as the host gives one) */ if (m) { const b = Buffer.alloc(Math.min(+m[2], all - 1) - m[1] + 1), h = fs.openSync(f); fs.readSync(h, b, 0, b.length, +m[1]); fs.closeSync(h); r.writeHead(206, { "content-type": type, "content-length": b.length, "content-range": `bytes ${m[1]}-${+m[1] + b.length - 1}/${all}`, "content-security-policy": CSP }); r.end(b); return; } r.writeHead(200, { "content-type": type, "content-length": all, "content-security-policy": CSP }); r.end(fs.readFileSync(f)); return; }
 +  if (!u.pathname.startsWith("/_f/v1/")) { if (u.pathname === "/") { r.writeHead(200, { "content-type": "text/html" }); r.end(outer); } else { console.log("404 outside", u.pathname); r.writeHead(404, { "content-type": "text/plain" }); r.end("not found"); } return; }
    const p = decodeURIComponent(u.pathname.slice(7)) || "index.html", f = path.resolve(dir, p), type = TYPES[p.split(".").pop().toLowerCase()];
    if (!f.startsWith(path.resolve(dir)) || !type || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { console.log("404", p); r.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }); r.end("not found\n"); return; }
    const n = +(process.argv.find((x) => x.startsWith("--drop="))?.slice(7) ?? 0); if (n && /^(x|real)\//.test(p)) { const k = (lost.get(p) ?? 0) + 1; lost.set(p, k); if (k <= n) { console.log("dropped", k, p); q.socket.destroy(); return; } }
 diff --git a/tools/real/page-shim.js b/tools/real/page-shim.js
-index 3e11fa559..1e86ab3b9 100644
+index 3e11fa559..605bd5aa3 100644
 --- a/tools/real/page-shim.js
 +++ b/tools/real/page-shim.js
 @@ -1,9 +1,9 @@
@@ -186,26 +192,39 @@ index 3e11fa559..1e86ab3b9 100644
        p.catch(() => opening.delete(pack)); opening.set(pack, p); // (one that didn't come is asked for again the next time)
      }
      return p;
-@@ -83,6 +92,9 @@
+@@ -83,13 +92,29 @@
      return new Response("", { status: 404, statusText: "not part of this page" });
    }
  
 +  // ---- films (only where pack_game.mjs was given their list: the talks as film, the first flight): they lie in the store the host keeps for a page's films, each under an address of its own. The game asks for them by their usual ones.
 +  const FILMS = /*FILMS*/{}, film = (address) => { if (!/\.(mp4|webm)\b/.test(address ?? "")) return null; const u = new URL(address, document.baseURI).href; return u.startsWith(here) ? FILMS[u.slice(here.length).split(/[?#]/)[0]] : null; };
 +
++  // ---- the recorded voices (only where pack_game.mjs was given them, page-voices.mjs): they lie in the same store, in a few zip files, in the order of the game's own list of them and as they are. Each clip is asked for by its place in there.
++  const VOICES = /*VOICES*/null; let clips = null; // { of: "audio-es", at: [[address, number of the first clip in it], …] }
++  const voices = () => (clips ??= Promise.all([again(() => realFetch(`${here}${VOICES.of}/manifest.json`).then((r) => { if (!r.ok) throw new TypeError(`${r.status} the list of voices`); return r.json(); })), file(`${VOICES.of}/sizes.bin`).then((b) => b.arrayBuffer())]).then(([list, sizes]) => {
++    const b = new Uint8Array(sizes), where = new Map(); let n = -1, at = 0; Object.keys(list).forEach((k, i) => { if (VOICES.at[n + 1]?.[1] === i) { n++; at = 0; } const size = b[3 * i] | (b[3 * i + 1] << 8) | (b[3 * i + 2] << 16); at += 34 + k.length /* (its line in the zip file: 30 bytes and its name) */; where.set(k, [n, at, size]); at += size; }); return where;
++  }).catch((e) => { clips = null; throw e; }));
++  const clip = async (name, stop) => {
++    const w = (await voices()).get(name); if (!w) return new Response("", { status: 404, statusText: "no such recording" });
++    const b = await again(() => realFetch(VOICES.at[w[0]][0], { headers: { range: `bytes=${w[1]}-${w[1] + w[2] - 1}` }, signal: stop }).then((r) => { if (r.status !== 206) throw new TypeError(`${r.status} ${name}`); return r.arrayBuffer(); }), stop);
++    return new Response(b, { headers: { "content-type": "audio/mpeg", "content-length": String(b.byteLength) } });
++  };
++
    // ---- fetch
    const realFetch = window.fetch.bind(window);
    window.fetch = (what, how) => {
-@@ -90,6 +102,7 @@
+     const url = typeof what === "string" ? what : what instanceof URL ? what.href : what?.url, path = packed(url), stop = how?.signal ?? what?.signal;
      if (path) return Promise.race([file(path).then((b) => new Response(b, { headers: { "content-type": b.type, "content-length": String(b.size) } })), ...(stop ? [new Promise((_, no) => { if (stop.aborted) no(stop.reason); else stop.addEventListener("abort", () => no(stop.reason), { once: true }); })] : [])]);
-     if (/(^|\/)audio(-\w+)?\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
+-    if (/(^|\/)audio(-\w+)?\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
++    if (VOICES && /^data:[\w/.+-]+;base64,/.test(url ?? "")) return new Promise((ok) => { const [type, text] = url.slice(5).split(";base64,"), c = atob(text), b = new Uint8Array(c.length); for (let i = 0; i < b.length; i++) b[i] = c.charCodeAt(i); ok(new Response(b, { headers: { "content-type": type, "content-length": String(b.length) } })); }); // (a clip the game has at hand as text: the host lets nobody fetch such an address)
++    const said = /(?:^|\/)audio(?:-\w+)?\/(?!bundled\/)([^/?#]+)\.mp3/.exec(url ?? ""); if (said) return VOICES ? clip(said[1], stop) : Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (without them the recorded voices live elsewhere: said at once, without asking)
      if (course(url)) return Promise.resolve(absent(url));
 +    if (film(url)) return again(() => realFetch(film(url), { signal: stop }).then((r) => { if (!r.ok) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
      if (!ours(url) || !/^get$/i.test(how?.method ?? what?.method ?? "get")) return realFetch(what, how);
      return again(() => realFetch(what, how).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
    };
 diff --git a/tools/real/page.config.mjs b/tools/real/page.config.mjs
-index c51312e97..7dd2d22cc 100644
+index c51312e97..8cae5db59 100644
 --- a/tools/real/page.config.mjs
 +++ b/tools/real/page.config.mjs
 @@ -8,7 +8,7 @@
@@ -217,3 +236,13 @@ index c51312e97..7dd2d22cc 100644
  const { default: game } = await import("../../vite.config.ts");
  // Which piece of code travels in which file (all others get a file as usual):
  //   talks-*, scripts-*, rooms-1..3: conversations and rooms by their names (p18-startup … x16-cocos);
+@@ -61,6 +61,8 @@ const long = (t) => `?? 0.5 + ${t}.length * 0.07` /* (about how long it takes to
+     ["game/cinema/mode.ts", "recordingOnly: true,", ""],
+   ]),
+ ];
+-const says = { name: "what-the-device-says", enforce: "pre", transform(t, id) { const l = SAYS.filter(([f]) => id.endsWith(`/${f}`)); if (!l.length) return null; for (const [f, old, now] of l) { if (!t.includes(old)) this.warn(`${f}: "${old}" is no longer there`); t = t.replace(old, () => now); } return t; } };
++// (with VOICES=1 the recorded voices come along, page-voices.mjs: nothing of that is needed then. But a sound element asks for its file by itself, past the page's helper, so a clip is fetched first and given to it.)
++const HEARD = [["game/audio.ts", "else this.playRecording(request, key, text, opts);", "else { await this.cacheRecording(key); if (request.done || current !== attempt) return; this.playRecording(request, key, text, opts); }"]];
++const says = { name: "what-the-device-says", enforce: "pre", transform(t, id) { const l = (process.env.VOICES ? HEARD : SAYS).filter(([f]) => id.endsWith(`/${f}`)); if (!l.length) return null; for (const [f, old, now] of l) { if (!t.includes(old)) this.warn(`${f}: "${old}" is no longer there`); t = t.replace(old, () => now); } return t; } };
+ const line = { name: "bytes-of-packs", transform: (t, id) => (/\/src\/game\/real\/line\.ts$/.test(id) ? `${t}\nglobalThis.__arrived = arrived;` : null) };
+ export default { ...game, plugins: [...game.plugins, noReports, line, words, says, plan], build: { ...game.build, sourcemap: false, rolldownOptions: { ...game.build.rolldownOptions, output } }, worker: { ...game.worker /* (Maple Harbor's own shapes are made in there, too) */, format: "es", rolldownOptions: { output: { entryFileNames: ({ name, facadeModuleId: id }) => `assets/${/([\w-]+)\/[^/]*$/.exec(id ?? "")?.[1] ?? "own"}-${name}.js` /* (each is built by itself: two called worker.ts must not meet) */, chunkFileNames: "assets/worker-[name]-[hash].js", assetFileNames: "assets/[name][extname]" } } } };

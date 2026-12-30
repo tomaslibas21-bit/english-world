@@ -1,16 +1,18 @@
 // Makes a folder ready for the private page out of the built game (briefs/page.md):
-//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json]
+//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json] [--voices=FOLDER]
 // BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json, x/*.webp), what the start needs
 // and the host serves by itself stays as it is, what the game never asks for is left out. OUT.json lists every file with its
 // size and hash; with --sent (the list of what the page has now: page-sent.json) it says which files have to be sent and which to be removed.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { EDITION, TOWN } from "./page-editions.mjs";
 const [BUILT, OUT, ...flags] = process.argv.slice(2), here = path.dirname(new URL(import.meta.url).pathname), MB = 1e6;
-if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json]"); process.exit(1); }
+if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json] [--voices=FOLDER]"); process.exit(1); }
 if (!fs.existsSync(path.join(BUILT, TOWN.mark))) { console.log(`${BUILT} has no ${TOWN.mark}: it isn't a build of ${TOWN.title.split(",")[0]} (EDITION=${EDITION})`); process.exit(1); }
 
 // The talks as film (off unless the game was built with TALK=film, page.config.mjs): their clips don't fit beside the game in one page, so they lie in the store the host keeps for a page's films, and so does the
 // film of the first flight. FILMS.json (page-films.mjs) says where each one lies ("real/talk/diaz-hear.mp4": "/_blob/…"); the sheets that go with the clips travel in packs. Without it nothing of the talks comes along.
 const filmed = flags.find((f) => f.startsWith("--films="))?.slice(8), FILMS = filmed ? JSON.parse(fs.readFileSync(filmed, "utf8")) : {};
+// The recorded voices lie there, too (page-voices.mjs; the game built with VOICES=1): FOLDER has their list, their sizes and the long files' addresses.
+const spoken = flags.find((f) => f.startsWith("--voices="))?.slice(9), VOICES = spoken ? { of: TOWN.voices, at: JSON.parse(fs.readFileSync(path.join(spoken, "voices.json"), "utf8")).map((v) => { if (!v.at) throw new Error(`${v.name} has no address yet (page-voices.mjs)`); return [v.at, v.first]; }) } : null;
 
 // Where each file goes. The first rule that fits counts: null: left out; "": stays a file of its own; else the pack's name.
 // A pack over its size is split (name-2, name-3 ...). Only what is needed at the same time belongs into one.
@@ -64,7 +66,7 @@ for (const p of all) {
   const max = rule[2] ?? 6 * MB; let n = 1, name = to; for (;;) { const q = packs.get(name); if (!q || (q.size + size <= max && q.files.length < 60)) break; name = `${to}-${++n}`; }
   const q = packs.get(name) ?? { size: 0, files: [] }; q.size += size; q.files.push(p); packs.set(name, q);
 }
-for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, "{}\n"); // (the lists of the recorded voices, empty: the game uses the device's own voice then, and asks nobody for a recording)
+for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, spoken ? fs.readFileSync(path.join(spoken, `${n}.json`)) : "{}\n"); // (the lists of the recorded voices. Empty ones without --voices: the game uses the device's own voice then, and asks nobody for a recording)
 for (const p of ["loteria/back.webp", "gofish/back.webp"]) if (fs.existsSync(path.join(OUT, p))) put(`assets/${p}`, read(p)); // (a relative address inside a CSS variable counts from the style sheet)
 // A pack of pictures only travels as one WebP file whose frames are those pictures, none of them encoded anew: page-shim.js takes them out again byte for byte. (As text they would be a third
 // larger, and a version of a page may hold 256 MiB: Puerto Colibrí came to 283 on 26 December.) A picture with more in its file than the picture itself (see-through ones) stays in a pack of text.
@@ -76,7 +78,7 @@ const strip = (list) => {
   const body = Buffer.concat([Buffer.from("WEBP"), chunk("VP8X", few(clear | 2, 4), most(0), most(1)), chunk("ANIM", Buffer.alloc(6)), ...list.map((b, i) => chunk("ANMF", Buffer.alloc(6), few(size[i][0] - 1, 3), few(size[i][1] - 1, 3), few(1000, 3), few(2, 1), b.subarray(12)))]);
   return Buffer.concat([Buffer.from("RIFF"), few(body.length, 4), body]);
 };
-const index = {};
+const index = {}; if (spoken) { index.voices = { [`${TOWN.voices}/`]: "sizes.bin" }; put("x/voices.json", `{\n"${TOWN.voices}/sizes.bin": "${fs.readFileSync(path.join(spoken, "sizes.bin")).toString("base64")}"\n}\n`); }
 for (const [name, q] of packs) {
   const by = {}; for (const p of q.files) { const i = p.lastIndexOf("/") + 1, d = p.slice(0, i); by[d] = by[d] ? `${by[d]} ${p.slice(i)}` : p.slice(i); }
   const order = Object.entries(by).flatMap(([d, l]) => l.split(" ").map((n) => d + n)), pictures = TOWN.strips && order.length > 1 && order.every((p) => p.endsWith(".webp")) ? order.map(read) : null;
@@ -91,7 +93,7 @@ const listed = ({ code, then, who, ...ahead }) => {
   const todo = code.map((n) => `assets/${n}.js`), mine = []; while (todo.length) { const p = todo.shift(); if (pieces.has(p)) continue; pieces.add(p); mine.push(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
   return { ...each({ ...ahead, both: [...ahead.both, ...mine] }, there), ...(who ? { who: each(who, there) } : {}), ...(then ? { then: listed(then) } : {}) };
 }, start = listed(START);
-const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*FILMS*/{}", () => JSON.stringify(FILMS)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store, course: TOWN.course })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
+const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*FILMS*/{}", () => JSON.stringify(FILMS)).replace("/*VOICES*/null", () => JSON.stringify(VOICES)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store, course: TOWN.course })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
 let html = read("index.html").toString("utf8"); const change = (a, b) => { if (!html.match(a)) throw new Error(`index.html has no ${a}`); html = html.replace(a, b); };
 change(/<title>[^<]*<\/title>/, () => ""); change(/<meta name="description"[^>]*>\s*/, () => ""); change(/<meta charset="UTF-8" \/>/i, () => `<meta charset="UTF-8" />\n    <title>${TOWN.title}</title>\n    <meta name="claude:search" content="${TOWN.about}" />\n    <script>\n${shim}</script>`);
 put("index.html", html);

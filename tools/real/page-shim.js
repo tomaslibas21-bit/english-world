@@ -95,12 +95,24 @@
   // ---- films (only where pack_game.mjs was given their list: the talks as film, the first flight): they lie in the store the host keeps for a page's films, each under an address of its own. The game asks for them by their usual ones.
   const FILMS = /*FILMS*/{}, film = (address) => { if (!/\.(mp4|webm)\b/.test(address ?? "")) return null; const u = new URL(address, document.baseURI).href; return u.startsWith(here) ? FILMS[u.slice(here.length).split(/[?#]/)[0]] : null; };
 
+  // ---- the recorded voices (only where pack_game.mjs was given them, page-voices.mjs): they lie in the same store, in a few zip files, in the order of the game's own list of them and as they are. Each clip is asked for by its place in there.
+  const VOICES = /*VOICES*/null; let clips = null; // { of: "audio-es", at: [[address, number of the first clip in it], …] }
+  const voices = () => (clips ??= Promise.all([again(() => realFetch(`${here}${VOICES.of}/manifest.json`).then((r) => { if (!r.ok) throw new TypeError(`${r.status} the list of voices`); return r.json(); })), file(`${VOICES.of}/sizes.bin`).then((b) => b.arrayBuffer())]).then(([list, sizes]) => {
+    const b = new Uint8Array(sizes), where = new Map(); let n = -1, at = 0; Object.keys(list).forEach((k, i) => { if (VOICES.at[n + 1]?.[1] === i) { n++; at = 0; } const size = b[3 * i] | (b[3 * i + 1] << 8) | (b[3 * i + 2] << 16); at += 34 + k.length /* (its line in the zip file: 30 bytes and its name) */; where.set(k, [n, at, size]); at += size; }); return where;
+  }).catch((e) => { clips = null; throw e; }));
+  const clip = async (name, stop) => {
+    const w = (await voices()).get(name); if (!w) return new Response("", { status: 404, statusText: "no such recording" });
+    const b = await again(() => realFetch(VOICES.at[w[0]][0], { headers: { range: `bytes=${w[1]}-${w[1] + w[2] - 1}` }, signal: stop }).then((r) => { if (r.status !== 206) throw new TypeError(`${r.status} ${name}`); return r.arrayBuffer(); }), stop);
+    return new Response(b, { headers: { "content-type": "audio/mpeg", "content-length": String(b.byteLength) } });
+  };
+
   // ---- fetch
   const realFetch = window.fetch.bind(window);
   window.fetch = (what, how) => {
     const url = typeof what === "string" ? what : what instanceof URL ? what.href : what?.url, path = packed(url), stop = how?.signal ?? what?.signal;
     if (path) return Promise.race([file(path).then((b) => new Response(b, { headers: { "content-type": b.type, "content-length": String(b.size) } })), ...(stop ? [new Promise((_, no) => { if (stop.aborted) no(stop.reason); else stop.addEventListener("abort", () => no(stop.reason), { once: true }); })] : [])]);
-    if (/(^|\/)audio(-\w+)?\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
+    if (VOICES && /^data:[\w/.+-]+;base64,/.test(url ?? "")) return new Promise((ok) => { const [type, text] = url.slice(5).split(";base64,"), c = atob(text), b = new Uint8Array(c.length); for (let i = 0; i < b.length; i++) b[i] = c.charCodeAt(i); ok(new Response(b, { headers: { "content-type": type, "content-length": String(b.length) } })); }); // (a clip the game has at hand as text: the host lets nobody fetch such an address)
+    const said = /(?:^|\/)audio(?:-\w+)?\/(?!bundled\/)([^/?#]+)\.mp3/.exec(url ?? ""); if (said) return VOICES ? clip(said[1], stop) : Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (without them the recorded voices live elsewhere: said at once, without asking)
     if (course(url)) return Promise.resolve(absent(url));
     if (film(url)) return again(() => realFetch(film(url), { signal: stop }).then((r) => { if (!r.ok) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
     if (!ours(url) || !/^get$/i.test(how?.method ?? what?.method ?? "get")) return realFetch(what, how);
