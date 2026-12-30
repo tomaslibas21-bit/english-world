@@ -202,7 +202,7 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
         return <button type="button" key={id} data-target={id} className="gofish-person gofish-paper"
           disabled={!asking || count === 0} aria-pressed={step === "ask" ? selected : undefined}
           data-drag-over={asking && drag?.host === id || undefined}
-          onClick={() => act("host", id)}>
+          onClick={(event) => { if (event.detail) event.currentTarget.blur(); act("host", id); }}>
           <strong lang="en" data-next={turnPulse?.host === id || undefined}>{NPCS[id].name}</strong>
           <span className="gofish-turn-icon" data-turn-cue={speaking ? "speaker" : selected ? "target" : undefined} aria-hidden="true">
             {speaking ? <Icon name="speaker" size={16} /> : selected && <Icon name="check" size={16} strokeWidth={2.4} />}
@@ -234,6 +234,7 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
               onPointerUp={(event) => finishDrag(event, true)} onPointerCancel={(event) => finishDrag(event, false)}
               onLostPointerCapture={(event) => finishDrag(event, false)}
               onClick={(event) => {
+                if (event.detail) event.currentTarget.blur(); // Enter asks now, it does not press the card again
                 if (!suppressClick.current || event.detail === 0) act("card", id);
                 suppressClick.current = false;
               }}>
