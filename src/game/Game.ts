@@ -2892,8 +2892,13 @@ export class Game implements GameApi {
       && !useSurf.getState().picking && !document.hidden;
   }
 
-  /** Does the soft picture of a room that is still being made lie over everything (real/ui/pause.ts)? */
-  private get blurred() { return IS_CINEMATIC && !!this.zone.interior && !!document.querySelector(".real-pause.on:not(.door)"); }
+  private blurredFrom = 0;
+  /** Is the look still making this room? Only its soft picture is to be seen until then (real/ui/pause.ts: for a minute at most). */
+  private get blurred() {
+    const c = this.cinematic, id = this.zone.id;
+    if (!c || !this.zone.interior || !c.room(id) || c.ready(id)) { this.blurredFrom = 0; return false; }
+    return performance.now() - (this.blurredFrom ||= performance.now()) < 60000;
+  }
 
   talkTo(npc: string, sitId?: string) {
     if (this.disposed || this.enteringFirstExterior || this.session?.active) return;
