@@ -149,6 +149,8 @@ export class Inside {
   // ---- the small games (games/): their scene comes when one is offered, and stays as long as the room
   /** since when a game waits for its people */ private held = 0;  /** the room one has walked about in since one came in */ private seen = ""; private away: [{ x: number }, number][] = []; private scenes = new Map<PlayId, { id: PlayId; s: Scene | null; on: boolean; cancel?: () => void }>(); /** the one that is played, or was offered last */ private scene: { id: PlayId; s: Scene | null; on: boolean; cancel?: () => void } | null = null; /** where camera and learner were as a game ended, and how far they have come back */ private back: { cam: THREE.PerspectiveCamera; at: THREE.Vector3; t: number } | null = null;
   stageOf(id: PlayId) { return GAMES[id].room; }
+  /** Is this person still on the way? */
+  due(who: string) { return this.cast?.due.has(who) ?? false; }
   private unavailable = new Set<PlayId>();
   call(id: PlayId) { const R = this.room; if (!R || R.id !== GAMES[id].room) return; if (this.scene?.id !== id) { this.unplay(); this.scene = this.fetch(id); } /* (once it is there: the room's other games, one after the other) */ if (this.scene?.s && R.id === "pool-hall") for (const o of Object.keys(GAMES) as PlayId[]) if (GAMES[o].room === R.id && !this.scenes.get(o)?.s) { this.fetch(o); break; } }
   private fetch(id: PlayId) {
