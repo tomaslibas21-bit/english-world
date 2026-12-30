@@ -27,7 +27,7 @@ export class Cocos {
     this.polo = new Polo(one, cue.large); this.props.show(cue.straw);
     document.documentElement.setAttribute("data-cocos", "");
     one.s.act = this.act;
-    for (const h of one.life!.things) if (h.m.visible) this.hidden.push(h.m);
+    for (const h of one.live()?.things ?? []) if (h.m.visible) this.hidden.push(h.m);
     return true;
   }
 

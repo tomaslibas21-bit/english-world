@@ -56,7 +56,7 @@ export function tideMark(k: Kit, post: Piece, x: number, z: number, lean: number
     q.at(x + lean * .5, .033 + .068 * r(), z, j * tau / 7 + r() * .3, () => {
       for (let i = 0; i < 6; i++) {
         const a = (r() - .5) * .085, h = r() * .074, w = .012 + r() * .016;
-        q.tube("hammered", [[a, h, .126], [a, h + .004, .149], [a, h + .009, .149 + w * .6]],
+        q.tube("hammered", [[a, h, .126], [a, h + .004, .149 + i * .0015], [a, h + .009, .149 + i * .0015 + w * .6]],
           t => w * (1 - t * .61), 5, { tint: mul(shell, .48 + r() * .6), fine: true, pc: i > 1, noCast: true });
       }
       for (let i = 0; i < 4; i++) {

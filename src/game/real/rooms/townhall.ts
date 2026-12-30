@@ -277,10 +277,10 @@ function porch(R: RoomSet) {
     R.glass.push({ side: "front", p: k.place([x, 0, -THICK]).p, u: [w, 0, 0], v: [0, h, 0] });
     k.box("stone", R.w / 2, -.02, -.14, w, .026, .36, { lm: 15, bevel: .004 });
     k.box("brass", R.w / 2, .006, .018, w, .008, .042, { ...brass, bevel: .002 });
-    k.box("oak", R.w / 2, h, 0, w + .23, .114, .12, oak);
+    k.box("oak", R.w / 2, h - .003, 0, w + .23, .114, .12, oak);
     k.box("oak", R.w / 2, h + .112, 0, w + .3, .032, .16, oak);
     for (const s of [-1, 1]) {
-      const jamb = R.w / 2 + s * (w / 2 + .055);
+      const jamb = R.w / 2 + s * (w / 2 + .052);
       k.box("oak", jamb, 0, -.07, .11, h, .26, { ...oak, rot: true });
       for (const y of [.22, 1.16, 2.26]) k.lathe("brass", jamb + s * .06, y, .065,
         [[0, 0], [.018, .008], [.018, .14], [0, .147]], 10, brass);
@@ -311,7 +311,7 @@ function bench(R: RoomSet) {
     shade(k, 0, 0, 0, 2.82, .53, 0, .6, .12);
     for (const x of [-1.34, 0, 1.34]) {
       for (const z of [-.19, .19]) k.box("oak", x, 0, z, .065, .42, .065, { ...wood, tint: TRIM, skip: "b" });
-      k.box("oak", x, .346, 0, .065, .062, .42, wood);
+      k.box("oak", x, .346, 0, .061, .062, .42, wood);
       k.box("oak", x, .41, -.225, .065, .56, .066, wood);
       if (x) {
         k.box("oak", x, .45, .17, .058, .2, .056, wood);

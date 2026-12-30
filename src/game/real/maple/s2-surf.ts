@@ -165,7 +165,7 @@ export function harborSurf(k:Kit) {
   }
 
   // The orange mark at the end of the beach. The rider sees the wave run past it.
-  const m=SURF_SPOT.crestMarker; k.tube("drift",[[m.x,-1.1,m.z],[m.x,m.y+.1,m.z]],.06,8,{lm:2,rot:true}); k.box("trim",m.x,m.y-.2,m.z,.09,.42,.86,{tint:hex("#dd7b31"),lm:4,bevel:.01,skip:""}); k.box("trim",m.x,m.y-.05,m.z,.1,.12,.87,{tint:white,lm:3,skip:""});
+  const m=SURF_SPOT.crestMarker; k.tube("drift",[[m.x,-1.1,m.z],[m.x,m.y+.1,m.z]],.06,8,{lm:2,rot:true}); k.box("trim",m.x,m.y-.2,m.z,.09,.42,.86,{tint:hex("#dd7b31"),lm:4,bevel:.01,skip:""}); k.box("trim",m.x,m.y-.05,m.z,.106,.12,.876,{tint:white,lm:3,skip:""});
 
   // ---- the finger-post for Slate Cove, where the walk ends
   k.at(-108.5,0,-61.5,Math.PI/2,()=>{

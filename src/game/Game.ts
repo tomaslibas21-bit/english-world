@@ -2892,8 +2892,17 @@ export class Game implements GameApi {
       && !useSurf.getState().picking && !document.hidden;
   }
 
+  private blurredFrom = 0;
+  /** Is the look still making this room? Only its soft picture is to be seen until then (real/ui/pause.ts: for a minute at most). */
+  private get blurred() {
+    const c = this.cinematic, id = this.zone.id;
+    if (!c || !this.zone.interior || !c.room(id) || c.ready(id)) { this.blurredFrom = 0; return false; }
+    return performance.now() - (this.blurredFrom ||= performance.now()) < 60000;
+  }
+
   talkTo(npc: string, sitId?: string) {
     if (this.disposed || this.enteringFirstExterior || this.session?.active) return;
+    if (this.blurred) { const visit = this.zoneRevision; this.afterZoneDelay(() => { if (this.zoneRevision === visit) this.talkTo(npc, sitId); }, 300); return; } // (whoever one talks to is seen first)
     if (npc === KEEPER_NPC) { this.interactKeeper(); return; }
     if (this.quests.handlesNpc(npc)) {
       this.modes.start(this.quests.id, "visit");
@@ -5611,6 +5620,8 @@ export class Game implements GameApi {
     }
     // Closing a menu restores the prompt under the learner. Only a new approach rings the cabinet.
     if (this.lastCabinetCue && (this.zone.id !== BILLIARDS_PLACE || !cabinetNear(p.x, p.z))) this.lastCabinetCue = undefined;
+    // (behind the soft picture of a room that is still being made nobody is to be seen: only the way out)
+    if (best && best.kind !== "exit" && this.blurred) best = null;
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;

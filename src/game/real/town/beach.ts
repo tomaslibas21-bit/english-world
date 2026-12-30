@@ -104,7 +104,7 @@ export function elMuelle(k: Kit) {
     const dx=Math.abs(x+30)>10 ? Math.sign(x+30) : 0, dz=z < -86 ? -1 : 0;
     const h=.82+(i*7%5)*.064, d=.239/Math.hypot(dx,dz), u=x+d*dx, v=z+d*dz;
     k.box("drift",u,-1.36,v,.18,h+1.36,.18,{rot:true,tint:mul(GREY,.69+(i%3)*.07),lm:3});
-    k.box("steel",u,h-.137,v,.191,.064,.191,{tint:IRON,lm:2,skip:""});
+    k.box("steel",u,h-.137,v,.196,.064,.196,{tint:IRON,lm:2,skip:""});
   }
   // The posts at the head of the wharf carry the sign and the two strings of lights.
   for(const x of [-31.9,-28.1]){

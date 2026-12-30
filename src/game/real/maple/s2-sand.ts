@@ -137,6 +137,6 @@ export function lookout(k:Kit,x:number,z:number){
     }
     for(let i=0;i<7;i++) board(0,1.607,-.47+i*.143,1.09,.043,.134);
     for(let i=0;i<5;i++) board(0,1.927,-.358+i*.11,.806,.04,.102,ivory);
-    for(let i=0;i<4;i++) board(0,2.047+i*.163,.085+i*.016,.938,.133,.032,i===3?red:paint);
+    for(let i=0;i<4;i++) board(0,2.047+i*.163,.085+i*.016,.926,.133,.032,i===3?red:paint);
   });
 }

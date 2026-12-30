@@ -134,9 +134,9 @@ export function along(K: Kits) {
         k.rect("gloss", [-0.181 + col * 0.054, 0.981, 0.35 - row * 0.031], [0.04, 0, 0], [0, 0, -0.021], { tint, lm: 1, fine: true, noCast: true });
       }
       k.box("rubber", 0.16, 0.954, 0.23, 0.15, 0.071, 0.042, { tint: BLACK, lm: 1, skip: "n" });
-      k.rect("gloss", [0.103, 1, 0.253], [0.114, 0, 0], [0, 0.009, 0], { tint: hex("#63e9a1"), lm: 1, noCast: true });
+      k.rect("gloss", [0.103, 1, 0.259], [0.114, 0, 0], [0, 0.009, 0], { tint: hex("#63e9a1"), lm: 1, noCast: true });
       k.box("steel", 0, 0.705, 0.22, 0.42, 0.1, 0.028, { tint: ZINC, lm: 2, skip: "n" });
-      k.rect("rubber", [-0.182, 0.731, 0.236], [0.364, 0, 0], [0, 0.043, 0], { tint: BLACK, lm: 1, noCast: true });
+      k.rect("rubber", [-0.182, 0.731, 0.242], [0.364, 0, 0], [0, 0.043, 0], { tint: BLACK, lm: 1, noCast: true });
     });
     k.box("rubber", 132.9, 0, -8, 1.5, 0.014, 4.4, { tint: [0.06, 0.06, 0.065], lm: 4 });
     // The stone bands follow the crown of the road.
