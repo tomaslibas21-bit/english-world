@@ -58,5 +58,5 @@ export async function makeAbout(r: THREE.WebGLRenderer, tier: Tier, world: THREE
   const life = async () => { await there; const m = await import("./life/life"); await rest(); await (stage.life = m.makeLife({ renderer: r, tier, stage, at, field: stage.field, folk: () => folk, ground: (x, z) => ground.height(x, z), cars: () => game.cars(), leads: () => game.leads(), sea: () => game.sea() })).ready; }, whole = life(); whole.catch(() => {});
   return { posts, ground, things, bird, fleet, still, folk: there, whole, game, boats: () => go(fleet.made(harbour())),
     async busy() { const f = (await there).folk; for (const o of f.people) if (o.busy && !o.life) { o.pose(null, 0); await rest(); } await warm(r, pc, f.group, world, cam); },
-    garage: () => (cars ??= loadGarage(tier, at, { field: stage.field })), dispose() { over = true; crew?.dispose(); folk?.dispose(); fleet.boats.dispose(); void cars?.then((g) => g.dispose(), () => {}); } };
+    garage: () => (cars ??= loadGarage(tier, at, { field: stage.field }).catch((e) => { cars = null; throw e; })), dispose() { over = true; crew?.dispose(); folk?.dispose(); fleet.boats.dispose(); void cars?.then((g) => g.dispose(), () => {}); } };
 }
