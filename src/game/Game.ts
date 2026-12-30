@@ -3162,10 +3162,10 @@ export class Game implements GameApi {
     const look = this.cinematic, room = this.zone.id;
     const waits = () => !!actor && !!this.zone.interior && !!look?.room(room) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
     if (!waits()) { begin(); return; }
-    const from = performance.now(), title = L("Kraunamas pokalbis…"); let said = false;
+    const asked = performance.now(), title = L("Kraunamas pokalbis…"); let said = false, from = asked;
     const often = setInterval(() => {
-      const t = performance.now() - from, st = useStore.getState();
-      if (waits() && t < 20000) { if (!said && t > 600) { said = true; st.toast({ kind: "info", title, ms: 20000 }); } return; }
+      const now = performance.now(), st = useStore.getState(), soft = this.blurred; if (soft) from = now; // (first the room, as long as its soft picture is up: a minute at most)
+      if (waits() && (soft || (look!.ready(room) && now - from < 20000))) { if (!said && now - asked > 600) { said = true; st.toast({ kind: "info", title, ms: 20000 }); } return; }
       clearInterval(often); for (const x of [...st.toasts, ...st.townToasts.map((q) => q.toast)]) if (x.title === title) st.dismissToast(x.id);
       begin();
     }, 100);
