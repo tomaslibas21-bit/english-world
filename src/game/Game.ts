@@ -1776,10 +1776,13 @@ export class Game implements GameApi {
   private adSight = (camera: THREE.Vector3, point: THREE.Vector3) => {
     if (this.zone.interior) return true;
     const steps = Math.ceil(camera.distanceTo(point) / 0.5);
+    // At a door the camera may stand under the look's arcade, inside this world's wall: that wall hides nothing.
+    let within = this.field.solidAt(camera.x, camera.y, camera.z);
     for (let i = 1; i < steps - 1; i++) {
       const k = i / steps;
-      if (this.field.solidAt(THREE.MathUtils.lerp(camera.x, point.x, k),
-        THREE.MathUtils.lerp(camera.y, point.y, k), THREE.MathUtils.lerp(camera.z, point.z, k))) return false;
+      if (!this.field.solidAt(THREE.MathUtils.lerp(camera.x, point.x, k),
+        THREE.MathUtils.lerp(camera.y, point.y, k), THREE.MathUtils.lerp(camera.z, point.z, k))) within = false;
+      else if (!within) return false;
     }
     return true;
   };
