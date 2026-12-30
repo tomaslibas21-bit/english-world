@@ -656,8 +656,11 @@ class GoFishMode implements GameMode {
   update({ dt, blocked }: ModeFrame) {
     const run = this.run;
     if (!run || run.closing) return;
-    if (run.drawTime && run.drawTime <= dt) this.closeDraw(run);
-    else if (run.drawTime) run.drawTime -= dt;
+    // (the drawn card stays while the learner is saying its word)
+    if (run.drawTime && view().drawSayIt?.getSnapshot() !== "listening") {
+      if (run.drawTime <= dt) this.closeDraw(run);
+      else run.drawTime -= dt;
+    }
     this.playback.update(dt, blocked);
     if (blocked) return;
     if (!run.began) { run.began = true; void this.playRound(run); }
