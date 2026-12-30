@@ -37,7 +37,7 @@ export class Neighbours {
       // (their shade on the ground: the same shapes on the same bones, in the picture the sun's moving shade is drawn from)
       const shade = new THREE.Group(); this.dark ??= new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); n.root.traverse((o) => { const q = o as THREE.SkinnedMesh; if (!q.isSkinnedMesh || !/face|skin|clothes|draped|cast-hair$|under/.test(q.name)) return; const s = new THREE.SkinnedMesh(q.geometry, this.dark!); s.bindMode = THREE.DetachedBindMode; s.bind(q.skeleton, new THREE.Matrix4()); s.frustumCulled = false; s.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); /* (three.js would work it out from every point) */ shade.add(s); }); shade.visible = false; folk.shade.add(shade);
       this.all.set(id, { n, voice: new Voice(), line: null, gaze: new THREE.Vector3(), shade, stand: null, on: false, t: id.length * 1.7 });
-    } catch (e) { console.warn("neighbour", id, e); } finally { this.busy = false; }
+    } catch (e) { console.warn("neighbour", id, e); setTimeout(() => this.asked.delete(id), 15000); /* (once more after a while) */ } finally { this.busy = false; }
   }
   private hide(id: string, k: Kept) { if (k.stand) k.stand.o.x = k.stand.x; k.stand = null; k.on = k.n.root.visible = k.shade.visible = false; void id; }
   private drop(id: string, k: Kept) { this.hide(id, k); k.shade.removeFromParent(); k.n.root.removeFromParent(); this.T.gone?.(k.n.root); k.n.dispose(); this.all.delete(id); this.asked.delete(id); }
