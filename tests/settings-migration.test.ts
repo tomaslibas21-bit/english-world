@@ -85,3 +85,36 @@ describe("conversations start in 3D unless the learner picked the picture (setti
     expect(picturesOn(migrateSettings(saved))).toBe(true);
   });
 });
+
+describe("full browser storage warning", () => {
+  it("tells the learner once when browser storage is full, but stays silent when storage is merely disabled", () => {
+    useStore.setState({ screen: "title", toasts: [], townToasts: [], progress: emptyProgress() });
+    vi.stubGlobal("localStorage", {
+      setItem: () => { throw new Error("Access is denied."); },
+    });
+    useStore.getState().updateProgress((p) => { p.objective = "s72-cafe"; });
+    expect(useStore.getState().progress.objective).toBe("s72-cafe");
+    expect(useStore.getState().toasts).toHaveLength(0);
+
+    vi.stubGlobal("localStorage", {
+      setItem: () => { throw Object.assign(new Error("The quota has been exceeded."), { name: "QuotaExceededError" }); },
+    });
+    useStore.getState().updateProgress((p) => { p.objective = "s35-gym"; });
+    expect(useStore.getState().progress.objective).toBe("s35-gym");
+    expect(useStore.getState().toasts).toHaveLength(1);
+    expect(useStore.getState().toasts[0]).toMatchObject({ kind: "info", title: "Naršyklės atmintis pilna" });
+
+    useStore.getState().updateProgress((p) => { p.objective = "s68-hotel"; });
+    expect(useStore.getState().toasts).toHaveLength(1);
+
+    vi.stubGlobal("localStorage", { setItem: vi.fn() });
+    useStore.getState().updateProgress((p) => { p.objective = "s73-restaurant"; });
+    useStore.setState({ toasts: [] });
+
+    vi.stubGlobal("localStorage", {
+      setItem: () => { throw Object.assign(new Error("Full"), { code: 22 }); },
+    });
+    useStore.getState().updateProgress((p) => { p.objective = "s72-cafe"; });
+    expect(useStore.getState().toasts).toHaveLength(1);
+  });
+});

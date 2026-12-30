@@ -122,8 +122,24 @@ export function repairSavedPhraseNames(phrases: Progress["phrases"], sit: Situat
   return updated;
 }
 
-export function saveProgress(p: Progress) {
-  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch { /* storage unavailable: progress lives for this session */ }
+export type SaveProgressResult = "ok" | "full" | "unavailable";
+
+export function isQuotaExceeded(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const err = e as { name?: unknown; code?: unknown; message?: unknown };
+  if (typeof err.name === "string" && (err.name === "QuotaExceededError" || err.name === "NS_ERROR_DOM_QUOTA_REACHED" || /quota/i.test(err.name))) return true;
+  if (err.code === 22 || err.code === 1014) return true;
+  return typeof err.message === "string" && /quota/i.test(err.message);
+}
+
+export function saveProgress(p: Progress): SaveProgressResult {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+    return "ok";
+  } catch (e) {
+    /* storage unavailable or full: progress lives for this session */
+    return isQuotaExceeded(e) ? "full" : "unavailable";
+  }
 }
 
 export function sitProgress(p: Progress, id: string): SitProgress {
