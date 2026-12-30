@@ -18,7 +18,7 @@ export class Friend {
   /** She can be seen. */
   get here() { return !!this.her?.root.visible; }
   private async make(id: string) {
-    const { makeNpc } = await import("../cast"); try { const n = await makeNpc(this.T.renderer, this.T.tier, id, this.T.field); if (this.gone) { n.dispose(); return; } n.place = { pose: "stand" }; n.work = null; n.root.visible = false; this.T.group.add(n.root); this.her = new Actor3(n, walkOf(this.T.hero), this.T.renderer); } catch (e) { console.warn("friend", id, e); }
+    const { makeNpc } = await import("../cast"); try { const n = await makeNpc(this.T.renderer, this.T.tier, id, this.T.field); if (this.gone) { n.dispose(); return; } n.place = { pose: "stand" }; n.work = null; n.root.visible = false; this.T.group.add(n.root); this.her = new Actor3(n, walkOf(this.T.hero), this.T.renderer); } catch (e) { console.warn("friend", id, e); setTimeout(() => { this.asked = false; }, 15000); /* (once more after a while: else nobody stands there) */ }
   }
   /** `me`: the learner's eyes. */
   update(dt: number, p: Pal | null, cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3) {
