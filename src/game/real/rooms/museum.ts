@@ -58,7 +58,7 @@ export const museum: RoomSpec = {
     yield; floor(R, "floorboards", { tint: hex("#876b53"), rot:true, lm:16 }); yield; yield* sky(R); yield; yield* instruments(R); yield; yield* years(R);
     yield; k.with({ off: [2.2, 1.1] }, () => permanent(R)); yield; between(R); yield; ship(R); yield; harbor(R); yield; cinema(R); yield; stairs(R); yield; desk(R); yield; west(R); yield; shop(R); yield; cafe(R);
     // ---- what every public house has: the sign over the way out, extinguishers, the plan, cameras, bins, a mat
-    yield; R.wall("front", () => { exitSign(R, 13, 2.925, { w: 0.4 }); extinguisher(R, 10.3); evacuation(R, 15.75, 1.6); }); R.wall("left", () => { extinguisher(R, 19.1); fuseBox(k, 0.9, 1.4, { top: H }); }); for (const [x, z] of [[4.9, 7.4], [-5.2, -7.9], [9.0, 1.9], [-10.8, 2.6]]) camera(k, x, H, z); yield; bin(R, 5.7, 9.45, P, "sorted"); yield; rubberMat(k, -7, 2.5, 2.6, 0.7);
+    yield; R.wall("front", () => { exitSign(R, 13, 2.925, { w: 0.4 }); extinguisher(R, 10.3); evacuation(R, 15.75, 1.6); }); R.wall("left", () => { extinguisher(R, 19.1); fuseBox(k, 0.9, 1.4, { top: H }); }); for (const [x, z] of [[4.9, 7.4], [-5.2, -7.9], [9.0, 1.9], [-10.8, 2.6]]) camera(k, x, H, z); yield; bin(R, 5.7, 9.45, P, "sorted"); R.solids.push([5.25, 9.3, 6.15, 9.6]); yield; rubberMat(k, -7, 2.5, 2.6, 0.7);
     // ---- benches, a rug before the door, plants
     yield; bench(k, -2.0, 1.75, P + 0.05, 2.4, { iron: BRONZE, wood: OAK }); R.solids.push([-3.25, 1.35, -0.75, 2.15]); yield; bench(k, -5.4, -5.6, P, 2.6, { iron: BRONZE, wood: OAK }); R.solids.push([-6.7, -5.95, -4.1, -5.2]);
     yield; for(const [x,z,r,size,seed] of [[-3.4,9.2,.34,2.4,13],[3.2,9.25,.32,2.15,3],[12.5,4,.3,1.9,17],[-11.6,9.35,.26,1.74,7]]){
