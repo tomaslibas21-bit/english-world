@@ -106,7 +106,7 @@ export function Notebook({ close }: { close: () => void }) {
   const progress = useStore((s) => s.progress);
   const saved = useMemo(() => [...cards].reverse().sort((a, b) => b.createdAt - a.createdAt), [cards]);
   const rows = useMemo(() => leaf === "phrases" ? practicedRows(progress.phrases, source?.id) : [], [progress.phrases, source, leaf]);
-  const phraseCount = useMemo(() => Object.keys(progress.phrases).length, [progress.phrases]);
+  const phraseCount = useMemo(() => practicedRows(progress.phrases).length, [progress.phrases]);
   const pockets = useMemo(() => keepsakePockets(progress), [progress]);
   const due = useMemo(() => dueCards(cards, today).length, [cards, today]);
   const counts = { cards: cards.length, phrases: source ? rows.length : phraseCount, keepsakes: pockets.size };
