@@ -310,6 +310,8 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .view-chip .vc-tip { max-width: calc(20vw - 16px); }
   [data-look="film"] .view-chip button { width: max-content; max-inline-size: calc(20vw - 16px); height: 48px; }
   [data-look="film"] .minimap .label { display: none; }
+  /* (an open task card ends before the menu's button, in Lithuanian too) */
+  [data-look="film"] .objective-card:lang(lt):not(.collapsed) { max-width: min(46vw, 400px); }
 }
 
 /* ---------- pages ---------- */
