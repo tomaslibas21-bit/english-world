@@ -242,6 +242,7 @@ export function Conversation() {
       if (k === "r") { e.preventDefault(); game?.activeSession?.repeatLast(false); return; }
       if ((k === " " || k === "enter") && st.conv.phase === "you") {
         e.preventDefault();
+        if (e.repeat) return; // (a key held down is one press: the microphone doesn't go on and off)
         const s = game?.activeSession;
         if (!s) return;
         if (st.conv.mic.status === "listening" || st.conv.mic.status === "starting" || st.conv.mic.status === "reconnecting") s.finishListening();
