@@ -36,7 +36,7 @@ export async function* rooms() {
     const drawn = own ? spec.people ?? PLANS[id].people : null;
     for (const p of ROOM_PEOPLE[id] ?? []) {
       if (p.run !== undefined || (drawn && !drawn.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.6))) continue;
-      col.circles.push({ x: p.x, z: p.z, r: p.sit !== undefined ? 0.3 : 0.38, extra: true });
+      col.circles.push({ x: p.x, z: p.z, r: p.sit !== undefined ? 0.3 : 0.38 });
     }
     for (const b of R.solids) box(b);
     for (const p of spec.people ?? []) if (p.seat === undefined && !p.way && !p.lie) col.addBox(p.x, p.z, 0.4, 0.4, "counter");
