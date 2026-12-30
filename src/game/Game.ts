@@ -3139,12 +3139,12 @@ export class Game implements GameApi {
     this.quests.stopReplay();
     this.conversationLoads++;
     this.observeStreetAndPhone();
-    let opened = false;
+    let opened = false, late = false;
     const begin = () => whenLoaded(sitId, (def) => {
       this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
       opened = true;
     }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active
-      && (!actor || (this.zoneRevision === zoneRevision && this.npcs.includes(actor))), () => {
+      && (!actor || (this.zoneRevision === zoneRevision && this.npcs.includes(actor) && (!late || actor.ch.root.position.distanceTo(this.player.root.position) < 6))), () => {
       if (this.disposed) return;
       this.conversationLoads--;
       if (fromCard && !opened) this.phone.markMissed(sitId);
@@ -3153,6 +3153,7 @@ export class Game implements GameApi {
     const look = this.cinematic, room = this.zone.id;
     const waits = () => !!actor && !!look && (room === "town" || look.room(room)) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
     if (!waits()) { begin(); return; }
+    late = true; // (whoever has walked away meanwhile isn't called back)
     const from = performance.now(), title = L("Kraunamas pokalbis…"); let said = false;
     const often = setInterval(() => {
       const t = performance.now() - from, st = useStore.getState();
