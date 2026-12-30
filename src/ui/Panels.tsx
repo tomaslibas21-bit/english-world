@@ -653,8 +653,8 @@ function Settings({ close }: { close: () => void }) {
               Object.assign(p, emptyProgress(), { settings, play: play && { ...play, games: {} } });
             });
             clearPhotos();
-            // (the realistic town runs on until the new page is there: it would write down its place once more, and whoever starts next would stand there, without the flight)
-            if (activeStyle === "cinematic") useStore.setState({ updateProgress: () => {} });
+            // (the town runs on until the new page is there: it would write down its place once more, and whoever starts next would stand there, without the flight)
+            useStore.setState({ updateProgress: () => {} });
             location.reload();
           }}>Ištrinti</button>
         </div>
