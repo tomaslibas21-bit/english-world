@@ -3148,24 +3148,25 @@ export class Game implements GameApi {
     this.quests.stopReplay();
     this.conversationLoads++;
     this.observeStreetAndPhone();
-    let opened = false;
+    let opened = false, late = false;
     const begin = () => whenLoaded(sitId, (def) => {
       this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
       opened = true;
     }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active
-      && (!actor || (this.zoneRevision === zoneRevision && this.npcs.includes(actor))), () => {
+      && (!actor || (this.zoneRevision === zoneRevision && this.npcs.includes(actor) && (!late || actor.ch.root.position.distanceTo(this.player.root.position) < 6))), () => {
       if (this.disposed) return;
       this.conversationLoads--;
       if (fromCard && !opened) this.phone.markMissed(sitId);
     });
-    // The realistic look: not before the room and whoever one talks to are there, or they would change in the middle of the talk (20 s at most).
+    // The realistic look: not before whoever one talks to (in the street: the townspeople) is there, or they would change in the middle of the talk (20 s at most). First the room, as long as its soft picture is up (`blurred`).
     const look = this.cinematic, room = this.zone.id;
-    const waits = () => !!actor && !!this.zone.interior && !!look?.room(room) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
+    const waits = () => !!actor && !!look && (room === "town" || look.room(room)) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
     if (!waits()) { begin(); return; }
+    late = true; // (whoever has walked away meanwhile isn't called back)
     const asked = performance.now(), title = L("Kraunamas pokalbis…"); let said = false, from = asked;
     const often = setInterval(() => {
       const now = performance.now(), st = useStore.getState(), soft = this.blurred; if (soft) from = now; // (first the room, as long as its soft picture is up: a minute at most)
-      if (waits() && (soft || (look!.ready(room) && now - from < 20000))) { if (!said && now - asked > 600) { said = true; st.toast({ kind: "info", title, ms: 20000 }); } return; }
+      if (waits() && (soft || ((room === "town" || look!.ready(room)) && now - from < 20000))) { if (!said && now - asked > 600) { said = true; st.toast({ kind: "info", title, ms: 20000 }); } return; }
       clearInterval(often); for (const x of [...st.toasts, ...st.townToasts.map((q) => q.toast)]) if (x.title === title) st.dismissToast(x.id);
       begin();
     }, 100);
