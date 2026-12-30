@@ -70,13 +70,16 @@ export class SeaEntry implements GameMode {
   readonly cleanScreen = "menu";
   private loaded?: { Mode: typeof SeaMode; prepared: PreparedSea };
   private loading?: object;
+  private failed = false;
+  private retryAfter = 0;
+  private retryUrl?: URL;
   private mode?: SeaMode;
   private boarded?: Ride;
   private heldAtEdge = false;
   private armed = true;
   private tipped = false;
 
-  constructor(private host: SeaHost) {}
+  constructor(private host: SeaHost, private loader = loadSeaMode) {}
   get active() { return !!this.mode?.active; }
   get handingOff() { return !!this.mode?.handingOff; }
   get padHandoff() { return !!this.mode?.padHandoff; }
@@ -84,27 +87,56 @@ export class SeaEntry implements GameMode {
 
   tick(dt: number) { this.mode?.tickGuide(dt); }
 
-  prefetch(boat: Ride) {
+  prefetch(boat: Ride, keepHold = false) {
     const request = this.loading = {};
     this.boarded = boat;
-    this.heldAtEdge = false;
+    if (!keepHold) this.heldAtEdge = false;
+    this.failed = false;
     this.loaded = undefined;
-    void loadSeaMode().then(async ({ SeaMode: Mode, prepareSea }) => {
+    const retry = this.loader === loadSeaMode ? this.retryUrl : undefined;
+    if (retry) retry.searchParams.set("sea-retry", String(this.host.time()));
+    const load: Promise<typeof import("./mode")> = retry ? import(/* @vite-ignore */ retry.href) : this.loader();
+    void load.catch((error) => {
+      if (this.loading === request && this.loader === loadSeaMode && error instanceof Error) {
+        const url = /https?:\/\/[^\s]+/.exec(error.message)?.[0];
+        if (url && typeof location !== "undefined" && new URL(url).origin === location.origin) this.retryUrl = new URL(url);
+        else if (import.meta.env.DEV && error instanceof TypeError) this.retryUrl = new URL(/* @vite-ignore */ "./mode.ts", import.meta.url);
+      }
+      throw error;
+    }).then(async ({ SeaMode: Mode, prepareSea }) => {
       if (this.loading !== request) return;
+      this.retryUrl = undefined;
       const prepared = await prepareSea();
-      if (this.loading === request) this.loaded = { Mode, prepared };
+      if (this.loading !== request) return;
+      this.loading = undefined;
+      this.loaded = { Mode, prepared };
     }).catch((error) => {
-      if (this.loading === request) console.warn("Sea game could not load", error);
+      if (this.loading !== request) return;
+      this.loading = undefined;
+      this.failed = true;
+      this.retryAfter = this.host.time() + 4;
+      console.warn("Sea game could not load", error);
     });
   }
 
   /** Only the seaward edge gives way. While loading, remember an approach that reaches its soft holding band. */
   openEdge(boat: Ride) {
+    if (!this.active && boat !== this.boarded && this.host.rides.riding === boat && this.host.rides.phase === "on") {
+      this.prefetch(boat);
+    }
     if (boat.m.z >= BAY.z0 + 20) this.armed = true;
     if (boat.m.z > BAY.z0 + BAY_EDGE.inset + BAY_EDGE.fade + 2 || boat.m.vz > 0.5) this.heldAtEdge = false;
     if (boat !== this.boarded || !this.armed || !headsOut(boat) || boat.m.speed <= 2) return false;
     if (this.loaded) return this.host.canStart();
-    if (boat.m.z <= BAY.z0 + BAY_EDGE.inset + BAY_EDGE.fade) this.heldAtEdge = true;
+    if (boat.m.z <= BAY.z0 + BAY_EDGE.inset + BAY_EDGE.fade) {
+      const firstHold = !this.heldAtEdge;
+      this.heldAtEdge = true;
+      if (this.failed && !this.loading && this.host.canStart() && (firstHold || this.host.time() >= this.retryAfter)) {
+        this.prefetch(boat, true);
+      }
+    } else if (this.failed && !this.loading && this.host.canStart() && this.host.time() >= this.retryAfter) {
+      this.prefetch(boat);
+    }
     return false;
   }
 
@@ -144,7 +176,7 @@ export class SeaEntry implements GameMode {
     return false;
   }
   exit(immediate: boolean) { this.mode?.exit(immediate); }
-  dispose() { this.loading = undefined; this.mode?.exit(true); this.mode = undefined; }
+  dispose() { this.loading = undefined; this.failed = false; this.mode?.exit(true); this.mode = undefined; }
 
   debug() { return { phase: "town", ...this.mode?.debug(), ready: !!this.loaded, armed: this.armed, enabled: SEA_EDITION.enabled }; }
   steer(lane: number) { this.mode?.steer(lane); }

@@ -4,15 +4,15 @@ import {
   Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, Matrix4, PerspectiveCamera,
   PlaneGeometry, Raycaster, ShaderMaterial, Vector3, type Vector3Tuple, type WebGLRenderer,
 } from "three";
-import { describe, expect, it } from "vitest";
-import { Rides, type RideHost } from "../src/game/rides/Rides";
-import { BOAT, Motion } from "../src/game/rides/drive";
+import { describe, expect, it, vi } from "vitest";
+import { Rides, type Ride, type RideHost } from "../src/game/rides/Rides";
+import { BAY_EDGE, BOAT, Motion } from "../src/game/rides/drive";
 import { readBest, saveBest } from "../src/game/road/ghost";
 import { RunScore } from "../src/game/road/run";
 import { SeaBoat } from "../src/game/sea/boat";
 import { SeaGate } from "../src/game/sea/buoys";
 import { CRUISE_SPEED, SEA_SECONDS } from "../src/game/sea/course";
-import { leavingBySea, seaReturn } from "../src/game/sea/entry";
+import { leavingBySea, SeaEntry, type SeaHost, seaReturn } from "../src/game/sea/entry";
 import { SeaView } from "../src/game/sea/view";
 import { BAY } from "../src/game/water";
 import { makeLobsterBoats } from "../src/game/world/maple";
@@ -374,5 +374,60 @@ describe("passing a sea gate", () => {
     camera.updateMatrixWorld(true);
     expect(projectBoards("sea", gate.faces(), camera, w, h)).toEqual([]);
     gate.dispose();
+  });
+});
+
+describe("retrying a failed sea trip load", () => {
+  it("asks for the sea game again when the boat reaches the bay edge after a failed prefetch", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const m = new Motion(BOAT, "boat");
+    m.set(0, BAY.z0 + 30, Math.PI);
+    m.speed = 4;
+    const boat = { kind: "boat", m } as unknown as Ride;
+    let now = 10;
+    let started = false;
+    class FakeSeaMode {
+      active = false;
+      guiding = false;
+      start() { this.active = true; started = true; }
+      exit() { this.active = false; }
+      debug() { return {}; }
+    }
+    let calls = 0;
+    const loader = vi.fn(async () => {
+      calls++;
+      if (calls < 3) throw new Error("chunk load failed");
+      return { SeaMode: FakeSeaMode as any, prepareSea: async () => ({}) as any };
+    });
+    const host = {
+      time: () => now,
+      canStart: () => true,
+      tip() {},
+      rides: { riding: boat, phase: "on" },
+    } as unknown as SeaHost;
+    const entry = new SeaEntry(host, loader);
+
+    entry.prefetch(boat);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toBe(1);
+
+    // Reaching the holding band triggers an immediate retry, and does not spam before the cooldown if that fails too.
+    m.z = BAY.z0 + BAY_EDGE.inset + BAY_EDGE.fade - 0.5;
+    expect(entry.openEdge(boat)).toBe(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toBe(2);
+    now += 1;
+    expect(entry.openEdge(boat)).toBe(false);
+    expect(calls).toBe(2);
+
+    // After the retry cooldown expires, the held boat asks again and starts as soon as it loads.
+    now += 4;
+    expect(entry.openEdge(boat)).toBe(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toBe(3);
+    expect(entry.openEdge(boat)).toBe(true);
+    expect(entry.start()).toBe(true);
+    expect(started).toBe(true);
+    warn.mockRestore();
   });
 });
