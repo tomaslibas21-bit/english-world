@@ -843,7 +843,7 @@ export const complaint: SituationDef = {
       "(that | this | it) is not good enough [for me]",
       "(that | this) is not (acceptable | okay | fine | right) [for me]",
       "(that | this) (does not | will not) work for me",
-      "i know (it is | this is) not your fault #h:not_your_fault",
+      "i know (it is | this is) not your fault [but] #h:not_your_fault",
       "i know (it is | this is) not your fault but this is the third time i have called #third",
       "i (can not | do not want to) wait (until | till) [next] {day}",
       "[next] {day} is too late",
