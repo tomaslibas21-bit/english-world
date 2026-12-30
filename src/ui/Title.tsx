@@ -209,7 +209,7 @@ function Create({ onDone, canCancel, onCancel }: { onDone: () => void; canCancel
   const start = () => {
     if (!ready) return;
     // no avatar to design: a default look by gender (the conversations are what matters)
-    const look = LOOKS.find((l) => l.id === (prev?.lookId ?? (gender === "f" ? "f1" : "m1"))) ?? LOOKS[0];
+    const look = LOOKS.find((l) => l.id === prev?.lookId && l.gender === gender) ?? LOOKS.find((l) => l.gender === gender) ?? LOOKS[0];
     useStore.getState().setProfile({ name, surname, gender: gender!, look: look.look, lookId: look.id });
     onDone();
   };
