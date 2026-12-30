@@ -387,6 +387,7 @@ export class Conversation {
 
     // 1. pending question
     const pend = this.pending;
+    const atBye = this.s.__finished ? pend : null;
     let handled = false;
     const done: ParsedSegment[] = []; // pieces handled this turn
     if (pend) {
@@ -455,6 +456,9 @@ export class Conversation {
       if (this.pending?.ask) { this.pending.ask(c); this.held = true; }
       if (!this.out.lines.length) this.say("g_ack");
     }
+    // nothing is open after a side question or a remark at the goodbye: the goodbye stays open, with its answers
+    const bye = this.goodbye ?? atBye;
+    if (bye && !this.pending && !this.step && !this.ended) { this.pending = bye; this.goodbye = null; }
     return this.finishTurn();
   }
 
@@ -622,7 +626,6 @@ export class Conversation {
   }
 
   private finishTurn(): TurnOut {
-    if (this.goodbye && !this.pending && !this.step && !this.ended) { this.pending = this.goodbye; this.goodbye = null; }
     if (this.out.lines.length) {
       // a replay keeps the earlier turn, so "Slower, please" twice doesn't repeat its own intro
       if (!this.replayed) this.lastTurn = this.out.lines.slice();
