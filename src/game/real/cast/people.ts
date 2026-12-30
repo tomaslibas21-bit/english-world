@@ -276,8 +276,6 @@ export const PEOPLE: Record<string, Look> = {
 };
 // (Maren Pike, who teaches surfing in the live Maple Harbor, is Nayeli's figure, as nearly everybody there is one of ours under another name)
 PEOPLE.maren = { ...PEOPLE.surf, body: "surf" };
-// (Marcus is a young man there; in Puerto Colibrí the one with this id is Doña Licha, and she stays)
-if (EDITION.id === "en") PEOPLE.marcus = { ...PEOPLE.cashier, body: "cashier" };
 // ---- Maple Harbor's own people (28 December): where its drawings show somebody else than Puerto Colibrí's, she or he has a figure of their own there, after the picture their talk film begins with.
 // Where they stand and what they hold is as with the one of the same id above.
 const OWN: Record<string, Pick<Look, "face" | "hair" | "wear"> & Partial<Look>> = {
@@ -340,8 +338,15 @@ const OWN: Record<string, Pick<Look, "face" | "hair" | "wear"> & Partial<Look>> 
 };
 export const MAPLE = Object.keys(OWN);
 for (const [id, l] of Object.entries(OWN)) PEOPLE["mh_" + id] = { ...(PEOPLE[id] as Look | undefined), ...l, nature: { ...PEOPLE[id]?.nature, ...l.nature }, body: "mh_" + id };
-if (EDITION.id === "en") for (const id of MAPLE) PEOPLE[id] = PEOPLE["mh_" + id];
-// (what those who wear their name are called in Maple Harbor)
-if (EDITION.id === "en") for (const [id, name] of Object.entries({ chloe: "Chloe", okafor: "Okafor", aaron: "Aaron", olivia: "Olivia", ben: "Ben", walter: "Walter", priya: "Priya", kevin: "Kevin", nina: "Nina", jake: "Jake", emily: "Emily", denise: "Denise", diaz: "Diaz", grant: "Grant", maria: "Maria", carter: "Carter", jordan: "Jordan", dot: "Dot" })) {
-  const w = PEOPLE[id].wear; w.with = w.with?.map((e) => ("name" in e ? { ...e, name } : e));
+let there = false;
+/** Whoever is asked for is from Maple Harbor from now on. The page knows by itself which town it is; what works beside it doesn't (a worker in a build of Puerto Colibrí has the shared files alone, and those say Maple Harbor), so the page tells it: ahead.ts, worker.ts. */
+export function maple() {
+  if (there) return; there = true;
+  // (Marcus is a young man there; in Puerto Colibrí the one with this id is Doña Licha, and she stays)
+  PEOPLE.marcus = { ...PEOPLE.cashier, body: "cashier" }; for (const id of MAPLE) PEOPLE[id] = PEOPLE["mh_" + id];
+  // (what those who wear their name are called there)
+  for (const [id, name] of Object.entries({ chloe: "Chloe", okafor: "Okafor", aaron: "Aaron", olivia: "Olivia", ben: "Ben", walter: "Walter", priya: "Priya", kevin: "Kevin", nina: "Nina", jake: "Jake", emily: "Emily", denise: "Denise", diaz: "Diaz", grant: "Grant", maria: "Maria", carter: "Carter", jordan: "Jordan", dot: "Dot" })) {
+    const w = PEOPLE[id].wear; w.with = w.with?.map((e) => ("name" in e ? { ...e, name } : e));
+  }
 }
+if (EDITION.id === "en" && !("WorkerGlobalScope" in globalThis)) maple();

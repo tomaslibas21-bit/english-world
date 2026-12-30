@@ -92,6 +92,9 @@
     return new Response("", { status: 404, statusText: "not part of this page" });
   }
 
+  // ---- films (only where pack_game.mjs was given their list: the talks as film, the first flight): they lie in the store the host keeps for a page's films, each under an address of its own. The game asks for them by their usual ones.
+  const FILMS = /*FILMS*/{}, film = (address) => { if (!/\.(mp4|webm)\b/.test(address ?? "")) return null; const u = new URL(address, document.baseURI).href; return u.startsWith(here) ? FILMS[u.slice(here.length).split(/[?#]/)[0]] : null; };
+
   // ---- fetch
   const realFetch = window.fetch.bind(window);
   window.fetch = (what, how) => {
@@ -99,6 +102,7 @@
     if (path) return Promise.race([file(path).then((b) => new Response(b, { headers: { "content-type": b.type, "content-length": String(b.size) } })), ...(stop ? [new Promise((_, no) => { if (stop.aborted) no(stop.reason); else stop.addEventListener("abort", () => no(stop.reason), { once: true }); })] : [])]);
     if (/(^|\/)audio(-\w+)?\/(?!bundled\/)[^/]+\.mp3/.test(url ?? "")) return Promise.resolve(new Response("", { status: 404, statusText: "not part of this page" })); // (the recorded voices live elsewhere: said at once, without asking)
     if (course(url)) return Promise.resolve(absent(url));
+    if (film(url)) return again(() => realFetch(film(url), { signal: stop }).then((r) => { if (!r.ok) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
     if (!ours(url) || !/^get$/i.test(how?.method ?? what?.method ?? "get")) return realFetch(what, how);
     return again(() => realFetch(what, how).then((r) => { if (r.status >= 500) throw new TypeError(`${r.status} ${url}`); return r; }), stop);
   };

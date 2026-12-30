@@ -1,12 +1,16 @@
 // Makes a folder ready for the private page out of the built game (briefs/page.md):
-//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]
+//     [EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json]
 // BUILT comes from `npx vite build --config tools/real/page.config.mjs --outDir BUILT`. Small files go into packs (x/*.json, x/*.webp), what the start needs
 // and the host serves by itself stays as it is, what the game never asks for is left out. OUT.json lists every file with its
 // size and hash; with --sent (the list of what the page has now: page-sent.json) it says which files have to be sent and which to be removed.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { EDITION, TOWN } from "./page-editions.mjs";
 const [BUILT, OUT, ...flags] = process.argv.slice(2), here = path.dirname(new URL(import.meta.url).pathname), MB = 1e6;
-if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json]"); process.exit(1); }
+if (!BUILT || !OUT) { console.log("[EDITION=en] node tools/real/pack_game.mjs BUILT OUT [--sent=LIST.json] [--films=FILMS.json]"); process.exit(1); }
 if (!fs.existsSync(path.join(BUILT, TOWN.mark))) { console.log(`${BUILT} has no ${TOWN.mark}: it isn't a build of ${TOWN.title.split(",")[0]} (EDITION=${EDITION})`); process.exit(1); }
+
+// The talks as film (off unless the game was built with TALK=film, page.config.mjs): their clips don't fit beside the game in one page, so they lie in the store the host keeps for a page's films, and so does the
+// film of the first flight. FILMS.json (page-films.mjs) says where each one lies ("real/talk/diaz-hear.mp4": "/_blob/…"); the sheets that go with the clips travel in packs. Without it nothing of the talks comes along.
+const filmed = flags.find((f) => f.startsWith("--films="))?.slice(8), FILMS = filmed ? JSON.parse(fs.readFileSync(filmed, "utf8")) : {};
 
 // Where each file goes. The first rule that fits counts: null: left out; "": stays a file of its own; else the pack's name.
 // A pack over its size is split (name-2, name-3 ...). Only what is needed at the same time belongs into one.
@@ -18,16 +22,13 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   // never asked for: sources, texts beside the fonts, an older kind of the same fonts, letters nobody writes here (Greek ones stand in the sound signs, which have a font of their own), and what only the other town has
   [/\.(ts|map|txt|woff)$|^brand\/|-(cyrillic|cyrillic-ext|greek-ext)-.*\.woff2$|(garamond|nunito)-(greek|vietnamese)-.*\.woff2$/, null], [TOWN.leave, null], [new RegExp(`^(?!${TOWN.voices}/bundled/)audio(-\\w+)?/`), null] /* (no recorded voice comes along, see below; only the few clips that belong to this town's game itself) */,
   // what a style sheet, the title page or the first minute asks for, and what the host serves as it is
-  [/^scenes-es\/s63-party\/welcome\.webp$|^title\/|^loteria\/back\.webp$|^scenes\/road\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
+  [/^scenes-es\/s63-party\/welcome\.webp$|^title\/|^(loteria|gofish)\/back\.webp$|^scenes\/road\/|^real\/veil\/|^real\/(light-|clouds|field|skin|man-skin|woman-skin)[^/]*\.webp$/, ""],
   [/^assets\/(pc|mh)-.*\.bin$/, "town"],
-  // (the talks as film are off unless the game's address says `?talk=film`, and a page can't be given that. Once they are on for everybody: both clips of a person in one pack, as soon as one is near them,
-  // [/^real\/talk\/\w+\.json$/, "talk/sheets"], [/^real\/talk\/(\w+)-(?:hear|say)(-s)?\.mp4$/, (m) => `talk/${m[1]}-${tier(m.input)}`, 12 * MB], and look at the page's size: 15 MB more)
-  [/^real\/talk\//, null],
+  [/^real\/talk\/(\w+)\.json$/, (m) => (`real/talk/${m[1]}-hear.mp4` in FILMS ? "talk/sheets" : null), 2 * MB] /* (about twenty people to a pack) */, [/^real\/talk\//, null], [/^real\/.+\.(mp4|webm)$/, (m) => (m.input in FILMS ? null : "real/flight"), 40 * MB] /* (the first flight as a film: asked for with fetch, all of it at once) */,
   [/\.(html|js|css|woff2|json|svg)$/, ""],
   // the pictures of the talks, situation by situation
   [new RegExp(`^${TOWN.scenes}/([^/]+)/`), (m) => `scenes/${m[1]}`, 1.5 * MB],
   // the new look
-  [/^real\/flight\.webm$/, "real/flight", 40 * MB] /* (the first flight as a film: asked for with fetch, all of it at once) */,
   [/^real\/rooms\/[^/]*-in\.webp$/, ""] /* (the view through a window: one at a time, as one walks past) */, [/^real\/rooms\/[^/]*-in-s\.webp$/, "real/windows-phone"], [/^real\/rooms\/[^/]*-f\.webp$/, "real/rooms-air"],
   [/^real\/rooms\/(.+?)(-(front|back|left|right))?(-s)?\.webp$/, (m) => `rooms/${m[1]}-${tier(m.input)}`, 3 * MB],
   [/^real\/cars\//, (m) => `real/cars-${tier(m.input)}`, 4 * MB],
@@ -40,7 +41,7 @@ const fresh = new Set(), tier = (p) => (/-s\.\w+$/.test(p) ? "phone" : "pc"), RU
   [/^sfx\/(road|sea)\//, (m) => `sounds/${m[1]}`], [/^audio-\w+\/bundled\//, "sounds/songs"],
   [/^sfx\/(pool|cue|chalk)/, "sounds/pool"], [/^sfx\/(card|loteria|bean|shutter|photo|paper|book)/, "sounds/cards"], [/^sfx\/(espresso|milk|cup|lid|pastry|steam|register|glass|bloop)/, "sounds/cafe"], [/^sfx\/(mat|effort|crowd|karaoke|cinema|applause)/, "sounds/gym"],
   [/^sfx\/(surf|wave|buoy|boat|bow|ball|underwater|water|wade|gull|seagull)/, "sounds/sea"], [/^sfx\/(arcade|gag|right|wrong|win|score|pair|sparkle|glyph|stone|gate)/, "sounds/games"], [/^sfx\//, "sounds/town"],
-  [/^loteria\//, "loteria", 1.5 * MB], [/^photowalk\//, "photowalk"], [/^models\//, "models"], [/^ads\//, "ads", 1.2 * MB],
+  [/^loteria\//, "loteria", 1.5 * MB], [/^gofish\//, "gofish"], [/^photowalk\//, "photowalk"], [/^models\//, "models"], [/^ads\//, "ads", 1.2 * MB],
   // what is new since these rules were written: one pack for each folder and kind of device (look whether that suits it: is it asked for with fetch or as a picture? all of it at once?)
   [/^(.*?)\/?[^/]+$/, (m) => { fresh.add(m[1] || "."); return `new/${(m[1] || "top").replace(/\//g, "-")}-${tier(m.input)}`; }, 1.5 * MB],
 ];
@@ -59,12 +60,12 @@ for (const p of all) {
   let to = rule[1]; if (typeof to === "function") to = to(rule[0].exec(p)); const size = fs.statSync(path.join(BUILT, p)).size;
   if (to === null) { left.push(p); continue; }
   if (to && /\.mp3$/.test(p) && size > 60e3) to = ""; // (long sounds: the host serves them as they are)
-  if (!to) { single++; if (p !== "index.html") put(p, /^assets\/ads-pc[^/]*\.js$/.test(p) ? ads(read(p)) : read(p)); continue; }
+  if (!to) { single++; if (p !== "index.html") put(p, /^assets\/ads-(pc|mh)[^/]*\.js$/.test(p) ? ads(read(p)) : read(p)); continue; }
   const max = rule[2] ?? 6 * MB; let n = 1, name = to; for (;;) { const q = packs.get(name); if (!q || (q.size + size <= max && q.files.length < 60)) break; name = `${to}-${++n}`; }
   const q = packs.get(name) ?? { size: 0, files: [] }; q.size += size; q.files.push(p); packs.set(name, q);
 }
 for (const n of ["manifest", "repair-versions"]) put(`${TOWN.voices}/${n}.json`, "{}\n"); // (the lists of the recorded voices, empty: the game uses the device's own voice then, and asks nobody for a recording)
-if (fs.existsSync(path.join(OUT, "loteria/back.webp"))) put("assets/loteria/back.webp", read("loteria/back.webp")); // (a relative address inside a CSS variable counts from the style sheet)
+for (const p of ["loteria/back.webp", "gofish/back.webp"]) if (fs.existsSync(path.join(OUT, p))) put(`assets/${p}`, read(p)); // (a relative address inside a CSS variable counts from the style sheet)
 // A pack of pictures only travels as one WebP file whose frames are those pictures, none of them encoded anew: page-shim.js takes them out again byte for byte. (As text they would be a third
 // larger, and a version of a page may hold 256 MiB: Puerto Colibrí came to 283 on 26 December.) A picture with more in its file than the picture itself (see-through ones) stays in a pack of text.
 const plain = (b) => b.toString("latin1", 0, 4) === "RIFF" && b.readUInt32LE(4) === b.length - 8 && /^VP8[ L]$/.test(b.toString("latin1", 12, 16)) && b.readUInt32LE(16) + (b.readUInt32LE(16) & 1) === b.length - 20;
@@ -90,7 +91,7 @@ const listed = ({ code, then, who, ...ahead }) => {
   const todo = code.map((n) => `assets/${n}.js`), mine = []; while (todo.length) { const p = todo.shift(); if (pieces.has(p)) continue; pieces.add(p); mine.push(p); if (have.has(p)) for (const m of read(p).toString("utf8").matchAll(/(?:from|import) ?"\.\/([\w.-]+\.js)"/g)) todo.push(`assets/${m[1]}`); }
   return { ...each({ ...ahead, both: [...ahead.both, ...mine] }, there), ...(who ? { who: each(who, there) } : {}), ...(then ? { then: listed(then) } : {}) };
 }, start = listed(START);
-const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store, course: TOWN.course })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
+const shim = fs.readFileSync(path.join(here, "page-shim.js"), "utf8").replace("/*PACKS*/{}", () => "{\n" + Object.entries(index).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").replace("/*START*/{}", () => JSON.stringify(start)).replace("/*FILMS*/{}", () => JSON.stringify(FILMS)).replace("/*SAY*/{}", () => JSON.stringify({ ...TOWN.say, store: TOWN.store, course: TOWN.course })); if (/<\/script/i.test(shim)) throw new Error("the helper would end its own tag");
 let html = read("index.html").toString("utf8"); const change = (a, b) => { if (!html.match(a)) throw new Error(`index.html has no ${a}`); html = html.replace(a, b); };
 change(/<title>[^<]*<\/title>/, () => ""); change(/<meta name="description"[^>]*>\s*/, () => ""); change(/<meta charset="UTF-8" \/>/i, () => `<meta charset="UTF-8" />\n    <title>${TOWN.title}</title>\n    <meta name="claude:search" content="${TOWN.about}" />\n    <script>\n${shim}</script>`);
 put("index.html", html);

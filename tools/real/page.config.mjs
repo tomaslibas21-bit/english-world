@@ -8,7 +8,7 @@
 //     [EDITION=en] npx vite build --config tools/real/page.config.mjs --outDir ../built
 import fs from "node:fs"; import { EDITION, TOWN } from "./page-editions.mjs";
 Object.assign(process.env, { EDITION, VITE_EDITION: EDITION, VITE_WORLD_STYLES: "1", VITE_DEFAULT_STYLE: "cinematic", GAME_BASE: "./",
-  VITE_AUDIO_BASE: `./${TOWN.voices}/` /* (said outright: then nobody looks for a voice elsewhere) */ });
+  VITE_AUDIO_BASE: `./${TOWN.voices}/` /* (said outright: then nobody looks for a voice elsewhere) */, VITE_TALK: process.env.TALK ?? "" /* (TALK=film: the talks as film from the start; their clips: page-films.mjs) */ });
 const { default: game } = await import("../../vite.config.ts");
 // Which piece of code travels in which file (all others get a file as usual):
 //   talks-*, scripts-*, rooms-1..3: conversations and rooms by their names (p18-startup … x16-cocos);
