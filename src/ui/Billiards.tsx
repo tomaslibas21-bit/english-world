@@ -138,7 +138,7 @@ function PowerBar({ power }: { power: number }) {
         else act("power", "0");
         act("power-end");
       }}
-      onPointerCancel={cancel} onLostPointerCapture={cancel}>
+      onPointerCancel={cancel} onLostPointerCapture={cancel} onClick={(e) => { if (e.detail) e.currentTarget.blur(); }}>
       <i className="bl-power-fill" /><i className="bl-power-knob" />
     </button>
     <output className="bl-power-value">{Math.round(power * 100)}%</output>
@@ -155,6 +155,8 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
   const state = useBilliards();
   const { phase, side, line, choices, selection, pockets, available, call, sayIt, reveal, correct, result } = state;
   const aiming = phase === "aim" || phase === "break";
+  // Space shoots now: it must not press a button that still has the focus (coming from the arcade, the way out).
+  useLayoutEffect(() => { if (aiming) returnButton.current?.blur(); }, [aiming]);
   const picking = phase === "call" || phase === "listen";
   const answering = phase === "group" || phase === "reply";
   const mic = (choices.length > 0 && answering || phase === "call") && speechSupported();
@@ -227,10 +229,10 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
       {aiming && <>
         {phase === "break" ? <h2>{L("Pradinis smūgis – skelbti nereikia.")}</h2> : call && <Speech line={call} />}
         <div className="bl-aim">
-          <button className="bl-nudge" data-pad-aux aria-label={L("Taikyti kairiau")} onClick={() => act("nudge", "-0.25")}>◀</button>
+          <button className="bl-nudge" data-pad-aux aria-label={L("Taikyti kairiau")} onClick={(e) => { if (e.detail) e.currentTarget.blur(); act("nudge", "-0.25"); }}>◀</button>
           {state.aimHelp && <p>{touch ? L("Vilk pirštu – taikyk. Tada patrauk jėgos juostą ir paleisk.")
             : L("Spausk ar vilk ant stalo – taikyk. Laikyk tarpą arba patrauk jėgos juostą ir paleisk.")}</p>}
-          <button className="bl-nudge" data-pad-aux aria-label={L("Taikyti dešiniau")} onClick={() => act("nudge", "0.25")}>▶</button>
+          <button className="bl-nudge" data-pad-aux aria-label={L("Taikyti dešiniau")} onClick={(e) => { if (e.detail) e.currentTarget.blur(); act("nudge", "0.25"); }}>▶</button>
         </div>
         {!touch && state.aimHelp && <small className="bl-key-help">{L("← → – taikyti, tarpas – smūgis")}</small>}
       </>}
