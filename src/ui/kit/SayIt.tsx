@@ -37,7 +37,7 @@ function SayItButton({ game, cue, messages }: { game: string; cue: SayItCue; mes
     : status === "credited" ? null : status === "miss" ? messages.miss : feedback[status];
   return <span className="say-it" data-status={status}>
     <button type="button" className="say-it-mic" aria-label={listening ? words.micStop : words.mic}
-      aria-pressed={listening} aria-disabled={awarded} onClick={cue.toggle}>
+      aria-pressed={listening} aria-disabled={awarded} onClick={(event) => { if (event.detail) event.currentTarget.blur(); cue.toggle(); }}>
       <Icon name={listening ? "stop" : awarded ? "check" : "mic"} size={19} />
       <Icon name="star" size={11} className="say-it-badge" />
       {status === "hit" && <Icon name="star" size={23} className="say-it-sparkle" />}
