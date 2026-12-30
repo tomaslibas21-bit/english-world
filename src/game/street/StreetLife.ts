@@ -448,7 +448,7 @@ export class StreetLife {
   }
 
   private startChatter(id?: string, forced = false) {
-    if (this.active || !this.canStart() || this.overheard) return false;
+    if (this.active || !this.canStart() || this.overheard || this.pinnedChatter) return false;
     const saved = memory().chatterBag;
     const candidates = this.world ? this.world.pairs(forced ? 25 : 5, forced) : [undefined];
     for (const pair of candidates) {
