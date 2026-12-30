@@ -218,7 +218,7 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
               data-pad-default={playable && focus === index || undefined}
               data-focus={!touch && focus === index} data-glow={glow === index} data-winning={winningCells.includes(index)}
               style={{ "--lot-win-order": winningCells.indexOf(index) } as CSSProperties} data-corner={kind === "esquinas" && isCorner(index)}
-              aria-pressed={marked} disabled={!playable} onClick={() => act("cover", String(index))}>
+              aria-pressed={marked} disabled={!playable} onClick={(event) => { if (event.detail) event.currentTarget.blur(); act("cover", String(index)); }}>
               <LoteriaTile card={card} label={labels[card.id]} pictureUrl={loteriaPicture(card.id)} bean={marked
                 ? <span className="loteria-bean loteria-settle" aria-hidden="true" />
                 : bounce?.index === index && <span key={bounce.count} className="loteria-bean loteria-bounce" aria-hidden="true" />} />
