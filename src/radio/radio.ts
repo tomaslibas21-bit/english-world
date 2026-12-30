@@ -715,6 +715,7 @@ export class Radio {
     if (now) { this.silence(); return; }
     if (!first || !this.sounding()) return;
     const ms = reason === "voice" ? VOICE_FADE_MS : FADE_OUT_MS;
+    this.fadeEnds = Date.now() + ms;
     this.deps.output.setVolume(0, ms);
     clearTimeout(this.fadeTimer);
     this.fadeTimer = setTimeout(() => this.silence(), ms);
@@ -727,14 +728,17 @@ export class Radio {
     this.set({ held: false });
     if (this.state.karaoke) { this.state.karaoke.setHeld(false); return; }
     clearTimeout(this.resumeTimer);
+    // (never before the fade out has ended: it would find the music still sounding, and then be silenced for good)
     this.resumeTimer = setTimeout(() => {
       if (this.state.on && !(this.restoreExact && this.state.needsTap)) this.start(FADE_IN_MS);
-    }, RESUME_AFTER_MS);
+    }, Math.max(RESUME_AFTER_MS, this.fadeEnds - Date.now() + 50));
   }
 
   /** The output is playing or about to. */
   private sounding() { return this.state.playing || this.starting; }
   private starting = false;
+  /** When a hold's fade out is over (Date.now()). */
+  private fadeEnds = 0;
 
   /** Stop the sound now and remember the place. */
   private silence() {
