@@ -101,9 +101,13 @@ function RadioPlate() {
     if (!playing || !song || song.id === last.current) return;
     last.current = song.id;
     setTitle(song.t);
+  }, [playing, song]);
+  // (its own clock: a voice that pauses the music within those seconds must not leave the title standing)
+  useEffect(() => {
+    if (!title) return;
     const t = setTimeout(() => setTitle(null), 5000);
     return () => clearTimeout(t);
-  }, [playing, song]);
+  }, [title]);
   const talk = radio.talkStations.find((s) => s.id === station);
   const name = talk?.name ?? STATIONS.find((s) => s.id === station)?.name ?? "";
   const label = talk ? w("stations") : L("Stotys ir dainos");
