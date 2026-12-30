@@ -145,6 +145,8 @@ export class Conversation {
   private held = false;
   /** "Sorry, a latte?" is open: a yes says the answer with the name (soundalike.ts). */
   private soundCheck: { fixed: string } | null = null;
+  /** The goodbye that a side question ("Hi! How are you?") took the place of: open again once that is answered. */
+  private goodbye: Pending | null = null;
   /** This turn replays the previous one ("Say that again", "Slower"): it never becomes the last turn. */
   private replayed = false;
   /** A later piece of an intent already handled this turn: its lines never repeat one already said. */
@@ -389,6 +391,7 @@ export class Conversation {
     const done: ParsedSegment[] = []; // pieces handled this turn
     if (pend) {
       this.pending = null;
+      if (this.goodbye === pend) this.goodbye = null;
       if (bareYn && !(softOnly && p.segments.some((sg) => pend.on?.[sg.intent]))) {
         const f = p.yn === "yes" ? pend.yes : pend.no;
         if (f) { f(c); handled = true; consumeSoft(); }
@@ -410,6 +413,7 @@ export class Conversation {
       const clarification = p.segments.length > 0 && p.segments.every(sg =>
         ["g_repeat", "g_slower", "g_dont_understand", "g_spell", "g_write", "g_meaning"].includes(sg.intent));
       if (!handled && (!pend.optional || this.s.__finished || clarification)) this.pending = pend;
+      if (this.pending === pend && this.s.__finished) this.goodbye ??= pend;
     }
 
     // a yes/no (with only soft words) for the current step's question
@@ -618,6 +622,7 @@ export class Conversation {
   }
 
   private finishTurn(): TurnOut {
+    if (this.goodbye && !this.pending && !this.step && !this.ended) { this.pending = this.goodbye; this.goodbye = null; }
     if (this.out.lines.length) {
       // a replay keeps the earlier turn, so "Slower, please" twice doesn't repeat its own intro
       if (!this.replayed) this.lastTurn = this.out.lines.slice();
