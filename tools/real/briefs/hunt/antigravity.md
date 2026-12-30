@@ -26,11 +26,11 @@ and rooms that opened in the old look (D), all flickering pairs (E: 0 and 0), th
 
 ## Where
 
-    cd ~/claude-work/_light/english-world && git fetch origin
-    git worktree add -B hunt/ag-puerto ~/Projects/hunt-puerto origin/realistic-sample     # Puerto Colibrí, VITE_EDITION=es
-    git worktree add -B hunt/ag-maple  ~/Projects/hunt-maple  origin/mh/live              # Maple Harbor,   VITE_EDITION=en
-    for d in hunt-puerto hunt-maple; do ln -s ~/claude-work/_light/english-world/node_modules ~/Projects/$d/node_modules; done
-    export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" BROWSERS=2 TALK=film; unset NODE_ENV
+Both folders are ready, with branches of their own; the tools they need are linked in:
+
+    ~/hunt-puerto   branch hunt/ag-puerto   Puerto Colibrí, VITE_EDITION=es   (from realistic-sample)
+    ~/hunt-maple    branch hunt/ag-maple    Maple Harbor,   VITE_EDITION=en   (from mh/live)
+    export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" BROWSERS=1 TALK=film; unset NODE_ENV
 
 Built game (for playing): `VITE_EDITION=es VITE_WORLD_STYLES=1 npx vite build --outDir /tmp/hunt-es` and `npx vite preview --outDir /tmp/hunt-es --port 5601`; Maple Harbor on 5602.
 Development servers: 5611 (es), 5612 (en). Open the look with `?style=cinematic&talk=film`. The tools in `tools/real/` of `hunt-puerto` work for both towns: `GAME_PORT` and, for Maple Harbor, `EDITION=en`.
@@ -41,8 +41,8 @@ Development servers: 5611 (es), 5612 (en). Open the look with `?style=cinematic&
 
 ## This Mac is small
 
-It is somebody's own computer with 16 GB. **At most two browsers at once, one alone for anything measured in seconds.** Look at `sysctl vm.swapusage` first: with more than 12 GB in use
-rooms don't get ready, the old look shows and games "don't start", and none of it is true. When somebody uses the Mac (`sh ~/claude-work/_light/idle.sh` prints less than 120), one browser, started with `taskpolicy -b`.
+It is somebody's own computer with 16 GB, and another job works on it at the same time with a browser of its own. **You use one browser at a time**, started through `~/claude-work/_light/slot.sh COMMAND` (it waits for a free place). Look at `sysctl vm.swapusage`: with more than 12 GB in use
+rooms don't get ready, the old look shows and games "don't start", and none of it is true. Seconds measured then mean nothing: look only at what stays wrong. When somebody uses the Mac (`sh ~/claude-work/_light/idle.sh` prints less than 300), no browser at all: read code, compare the two towns' files, run `flicker.ts`, or `sleep 120` and ask again.
 Stop only what you started yourself.
 
 ## Not a mistake
