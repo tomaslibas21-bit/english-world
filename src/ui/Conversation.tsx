@@ -262,6 +262,8 @@ export function Conversation() {
     const v = typed.trim();
     if (!v) return;
     setTyped("");
+    // (the field is shut while the person answers: whoever types on a keyboard finds the cursor in it again at the next turn, or their letters would be shortcuts)
+    if (keyboardHints) typingFocusRun.current = conv.run;
     game?.activeSession?.submit(v);
   };
   const edit = (text: string) => {
