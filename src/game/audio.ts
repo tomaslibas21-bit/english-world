@@ -2179,7 +2179,7 @@ export class AudioSystem {
 
   /** One stroke of a church bell: the hum, the strike and the bell's other partials, each dying away at its pace. */
   private bellStroke(at: number, f: number, vol: number) {
-    const out = this.ctx!.destination;
+    const out = this.out(this.ctx!);
     for (const [k, a, d] of [[0.5, 0.6, 4.5], [1, 1, 3.6], [1.19, 0.55, 3], [1.5, 0.35, 2.4], [2, 0.4, 2], [2.61, 0.22, 1.4], [3.04, 0.15, 1.1]] as [number, number, number][]) {
       this.note(f * k * (0.997 + Math.random() * 0.006), at, d, "sine", vol * a, out, 0.004);
     }
@@ -2188,7 +2188,7 @@ export class AudioSystem {
   /** The knife grinder's pan pipe: a quick breathy run up the scale and back down. */
   private panPipe(at: number, vol: number) {
     const ctx = this.ctx!, f = ctx.createBiquadFilter();
-    f.type = "lowpass"; f.frequency.value = 4200; f.connect(ctx.destination);
+    f.type = "lowpass"; f.frequency.value = 4200; f.connect(this.out(ctx));
     const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
     const run = [...scale, ...scale.slice(0, -1).reverse()];
     run.forEach((st, i) => this.note(1180 * 2 ** (st / 12), at + i * 0.075, 0.13, "triangle", vol * 0.8, f, 0.012));
@@ -2196,7 +2196,7 @@ export class AudioSystem {
 
   /** The ice-cream cart's little bells: two quick shakes. */
   private cartBells(at: number, vol: number) {
-    const out = this.ctx!.destination;
+    const out = this.out(this.ctx!);
     for (const s of [0, 0.55]) for (let i = 0; i < 4; i++) {
       const t0 = at + s + i * 0.07 + Math.random() * 0.02;
       for (const f of [2950, 4400]) this.note(f * (0.98 + Math.random() * 0.04), t0, 0.35, "sine", vol * 0.5, out, 0.002);
@@ -2206,7 +2206,7 @@ export class AudioSystem {
   /** The camote cart's steam whistle: one long wavering whistle that fades. */
   private steamWhistle(at: number, vol: number) {
     const ctx = this.ctx!;
-    const o = this.note(1750, at, 2.6, "sine", vol * 0.7, ctx.destination, 0.25);
+    const o = this.note(1750, at, 2.6, "sine", vol * 0.7, this.out(ctx), 0.25);
     const wob = ctx.createOscillator(); wob.frequency.value = 6.5;
     const wg = ctx.createGain(); wg.gain.value = 22;
     wob.connect(wg); wg.connect(o.frequency);
@@ -2221,7 +2221,7 @@ export class AudioSystem {
     pass.gain.exponentialRampToValueAtTime(1, at + 2.2);
     pass.gain.exponentialRampToValueAtTime(0.0001, at + 6.5);
     const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 0.8;
-    pass.connect(bp); bp.connect(ctx.destination);
+    pass.connect(bp); bp.connect(this.out(ctx));
     // C E G E · F A G — twice, the second time ending on the C
     const tune: [number, number][] = [[0, 0.22], [4, 0.22], [7, 0.22], [4, 0.22], [5, 0.22], [9, 0.22], [7, 0.44]];
     let t0 = at;
@@ -2233,7 +2233,7 @@ export class AudioSystem {
 
   /** The garbage truck's hand bell, rung as the truck comes down the street: clangs at an uneven pace. */
   private handBell(at: number, vol: number) {
-    const out = this.ctx!.destination;
+    const out = this.out(this.ctx!);
     let t0 = at;
     for (let i = 0; i < 9; i++) {
       const swell = Math.sin((i / 8) * Math.PI) * 0.8 + 0.2;
