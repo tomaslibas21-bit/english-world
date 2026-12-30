@@ -347,7 +347,8 @@ export class StreetLife {
       if (open?.length && !await this.sayMomentLines(active, open, "open", exchange)) return;
       if (script.named && exchange === 0 && open?.length) this.revealName(active);
       const choices = part.choices.map(({ say }, i) => this.displayLine(byCast(say, cast.id)!, cast.gender, `${exchange}:choice:${i}`, undefined, true));
-      active.answerAge = 0;
+      // (each question has its own time: a slow first answer never lets them walk off over the last one)
+      active.age = active.answerAge = 0;
       this.patchMoment({ exchange, step: "choices" });
       const answer = await this.dialogue.expectLines(choices, learnerTurn(choices, {})) as DisplayLine | null;
       if (!answer || this.active !== active || active.view.step === "away") return;
