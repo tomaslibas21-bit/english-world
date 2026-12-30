@@ -2929,8 +2929,12 @@ export class Game implements GameApi {
       && !useSurf.getState().picking && !document.hidden;
   }
 
+  /** Does the soft picture of a room that is still being made lie over everything (real/ui/pause.ts)? */
+  private get blurred() { return IS_CINEMATIC && !!this.zone.interior && !!document.querySelector(".real-pause.on:not(.door)"); }
+
   talkTo(npc: string, sitId?: string) {
     if (this.session?.active || this.poolCompanion(npc)) return;
+    if (this.blurred) { const visit = this.zoneRevision; this.afterZoneDelay(() => { if (this.zoneRevision === visit) this.talkTo(npc, sitId); }, 300); return; } // (whoever one talks to is seen first)
     if (this.quests.handlesNpc(npc)) {
       this.modes.start(this.quests.id, "visit");
       return;
@@ -5827,6 +5831,8 @@ export class Game implements GameApi {
     // Closing a menu restores the prompt under the learner. Only a new approach rings the cabinet.
     if (this.lastCabinetCue && (this.zone.id !== BILLIARDS_PLACE || !cabinetNear(p.x, p.z))) this.lastCabinetCue = undefined;
     // A museum reposition clears nearest immediately. The published prompt must end the old visit too.
+    // (behind the soft picture of a room that is still being made nobody is to be seen: only the way out)
+    if (best && best.kind !== "exit" && this.blurred) best = null;
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (this.cinema && this.zone.id === "museum" && !best && !!st.hud.prompt)
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
