@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { sheetOnce } from "../thrift";
 import { rng } from "../kit";
-import { looseMaterial, type Tier } from "../materials";
+import { SEE, looseMaterial, type Tier } from "../materials";
 import { atOnce } from "../turns";
 import { SIGNS, foldAt, type Sign } from "./parts";
 
@@ -103,5 +103,5 @@ export function* paintSigns(tier: Tier, more: Sign[] = [], alone = 0): Generator
     const lean = s.lean ?? 0, length = Math.hypot(1, lean);
     for (const [a, d] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { const back = d * s.h * lean; pos.push(s.p[0] + a * s.w * C - back * Sn, s.p[1] + d * s.h, s.p[2] - a * s.w * Sn - back * C); nor.push(Sn / length, lean / length, C / length); uv.push((X + (a + 0.5) * w) / S, 1 - (Y + (0.5 - d) * h) / S); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; sheetOnce(t); const m = new THREE.Mesh(g, looseMaterial({ tier }, { map: t, roughness: 0.55, envMapIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -24 }, (sh) => { /* (painted boards under an awning: as light as on the photographs) */ sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\niblIrradiance *= vec3(1.62, 1.54, 1.38);"); }, "sign")); m.name = "real-signs"; m.receiveShadow = true; return m;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; sheetOnce(t); const m = new THREE.Mesh(g, looseMaterial({ tier }, { map: t, roughness: 0.55, envMapIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -24 }, (sh) => { /* (painted boards under an awning: as light as on the photographs) */ sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\niblIrradiance *= vec3(1.62, 1.54, 1.38);"); /* (what stands across the way between the camera and the learner opens up, as its post does: materials.ts) */ sh.uniforms.uSeeA = SEE.a; sh.uniforms.uSeeB = SEE.b; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec4 uSeeA; uniform vec3 uSeeB;").replace("#include <opaque_fragment>", "if (uSeeA.w > 0.) { vec3 sl = uSeeB - uSeeA.xyz; float st = clamp(dot(vFw - uSeeA.xyz, sl) / max(dot(sl, sl), 1e-8), 0., 1.); if (st < .94 && distance(vFw, uSeeA.xyz + sl * st) < uSeeA.w * (.75 + .25 * fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)) && abs(dot(normalize(cross(dFdx(vFw), dFdy(vFw))), normalize(sl))) > .3) discard; }\n#include <opaque_fragment>"); }, "sign")); m.name = "real-signs"; m.receiveShadow = true; return m;
 }
