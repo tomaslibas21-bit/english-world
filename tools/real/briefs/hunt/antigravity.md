@@ -8,6 +8,22 @@ proven, prove the repair.
 **You don't make anything prettier.** No new light, colours, materials, camera feel, movement, words or people. If a place is only plain or poor, write it down.
 An earlier night of "optimising" made the game look worse and had to be thrown away.
 
+## What was cured on the evening of 30 December, and what is still open
+
+Fifteen helpers went through this list between 20:10 and 21:05. Cured in both towns, joined and played through (title, flight, airport, two talks; computer and phone): the inside of one's own head and the person standing twice when a talk ends (B), talks that began before the room or the person was there
+and rooms that opened in the old look (D), all flickering pairs (E: 0 and 0), the bubble, microphone help, typing box, cards and hints of F, Back (G), the walking maps of both towns, the violet road, plates that hid the learner (H, I, J), and some forty mistakes found by reading (microphone, sound, radio, saved progress, small games, street scenes, files that failed once).
+
+**Still open, begin here:**
+- A: after the graphics card dropped the page **rooms** come back slowly (measured on a full Mac: market 10 s, billiards 28, airport 34, hotel 46, gym 83; the museum not within 90 s, then in the old look). Not tried: on a phone, during surfing, most rooms of Maple Harbor. After each drop the console repeats "object does not belong to this context".
+- B: getting out of the car (only legs in the picture), beginning and end of the small games, boat and phone call.
+- F: phone held sideways, a talk shows 104 of 816 px of its answers; at 360 px "Take me there" touches its card's edge.
+- H: on an upright phone the learner hides whoever he walks up to (the camera would need about 45 cm sideways).
+- J: the straight join of two lawns. Maple Harbor's `exposure.json`, `white.json`, `sun.json`, `peeks.json` and `folk/places.json` are Puerto Colibrí's: does it show?
+- K: not measured.
+- Checks nobody has run since 26 December: `check_back`, `check_ends`, `check_room`, `check_camera`, `check_folk`, `check_hang`, `pockets.ts` and `flood.ts rooms` for Maple Harbor, all movement checks. Known complaints: Maple Harbor `plan_room` (22 rooms differ from the live game's), `check_door_seats` (Pili at the station), `check_seat` (Paul's chair).
+- By reading only, doubts with their places: `game/session.ts` (a finished task is saved only after the last lines: closing the tab loses the star), `state/progress.ts` (a full store isn't told), `game/sea/entry.ts` (a boat trip that failed to load is never asked for again), `Game.ts` "take me there" gives up silently after 0.8 s when somebody stands in the way,
+  `KaraokeStage.tsx` (space claps and pauses), `s73-restaurant.ts` in Maple Harbor ("Have a nice day!" during the meal ends the dinner before the bill).
+
 ## Where
 
     cd ~/claude-work/_light/english-world && git fetch origin
