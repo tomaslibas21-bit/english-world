@@ -345,3 +345,52 @@ export class Hop {
     return this.flipT > 0 ? this.from + (this.to - this.from) * (t * t * (3 - 2 * t)) : 0;
   }
 }
+
+export interface BlockingPerson {
+  x: number;
+  z: number;
+  r?: number;
+}
+
+/** Steers a desired unit step `(wx, wz)` from `(px, pz)` past any person standing in the way, choosing the freer side
+ *  when `canStep` is given, and reports `blocked: true` while someone stands in the walking corridor ahead. */
+export function avoidPeopleInWay(
+  px: number,
+  pz: number,
+  wx: number,
+  wz: number,
+  people: Iterable<BlockingPerson>,
+  canStep?: (x: number, z: number) => boolean,
+): { x: number; z: number; blocked: boolean } {
+  let nearest = Infinity;
+  let blocker: { along: number; lat: number } | null = null;
+  for (const person of people) {
+    const dx = person.x - px, dz = person.z - pz;
+    const along = dx * wx + dz * wz;
+    const reachLat = 0.38 + (person.r ?? 0.32) + 0.12;
+    if (along <= -0.15 || along > 1.45) continue;
+    const lat = dx * wz - dz * wx;
+    if (Math.abs(lat) >= reachLat) continue;
+    if (along < nearest) {
+      nearest = along;
+      blocker = { along, lat };
+    }
+  }
+  if (!blocker) return { x: wx, z: wz, blocked: false };
+  const preferred = blocker.lat >= 0 ? -1 : 1;
+  let side = preferred;
+  if (canStep) {
+    const probe = 0.65;
+    const okPref = canStep(px + (wx * 0.35 + wz * preferred * 0.9) * probe, pz + (wz * 0.35 - wx * preferred * 0.9) * probe);
+    if (!okPref && canStep(px + (wx * 0.35 - wz * preferred * 0.9) * probe, pz + (wz * 0.35 + wx * preferred * 0.9) * probe)) {
+      side = -preferred;
+    }
+  }
+  const urgency = Math.min(1, Math.max(0.35, 1 - Math.max(0, blocker.along - 0.25) / 1.2));
+  const fwd = blocker.along < 0.68 ? 0.25 : 0.65;
+  const latPush = 0.95 * urgency * side;
+  const sx = wx * fwd + wz * latPush;
+  const sz = wz * fwd - wx * latPush;
+  const len = Math.hypot(sx, sz) || 1;
+  return { x: sx / len, z: sz / len, blocked: true };
+}
