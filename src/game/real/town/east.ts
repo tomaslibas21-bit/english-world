@@ -151,9 +151,9 @@ export function along(K: Kits) {
       k.box("steel", -0.075, 0.94, 0.29, 0.31, 0.05, 0.18, { tint: ZINC, lm: 2, skip: "" });
       for (let i = 0; i < 12; i++) k.box("rubber", -0.165 + (i % 3) * 0.055, 0.99, 0.242 + Math.floor(i / 3) * 0.035, 0.045, 0.008, 0.026, { tint: BLACK, lm: 1, fine: true });
       k.box("rubber", 0.165, 0.975, 0.23, 0.14, 0.065, 0.05, trim);
-      k.rect("gloss", [0.113, 1, 0.256], [0.104, 0, 0], [0, 0.012, 0], { tint: G, lm: 1 });
+      k.rect("gloss", [0.113, 1, 0.263], [0.104, 0, 0], [0, 0.012, 0], { tint: G, lm: 1 });
       k.box("rubber", 0, 0.76, 0.225, 0.36, 0.07, 0.04, trim);
-      k.rect("steel", [-0.15, 0.8, 0.246], [0.3, 0, 0], [0, 0.014, 0], { tint: ZINC, lm: 1 });
+      k.rect("steel", [-0.15, 0.8, 0.253], [0.3, 0, 0], [0, 0.014, 0], { tint: ZINC, lm: 1 });
       paper(k, 0, 1.44, 0.6, 0.14, { text: "CAJERO", bg: "#1f5f9b", fg: "#ffffff" }, 0.224);
     });
     k.box("rubber", 132.9, 0, -8, 1.5, 0.014, 4.4, { tint: [0.06, 0.06, 0.065], lm: 4 });

@@ -32,7 +32,7 @@ export class Pause {
     const now = performance.now(), on = now - seen < 1000;
     if (place !== this.place) { this.over(); this.place = place; this.since = now; }
     this.waits = true;
-    if (now - this.since >= 20000) { if (this.el) off(this.el); this.el = null; return false; }
+    if (now - this.since >= 60000) { if (this.el) off(this.el); this.el = null; return false; }
     if (!this.el && (on || now - this.since >= 750)) { this.el = this.show(place, false); if (on) this.el.style.transition = "opacity 0s"; requestAnimationFrame(() => this.el?.style.removeProperty("transition")); }
     return true;
   }

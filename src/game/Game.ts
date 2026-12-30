@@ -2929,8 +2929,17 @@ export class Game implements GameApi {
       && !useSurf.getState().picking && !document.hidden;
   }
 
+  private blurredFrom = 0;
+  /** Is the look still making this room? Only its soft picture is to be seen until then (real/ui/pause.ts: for a minute at most). */
+  private get blurred() {
+    const c = this.cinematic, id = this.zone.id;
+    if (!c || !this.zone.interior || !c.room(id) || c.ready(id)) { this.blurredFrom = 0; return false; }
+    return performance.now() - (this.blurredFrom ||= performance.now()) < 60000;
+  }
+
   talkTo(npc: string, sitId?: string) {
     if (this.session?.active || this.poolCompanion(npc)) return;
+    if (this.blurred) { const visit = this.zoneRevision; this.afterZoneDelay(() => { if (this.zoneRevision === visit) this.talkTo(npc, sitId); }, 300); return; } // (whoever one talks to is seen first)
     if (this.quests.handlesNpc(npc)) {
       this.modes.start(this.quests.id, "visit");
       return;
@@ -3140,7 +3149,7 @@ export class Game implements GameApi {
     this.conversationLoads++;
     this.observeStreetAndPhone();
     let opened = false;
-    whenLoaded(sitId, (def) => {
+    const begin = () => whenLoaded(sitId, (def) => {
       this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
       opened = true;
     }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active
@@ -3149,6 +3158,17 @@ export class Game implements GameApi {
       this.conversationLoads--;
       if (fromCard && !opened) this.phone.markMissed(sitId);
     });
+    // The realistic look: not before the room and whoever one talks to are there, or they would change in the middle of the talk (20 s at most).
+    const look = this.cinematic, room = this.zone.id;
+    const waits = () => !!actor && !!this.zone.interior && !!look?.room(room) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
+    if (!waits()) { begin(); return; }
+    const from = performance.now(), title = L("Kraunamas pokalbis…"); let said = false;
+    const often = setInterval(() => {
+      const t = performance.now() - from, st = useStore.getState();
+      if (waits() && t < 20000) { if (!said && t > 600) { said = true; st.toast({ kind: "info", title, ms: 20000 }); } return; }
+      clearInterval(often); for (const x of [...st.toasts, ...st.townToasts.map((q) => q.toast)]) if (x.title === title) st.dismissToast(x.id);
+      begin();
+    }, 100);
   }
 
   private phoneSnapshot(): PhoneSnapshot {
@@ -5827,6 +5847,8 @@ export class Game implements GameApi {
     // Closing a menu restores the prompt under the learner. Only a new approach rings the cabinet.
     if (this.lastCabinetCue && (this.zone.id !== BILLIARDS_PLACE || !cabinetNear(p.x, p.z))) this.lastCabinetCue = undefined;
     // A museum reposition clears nearest immediately. The published prompt must end the old visit too.
+    // (behind the soft picture of a room that is still being made nobody is to be seen: only the way out)
+    if (best && best.kind !== "exit" && this.blurred) best = null;
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (this.cinema && this.zone.id === "museum" && !best && !!st.hud.prompt)
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
