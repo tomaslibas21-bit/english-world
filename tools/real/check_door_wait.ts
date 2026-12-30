@@ -1,4 +1,4 @@
-// A learner on a very slow phone must still get the game's own room after twenty seconds.
+// A learner on a very slow phone must still get the game's own room after a minute.
 // npx tsx tools/real/check_door_wait.ts
 import assert from "node:assert/strict";
 import { Pause } from "../../src/game/real/ui/pause";
@@ -8,9 +8,9 @@ let now = 0, removed = 0;
 Object.assign(globalThis, { performance: { now: () => now }, window: { setTimeout: (f: () => void) => f() }, requestAnimationFrame: () => {} });
 Object.assign(pause, { show: () => ({ classList: { remove() {} }, remove: () => removed++ }) });
 for (const step of [1000, 20]) {
-  for (let t = 0; t <= 30000; t += step) {
+  for (let t = 0; t <= 70000; t += step) {
     pause.turn();
-    assert.equal(pause.wait("dans-house"), t < 20000);
+    assert.equal(pause.wait("dans-house"), t < 60000);
     now += step;
   }
   pause.turn();

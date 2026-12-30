@@ -164,7 +164,7 @@ export class Inside {
       console.warn("game", id, e); this.unavailable.add(id); this.scenes.delete(id); if (this.scene === it) this.scene = null;
     };
     let pending: Scene | null = null;
-    const timer = setTimeout(() => { it.cancel?.(); failed(new Error("game took too long")); }, 30000);
+    const timer = setTimeout(() => { it.cancel?.(); failed(new Error("game took too long")); }, 60000);
     it.cancel = () => { clearTimeout(timer); pending?.dispose(); pending = null; };
     void GAMES[id].make({ r: this.r, tier: this.tier, at: this.at, room: R, hero: this.hero, cast, time: this.time, folk: this.folk }).then(async (s) => {
       if (this.scenes.get(id) !== it) { s.dispose(); void s.ready.catch(() => {}); return; }
