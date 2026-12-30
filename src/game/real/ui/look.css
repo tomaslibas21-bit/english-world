@@ -182,6 +182,9 @@ html[data-look="film"] body { font-weight: 500; }
 @media (max-width: 900px) and (orientation: portrait) {
   [data-look="film"] .convo[data-reading-turn][data-phase="you"]:not([data-keyboard]) > .transcript-window { flex-shrink: 1; }
   [data-look="film"] .convo[data-reading-turn][data-phase="you"]:not([data-keyboard]) > .yourturn { min-height: min(254px, 35dvh); }
+  /* What to do about the microphone is read whole: it has the whole width above the button, not the narrow place beside it. */
+  [data-look="film"] .convo[data-phase="you"] .yt-bottom:not(:has(.typebox)) .inputbar:has(.mic-status:not([data-reading-hint]) .sub) { flex-wrap: wrap; justify-content: space-between; }
+  [data-look="film"] .convo[data-phase="you"] .yt-bottom:not(:has(.typebox)) .mic-status:not([data-reading-hint]):has(.sub) { order: -1; flex: 1 0 100%; max-block-size: none; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   /* Share the bottom row so that the listening buttons never cover the story at double size. */
