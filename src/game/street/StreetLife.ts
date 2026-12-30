@@ -348,7 +348,8 @@ export class StreetLife {
       const choices = sources.map((line, i) => this.displayLine(line, cast.gender, `${exchange}:choice:${i}`, undefined, true));
       const profile = useStore.getState().progress.profile?.gender ?? "f";
       const accept = Object.fromEntries(choices.map(({ key }, i) => [key, streetSpeechTexts(sources[i], profile, cast.gender)]));
-      active.answerAge = 0;
+      // (each question has its own time: a slow first answer never lets them walk off over the last one)
+      active.age = active.answerAge = 0;
       this.patchMoment({ exchange, step: "choices" });
       const answer = await this.dialogue.expectLines(choices, learnerTurn(choices, accept)) as DisplayLine | null;
       if (!answer || this.active !== active || active.view.step === "away") return;
