@@ -9,7 +9,7 @@ import type { Look } from "../content/npcs";
 import type { Guess, Practice } from "../convo/suggest";
 import { useSurf } from "../game/surf/store";
 import { normalizeLearnerName } from "./learnerName";
-import { loadProgress, saveProgress, type Progress } from "./progress";
+import { loadProgress, PROGRESS_KEY, saveProgress, type Progress } from "./progress";
 import { advanceTownToasts, enqueueTownToasts, toastDuration, townNote, type TownToast } from "./townNotes";
 
 export type Screen = "loading" | "title" | "create" | "play";
@@ -458,3 +458,13 @@ useStore.subscribe((s, prev) => {
 useSurf.subscribe((s, prev) => {
   if (s.active !== prev.active || s.picking !== prev.picking) syncTownToasts();
 });
+
+// another tab of the game saved progress: go on from there, or this tab's next save (even as it closes) would put the older
+// progress back. (Not a game older than this one: a tab left open after another one started over.)
+try {
+  if (typeof window !== "undefined") window.addEventListener("storage", (e) => {
+    if (e.key !== PROGRESS_KEY || !e.newValue) return;
+    const progress = loadProgress();
+    if (progress.profile && progress.started >= useStore.getState().progress.started) useStore.setState({ progress });
+  });
+} catch { /* no window events: this tab only */ }
