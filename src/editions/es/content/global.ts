@@ -269,7 +269,7 @@ export const GLOBAL_INTENTS: Record<string, { patterns: string[] }> = {
   // "¿Qué hora es?" (nobody here gives the time: g_no_watch)
   // ("¿Tiene hora para el lunes?" asks for an appointment: no "tiene hora" here)
   g_time: { patterns: ["que (hora | horas) (es | son | tiene | tienes)", "(me | nos) (dice | dices | podria decir | puede decir) la hora", "(tiene | tienes) la hora", "(sabe | sabes) que hora es"] },
-  g_ok: { patterns: ["(entendido | ya veo | ya entendi | entiendo | perfecto | genial | que bien | bueno | muy bien | ok entonces | va pues | sale pues)",
+  g_ok: { patterns: ["(entendido | trato hecho | ya veo | ya entendi | entiendo | perfecto | genial | que bien | bueno | muy bien | ok entonces | va pues | sale pues)",
     // "¡Ah, ya sé!" (I see); "¡Ya voy!", "Ya vamos" (coming: no goodbye, that one is "ya me voy")
     // (never a bare "Ya": "ya [se]" would take it; #last: "Ya sé dónde está el baño" is no "Ya sé" + a question)
     "ya lo se #last", "(ah | ok | claro) ya se #last", "(ya | ahi | ahorita | enseguida) (voy | vamos) [para alla]",
