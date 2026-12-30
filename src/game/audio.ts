@@ -526,9 +526,15 @@ export class AudioSystem {
       if (this.audioPageHidden()) this.recoveryAttempt?.cancel();
       this.reconcileOutput(reason);
     };
+    let wasAway = false;
     const visibility = () => {
       if (recovery) transition(document.hidden ? "hidden" : "visible", document.hidden);
-      else this.levelRideSound();
+      else {
+        // The frames that ask for the ambience stop on a hidden page: its motor, wind and grotto must not hum on there.
+        if (document.hidden) { wasAway = this.hushed.has("away"); this.hush("away", true, true); }
+        else if (!wasAway) this.hush("away", false);
+        this.levelRideSound();
+      }
       this.levelBed(document.hidden ? 0.1 : 0.9);
       if (document.hidden) { this.stopAmbience(); this.stopDiagnostic("hidden"); }
     };
