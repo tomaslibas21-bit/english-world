@@ -47,7 +47,7 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .minimap { border-color: rgba(12, 19, 21, 0.62); box-shadow: 0 0 0 1px var(--glass-edge), 0 6px 22px -8px #0009; --mm-edge: 4px; }
 [data-look="film"] .minimap:not(.inside)::after { box-shadow: inset 0 0 0 1px #0004, inset 0 0 26px 2px rgba(12, 19, 21, 0.38); }
 [data-look="film"] :is(.minimap, .map-canvas) canvas { filter: saturate(0.86); }
-[data-look="film"] .minimap .label { background: linear-gradient(transparent, rgba(12, 19, 21, 0.72) 45%); color: var(--ink); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+[data-look="film"] .minimap .label { background: linear-gradient(transparent, rgba(12, 19, 21, 0.72) 45%); color: var(--ink); font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px #000; }
 [data-look="film"] .in-cave:lang(lt) .minimap .label { inset: auto 13% 14px; width: auto; line-height: 1.15; text-wrap: balance; }
 @media (max-width: 480px) {
   [data-look="film"] .cave-card:lang(lt) .cave-summary-name b { white-space: normal; text-wrap: balance; line-height: 1.2; }
@@ -295,7 +295,7 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .mm-card { width: 112px; }
   [data-look="film"] .objective-card:lang(lt) { max-width: min(100%, calc(100vw - 2 * var(--card-left) - 122px)); }
   [data-look="film"] .objective-card:lang(lt) .objective-summary { padding-inline: 10px; }
-  [data-look="film"] .mm-card small { font-size: 11px; letter-spacing: 0.04em; }
+  [data-look="film"] .mm-card small { font-size: 13px; letter-spacing: 0.02em; color: var(--ink); }
   [data-look="film"] .mm-card b { font-size: 13px; }
   [data-look="film"] .billiards:lang(lt) .bl-power { min-width: 46px; padding-inline: 0; }
 }
@@ -574,7 +574,15 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
   [data-look="film"] .coach-row { flex-wrap: wrap; }
 }
 
-[data-look="film"] .map-pin-count { font-size: 15px; }
+[data-look="film"] .map-canvas .map-pin-count { font-size: 15px; }
+[data-look="film"] .map-canvas .map-place-label { font-size: 14px; }
+[data-look="film"] .nametag span { font-size: 13.5px; }
+[data-look="film"] .view-chip .vc-label { font-size: calc(13px * var(--scale)); letter-spacing: 0; }
+[data-look="film"] .scene-story-line .il .lt { font-size: calc(15px * var(--scale)); }
+/* (a stamp not earned yet: the town's name in two lines, big enough to read) */
+[data-look="film"] .passport-cell .passport-mark { width: 96px; height: 76px; }
+[data-look="film"] .passport-cell .passport-mark > span { width: min-content; white-space: normal; overflow-wrap: normal; font-size: 13px; line-height: 1.05; letter-spacing: 0; }
+[data-look="film"] .passport-cell .passport-mark .ui-icon { width: 24px; height: 24px; }
 [data-look="film"] .map-member small { font-size: max(15px, calc(14px * var(--scale))); }
 
 /* Unscaled phone copy stays readable. Larger type still follows the chosen size. */
