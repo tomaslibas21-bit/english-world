@@ -524,6 +524,7 @@ export const STRINGS: Record<string, string> = {
   "{name} tavęs laukia": "{name} is waiting for you",
   "Čia gali pasikalbėti. Prieik prie: {name}": "You can talk to {name} here",
   "Kita užduotis": "Next task",
+  "Paspausk „Atgal“ dar kartą, jei nori išeiti": "Press Back again to leave",
   "Viduje": "Inside",
   "Kalbėti": "Talk",
   "Išeiti": "Exit",

@@ -3149,7 +3149,7 @@ export class Game implements GameApi {
     this.conversationLoads++;
     this.observeStreetAndPhone();
     let opened = false;
-    whenLoaded(sitId, (def) => {
+    const begin = () => whenLoaded(sitId, (def) => {
       this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
       opened = true;
     }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active
@@ -3158,6 +3158,17 @@ export class Game implements GameApi {
       this.conversationLoads--;
       if (fromCard && !opened) this.phone.markMissed(sitId);
     });
+    // The realistic look: not before the room and whoever one talks to are there, or they would change in the middle of the talk (20 s at most).
+    const look = this.cinematic, room = this.zone.id;
+    const waits = () => !!actor && !!this.zone.interior && !!look?.room(room) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
+    if (!waits()) { begin(); return; }
+    const from = performance.now(), title = L("Kraunamas pokalbis…"); let said = false;
+    const often = setInterval(() => {
+      const t = performance.now() - from, st = useStore.getState();
+      if (waits() && t < 20000) { if (!said && t > 600) { said = true; st.toast({ kind: "info", title, ms: 20000 }); } return; }
+      clearInterval(often); for (const x of [...st.toasts, ...st.townToasts.map((q) => q.toast)]) if (x.title === title) st.dismissToast(x.id);
+      begin();
+    }, 100);
   }
 
   private phoneSnapshot(): PhoneSnapshot {
