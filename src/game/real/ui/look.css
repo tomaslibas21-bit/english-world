@@ -312,6 +312,8 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .minimap .label { display: none; }
   /* (an open task card ends before the menu's button, in Lithuanian too) */
   [data-look="film"] .objective-card:lang(lt):not(.collapsed) { max-width: min(46vw, 400px); }
+  /* (with a mouse or keys the hint stands above the button it speaks about) */
+  [data-look="film"] .hud:not(.has-touch):has(.prompt) .coach { bottom: 90px; }
 }
 
 /* ---------- pages ---------- */
