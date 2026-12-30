@@ -16,6 +16,7 @@ import { ViewSwitch } from "./ViewSwitch";
 import { Panels } from "./Panels";
 import { Toasts } from "./Toasts";
 import { LightPlay } from "./LightHome";
+import { BackKey, dropBackStep } from "./BackKey";
 import { debugBaristaLink, debugGoFishLink, debugBilliardsLink, takeAutoStart, linkedSituation, switchPlayMode, takeLinkedSituation, takeReviewGoLink } from "./playMode";
 import { refreshLocalState } from "../convo/speech";
 import { audio } from "../game/audio";
@@ -45,6 +46,7 @@ export function App() {
   }, subscribe: (fn) => radio.store.subscribe(fn) }), []);
   useEffect(() => {
     const state = useStore.getState();
+    if (mode !== "town") dropBackStep();
     if (!mode) state.setScreen("title");
     if (state.settings.onDevice) void refreshLocalState();
   }, []);
@@ -149,7 +151,7 @@ function Play({ onBack }: { onBack: () => void }) {
     <>
       <div className="stage" ref={stage} />
       <div className="tag-layer" ref={tags} />
-      {ready && game && <><Hud /><SceneBackdrop /><ViewSwitch /><Conversation /><Panels /></>}
+      {ready && game && <><Hud /><SceneBackdrop /><ViewSwitch /><Conversation /><Panels /><BackKey /></>}
       <Toasts />
       {!ready && <Loading />}
       {failed && <div className="startup-error" role="alert">
