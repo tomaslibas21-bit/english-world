@@ -1054,7 +1054,7 @@ export const flood: SituationDef = {
       "[okay] it is off [now]",
     ] },
     water_not_off: { patterns: [
-      "i do not know (where the valve is | how to turn (it | the water) off | where to turn it off) #h:dont_know_valve",
+      "[i am afraid] i do not know (where the valve is | how to turn (it | the water) off | where to turn it off) #h:dont_know_valve",
       "i [still] (can not | could not) (turn | shut) (it | the water) off",
       "i (can not | could not) find the (valve | main | water valve)",
       "the water is still (running | coming | on)",
