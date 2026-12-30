@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { KaraokeMore, KaraokeTransport, karaokeCountdown } from "../src/ui/KaraokeStage";
+import { KaraokeMore, KaraokeTransport, karaokeCountdown, karaokeStageKey } from "../src/ui/KaraokeStage";
 import { KARAOKE_UI } from "../src/content/karaokeCopy";
 import type { KaraokeState } from "../src/radio/karaokeSession";
 
@@ -32,5 +32,37 @@ describe("the stable stage controls", () => {
     expect(menu).toContain(KARAOKE_UI.another); expect(menu).toContain(KARAOKE_UI.pause);
     expect(karaokeCountdown(3.3)).toBe("4 s");
     expect(karaokeCountdown(0)).toBe("0 s");
+  });
+
+  it("handles Space without double-firing on the clap button, key-repeat, or the finish screen", () => {
+    const actions: string[] = [];
+    const fire = (key: string, state: KaraokeState, opts: { onControl?: boolean; repeat?: boolean } = {}) => {
+      let prevented = false;
+      karaokeStageKey({
+        key,
+        repeat: !!opts.repeat,
+        target: { closest: (sel: string) => (opts.onControl && sel.includes("button") ? ({} as Element) : null) },
+        currentTarget: { querySelectorAll: () => [], contains: () => false },
+        preventDefault: () => { prevented = true; },
+        stopPropagation() {},
+      } as any, state, (name) => actions.push(name));
+      return prevented;
+    };
+
+    // Focused clap button: Space belongs to the button's own click, not stage pause.
+    expect(fire(" ", take, { onControl: true })).toBe(false);
+    expect(actions).toEqual([]);
+
+    // Stage background: Space pauses once and ignores held key-repeat.
+    expect(fire(" ", take)).toBe(true);
+    expect(fire(" ", take, { repeat: true })).toBe(true);
+    expect(actions).toEqual(["pause"]);
+
+    // Finish screen: Space does not resume an ended song, and Escape returns to the song list ("another").
+    actions.length = 0;
+    const ended = { ...take, status: "ended" as const };
+    expect(fire(" ", ended)).toBe(true);
+    fire("Escape", ended);
+    expect(actions).toEqual(["another"]);
   });
 });
