@@ -54,6 +54,20 @@ describe("s73-restaurant", () => {
     const cash = play("s73-restaurant", [...pay.slice(0, -1), "Cash, please.", "I'll leave the tip in cash."], st);
     expect(cash.last).toMatch(/generous/);
   });
+  it("“Have a nice day!” or “You too!” during the meal keeps dinner going until the bill", () => {
+    const mid = play("s73-restaurant", [...R, "An iced tea, please.", "I'll have the lasagna, please.", "Have a nice day!"], st);
+    expect(mid.conv.ended).toBe(false);
+    expect(mid.s.paid).toBeFalsy();
+    const done = play("s73-restaurant", [...R, "An iced tea, please.", "I'll have the lasagna, please.", "Have a nice day!",
+      "Thanks, you too!", "It's delicious, thank you!", "No, thanks.", "The check, please.", "Together, please.", "Card, please.", "Twenty percent."],
+      { ...st, askDessert: true, askBox: false, askSplit: true });
+    expect(done.s.paid).toBe(true);
+    expect(done.conv.completed).toBe(true);
+
+    // Explicit leaving still ends the conversation right away.
+    const leave = play("s73-restaurant", [...R, "An iced tea, please.", "Sorry, I have to leave."], st);
+    expect(leave.conv.ended).toBe(true);
+  });
 });
 
 describe("s75-pharmacy", () => {
