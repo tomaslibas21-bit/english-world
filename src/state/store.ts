@@ -473,7 +473,10 @@ useSurf.subscribe((s, prev) => {
 try {
   if (typeof window !== "undefined") window.addEventListener("storage", (e) => {
     if (e.key !== PROGRESS_KEY || !e.newValue) return;
-    const progress = loadProgress();
-    if (progress.profile && progress.started >= useStore.getState().progress.started) useStore.setState({ progress });
+    const progress = loadProgress(), { screen, progress: own } = useStore.getState();
+    if (!progress.profile || !(progress.started >= own.started)) return;
+    // (in a running town the task stays the one on this tab's card: the arrow would lead to another)
+    if (screen === "play") progress.objective = own.objective;
+    useStore.setState({ progress });
   });
 } catch { /* no window events: this tab only */ }
