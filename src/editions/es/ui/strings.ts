@@ -1339,4 +1339,5 @@ export const STRINGS: Record<string, string> = {
   "Klausyti abiem kalbomis: kiekvienas sakinys ispaniškai, tada lietuviškai": "Listen in both: each sentence in Spanish, then in English",
   "Naršyklės atmintis pilna": "Browser storage is full",
   "Šio apsilankymo pažanga neišsisaugos, kol neatlaisvinsi vietos naršyklėje.": "Progress from this visit won't be saved until you free up space in your browser.",
+  "Nepavyko ten prieiti – kažkas stovi skersai kelio.": "Couldn't get through — someone is in the way.",
 };
