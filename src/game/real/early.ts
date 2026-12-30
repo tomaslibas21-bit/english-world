@@ -53,14 +53,14 @@ const USED = ["keydown", "pointerdown", "input", "touchmove", "scroll", "wheel"]
 
 /** Begins behind the title page, once. `smooth`: the game's best pictures (its settings: smoothed edges, shadows); `who`: who they will be, as soon as that is known (they may still change their mind). */
 export function early(smooth: boolean, who: Who | null) {
-  if (now) { if (who) now.meet(who); return; } let r: THREE.WebGLRenderer; try { r = new THREE.WebGLRenderer({ antialias: smooth && matchMedia("(pointer: coarse)").matches, powerPreference: "high-performance" }) /* (../worldStyles.ts, `smoothsItself`) */; } catch { return; }
+  if (now) { if (who) now.meet(who); return; } if (document.querySelector(".ew-loading, .stage")) return; let r: THREE.WebGLRenderer; try { r = new THREE.WebGLRenderer({ antialias: smooth && matchMedia("(pointer: coarse)").matches, powerPreference: "high-performance" }) /* (../worldStyles.ts, `smoothsItself`) */; } catch { return; }
   if (!supported(r)) { r.dispose(); r.forceContextLoss(); return; }
   // (as Game.ts dresses its own, and in the same order: what it changes in three.js itself comes before the look's own changes, or the programs would be others)
   mark("ahead: canvas"); installStableSunShadowFilter(); r.shadowMap.enabled = smooth; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.outputColorSpace = THREE.SRGBColorSpace; thrifty(r);
   const tier: Tier = matchMedia("(pointer: coarse)").matches ? "phone" : "pc", world = new THREE.Scene(), c = r.domElement; let calm = 0, over = false, met: Who | null = null, her: Promise<Learner | null> | null = null;
-  const quiet = () => { clearTimeout(calm); hold(true); calm = window.setTimeout(() => hold(false), 320); };
-  const stop = () => { if (over) return; over = true; clearTimeout(calm); for (const e of USED) document.removeEventListener(e, quiet, true); c.removeEventListener("webglcontextlost", letGo); pace(null); hold(false); };
-  for (const e of USED) document.addEventListener(e, quiet, { capture: true, passive: true }); c.addEventListener("webglcontextlost", letGo); pace(SHARE);
+  const quiet = () => { clearTimeout(calm); hold(true); calm = window.setTimeout(() => hold(false), 320); }, onLost = () => letGo();
+  const stop = () => { if (over) return; over = true; clearTimeout(calm); for (const e of USED) document.removeEventListener(e, quiet, true); c.removeEventListener("webglcontextlost", onLost); pace(null); hold(false); };
+  for (const e of USED) document.addEventListener(e, quiet, { capture: true, passive: true }); c.addEventListener("webglcontextlost", onLost); pace(SHARE);
   const cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), pc = tier === "pc", life = { gone: false }, here = () => !life.gone && now === n, tell = (e: unknown) => { if (!(e instanceof Unwanted)) console.warn("the town, behind the title page", e); };
   /* (its programs, then a stroke of each thing; once the look has it, its own first pictures do that) */ const ready = async (o: THREE.Object3D, what: string, asked?: Promise<void>) => { mark(`ahead: ${what}`); if (!life.gone) await (asked ?? warm(r, pc, o, world, cam)); mark(`ahead: ${what}, programs`); if (here()) await unseen(r, pc, o, world, cam, false, () => !here()); mark(`ahead: ${what}, strokes`); };
   const n: Begun = { ...begin(r, world, tier, () => life.gone), smooth, stop, life, whole: Promise.resolve(),
@@ -88,6 +88,6 @@ function take(kind: THREE.WebGLRendererParameters, best: boolean): THREE.WebGLRe
   /* (the card forgets everything before the look has come for it: then what stands here is empty, and all of it is made anew) */ n.r.domElement.addEventListener("webglcontextlost", () => { if (now !== n) return; now = null; n.drop(); forgetSheets(); }, { once: true }); return n.r;
 }
 /** What has been begun on this canvas (only once: whoever has to build again begins anew). */
-export function begun(r: THREE.WebGLRenderer): Early | null { const n = now; if (!n) return null; if (n.r !== r || r.getContext().isContextLost()) { letGo(); return null; } now = null; return n; }
+export function begun(r: THREE.WebGLRenderer): Early | null { const n = now; if (!n) return null; if (n.r !== r || r.getContext().isContextLost()) { letGo(n.r !== r); return null; } now = null; return n; }
 /** There will be no town after all, or not on this canvas. */
-export function letGo() { const n = now; if (!n) return; now = null; rendererSlot.take = null; townSlot.take = null; n.life.gone = true; n.stop(); n.drop(); THRIFT.on = false; forgetSheets(); n.r.dispose(); n.r.forceContextLoss(); }
+export function letGo(keep = false) { const n = now; if (!n) return; now = null; rendererSlot.take = null; townSlot.take = null; n.life.gone = true; n.stop(); n.r.forceContextLoss(); n.drop(); if (!keep) { THRIFT.on = false; forgetSheets(); } n.r.dispose(); }

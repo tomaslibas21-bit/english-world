@@ -120,7 +120,7 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
   };
   const lost = (e?: Event) => {
     e?.preventDefault();
-    losses++; interrupt?.(); forgetSheets(); well(); whole = new Promise((ok) => (well = ok));
+    losses++; interrupt?.(); forgetSheets(); for (const o of T.old()) asleep(o); well(); whole = new Promise((ok) => (well = ok));
     if (!live) return;
     live.dispose(); live = null; feet.ground = null; feet.life = feet.out = false;
     const rebuilding = make().then(async (b) => {
