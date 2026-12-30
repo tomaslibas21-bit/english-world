@@ -499,6 +499,7 @@ export class AudioSystem {
     const visibility = () => {
       if (recovery) transition(document.hidden ? "hidden" : "visible", document.hidden);
       else this.levelRideSound();
+      this.levelBed(document.hidden ? 0.1 : 0.9);
       if (document.hidden) { this.stopAmbience(); this.stopDiagnostic("hidden"); }
     };
     const leave = () => {
@@ -1839,9 +1840,11 @@ export class AudioSystem {
   private levelBed(seconds: number) {
     const ctx = this.busCtx, bed = this.bedNow;
     if (!ctx || !bed || ctx.state === "closed") return;
+    // (never on from a hidden tab: bindGestures levels it again when the page comes back)
+    const level = globalThis.document?.hidden ? 0 : this.volume * (this.bedDucked ? BED_DUCK : 1);
     for (const p of bed.parts) {
       p.gain.gain.cancelScheduledValues(ctx.currentTime);
-      p.gain.gain.setTargetAtTime(this.volume * p.level * (this.bedDucked ? BED_DUCK : 1), ctx.currentTime, Math.max(0.01, seconds / 3));
+      p.gain.gain.setTargetAtTime(level * p.level, ctx.currentTime, Math.max(0.01, seconds / 3));
     }
   }
   private stopBed() {
