@@ -81,7 +81,7 @@ export const billiards: RoomSpec = {
     // ---- paper flags, only where nobody needs to look through them at the table
     yield; for (const [z, y, f] of [[-3.3, 4.55, 0], [0.55, 4.75, 3], [3.6, 4.55, 5]]) bunting(R, [-5.47, y, z], [5.47, y, z], 0.42, 24, f);
     yield; fan(R, 2.7, -1.9, { drop: 1.0, blades: WOOD });
-    yield; within(k, [-5.5, -5, 5.5, 5], () => { for (const [x, z, t] of [[5.12, 4.55, CREAM], [-0.35, -4.55, hex("#b9714a")]] as [number, number, RGB][]) { k.lathe("clay", x, 0, z, [[0.2, 0], [0.29, 0.05], [0.34, 0.26], [0.29, 0.44], [0.31, 0.48], [0.27, 0.47], [0.25, 0.42]], 26, { tint: t, lm: 10 }); round(k, "soil", x, 0.4, z, 0.25, 0.02, { lm: 6 }); } palm(k, 5.12, 0.41, 4.55, 2.0, 4); monstera(k, -0.35, 0.41, -4.55, 1.5, 6); });
+    yield; within(k, [-5.5, -5, 5.5, 5], () => { for (const [x, z, t] of [[5.12, 4.55, CREAM], [-0.35, -4.55, hex("#b9714a")]] as [number, number, RGB][]) { k.lathe("clay", x, 0, z, [[0.2, 0], [0.29, 0.05], [0.34, 0.26], [0.29, 0.44], [0.31, 0.48], [0.27, 0.47], [0.25, 0.42]], 26, { tint: t, lm: 10 }); round(k, "soil", x, 0.4, z, 0.25, 0.02, { lm: 6 }); R.solids.push([x - 0.3, z - 0.3, x + 0.3, z + 0.3]); } palm(k, 5.12, 0.41, 4.55, 2.0, 4); monstera(k, -0.35, 0.41, -4.55, 1.5, 6); });
   },
   people: folk(),
 };
