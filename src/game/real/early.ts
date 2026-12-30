@@ -84,7 +84,8 @@ export function early(smooth: boolean, who: Who | null) {
 export const stands = (): Promise<unknown> => now?.stage.catch(() => 0) ?? Promise.resolve(), whole = (): Promise<unknown> => now?.whole ?? Promise.resolve();
 /** The game starts: from now on everything goes at full speed. */
 function take(kind: THREE.WebGLRendererParameters, best: boolean): THREE.WebGLRenderer | null {
-  const n = now; rendererSlot.take = null; if (!n) return null; if (best !== n.smooth || !!kind.antialias !== !!n.r.getContextAttributes()?.antialias || kind.logarithmicDepthBuffer || kind.reversedDepthBuffer || n.r.getContext().isContextLost()) { letGo(); return null; } n.stop(); return n.r;
+  const n = now; rendererSlot.take = null; if (!n) return null; if (best !== n.smooth || !!kind.antialias !== !!n.r.getContextAttributes()?.antialias || kind.logarithmicDepthBuffer || kind.reversedDepthBuffer || n.r.getContext().isContextLost()) { letGo(); return null; } n.stop();
+  /* (the card forgets everything before the look has come for it: then what stands here is empty, and all of it is made anew) */ n.r.domElement.addEventListener("webglcontextlost", () => { if (now !== n) return; now = null; n.drop(); forgetSheets(); }, { once: true }); return n.r;
 }
 /** What has been begun on this canvas (only once: whoever has to build again begins anew). */
 export function begun(r: THREE.WebGLRenderer): Early | null { const n = now; if (!n) return null; if (n.r !== r || r.getContext().isContextLost()) { letGo(); return null; } now = null; return n; }
