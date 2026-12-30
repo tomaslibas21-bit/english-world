@@ -21,7 +21,7 @@ import { AIRPORT_EXIT, OUTDOOR_NPCS } from "../game/world/layout";
 import { CAVE_ZONE, preferredCaveEntry } from "../game/cave/groundsPlan";
 import { drawTownMap, groundBounds, mapPoint, townBounds } from "./worldMap";
 import { takeMapOpener } from "./mapOpener";
-import { sitProgress, stars, emptyProgress } from "../state/progress";
+import { sitProgress, stars, emptyProgress, type Progress } from "../state/progress";
 import { audio } from "../game/audio";
 import { STYLES_ENABLED } from "../game/worldStyles";
 import { speechSupported, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
@@ -589,10 +589,10 @@ function Settings({ close }: { close: () => void }) {
           <button className="btn ghost small" data-pad-no-default onClick={() => {
             if (!confirm(L("Tikrai ištrinti progresą?"))) return;
             useStore.getState().updateProgress((p) => {
-              delete p.phone;
-              delete p.texts;
-              delete p.photoWalk;
-              Object.assign(p, emptyProgress());
+              // (all the learner did, also the cave, the games, the street and the hints already shown; only the settings and the course's counts stay, without the games begun: those are stamps in the passport)
+              const { settings, play } = p;
+              for (const key of Object.keys(p) as (keyof Progress)[]) delete (p as Partial<Progress>)[key];
+              Object.assign(p, emptyProgress(), { settings, play: play && { ...play, games: {} } });
             });
             clearPhotos();
             location.reload();
