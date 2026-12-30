@@ -217,7 +217,8 @@ export class ModeDialogue {
   }
 
   key(key: string) {
-    if (key === "m" && this.turn) { this.setMic(!this.micOn); return true; }
+    // (a microphone that a silence or an error put out listens again; only one at work is switched off)
+    if (key === "m" && this.turn) { this.setMic(!(this.micOn && (this.attempt || this.retryIn > 0))); return true; }
     const choice = /^\d$/.test(key) ? this.turn?.options[Number(key) - 1] : null;
     if (!choice) return false;
     this.choose(choice.key);

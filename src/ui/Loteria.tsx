@@ -89,6 +89,8 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
     phase, kind, next, labels, board, covered, current, called, faceDown, caller, verse, neighbor,
     focus, glow, bounce, tip, ready, shoutSentence, winningCells, replay, canAdvance, landedCall, sayIt, choices, read, mic, micOn, result,
   } = useLoteria();
+  // (after a silence or an error the microphone is off by itself: its button listens again, it doesn't switch off)
+  const listening = mic.status === "listening" || mic.status === "starting";
   const names = useMemo(() => phraseEntries(source.situationId, loteriaNames([...board, ...called], labels)), [board, called, labels]);
   const grid = useRef<HTMLDivElement>(null);
   // A controller moves its focus ring over the cells (src/ui/gamepad.ts, "padfocus"): the board's cursor follows it.
@@ -233,8 +235,8 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
             </div>
           </div>
           {speechSupported() && reading &&
-            <button type="button" className="loteria-mic" aria-pressed={micOn} aria-label={micOn ? L("Išjungti mikrofoną") : L("Įjungti mikrofoną")}
-              data-listening={mic.status === "listening" || mic.status === "starting"} onClick={() => act("mic", !micOn)}>
+            <button type="button" className="loteria-mic" aria-pressed={micOn && listening} aria-label={micOn && listening ? L("Išjungti mikrofoną") : L("Įjungti mikrofoną")}
+              data-listening={listening} onClick={() => act("mic", !(micOn && listening))}>
               <Icon name="mic" size={19} />
             </button>}
           {shoutSentence && <PhraseSave sentence={shoutSentence} {...source} className="loteria-shout-save" />}

@@ -417,6 +417,13 @@ export class SurfPlay {
     if (!on) this.stopListening("mic toggled off"); else if (this.logic?.choice) { this.unclear = 0; this.listen(); }
   }
 
+  /** M: at the learner's turn, a microphone that a silence or an error put out listens again (as its button does). */
+  private micKey() {
+    const { micOn, mic } = useSurf.getState();
+    const busy = mic.status === "starting" || mic.status === "listening" || mic.status === "unclear";
+    this.setMic(!(micOn && (busy || !this.logic?.choice)));
+  }
+
   private coachActor(): ActingTarget | undefined {
     const scene = this.scene, actor = scene?.coach;
     if (actor && scene.group.visible) return { actor, id: this.content.npc, action: () => scene.demonstrating };
@@ -534,7 +541,7 @@ export class SurfPlay {
     }
     if (k === " ") { if (!repeat) this.up(); return true; }
     if (k === "e" || k === "enter") { if (!repeat) this.stroke(); return true; }
-    if (k === "m") { if (!repeat) this.setMic(!useSurf.getState().micOn); return true; }
+    if (k === "m") { if (!repeat) this.micKey(); return true; }
     if (k >= "1" && k <= "3" && L.choice) { const o = L.choice.options[Number(k) - 1]; if (o) this.choose(o); return true; }
     if (k === "escape") { this.stop(); return true; }
     return true;
