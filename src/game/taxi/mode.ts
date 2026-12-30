@@ -446,6 +446,8 @@ class TaxiMode implements GameMode {
     if (!this.wheels && instance) this.wheels = taxiModel.wheelNodes.map((name) => instance.getObjectByName(name)!);
     this.wheels?.forEach((wheel) => wheel.rotateX(m.speed * dt / wheelRadius));
     this.passenger?.update(dt);
+    // A panel takes the action button away, and its release is not heard over it: nothing is held any more.
+    if (blocked) this.assist = 0;
     if (!drive || blocked) { this.showHelp(run, false); return; }
 
     const bumped = m.bump > 0.3;
