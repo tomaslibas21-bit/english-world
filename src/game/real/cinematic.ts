@@ -218,7 +218,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   const drawLesson = (L: Surf) => {
     callSurf(); surfPace.hurry = asked && !surf; if (!surf) {
       if (asked && L.logic?.phase === "intro" && !L.demonstrating) return overlook();
-      last = 0; return waiting("surf-palapa");
+      last = 0; return waiting(EDITION.id === "en" ? "harbor-surf" : "surf-palapa");
     }
     if (shore?.on) { shore.rest(); shore.show(false); } const now = pictureTime(), fresh = !last || !surf.on, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; drawnSize(r, size); surf.show(true); hero.root.visible = false; if (sea) sea.visible = false; if (cam.view) cam.clearViewOffset(); SEE.a.value.w = 0;
     const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
