@@ -347,6 +347,14 @@ html[data-look="film"] body { font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { [data-look="film"] .hud > .photo-finder::before { transform: none; transition: none; } }
 /* (what to do stands below the picture, never over the thing in it) */
 [data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: calc(100% + 18px) -14px auto; max-width: none; padding: 7px 14px; border-radius: 14px; background: rgba(10, 18, 22, .82); }
+@media (orientation: landscape) {
+  /* (right above the buttons, and these low enough that the picture keeps its place) */
+  [data-look="film"] .hud:not(.has-touch):has(.photo-controls) { --photo-chip-bottom: 14px; }
+  [data-look="film"] .hud > .photo-finder .photo-finder-hint { position: fixed; inset: auto auto calc(var(--photo-chip-clearance) - 4px) 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  [data-look="film"] .hud > .photo-finder .photo-finder-hint { inset: auto auto -6px 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); }
+}
 @media (orientation: portrait) {
   [data-look="film"] .hud > .photo-finder:lang(lt) .photo-finder-hint { inset: auto auto -6px 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); }
 }
