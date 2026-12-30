@@ -86,6 +86,8 @@ export class CaveQuest {
   private voice = "";
   private nextCall = 2.5;
   private firstKinCall = false;
+  /** The stones' own lines could not be fetched: the first call doesn't wait for them. */
+  private linesMissing = false;
   private turn = 0;
   private calling?: AbortController;
   private callFlash = 0;
@@ -147,6 +149,7 @@ export class CaveQuest {
    *  language (the layer's table comes with the file). */
   private async loadLines() {
     const def = await loadSituation(P.TREE_SIT).catch(() => null);
+    if (!def) this.linesMissing = true;
     if (!def || !this.alive) return;
     P.CHAMBERS.forEach((c, ci) => {
       for (const it of def.hints[P.stoneGroup(c.id)]?.items ?? []) {
@@ -237,9 +240,9 @@ export class CaveQuest {
       this.stopCalling();
       this.nextCall = Math.max(this.nextCall, 1.2);
     } else if (this.firstKinCall) {
-      const phrase = this.pool.get(P.firstLine(FIRST_STONE.id));
+      const phrase = this.pool.get(P.firstLine(FIRST_STONE.id)) ?? (this.linesMissing ? this.phrases.get(FIRST_STONE.id) : undefined);
       if (this.isLit(FIRST_STONE.id, s)) this.firstKinCall = false;
-      else if (!audio.volume || phrase) {
+      else if (!audio.volume || phrase || this.linesMissing) {
         this.firstKinCall = false;
         this.ear.yaw = this.hooks.kinDirection?.() ?? yaw;
         this.sayFromStone(FIRST_STONE, phrase?.en, true);
