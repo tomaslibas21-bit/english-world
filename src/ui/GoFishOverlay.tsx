@@ -247,8 +247,8 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
             <CardBack /><span>{words.fish}<small>{words.pondLeft(round.pond.length)}</small></span>{!touch && <kbd>F</kbd>}
           </button> : <>
             {!!choices.length && speechSupported() && <button type="button" className={`mic${listening ? " listening" : ""}`}
-              aria-label={micOn ? BARISTA_UI.micOff : BARISTA_UI.micOn} aria-pressed={micOn} disabled={busy}
-              onClick={() => act("mic", !micOn)}><Icon name="mic" size={22} /></button>}
+              aria-label={micOn && listening ? BARISTA_UI.micOff : BARISTA_UI.micOn} aria-pressed={micOn && listening} disabled={busy}
+              onClick={() => act("mic", !(micOn && listening))}><Icon name="mic" size={22} /></button>}
             {!!visibleChoices.length ? visibleChoices.map(({ key, sentence }) => {
               const choice = <button type="button" key={key} data-line={key} disabled={busy}
                 className={`gofish-choice${hintReply === key || tip && (step === "ask" || step === "pair") ? " gofish-glow" : ""}`}
