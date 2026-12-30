@@ -19,7 +19,7 @@ export function dressTitle() {
   const watch = new MutationObserver((all) => {
     const left = all.flatMap((m) => [...m.removedNodes]).find((n): n is HTMLElement => n instanceof HTMLElement && n.matches(".ts")), here = page.querySelector(".ts"); if (here) { seen = true; return; }
     if (!left && seen) return; if (left) { if (flies()) { title.film = new FlightFilm(askFlight(at)); P.el.after(title.film.el); } enough(); left.inert = true; left.classList.add("leaving"); document.body.append(left); setTimeout(() => left.remove(), 700); } // (the page goes out softly over what comes)
-    if (useStore.getState().settings.play === "light") { forgetTown(); off(); return; } /* (no town there: that mode has its own clothes) */ if (page.querySelector(".ew-loading, .stage")) { townAhead(coarse ? "phone" : "pc"); /* (whoever came without a title page, or was quicker than it) */ if (coarse) P.more(rest.slice(0, 1)); watch.disconnect(); }
+    if (useStore.getState().settings.play === "light") { enough(); forgetTown(); off(); return; } /* (no town there: that mode has its own clothes) */ if (page.querySelector(".ew-loading, .stage")) { enough(); townAhead(coarse ? "phone" : "pc"); /* (whoever came without a title page, or was quicker than it) */ if (coarse) P.more(rest.slice(0, 1)); watch.disconnect(); }
   });
   const off = () => { watch.disconnect(); delete root.dataset.title; delete root.dataset.look; const p = title.pictures; title.pictures = null; p?.dispose(); title.film?.dispose(); title.film = null; };
   watch.observe(page, { childList: true, subtree: true });

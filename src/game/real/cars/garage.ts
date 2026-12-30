@@ -74,14 +74,14 @@ export function underShade(z = 0.62, x = 0.83, /** (else the tyres have shades o
   // (in metres of a car 4.3 m long and 1.8 m wide)
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = Math.abs((i + 0.5) / (W / 2) - 1) * 1.12 * 2.15, b = Math.abs((j + 0.5) / (H / 2) - 1) * 1.35 * 0.9, da = a - 2.02, db = b - 0.82, out = Math.hypot(Math.max(0, da), Math.max(0, db)) + Math.min(0, Math.max(da, db)), end = ss(1.2, 2.1, a), floor = (0.9 - 0.12 * Math.exp(-((a / 0.8) ** 2) - (b / 0.45) ** 2)) * (1 - ss(-0.1 - 0.16 * end, 0.24, out)), wa = a - z * 2.15, wb = b - x * 0.9, wheel = .73 * Math.exp(-((wa / .35) ** 2) - (wb / .22) ** 2), foot = feet ? .985 * (1 - ss(.83, 1.72, Math.hypot(wa / .14, wb / .098))) : 0;
     im.data[(j * W + i) * 4 + 3] = 250 * (1 - (1 - floor) * (1 - wheel) * (1 - foot)); }
-  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); soft.set(key, t); anew(() => soft.clear()); return t;
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); soft.set(key, t); anew(() => { for (const q of soft.values()) q.dispose(); soft.clear(); }); return t;
 }
 /** The dark spot right under one tyre (a piece of ground 0.6 x 0.46 m): black where it stands, gone a hand's breadth away. */
 let foot: THREE.Texture | null = null; const FOOT = [0.3, 0.23];
 function footShade(): THREE.Texture {
   if (foot) return foot; const N = 64, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d")!, im = g.createImageData(N, N), ss = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = ((i + 0.5) / (N / 2) - 1) * FOOT[0], b = ((j + 0.5) / (N / 2) - 1) * FOOT[1], near = 1 - ss(0.62, 1.5, Math.hypot(a / 0.125, b / 0.105)), wide = 0.6 * Math.exp(-((a / 0.17) ** 2) - (b / 0.13) ** 2) * (1 - ss(0.72, 1, Math.max(Math.abs(a) / FOOT[0], Math.abs(b) / FOOT[1]))); im.data[(j * N + i) * 4 + 3] = 250 * (1 - (1 - 0.95 * near) * (1 - wide)); }
-  g.putImageData(im, 0, 0); foot = new THREE.CanvasTexture(c); anew(() => { foot = null; }); return foot;
+  g.putImageData(im, 0, 0); foot = new THREE.CanvasTexture(c); anew(() => { foot?.dispose(); foot = null; }); return foot;
 }
 /** where the tyre begins and what kind of wheel it is, from its shape */
 const rimOf = (S: CarShape): THREE.Vector2 => { const g = S.levels[0].wheel?.solid; if (!g) return new THREE.Vector2(0.18, 0); const p = g.getAttribute("position"), k = g.getAttribute("aCar"), of = (n: string) => KIND_NAMES.indexOf(n), tyre = of("tyre"), white = of("white"), cast = of("alloy"); let r = 9, w = 0, a = 0, far = 0; for (let i = 0; i < p.count; i++) { const q = Math.hypot(p.getY(i), p.getZ(i)), c = k.getX(i); if (c === tyre) r = Math.min(r, q); if (c === white) w = 1; if (c === cast) { a++; far = Math.max(far, q); } } r -= 0.004; return new THREE.Vector2(r, w ? 1 : a && far > r * 0.985 ? 2 : 0); };
