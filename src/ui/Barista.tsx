@@ -55,7 +55,7 @@ function OrderTray({ touch }: { touch: boolean }) {
           const marker = repair ? (correctionSelected ? "add" : "remove") : undefined;
           return (
             <div key={kind} className={`barista-row${selected ? " barista-row-active" : ""}`} data-row={kind}>
-              <button className="barista-row-label" type="button" onClick={() => act("row", kind)} aria-pressed={selected}
+              <button className="barista-row-label" type="button" onClick={(e) => { if (e.detail) e.currentTarget.blur(); act("row", kind); }} aria-pressed={selected}
                 aria-disabled={locked && !selected}>
                 <span>{words[kind]}</span>
                 {!!values.length && <small className="barista-row-value" lang="en">{values.join(" · ")}</small>}
@@ -69,7 +69,7 @@ function OrderTray({ touch }: { touch: boolean }) {
                     <button key={id} type="button" data-chip={id}
                       className={`barista-chip${marked ? " barista-chip-glow" : ""}`}
                       data-repair={marked ? marker : undefined} aria-pressed={pressed} aria-disabled={!ready || (locked && !selected)}
-                      onClick={() => act(kind, id)}>
+                      onClick={(e) => { if (e.detail) e.currentTarget.blur(); act(kind, id); }}>
                       {!touch && selected && Math.floor(i / 4) === page && <kbd>{i % 4 + 1}</kbd>}
                       {marked && marker && <span className="barista-repair-mark">{marker === "add" ? "+" : "−"}</span>}
                       <span lang="en">{en}</span><small lang="lt">{lt}</small>
