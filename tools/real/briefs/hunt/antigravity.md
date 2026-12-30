@@ -31,7 +31,8 @@ Stop only what you started yourself.
 
 ## Not a mistake
 
-No voices on localhost (401, "The recording couldn't play"); a road or boat trip that says "first talk to the people in town" to somebody new; `THREE.Clock`, `Automatic fallback`, `texSubImage2D` in the console; the same talk beginning again from its first card.
+No voices on localhost (401, "The recording couldn't play"); a road or boat trip that says "first talk to the people in town" to somebody new; `THREE.Clock`, `Automatic fallback`, `texSubImage2D` in the console; the same talk beginning again from its first card;
+in a copy built like this no library in Maple Harbor and no karaoke (they need the settings of the live site).
 In a talk the first `.close-x` means "start over", the way out is `.head-actions [data-pad-back]`. On a phone the title page starts with "Light mode": choose "3D town".
 
 ## The kinds, worst first
@@ -72,7 +73,7 @@ turn of a talk the learner's own blurred back covers whoever speaks (Doña Carme
 **J. The edges of the town.** *Known:* a violet road with bright blue shadows at the west end of Puerto Colibrí's avenue (−104, 1); two greens of lawn that meet in a straight line (both towns); blank white backs of boards at the market's door and at (−108, −62); a bare wall with a seam in the paving behind the police (62, −41). *Find:* photograph downwards every ten metres along the edge of the map and turn once round at
 each of these places. Repair only what is plainly a mistake (wrong colour, hard line, missing back).
 
-**K. Standstills.** *Known:* pauses up to many seconds when leaving rooms, but measured on a full Mac: **measure first** (one browser, nothing else, all 26 doors twice, `hitches.mjs`). Only what is over half a second twice counts.
+**K. Standstills.** *Known:* pauses up to many seconds when leaving rooms, but measured on a full Mac: **measure first** (one browser, nothing else, all 26 doors twice, `hitches.mjs`). The same for how long small games take to begin (the road trip 25 s, the cenote trip 36 s, billiards 17 s on that full Mac). Only what is over half a second twice counts.
 
 **For reading only (no repairs): do words and picture agree?** For every situation take the scene card, the first lines and a picture of the place, and compare the time of day, things, colours, who sits and who stands. *Known:* Doña Toña says "¡Buenas noches!" and the card speaks of a Friday night with strings of lights, in bright noon sun. Write a list.
 The lines are recorded and stay as they are.
