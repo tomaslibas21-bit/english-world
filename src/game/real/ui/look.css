@@ -576,6 +576,11 @@ html[data-look="film"][data-hand] .barista-drag { left: var(--cup-x) !important;
 
 [data-look="film"] .map-canvas .map-pin-count { font-size: 15px; }
 [data-look="film"] .map-canvas .map-place-label { font-size: 14px; }
+/* (on a phone the pins look smaller than the finger's 44 px, so that the streets show between them; the chosen one is whole) */
+@media (max-width: 700px), (max-height: 520px) {
+  [data-look="film"] .map-pin:not(.sel, [aria-expanded="true"], :has(.offset)) .map-pin-face:not(.clears-objective) { clip-path: inset(5px round 9px); }
+  [data-look="film"] .map-pin:not(.sel, [aria-expanded="true"], :has(.offset)):has(.map-pin-count) .map-pin-face:not(.clears-objective) { clip-path: inset(6px 2px round 9px); }
+}
 [data-look="film"] .nametag span { font-size: 13.5px; }
 [data-look="film"] .view-chip .vc-label { font-size: calc(13px * var(--scale)); letter-spacing: 0; }
 [data-look="film"] .scene-story-line .il .lt { font-size: calc(15px * var(--scale)); }
