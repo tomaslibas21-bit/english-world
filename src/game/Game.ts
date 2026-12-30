@@ -38,7 +38,7 @@ import { HARBOR_SURF_PLATE } from "./world/harborSurf";
 import { createCharacter, setBlobShadows, withBackpack, type GameCharacter } from "./characters";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
-import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
+import { Steer, Gait, Hop, angleDiff, avoidPeopleInWay, followsTerrain, smoothstep, type BlockingPerson } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
 import { Wading, Splashes, floorY, waterY, sandY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
@@ -279,7 +279,7 @@ export class Game implements GameApi {
   } | null = null;
   private walkRevision = 0;
   private zoneRevision = 0;
-  private walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0 };
+  private walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0, personWait: 0 };
   private lastBlockedTap = -Infinity;
   private clock = new THREE.Clock();
   private t = 0;
@@ -2575,7 +2575,9 @@ export class Game implements GameApi {
     this.autoPath = null; this.autoTarget = null;
     if (!path) {
       const now = performance.now();
-      if (!target?.guided && now - this.lastBlockedTap >= 6000) {
+      if (target?.guided) {
+        useStore.getState().toast({ kind: "info", title: "Kelias užimtas", body: "Nepavyko ten prieiti – kažkas stovi skersai kelio." });
+      } else if (now - this.lastBlockedTap >= 6000) {
         this.lastBlockedTap = now;
         useStore.getState().toast({ kind: "info", title: "Ten nueiti negalima" });
       }
@@ -2586,7 +2588,7 @@ export class Game implements GameApi {
     const npc = target?.kind === "npc" ? this.npcs.find((n) => n.id === target.id) : undefined;
     if ((endX === x && endZ === z) || (npc && talkDist(npc, { x: endX, z: endZ }) < TALK_RANGE - 0.35)) this.autoTarget = target;
     else if (target?.guided) this.autoTarget = { kind: "point", guided: true };
-    this.walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0 };
+    this.walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0, personWait: 0 };
     this.stepOut = 0;
   }
 
@@ -4771,6 +4773,10 @@ export class Game implements GameApi {
                 want.set(0, 0, 0);
               } else { check.carWait = 0; check.time = 0; }
             } else {
+              const blockers = this.swimming ? [] : this.peopleNearWalk(p.x, p.z, npc?.id);
+              const canStep = (nx: number, nz: number) => !this.zone.colliders.blocked(nx, nz, 0.38);
+              const dodge = blockers.length ? avoidPeopleInWay(p.x, p.z, want.x, want.z, blockers, canStep) : null;
+              if (dodge?.blocked) want.set(dodge.x, 0, dodge.z);
               if (check.time === 0) check.remaining = remaining;
               check.time += dt;
               if (check.time >= 0.8) {
@@ -4778,11 +4784,20 @@ export class Game implements GameApi {
                   if (!indoor && !nearNpc && check.waited < CAR_WAIT_MAX && this.ambient.carAt(p.x, p.z, 1.1)) {
                     check.carWait = dt;
                     want.set(0, 0, 0);
+                  } else if (!nearNpc && dodge?.blocked && check.personWait < 5) {
+                    check.personWait += check.time;
+                    this.replanAroundPeople(p.x, p.z, blockers);
                   } else {
+                    const wasGuided = !nearNpc && !!this.autoTarget?.guided;
                     if (!nearNpc) this.autoTarget = null;
                     this.arrived();
                     want.set(0, 0, 0);
+                    if (wasGuided) {
+                      useStore.getState().toast({ kind: "info", title: "Kelias užimtas", body: "Nepavyko ten prieiti – kažkas stovi skersai kelio." });
+                    }
                   }
+                } else {
+                  check.personWait = 0;
                 }
                 check.time = 0;
               }
@@ -4994,6 +5009,54 @@ export class Game implements GameApi {
         if (aimedDoor && aim.onward) this.enterDoor(d.loc, this.continueWalk(this.resumeObjectiveWalk)); else this.enterDoor(d.loc);
       }
     } else this.pushDoorT = 0;
+  }
+
+  private peopleNearWalk(px: number, pz: number, skipNpcId: string | undefined): BlockingPerson[] {
+    const out: BlockingPerson[] = [];
+    const near = (x: number, z: number) => Math.abs(x - px) < 2.5 && Math.abs(z - pz) < 2.5;
+    if (!this.zone.interior) {
+      for (const root of this.ambient.walkerRoots) {
+        const q = root.position;
+        if (near(q.x, q.z)) out.push({ x: q.x, z: q.z, r: 0.3 });
+      }
+      for (const ride of this.rides.list) for (const o of ride.owners) {
+        if (o.state !== "out" && o.state !== "walk") continue;
+        const q = o.ch.root.position;
+        if (near(q.x, q.z)) out.push({ x: q.x, z: q.z, r: 0.32 });
+      }
+    }
+    for (const n of this.npcs) if (n.id !== skipNpcId) {
+      const q = n.ch.root.position;
+      if (near(q.x, q.z)) out.push({ x: q.x, z: q.z, r: 0.32 });
+    }
+    for (const s of this.staff) {
+      const q = s.ch.root.position;
+      if (near(q.x, q.z)) out.push({ x: q.x, z: q.z, r: 0.32 });
+    }
+    for (const e of this.extras) {
+      const q = e.root.position;
+      if (near(q.x, q.z)) out.push({ x: q.x, z: q.z, r: 0.32 });
+    }
+    return out;
+  }
+
+  private replanAroundPeople(px: number, pz: number, people: BlockingPerson[]) {
+    if (!this.autoPath?.length || !people.length) return false;
+    const [gx, gz] = this.autoPath.at(-1)!;
+    const nav = this.zone.nav;
+    const prev = nav.dynamicObstacles;
+    nav.dynamicObstacles = () => [
+      ...(prev?.() ?? []),
+      ...people.filter((q) => Math.hypot(q.x - gx, q.z - gz) > 0.75).map((q) => ({ x: q.x, z: q.z, heading: 0, hl: 0.42, hw: 0.42 })),
+    ];
+    try {
+      const next = nav.path(px, pz, gx, gz, this.autoTarget?.kind === "point");
+      if (!next || next.length < 2) return false;
+      this.autoPath = next.slice(1);
+      return true;
+    } finally {
+      nav.dynamicObstacles = prev;
+    }
   }
 
   private arrived() {
