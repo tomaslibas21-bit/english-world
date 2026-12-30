@@ -9,8 +9,8 @@ import { SEE } from "./see";
 import type { SurfaceTextures } from "./surfaces";
 import { yearsMaterial } from "./rooms/years";
 import { MURALS, paintMural } from "./town/murals";
-import { MORE, type Def } from "./more";
-export { MORE, type Def } from "./more";
+import { MORE, OUT, type Def } from "./more";
+export { MORE, OUT, type Def } from "./more";
 
 export type Tier = "pc" | "phone";
 export interface Look {
@@ -311,7 +311,7 @@ export function materials(L: Look): (name: string) => THREE.Material { const fin
     if (name === "milk") { /* (a lamp's globe of milk glass one can look at: brightest in its middle, a little warmer and darker round its rim) */ const g = new THREE.MeshBasicMaterial({ vertexColors: true }); g.name = "real-milk"; g.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vMn, vMp;").replace("#include <project_vertex>", "#include <project_vertex>\nvMn = normalMatrix * normal; vMp = mvPosition.xyz;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vMn, vMp;").replace("#include <color_fragment>", "#include <color_fragment>\n{ float f = clamp(abs(dot(normalize(vMn), normalize(vMp))), 0., 1.); diffuseColor.rgb *= mix(vec3(.50, .43, .34), vec3(1.16), pow(f, .75)); }"); }; made.set(name, g); return g; }
     if (name === "glow") { const g = new THREE.MeshBasicMaterial({ vertexColors: true }); g.name = "real-glow"; made.set(name, g); return g; }
     if (name.endsWith("-lit")) { const g = new THREE.MeshBasicMaterial({ vertexColors: true, map: L.sheets?.[name.slice(0, -4)] ?? null, alphaTest: 0.4, alphaToCoverage: true }); g.name = "real-lit"; made.set(name, g); return g; }
-    const sheet = L.sheets?.[name.replace(/-.*/, "")], d = sheet ? { surf: "plain", special: "in" as const, env: name.endsWith("-gloss") ? 1 : 0.45, rough: name.endsWith("-gloss") ? 0.4 : 1.25, bump: 0 } as Def : DEFS[name] ?? MORE[name] ?? DEFS.plain, t = L.surfaces[d.surf];
+    const sheet = L.sheets?.[name.replace(/-.*/, "")], own = DEFS[name] ?? MORE[name], d = sheet ? { surf: "plain", special: "in" as const, env: name.endsWith("-gloss") ? 1 : 0.45, rough: name.endsWith("-gloss") ? 0.4 : 1.25, bump: 0 } as Def : own && L.surfaces[own.surf] ? own : OUT[name] ?? DEFS.plain, t = L.surfaces[d.surf];
     // A close driving camera can be right over an awning. Let cloth part
     // like the thin poles in its way when the opening is wide enough for a car.
     const cut = name === "cloth" && sways ? "(vColor.a < 1.5 || uSeeA.w > 0.5)" : "vColor.a < 1.5";
