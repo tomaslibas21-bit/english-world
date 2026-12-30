@@ -1230,7 +1230,9 @@ export class AudioSystem {
       if (request.done) return;
       const cached = file ? undefined : this.recordings.get(this.cacheKey(key));
       // Keep the gesture-unlocked element across every sentence, retry, and offline recording.
-      a.src = file ? this.base + file : cached ?? clipUrl(this.base, key, this.repairVersions[key], filesToken());
+      const token = filesToken();
+      a.src = file ? this.base + file + (token ? `${file.includes("?") ? "&" : "?"}t=${encodeURIComponent(token)}` : "")
+        : cached ?? clipUrl(this.base, key, this.repairVersions[key], token);
       a.volume = this.volume;
       a.preservesPitch = true;
       a.playbackRate = opts.slow ? 0.82 : 1;
