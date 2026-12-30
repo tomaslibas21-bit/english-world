@@ -3026,8 +3026,8 @@ export class Game implements GameApi {
     this.observeStreetAndPhone();
     const pick = this.keeperPick;
     let opened = false;
-    const cave = this.caveZone;
-    whenLoaded(sitId, (def) => {
+    const cave = this.caveZone, zoneRevision = this.zoneRevision;
+    const begin = () => whenLoaded(sitId, (def) => {
       const start = () => {
         if (this.disposed || this.session?.active || pick !== this.keeperPick) return;
         this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
@@ -3041,6 +3041,17 @@ export class Game implements GameApi {
       if (fromCard && !opened && !this.disposed) this.phone.markMissed(sitId);
       settled?.();
     });
+    // The realistic look: not before the room and whoever one talks to are there, or they would change in the middle of the talk (20 s at most).
+    const look = this.cinematic, room = this.zone.id;
+    const waits = () => !!actor && !!this.zone.interior && !!look?.room(room) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
+    if (!waits()) { begin(); return; }
+    const asked = performance.now(), title = "Kraunamas pokalbis…"; let said = false, from = asked;
+    const often = setInterval(() => {
+      const now = performance.now(), st = useStore.getState(), soft = this.blurred; if (soft) from = now; // (first the room, as long as its soft picture is up: a minute at most)
+      if (waits() && (soft || (look!.ready(room) && now - from < 20000))) { if (!said && now - asked > 600) { said = true; st.toast({ kind: "info", title, ms: 20000 }); } return; }
+      clearInterval(often); for (const x of [...st.toasts, ...st.townToasts.map((q) => q.toast)]) if (x.title === title) st.dismissToast(x.id);
+      begin();
+    }, 100);
   }
 
   private phoneSnapshot(): PhoneSnapshot {
