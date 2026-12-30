@@ -58,6 +58,8 @@ export class Session {
   private busy = false;
   private hooks: SessionHooks;
   private wasCompleted = false;
+  private savedCompletion = false;
+  private earnedNewStar = false;
   /** The pending "open the mic by itself" (after the person's turn, or after a miss). */
   private autoTimer: ReturnType<typeof setTimeout> | null = null;
   private unbindListening: (() => void) | null = null;
@@ -197,6 +199,7 @@ export class Session {
 
   private async play(out: TurnOut, repeat = false) {
     if (!this.alive) return;
+    if ((out.completed || this.conv.completed) && !this.savedCompletion) this.saveCompleted();
     const st = useStore.getState();
     const current = () => this.alive && useStore.getState().conv.run === st.conv.run;
     // the question the person is about to ask (the phase picture changes as they start speaking);
@@ -441,6 +444,7 @@ export class Session {
       st.setConv({ failures: out.failures || this.conv.failures, misses, prefix: !!out.prefix, guess: this.didYouMean(clean, alts, misses >= 2) });
     }
     this.busy = false;
+    if ((out.completed || this.conv.completed) && !this.savedCompletion) this.saveCompleted();
     if (out.lines.length) await this.play(out, repeat);
     else if (!out.understood) {
       // first miss: no NPC reaction, just let the learner try again (or type)
@@ -580,17 +584,18 @@ export class Session {
     if (fresh.length) st.setConv((c) => ({ newExpressions: [...c.newExpressions, ...fresh] }));
   }
 
-  private onCompleted() {
-    this.wasCompleted = true;
+  /** Persist the earned star as soon as the task is completed, before the closing lines finish playing. */
+  private saveCompleted() {
     const st = useStore.getState();
-    let before = 0, after = 0;
+    const first = !this.savedCompletion;
+    this.savedCompletion = true;
     st.updateProgress((p) => {
       const s = sitProgress(p, this.sit.id);
-      before = stars(s);
-      s.completions++;
+      const before = stars(s);
+      if (first) s.completions++;
       for (const t of this.conv.twists) if (!s.twists.includes(t)) s.twists.push(t);
       s.memory = { ...s.memory, ...this.conv.memoryOut };
-      after = stars(s);
+      if (first) this.earnedNewStar = stars(s) > before;
       p.sits[this.sit.id] = s;
       if (Object.hasOwn(PHONE_CALLS, this.sit.id) && p.phone) delete p.phone.missed[this.sit.id];
       if (this.sit.id === "s83-invite-call") {
@@ -606,12 +611,19 @@ export class Session {
         p.phone.followUp = "office";
       }
     });
+  }
+
+  private onCompleted() {
+    this.wasCompleted = true;
+    this.saveCompleted();
+    const st = useStore.getState();
+    const after = stars(sitProgress(st.progress, this.sit.id));
     st.setConv({ completed: true, checklist: this.conv.checklist() });
     audio.sfx("cheer");
     // the person the learner is talking with is pleased: a little applause (after their nod and their last words)
     this.hooks.npcReact?.(st.conv.npcId || this.sit.npc, "clap");
     if (!isRuinsChat(this.sit.id)) {
-      st.toast({ kind: "stamp", sitId: this.sit.id, title: after > before ? `${"★".repeat(after)} ${this.sit.title.en}` : `✓ ${this.sit.title.en}`, body: after > before ? L("Nauja žvaigždutė! Situacija įveikta.") : L("Puiku! Situacija įveikta dar kartą.") });
+      st.toast({ kind: "stamp", sitId: this.sit.id, title: this.earnedNewStar ? `${"★".repeat(after)} ${this.sit.title.en}` : `✓ ${this.sit.title.en}`, body: this.earnedNewStar ? L("Nauja žvaigždutė! Situacija įveikta.") : L("Puiku! Situacija įveikta dar kartą.") });
     }
   }
 
