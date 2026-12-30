@@ -43,7 +43,8 @@ export class TownPhone {
     if (town && (conversation || panel || dialog || mode || !onFoot || loading || transition)) this.calm = 0;
     if (!visible) this.silence();
     // A hidden tab pauses a call. A conflicting activity dismisses it even if it starts in the background.
-    if (this.card && (!freeToWalk(snapshot) || !enabled)) this.dismiss();
+    // A jump or a step off a ledge does not: the phone rings on.
+    if (this.card && (!freeToWalk({ ...snapshot, grounded: true }) || !enabled)) this.dismiss();
   }
 
   tick(dt: number, snapshot: PhoneSnapshot) {
