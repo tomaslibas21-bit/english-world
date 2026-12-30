@@ -9,8 +9,9 @@ import type { Look } from "../content/npcs";
 import type { Guess, Practice } from "../convo/suggest";
 import { useSurf } from "../game/surf/store";
 import { normalizeLearnerName } from "./learnerName";
-import { loadProgress, PROGRESS_KEY, saveProgress, type Progress } from "./progress";
+import { loadProgress, PROGRESS_KEY, saveProgress, type Progress, type SaveProgressResult } from "./progress";
 import { isRuinsChat } from "../content/ruinsChats";
+import { L } from "../ui/i18n";
 import { advanceTownToasts, enqueueTownToasts, toastDuration, townNote, type TownToast } from "./townNotes";
 
 export type Screen = "loading" | "title" | "create" | "play";
@@ -318,7 +319,8 @@ export const useStore = create<Store>((set, get) => ({
     hud.rideStartedAt = ride ? Date.now() : null;
     if (!ride || st.settings.play !== "town") return { hud };
     const progress = { ...st.progress, coach: { ...st.progress.coach, rides: (st.progress.coach?.rides ?? 0) + 1 } };
-    saveProgress(progress);
+    const saved = saveProgress(progress);
+    queueMicrotask(() => noteSaveResult(saved));
     return { hud, progress };
   }),
   toast: (t) => {
@@ -354,7 +356,7 @@ export const useStore = create<Store>((set, get) => ({
     const p = structuredClone(get().progress);
     f(p);
     set({ progress: p });
-    saveProgress(p);
+    noteSaveResult(saveProgress(p));
   },
   setProfile: (prof) => get().updateProgress((p) => {
     p.profile = { ...p.profile, ...prof, name: normalizeLearnerName(prof.name), surname: normalizeLearnerName(prof.surname) };
@@ -364,7 +366,19 @@ export const useStore = create<Store>((set, get) => ({
 let townToastTimer: ReturnType<typeof setTimeout> | undefined;
 let townToastDeadline: number | null = null;
 let townToastsHeld = false;
+let warnedFullStorage = false;
 const passingToastWatches = new Map<number, () => void>();
+
+function noteSaveResult(res: SaveProgressResult) {
+  if (res === "ok") { warnedFullStorage = false; return; }
+  if (res !== "full" || warnedFullStorage) return;
+  warnedFullStorage = true;
+  useStore.getState().toast({
+    kind: "info",
+    title: L("Naršyklės atmintis pilna"),
+    body: L("Šio apsilankymo pažanga neišsisaugos, kol neatlaisvinsi vietos naršyklėje."),
+  });
+}
 
 function appendStackToast(toasts: Toast[], toast: Toast) {
   const recent = toasts.filter((item) => !item.passing).slice(-3);
