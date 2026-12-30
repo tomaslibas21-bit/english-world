@@ -22,6 +22,17 @@ export function karaokeStatus(take: KaraokeState) {
   return "";
 }
 
+export function karaokeStageKey(event: KeyboardEvent<HTMLElement>, take: KaraokeState, act: KaraokeAction) {
+  const target = event.target as { closest?: (selector: string) => Element | null } | null;
+  if (event.key === " " && !target?.closest?.("button, select, input")) {
+    event.preventDefault();
+    if (!event.repeat && !take.held && take.status !== "ended" && take.status !== "loading" && take.status !== "error") {
+      act(takeIsRunning(take) ? "pause" : "resume");
+    }
+  }
+  karaokeDialogKeys(event, (name) => act(take.status === "ended" ? "another" : name));
+}
+
 export function karaokeDialogKeys(event: KeyboardEvent<HTMLElement>, act: KaraokeAction) {
   event.stopPropagation();
   if (event.key === "Escape") { event.preventDefault(); act("back"); }
@@ -310,14 +321,8 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
     return () => observer.disconnect();
   }, [take.status === "ended", showReader, sectionTally]);
   const toggleMeaning = () => useStore.getState().setSettings({ karaokeMeaning: !showMeaning });
-  const running = takeIsRunning(take);
   const numbers = new Intl.NumberFormat(EDITION.helper);
-  const keys = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === " " && take.status !== "ended" && !(event.target as HTMLElement).closest("button, select, input")) {
-      event.preventDefault(); action(running ? "pause" : "resume");
-    }
-    karaokeDialogKeys(event, (name) => action(take.status === "ended" ? "another" : name));
-  };
+  const keys = (event: KeyboardEvent<HTMLElement>) => karaokeStageKey(event, take, action);
   return <section ref={surface} className="karaoke-performance" role="dialog" aria-modal="true" aria-labelledby="karaoke-song-title"
     data-pad-scope="karaoke-stage" data-booth-town={EDITION.id} onKeyDown={keys} tabIndex={-1} lang={EDITION.helper} data-echo={!!turn}>
     <header ref={header} className="karaoke-stage-head">
