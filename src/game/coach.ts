@@ -29,6 +29,7 @@ class Coach {
   private far = 0;
   private watching = false;
   private carPending = false;
+  private again = false;
 
   private off() { return !!useStore.getState().progress.coach?.done; }
   private seen(step: CoachStep) {
@@ -71,6 +72,8 @@ class Coach {
     this.far = 0;
     useStore.getState().setHud({ coach: null });
     this.watch();
+    // (asked for anew under "Kaip žaisti?": that panel is still open, so how to walk comes as it closes)
+    this.again = !!useStore.getState().hud.panel;
     if (!this.cue("walk") && back) this.cue("list");
   }
 
@@ -81,6 +84,7 @@ class Coach {
     this.watching = true;
     useStore.subscribe(({ hud }, { hud: before }) => {
       if (hud === before) return;
+      if (this.again && !hud.panel) { this.again = false; if (this.cue("walk")) return; }
       // The place name gets the screen first. A hint keeps its time, even if it was already ticked off.
       const covered = !!(hud.zoneBanner || hud.phoneCard);
       const wasCovered = !!(before.zoneBanner || before.phoneCard);
