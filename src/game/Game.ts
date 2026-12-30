@@ -3158,9 +3158,9 @@ export class Game implements GameApi {
       this.conversationLoads--;
       if (fromCard && !opened) this.phone.markMissed(sitId);
     });
-    // The realistic look: not before the room (in the street: the townspeople) and whoever one talks to are there, or they would change in the middle of the talk (20 s at most).
+    // The realistic look: not before whoever one talks to (in the street: the townspeople) is there, or they would change in the middle of the talk (20 s at most). The room itself: `blurred`.
     const look = this.cinematic, room = this.zone.id;
-    const waits = () => !!actor && !!look && (room === "town" || look.room(room)) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
+    const waits = () => !!actor && !!look && (room === "town" || (look.room(room) && look.ready(room))) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
     if (!waits()) { begin(); return; }
     late = true; // (whoever has walked away meanwhile isn't called back)
     const from = performance.now(), title = L("Kraunamas pokalbis…"); let said = false;
