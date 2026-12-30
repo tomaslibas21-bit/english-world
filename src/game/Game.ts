@@ -3027,7 +3027,7 @@ export class Game implements GameApi {
     this.quests.stopReplay();
     this.conversationLoads++;
     this.observeStreetAndPhone();
-    const pick = this.keeperPick;
+    const pick = this.keeperPick, zoneRevision = this.zoneRevision;
     let opened = false;
     const cave = this.caveZone, zoneRevision = this.zoneRevision;
     const begin = () => whenLoaded(sitId, (def) => {
@@ -3039,6 +3039,7 @@ export class Game implements GameApi {
       if (prepare) prepare(start);
       else start();
     }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active && pick === this.keeperPick
+      && (!actor || !!prepare || this.zoneRevision === zoneRevision)
       && (!cave || (cave === this.caveZone && !this.transitioning)), () => {
       this.conversationLoads--;
       if (fromCard && !opened && !this.disposed) this.phone.markMissed(sitId);

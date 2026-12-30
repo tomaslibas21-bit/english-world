@@ -18,7 +18,7 @@ function visibleRects(hud: Element | null, selector: string) {
   return hud ? Array.from(hud.querySelectorAll(selector), (el) => el.getBoundingClientRect()).filter((rect) => rect.width && rect.height) : [];
 }
 
-function bubblePlacement(anchor: { x: number; y: number }, w: number, h: number, width: number, bottom: number, hud: DOMRect[]) {
+function bubblePlacement(anchor: { x: number; y: number }, w: number, h: number, width: number, bottom: number, hud: DOMRect[], prompt?: DOMRect) {
   const clampX = (left: number) => Math.max(INSET, Math.min(width - w - INSET, left));
   const preferred = clampX(anchor.x - w / 2);
   // Try the speaker's column first. If it is full, try beside the cards and controls.
@@ -26,9 +26,11 @@ function bubblePlacement(anchor: { x: number; y: number }, w: number, h: number,
   lanes.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
   const over = anchor.y - h - TAIL_HEIGHT - 1;
   const under = anchor.y + TAIL_HEIGHT + 1;
-  const maxY = bottom - h - INSET - TAIL_HEIGHT;
   let fallback: { x: number; y: number; below: boolean } | undefined;
   for (const x of lanes) {
+    // The computer's prompt stands low in the middle. The bubble ends above it.
+    const lowerEdge = prompt && x < prompt.right && x + w > prompt.left ? Math.min(bottom, prompt.top) : bottom;
+    const maxY = lowerEdge - h - INSET - TAIL_HEIGHT;
     let hudBottom = 0;
     for (const rect of hud) if (x < rect.right && x + w > rect.left) hudBottom = Math.max(hudBottom, rect.bottom);
     // The pinned rail is taller. Use the available HUD gap before moving sideways,
@@ -54,13 +56,15 @@ export function ReactBubble({ line }: { line: ReactionLine }) {
       const p = game?.reactPosition?.(line.id);
       const { clientWidth: width, clientHeight: height } = document.documentElement;
       let bottom = height;
-      if (hud?.classList.contains("has-touch")) {
+      const touch = hud?.classList.contains("has-touch");
+      if (touch) {
         for (const rect of visibleRects(hud, TOUCH_CONTROLS)) bottom = Math.min(bottom, rect.top);
       }
+      const prompt = touch ? undefined : hud?.querySelector(".prompt")?.getBoundingClientRect();
       const blockers = visibleRects(hud, TOP_HUD);
       placeMeasuredBubble(el, ({ width: w, height: h }) => {
         const anchored = !!p && p.opacity > 0;
-        const placement = bubblePlacement(anchored ? p : { x: width / 2, y: INSET }, w, h, width, bottom, blockers);
+        const placement = bubblePlacement(anchored ? p : { x: width / 2, y: INSET }, w, h, width, bottom, blockers, prompt);
         el.toggleAttribute("data-caption-unanchored", !anchored);
         if (placement) {
           const { x, y, below } = placement;
