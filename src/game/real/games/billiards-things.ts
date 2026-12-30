@@ -2,7 +2,6 @@
 // cloth, two cues, chalk, the long rest, and the lines and rings that tell where one aims. All sizes are the game's own
 // (billiards/physics.ts), so a ball touches a cushion or drops into a pocket exactly where it does there.
 import * as THREE from "three";
-import { EDITION } from "../../../edition";
 import { HALF_LENGTH as B, HALF_WIDTH as A, POCKETS, RADIUS as R, type Ball, type Pocket, type Point } from "../../billiards/physics";
 import { BALL_COLORS, FELT_Y as Y } from "../../billiards/table";
 import type { Tier } from "../materials";
@@ -12,9 +11,7 @@ import type { Things, Kit } from "./things";
 import { glance } from "../glance";
 
 /** The lamp over the table (rooms/billiards.ts): three bulbs in a row; how high the rails are over the cloth, how wide they lie. */
-export const LAMPS = EDITION.id === "es"
-  ? [-0.43, 0, 0.43].map((x) => new THREE.Vector3(x, 2.445, -0.12))
-  : [-0.5, 0, 0.5].map((x) => new THREE.Vector3(x, 2, -0.82));
+export const LAMPS = [-0.43, 0, 0.43].map((x) => new THREE.Vector3(x, 2.445, -0.12));
 export const RAIL = 0.0455, WIDE = 0.115;
 /** The cues are drawn with their tip at 0, 0, 0 and their butt at z = -CUE. */
 export const CUE = 1.45;
