@@ -2220,6 +2220,16 @@ export const restaurant: SituationDef = {
       }
       c.say("changed");
     },
+    g_bye(c, _slots, seg) {
+      if ((c.s.seated || items(c).length > 0) && !c.s.paid && !seg.tags.includes("leaving") && !seg.tags.includes("h:s_bye2")
+        && !/\b(bye|goodbye|see you|good night|take care)\b/i.test(c.heard)) {
+        if (!/\bthank/i.test(c.heard)) c.say("g_welcome");
+        return;
+      }
+      c.say("g_bye");
+      c.end();
+      c.hold();
+    },
   },
 
   finish: (c) => {

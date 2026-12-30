@@ -25,7 +25,7 @@ import type { Ctx, EntityDef, SituationDef, Tip } from "@/content/types";
 import { ent, t } from "@/content/dsl";
 import { expectHowAreYou } from "@/content/global";
 import { payHint, pick, pickFrom } from "../hint-pick";
-import { yesAgreeGroups } from "../global";
+import { GLOBAL_HANDLERS, yesAgreeGroups } from "../global";
 
 // ---------------------------------------------------------------------------
 // Menu (prices in cents of a peso; a sit-down place downtown: dishes $160–320, El Muelle is about $300 in s69). Every
@@ -2857,6 +2857,15 @@ export const restaurant: SituationDef = {
       }
       c.say("changed");
       drinksSettled(c);
+    },
+    g_bye(c, slots, seg) {
+      const h = fold(c.heard);
+      if ((c.s.seated || items(c).length > 0) && !c.s.paid && !seg.tags.includes("leaving") && !seg.tags.includes("h:s_bye2")
+        && !/\b(adios|hasta (luego|pronto|manana|la proxima)|nos vemos|bye|chao|cuidese|cuidate|descanse|descanses)\b/.test(h)) {
+        if (!/\bgracias\b/.test(h)) c.say("g_welcome_staff");
+        return;
+      }
+      GLOBAL_HANDLERS.g_bye(c, slots);
     },
   },
 
