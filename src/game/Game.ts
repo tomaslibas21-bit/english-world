@@ -3856,7 +3856,11 @@ export class Game implements GameApi {
         if (this.disposed) return;
         const mode = this.meeting = new LizzieMeeting(this.modeHost, this.town, () => this.refreshObjective());
         this.modes.register(mode);
-      }, (error) => console.warn("Lizzie meeting unavailable", error));
+      }, (error) => {
+        console.warn("Lizzie meeting unavailable", error);
+        // (a moment without the net: asked for again, or she would never come to the agreed place)
+        setTimeout(() => { this.loadMeeting = false; }, 10000);
+      });
     }
 
     if (this.meeting) {
