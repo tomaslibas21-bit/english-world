@@ -1845,7 +1845,7 @@ export class AudioSystem {
     const def = LOOPS[name], state = l;
     if (level > 0.02 && !l.buf && !l.loading && !l.failed) {
       l.loading = true;
-      this.fetchClip(ctx, def.file).then((buf) => { state.buf = buf; }, () => { state.failed = true; }).finally(() => { state.loading = false; });
+      this.fetchClip(ctx, def.file).then((buf) => { state.buf = buf; }, () => { state.failed = true; setTimeout(() => { state.failed = false; }, 60_000); }).finally(() => { state.loading = false; });
     }
     if (!l.buf) return;
     const now = ctx.currentTime, target = Math.max(0, level) * this.volume * def.gain * this.underMusic;
@@ -1884,7 +1884,7 @@ export class AudioSystem {
     if (!clip.buf) {
       if (!clip.loading && !clip.failed) {
         clip.loading = true;
-        this.fetchClip(ctx, BIRDSONG.file).then((buf) => { clip.buf = buf; }, () => { clip.failed = true; }).finally(() => { clip.loading = false; });
+        this.fetchClip(ctx, BIRDSONG.file).then((buf) => { clip.buf = buf; }, () => { clip.failed = true; setTimeout(() => { clip.failed = false; }, 60_000); }).finally(() => { clip.loading = false; });
       }
       return false;
     }
@@ -2803,7 +2803,10 @@ export class AudioSystem {
     if (!t.asked) {
       t.asked = true;
       const into = t;
-      for (const file of SAMPLES[name].files) this.fetchClip(ctx, file).then((buf) => { into.bufs.push(buf); }, () => { /* the synthesized sound stays */ });
+      for (const file of SAMPLES[name].files) this.fetchClip(ctx, file).then((buf) => { into.bufs.push(buf); }, () => {
+        // the synthesized sound stays; with no take at all (a break in the connection), asked for again a minute later
+        setTimeout(() => { if (!into.bufs.length) into.asked = false; }, 60_000);
+      });
     }
     return t;
   }
