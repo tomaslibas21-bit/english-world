@@ -276,7 +276,8 @@ export class Radio {
         this.set({ ready: true, failed: false, song: this.cursor ? this.byId.get(this.cursor)! : null });
         if (this.state.on) this.start(FADE_IN_MS); // pressed while the list was on its way
       } catch {
-        if (this.state.on && !this.onTalk) this.set({ failed: true });
+        // (off, as after songs that won't play: the next press of the button tries again instead of switching it off)
+        if (this.state.on && !this.onTalk) { this.set({ on: false, failed: true }); this.save(); }
       } finally {
         this.loading = null;
       }
