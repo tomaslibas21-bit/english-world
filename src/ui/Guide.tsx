@@ -21,7 +21,7 @@ export function coachWords(step: CoachStep, touch: boolean): [string, string] {
     case "list": return [L("Visos situacijos"), L("Šis mygtukas dešinėje atveria visų situacijų sąrašą. Pasirink bet kurią – iškart atsidursi pokalbyje.")];
     case "car": return [L("Važiuok"), touch ? L("Prieik prie kabrioleto ir bakstelėk mygtuką – sėsi prie vairo. Vairalazdė vairuoja, STOP stabdo.") : L("Prieik prie kabrioleto ir spausk E – sėsi prie vairo. Rodyklės vairuoja, Tarpas stabdo, E – išlipti.")];
     case "boat": return [L("Plauk valtimi"), touch ? L("Prieik prie valties ir bakstelėk mygtuką – įlipsi. Vairalazdė vairuoja.") : L("Prieik prie valties ir spausk E – įlipsi. Rodyklės vairuoja, E – išlipti.")];
-    case "water": return [L("Jūra"), touch ? L("Bristi galima tol, kol gilu, – toliau plauksi. Mygtukas su rodykle žemyn – panerti.") : L("Bristi galima tol, kol gilu, – toliau plauksi. Tarpas – panerti, Shift – plaukti greičiau.")];
+    case "water": return [L("Jūra"), touch ? L("Bristi galima tol, kol negilu, – toliau plauksi. Mygtukas su rodykle žemyn – panerti.") : L("Bristi galima tol, kol negilu, – toliau plauksi. Tarpas – panerti, Shift – plaukti greičiau.")];
     case "surf": return [L("Banglenčių pamoka"), touch ? L("Prie La Ola lentų paplūdimyje bakstelėk „Banglentė“ – Nayeli išmokys pagauti bangą. Ji siūlys ir pokalbio pabaigoje.") : L("Prie La Ola lentų paplūdimyje spausk E – Nayeli išmokys pagauti bangą. Ji siūlys ir pokalbio pabaigoje.")];
     case "radio": return [L("Radijas"), touch ? L("Radijo mygtukas dešinėje: kurso dainos, kol vaikštai.") : L("R arba radijo mygtukas dešinėje: kurso dainos, kol vaikštai.")];
   }

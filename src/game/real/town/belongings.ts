@@ -117,7 +117,7 @@ export class Belongings {
     } else if (id === "kite") {
       // The game flies it 7.6 m up, out of the walking picture. Let it rise on
       // a short line. Keep the game's dips and turns.
-      const boy = s.person.root.position, cord = d.pieces[1].mesh, spool = o.life!.things[0].m;
+      const boy = s.person.root.position, cord = d.pieces[1].mesh, spool = o.live()?.things[0]?.m; // (live: the boy may not have been drawn yet when his kite is)
       // In portrait he can stand near either edge. Let it rise above his
       // shoulder towards the learner, with the end of the tail still clear of his head.
       const narrow = this.T.tier === "phone", yaw = o.s.rot, forward = narrow ? 2.32 : -1.6;
@@ -126,9 +126,9 @@ export class Belongings {
         this.T.floor(boy.x,boy.z) + (narrow ? 2.98 : 2.44) + (p.y - boy.y - 7.6)*0.43,
         boy.z - Math.sin(yaw)*side + Math.cos(yaw)*forward);
       mesh.rotation.set(item.rotation.x - 0.12, yaw + item.rotation.y, item.rotation.z);
-      spool.localToWorld(cord.position.set(0,0.086,0));
+      spool?.localToWorld(cord.position.set(0,0.086,0));
       // The visitor is posed after us. On the first tick the reel is still at the origin.
-      cord.visible = item.visible && o.x < 1e3;
+      cord.visible = !!spool && item.visible && o.x < 1e3;
       cord.scale.z = cord.position.distanceTo(p);
       cord.lookAt(p); // Keep the bow down, whichever way he faces.
     } else if (id === "chair_fan") {
