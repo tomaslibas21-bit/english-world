@@ -11,13 +11,13 @@ function onTop(e: HTMLElement) {
 
 /** Puts away what lies on top, by its own X. False: nothing is open. */
 function putAway() {
-  // (a word's card and the open menu have no X: they go as with Escape)
-  if (document.querySelector(".wpop, .toolbar.menu-open")) {
+  // (a word's card has no X: it goes as with Escape. The open menu folds by its own button)
+  if (document.querySelector(".wpop")) {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     return true;
   }
   const ways = [...document.querySelectorAll<HTMLElement>(WAYS)].reverse().filter(onTop);
-  const way = ways.find((e) => e.closest(".npc-info-card")) ?? ways[0];
+  const way = ways.find((e) => e.closest(".npc-info-card")) ?? ways[0] ?? document.querySelector<HTMLElement>(".toolbar.menu-open .ride-menu");
   way?.click();
   return !!way;
 }
