@@ -52,5 +52,5 @@ export function BackKey() {
       dropBackStep();
     };
   }, []);
-  return asking ? <div className="toasts" role="status"><div className="toast info"><div className="t-text"><b>Paspausk „Atgal“ dar kartą, jei nori išeiti</b></div></div></div> : null;
+  return asking ? <div className="toasts" role="status" style={{ top: "42dvh", width: "max-content", maxWidth: "calc(100vw - 32px)" }}><div className="toast info"><div className="t-text"><b>Paspausk „Atgal“ dar kartą, jei nori išeiti</b></div></div></div> : null;
 }
