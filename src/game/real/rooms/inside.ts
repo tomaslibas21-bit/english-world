@@ -206,6 +206,8 @@ export class Inside {
     if (melt && !target) { this.melt.keep(r.domElement); this.melt.go(true); }
     return true;
   }
+  /** Is this person still on the way? */
+  due(who: string) { return this.cast?.due.has(who) ?? false; }
   private planFocus = 0; private inHead = false;
   private drop() { this.unwatch?.(); this.unwatch = undefined; this.unplay(true); this.unavailable.clear(); if (this.room) marks(null); if (this.inn) this.exit();
     this.boards?.dispose(); this.boards = undefined;
