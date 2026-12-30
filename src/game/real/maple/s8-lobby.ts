@@ -60,8 +60,8 @@ export function lobby(k:Kit,kind:Lobby,w:number,h:number) {
         if(mill && (i===0 && j===1 || i===1 && j===5 || i===2 && j===3)) continue;
         const a=(j-3)*(W-.46)/7, width=(W-.54)/7-.031, height=.182+.061*((i+j*j)%3);
         k.box("trim",a,y+.059,-D+.326,width,height,.268,{lm:2,tint:palette[(i*3+j)%palette.length],skip:"nb"});
-        if(mill) k.rect("trim",[a-width*.35,y+.068+height*.48,-D+.464],[width*.56,0,0],[0,.068,0],{lm:1,tint:trim});
-        if(gas) k.rect("trim",[a-width*.4,y+.116,-D+.464],[width*.8,0,0],[0,.073,0],{lm:1,tint:trim,fine:true});
+        if(mill) k.rect("trim",[a-width*.35,y+.068+height*.48,-D+.468],[width*.56,0,0],[0,.068,0],{lm:1,tint:trim});
+        if(gas) k.rect("trim",[a-width*.4,y+.116,-D+.468],[width*.8,0,0],[0,.073,0],{lm:1,tint:trim,fine:true});
       }
     }
     return;

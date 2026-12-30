@@ -56,7 +56,7 @@ function hotel(k: Kit) {
       for(const side of [-1,1]) k.poly("rubber",[x,.073,z+side*.02],[side,0,0],[0,1,0],
         Array.from({length:8},(_,i)=>[.076*Math.cos(i*Math.PI/4),.076*Math.sin(i*Math.PI/4)]),[],{tint:dark,lm:1});
       k.box("chrome",x,.056,z+s*.026,.035,.104,.012,{tint:brass,lm:1,skip:"t"});
-      k.rect("steel",[x-s*.01,.063,z+s*.033],[s*.02,0,0],[0,.02,0],{tint:GREY,lm:1});
+      k.rect("steel",[x-s*.01,.063,z+s*.04],[s*.02,0,0],[0,.02,0],{tint:GREY,lm:1});
     }
     for(const z of [-.27,.27]) k.tube("chrome",[[-.5,.21,z],[-.5,1.45,z],[-.42,1.68,z],[-.2,1.8,z],
       [.2,1.8,z],[.42,1.68,z],[.5,1.45,z],[.5,.21,z]],.018,5,{tint:brass,lm:1});
@@ -68,7 +68,7 @@ function hotel(k: Kit) {
       k.grid("rubber",[[.21,.133],[.606,.133],[.633,.106],[.633,-.106],[.606,-.133],[.21,-.133]]
         .map(([y,z])=>[[x-.017,y,z],[x+.017,y,z]]),{tint:leather,lm:2});
       k.rect("chrome",[x-.024,.486,.136],[.048,0,0],[0,.044,0],{tint:brass,lm:1});
-      k.rect("rubber",[x-.014,.496,.138],[.028,0,0],[0,.024,0],{tint:leather,lm:1});
+      k.rect("rubber",[x-.014,.496,.144],[.028,0,0],[0,.024,0],{tint:leather,lm:1});
     }
     k.tube("rubber",[[-.25,.48,.13],[-.225,.48,.165],[-.095,.48,.165],[-.07,.48,.13]],.014,4,{tint:leather,lm:1});
     for(const x of [-.25,-.07]) k.rect("chrome",[x-.021,.46,.133],[.042,0,0],[0,.04,0],{tint:brass,lm:1});
