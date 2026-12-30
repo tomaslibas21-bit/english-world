@@ -44,6 +44,7 @@ let lamp: THREE.DirectionalLight | null = null;
 /** The programs of a light's shade can't be asked for, only drawing makes them: so whatever under `what` throws one gets a stroke in a small picture of that kind as well. */
 export function* shadeStrokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): Generator<void, void> {
   if (!lamp) { const l = (lamp = new THREE.DirectionalLight()), s = l.shadow; l.position.set(0, 90, 0); l.castShadow = true; s.mapSize.set(8, 8); Object.assign(s.camera, { near: 1, far: 200 }); s.autoUpdate = false; thinShadow(s); l.updateMatrixWorld(); l.target.updateMatrixWorld(); }
+  anew(() => { lamp?.shadow.map?.depthTexture?.dispose(); lamp?.shadow.map?.dispose(); if (lamp) lamp.shadow.map = null; });
   const l = lamp, done = had_(l), few = { visible: true, layers: { test: () => false }, children: [] as THREE.Object3D[] }, draw = (r.shadowMap as unknown as { render(l: unknown[], s: unknown, c: unknown): void }).render, L: Drawn[] = []; what.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.castShadow && !done.has(o)) L.push(o as Drawn); });
   if (L.length) shades(r); for (const o of L) { if (r.getContext().isContextLost()) return; done.add(o); few.children = [o]; l.shadow.needsUpdate = true; alone(o, cam, () => picture(r, pc, scene, cam, [], () => draw.call(r.shadowMap, [l], few, cam))); bare(r, l.shadow.map as THREE.WebGLRenderTarget | null); yield; }
 }

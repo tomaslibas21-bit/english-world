@@ -16,7 +16,7 @@ export const LIT = (tier: Tier) => HAZE_GLSL + `
   vec3 ambient(vec3 n){ return mix(vec3(.98, .84, .62), vec3(.76, 1.09, 1.82), clamp(n.y * .5 + .5, 0., 1.)); }
   vec3 lit(vec3 a, vec3 n, float open, vec3 w){ float s = max(dot(n, uSun), 0.); if (s > 0.) s *= shadeAt(w, n) * cloudSun(w.xz); return a * .31831 * (uSunC * s + ambient(n) * open); }
   vec3 hazed(vec3 c, vec3 w){ vec3 d = w - cameraPosition; float l = length(d); float a = fogDensity * l, f = 1. - exp(-a * a); if (fogDensity < .004) f = ${hazeOf("l")}; vec3 h = mix(HAZE_C, skyBase(normalize(vec3(d.x, l * .035, d.z)), uSun) * 1.04 + .02, smoothstep(180., 620., l)); return mix(c, h, f); }`;
-export const noShade = (r?: THREE.WebGLRenderer) => { if (r) { const d = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; const t = new THREE.WebGLRenderTarget(4, 4, { depthTexture: d }), was = r.getRenderTarget(); r.setRenderTarget(t); r.clear(); r.setRenderTarget(was); SHADE.map.value = d; } SHADE.m.value.identity().setPosition(-9, 0, 0); };
+export const noShade = (r?: THREE.WebGLRenderer) => { if (r) { const d = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; const t = new THREE.WebGLRenderTarget(4, 4, { depthTexture: d }), was = r.getRenderTarget(); r.setRenderTarget(t); r.clear(); r.setRenderTarget(was); SHADE.map.value = d; } else SHADE.map.value = null; SHADE.m.value.identity().setPosition(-9, 0, 0); };
 export const OUT = `
   #include <tonemapping_fragment>
   #include <colorspace_fragment>`;

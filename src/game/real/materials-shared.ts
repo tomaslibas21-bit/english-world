@@ -131,6 +131,7 @@ export const BRUSH = { at: { value: Array.from({ length: 6 }, () => new THREE.Ve
 const none = (() => { const t = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; return t; })(), noneIn = new THREE.WebGLRenderTarget(4, 4, { depthTexture: none });
 /** (its stand-in while nobody walks has to be a real depth picture too) */
 export const readyWalker = (r: THREE.WebGLRenderer) => { const t = r.getRenderTarget(); r.setRenderTarget(noneIn); r.clear(); r.setRenderTarget(t); WALKER.map.value = none; WALKER.on.value = 0; };
+export const resetShadows = () => { WALKER.map.value = MOVES.map.value = FAR.map.value = none; WALKER.on.value = MOVES.on.value = 0; };
 export const WALKER: { map: { value: THREE.Texture }; m: { value: THREE.Matrix4 }; on: { value: number } } = { map: { value: none }, m: { value: new THREE.Matrix4() }, on: { value: 0 } };
 /** What moves near the learner (traffic, passers-by) throws its shade from one more small picture, drawn every time. */
 export const MOVES: { map: { value: THREE.Texture }; m: { value: THREE.Matrix4 }; on: { value: number } } = { map: { value: none }, m: { value: new THREE.Matrix4() }, on: { value: 0 } };
@@ -301,7 +302,7 @@ function thinLine(m: THREE.MeshStandardMaterial, r: number) {
   const key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + ":wire";
 }
 
-const pics = new Map<string, THREE.Texture>(), mural = (i: number, k: number) => { const n = i + ":" + k; let t = pics.get(n); if (!t) { t = still(new THREE.CanvasTexture(paintMural(MURALS[i], k))); t.anisotropy = 8; pics.set(n, t); anew(() => pics.clear()); } return t; };
+const pics = new Map<string, THREE.Texture>(), mural = (i: number, k: number) => { const n = i + ":" + k; let t = pics.get(n); if (!t) { t = still(new THREE.CanvasTexture(paintMural(MURALS[i], k))); t.anisotropy = 8; pics.set(n, t); anew(() => { for (const q of pics.values()) q.dispose(); pics.clear(); }); } return t; };
 export function materials(L: Look): (name: string) => THREE.Material { const fine = L.lightMap ? L.lightFine ?? 1 : 1;
   const made = new Map<string, THREE.Material>();
   return (name) => {
