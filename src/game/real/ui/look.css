@@ -169,6 +169,9 @@ html[data-look="film"] body { font-weight: 500; }
   max-height: max(98px, calc(100% - 154px)); overflow-y: auto; overscroll-behavior: contain;
   padding-bottom: max(6px, env(safe-area-inset-bottom));
 }
+/* (the typing box stays in the picture while the other one speaks, too) */
+[data-look="film"] .convo:not([data-keyboard]) .yt-bottom:has(.typebox) { max-height: max(126px, calc(100% - 154px)); }
+[data-look="film"] .convo .yt-bottom:has(.typebox) .mic-transcript:empty { display: none; }
 [data-look="film"] .convo .mic-status { max-block-size: 3lh; overflow-y: auto; }
 [data-look="film"] .convo[data-answer-panel-v2] .mic-status[data-reading-hint] .sub { white-space: normal; }
 [data-look="film"] .convo .msg .meta { flex-wrap: wrap; }
@@ -214,7 +217,7 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .convo[data-partner-turn]:not([data-choice-reading]) .mic-status[data-reading-hint] { grid-row: 2; }
   [data-look="film"] .convo[data-partner-turn]:not([data-choice-reading]) .inputbar:has([data-reading-hint]) :is(.mic-control, .type-toggle) { grid-row: 1; }
   /* When the controls need scrolling, start at the input and Send. */
-  [data-look="film"] .convo[data-phase="you"] .yt-bottom:has(.typebox) { display: flex; flex-direction: column-reverse; }
+  [data-look="film"] .convo .yt-bottom:has(.typebox) { display: flex; flex-direction: column-reverse; }
   [data-look="film"] .convo .yt-bottom:has(.typebox) > * { flex: none; }
   [data-look="film"] .convo .yt-bottom:has(.typebox) .inputbar { order: 1; }
 }
