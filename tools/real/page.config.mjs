@@ -6,7 +6,7 @@
 //   - fewer files (a version of a page may hold 512): the conversations and the rooms' plans, which only come when they are needed and which
 //     no other code asks for in advance, travel five or six in one file, and so do the many small pieces.
 //     [EDITION=en] npx vite build --config tools/real/page.config.mjs --outDir ../built
-import fs from "node:fs"; import { EDITION, TOWN } from "./page-editions.mjs";
+import fs from "node:fs"; import { EDITION, LEARNER, TOWN } from "./page-editions.mjs";
 Object.assign(process.env, { EDITION, VITE_EDITION: EDITION, VITE_WORLD_STYLES: "1", VITE_DEFAULT_STYLE: "cinematic", GAME_BASE: "./",
   VITE_AUDIO_BASE: `./${TOWN.voices}/` /* (said outright: then nobody looks for a voice elsewhere) */, VITE_TALK: process.env.TALK ?? "" /* (TALK=film: the talks as film from the start; their clips: page-films.mjs) */ });
 const { default: game } = await import("../../vite.config.ts");
@@ -17,7 +17,7 @@ const { default: game } = await import("../../vite.config.ts");
 // Who needs whom is read from the code itself, once all of it is known. A small piece only joins when everything it needs comes with the start, with a
 // group made before, or with the group itself: so two files never wait for each other. At last, what only one group needs joins it.
 const FROM = "p18 p27 s31 s62 s65 s69 s73 s77 s81 s85 s89 x01".split(" "), rooms = [...fs.readFileSync("src/game/real/rooms/index.ts", "utf8").matchAll(/import\("\.\/([\w-]+)"\)/g)].map((m) => m[1]), file = new Map();
-const named = (id) => { let m = /\/(?:content\/situations|es-lt\/tables)\/([psx]\d\d)/.exec(id)?.[1] /* (a talk's Lithuanian, too: docs/es/LEARNER-LT.md) */; if (m) return `talks-${FROM.findLast((f) => f[0] === m[0] && f <= m) ?? FROM[0]}`; m = /\/generated\/convfm\/([psx])\d\d[^/]*\.json$/.exec(id); if (m) return `scripts-${m[1]}`; const i = rooms.indexOf(/\/src\/(?:editions\/en\/)?game\/real\/rooms\/([\w-]+)\.ts$/.exec(id)?.[1]); return i < 0 ? null : `rooms-${1 + Math.floor(i / Math.ceil(rooms.length / 3))}`; };
+const named = (id) => { if (LEARNER && /\/(?:book-covers\/\w+\.json|songCovers\.ts)$/.test(id)) return "covers" /* (for Lithuanians the page has two files more, and room for one: these small lists travel together) */; let m = /\/(?:content\/situations|es-lt\/tables)\/([psx]\d\d)/.exec(id)?.[1] /* (a talk's Lithuanian, too: docs/es/LEARNER-LT.md) */; if (m) return `talks-${FROM.findLast((f) => f[0] === m[0] && f <= m) ?? FROM[0]}`; m = /\/generated\/convfm\/([psx])\d\d[^/]*\.json$/.exec(id); if (m) return `scripts-${m[1]}`; const i = rooms.indexOf(/\/src\/(?:editions\/en\/)?game\/real\/rooms\/([\w-]+)\.ts$/.exec(id)?.[1]); return i < 0 ? null : `rooms-${1 + Math.floor(i / Math.ceil(rooms.length / 3))}`; };
 const OWN = "/src/(editions/en/)?game/real/" /* (Maple Harbor has its own version of some of the look's files) */, real = (id) => new RegExp(OWN).test(id), room = (id) => new RegExp(OWN + "(rooms/|maple/r)").test(id), ui = (id) => /\/src\/(editions\/es\/)?ui\//.test(id);
 const plan = { name: "which-piece-in-which-file", buildEnd() {
   const info = (id) => this.getModuleInfo(id), all = [...this.getModuleIds()], known = new Map(), needs = (id) => { let l = known.get(id); if (!l) { l = new Set(); const todo = [id]; while (todo.length) { const q = todo.pop(); if (!l.has(q)) { l.add(q); todo.push(...(info(q)?.importedIds ?? [])); } } known.set(id, l); } return l; };

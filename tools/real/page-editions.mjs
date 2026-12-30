@@ -52,7 +52,7 @@ const TOWNS = {
 };
 const { es, en } = TOWNS; if (LEARNER) Object.assign(es, {
   title: "Puerto Colibrí lietuviams, new look", about: es.about.replace("a game for learning Spanish:", "a game for learning Spanish, for people who speak Lithuanian:"), sent: "page-sent-lt.json",
-  leave: /^title\/|^assets\/phrase-game\.pc-en\.js$|^audio-es\/phrase-clip-index\.json$/,
+  leave: new RegExp(es.leave.source.replace("pc-lt", "pc-en")) /* (the phrases for the other learners, and the people who live only in Maple Harbor, as above) */,
   say: { ...en.say, target: "es", shelf: "Knygos ir dainos laikomos kurse, todėl šiame puslapyje jų nėra. Pačiame žaidime jos veikia." },
 });
 export const TOWN = TOWNS[EDITION];
