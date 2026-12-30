@@ -356,7 +356,7 @@ export const useStore = create<Store>((set, get) => ({
     saveProgress(p);
   },
   setProfile: (prof) => get().updateProgress((p) => {
-    p.profile = { ...prof, name: normalizeLearnerName(prof.name), surname: normalizeLearnerName(prof.surname) };
+    p.profile = { ...p.profile, ...prof, name: normalizeLearnerName(prof.name), surname: normalizeLearnerName(prof.surname) };
   }),
 }));
 
