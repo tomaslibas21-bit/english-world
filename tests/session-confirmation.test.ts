@@ -184,3 +184,31 @@ it("records the resolved display outcome even when an NPC line arrives immediate
   expect(vi.mocked(audio.sfx).mock.calls).toEqual([["soft"], ["soft"], ["soft"], ["success"]]);
   expect(npcReact.mock.calls.map(([, reaction]) => reaction)).toEqual(["puzzled", "puzzled", "puzzled", "nod"]);
 });
+
+it("persists a finished task's star before the closing lines finish playing", async () => {
+  const saved: string[] = [];
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: (_k: string, v: string) => { saved.push(v); } });
+  const realInput = session.conv.input.bind(session.conv);
+  vi.spyOn(session.conv, "input").mockImplementationOnce((...args) => {
+    const out = realInput(...args);
+    session.conv.completed = true;
+    session.conv.ended = true;
+    return { ...out, completed: true };
+  });
+  const held: (() => void)[] = [];
+  vi.mocked(audio.play).mockImplementation(() => new Promise<boolean>((resolve) => {
+    held.push(() => resolve(true));
+  }));
+
+  const pending = session.submit(session.sit.sims![0].turns[0]);
+  expect(held.length).toBeGreaterThan(0);
+  expect(useStore.getState().progress.sits["s35-gym"].completions).toBe(1);
+  expect(JSON.parse(saved.at(-1)!).sits["s35-gym"].completions).toBe(1);
+  expect(useStore.getState().conv.completed).toBe(false);
+
+  vi.mocked(audio.play).mockResolvedValue(true);
+  held.forEach((release) => release());
+  await finishSubmit(pending);
+  expect(useStore.getState().conv.completed).toBe(true);
+  expect(useStore.getState().progress.sits["s35-gym"].completions).toBe(1);
+});
