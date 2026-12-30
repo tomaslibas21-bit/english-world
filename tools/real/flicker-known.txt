@@ -1,0 +1,3 @@
+# Known visible depth contacts. No accepted pairs in either edition.
+# Check with npx tsx tools/real/flicker.ts --check. Use --list to inspect the sorted rows.
+# edition location materials centre(m) normal overlap(cm²) clearance(mm) [wind time(s)]
