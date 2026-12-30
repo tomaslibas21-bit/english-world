@@ -505,6 +505,8 @@ html[data-look="film"] body { font-weight: 500; }
   [data-look="film"] .objective-card.collapsed:not(:hover, :focus-within) { background: rgba(12, 19, 21, 0.45); text-shadow: 0 1px 3px #000d, 0 0 8px #0009; }
   [data-look="film"] .coach { left: 14px; right: auto; bottom: 14px; transform: none; width: 320px; padding: 9px 12px; gap: 0 10px; border: 0; box-shadow: inset 3px 0 var(--g-gold-fg); animation: film-in 200ms ease; }
   [data-look="film"] .coach.ok { box-shadow: inset 3px 0 var(--g-good-fg); }
+  /* (a passer-by's card, top left: as long as its words, down to where the hint stands) */
+  [data-look="film"] .hud .street-card { max-height: max(160px, calc(100dvh - 250px)); }
   [data-look="film"] .hud:has(.ride-strip) .coach { bottom: 92px; }
   [data-look="film"] .coach .coach-icon { width: 28px; height: 28px; background: none; }
   [data-look="film"] .coach .coach-text p { font-size: 0.9em; line-height: 1.3; }
