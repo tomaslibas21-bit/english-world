@@ -734,7 +734,7 @@ class GoFishMode implements GameMode {
     if (input.kind !== "key" || input.repeat) return false;
     const { key } = input;
     if (key === "escape" && (this.active || view().offered || this.starting)) { this.exit(false); return true; }
-    const { step, picked, choices } = view();
+    const { step, picked, choices, mic } = view();
     if (step === "reply" && (key === "y" || key === "n")) this.action("choose", key === "y" ? YES : NO);
     else if (step === "ask" && /^[0-9]$/.test(key)) this.action("card", view().round?.hands.learner[key === "0" ? 9 : Number(key) - 1]);
     else if (step === "ask" && ["arrowleft", "arrowright", "d", "n"].includes(key)) {
@@ -742,7 +742,7 @@ class GoFishMode implements GameMode {
     } else if (step === "fish" && key === "f") this.action("fish");
     else if (key === "enter" && step === "ask" && picked) this.action("choose", askKey(picked));
     else if (key === "enter" && choices.length === 1) this.action("choose", choices[0].key);
-    else if (key === "m" && choices.length) this.action("mic", !this.playback.micOn);
+    else if (key === "m" && choices.length) this.action("mic", !(this.playback.micOn && (mic.status === "listening" || mic.status === "starting")));
     else return false;
     return true;
   }

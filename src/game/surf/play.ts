@@ -332,6 +332,12 @@ export class SurfPlay {
     useSurf.getState().set({ micOn: on });
     if (!on) this.stopListening("mic toggled off"); else if (this.logic?.choice) { this.unclear = 0; this.listen(); }
   }
+  /** M: at the learner's turn, a microphone that a silence or an error put out listens again (as its button does). */
+  private micKey() {
+    const { micOn, mic } = useSurf.getState();
+    const busy = mic.status === "starting" || mic.status === "listening" || mic.status === "unclear";
+    this.setMic(!(micOn && (busy || !this.logic?.choice)));
+  }
 
   private coachActor() {
     const actor = this.scene.coach;
@@ -429,7 +435,7 @@ export class SurfPlay {
       if (steers) this.keySteer |= ARROW_BITS[dir];
     } else if (key === " ") this.up();
     else if (key === "e" || key === "enter") this.stroke();
-    else if (key === "m") this.setMic(!useSurf.getState().micOn);
+    else if (key === "m") this.micKey();
     else if (digit) {
       const cue = this.logic!.choice?.options[Number(key) - 1];
       if (cue) this.choose(cue);

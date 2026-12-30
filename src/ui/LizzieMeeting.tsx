@@ -8,6 +8,8 @@ import { GlossLine } from "./kit/GlossLine";
 
 export default function LizzieMeeting() {
   const { line, choices, mic, micOn } = useMeeting();
+  // (after a silence or an error the microphone is off by itself: its button listens again, it doesn't switch off)
+  const listening = micOn && (mic.status === "listening" || mic.status === "starting");
   const gloss = useStore((s) => s.settings.lt);
   const answerGloss = useStore((s) => s.settings.sayLt);
   return (
@@ -16,8 +18,8 @@ export default function LizzieMeeting() {
         <b>{NPCS.lizzie.name}</b>
         {choices.length > 0 && speechSupported() && (
           <button className={"icon-btn" + (mic.status === "listening" ? " listening" : "")}
-            aria-label={micOn ? "Išjungti mikrofoną" : "Įjungti mikrofoną"} aria-pressed={micOn}
-            onClick={() => game?.modeAction("lizzie-meeting", "mic", !micOn)}>
+            aria-label={listening ? "Išjungti mikrofoną" : "Įjungti mikrofoną"} aria-pressed={listening}
+            onClick={() => game?.modeAction("lizzie-meeting", "mic", !listening)}>
             <Icon name="mic" size={20} />
           </button>
         )}
