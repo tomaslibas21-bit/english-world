@@ -317,7 +317,9 @@ html[data-look="film"] body { font-weight: 500; }
 [data-look="film"] .sheet { border-radius: 16px; box-shadow: 0 0 0 1px var(--glass-edge), var(--shadow); animation-duration: 200ms; }
 [data-look="film"] .sheet-head { background: none; }
 [data-look="film"] .sheet-head h2 { font-weight: 700; overflow-wrap: anywhere; }
-[data-look="film"] .btn { border-radius: 999px; font-weight: 700; }
+/* (26 px: round ends for one line, and no oval when a sentence takes several) */
+[data-look="film"] .btn { border-radius: 26px; font-weight: 700; }
+[data-look="film"] .street-choice.btn { border-radius: 14px; }
 [data-look="film"] .btn:not(.soft, .ghost, :disabled) { color: var(--accent-ink); }
 [data-look="film"] .btn:disabled { background: rgba(248, 241, 227, 0.08); color: var(--ink-faint); box-shadow: none; opacity: 1; }
 [data-look="film"] .overlay > .phone { background: #0d1416; color: var(--ink); border-color: #05090a; box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
