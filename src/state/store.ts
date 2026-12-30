@@ -456,6 +456,8 @@ function syncTownToasts() {
 }
 
 useStore.subscribe((s, prev) => {
+  // (whom to walk up to is said for the walk there: not over a talk that has begun)
+  if (s.conv.active && !prev.conv.active) dismissMatchingToasts((toast) => toast.kind === "info" && !!toast.sitId);
   if (s.townToasts !== prev.townToasts || s.toasts !== prev.toasts) {
     const present = new Set([...s.toasts.map((toast) => toast.id), ...s.townToasts.map(({ toast }) => toast.id)]);
     for (const [id, stop] of passingToastWatches) if (!present.has(id)) { stop(); passingToastWatches.delete(id); }
