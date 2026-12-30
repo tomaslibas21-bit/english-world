@@ -1747,6 +1747,9 @@ export class AudioSystem {
         this.retryOutputAt = 0;
         this.gateGestureContext = undefined;
         this.stopAmbience();
+        // the grotto's nodes and a calling stone belong to the old context: a drip sent into them would throw in the frame
+        this.stopCave();
+        this.stopCall();
         this.motor(null);
         this.rideMusicTail = undefined;
         this.stopBed();
