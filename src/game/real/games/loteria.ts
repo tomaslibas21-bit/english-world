@@ -11,6 +11,7 @@ import type { Hero } from "../hero";
 import { palmHat } from "../cast/hat";
 import type { Lead } from "../cast/life";
 import { HEAD, NECK, S1, S2, S3, type Mover } from "../hero-move";
+import { rest } from "../line";
 import type { Tier } from "../materials";
 import { MOVES } from "../materials";
 import { personMaterial, type Field, type PersonLook, type Speech } from "../person";
@@ -89,7 +90,7 @@ export class LoteriaTable {
   }
   /** Makes the two people ready, once one comes near: in steps, so nothing stops meanwhile. */
   call(field: Field | undefined) {
-    if (this.asked) return; this.asked = true; void (async () => { const { makeNpc } = await import("../cast"); for (const id of ["beto", "tona"] as const) { const n = await makeNpc(this.r, this.tier, id, field).catch((e: unknown) => { console.warn("lotería, " + id, e); return null; }); /* (one of them missing: the other comes all the same) */ if (!n) continue; if (this.gone) { n.dispose(); return; } n.root.visible = false; const side = id === "beto" ? 0.75 : -0.7; n.light = (K) => { const a = n.root.rotation.y + side, b = n.root.rotation.y - side * 3; K.fill.value = 0.95; K.dir.value.set(Math.sin(a) * 0.78, 0.62, Math.cos(a) * 0.78); K.col.value.set(1.62, 1.50, 1.34); K.back.value.set(Math.sin(b) * 0.85, 0.52, Math.cos(b) * 0.85); K.backC.value.set(0.95, 0.80, 0.62); }; if (id === "beto") { palmHat(n.root, n.head, this.look); n.place = { pose: "stand" }; } else n.place = { pose: "sit", seat: 0.475, desk: { y: 0.752, z: 0.12 } }; this.people[id] = n; this.group.parent?.add(n.root); } })().catch((e) => console.warn("the lotería's people", e));
+    if (this.asked) return; this.asked = true; void (async () => { const { makeNpc } = await import("../cast"); const left: ("beto" | "tona")[] = ["beto", "tona"]; for (let id = left.shift(); id; id = left.shift()) { const n = await makeNpc(this.r, this.tier, id, field).catch((e: unknown) => { console.warn("lotería, " + id, e); return null; }); /* (one of them missing: the other comes all the same, and they are asked for again) */ if (!n) { left.push(id); await rest(8000); if (this.gone) return; continue; } if (this.gone) { n.dispose(); return; } n.root.visible = false; const side = id === "beto" ? 0.75 : -0.7; n.light = (K) => { const a = n.root.rotation.y + side, b = n.root.rotation.y - side * 3; K.fill.value = 0.95; K.dir.value.set(Math.sin(a) * 0.78, 0.62, Math.cos(a) * 0.78); K.col.value.set(1.62, 1.50, 1.34); K.back.value.set(Math.sin(b) * 0.85, 0.52, Math.cos(b) * 0.85); K.backC.value.set(0.95, 0.80, 0.62); }; if (id === "beto") { palmHat(n.root, n.head, this.look); n.place = { pose: "stand" }; } else n.place = { pose: "sit", seat: 0.475, desk: { y: 0.752, z: 0.12 } }; this.people[id] = n; this.group.parent?.add(n.root); } })().catch((e) => console.warn("the lotería's people", e));
   }
   get ready() { return !!this.people.beto && !!this.people.tona; }
   /** The picture's camera: he and his card fill the part of the screen the panels leave free, however wide or flat it is. */
