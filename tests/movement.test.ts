@@ -3,7 +3,7 @@
 // camera's line to the player and where the camera ends up.
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { Steer, Gait, Hop, angleDiff, springStep } from "../src/game/movement";
+import { Steer, Gait, Hop, angleDiff, avoidPeopleInWay, springStep } from "../src/game/movement";
 import { OcclusionField } from "../src/game/occlusion";
 import { wantFade } from "../src/game/fade";
 import { CameraRig } from "../src/game/camera";
@@ -955,5 +955,32 @@ describe("the trees fade out of the camera's way", () => {
     expect(wantFade(sp, 0, new THREE.Vector3(10, 4, 6), new THREE.Vector3(0, 1.35, 6))).toBe(0);
     // behind the player's back (the line ends at their chest)
     expect(wantFade(sp, 0, new THREE.Vector3(-10, 4, 0), new THREE.Vector3(0, 1.35, 0))).toBe(0);
+  });
+});
+
+describe("walking past someone standing in the way", () => {
+  it("sidesteps around a person on the path and chooses the open side next to a wall", () => {
+    const person = { x: 0.05, z: 1.0, r: 0.32 };
+    const clear = avoidPeopleInWay(0, 0, 0, 1, [person]);
+    expect(clear.blocked).toBe(true);
+    expect(clear.x).toBeLessThan(-0.3);
+
+    // A wall on the left (-x) makes the walk pass on the right (+x) instead.
+    const walled = avoidPeopleInWay(0, 0, 0, 1, [person], (nx) => nx >= -0.15);
+    expect(walled.blocked).toBe(true);
+    expect(walled.x).toBeGreaterThan(0.3);
+
+    // Simulate walking to (0, 4) with a person standing dead-center at (0, 2): reaches the goal instead of stalling.
+    let px = 0, pz = 0;
+    const stander = { x: 0, z: 2, r: 0.32 };
+    for (let i = 0; i < 120 && Math.hypot(0 - px, 4 - pz) >= 0.35; i++) {
+      const len = Math.hypot(0 - px, 4 - pz);
+      const step = avoidPeopleInWay(px, pz, (0 - px) / len, (4 - pz) / len, [stander]);
+      px += step.x * 3.2 * (1 / 30);
+      pz += step.z * 3.2 * (1 / 30);
+      const dx = px - stander.x, dz = pz - stander.z, d = Math.hypot(dx, dz);
+      if (d < 0.7 && d > 1e-4) { px = stander.x + (dx / d) * 0.7; pz = stander.z + (dz / d) * 0.7; }
+    }
+    expect(Math.hypot(0 - px, 4 - pz)).toBeLessThan(0.35);
   });
 });
