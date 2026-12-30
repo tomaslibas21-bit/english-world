@@ -44,7 +44,7 @@ function freeForText(s: PhoneSnapshot) {
 }
 
 export function canDeliverText(s: PhoneSnapshot, t: { enabled: boolean; active: number; calm: number; sinceCall: number; sinceText: number; force?: boolean }) {
-  return t.enabled && freeForText(s) && !s.guide && !s.banner && t.sinceCall >= TEXT_WAIT.cardGap &&
+  return t.enabled && freeForText(s) && !s.guide && !s.banner && !s.streetBlocked && t.sinceCall >= TEXT_WAIT.cardGap &&
     (t.force || (t.active >= TEXT_WAIT.initial && t.calm >= TEXT_WAIT.calm && t.sinceText >= TEXT_WAIT.between));
 }
 
