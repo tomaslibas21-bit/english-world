@@ -347,4 +347,5 @@ export const STRINGS: Record<string, string> = {
   "Pridėta prie mėgstamų – rasi ir kurso „Dainose“.": "Pridėta prie mėgstamų. Rasite ir kurso skiltyje „Dainos“.",
   "Paspausk širdelę prie dainos, kuri patinka": "Paspauskite širdelę prie patinkančios dainos.",
   "Tavo mėgstamos dainos": "Jūsų mėgstamos dainos",
+  "Paspausk „Atgal“ dar kartą, jei nori išeiti": "Paspauskite „Atgal“ dar kartą, jei norite išeiti",
 };

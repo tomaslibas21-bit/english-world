@@ -12,7 +12,7 @@ import { BUCKETS, POND, POOL, TOWN_POTS } from "../../src/game/real/town/props";
 import { Ways, empty, odds, pass, NO, type Bits } from "../../src/game/real/town/ways";
 import { CELL, FAR, FINE, NONE, walkable } from "../../src/game/real/walkable";
 
-const OUT = new URL("../../src/game/real/town/ways.json", import.meta.url), arg = (n: string) => process.argv.indexOf(n), t0 = performance.now(), say = (s: string) => console.log(`${((performance.now() - t0) / 1000).toFixed(1).padStart(5)} s  ${s}`);
+const OWN = new URL(`../../src/editions/${process.env.VITE_EDITION ?? process.env.EDITION}/game/real/town/ways.json`, import.meta.url), OUT = fs.existsSync(OWN) ? OWN : new URL("../../src/game/real/town/ways.json", import.meta.url), /* (a town of another edition has a map of its own: once it was written over this one) */ arg = (n: string) => process.argv.indexOf(n), t0 = performance.now(), say = (s: string) => console.log(`${((performance.now() - t0) / 1000).toFixed(1).padStart(5)} s  ${s}`);
 /** What only brushes against a head. (Small things, fruit on the tables or beans on the boards, are no walls, but nobody stands on them.) */
 const SOFT = new Set(["thatch", "cloth", "bark"]);
 export function shapes() {
