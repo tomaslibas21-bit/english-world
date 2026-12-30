@@ -110,6 +110,8 @@ export class SurfPlay {
   private todoT = 0;
   private paused = false;
   private rideVoice?: AbortController;
+  /** Lifts the short dark of a "reset"; leaving meanwhile calls it off. */
+  private resetT?: ReturnType<typeof setTimeout>;
   private savedRound = false;
 
   /** Where the lesson starts: a ring on the sand, as at a counter's talk spot, pulsing gently (Game adds it to the
@@ -335,6 +337,11 @@ export class SurfPlay {
       this.game.left(s.x, s.z, s.rot);
     };
     if (this.leaving && !now) return;
+    if (this.resetT !== undefined) {
+      clearTimeout(this.resetT);
+      this.resetT = undefined;
+      useStore.getState().setHud({ fade: 0 });
+    }
     audio.stop();
     audio.stopSurfBoard();
     L.boostT = L.skidT = 0;
@@ -595,7 +602,8 @@ export class SurfPlay {
       case "reset": {
         // (a moment in the dark while the rules put everyone in their new places)
         useStore.getState().setHud({ fade: 1 });
-        setTimeout(() => { this.game.rig.stageSnap(); useStore.getState().setHud({ fade: 0 }); }, 430);
+        clearTimeout(this.resetT);
+        this.resetT = setTimeout(() => { this.resetT = undefined; this.game.rig.stageSnap(); useStore.getState().setHud({ fade: 0 }); }, 430);
         break;
       }
     }
