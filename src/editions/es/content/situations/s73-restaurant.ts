@@ -2865,7 +2865,7 @@ export const restaurant: SituationDef = {
         if (!/\bgracias\b/.test(h)) c.say("g_welcome_staff");
         return;
       }
-      GLOBAL_HANDLERS.g_bye(c, slots);
+      GLOBAL_HANDLERS.g_bye(c as Parameters<typeof GLOBAL_HANDLERS.g_bye>[0], slots);
     },
   },
 
