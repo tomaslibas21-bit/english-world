@@ -17,7 +17,7 @@ import { PHONE_CALLS } from "../content/phoneCalls";
 import { TEXT_THREADS } from "../content/texts";
 import { TextList, TextThread } from "./TextThread";
 import { NPCS } from "../content/npcs";
-import { sitProgress, stars, emptyProgress } from "../state/progress";
+import { sitProgress, stars, emptyProgress, type Progress } from "../state/progress";
 import { audio } from "../game/audio";
 import { selectedStyle, STYLES_ENABLED } from "../game/worldStyles";
 import { speechSupported, whySpeechOff, installLocal, refreshLocalState, type LocalAvailability } from "../convo/speech";
@@ -646,7 +646,12 @@ function Settings({ close }: { close: () => void }) {
           <div className="txt"><b>Pradėti iš naujo</b><span>Ištrina šios naršyklės išsaugotą progresą.</span></div>
           <button className="btn ghost small settings-delete" onClick={() => {
             if (!confirm("Tikrai ištrinti progresą?")) return;
-            useStore.getState().updateProgress((p) => { delete p.phone; delete p.photoWalk; delete p.texts; Object.assign(p, emptyProgress()); });
+            useStore.getState().updateProgress((p) => {
+              // (all the learner did, also the cave, the games, the street and the hints already shown; only the settings and the course's counts stay, without the games begun: those are stamps in the passport)
+              const { settings, play } = p;
+              for (const key of Object.keys(p) as (keyof Progress)[]) delete (p as Partial<Progress>)[key];
+              Object.assign(p, emptyProgress(), { settings, play: play && { ...play, games: {} } });
+            });
             clearPhotos();
             // (the realistic town runs on until the new page is there: it would write down its place once more, and whoever starts next would stand there, without the flight)
             if (activeStyle === "cinematic") useStore.setState({ updateProgress: () => {} });
