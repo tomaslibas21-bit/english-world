@@ -308,6 +308,8 @@ class TaxiMode implements GameMode {
     const { route } = run;
     const score = taxiScore(route.decisions.length - 1, run.first, !run.stopMiss && !run.hardStop, run.crashes);
     const prefix = `tx_${route.id}`;
+    // (the last cue asked for again and still being said: the learner's turn would never come)
+    if (this.dialogue.speaking) this.dialogue.cancel();
     if (!await this.answer(run, "tx_a_here")) return;
     if (!await this.say("tx_owe") || this.run !== run) return;
     if (!await this.answer(run, `${prefix}_a_fare`)) return;
