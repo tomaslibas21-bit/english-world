@@ -13,6 +13,7 @@ import type { Npc } from "../cast";
 import { GRIPS, mixGrip } from "../hands";
 import type { Hero } from "../hero";
 import { SUN_COLOR } from "../light";
+import { rest } from "../line";
 import { looseMaterial, type Tier } from "../materials";
 import type { Field, Speech } from "../person";
 import { makeSeafarer, type Seafarer } from "../sea/crew";
@@ -72,7 +73,7 @@ export class PoolScene {
   /** The game's camera: a quarter nearer than the game has it and more from behind the learner, so that left and right on the picture are left and right in the pool, faces are large enough to read and the water is seen at an angle at which it mirrors. */
   private eye = (stage: { pos: THREE.Vector3; look: THREE.Vector3 }, tall: boolean) => { const az = tall ? 0.20 : 0.35, up = tall ? 0.62 : 0.55, d = tall ? 7.3 : 4.75, y = 0.72 + (tall ? -0.05 : 0); stage.look.set(POOL_CENTER.x, y, POOL_CENTER.z + (tall ? 0.25 : 0)); stage.pos.set(stage.look.x + Math.sin(az) * Math.cos(up) * d, y + Math.sin(up) * d, stage.look.z + Math.cos(az) * Math.cos(up) * d); };
   private async make() {
-    const { makeNpc } = await import("../cast"); for (const id of POOL_KIDS) { if (this.gone) return; let n: Npc; try { n = await makeNpc(this.T.renderer, id === "vale" ? this.T.tier : "phone", id, this.T.field); } catch (e) { console.warn("pool", id, e); continue; } if (this.gone) { n.dispose(); return; }
+    const { makeNpc } = await import("../cast"); const left = [...POOL_KIDS]; for (let id = left.shift(); id; id = left.shift()) { if (this.gone) return; let n: Npc; try { n = await makeNpc(this.T.renderer, id === "vale" ? this.T.tier : "phone", id, this.T.field); } catch (e) { console.warn("pool", id, e); left.push(id); /* (the scene waits for all of them: once more after a while) */ await rest(15000); continue; } if (this.gone) { n.dispose(); return; }
       const f = new Float32Array(1), k: Kid = { id, n, wet: new Wet(n.root, [], new THREE.Vector3(...SUN_COLOR), [0.05, 0.36, 0.38]), top: n.root.getObjectByName("cast-face") ? { vale: 1.34, diego: 1.45, santi: 1.17 }[id] : 1.3, live: { rate: 0, n: 1, open: f, wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) }, says: false, reach: 0, pose: { paddle: 0, reach: 0, surprise: 0, laugh: 0 }, more: {}, ring: null, near: 0, t: Math.random() * 9, sat: 0, stir: 0 };
       n.work = null; n.life.more = k.more; if (id === "santi") { k.ring = swimRing(this.T.tier); this.group.add(k.ring); k.sat = 0.34; n.place = { pose: "sit", desk: null, seat: k.sat }; } else n.place = { pose: "stand", desk: null }; n.life.over = (dt) => this.hold(k, dt); this.group.add(n.root); n.shadow(this.T.renderer); /* (their own shade has to be on the card before they are first drawn) */ n.root.visible = false; this.kids.set(id, k); }
   }
