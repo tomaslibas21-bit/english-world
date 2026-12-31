@@ -21,6 +21,12 @@ export async function loadPicture(url: string, fresh = false): Promise<THREE.Tex
     await rest(AGAIN[i]);
   }
 }
+/** A picture's file, unpacked beside the page (`pictureBeside`), where the browser can; else null. */
+export const bitmapOf = async (file: Blob, over = true): Promise<THREE.Texture | null> => (BESIDE && THRIFT.on && !THRIFT.phone ? unpackedBeside(file, over).catch(() => null) : null);
+async function unpackedBeside(file: Blob, over: boolean): Promise<THREE.Texture> {
+  const im = await createImageBitmap(file, { imageOrientation: over ? "flipY" : "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const size = { width: im.width, height: im.height }, t = new THREE.Texture(im as unknown as HTMLImageElement), away = () => { im.close(); (t.source as { data: unknown }).data = size; }; t.flipY = over; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; away(); }; t.addEventListener("dispose", away); return t;
+}
 /** Computers with a browser of Chromium's family: a picture can be unpacked beside the page. */
 const BESIDE = typeof createImageBitmap === "function" && typeof navigator !== "undefined" && /Chrom(e|ium)\/\d/.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent);
 /** The same for large pictures that come while somebody walks about. Out of an <img> the card gets its points only when it first wants them, and the page unpacks them there and then: thirty milliseconds for 2048 x 2048 points,
@@ -28,8 +34,7 @@ const BESIDE = typeof createImageBitmap === "function" && typeof navigator !== "
  *  a finished picture: say it here, not afterwards). */
 export async function pictureBeside(url: string, over = true, fresh = false): Promise<THREE.Texture> {
   if (BESIDE && THRIFT.on && !THRIFT.phone) try {
-    const got = await fetchFile(url); if (!got.ok) throw new Error("no picture " + url); const im = await createImageBitmap(await got.blob(), { imageOrientation: over ? "flipY" : "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
-    const size = { width: im.width, height: im.height }, t = new THREE.Texture(im as unknown as HTMLImageElement), away = () => { im.close(); (t.source as { data: unknown }).data = size; }; t.flipY = over; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; away(); }; t.addEventListener("dispose", away); return t;
+    const got = await fetchFile(url); if (!got.ok) throw new Error("no picture " + url); return await unpackedBeside(await got.blob(), over);
   } catch (e) { console.warn("beside", url, e); }
   const t = await loadPicture(url, fresh); t.flipY = over; return t;
 }

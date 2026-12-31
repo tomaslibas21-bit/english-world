@@ -18,16 +18,13 @@ let full = false, asked = 0, gap = 16; const picture = () => new Promise<void>((
 /** Nothing else for a while. */
 export const hold = (on: boolean) => { held = on; if (!on) for (const go of waiting.splice(0)) go(); };
 export const holding = () => held;
-/** The graphics chip has its short break (pace.ts, `Beat`): nothing at all is asked of it meanwhile, or it doesn't count as one. (It ends by itself, should nobody say so: a tab that is left in the middle of it.) */
-export const quiet = (on: boolean) => { clearTimeout(ends); if (on) ends = setTimeout(() => quiet(false), 1500); if (rests === on) return; rests = on; if (!on) for (const go of idle.splice(0)) go(); };
-export const resting = () => rests;
-let rests = false, ends: ReturnType<typeof setTimeout> | undefined; const idle: (() => void)[] = [], free = async () => { while (held || rests) await new Promise<void>((ok) => (held ? waiting : idle).push(ok)); };
+const free = async () => { while (held) await new Promise<void>((ok) => waiting.push(ok)); };
 /** A pause for whoever is first in line. (A timer takes at least 4 ms once a few follow one another, a whole start has hundreds: so most of them are as short as a message to oneself, and a real rest comes every 40 ms.) */
 export const moment = () => new Promise<void>((ok) => { const now = performance.now(); if (now - rested > 40 || typeof MessageChannel === "undefined") { rested = now; setTimeout(ok, 0); return; } if (!line) { line = new MessageChannel(); line.port1.onmessage = () => next.shift()?.(); } next.push(ok); line.port2.postMessage(0); });
 let rested = 0, line: MessageChannel | null = null; const next: (() => void)[] = [];
 /** Lets the page breathe between two pieces of work: a picture can be drawn, a tap can be heard. */
 export const breath = async (): Promise<void> => {
-  if (held || rests) await free(); if (share === null) return moment(); if (performance.now() - since < share) return;
+  if (held) await free(); if (share === null) return moment(); if (performance.now() - since < share) return;
   // Every waiter for one picture gets the same timestamp. A slow first job must
   // not let the next timer start a whole new slice in that very same picture.
   await new Promise<void>((ok) => {
@@ -41,7 +38,7 @@ export const breath = async (): Promise<void> => {
     };
     next();
   });
-  if (held || rests) await free();
+  if (held) await free();
 };
 /** The learner is on their way: they run, walk or drive (told with every picture). What nobody waits for yet, the country west of the town, the bay, the bathing things, stands still meanwhile and goes on when they stand,
  *  talk or read. A step of it that takes a computer with nothing else to do 30 ms took the owner's laptop, on its battery and with other programs beside it, 0.3 to 1.9 seconds (31 December), and each of those is a stop of the picture. */
@@ -65,7 +62,7 @@ export async function bits<T>(w: Generator<void, T>, off?: () => boolean, later?
     if (off?.()) { w.return(undefined as T); throw new Unwanted(); }
     if (later?.()) { await calm(later); from = performance.now(); continue; }
     const now = performance.now();
-    if (held || rests || (share === null ? now - from >= slice : now - since >= share)) {
+    if (held || (share === null ? now - from >= slice : now - since >= share)) {
       await breath(); arrived(); from = performance.now();
       if (off?.()) { w.return(undefined as T); throw new Unwanted(); }
     }
