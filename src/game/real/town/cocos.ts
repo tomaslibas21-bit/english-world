@@ -9,7 +9,7 @@ import { Polo, type Cue } from "./polo";
 type Frame = Pick<TalkLayout, "width" | "height" | "picture"> & Partial<Pick<TalkLayout, "obstacles">>;
 
 export class Cocos {
-  private polo!: Polo; private cue!: Cue; private props: CocoProps;
+  private polo: Polo | null = null; private cue: Cue | null = null; private props: CocoProps;
   private hidden: THREE.Mesh[] = [];
   private wide?: Frame; private box?: Frame["picture"]; private width = 0; private height = 0;
 
@@ -22,7 +22,7 @@ export class Cocos {
   show(cue: Cue) {
     if (!this.props.ready) return false;
     this.cue = cue;
-    if (this.props.root.visible) return true;
+    if (this.props.root.visible && this.polo) return true;
     const one = this.one;
     this.polo = new Polo(one, cue.large); this.props.show(cue.straw);
     document.documentElement.setAttribute("data-cocos", "");
@@ -32,6 +32,7 @@ export class Cocos {
   }
 
   private act = (o: One, dt: number) => {
+    if (!this.polo || !this.cue) return false;
     // Let him speak and blink as usual, then dress the same skeleton in the working pose.
     o.s.act = undefined; o.rot = 0; o.pose(null, dt); o.s.act = this.act;
     for (const h of this.hidden) h.visible = false;
@@ -89,9 +90,11 @@ export class Cocos {
   }
 
   stop() {
+    if (this.one.s.act === this.act) this.one.s.act = undefined;
+    this.polo = this.cue = null;
     if (!this.props.root.visible) return;
     this.props.root.visible = false; this.box = this.wide = undefined;
-    this.one.s.act = undefined; for (const m of this.hidden) m.visible = true;
+    for (const m of this.hidden) m.visible = true;
     document.documentElement.removeAttribute("data-cocos");
     this.hidden.length = 0;
   }
