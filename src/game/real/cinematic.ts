@@ -7,14 +7,14 @@ import * as THREE from "three";
 import { Boards, NOTICE, type BoardSource } from "./town/boards";
 import { AFAR, Folk, type Spot } from "./folk";
 import { Soles, shoesOf } from "./soles";
-import { ShadeOnly, THRIFT, asleep, forgetSheets } from "./thrift";
+import { ShadeOnly, THRIFT, asleep, contextEpoch, forgetSheets } from "./thrift";
 import { withGuide } from "./guide";
 import { Squeezer } from "./squeeze";
 import { drawing, restBones } from "./bones";
 import { PICTURE, pictureTime } from "../picture";
 import { BEAT, PACE, Pace as Steps, drawnSize } from "./pace";
 import { stepsRow } from "./ui/steps";
-import { SEE, WALKER } from "./materials";
+import { SEE, WALKER, readyWalker } from "./materials";
 import type { Speech } from "./person";
 import type { Surf } from "../surf/Surf";
 import type { SurfScene } from "./surf/scene";
@@ -29,22 +29,26 @@ import type { Gait, Hop } from "../movement";
 import type { NavGrid } from "../nav";
 import { Course, Follow, Pace, REST, REST_TALL, Swing, WHEEL, castWalker, talkShot, turnTo, windClouds } from "./play";
 import { rising } from "./climb";
-import { HOME, learnerFor, rigoFor } from "./pair";
+import { HOME, learnerFor, rigoFor, type Learner } from "./pair";
 import { dress, lowTalk, names } from "./ui/look";
 import { Pause } from "./ui/pause";
 import { EDITION } from "../../edition";
-import { begin, begun, supported, thrifty, type Early } from "./early";
+import { begin, begun, supported, thrifty, type Early, type SharedEarly } from "./early";
+import { Film, loadGroundField } from "./stage";
+import { WIND_TIME } from "./wind";
+import { ROOMS, hasRoom } from "./rooms/index";
+import { GAMES } from "./games";
 import { groundY } from "./town/ground";
 import { CEN as CENOTE, MOUTHS, isWest } from "./west/plan";
 import { Inside, type Actor } from "./rooms/inside";
 import type { PoolBody, PoolScene } from "./pool/scene";
-import { expectTalkers } from "./rooms/talkers";
+import { expectTalkers, fetchTalkers } from "./rooms/talkers";
 import type { CaveSource, Show } from "./grotto/show";
 import { Drive } from "./drive";
-import { solidPicture } from "./light";
+import { installFilm, solidPicture } from "./light";
 import { ARRIVAL_SECONDS, arrivalAt } from "./arrival";
 import { stroked, unseen } from "./shaders/stroke";
-import { breath, foresee, warm, watch } from "./shaders/warm";
+import { breath, foresee, warm, warmed, watch } from "./shaders/warm";
 import { working } from "./line";
 import { Unwanted, before as beforePicture, filming, frameSeconds, hold, mark, moment, resting } from "./turns";
 import { forget, needed, prewarm, settle, trickle } from "./shaders/prewarm";
@@ -107,6 +111,11 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
   const doors = new Pause(T.renderer.domElement, `${import.meta.env.BASE_URL}real/`);
   mark("begins"); thrifty(T.renderer); SHORE_ROCKS.reach = 3; /* (the lighthouse island's ledges stand out of the water up to 3.6 m beyond the game's own edge: nobody swims or sails into them) */ const undress = dress(`${import.meta.env.BASE_URL}real/`, T.player()), feet = new Feet(); let live: Drawing | null = null, gone = false, losses = 0, well = () => {}, whole: Promise<void> = Promise.resolve(); const melt = new Melt(); const c = T.renderer.domElement; prewarm(`${import.meta.env.BASE_URL}real/`, THRIFT.phone, THRIFT.phone && useStore.getState().settings.quality === "high"); /* (begun behind the title page as a rule: else now, beside the building) */
   /** The town, built on a context that stayed whole meanwhile. */
+  const activeRoom = () => {
+    if (T.flight() !== null) return null;
+    const p = T.place(); if (p && hasRoom(p)) return p;
+    const g = T.game(); return g && hasRoom(GAMES[g.id].room) ? GAMES[g.id].room : null;
+  };
   let interrupt: (() => void) | undefined;
   const make = async (): Promise<Drawing> => {
     while (!gone) {
@@ -114,12 +123,28 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
       if (gone) break;
       if (wait !== whole) continue;
       if (T.renderer.getContext().isContextLost()) { lost(); continue; }
-      const n = losses, off = () => gone || n !== losses;
+      const n = losses, ep = contextEpoch(), off = () => gone || n !== losses || ep !== contextEpoch();
       const stopped = new Promise<never>((_, no) => { interrupt = () => no(new Unwanted()); });
       try {
         const b = await build(T, feet, off, stopped);
         if (!off()) return b;
-        b.dispose();
+        if (ep === contextEpoch()) b.dispose();
+      } catch (e) { if (!off()) throw e; } finally { interrupt = undefined; }
+    }
+    throw new Unwanted();
+  };
+  const recoverRoom = async (room: string): Promise<{ drawing: Drawing; shared: SharedRoom; n: number; ep: number }> => {
+    while (!gone) {
+      const wait = whole; await wait;
+      if (gone) break;
+      if (wait !== whole) continue;
+      if (T.renderer.getContext().isContextLost()) { lost(); continue; }
+      const n = losses, ep = contextEpoch(), off = () => gone || n !== losses || ep !== contextEpoch();
+      const stopped = new Promise<never>((_, no) => { interrupt = () => no(new Unwanted()); });
+      try {
+        const q = await quickRoom(T, feet, room, off, stopped);
+        if (!off()) return { ...q, n, ep };
+        if (ep === contextEpoch()) q.drawing.dispose();
       } catch (e) { if (!off()) throw e; } finally { interrupt = undefined; }
     }
     throw new Unwanted();
@@ -129,10 +154,30 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
     losses++; interrupt?.(); forgetSheets(); for (const o of T.old()) asleep(o); well(); whole = new Promise((ok) => (well = ok));
     if (!live) return;
     live.dispose(); live = null; feet.ground = null; feet.life = feet.out = false;
-    const rebuilding = make().then(async (b) => {
+    const room = activeRoom();
+    const rebuilding = (room ? recoverRoom(room).then(async ({ drawing: d, shared, n, ep }) => {
+      if (gone || n !== losses || ep !== contextEpoch()) { if (ep === contextEpoch()) d.dispose(); return; }
+      live = d; await d.rehearse();
+      if (gone || n !== losses || ep !== contextEpoch()) return;
+      void (async () => {
+        const off = () => gone || n !== losses || ep !== contextEpoch();
+        await new Promise((ok) => setTimeout(ok, 1200));
+        if (off()) return;
+        const stopped = new Promise<never>((_, no) => { interrupt = () => no(new Unwanted()); });
+        try {
+          const full = await build(T, feet, off, stopped, shared);
+          if (off()) { if (ep === contextEpoch()) full.dispose(); return; }
+          await full.rehearse();
+          if (off()) { if (ep === contextEpoch()) full.dispose(); return; }
+          shared.handedOff = true;
+          live = full;
+        } catch (err) { if (!off() && !(err instanceof Unwanted)) console.warn("cinematic town recovery", err); }
+        finally { if (n === losses) interrupt = undefined; }
+      })();
+    }) : make().then(async (b) => {
       if (gone) return b.dispose();
       live = b; await b.rehearse();
-    }).catch((e) => { if (!gone) console.warn("cinematic style", e); });
+    })).catch((err) => { if (!gone) console.warn("cinematic style", err); });
     T.away?.(rebuilding);
   }, back = () => well();
   const dispose = () => {
@@ -149,33 +194,126 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
 }
 
 type Drawing = Omit<Cinematic, "notice" | "arrival" | "due" | "beat" | "feet" | "hop" | "roads">;
-async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped: Promise<never>): Promise<Drawing> {
+interface SharedRoom {
+  early: SharedEarly;
+  source: BoardSource;
+  rooms: Inside;
+  phone: Phone;
+  lips: OwnVoice;
+  gifts: Gifts;
+  finder: Finder;
+  pause: Pause;
+  steps: Steps | null;
+  row: ReturnType<typeof stepsRow> | null;
+  tight: Squeezer;
+  handedOff: boolean;
+  stageOwnsField: boolean;
+}
+async function quickRoom(T: TownView, feet: Feet, first: string, cancelled: () => boolean, stopped: Promise<never>): Promise<{ drawing: Drawing; shared: SharedRoom }> {
+  const ep = contextEpoch(), dead = () => cancelled() || ep !== contextEpoch();
+  const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", at = `${import.meta.env.BASE_URL}real/`, who = T.woman ? "woman" : "man";
+  { const gl = r.getContext() as WebGL2RenderingContext; r.capabilities.maxTextures = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number; }
+  installFilm(); readyWalker(r); expectTalkers(tier, first); fetchTalkers(at, tier, first);
+  void ROOMS[first]?.().then((sp) => { if (dead()) return; const q = pc ? "" : "-s", b = `${at}rooms/${first}`; for (const f of [`${b}${q}.webp`, `${b}-f.webp`, ...Object.keys(sp.views ?? { front: 1 }).map((d) => `${b}-${d}${q}.webp`)]) void fetch(f).catch(() => 0); }).catch(() => 0);
+  const preloaded = await Promise.race([loadGroundField(at, pc), stopped]);
+  const freeField = () => { if (ep !== contextEpoch()) return; preloaded.field?.dispose(); preloaded.sides?.dispose(); preloaded.ground?.map.dispose(); };
+  if (dead()) { freeField(); throw new Unwanted(); }
+  let me: Learner;
+  try { me = await Promise.race([learnerFor(r, tier, who, preloaded.ground), stopped]); } catch (e) { freeField(); throw e; }
+  if (dead()) { if (ep === contextEpoch()) { me.wet.dispose(); me.hero.dispose(); } freeField(); throw new Unwanted(); }
+  const { hero, wet } = me, film = pc ? Object.assign(new Film(r, 2, 2, 0), { flow: true }) : null, source = T.boards();
+  const rooms = new Inside(r, tier, at, hero, preloaded.ground, WIND_TIME, (id, boxes, stands, plan) => T.block(id, boxes, stands, plan), source);
+  const phone = new Phone(r, tier, hero, at, preloaded.ground), lips = new OwnVoice(), gifts = new Gifts(hero, tier), finder = new Finder();
+  const pause = new Pause(r.domElement, at), steps = pc ? new Steps(r) : null, row = steps ? stepsRow(steps) : null;
+  const tight = new Squeezer(r, pc ? 4096 : 2048); (window as unknown as { __tight?: Squeezer }).__tight = tight;
+  const shared: SharedRoom = {
+    early: { preloaded, learner: { who, it: Promise.resolve(me) }, film, onStage: () => { shared.stageOwnsField = true; } },
+    source, rooms, phone, lips, gifts, finder, pause, steps, row, tight, handedOff: false, stageOwnsField: false,
+  };
+  let gone = false, drew: THREE.PerspectiveCamera | null = null, last = 0, rang = 0, swung = 0, n = 0, rested = 0, packs = 0, before = 0, slow = false, well = false, since = 0, slept = false, out = false, mine: Gait | null = null;
+  const size = new THREE.Vector2(), swing = new Swing(), dusk = new THREE.Color(), eyeAt = new THREE.Vector3(), eyeTo = new THREE.Quaternion(); let eyeSince = 0;
+  const night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
+  const waiting = (place = "") => { if (!pause.wait(place)) return false; night(); return true; };
+  const count = (ok: boolean) => { const now = performance.now(), here = T.outside(); if (here !== out) { out = here; since = 0; slept = false; } if (!ok) { since = 0; slept = false; return ok; } since ||= now; if (!slept && now - since > 4000) { slept = true; for (const o of T.old()) asleep(o); } return ok; };
+  const drawRoom = (): boolean => {
+    { const by = T.outside() ? null : T.gait(), now = pictureTime(); if (by) { (mine = by).soft = 1; swing.set(by, frameSeconds(now - swung)); } swung = now; }
+    beforePicture(); pause.turn(); drew = null; names(T.people(), T.player().position);
+    const call = T.call(); hero.pose = call?.kind ?? finder.hands(T.finder()) ?? null; { const now = pictureTime(), dt = frameSeconds(now - rang); phone.tick(dt, call); lips.tick(dt, hero); rang = now; rooms.ring = call ? (c, f, free) => phone.shoot(c, call, f, size, free) : null; }
+    const gift = T.gift(); gifts.before(gift, !hero.over && !T.pool() && !T.bay().ride && !T.cave()); feet.out = feet.life = false;
+    const game = T.game(); if (game) { rooms.call(game.id); if (game.now) { const id = rooms.stageOf(game.id); if (!rooms.has(id) || rooms.fallback(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); } const now = pictureTime(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; drawnSize(r, size); n++; WIND_TIME.value += dt; const tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; let ok = false; try { ok = rooms.play(game, T.camera(), T.people(), film, target, size, dt, fresh); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); } if (ok) drew = rooms.cam; else last = 0; return ok; } }
+    const place = T.place(); if (place) { rooms.gait = T.gait(); if (!rooms.has(place) || rooms.fallback(place)) return false; if (rooms.room?.id !== place) { last = 0; void rooms.prepare(place); return waiting(place); } const now = pictureTime(), fresh = !last || !rooms.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; T.follow(); drawnSize(r, size); n++; WIND_TIME.value += dt; const sp = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(), type = r.shadowMap.type, on = r.shadowMap.enabled; r.toneMapping = THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; let ok = false; try { ok = rooms.draw(place, T.player(), T.rig(), T.people(), sp ? { id: sp, free: (lowTalk() ?? T.free()) } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); } if (ok) { drew = rooms.cam; feet.life = true; } else last = 0; return ok; }
+    if (rooms.inside) { rooms.leave(); last = 0; }
+    return waiting("town");
+  };
+  const drawingObj: Drawing = {
+    ahead: (on) => { if (film) film.ahead = on; return on && !!film?.flow; }, show: () => film?.show() ?? false, waiting: () => film?.waiting ?? false,
+    ratio: () => { r.getSize(size); const cap = r.capabilities.maxTextureSize / Math.max(1, size.x, size.y); return steps ? Math.min(cap, steps.ratio) : r.getPixelRatio() > cap ? cap : null; },
+    others: (id) => (rooms.room?.id === id ? rooms.others() : []), room: (id) => rooms.has(id), guests: (id) => (EDITION.id === "en" && rooms.room?.id === id ? rooms.room.spec.people ?? rooms.room.plan.people : null),
+    staff: (id) => (rooms.room?.id === id ? rooms.room.spec.staff : undefined),
+    prepare: (id, all) => { if (all) filming(false); return rooms.prepare(id, all); },
+    ready: (id, who2) => (id === "town" ? false : (rooms.room?.id === id && !(who2 && rooms.due(who2))) || rooms.failed.has(id)),
+    eye: () => drew,
+    async rehearse(step) {
+      settle();
+      for (let i = 0; i < 2 && !gone && !cancelled(); i++) { await breath(); if (!gone && !cancelled()) drawingObj.draw(); }
+      step?.(1);
+    },
+    draw() {
+      if (gone || r.domElement.width < 2 || r.domElement.height < 2) return false;
+      if (well && ++packs % (tight.fast ? 1 : 3) === 0 && tight.tick() && slow) for (let i = 1; i < 16; i++) setTimeout(() => { if (!gone && !shared.handedOff) tight.tick(); }, i * 9);
+      let ok = false; drawing(r); try { ok = count(drawRoom()); } finally { drawing(null); }
+      if (++rested % 20 === 0 && rooms.room) restBones(rooms.room.scene);
+      if (steps) { steps.frame(pictureTime(), ok && T.flight() === null && !T.talking() && !T.speaker(), tight.busy, PICTURE.page, PICTURE.wait, working()); row?.look(); if (BEAT.rest && drew) { BEAT.unsure = working(); const now = performance.now(); if (eyeAt.distanceToSquared(drew.position) > 1e-6 || 1 - Math.abs(eyeTo.dot(drew.quaternion)) > 1e-8) { eyeAt.copy(drew.position); eyeTo.copy(drew.quaternion); eyeSince = now; } BEAT.still = now - eyeSince > 300 || (T.talking() && !T.speaker()); } }
+      if (ok) { const now = performance.now(); slow = now - before > 200; trickle(now - before); before = now; }
+      well = ok; return ok;
+    },
+    dispose() {
+      if (gone) return; gone = true;
+      if (mine) { mine.soft = 0; swing.free(mine); }
+      if (shared.handedOff) return;
+      film?.dispose(); tight.dispose();
+      const tools = window as unknown as { __tight?: Squeezer }; if (tools.__tight === tight) delete tools.__tight;
+      pause.dispose(); row?.dispose(); rooms.dispose(); gifts.dispose(); phone.dispose(); wet.dispose(); hero.dispose();
+      SEE.a.value.w = 0; WALKER.on.value = 0;
+      if (!shared.stageOwnsField) freeField();
+    },
+  };
+  tight.rush(() => !gone && !shared.handedOff && performance.now() - before > 250 && !resting());
+  try {
+    await Promise.race([rooms.prepare(first, false, false, 400), stopped]);
+    if (dead()) { if (ep === contextEpoch()) drawingObj.dispose(); throw new Unwanted(); }
+    const g0 = T.game(); if (g0) rooms.call(g0.id);
+    return { drawing: drawingObj, shared };
+  } catch (e) { if (ep === contextEpoch()) drawingObj.dispose(); throw e; }
+}
+async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped: Promise<never>, shared?: SharedRoom): Promise<Drawing> {
+  const ep = contextEpoch(), dead = () => cancelled() || ep !== contextEpoch();
   const r = T.renderer, pc = !matchMedia("(pointer: coarse)").matches, tier = pc ? "pc" : "phone", s = pc ? "" : "-s", at = `${import.meta.env.BASE_URL}real/`, who = T.woman ? "woman" : "man";
-  const first = T.flight() === null ? T.place() : null; if (first) expectTalkers(tier, first); /* (the first room's people take longest: begun beside the page while the town is built; the airport's come behind the title page or during the flight) */
+  const first = shared ? null : T.flight() === null ? T.place() : null; if (first) expectTalkers(tier, first); /* (the first room's people take longest: begun beside the page while the town is built; the airport's come behind the title page or during the flight) */
   /* (the town stands already, or is being put up, where somebody took a moment over the title page, and so do the two: early.ts. If it came to nothing there, it is begun anew) */
   const all = async (E: Early) => {
     let second: ReturnType<typeof rigoFor> | undefined;
     let learner: ReturnType<typeof learnerFor> | undefined;
     try {
       const him = E.rigo(), her = E.learner(who), others = E.about(), stage = await Promise.race([E.stage, stopped]);
-      if (cancelled()) throw new Unwanted();
+      if (dead()) throw new Unwanted();
       mark("town");
-      const rigo = await Promise.race([him.catch(() => { if (cancelled()) throw new Unwanted(); return second = rigoFor(r, tier); }), stopped]);
-      const me = await Promise.race([her.catch(() => { if (cancelled()) throw new Unwanted(); return learner = learnerFor(r, tier, who, stage.field); }), stopped]);
+      const rigo = await Promise.race([him.catch(() => { if (dead()) throw new Unwanted(); return second = rigoFor(r, tier); }), stopped]);
+      const me = await Promise.race([her.catch(() => { if (dead()) throw new Unwanted(); return learner = learnerFor(r, tier, who, stage.field); }), stopped]);
       mark("the two");
       const about = await Promise.race([others, stopped]);
-      if (cancelled()) throw new Unwanted();
-      return { world: E.world, stage, rigo, ...me, about, film: E.film(), done: E.done };
+      if (dead()) throw new Unwanted();
+      return { world: E.world, stage, programs: E.programs, rigo, ...me, about, film: E.film(), done: E.done };
     } catch (e) {
-      void second?.then((x) => x.dispose(), () => {});
-      void learner?.then((x) => { x.wet.dispose(); x.hero.dispose(); }, () => {});
+      void second?.then((x) => { if (ep === contextEpoch()) x.dispose(); }, () => {});
+      if (!shared) void learner?.then((x) => { if (ep === contextEpoch()) { x.wet.dispose(); x.hero.dispose(); } }, () => {});
       E.drop(); throw e;
     }
-  }, anew = () => all(begin(r, new THREE.Scene(), tier, cancelled)), ahead = begun(r);
-  const { world, stage, rigo, hero, wet, about, film, done } = await (ahead ? all(ahead).catch((e) => { if (cancelled()) throw e; console.warn("begun behind the title page", e); return anew(); }) : anew());
-  const source = T.boards(), boards = new Boards(stage.group, stage.look, source);
+  }, anew = () => all(begin(r, new THREE.Scene(), tier, dead, shared?.early, T.flight() === null)), ahead = shared ? null : begun(r);
+  const { world, stage, programs, rigo, hero, wet, about, film, done } = await (ahead ? all(ahead).catch((e) => { if (cancelled()) throw e; console.warn("begun behind the title page", e); return anew(); }) : anew());
+  const source = shared?.source ?? T.boards(), boards = new Boards(stage.group, stage.look, source);
   about.posts.push(...boards.posts.map(([x, z]) => ({ x, z, r: 0.2 })));
-  const bird = about.bird; stage.group.add(rigo.root, hero.root); const drive = new Drive(r, world, stage, hero, rigo, about.garage, { ...T.drive(), truck: T.truck }, feet); if (T.flight() === null) drive.cars();
+  const bird = about.bird; stage.group.add(rigo.root); if (!shared?.rooms.inside) stage.group.add(hero.root); const drive = new Drive(r, world, stage, hero, rigo, about.garage, { ...T.drive(), truck: T.truck }, feet); if (T.flight() === null && T.drive().rides.riding) void drive.cars();
   const reel = talkFilm(r, tier); /* (talks as film, if that is switched on) */
   const solid = about.ground, follow = new Follow(), cam = new THREE.PerspectiveCamera(50, 1, 0.08, 1200), size = new THREE.Vector2(), v = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), eyes = new THREE.Vector3(), his = new THREE.Vector3(HOME.x - 0.06, 1.7, HOME.z), mix = new THREE.Vector3(), q0 = new THREE.Quaternion(), off = [0, 0], live: Speech = { rate: 0, n: 1, open: new Float32Array(1), wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) };
   const cars = about.things.cars;
@@ -185,7 +323,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   };
   feet.ground = solid; Object.assign(feet, about.things);
   Object.assign(cam, { street: streetScenery(() => stage.view) });
-  follow.round = true; const outing = new Out({ r, tier, stage, world, cam, at }); hero.ground = (x, z) => (feet.pool(x, z) ? v.y : isWest(x, z) ? outing.ground(x, z, stoodAt) : solid.height(x, z, v.y)); let stoodAt = 0; const shots = new TalkCam(), acts = new Acts(); /* the camera of a talk */ const open: Clear = Object.assign((f: THREE.Vector3, e: THREE.Vector3) => Math.min(solid.free(f, e), drive.clear(f, e), stage.view?.free(f, e) ?? 1) > 0.99 && !stage.view?.between(e, f) && !stage.view?.posts.some(([x, z, r, y]) => e.y < y && Math.hypot(x - e.x, z - e.z) < r + 0.25) && !folk?.people.some((p) => Math.hypot(p.x - f.x, p.z - f.z) > 0.45 && Math.hypot(p.x - aim.x, p.z - aim.z) > 0.45 && between(f, e, p.x, p.z, p.s.seat !== undefined ? 1.42 : 1.85)), { bars: (e: THREE.Vector3, f: THREE.Vector3) => !!stage.view?.between(e, f, true) });
+  follow.round = true; const outing = new Out({ r, tier, stage, world, cam, at }), street: typeof hero.ground = (x, z) => (feet.pool(x, z) ? v.y : isWest(x, z) ? outing.ground(x, z, stoodAt) : solid.height(x, z, v.y)); if (!shared?.rooms.inside) hero.ground = street; let stoodAt = 0; const shots = new TalkCam(), acts = new Acts(); /* the camera of a talk */ const open: Clear = Object.assign((f: THREE.Vector3, e: THREE.Vector3) => Math.min(solid.free(f, e), drive.clear(f, e), stage.view?.free(f, e) ?? 1) > 0.99 && !stage.view?.between(e, f) && !stage.view?.posts.some(([x, z, r, y]) => e.y < y && Math.hypot(x - e.x, z - e.z) < r + 0.25) && !folk?.people.some((p) => Math.hypot(p.x - f.x, p.z - f.z) > 0.45 && Math.hypot(p.x - aim.x, p.z - aim.z) > 0.45 && between(f, e, p.x, p.z, p.s.seat !== undefined ? 1.42 : 1.85)), { bars: (e: THREE.Vector3, f: THREE.Vector3) => !!stage.view?.between(e, f, true) });
   let unwatch: (() => void) | null = null, early: Soles | null = null, lens: Soft | null = null, folk: Folk | null = null, strangers: Strangers | null = null, gone = false, last = 0, speed = 0, face = 0, turn = 0, talk = 0, t = 0, n = 0; const pace = new Pace(), swing = new Swing(), course = new Course(), q1 = new THREE.Vector3(), q2 = new THREE.Vector3(), riding0 = () => drive.on, aim = his.clone(); let rode = false, greets = false, bow = 0, left = false, shot: string | null = null, host: { one: Folk["people"][number]; rot: number; move: Spot["move"] } | null = null; let mine: Gait | null = null;
   /* (`crowd`: they and the small life are there, with all their shaders) */ about.game.cars = () => drive.fleet?.boxes() ?? []; about.game.leads = () => strangers?.dogs.length ? [...drive.leads, ...strangers.dogs] : drive.leads; about.game.sea = () => (shore?.on ? shore.water : null); const crowd = about.folk.then((q) => { if (gone) return; folk = q.folk; early?.dispose(); early = null; drive.folk(q.folk, q.riders); strangers = new Strangers(q.folk, { tier, eye: cam, group: stage.group, shade: stage.moving, floor: streetY }); return about.whole.catch((e) => { if (!gone) console.warn("small life", e); }); }, (e) => { if (!gone) console.warn("townspeople", e); });
   // Only retry failed optional scenes after a pause. A missing file used to be requested on every frame.
@@ -200,19 +338,20 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
       .catch(e => { askingPlane = false; failed("plane", e); });
   };
   // the surf lesson: its people and its sea come in once one is near the school's boards (or a lesson starts)
-  let surf: SurfScene | null = null, asked = false; const sea = stage.group.getObjectByName("real-sea"), callSurf = () => { if (asked || performance.now() < retry.surf) return; asked = true; void import("./surf/scene").then((m) => gone ? null : m.makeSurfScene({ renderer: r, tier, group: stage.group, scene: world, field: stage.field, at, woman: T.woman, ground: groundY })).then(async (s) => {
+  let surf: SurfScene | null = null, asked = false, surfWait: Promise<void> | null = null; const sea = stage.group.getObjectByName("real-sea"), callSurf = () => { if (asked || performance.now() < retry.surf) return surfWait ?? Promise.resolve(); asked = true; const surfEp = contextEpoch(), surfDead = () => gone || surfEp !== contextEpoch(); return surfWait = import("./surf/scene").then((m) => surfDead() ? null : m.makeSurfScene({ renderer: r, tier, group: stage.group, scene: world, field: stage.field, at, woman: T.woman, ground: groundY, off: surfDead })).then(async (s) => {
     if (!s) return;
     try {
-      const g = stage.group.getObjectByName("surf-lesson"); if (g && !gone) await warm(r, pc, g, world, cam);
-      if (!gone) surf = s;
-    } finally { if (surf !== s) s.dispose(); }
-  }).catch((e) => { asked = false; failed("surf", e); }); };
+      const g = stage.group.getObjectByName("surf-lesson"); if (g && !surfDead()) await warm(r, pc, g, world, cam, undefined, false, [], undefined, surfDead);
+      if (!surfDead()) surf = s;
+    } finally { if (surf !== s && surfEp === contextEpoch()) s.dispose(); }
+  }).catch((e) => { asked = false; surfWait = null; if (!(e instanceof Unwanted)) failed("surf", e); }); };
+  if (T.flight() === null && !shared && T.outside() && T.surf()?.active) void callSurf();
   /** Two of those on the beach look over while the learner rides, and for a moment after it. */
   const lookOver = (on: boolean) => { if (!on || !surf || !folk) { for (const o of eyed) o.passes = null; eyed.length = 0; return; } if (!eyed.length) eyed.push(...folk.people.filter((o) => !o.passes && !o.s.play && !o.s.lie && Math.hypot(o.x - surf!.me.x, o.z - surf!.me.z) < 45 && Math.abs(Math.atan2(Math.sin(Math.atan2(surf!.me.x - o.x, surf!.me.z - o.z) - o.rot), Math.cos(Math.atan2(surf!.me.x - o.x, surf!.me.z - o.z) - o.rot))) < 1.5).sort((p, q) => Math.hypot(p.x - surf!.me.x, p.z - surf!.me.z) - Math.hypot(q.x - surf!.me.x, q.z - surf!.me.z)).slice(0, 2)); for (const o of eyed) (o.passes ??= { x: 0, z: 0 }, (o.passes.x = surf.me.x), (o.passes.z = surf.me.z)); }, eyed: Folk["people"][number][] = [];
   // the snorkel tour in the bay (sea/tour.ts): the learner's own eyes, the game's way and animals
   let life: TourLife | null = null, askedLife = false;
   const drawTour = (tour: { wild: THREE.Object3D | null; time: number }): boolean => {
-    if (!called) callShore(); if (!shore) { last = 0; return tour.wild ? false : waiting(); } if (!life && !askedLife && !(performance.now() < retry.tour)) { askedLife = true; const S = shore; void import("./sea/tour").then((m) => { if (!gone) life = new m.TourLife(tier, S.bed); }).catch((e) => { askedLife = false; failed("tour", e); }); }
+    if (!called) callShore(); if (!shore) { last = 0; return tour.wild ? false : waiting(); } if (!life && !askedLife && !(performance.now() < retry.tour)) { askedLife = true; const S = shore, trEp = contextEpoch(); void import("./sea/tour").then((m) => { if (!gone && trEp === contextEpoch()) life = new m.TourLife(tier, S.bed); }).catch((e) => { askedLife = false; failed("tour", e); }); }
     // The game can already be asking about its fish and turtles. Keep them in view while ours load.
     if (tour.wild && !life) { last = 0; return false; }
     const now = pictureTime(), fresh = !last, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; n++; drawnSize(r, size); T.player().getWorldPosition(v); shore.drift(dt, v); hero.root.visible = rigo.root.visible = false; WALKER.on.value = 0; SEE.a.value.w = 0;
@@ -246,23 +385,23 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   };
   // the bay: its boats are always there; the finer sea, swimming and the tiller come in once one is near the beach
   /* what they wear in the water, how wet they are */ const bather = new Bather({ renderer: r, tier, hero, at, field: stage.field, group: stage.group, time: stage.time, ready: async (s) => { shore?.soak(s.parts); await warm(r, pc, hero.root, world, cam); } });
-  const fleet = about.fleet; let shore: Shore | null = null, called = false; const callShore = () => { if (called || performance.now() < retry.bay) return; called = true; void import("./sea/shore").then(async (m) => { await m.ready(tier); if (gone) return; /* (the sea's floor learns about the finer water, which is a new shader: made before) */ const bed: THREE.Object3D[] = []; stage.group.traverse((o) => { if (o.name === "real-seafloor") bed.push(o); }); const free = await foresee(r, pc, bed, world, cam, m.soak); if (gone) return free(); let s: Shore | null = null; try { s = new m.Shore({ renderer: r, scene: world, tier, group: stage.group, hero, wet, fleet, sea: sea ?? null, field: stage.field, ground: groundY }); if (bather.swimmer) s.soak(bather.swimmer.parts); const off = () => gone; await s.made(off); await Promise.all([...bed, ...s.parts].map((o) => warm(r, pc, o, world, cam))); /* (and a stroke of each thing, or the first look at the bay would wait for all of them) */ for (const o of s.parts) if (!gone) await unseen(r, pc, o, world, cam, true, off); if (!gone) shore = s; } finally { if (s && s !== shore) s.dispose(); free(); } }).catch((e) => { called = false; failed("bay", e); }); };
+  const fleet = about.fleet; let shore: Shore | null = null, called = false; const callShore = () => { if (called || performance.now() < retry.bay) return; called = true; const shEp = contextEpoch(), shDead = () => gone || shEp !== contextEpoch(); void import("./sea/shore").then(async (m) => { await m.ready(tier); if (shDead()) return; /* (the sea's floor learns about the finer water, which is a new shader: made before) */ const bed: THREE.Object3D[] = []; stage.group.traverse((o) => { if (o.name === "real-seafloor") bed.push(o); }); const free = await foresee(r, pc, bed, world, cam, m.soak); if (shDead()) { if (shEp === contextEpoch()) free(); return; } let s: Shore | null = null; try { s = new m.Shore({ renderer: r, scene: world, tier, group: stage.group, hero, wet, fleet, sea: sea ?? null, field: stage.field, ground: groundY }); if (bather.swimmer) s.soak(bather.swimmer.parts); await s.made(shDead); await Promise.all([...bed, ...s.parts].map((o) => warm(r, pc, o, world, cam, undefined, false, [], undefined, shDead))); /* (and a stroke of each thing, or the first look at the bay would wait for all of them) */ for (const o of s.parts) if (!shDead()) await unseen(r, pc, o, world, cam, true, shDead); if (!shDead()) shore = s; } finally { if (shEp === contextEpoch()) { if (s && s !== shore) s.dispose(); free(); } } }).catch((e) => { called = false; if (!(e instanceof Unwanted)) failed("bay", e); }); };
   // the hotel's pool: the three children with their ball, and the learner among them (pool/); fetched when one comes near
   const attention = new Attention(), around = function* (p: THREE.Vector3) { yield* folkSights(folk?.people, p, streetY); yield* townSights(T.spots(), p, NOISY); };
-  const phone = new Phone(r, tier, hero, at, stage.field), lips = new OwnVoice(), tells = new Voice(); let rang = 0; const gifts = new Gifts(hero, tier), finder = new Finder(); photoThings(T.spots()); let friend: Friend | null = null; let pool: PoolScene | null = null, askedPool = false; const callPool = () => { if (askedPool || performance.now() < retry.pool) return; askedPool = true; void import("./pool/scene").then((m) => { if (gone) return; const top = () => { let o = T.player(); while (o.parent) o = o.parent; return o; }; let own: { ball: THREE.Object3D | null; rings: THREE.Mesh | null } | null = null; pool = new m.PoolScene({ renderer: r, tier, group: stage.group, hero, field: stage.field, time: stage.time, shore: () => shore, things: () => (own ??= { ball: top().getObjectByName("hotel-pool-ball") ?? null, rings: (top().getObjectByName("hotel-pool-rings") as THREE.Mesh | undefined) ?? null }) }); }).catch((e) => { askedPool = false; failed("pool", e); }); };
-  const only = new ShadeOnly(r, stage.group); const rooms = new Inside(r, tier, at, hero, stage.field, stage.time, (id, boxes, stands, plan) => T.block(id, boxes, stands, plan), source), street = hero.ground; let drew: THREE.PerspectiveCamera | null = null;
+  const phone = shared?.phone ?? new Phone(r, tier, hero, at, stage.field), lips = shared?.lips ?? new OwnVoice(), tells = new Voice(); let rang = 0; const gifts = shared?.gifts ?? new Gifts(hero, tier), finder = shared?.finder ?? new Finder(); photoThings(T.spots()); let friend: Friend | null = null; let pool: PoolScene | null = null, askedPool = false; const callPool = () => { if (askedPool || performance.now() < retry.pool) return; askedPool = true; const plEp = contextEpoch(); void import("./pool/scene").then((m) => { if (gone || plEp !== contextEpoch()) return; const top = () => { let o = T.player(); while (o.parent) o = o.parent; return o; }; let own: { ball: THREE.Object3D | null; rings: THREE.Mesh | null } | null = null; pool = new m.PoolScene({ renderer: r, tier, group: stage.group, hero, field: stage.field, time: stage.time, shore: () => shore, things: () => (own ??= { ball: top().getObjectByName("hotel-pool-ball") ?? null, rings: (top().getObjectByName("hotel-pool-rings") as THREE.Mesh | undefined) ?? null }) }); }).catch((e) => { askedPool = false; failed("pool", e); }); };
+  const only = new ShadeOnly(r, stage.group); const rooms = shared?.rooms ?? new Inside(r, tier, at, hero, stage.field, stage.time, (id, boxes, stands, plan) => T.block(id, boxes, stands, plan), source); let drew: THREE.PerspectiveCamera | null = null;
   // the grotto under the cenote (grotto/): fetched when one comes near the cenote, drawn while one is down there
-  let grotto: Show | null = null, askedGrotto = false; const callGrotto = () => { if (askedGrotto || performance.now() < retry.grotto) return; askedGrotto = true; void import("./grotto/show").then(async (m) => { if (gone) return; const s = new m.Show(r, tier, at, hero, stage.field); await s.prepare(0, 2); if (gone) s.dispose(); else grotto = s; }).catch((e) => { askedGrotto = false; failed("grotto", e); }); };
+  let grotto: Show | null = null, askedGrotto = false; const callGrotto = () => { if (askedGrotto || performance.now() < retry.grotto) return; askedGrotto = true; const grEp = contextEpoch(); void import("./grotto/show").then(async (m) => { if (gone || grEp !== contextEpoch()) return; const s = new m.Show(r, tier, at, hero, stage.field); await s.prepare(0, 2); if (gone || grEp !== contextEpoch()) { if (grEp === contextEpoch()) s.dispose(); } else grotto = s; }).catch((e) => { askedGrotto = false; failed("grotto", e); }); };
   const below = (src: CaveSource): boolean => {
     callGrotto(); void outing.call(); if (!grotto) return false; const now = pictureTime(), fresh = !last || !grotto.inside, dt = fresh ? 1 / 60 : frameSeconds(now - last); last = now; drawnSize(r, size); n++; stage.time.value += dt; const who = T.speaker(), tone = r.toneMapping, ev = r.toneMappingExposure, target = r.getRenderTarget(); r.toneMapping = THREE.CustomToneMapping;
     try { return grotto.draw(src, T.player(), T.rig(), T.camera(), T.people(), who ? { id: who, free: (lowTalk() ?? T.free()) } : null, T.guide(), film, target, size, dt, fresh, LEAN); } finally { r.toneMapping = tone; r.toneMappingExposure = ev; r.setRenderTarget(target); }
   };
   // the lotería on the square (games/loteria.ts): its table and people come in once one is near
-  let lot: LoteriaTable | null = null, askedLot = false; const callLot = () => { if (askedLot || performance.now() < retry.lot) return; askedLot = true; void import("./games/loteria").then((m) => { if (gone) return; lot = new m.LoteriaTable(r, tier, stage.field, (id) => `${import.meta.env.BASE_URL}loteria/${id}.webp`); stage.group.add(lot.group); lot.call(stage.field); }).catch((e) => { askedLot = false; failed("lot", e); }); };
+  let lot: LoteriaTable | null = null, askedLot = false; const callLot = () => { if (askedLot || performance.now() < retry.lot) return; askedLot = true; const ltEp = contextEpoch(); void import("./games/loteria").then((m) => { if (gone || ltEp !== contextEpoch()) return; lot = new m.LoteriaTable(r, tier, stage.field, (id) => `${import.meta.env.BASE_URL}loteria/${id}.webp`); stage.group.add(lot.group); lot.call(stage.field); }).catch((e) => { askedLot = false; failed("lot", e); }); };
   /** What one has walked far away from goes back to the card after a while, and is fetched again, unseen, as it was the first time: the surf lesson, the grotto, the pool's children, the lotería. */
   let westward = false, tidied = 0; const goneSince: Record<string, number> = {}, tidy = (x: number, z: number) => {
     const now = performance.now(), away = (k: string, there: boolean, ax: number, az: number, m: number) => { if (!there || Math.hypot(x - ax, z - az) < m) { delete goneSince[k]; return false; } goneSince[k] ??= now; if (now - goneSince[k] < 20000) return false; delete goneSince[k]; return true; };
-    if (SURF_SPOT && away("surf", !!surf && !surf.on, SURF_SPOT.start.x, SURF_SPOT.start.z, 110)) { surf!.dispose(); surf = null; asked = false; } if (away("grotto", !!grotto && !grotto.inside, MOUTHS.x, MOUTHS.z, 130)) { grotto!.dispose(); grotto = null; askedGrotto = false; }
+    if (SURF_SPOT && away("surf", !!surf && !surf.on, SURF_SPOT.start.x, SURF_SPOT.start.z, 110)) { surf!.dispose(); surf = null; asked = false; surfWait = null; } if (away("grotto", !!grotto && !grotto.inside, MOUTHS.x, MOUTHS.z, 130)) { grotto!.dispose(); grotto = null; askedGrotto = false; }
     if (away("pool", !!pool, -106, -30, 120)) { pool!.dispose(); pool = null; askedPool = false; } if (away("lot", !!lot && !lot.on, 22.8, -27.6, 70)) { lot!.dispose(); lot = null; askedLot = false; }
   };
   /** The first visit's flight over the town (arrival.ts), `at` its second. */
@@ -282,10 +421,10 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   };
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet shows its soft picture (ui/pause.ts), never a moment of the drawn look. But nobody waits for ever: after a minute the game draws its own until ours is there. */
-  const pause = new Pause(r.domElement, at), waiting = (place = "") => { if (!pause.wait(place)) return false; night(); return true; };
+  const pause = shared?.pause ?? new Pause(r.domElement, at), waiting = (place = "") => { if (!pause.wait(place)) return false; night(); return true; };
   let swung = 0;
   let peopled = false; void crowd.then(() => { peopled = true; }); /* (or they didn't come at all) */
-  let entered = false, inHead = false, shaded = false; // (whether Don Rigo has his own shade on the card: without it he isn't drawn at all)
+  let entered = rooms.inside, inHead = false, shaded = false; // (whether Don Rigo has his own shade on the card: without it he isn't drawn at all)
   /** a frame in a room of ours */
   const indoors = (id: string): boolean => {
     if (!rooms.has(id) || rooms.fallback(id)) return false; if (rooms.room?.id !== id) { last = 0; void rooms.prepare(id); return waiting(id); }
@@ -303,7 +442,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
   };
   let cocos: Cocos | null = null;
   const extras = new Extras(), neighbours = new Neighbours({ renderer: r, tier, scene: world, group: stage.group, field: stage.field, floor: streetY, gone: (o) => reel?.forget(o) }), POOL = new Set(["vale", "diego", "santi"]); /* (those have a scene of their own: pool/) */
-  const steps = pc ? new Steps(r) : null, row = steps ? stepsRow(steps) : null;
+  const steps = shared ? shared.steps : pc ? new Steps(r) : null, row = shared ? shared.row : steps ? stepsRow(steps) : null;
   const own: Drawing = {
     ahead: (on) => { if (film) film.ahead = on; return on && !!film?.flow; }, show: () => film?.show() ?? false, waiting: () => film?.waiting ?? false,
     ratio: () => {
@@ -315,10 +454,12 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
     async rehearse(step, filmed) {
       { const p = T.player().getWorldPosition(v); if (T.outside() && isWest(p.x, p.z)) await Promise.race([outing.call(), new Promise((ok) => setTimeout(ok, 40000))]); } // (put down out there at once)
       // (the programs of the town are made beside the page; meanwhile the room one is in is got ready. On the first flight nobody waits for what it doesn't show: Don Rigo is seen after sixteen seconds, the learner and the airport not at all, `behind`)
-      const flight = T.flight() !== null, id = flight ? null : T.place(); if (id && rooms.has(id)) void rooms.prepare(id, true);
+      const flight = T.flight() !== null, id = shared || flight ? null : T.place(); if (flight) about.crowd(); if (id && rooms.has(id)) void rooms.prepare(id, true);
+      if (!flight && !shared && T.outside() && T.surf()?.active) void callSurf();
       /* (programs that were never made before take seconds in which the page has nothing to do: then the airport is begun) */ const idle = flight ? window.setTimeout(() => void crowd.then(() => { if (!gone && T.flight() !== null) void rooms.prepare("airport", true); }), 1500) : 0;
-      mark("built"); try { await warm(r, pc, world, world, cam, (k) => step?.(k * 0.5), false, flight ? [rigo.root, hero.root] : [], stroked(r, world)); } finally { clearTimeout(idle); } if (gone) return; mark("programs"); if (!gone) unwatch ??= watch(r, pc, stage.group, world, cam);
-      if (!flight) { settle(); for (let i = 0; i < 3 && !gone; i++) { await breath(); if (!gone) own.draw(); } step?.(1); return; }
+      mark("built"); try { await programs; if (gone || cancelled()) return; const had0 = stroked(r, world); await warm(r, pc, world, world, cam, (k) => step?.(k * 0.5), false, flight ? [rigo.root, hero.root] : [], (o) => had0(o) || warmed(r, o), () => gone || cancelled()); } finally { clearTimeout(idle); } if (gone || cancelled()) return; mark("programs"); if (!gone) unwatch ??= watch(r, pc, stage.group, world, cam);
+      if (!flight && !shared && T.outside() && T.surf()?.active) await Promise.race([callSurf(), new Promise((ok) => setTimeout(ok, 15000))]);
+      if (!flight) { settle(); if (!shared) for (let i = 0; i < 3 && !gone; i++) { await breath(); if (!gone) own.draw(); } step?.(1); window.setTimeout(() => { if (!gone && !cancelled()) about.crowd(); }, 900); return; }
       await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 12000))]); if (gone) return; mark("people"); if (!filmed) settle(); step?.(0.6); if (!gone) for (const one of [rigo, hero]) one.shadow(r); /* (each has a shade of their own, whose program can only be made by drawing it) */
       // (a few pictures along the way, unseen, with everybody in them: shapes, pictures and shadows are on the card when it starts. Where each thing had its stroke behind the title page, one from the middle does. The last is the one it begins with)
       const way = done ? [4, 0] : [6, 5, 4, 3, 2, 1, 0]; hold(true); try { for (const [k, i] of way.entries()) { if (gone) break; flying((i / 8) * ARRIVAL_SECONDS, !i); step?.(0.6 + (0.4 * k) / way.length); await moment(); } } finally { hold(false); } mark("first pictures"); if (filmed && !gone) { await Promise.race([needed(), new Promise((ok) => setTimeout(ok, 25000))]); settle(); mark("all programs"); } if (gone) return; const { town, rest } = behind(), first = town(); /* (a film's first second isn't the time for four hundred strokes) */ if (filmed) await first.catch(() => 0); void first.then(rest).catch((e) => { if (!(e instanceof Unwanted)) console.warn("behind the flight", e); });
@@ -397,13 +538,12 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
       } finally { only.off(); drive.drawn(); drive.marks.end(); guide.position.y = low; r.toneMapping = tone; r.toneMappingExposure = ev; r.shadowMap.enabled = on; r.shadowMap.type = type; r.setRenderTarget(target); }
       drew = cam; return true;
     },
-    dispose() { if (gone) return; gone = true; unwatch?.(); neighbours.dispose(); early?.dispose(); film?.dispose(); tight.dispose(); surfPace.hurry = false;
-      const tools = window as unknown as { __tight?: Squeezer }; if (tools.__tight === tight) delete tools.__tight;
+    dispose() { if (gone) return; gone = true; const ownsShared = !shared || shared.handedOff; unwatch?.(); neighbours.dispose(); early?.dispose(); if (ownsShared) { film?.dispose(); tight.dispose(); const tools = window as unknown as { __tight?: Squeezer }; if (tools.__tight === tight) delete tools.__tight; } surfPace.hurry = false;
       plane?.dispose();
       boards.dispose();
       cocos?.dispose();
-      pause.dispose(); lens?.dispose(); row?.dispose(); heard.dispose(); only.end(); if (mine) { mine.soft = 0; swing.free(mine); } rooms.dispose(); reel?.dispose(); grotto?.dispose(); surf?.dispose(); lot?.dispose(); pool?.dispose(); friend?.dispose(); strangers?.dispose(); gifts.dispose(); phone.dispose(); if (shore) shore.dispose(); else wet.dispose(); bather.dispose(); outing.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); life?.dispose(); about.dispose(); hero.dispose(); rigo.dispose(); stage.dispose(); },
-  }; const drawIt = own.draw, heard = hearing({ T, stage, hero, drive, rooms, feet, phone: !pc, grotto: () => !!grotto?.inside, away: () => !!surf?.on, under: () => !!shore?.below, eye: () => drew ?? cam }); /* (between two pictures a finished picture is made smaller, a phone has little room) */ const tight = ahead?.pack && !ahead.pack.over ? ahead.pack : new Squeezer(r, pc ? 4096 : 2048); (window as unknown as { __tight?: Squeezer }).__tight = tight; /* (tools/real/machine.mjs) */ let before = 0, rested = 0, packs = 0, slow = false, well = false; const eyeAt = new THREE.Vector3(), eyeTo = new THREE.Quaternion(); let eyeSince = 0; /* (since when the view has stood still) */ own.draw = () => { if (gone || r.domElement.width < 2 || r.domElement.height < 2) return false; if (well && ++packs % (tight.fast ? 1 : 3) === 0 && tight.tick() && slow) for (let i = 1; i < 16; i++) setTimeout(() => { if (!gone) tight.tick(); }, i * 9); /* (where a picture takes long, several steps between two. Before the drawing, not after it: some of its steps ask the graphics process something and wait for the answer, which comes at once as long as no new picture has been handed over) */ let ok = false; drawing(r); try { ok = count(drawIt()); } finally { drawing(null); } heard.after(ok); if (++rested % 20 === 0) { restBones(world); if (rooms.room) restBones(rooms.room.scene); } if (steps) { steps.frame(pictureTime(), ok && T.flight() === null && !T.talking() && !T.speaker(), tight.busy, PICTURE.page, PICTURE.wait, working()); row?.look(); if (BEAT.rest) { BEAT.unsure = working(); const e = drew ?? cam, now = performance.now(); if (eyeAt.distanceToSquared(e.position) > 1e-6 || 1 - Math.abs(eyeTo.dot(e.quaternion)) > 1e-8) { eyeAt.copy(e.position); eyeTo.copy(e.quaternion); eyeSince = now; } BEAT.still = now - eyeSince > 300 || (T.talking() && !T.speaker()); } } if (ok) { const now = performance.now(); slow = now - before > 200; trickle(now - before); before = now; } well = ok; return ok; };
+      if (ownsShared) pause.dispose(); lens?.dispose(); if (ownsShared) row?.dispose(); heard.dispose(); only.end(); if (mine) { mine.soft = 0; swing.free(mine); } if (ownsShared) rooms.dispose(); reel?.dispose(); grotto?.dispose(); surf?.dispose(); lot?.dispose(); pool?.dispose(); friend?.dispose(); strangers?.dispose(); if (ownsShared) { gifts.dispose(); phone.dispose(); } if (shore) shore.dispose(); else if (ownsShared) wet.dispose(); bather.dispose(); outing.dispose(); SEE.a.value.w = 0; WALKER.on.value = 0; drive.dispose(); life?.dispose(); about.dispose(); if (ownsShared) hero.dispose(); rigo.dispose(); stage.dispose(); },
+  }; const drawIt = own.draw, heard = hearing({ T, stage, hero, drive, rooms, feet, phone: !pc, grotto: () => !!grotto?.inside, away: () => !!surf?.on, under: () => !!shore?.below, eye: () => drew ?? cam }); /* (between two pictures a finished picture is made smaller, a phone has little room) */ const tight = shared?.tight ?? (ahead?.pack && !ahead.pack.over ? ahead.pack : new Squeezer(r, pc ? 4096 : 2048)); (window as unknown as { __tight?: Squeezer }).__tight = tight; /* (tools/real/machine.mjs) */ let before = 0, rested = 0, packs = 0, slow = false, well = false; const eyeAt = new THREE.Vector3(), eyeTo = new THREE.Quaternion(); let eyeSince = 0; /* (since when the view has stood still) */ own.draw = () => { if (gone || r.domElement.width < 2 || r.domElement.height < 2) return false; if (well && ++packs % (tight.fast ? 1 : 3) === 0 && tight.tick() && slow) for (let i = 1; i < 16; i++) setTimeout(() => { if (!gone) tight.tick(); }, i * 9); /* (where a picture takes long, several steps between two. Before the drawing, not after it: some of its steps ask the graphics process something and wait for the answer, which comes at once as long as no new picture has been handed over) */ let ok = false; drawing(r); try { ok = count(drawIt()); } finally { drawing(null); } heard.after(ok); if (++rested % 20 === 0) { restBones(world); if (rooms.room) restBones(rooms.room.scene); } if (steps) { steps.frame(pictureTime(), ok && T.flight() === null && !T.talking() && !T.speaker(), tight.busy, PICTURE.page, PICTURE.wait, working()); row?.look(); if (BEAT.rest) { BEAT.unsure = working(); const e = drew ?? cam, now = performance.now(); if (eyeAt.distanceToSquared(e.position) > 1e-6 || 1 - Math.abs(eyeTo.dot(e.quaternion)) > 1e-8) { eyeAt.copy(e.position); eyeTo.copy(e.quaternion); eyeSince = now; } BEAT.still = now - eyeSince > 300 || (T.talking() && !T.speaker()); } } if (ok) { const now = performance.now(); slow = now - before > 200; trickle(now - before); before = now; } well = ok; return ok; };
   /* (behind the waiting pictures and the flight's film, and in a tab nobody looks at, nothing is drawn: then as fast as it can. Beside the game only small steps, on a strong card too: a large one, ten milliseconds of the card's, made the picture beside it late, up to nine a second for as long as there was something left to do, above all while one ran and new things came) */ tight.rush(() => performance.now() - before > 250 && !resting());
   return own;
 }

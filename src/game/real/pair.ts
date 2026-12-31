@@ -15,9 +15,9 @@ export const HOME = new THREE.Vector3(124.5, 0.142, -1.4);
 const at = `${import.meta.env.BASE_URL}real/`;
 export async function rigoFor(r: THREE.WebGLRenderer, tier: Tier): Promise<Rigo> {
   const s = tier === "pc" ? "" : "-s", rigo = await makeRigo(r, tier, { shape: `${at}rigo.bin`, skin: `${at}skin${s}.webp`, relief: `${at}skin-h${s}.webp` });
-  rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; rigo.root.updateMatrixWorld(true); inCabin(rigo.root); slimMorphs(rigo.root); lean(rigo.root); return rigo;
+  rigo.own.open(r); rigo.root.position.copy(HOME); rigo.root.rotation.y = -Math.PI / 2; rigo.root.updateMatrixWorld(true); inCabin(rigo.root); slimMorphs(rigo.root); lean(rigo.root); return rigo;
 }
 export interface Learner { who: Who; hero: Hero; wet: Wet }
 export async function learnerFor(r: THREE.WebGLRenderer, tier: Tier, who: Who, field: Stage["field"]): Promise<Learner> {
-  const hero = await makeHero(r, tier, who, heroFiles(at, who), field), wet = new Wet(hero.root, [], new THREE.Vector3(...SUN_COLOR)); slimMorphs(hero.root); lean(hero.root); return { who, hero, wet };
+  const hero = await makeHero(r, tier, who, heroFiles(at, who), field), wet = new Wet(hero.root, [], new THREE.Vector3(...SUN_COLOR)); hero.own.open(r); slimMorphs(hero.root); lean(hero.root); return { who, hero, wet };
 }

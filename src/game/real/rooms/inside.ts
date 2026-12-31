@@ -31,6 +31,7 @@ import { ROOMS, hasRoom } from "./index";
 import { letters } from "./letters";
 import { Pads } from "./pads";
 import { PLANS, breath, createRoom, type Plan, type RoomStage } from "./room";
+import { contextEpoch } from "../thrift";
 import { unseen } from "../shaders/stroke";
 import { warm, watch } from "../shaders/warm";
 import { standstill } from "../line";
@@ -85,7 +86,7 @@ export class Inside {
   /** The room one has left goes once its door is well behind (its pictures and shapes are half of what a phone can hold). */
   private tidy(x: number, z: number) { if (!this.room || this.inn || this.opening) return; const d = DOORS.find((q) => q.id === this.room!.id); if (d ? Math.hypot(d.x - x, d.z - z) > 24 : true) this.drop(); }
   /** Has the room ready to be drawn (behind the door's fade); `all`: with everybody in it, however long that takes. */
-  prepare(id: string, all = false, retry = false): Promise<boolean> {
+  prepare(id: string, all = false, retry = false, wait?: number): Promise<boolean> {
     if (!this.has(id) || this.gone || (!retry && this.failed.has(id))) return Promise.resolve(false);
     if (this.opening?.id === id) return this.opening.done;
     this.opening?.cancel();
@@ -95,7 +96,7 @@ export class Inside {
     const stopped = new Promise<false>((ok) => { stop = () => { cancelled = true; ok(false); }; });
     const end = standstill(() => { console.warn("room took too long", id); stop(); }, 50000);
     const off = () => cancelled || this.gone;
-    const done = Promise.race([this.open(id, all, off, stopped), stopped]).catch((e) => {
+    const done = Promise.race([this.open(id, all, off, stopped, wait), stopped]).catch((e) => {
       if (!off() && !(e instanceof Unwanted)) console.warn("room", id, e); return false;
     }).then((ok) => {
       end();
@@ -114,28 +115,29 @@ export class Inside {
     else if (!this.opening && performance.now() >= next) void this.prepare(id, false, true);
     return true;
   }
-  private async open(id: string, all: boolean, off: () => boolean, stopped: Promise<false>): Promise<boolean> {
-    expectTalkers(this.tier, id); for (const d of this.expected) if (d !== id) expectTalkers(this.tier, d, false); this.expected.clear(); /* (whoever was expected behind other doors: not now) */ if (id === "museum") await import("../games/cinema").catch(() => 0); /* (its little cinema's hall is there as soon as the room is: marks.ts) */ if (off()) return false;
+  private async open(id: string, all: boolean, off: () => boolean, stopped: Promise<false>, wait?: number): Promise<boolean> {
+    const ep = contextEpoch(), dead = () => off() || ep !== contextEpoch();
+    expectTalkers(this.tier, id); for (const d of this.expected) if (d !== id) expectTalkers(this.tier, d, false); this.expected.clear(); /* (whoever was expected behind other doors: not now) */ if (id === "museum") await import("../games/cinema").catch(() => 0); /* (its little cinema's hall is there as soon as the room is: marks.ts) */ if (dead()) return false;
     let boards: Boards | undefined;
-    const m = await this.make(id, off); let folk: Folk | null = null, cast: Talkers | null = null, pads: Pads | null = null;
+    const m = await this.make(id, dead); let folk: Folk | null = null, cast: Talkers | null = null, pads: Pads | null = null;
     try {
-      if (off()) return false;
+      if (dead()) return false;
       if (this.source?.spots.some(s => s.zone === id)) boards = new Boards(m.scene, m.look, this.source, id, m.field);
       const sights = roomSights(m.set), desks = roomDesks(m.set, m.plan.boxes);
       const P = m.plan, wear = (id2: string) => standIn(id2), spots: Spot[] = [...(m.spec.people ?? guestsOf(id, P))]; /* (a list of its own: the stand-ins of an earlier visit must not stay in the room's) */ const stand = new Map<string, Spot>(); for (const n of P.npcs) { const s = wear(n.npc), sp: Spot = { who: s.who, x: n.x, z: n.z, rot: n.rot, move: s.move ?? (n.sit ? "sit" : "wait"), wear: s.wear as Spot["wear"], print: s.print, t: n.x * 3, ...(n.sit ? { seat: (n.seat ?? 0.5) - 0.035 } : {}) }; stand.set(n.npc, sp); spots.push(sp); } const s = this.tier === "pc" ? "" : "-s";
       const people = Folk.load({ shapes: `${this.at}folk${s}.bin`, man: `${this.at}man-skin.webp`, woman: `${this.at}woman-skin.webp` }, this.tier, spots, m.field ?? undefined, () => 0);
       const f = await Promise.race([people, stopped]);
-      if (!f) { void people.then((p) => p.dispose(), () => {}); return false; }
-      folk = f; if (off()) return false; m.scene.add(folk.group); m.people.at = folk.at; await breath(); if (off()) return false; cast = new Talkers(this.r, this.tier, m); await breath(); m.settle(); await breath();
-      if (off()) return false;
-      await Promise.race([cast.make(all ? Infinity : undefined).catch((e) => console.warn("cast", e)), stopped]);
-      if (off()) return false;
+      if (!f) { void people.then((p) => { if (ep === contextEpoch()) p.dispose(); }, () => {}); return false; }
+      folk = f; if (dead()) return false; m.scene.add(folk.group); m.people.at = folk.at; await breath(); if (dead()) return false; cast = new Talkers(this.r, this.tier, m); await breath(); m.settle(); await breath();
+      if (dead()) return false;
+      await Promise.race([cast.make(all ? Infinity : wait).catch((e) => console.warn("cast", e)), stopped]);
+      if (dead()) return false;
       pads = new Pads(spots.length + P.npcs.length + 8); m.scene.add(pads.mesh);
       // (every shader made before the first picture: the room's with its people, and the learner's in this room's light)
-      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam); if (off()) return false; await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam);
+      await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam, undefined, false, [], undefined, dead); if (dead()) return false; await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam, undefined, false, [], undefined, dead);
       // Maple Harbor phones also need the uploads spread over pictures on foot, after the flight.
-      if (paced() || (EDITION.id === "en" && this.tier === "phone")) for (const q of [m.scene, this.hero.root]) await unseen(this.r, this.tier === "pc", q, m.scene, this.cam, true, off);
-      if (off()) return false;
+      if (paced() || (EDITION.id === "en" && this.tier === "phone")) for (const q of [m.scene, this.hero.root]) await unseen(this.r, this.tier === "pc", q, m.scene, this.cam, true, dead);
+      if (dead()) return false;
       const meter = new Meter(m.field, m.plan.w, m.plan.d);
       this.drop();
       if (!this.blocked.has(id)) { this.blocked.add(id); /* (one walks round those who stand there, too) */ const B = [...m.set.solids, ...(m.spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]; const stands = m.spec.stands; const own = EDITION.id === "en" ? m.plan : undefined; /* (Puerto Colibrí's rooms are the game's own, wall for wall) */ if (B.length || own) this.tell.set(id, () => this.block(id, B, stands, own)); /* (told as one comes in: the game builds its own room for it) */ }
@@ -144,7 +146,7 @@ export class Inside {
       this.room = m; this.sights = sights; this.desks = desks; this.stand = stand; this.folk = folk; this.cast = cast; this.pads = pads; this.meter = meter;
       return true;
     } finally {
-      if (this.room !== m) { boards?.dispose(); pads?.dispose(); cast?.dispose(); folk?.dispose(); m.dispose(); }
+      if (this.room !== m && ep === contextEpoch()) { boards?.dispose(); pads?.dispose(); cast?.dispose(); folk?.dispose(); m.dispose(); }
     }
   }
   private async make(id: string, off: () => boolean) { await letters(this.at); if (off()) throw new Unwanted(); const spec: RoomSpec = await ROOMS[id](), u = this.urls(id); return createRoom(this.r, this.tier, spec, u, this.time, off); }
@@ -165,13 +167,14 @@ export class Inside {
       if (this.scenes.get(id) !== it) return;
       console.warn("game", id, e); this.unavailable.add(id); this.scenes.delete(id); if (this.scene === it) this.scene = null;
     };
+    const ep = contextEpoch();
     let pending: Scene | null = null;
     const timer = setTimeout(() => { it.cancel?.(); failed(new Error("game took too long")); }, 60000);
-    it.cancel = () => { clearTimeout(timer); pending?.dispose(); pending = null; };
+    it.cancel = () => { clearTimeout(timer); if (ep === contextEpoch()) pending?.dispose(); pending = null; };
     void GAMES[id].make({ r: this.r, tier: this.tier, at: this.at, room: R, hero: this.hero, cast, time: this.time, folk: this.folk }).then(async (s) => {
-      if (this.scenes.get(id) !== it) { s.dispose(); void s.ready.catch(() => {}); return; }
+      if (this.scenes.get(id) !== it || ep !== contextEpoch()) { if (ep === contextEpoch()) s.dispose(); void s.ready.catch(() => {}); return; }
       pending = s; await s.ready;
-      if (this.scenes.get(id) === it) { it.s = s; pending = null; }
+      if (this.scenes.get(id) === it && ep === contextEpoch()) { it.s = s; pending = null; }
     }).catch(failed).finally(() => { it.cancel?.(); delete it.cancel; });
     return it;
   }

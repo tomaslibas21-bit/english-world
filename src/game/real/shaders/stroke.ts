@@ -30,10 +30,12 @@ function picture(r: THREE.WebGLRenderer, pc: boolean, scene: THREE.Scene, cam: T
   }
 }
 const program = (r: THREE.WebGLRenderer, m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram, ready = (r: THREE.WebGLRenderer, m: THREE.Material) => !!program(r, m)?.isReady();
-/** programs that have drawn into the computers' film: the card has its own code for them */ const made = new WeakSet<object>();
+/** programs that have drawn into the computers' film: the card has its own code for them */ let made = new WeakSet<object>(), epoch = 0;
+const resetStroke = () => { epoch++; made = new WeakSet(); anew(resetStroke); };
+anew(resetStroke);
 function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): Generator<void, void> {
-  const done = had_(scene), L: Drawn[] = []; what.traverse((o) => { const q = o as Drawn; if ((q.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && !done.has(o)) L.push(q); });
-  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o])); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!made.has(p)) { made.add(p); fresh = true; } } if (fresh) heavy(); } yield; }
+  const ep = epoch, done = had_(scene), L: Drawn[] = []; what.traverse((o) => { const q = o as Drawn; if ((q.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && !done.has(o)) L.push(q); });
+  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (ep !== epoch || r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o])); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!made.has(p)) { made.add(p); fresh = true; } } if (fresh) heavy(); } yield; }
 }
 /** Whether a thing had its stroke and is still as it was then: its program needn't be asked for again. */
 export const stroked = (r: THREE.WebGLRenderer, scene: THREE.Object3D) => { const done = had_(scene); return (o: THREE.Object3D) => done.has(o) && [(o as THREE.Mesh).material].flat().every((m) => (r.properties.get(m) as { __version?: number }).__version === m.version && ready(r, m)); };
@@ -43,16 +45,17 @@ export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D
 let lamp: THREE.DirectionalLight | null = null;
 /** The programs of a light's shade can't be asked for, only drawing makes them: so whatever under `what` throws one gets a stroke in a small picture of that kind as well. */
 export function* shadeStrokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): Generator<void, void> {
+  const ep = epoch;
   if (!lamp) { const l = (lamp = new THREE.DirectionalLight()), s = l.shadow; l.position.set(0, 90, 0); l.castShadow = true; s.mapSize.set(8, 8); Object.assign(s.camera, { near: 1, far: 200 }); s.autoUpdate = false; thinShadow(s); l.updateMatrixWorld(); l.target.updateMatrixWorld(); }
   anew(() => { lamp?.shadow.map?.depthTexture?.dispose(); lamp?.shadow.map?.dispose(); if (lamp) lamp.shadow.map = null; });
   const l = lamp, done = had_(l), few = { visible: true, layers: { test: () => false }, children: [] as THREE.Object3D[] }, draw = (r.shadowMap as unknown as { render(l: unknown[], s: unknown, c: unknown): void }).render, L: Drawn[] = []; what.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.castShadow && !done.has(o)) L.push(o as Drawn); });
-  if (L.length) shades(r); for (const o of L) { if (r.getContext().isContextLost()) return; done.add(o); few.children = [o]; l.shadow.needsUpdate = true; alone(o, cam, () => picture(r, pc, scene, cam, [], () => draw.call(r.shadowMap, [l], few, cam))); bare(r, l.shadow.map as THREE.WebGLRenderTarget | null); yield; }
+  if (L.length) shades(r); for (const o of L) { if (ep !== epoch || r.getContext().isContextLost()) return; done.add(o); few.children = [o]; l.shadow.needsUpdate = true; alone(o, cam, () => picture(r, pc, scene, cam, [], () => draw.call(r.shadowMap, [l], few, cam))); bare(r, l.shadow.map as THREE.WebGLRenderTarget | null); yield; }
 }
 /** The same for a scene without lights that is drawn into a picture of its own, `into`: the shade of whoever moves, with one plain material for all of them (stage.ts, `moveShade`; `depth`: its colours are let go), or the town from above (green/grass.ts), which hands over all its shapes at once else. */
 export function* plainStrokes(r: THREE.WebGLRenderer, all: THREE.Scene, into: THREE.WebGLRenderTarget, cam: THREE.Camera, depth = false): Generator<void, void> {
-  const done = had_(all), L: Drawn[] = []; all.traverse((o) => { if ((o as THREE.Mesh).isMesh && !done.has(o)) L.push(o as Drawn); });
+  const ep = epoch, done = had_(all), L: Drawn[] = []; all.traverse((o) => { if ((o as THREE.Mesh).isMesh && !done.has(o)) L.push(o as Drawn); });
   for (const o of L) {
-    if (r.getContext().isContextLost()) return; done.add(o); const t = r.getRenderTarget(), on = r.shadowMap.enabled, clear = r.autoClear, kids = all.children; r.shadowMap.enabled = r.autoClear = false; r.setRenderTarget(into); all.children = [o];
+    if (ep !== epoch || r.getContext().isContextLost()) return; done.add(o); const t = r.getRenderTarget(), on = r.shadowMap.enabled, clear = r.autoClear, kids = all.children; r.shadowMap.enabled = r.autoClear = false; r.setRenderTarget(into); all.children = [o];
     try { alone(o, cam, () => r.render(all, cam)); } finally { all.children = kids; r.setRenderTarget(t); r.shadowMap.enabled = on; r.autoClear = clear; } if (depth) bare(r, into); yield;
   }
 }
