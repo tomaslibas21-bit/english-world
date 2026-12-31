@@ -24,7 +24,7 @@ import { RoomSet, type RoomSpec, type Side } from "@/game/real/rooms/set";
 import { roomWear } from "@/game/real/rooms/wear";
 import { grimeOf } from "@/game/real/rooms/grime";
 import { glancing, lookRound } from "@/game/real/glance";
-import { loadPicture, pictureBeside, THRIFT, briefly, sheetOnce, slim, thinShadow } from "@/game/real/thrift";
+import { anew, loadPicture, pictureBeside, THRIFT, briefly, sheetOnce, slim, thinShadow } from "@/game/real/thrift";
 import { atOnce, bits, Unwanted } from "@/game/real/turns";
 
 /** How light people are in a room, at most: its middle light times how far the eye is open. (In some rooms the eye is wide open because walls and floor are drawn with less contrast
@@ -147,6 +147,11 @@ export function roomGround(P: Plan, h: number, more: number[][], walls: number[]
 
 /** How much brighter the street is in what shines than one sees it through the glass: a window in the floor, in a varnished table, in a bottle. */
 const MIRRORED = 3.2;
+/** What turns a look round into something that mirrors, one for all rooms: with one for each its programs were made anew at every door, and the page stood still for them, on a busy laptop 0.12 to 0.32 seconds. */
+let mirror: { r: THREE.WebGLRenderer; pm: THREE.PMREMGenerator } | null = null;
+function mirrors(r: THREE.WebGLRenderer) { if (mirror?.r !== r) { mirror = { r, pm: new THREE.PMREMGenerator(r) }; anew(() => { mirror = null; }); } return mirror.pm; }
+/** (its picture in between, 25 MB, goes; it comes back by itself) */
+const rested = (pm: THREE.PMREMGenerator) => { (pm as unknown as { _pingPongRenderTarget: THREE.WebGLRenderTarget | null })._pingPongRenderTarget?.dispose(); };
 export { breath, warm } from "@/game/real/shaders/warm";
 /** The shapes alone, as they are baked (tools/real/room_bake.py) and drawn. */
 export function buildRoom(spec: RoomSpec): RoomSet { return atOnce(putTogether(spec)); }
@@ -201,7 +206,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   for (const t of [light, ...views]) if (t) loose(2, t);
   for (const t of [light, ...views, ...Object.values(sheets)]) if (t) { if (off?.()) throw new Unwanted(); renderer.initTexture(t); await breath(); }
   // ---- what shines mirrors the room itself
-  const pm = new THREE.PMREMGenerator(renderer), dim = new THREE.Scene(), C = pc ? 512 : 256; dim.background = new THREE.Color(0.32, 0.27, 0.21); const curve = renderer.toneMapping;
+  const pm = mirrors(renderer), dim = new THREE.Scene(), C = pc ? 512 : 256; dim.background = new THREE.Color(0.32, 0.27, 0.21); const curve = renderer.toneMapping;
   const early = !pc && (spec.id === "market" || spec.id === "trattoria");
   let first: THREE.WebGLRenderTarget | undefined, cube: THREE.WebGLCubeRenderTarget | undefined, env: THREE.WebGLRenderTarget;
   try {
@@ -232,7 +237,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; await bits(pc ? lookRound(renderer, scene, eye, true) : glancing(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view")), off); bright.value = 1; scene.remove(eye); await breath();
   if (off?.()) throw new Unwanted();
   renderer.toneMapping = THREE.NoToneMapping; env = pm.fromCubemap(cube.texture); scene.environment = env.texture;
-  } finally { renderer.toneMapping = curve; first?.dispose(); cube?.dispose(); pm.dispose(); }
+  } finally { renderer.toneMapping = curve; first?.dispose(); cube?.dispose(); rested(pm); }
   release = () => { env.dispose(); clearRoom(); };
   // On the computer the six views have already drawn the fixed sun shadow at full size.
   // Reuse it in the big halls and keep any early shadow on phones.

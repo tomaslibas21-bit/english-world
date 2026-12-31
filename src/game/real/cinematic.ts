@@ -50,7 +50,7 @@ import { ARRIVAL_SECONDS, arrivalAt } from "./arrival";
 import { stroked, unseen } from "./shaders/stroke";
 import { breath, foresee, warm, warmed, watch } from "./shaders/warm";
 import { working } from "./line";
-import { Unwanted, before as beforePicture, calm, filming, frameSeconds, hold, mark, moment, moving, onWay, resting } from "./turns";
+import { Unwanted, before as beforePicture, calm, filming, frameSeconds, hold, mark, moment, moving, onWay, resting, type Later } from "./turns";
 import { forget, needed, prewarm, settle, trickle } from "./shaders/prewarm";
 import { Melt } from "./melt";
 import { useStore } from "../../state/store";
@@ -187,10 +187,10 @@ export async function cinematic(T: TownView): Promise<Cinematic> {
   T.signal?.addEventListener("abort", dispose);
   c.addEventListener("webglcontextlost", lost); c.addEventListener("webglcontextrestored", back);
   try { live = await make(); } catch (e) { dispose(); throw e; }
-  return { notice: NOTICE, arrival: ARRIVAL_SECONDS - 0.4, due: (t) => BEAT.due(t), beat: () => BEAT.ms, ahead: (on) => live?.ahead(on) ?? false, show: () => { const ok = live?.show() ?? false; if (ok) solidPicture(T.renderer); return ok; }, waiting: () => live?.waiting() ?? false, draw: () => { const ok = live?.draw() ?? false; if (ok) { if (!live?.waiting()) solidPicture(T.renderer); if (T.flight() === null) melt.go(); else if (useStore.getState().hud.fade > 0) melt.keep(c); } return ok; }, room: (id) => live?.room(id) ?? false, others: (id) => live?.others(id) ?? [], guests: (id) => live?.guests(id) ?? null, staff: (id) => live?.staff(id), prepare: async (id, all) => { const end = all || live?.ready(id) ? null : doors.door(id, () => useStore.getState().hud.fade > 0); try { return (await live?.prepare(id, all)) ?? false; } finally { end?.(); } }, ready: (id, who) => live?.ready(id, who) ?? id === "town", rehearse: async (step, film) => { await live?.rehearse(step, film); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, ratio: () => live?.ratio() ?? null, roads: (nav, doors) => feet.roads(nav, doors), dispose };
+  return { notice: NOTICE, arrival: ARRIVAL_SECONDS - 0.4, due: (t) => BEAT.due(t), beat: () => BEAT.ms, ahead: (on) => live?.ahead(on) ?? false, show: () => { const ok = live?.show() ?? false; if (ok) solidPicture(T.renderer); return ok; }, waiting: () => live?.waiting() ?? false, draw: () => { const ok = live?.draw() ?? false; if (ok) { if (!live?.waiting()) solidPicture(T.renderer); if (T.flight() === null) melt.go(); else if (useStore.getState().hud.fade > 0) melt.keep(c); } return ok; }, room: (id) => live?.room(id) ?? false, others: (id) => live?.others(id) ?? [], guests: (id) => live?.guests(id) ?? null, staff: (id) => live?.staff(id), prepare: async (id, all) => { const end = all || (id === "town" ? live?.street?.() ?? true : live?.ready(id)) ? null : doors.door(id === "town" ? "town-square" : id, () => useStore.getState().hud.fade > 0); try { return (await live?.prepare(id, all)) ?? false; } finally { end?.(); } }, ready: (id, who) => live?.ready(id, who) ?? id === "town", rehearse: async (step, film) => { await live?.rehearse(step, film); }, eye: () => live?.eye() ?? null, feet: (p) => (feet.here(p.x, p.z) ? feet : null), hop: feet.hop, ratio: () => live?.ratio() ?? null, roads: (nav, doors) => feet.roads(nav, doors), dispose };
 }
 
-type Drawing = Omit<Cinematic, "notice" | "arrival" | "due" | "beat" | "feet" | "hop" | "roads">;
+type Drawing = Omit<Cinematic, "notice" | "arrival" | "due" | "beat" | "feet" | "hop" | "roads"> & { /** whether everything of the street has been made ready (for whoever began in a room) */ street?(): boolean };
 interface SharedRoom {
   early: SharedEarly;
   source: BoardSource;
@@ -410,13 +410,16 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
     was.set(1e6, 0, 0); return true;
   };
   /** What the flight shows only near its end, or not at all, gets ready while it is on: whatever hasn't been drawn yet, Don Rigo, the airport, and then the learner for the street. (Behind the title page all of it is done before.) */
-  const behind = () => {
-    const off = () => gone, ready = async (o: THREE.Object3D) => { if (gone) return; await warm(r, pc, o, world, cam); if (!gone) await unseen(r, pc, o, world, cam, true, off); };
+  const behind = (later?: Later) => {
+    const off = () => gone, ready = async (o: THREE.Object3D) => { if (gone) return; await warm(r, pc, o, world, cam, undefined, false, [], undefined, off, later); if (!gone) await unseen(r, pc, o, world, cam, true, off, later); };
     return {
-      town: async () => { await unseen(r, pc, stage.group, world, cam, true, off); mark("behind: the town"); await ready(rigo.root); mark("behind: Rigo"); },
+      town: async () => { await unseen(r, pc, stage.group, world, cam, true, off, later); mark("behind: the town"); await ready(rigo.root); mark("behind: Rigo"); },
       rest: async () => { if (!gone && T.flight() !== null) await rooms.prepare("airport", true); mark("behind: the airport"); await ready(hero.root); if (!gone) for (const o of await drive.cars()) await ready(o); mark("behind: the learner, the cars"); },
     };
   };
+  /** The street for whoever begins in a room: each thing out there, Don Rigo, the learner and the cars get their programs and a stroke while they stand or talk inside. Who goes out sooner sees the soft picture until it is through.
+   *  (Else the first picture of the street made all that was missing, in one piece: up to ten seconds of dark on a busy laptop.) */
+  let leaving = false, paved = false, paving: Promise<void> | null = null; const pave = () => (paving ??= (async () => { const { town, rest } = behind(() => moving() && !leaving); await town(); await rest(); await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 8000))]); })().catch((e) => { if (!gone && !(e instanceof Unwanted)) console.warn("the street", e); }).then(() => { paved = true; }));
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet shows its soft picture (ui/pause.ts), never a moment of the drawn look. But nobody waits for ever: after twenty seconds the game draws its own until ours is there. */
   const pause = shared?.pause ?? new Pause(r.domElement, at), waiting = (place = "") => { if (!pause.wait(place)) return false; night(); return true; };
@@ -448,7 +451,7 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
       const cap = r.capabilities.maxTextureSize / Math.max(1, size.x, size.y);
       return steps ? Math.min(cap, steps.ratio) : r.getPixelRatio() > cap ? cap : null;
     },
-    others: (id) => (rooms.room?.id === id ? rooms.others() : []), room: (id) => rooms.has(id), guests: (id) => (EDITION.id === "en" && rooms.room?.id === id ? rooms.room.spec.people ?? rooms.room.plan.people : null), staff: (id) => (rooms.room?.id === id ? rooms.room.spec.staff : undefined), prepare: (id, all) => { if (all) filming(false); /* (somebody waits for it) */ return rooms.prepare(id, all); }, ready: (id, who) => (id === "town" ? who === "vinnie" || !!folk || peopled : (rooms.room?.id === id && !(who && rooms.due(who))) || rooms.failed.has(id)), eye: () => drew,
+    others: (id) => (rooms.room?.id === id ? rooms.others() : []), room: (id) => rooms.has(id), guests: (id) => (EDITION.id === "en" && rooms.room?.id === id ? rooms.room.spec.people ?? rooms.room.plan.people : null), staff: (id) => (rooms.room?.id === id ? rooms.room.spec.staff : undefined), street: () => paved, prepare: (id, all) => { if (id === "town") { if (paved) return Promise.resolve(true); leaving = true; return pave().then(() => true); } if (all) filming(false); /* (somebody waits for it) */ return rooms.prepare(id, all); }, ready: (id, who) => (id === "town" ? who === "vinnie" || !!folk || peopled : (rooms.room?.id === id && !(who && rooms.due(who))) || rooms.failed.has(id)), eye: () => drew,
     async rehearse(step, filmed) {
       { const p = T.player().getWorldPosition(v); if (T.outside() && isWest(p.x, p.z)) await Promise.race([outing.call(), new Promise((ok) => setTimeout(ok, 40000))]); } // (put down out there at once)
       // (the programs of the town are made beside the page; meanwhile the room one is in is got ready. On the first flight nobody waits for what it doesn't show: Don Rigo is seen after sixteen seconds, the learner and the airport not at all, `behind`)
@@ -457,10 +460,10 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
       /* (programs that were never made before take seconds in which the page has nothing to do: then the airport is begun) */ const idle = flight ? window.setTimeout(() => void crowd.then(() => { if (!gone && T.flight() !== null) void rooms.prepare("airport", true); }), 1500) : 0;
       mark("built"); try { await programs; if (gone || cancelled()) return; const had0 = stroked(r, world); await warm(r, pc, world, world, cam, (k) => step?.(k * 0.5), false, flight ? [rigo.root, hero.root] : [], (o) => had0(o) || warmed(r, o), () => gone || cancelled()); } finally { clearTimeout(idle); } if (gone || cancelled()) return; mark("programs"); if (!gone) unwatch ??= watch(r, pc, stage.group, world, cam);
       if (!flight && !shared && T.outside() && T.surf()?.active) await Promise.race([callSurf(), new Promise((ok) => setTimeout(ok, 15000))]);
-      if (!flight) { settle(); if (!shared) for (let i = 0; i < 3 && !gone; i++) { await breath(); if (!gone) own.draw(); } step?.(1); window.setTimeout(() => { if (!gone && !cancelled()) about.crowd(); }, 900); return; }
+      if (!flight) { settle(); if (!shared) for (let i = 0; i < 3 && !gone; i++) { await breath(); if (!gone) own.draw(); } step?.(1); window.setTimeout(() => { if (!gone && !cancelled()) about.crowd(); }, 900); if (T.outside()) paved = true; else window.setTimeout(() => { if (!gone && !cancelled()) void pave(); }, 2500); return; }
       await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 12000))]); if (gone) return; mark("people"); if (!filmed) settle(); step?.(0.6); if (!gone) for (const one of [rigo, hero]) one.shadow(r); /* (each has a shade of their own, whose program can only be made by drawing it) */
       // (a few pictures along the way, unseen, with everybody in them: shapes, pictures and shadows are on the card when it starts. Where each thing had its stroke behind the title page, one from the middle does. The last is the one it begins with)
-      const way = done ? [4, 0] : [6, 5, 4, 3, 2, 1, 0]; hold(true); try { for (const [k, i] of way.entries()) { if (gone) break; flying((i / 8) * ARRIVAL_SECONDS, !i); step?.(0.6 + (0.4 * k) / way.length); await moment(); } } finally { hold(false); } mark("first pictures"); if (filmed && !gone) { await Promise.race([needed(), new Promise((ok) => setTimeout(ok, 25000))]); settle(); mark("all programs"); } if (gone) return; const { town, rest } = behind(), first = town(); /* (a film's first second isn't the time for four hundred strokes) */ if (filmed) await first.catch(() => 0); void first.then(rest).catch((e) => { if (!(e instanceof Unwanted)) console.warn("behind the flight", e); });
+      const way = done ? [4, 0] : [6, 5, 4, 3, 2, 1, 0]; hold(true); try { for (const [k, i] of way.entries()) { if (gone) break; flying((i / 8) * ARRIVAL_SECONDS, !i); step?.(0.6 + (0.4 * k) / way.length); await moment(); } } finally { hold(false); } mark("first pictures"); if (filmed && !gone) { await Promise.race([needed(), new Promise((ok) => setTimeout(ok, 25000))]); settle(); mark("all programs"); } if (gone) return; const { town, rest } = behind(), first = town(); /* (a film's first second isn't the time for four hundred strokes) */ if (filmed) await first.catch(() => 0); paving = first.then(rest).catch((e) => { if (!(e instanceof Unwanted)) console.warn("behind the flight", e); }).then(() => { paved = true; });
     },
     draw() {
       const tow = T.plane();
