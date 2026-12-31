@@ -100,7 +100,7 @@ export class PreparedRoad {
     const model = carModelEntry(this.source.model ?? TAXI.model);
     const view = this.view = new RoadView(this.source.mesh, rideSize(this.source), model, this.exit);
     view.prepareDeparture(this.host.environment());
-    const gate = this.gate = new Gate(FIRST_GATE, this.first, view.gateMaterial);
+    const gate = this.gate = new Gate(FIRST_GATE, this.first, view.gateMaterial, IS_CINEMATIC);
     view.scene.add(track.group, gate.mesh);
     view.stream(track, 0, 0, true);
     this.warming = view.models.then(async () => {
@@ -423,7 +423,7 @@ export class RoadMode {
     const arch = approach.distance;
     if (run.gate) run.gate.place(arch, prompt);
     else {
-      run.gate = new Gate(arch, prompt, view.gateMaterial);
+      run.gate = new Gate(arch, prompt, view.gateMaterial, IS_CINEMATIC);
       view.scene.add(run.gate.mesh);
     }
     run.track.scheduleFeedback(arch, score.total, car.s);
