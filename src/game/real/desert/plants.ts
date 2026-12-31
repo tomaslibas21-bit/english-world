@@ -38,7 +38,7 @@ export const DESERT_TWIGS = TWIGS;
 
 // ---- shapes
 export interface Version { leaf?: Shape; wood?: Shape }
-export interface Sort { lods: Version[]; reach: number[]; picture?: Version; big?: boolean; bark?: string; /** which version throws its shade (near, far off) */ shade: [number, number] }
+export interface Sort { lods: Version[]; reach: number[]; picture?: Version; big?: boolean; bark?: string; /** seen from afar: how much less light comes through it than through leaves (Subject.dull) */ dull?: number; /** which version throws its shade (near, far off) */ shade: [number, number] }
 const still: Sway = [0, 0, 0, 0], GREEN: RGB = [0.215, 0.255, 0.125];
 /** A fluted column along a path, its end rounded. `q`: 2 every rib a ridge, 1 a few sides, 0 five. */
 function column(s: Shape, path: V3[], R: number, ribs: number, q: number, c: RGB, open = 1, foot = 0.85) {
@@ -88,15 +88,15 @@ const TREES: Record<"mesquite" | "verde", TreeKind> = {
 /** Every kind of plant, how finely it is drawn from where (metres), by tier. */
 export function sorts(tier: Tier): Record<string, Sort> {
   const pc = tier === "pc", far = pc ? [16, 46] : [8, 22], S: Record<string, Sort> = {}, r2 = (a: number, b: number) => [pc ? a : a * 0.5, pc ? b : b * 0.45];
-  for (let i = 0; i < 3; i++) S["cardon" + i] = { lods: [cardon(i, 2), cardon(i, 1), cardon(i, 0)].slice(pc ? 0 : 0), reach: [pc ? 34 : 16, pc ? 90 : 42, pc ? 210 : 110], picture: cardon(i, 2), big: true, bark: "cactus", shade: [1, 2] };
-  for (let i = 0; i < 2; i++) S["organ" + i] = { lods: [organ(i, 2), organ(i, 1), organ(i, 0)], reach: [pc ? 24 : 11, pc ? 62 : 30, pc ? 120 : 60], picture: organ(i, 2), big: true, bark: "cactus", shade: [1, 2] };
-  for (let i = 0; i < 2; i++) S["pear" + i] = { lods: [pear(i, 2), pear(i, 0)], reach: r2(26, 70), picture: pear(i, 2), shade: [1, 1] };
-  S.barrel = { lods: [barrel(1, 2), barrel(1, 0)], reach: r2(16, 45), picture: barrel(1, 2), bark: "cactus", shade: [1, 1] };
+  for (let i = 0; i < 3; i++) S["cardon" + i] = { lods: [cardon(i, 2), cardon(i, 1), cardon(i, 0)].slice(pc ? 0 : 0), reach: [pc ? 34 : 16, pc ? 90 : 42, pc ? 210 : 110], picture: cardon(i, 2), big: true, bark: "cactus", dull: 1, shade: [1, 2] };
+  for (let i = 0; i < 2; i++) S["organ" + i] = { lods: [organ(i, 2), organ(i, 1), organ(i, 0)], reach: [pc ? 24 : 11, pc ? 62 : 30, pc ? 120 : 60], picture: organ(i, 2), big: true, bark: "cactus", dull: 1, shade: [1, 2] };
+  for (let i = 0; i < 2; i++) S["pear" + i] = { lods: [pear(i, 2), pear(i, 0)], reach: r2(26, 70), picture: pear(i, 2), dull: 1, shade: [1, 1] };
+  S.barrel = { lods: [barrel(1, 2), barrel(1, 0)], reach: r2(16, 45), picture: barrel(1, 2), bark: "cactus", dull: 1, shade: [1, 1] };
   for (let i = 0; i < 2; i++) S["ocotillo" + i] = { lods: [ocotillo(i, 2), ocotillo(i, 1)], reach: r2(26, 80), picture: ocotillo(i, 2), big: true, shade: [1, 1] };
-  for (let i = 0; i < 2; i++) S["agave" + i] = { lods: [agave(i, true), agave(i, false)], reach: r2(18, 60), picture: agave(i, true), big: i === 1, shade: [1, 1] };
+  for (let i = 0; i < 2; i++) S["agave" + i] = { lods: [agave(i, true), agave(i, false)], reach: r2(18, 60), picture: agave(i, true), big: i === 1, dull: 0.7, shade: [1, 1] };
   for (let i = 0; i < 2; i++) S["yucca" + i] = { lods: [yucca(i, 2), yucca(i, 1), yucca(i, 0)], reach: pc ? [16, 44, 90] : [8, 22, 45], picture: yucca(i, 2), big: true, bark: "wood", shade: [2, 2] };
   for (const [n, K, b] of [["mesquite", TREES.mesquite, "wood"], ["verde", TREES.verde, "green"]] as const) { const T = grow("flame", n.length * 3 + 1, K); S[n] = { lods: [{ leaf: leaves(T, pc ? 1 : 1.7, pc), wood: wood(T, 0.012, 9) }, { leaf: leaves(T, pc ? 2.6 : 4, false), wood: wood(T, 0.03, 6) }, { leaf: leaves(T, pc ? 6 : 9, false), wood: wood(T, 0.055, 4) }], reach: pc ? [24, 62, 130] : [10, 28, 62], picture: { leaf: leaves(T, 1, false), wood: wood(T, 0.016, 7) }, big: true, bark: b, shade: [2, 2] }; }
-  for (const n of ["creosote", "brittle", "scrub"]) S[n] = { lods: [{ leaf: bush(BUSH[n], 3, pc ? 1 : 1.7, pc) }, { leaf: bush(BUSH[n], 3, pc ? 3.2 : 5, false) }], reach: n === "brittle" ? r2(14, 34) : far, picture: { leaf: bush(BUSH[n], 3, 1, false) }, shade: [1, 1] };
+  for (const n of ["creosote", "brittle", "scrub"]) S[n] = { lods: [{ leaf: bush(BUSH[n], 3, pc ? 1 : 1.7, pc) }, { leaf: bush(BUSH[n], 3, pc ? 3.2 : 5, false) }], reach: n === "brittle" ? r2(14, 34) : far, picture: { leaf: bush(BUSH[n], 3, 1, false) }, dull: n === "brittle" ? 1 : 0, shade: [1, 1] };
   S.creosote2 = { lods: [{ leaf: bush({ ...BUSH.creosote, w: 1.2, h: 1.05 }, 8, pc ? 1 : 1.7, pc) }, { leaf: bush({ ...BUSH.creosote, w: 1.2, h: 1.05 }, 8, pc ? 3.2 : 5, false) }], reach: far, picture: { leaf: bush({ ...BUSH.creosote, w: 1.2, h: 1.05 }, 8, 1, false) }, shade: [1, 1] };
   S.grass = { lods: [tuft(1, SPRIG.grass, 4, 0.5)], reach: [pc ? 75 : 38], shade: [0, 0] }; S.tall = { lods: [tuft(2, SPRIG.reed, 4, 0.85)], reach: [pc ? 95 : 48], shade: [0, 0] }; S.tumble = { lods: [tumble(9)], reach: [pc ? 140 : 70], shade: [0, 0] }; return S;
 }
