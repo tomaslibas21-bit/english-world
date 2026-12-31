@@ -3,7 +3,7 @@
 // blocks a tap on the town. Its colours are the game's own variables, so it follows a course's theme (styles.css
 // `.coach`). The same words are listed under "Kaip žaisti?" (Panels.tsx Help: `coachWords`).
 import { useEffect, useState } from "react";
-import { useStore, type HudState } from "../state/store";
+import { useStore } from "../state/store";
 import { coach, type CoachStep } from "../game/coach";
 import { useRadio } from "../radio";
 import { Icon, type IconName } from "./icons";
@@ -27,36 +27,35 @@ export function coachWords(step: CoachStep, touch: boolean): [string, string] {
   }
 }
 
-export function Guide({ visible, portrait, walking, namedTalk, photoDock = false }: { visible: boolean; portrait: boolean; walking: boolean; namedTalk: boolean; photoDock?: boolean }) {
+export function Guide({ visible, compact = false, photoDock = false }: { visible: boolean; compact?: boolean; photoDock?: boolean }) {
   const c = useStore((s) => s.hud.coach);
   const touch = useStore((s) => s.hud.showTouch);
   const radioOn = useRadio((s) => s.on);
   // the radio's hint is done when the radio is switched on (by its button or R)
   useEffect(() => { if (radioOn) coach.did("radio"); }, [radioOn, c?.step]);
-  if (!c) return null;
-  const { step } = c;
-  const compact = photoDock || portrait && ((namedTalk && (walking || (step !== "walk" && step !== "list")))
-    || (walking && (step === "run" || step === "jump" || step === "radio")));
-  return <GuideCard key={`${step}-${photoDock}`} c={c} visible={visible} touch={touch} compact={compact} photoDock={photoDock} />;
+  return c && <GuideCard key={`${c.step}-${photoDock}`} {...c} visible={visible} touch={touch} compact={compact || photoDock} photoDock={photoDock} />;
 }
 
-function GuideCard({ c, visible, touch, compact, photoDock }: { c: NonNullable<HudState["coach"]>; visible: boolean; touch: boolean; compact: boolean; photoDock: boolean }) {
+function GuideCard({ step, ok, visible, touch, compact, photoDock }: { step: CoachStep; ok: boolean; visible: boolean; touch: boolean; compact: boolean; photoDock: boolean }) {
   const [expanded, setExpanded] = useState(false);
   if (!visible) return null;
-  const [title, body] = coachWords(c.step, touch);
-  const icon = <span className="coach-icon" aria-hidden><Icon name={c.ok ? "check" : COACH_ICON[c.step]} size={24} strokeWidth={2} /></span>;
+  const [title, body] = coachWords(step, touch);
+  const icon = <span className="coach-icon" aria-hidden><Icon name={ok ? "check" : COACH_ICON[step]} size={24} strokeWidth={2} /></span>;
   return (
-    <div className={"coach" + (c.ok ? " ok" : "") + (compact ? " coach-compact" : "") + (photoDock ? " coach-photo-dock" : "")} role="status" aria-live="polite">
-      {compact ? <>
-        <button className="coach-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {icon}<b>{title}</b><Icon name={expanded ? "chevronUp" : "chevronDown"} size={14} />
-        </button>
-        {expanded && <p className="coach-body">{body}</p>}
-      </> : <>{icon}<div className="coach-text"><b>{title}</b><p>{body}</p></div></>}
-      {(!photoDock || expanded) && <div className="coach-row">
-        <button className="coach-skip" onClick={() => coach.finish()}>Daugiau nerodyti</button>
-        <button className="btn small coach-next" onClick={() => coach.next()}>Gerai</button>
-      </div>}
+    <div className={"coach" + (ok ? " ok" : "") + (compact ? " coach-compact" : "") + (photoDock ? " coach-photo-dock" : "")} role="status" aria-live="polite">
+      {compact ? <button className="coach-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {icon}<b>{title}</b><Icon name={expanded ? "chevronUp" : "chevronDown"} size={16} />
+      </button> : icon}
+      {(!compact || expanded) && <>
+        <div className="coach-text">
+          {!compact && <b>{title}</b>}
+          <p>{body}</p>
+        </div>
+        <div className="coach-row">
+          <button className="coach-skip" onClick={() => coach.finish()}>Daugiau nerodyti</button>
+          <button className="btn small coach-next" onClick={() => coach.next()}>Gerai</button>
+        </div>
+      </>}
     </div>
   );
 }

@@ -187,6 +187,8 @@ export function Hud() {
   const repeatsTouchAction = hud.showTouch && (photoWalkTalkLabel(photoActive, hud.prompt) || (photoActive && kind === "bench") || kind === "read" || (hud.input === "touch"
     && hud.prompt?.touchLabel && !hud.prompt.lt && hud.prompt.touchLabel === touchActionText(hud.prompt)));
   const talk = kind === "talk";
+  const step = hud.coach?.step;
+  const compactGuide = portrait && (moving || talk) && step !== "walk" && step !== "list";
   const namedTalk = talk && hud.prompt?.label.startsWith("Kalbėtis: ") === true;
   const photoTalk = photoActive && !screen.portraitPhone && !screen.sidewaysPhone && !hud.showTouch && namedTalk;
   const zone = hud.minimap.zone;
@@ -215,7 +217,7 @@ export function Hud() {
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && splitLead(subtitle).rest.trim() !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {!hud.panel && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          {!photoActive && <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} />}
+          {!photoActive && <Guide visible={guideVisible} compact={compactGuide} />}
           <TownToast toast={deferToast ? null : toast} />
           {directions && <DirectionsCard />}
         </div>
