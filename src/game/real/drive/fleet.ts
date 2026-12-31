@@ -18,6 +18,7 @@ import type { Car as Parked } from "../taxi";
 import { PARKED } from "../town/plan";
 import { onRoad } from "../town/ground";
 import { rolls } from "../shaders/movers";
+import { bits, type Later } from "../turns";
 import type { DriveSource, Ride } from "./game";
 import { stands, type Car } from "./garage";
 import { Passing } from "./passing";
@@ -65,6 +66,8 @@ export class Fleet {
   of(r: Ride | null): Live | null { return r ? this.live.find((l) => l.ride === r) ?? null : null; }
   /** makes a car (the first time it is wanted) */
   ready(l: Live): Car { if (l.car) return l.car; const c = (l.car = this.garage.make(l.model, l.paint, l.inside)); l.truck?.dress(c, this.stage.tier); l.W = stands(c); l.stance.ride = rideOf(l.model); if (/^parked-\d/.test(l.id)) c.own?.(...(lookOf(Number(l.id.slice(7)), l.model).slice(0, 3) as [number, number, number])); else if (l.traffic) c.own?.((l.traffic.index * 0.377 + 0.13) % 1, 0.3 + (l.traffic.index % 3) * 0.1, 0.15 + (l.traffic.index % 4) * 0.12); l.dark = c.root.getObjectByName("car-shade") as THREE.Mesh ?? null; if (l.dark) l.dark.castShadow = false; this.group.add(c.root); c.root.visible = false; l.unroll = rolls(c.body, c.size[1] + 0.07, c.size[0] + 0.09, Math.max(c.size[2], c.roofed ? 0 : 1.74) + 0.07); if (c.shade) { const m = new THREE.Mesh(c.shade); m.matrixAutoUpdate = false; m.matrix = c.body.matrixWorld; l.casts.push(m); if (l.truck?.rack) l.casts.push(...l.truck.rack.casts); } else c.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.visible && !(m.material as THREE.Material).transparent) l.casts.push(m); }); return c; }
+  /** Makes every car before anybody goes out, one after the other. */
+  async all(off?: () => boolean, later?: Later) { await bits((function* (F: Fleet) { for (const l of F.live) { if (!l.car) F.ready(l); yield; } })(this), off, later); }
   private crew(l: Live, on: boolean) {
     const C = this.crowd, c = l.car; if (!C || !c) return; if (!on) { for (const id of l.crew) C.leave(id); l.crew.length = 0; return; } if (l.crew.length) return; const s = l.truck ? 219 : (l.traffic!.index + 1) * 17, put = (seat: typeof c.cockpit.driver, wheel?: typeof c.cockpit.wheel) => { const id = C.board(s + l.crew.length * 5, seat, wheel); if (id >= 0) l.crew.push(id); };
     put(c.cockpit.driver, c.cockpit.wheel); if (l.truck) return; const many = c.cockpit.back.length; if (many > 3) c.cockpit.back.forEach((q, i) => { if (Math.sin((i + 1) * 78.2 + s) > -0.25) put(q); }); else if (s % 3 === 1) put(c.cockpit.passenger);
