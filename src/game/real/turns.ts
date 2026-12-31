@@ -48,7 +48,7 @@ export const shown = () => !flying && performance.now() - drawn < 250;
 export const moving = () => (way || performance.now() - stood < 1200) && performance.now() - drawn < 250;
 let way = false, stood = -Infinity;
 /** Whether some work for later has to wait just now: as a rule `moving`, but for a place they are about to come to. */
-export type Later = () => boolean;
+export type Later = (() => boolean) & { /** it won't be long until somebody needs it (the street, for whoever is still in a room) */ soon?: boolean };
 export const calm = async (later: Later | undefined = moving) => { while (later()) await new Promise<void>((ok) => setTimeout(ok, 50)); };
 /** Work that can stop at each `yield`: in one go … */
 export function atOnce<T>(w: Generator<void, T>): T { for (;;) { const q = w.next(); full = false; if (q.done) return q.value; } }
