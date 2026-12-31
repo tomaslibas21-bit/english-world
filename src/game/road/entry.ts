@@ -37,6 +37,15 @@ export function walkEdge(x: number, z: number, vx: number, vz: number): WalkEdge
   }
 }
 
+/** Whoever was last seen on the way out by car (past the town's edge) goes on, on foot, where that road enters the town: out there the road rises, and they would stand in it up to the neck. */
+export function backInTown<P extends { x: number; z: number; rot: number }>(place: P): P {
+  const edge = ROAD_EDGES.find((exit) => {
+    const { s, x } = exitCoordinates(place.x, place.z, exit);
+    return s > -CREST_DISTANCE && Math.abs(x) <= exit.width / 2 + SIDEWALK;
+  });
+  return edge ? { ...place, ...edge.return } : place;
+}
+
 function drivingExit(ride: Ride, reach: number) {
   if (ride.kind !== "car" || ride.m.speed <= 1) return;
   const m = ride.m;
