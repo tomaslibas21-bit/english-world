@@ -2,12 +2,12 @@
 // chin) looked at from the ground. Sharp where a shoe stands, softer the higher what throws it is, as light from a window does.
 import * as THREE from "three";
 import type { OwnShadow } from "../person";
-import type { Tier } from "../materials";
+import { EMPTY_SHADOW, type Tier } from "../materials";
 
 export interface Fall { mesh: THREE.Mesh; /** how dark it is (0 to 1) */ k: { value: number }; /** whose shade falls now (null: nobody's) */ of(a: OwnShadow | null, b: OwnShadow | null): void; dispose(): void }
 /** `at`: middle x, height, middle z; `size`: how far it reaches (m); `wide`: how wide the light is that comes in (0.1: a window some metres off). */
 export function fall(tier: Tier, at: [number, number, number], size: [number, number], wide = 0.11): Fall {
-  const n = tier === "pc" ? 14 : 7, last = tier === "pc" ? 20 : 9, k = { value: 0.68 }, no = new THREE.Matrix4(), U = { a: { value: null as THREE.Texture | null }, b: { value: null as THREE.Texture | null }, ma: { value: new THREE.Matrix4() }, mb: { value: new THREE.Matrix4() }, sa: { value: new THREE.Vector2(1, 1) }, sb: { value: new THREE.Vector2(1, 1) }, k };
+  const n = tier === "pc" ? 14 : 7, last = tier === "pc" ? 20 : 9, k = { value: 0.68 }, no = new THREE.Matrix4(), U = { a: { value: EMPTY_SHADOW as THREE.Texture | null }, b: { value: EMPTY_SHADOW as THREE.Texture | null }, ma: { value: new THREE.Matrix4() }, mb: { value: new THREE.Matrix4() }, sa: { value: new THREE.Vector2(1, 1) }, sb: { value: new THREE.Vector2(1, 1) }, k };
   const geo = new THREE.PlaneGeometry(size[0], size[1]).rotateX(-Math.PI / 2), m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3,
     vertexShader: "varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
     fragmentShader: `precision highp sampler2DShadow; varying vec3 w; uniform sampler2DShadow a, b; uniform mat4 ma, mb; uniform vec2 sa, sb; uniform float k;

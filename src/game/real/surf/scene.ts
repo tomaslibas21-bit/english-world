@@ -6,6 +6,8 @@ import type { Surf } from "../../surf/Surf";
 import { STEP_OFF, type Wave } from "../../surf/logic";
 import { AHEAD, RIDE_FORWARD, sstep, waveHeight, waveReach } from "../../surf/wave";
 import { SEA_LEVEL, swell as oldSwell } from "../../water";
+import { contextEpoch } from "../thrift";
+import { Unwanted } from "../turns";
 import type { Field } from "../person";
 import type { Tier } from "../materials";
 import { makeBoards, type Deck, type Kind } from "./boards";
@@ -16,7 +18,7 @@ import { WaveSound } from "./sound";
 import { makeSpray } from "./spray";
 import { makeSurfWater, type SurfWater, type Swell } from "./water";
 
-export interface SurfHostView { renderer: THREE.WebGLRenderer; tier: Tier; /** the town's group (what is in it is drawn) */ group: THREE.Group; scene: THREE.Scene; field?: Field; /** where the pictures lie */ at: string; woman: boolean; ground(x: number, z: number): number }
+export interface SurfHostView { renderer: THREE.WebGLRenderer; tier: Tier; /** the town's group (what is in it is drawn) */ group: THREE.Group; scene: THREE.Scene; field?: Field; /** where the pictures lie */ at: string; woman: boolean; ground(x: number, z: number): number; off?: () => boolean }
 export interface SurfScene {
   /** Puts everything where the lesson has it; `cam` becomes the film's camera. */
   update(dt: number, surf: Surf, cam: THREE.PerspectiveCamera, aspect: number, height: number): void;
@@ -31,15 +33,17 @@ const PEAK = 0.56;
 const OUT = 5.4;
 
 export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
-  const r = T.renderer, pc = T.tier === "pc", base = T.at;
-  const pair = [makeSurfer(r, T.tier, T.woman ? "woman" : "man", base, T.field), makeSurfer(r, T.tier, "coach", base, T.field)];
-  const [hero, coach] = await Promise.all(pair).catch((e) => { for (const p of pair) void p.then((s) => s.dispose(), () => {}); throw e; });
-  const group = new THREE.Group(); group.name = "surf-lesson"; group.visible = false; T.group.add(group);
+  const r = T.renderer, pc = T.tier === "pc", base = T.at, ep = contextEpoch(), dead = () => ep !== contextEpoch() || !!T.off?.();
+  const pair = [makeSurfer(r, T.tier, T.woman ? "woman" : "man", base, T.field, dead), makeSurfer(r, T.tier, "coach", base, T.field, dead)];
+  const [hero, coach] = await Promise.all(pair).catch((e) => { for (const p of pair) void p.then((s) => { if (ep === contextEpoch()) s.dispose(); }, () => {}); throw e; });
+  if (dead()) { if (ep === contextEpoch()) { hero.dispose(); coach.dispose(); } throw new Unwanted(); }
+  hero.own.open(r); coach.own.open(r);
+  const group = new THREE.Group(); group.name = "surf-lesson"; group.visible = false;
   // ---- what the water mirrors: a look round from the lane, once
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), sky = { value: cube.texture as THREE.Texture | null }; let looked = false;
   const water = makeSurfWater(r, T.tier, sky, T.scene.fog as THREE.FogExp2, T.group), spray = makeSpray(T.tier, water), boards = makeBoards(r, T.tier, T.scene.environment), leash = boards.leash(2.1), leash2 = boards.leash(1.9); group.add(water.mesh, spray.group, hero.root, coach.root, leash.mesh, leash2.mesh);
   water.shade(hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
-  const cb = boards.mesh("coach"); group.add(cb); let rack: THREE.Group | null = null, bm: THREE.Group | null = null, kind: Kind | null = null;
+  const cb = boards.mesh("coach"); group.add(cb); T.group.add(group); let rack: THREE.Group | null = null, bm: THREE.Group | null = null, kind: Kind | null = null;
   const caps = new WeakMap<object, { cap: number; curl: number; ride: number; z: number; v: number; /** how much further out it is drawn than the rules have it: it waits behind the learner until it is time to stand up */ back: number; rule: number }>(), softX = new Eased(), softZ = new Eased(), turnS = new Eased(), board = new Ride(), hers = new Ride(), me = new V3(), place = new V3(), place2 = new V3(), at = new V3(), at2 = new V3(), rot = new THREE.Euler(0, 0, 0, "YXZ"), rot2 = new THREE.Euler(0, 0, 0, "YXZ"), tail = new V3(), a = new V3(), b = new V3(), step = { left: new V3(), right: new V3(), blend: 0, kl: 0, kr: 0, go: 0, low: 0, arms: 0, free: 0 };
   /* getting off: the board drifts away from under them to the side of the beach's far end, so that they step down on the side their chest looks to (and the camera stands); then it runs on by itself */ const off = { x: 0, run: 0, v: 0, t: 0, /** when the last foot left it, and from where */ upT: 0, from: new V3(), up: false, /** the rings of foam round where the two feet went in: how old, where */ ring: [0, 0], at: [new V3(), new V3()] };
   const st = (): SurferState => ({ prone: 0, stance: 0, crouch: 0, pitch: 0, stroke: 0, wobble: 0, straddle: 0, swim: 0, flip: 0, lean: 0, duck: 0, popT: 9, boost: 0, skid: 0, rail: 0, walk: false, moveSpeed: 0, heading: 0, wet: 0, pose: "stand" }), s1 = st(), s2 = st();

@@ -2,7 +2,7 @@
 // Phones draw straight to the screen, so every material would have to be made ready a second time only for this one picture, which is blurred afterwards
 // anyway: 70 of them in town, 20 in a room. (Computers draw into their film: there it is the same one, and they take the real thing.)
 import * as THREE from "three";
-import { SUN, SUN_COLOR } from "./light";
+import { SUN_COLOR, TOWN_SUN } from "./light";
 import { FAR } from "./materials";
 import { atOnce } from "./turns";
 
@@ -11,7 +11,7 @@ const PALETTE = /^real-(pasta|pastaflor|ajedrez|talavera)$/;
 function plain(m: THREE.Material, g: THREE.BufferGeometry, sun: number): THREE.ShaderMaterial {
   const s = m as THREE.MeshStandardMaterial, own = /^real-/.test(m.name), lit = (m as THREE.MeshBasicMaterial).isMeshBasicMaterial, pal = PALETTE.test(m.name), map = pal ? null : s.map;
   const o = new THREE.ShaderMaterial({ side: m.side, uniforms: {
-    uMap: { value: map ?? white }, uRepeat: { value: map ? map.repeat : new THREE.Vector2(1, 1) }, uOff: { value: map ? map.offset : new THREE.Vector2() }, uLight: { value: (!lit && s.lightMap) || white }, uFar: FAR.map, uFarM: FAR.m, uSun: { value: SUN }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) },
+    uMap: { value: map ?? white }, uRepeat: { value: map ? map.repeat : new THREE.Vector2(1, 1) }, uOff: { value: map ? map.offset : new THREE.Vector2() }, uLight: { value: (!lit && s.lightMap) || white }, uFar: FAR.map, uFarM: FAR.m, uSun: { value: TOWN_SUN }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) },
     uCol: { value: s.color ? new THREE.Vector3(s.color.r, s.color.g, s.color.b).multiplyScalar(pal ? 0.55 : 1) : new THREE.Vector3(1, 1, 1) },
     // how the picture is kept (1: square roots, as the painted surfaces), the light map's strength (0: none, the sky lights it), whether it shines by itself, colours at the points, how much sun gets here
     uK: { value: new THREE.Vector4(own && map && map.colorSpace === THREE.NoColorSpace ? 1 : 0, !lit && s.lightMap ? s.lightMapIntensity : 0, lit ? 1 : 0, g.hasAttribute("color") ? 1 : 0) }, uS: { value: sun } },

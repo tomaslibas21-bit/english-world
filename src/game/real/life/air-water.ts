@@ -1,7 +1,7 @@
 // The fountain in the park's pond: a tall jet and a ring of low ones, made of ribbons that tear into drops, foam and rings where the water comes down.
 // All of it is worked out by the graphics card from the time.
 import * as THREE from "three";
-import { SUN, SUN_COLOR } from "../light";
+import { SUN_COLOR, TOWN_SUN } from "../light";
 import { looseMaterial, type Tier } from "../materials";
 import type { Now } from "./part";
 
@@ -15,7 +15,7 @@ export function makeFountain(tier: Tier, time: { value: number }) {
   for (const j of J) { const big = j[2] > 6; for (let q = 0; q < (big ? 3 : 1); q++) each(j, 0, q * 0.37 + j[4], big ? 1.7 : 1); const n = big ? per * 3 : per; for (let i = 0; i < n; i++) each(j, 1, i / n, (i * 0.61803 + j[4]) % 1); }
   const S = 14, pos: number[] = [], idx: number[] = []; for (let i = 0; i <= S; i++) { pos.push(-1, i / S, 0, 1, i / S, 0); if (i < S) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
   const g = keep(new THREE.InstancedBufferGeometry()); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute("iJet", new THREE.InstancedBufferAttribute(new Float32Array(jet), 4)); g.setAttribute("iOwn", new THREE.InstancedBufferAttribute(new Float32Array(own), 4)); g.setAttribute("iDrop", new THREE.InstancedBufferAttribute(new Float32Array(drop), 1)); g.instanceCount = drop.length;
-  const m = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: time, uSun: { value: SUN.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, uPx: { value: 0.001 } },
+  const m = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: time, uSun: { value: TOWN_SUN.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN_COLOR) }, uPx: { value: 0.001 } },
     vertexShader: `attribute vec4 iJet, iOwn; attribute float iDrop; uniform float uTime, uPx; varying vec4 vA; varying float vK;
       float h1(float n){ return fract(sin(n) * 43758.5453); }
       vec3 way(float t, float v, float out_, float a){ return iJet.xyz + vec3(sin(a) * out_ * t, v * t - ${(G / 2).toFixed(2)} * t * t, cos(a) * out_ * t) + vec3(.06, 0., .04) * t * t * (1. + .6 * sin(uTime * .41)); }
