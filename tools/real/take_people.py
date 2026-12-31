@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # Brings the people of this branch (figures, faces, hands, talks, films) into another copy of the game that has files of its own under the same names: Maple Harbor's (mh/live).
-#   python3 tools/real/take_people.py OTHER_COPY [--dry]        (run from a copy of realistic-sample; OTHER_COPY: the folder of the other town's copy)
+#   python3 tools/real/take_people.py OTHER_COPY [--dry] [--since=COMMIT]        (run from a copy of realistic-sample; OTHER_COPY: the folder of the other town's copy)
+#   --since: the other town's state before newer changes of ours were picked into it one by one. They bring a file nearer to our newest version than to the one it was once taken from, and what lies between those two would
+#   count as taken out on purpose there: which version a file comes from is therefore looked up by what it was at COMMIT.
 # A file that is only an older copy of ours there is replaced. A file that has been changed there is merged: what we changed since the version they once took (found in our history: the one nearest to theirs) goes into
 # theirs, their own changes stay; where both changed the same words it says so and leaves the marks in the file. Pictures and shapes are copied. Nothing is committed.
 import subprocess, sys, os, re, difflib, tempfile, shutil
-other, dry = os.path.abspath(sys.argv[1]), "--dry" in sys.argv; here = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip(); os.chdir(here); R = "src/game/real/"
+other, dry = os.path.abspath(sys.argv[1]), "--dry" in sys.argv; since = next((a[8:] for a in sys.argv if a.startswith("--since=")), None); here = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip(); os.chdir(here); R = "src/game/real/"
 CODE = [R + f for f in """cast.ts cast hands.ts rigo.ts talkfilm.ts folk.ts folk rooms/talkers.ts rooms/inside.ts rooms/set.ts rooms/guests.ts rooms/block.ts town/people.ts town/neighbours.ts town/extras.ts talkcam.ts view.ts see.ts shaders/movers.ts shaders/steady.ts cinematic.ts stage.ts grotto/alux.ts hero-move.ts rooms/seat.ts""".split()]
 DATA = ["public/real/cast", "public/real/folk", "public/real/talk", "public/real/rigo.bin", "public/real/folk.bin", "public/real/grotto-alux.bin"]
 git = lambda *a: subprocess.run(["git", *a], capture_output=True).stdout
@@ -40,14 +42,14 @@ for f in [f for c in CODE for f in files(c)]:
         continue
     theirs = open(t, "rb").read()
     if theirs == ours: same += 1; continue
-    V = []  # (our older versions, nearest first)
+    then = since and git("-C", other, "show", f"{since}:{f}") or theirs; V = []  # (our older versions, nearest first)
     for h in versions(f):
         b = show(f"{h}:{f}")
-        if b == theirs: V = [(0, h, b)]; break
-        if b: V.append((sum(1 for l in difflib.unified_diff(b.decode(errors="replace").split("\n"), theirs.decode(errors="replace").split("\n"), n=0) if l[:1] in "+-"), h, b))
+        if b == then: V = [(0, h, b)]; break
+        if b: V.append((sum(1 for l in difflib.unified_diff(b.decode(errors="replace").split("\n"), then.decode(errors="replace").split("\n"), n=0) if l[:1] in "+-"), h, b))
     if not V: clash.append(f); print("unknown ", f); continue
     d, h, base = min(V, key=lambda v: v[0])
-    if d == 0:
+    if d == 0 and then == theirs:
         old += 1; print("replaced", f, f"(theirs was ours of {h})")
         if not dry: open(t, "wb").write(ours)
         continue
