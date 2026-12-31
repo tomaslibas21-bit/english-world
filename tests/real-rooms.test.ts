@@ -20,7 +20,7 @@ function room(id: string) {
   return { id, scene: new THREE.Scene(), spec: { people: [] }, set: { solids: [] }, plan: { npcs: [] }, people: {}, settle() {}, dispose: vi.fn() } as unknown as RoomStage;
 }
 function setup() {
-  const x = new Inside({} as THREE.WebGLRenderer, "phone", "", { root: new THREE.Group() } as Hero, undefined, { value: 0 });
+  const x = new Inside({ getContext: () => ({ isContextLost: () => false }) } as unknown as THREE.WebGLRenderer, "phone", "", { root: new THREE.Group() } as Hero, undefined, { value: 0 });
   const make = vi.spyOn(x as unknown as { make(id: string): Promise<RoomStage> }, "make").mockImplementation(async id => room(id));
   return { x, make };
 }
