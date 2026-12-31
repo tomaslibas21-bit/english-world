@@ -3148,7 +3148,9 @@ export class Game implements GameApi {
 
   private requestConversation(sitId: string, actor: NpcActor | null, fromCard = false) {
     this.cancelGuidedWalk();
-    const zoneRevision = this.zoneRevision;
+    const zoneRevision = this.zoneRevision, mode0 = this.modes.active, ride0 = this.rides?.riding ?? null, swim0 = this.swimming;
+    const busy = () => (this.modes.engaged && (!this.modes.world || this.modes.active !== mode0)) || this.modes.hasQueued
+      || (this.rides?.riding ?? null) !== ride0 || (this.swimming && !swim0);
     if (actor) void loadTalkFraming();
     this.quests.stopReplay();
     this.conversationLoads++;
@@ -3157,7 +3159,7 @@ export class Game implements GameApi {
     const begin = () => whenLoaded(sitId, (def) => {
       this.startSession(def, actor, fromCard && sitId === "p24-flood" ? FLOOD_INCOMING_INTRO : undefined);
       opened = true;
-    }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active
+    }, () => !this.disposed && !this.enteringFirstExterior && !this.session?.active && !busy()
       && (!actor || (this.zoneRevision === zoneRevision && this.npcs.includes(actor) && (!late || actor.ch.root.position.distanceTo(this.player.root.position) < 6))), () => {
       if (this.disposed) return;
       this.conversationLoads--;
@@ -3165,7 +3167,7 @@ export class Game implements GameApi {
     });
     // The realistic look: not before whoever one talks to (in the street: the townspeople) is there, or they would change in the middle of the talk (20 s at most). First the room, as long as its soft picture is up (`blurred`).
     const look = this.cinematic, room = this.zone.id;
-    const waits = () => !!actor && !!look && (room === "town" || look.room(room)) && !look.ready(room, actor.id) && !this.disposed && this.zoneRevision === zoneRevision;
+    const waits = () => !!actor && !!look && (room === "town" || look.room(room)) && !look.ready(room, actor.id) && !this.disposed && !busy() && this.zoneRevision === zoneRevision;
     if (!waits()) { begin(); return; }
     late = true; // (whoever has walked away meanwhile isn't called back)
     const asked = performance.now(), title = L("Kraunamas pokalbis…"); let said = false, from = asked;
