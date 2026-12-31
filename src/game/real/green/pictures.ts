@@ -10,8 +10,8 @@ import { AMB_F, AMB_V, NEARER, OWN, PALE_SHINE, ambient, fadeGlsl, uniformsOf, t
 import { CLOUD_GLSL } from "../materials";
 import { GUST_GLSL } from "../wind";
 
-/** what is photographed: `R` half its width, `y0` to `y1` its height (m, at size 1) */
-export interface Subject { leaf: THREE.BufferGeometry | null; wood: THREE.BufferGeometry | null; bark: string; R: number; y0: number; y1: number }
+/** what is photographed: `R` half its width, `y0` to `y1` its height (m, at size 1); `dull`: how much less light comes through it than through leaves of its colour (1: none, a cactus) */
+export interface Subject { leaf: THREE.BufferGeometry | null; wood: THREE.BufferGeometry | null; bark: string; R: number; y0: number; y1: number; dull?: number }
 const BLOCK = 2;
 export class Pictures {
   subjects: Subject[] = []; readonly map: THREE.Texture; readonly look: THREE.Texture; private rt: THREE.WebGLRenderTarget; rows = 1;
@@ -49,7 +49,7 @@ export class Pictures {
           { vec2 q = dx * vec2(textureSize(uPic, 0)), w = dy * vec2(textureSize(uPic, 0)); diffuseColor.a = min(1., tx.a * (1. + .2 * max(0., .5 * log2(max(max(dot(q, q), dot(w, w)), 1e-20))))); } if (vPaint > 0. && vOwn.y > 0.) tx.rgb = mix(tx.rgb, vec3(.8, .79, .76), .85); diffuseColor.rgb = tx.rgb * tx.rgb * vOwn.z * vec3(1. + vOwn.w, 1., 1. - vOwn.w * .5);
           { /* (like a leaf on the tree. Give a crown light and dark patches of equal weight, fixed to the tree across changes of view.) */ vec3 c = diffuseColor.rgb;
             diffuseColor.rgb = max(vec3(0.), mix(vec3(dot(c, vec3(.3, .6, .1))), c, 1.17));
-            leafy_ = smoothstep(.36, .6, 1. - min(c.r, min(c.g, c.b)) / max(max(c.r, c.g), .001));
+            leafy_ = smoothstep(.36, .6, 1. - min(c.r, min(c.g, c.b)) / max(max(c.r, c.g), .001)) * (1. - 4. * clamp(vRow.x - floor(vRow.x + .5), 0., .25)); /* (less for what is as green as a leaf and lets no light through: dull) */
             vec2 m = vPu * 2. * vRow.w + vRow.x * 3.7 + floor(vOwn.z * 977.);
             float lump = pn2(m * vec2(.95, 1.35)) * .55 + pn2(m * vec2(2.3, 3.1) + 9.) * .45;
             diffuseColor.rgb *= mix(vec3(1.), vec3(1.15, 1.10, 1.28) * (.54 + .92 * smoothstep(.20, .80, lump)) * mix(.8, 1.12, smoothstep(.28, .90, vPu.y)), leafy_); }`)
@@ -70,6 +70,6 @@ export class Pictures {
 export class Herd {
   readonly o: THREE.InstancedMesh; private i: THREE.InstancedBufferAttribute; private q: THREE.InstancedBufferAttribute; n = 0; /** (who stands where already: only what is new goes to the card) */ private who: unknown[] = []; private f: number[] = []; private top = 0; private fresh = false;
   constructor(private P: Pictures, L: Light, max: number, name: string) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.i = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.q = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute("aI", this.i); g.setAttribute("aP", this.q); this.o = new THREE.InstancedMesh(g, P.material(L), max); this.o.frustumCulled = false; this.o.name = `real-pictures-${name}`; this.o.castShadow = false; this.o.receiveShadow = false; }
-  add(m: THREE.Matrix4, own: ArrayLike<number>, fade: number, pic: number) { const n = this.n++; if (this.who[n] === m && this.f[n] === fade) return; this.who[n] = m; this.f[n] = fade; this.fresh = true; this.top = Math.max(this.top, n + 1); const s = this.P.subjects[pic]; this.o.setMatrixAt(n, m); this.i.setXYZW(n, fade, own[1], own[2], own[3]); this.q.setXYZW(n, pic, s.R, s.y0, s.y1); }
+  add(m: THREE.Matrix4, own: ArrayLike<number>, fade: number, pic: number) { const n = this.n++; if (this.who[n] === m && this.f[n] === fade) return; this.who[n] = m; this.f[n] = fade; this.fresh = true; this.top = Math.max(this.top, n + 1); const s = this.P.subjects[pic]; this.o.setMatrixAt(n, m); this.i.setXYZW(n, fade, own[1], own[2], own[3]); this.q.setXYZW(n, pic + (s.dull ?? 0) * 0.25, s.R, s.y0, s.y1); }
   done() { const n = (this.o.count = this.n); this.o.visible = n > 0; if (this.fresh) for (const [a, k] of [[this.o.instanceMatrix, 16], [this.i, 4], [this.q, 4]] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.top * k); a.needsUpdate = true; } this.fresh = false; this.n = 0; }
 }
