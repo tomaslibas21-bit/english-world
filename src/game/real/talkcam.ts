@@ -98,7 +98,7 @@ export class TalkCam {
       }
     }
     else if (k === "hands") { at.copy(me).lerp(him, 0.48); p.copy(me).addScaledVector(D, -0.42).addScaledVector(R, 1.45); p.y = Math.max(me.y, him.y) + 0.06; at.y = (me.y + him.y) / 2; want = tall(1.35, d + 0.85); down = 0.38; }
-    else if (k === "over") { p.copy(me).addScaledVector(D, -back).addScaledVector(R, 0.58 - 0.08 * thin); p.y = Math.max(me.y + (him.y - me.y) * 0.35, him.y - 0.04) + 0.07; at.copy(him); want = tall(WIDE.over, WIDE.over * 0.86); aside = 0.06; }
+    else if (k === "over") { p.copy(me).addScaledVector(D, -back).addScaledVector(R, 0.58 - 0.08 * thin); p.y = Math.max(me.y + (him.y - me.y) * 0.35, him.y - 0.04, him.y + (me.y - 0.17 - him.y) * (1 + back / d)) + 0.07; /* (whoever sits is seen over the learner's shoulder, not through it) */ at.copy(him); want = tall(WIDE.over, WIDE.over * 0.86); aside = 0.06; }
     else if (k === "close") { p.copy(me).addScaledVector(D, d * 0.14 - 0.10).addScaledVector(R, 0.42); p.y = me.y + (him.y - me.y) * 0.55 + 0.03; at.copy(him); want = tall(WIDE.close, WIDE.close); aside = 0.07; }
     else if (k === "mine") { p.copy(him).addScaledVector(D, back).addScaledVector(R, 0.56 - 0.07 * thin); p.y = Math.max(him.y + (me.y - him.y) * 0.35, me.y - 0.04) + 0.04; at.copy(me); want = tall(WIDE.mine, WIDE.mine * 0.86); aside = 0.06; }
     else if (k === "mineClose") { p.copy(him).addScaledVector(D, -d * 0.10 + 0.02).addScaledVector(R, 0.44); p.y = him.y + (me.y - him.y) * 0.6 + 0.02; at.copy(me); want = tall(WIDE.mineClose, WIDE.mineClose); aside = 0.07; }
