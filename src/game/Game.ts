@@ -60,7 +60,7 @@ import { isRuinsChat } from "../content/ruinsChats";
 import { ruinsTalkReferent } from "./world/talkNatural";
 import { PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { SURF_SPOT } from "./world/surf";
-import { loadRoadMode, RoadEntry, walkEdge } from "./road/entry";
+import { backInTown, loadRoadMode, RoadEntry, walkEdge } from "./road/entry";
 import { isPlayWay, playWay, setPlayWay, type PlayWay, type WordGame } from "./road/save";
 import { SEA_EDITION } from "../content/sea";
 import { loadSeaMode, SeaEntry, seaReturn, cameraPose, crossingPose, RETURN_SETTLE, RETURN_SPEED, type SeaHandoff } from "./sea/entry";
@@ -1006,7 +1006,8 @@ export class Game implements GameApi {
       this.enterZone(jump.zone, jump.spawn, true);
     } else if (place && saved) {
       if (place.zone === CAVE_ZONE && caveWays().some(({ id }) => id === place.caveVia)) this.caveVia = place.caveVia!;
-      const entering = this.enterZone(place.zone, { x: place.x, z: place.z, rot: place.rot }, true);
+      const spot = { x: place.x, z: place.z, rot: place.rot };
+      const entering = this.enterZone(place.zone, place.zone === "town" ? backInTown(spot) : spot, true);
       if (entering) await entering;
       if (this.disposed) return;
       if (place.zone === "town") this.ambient.clearPlayerSpawn(this.player.root.position, 0.38);
@@ -5720,9 +5721,9 @@ export class Game implements GameApi {
     if (!this.initialDrawn || this.enteringFirstExterior || !this.player || !this.zone || this.karaoke?.performing) return;
     const safe = this.readingSeat?.standingPoint ?? (this.zone.id === "town" ? this.rides.water?.safeSave() : undefined);
     const p = safe ?? this.benchReturn ?? this.player.root.position;
+    const spot = { x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +(safe?.rot ?? this.heading).toFixed(2) };
     useStore.getState().updateProgress((pr) => {
-      pr.place = this.cenoteTour?.savedPlace()
-        ?? { zone: this.zone.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +(safe?.rot ?? this.heading).toFixed(2) };
+      pr.place = this.cenoteTour?.savedPlace() ?? { zone: this.zone.id, ...(this.zone.id === "town" ? backInTown(spot) : spot) };
       if (this.zone.id === CAVE_ZONE && this.caveVia) pr.place.caveVia = this.caveVia;
       const boat = this.rides.riding;
       const atSea = this.modes.owns("sea");
