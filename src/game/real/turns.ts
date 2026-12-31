@@ -46,7 +46,7 @@ export const breath = async (): Promise<void> => {
 /** The learner is on their way: they run, walk or drive (told with every picture). What nobody waits for yet, the country west of the town, the bay, the bathing things, stands still meanwhile and goes on when they stand,
  *  talk or read. A step of it that takes a computer with nothing else to do 30 ms took the owner's laptop, on its battery and with other programs beside it, 0.3 to 1.9 seconds (31 December), and each of those is a stop of the picture. */
 export const onWay = (on: boolean) => { if (on) way = true; else if (way) { way = false; stood = performance.now(); } };
-export const moving = () => (way || performance.now() - stood < 350) && performance.now() - drawn < 250;
+export const moving = () => (way || performance.now() - stood < 1200) && performance.now() - drawn < 250;
 let way = false, stood = -Infinity;
 /** Whether some work for later has to wait just now: as a rule `moving`, but for a place they are about to come to. */
 export type Later = () => boolean;

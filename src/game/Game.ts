@@ -611,8 +611,7 @@ export class Game implements GameApi {
   private async initialize(linked?: string | null, debug?: "billiards" | "barista") {
     if (this.disposed) return;
     if (useStore.getState().screen !== "loading") useStore.getState().setScreen("loading");
-    this.exteriorModels ??= prepareExteriorCars();
-    void this.exteriorModels.catch(() => {});
+    if (this.drawnCars) { this.exteriorModels ??= prepareExteriorCars(); void this.exteriorModels.catch(() => {}); }
     const collision = import.meta.env.PROD && townCollisionAsset && !STYLED
       ? prepareTownCollision(townCollisionAsset, TOWN_COLLISION_METADATA_OFFSET) : undefined;
     this.collisionPreparation = collision;
@@ -1139,8 +1138,10 @@ export class Game implements GameApi {
     if (!this.flight) coach.begin(true);
   }
 
+  /** Whether the drawn town's own cars are wanted: the realistic look has cars of its own, so there they only come if it couldn't be shown. (To make them held the picture for half a second at the first step into the street.) */
+  private drawnCars = !IS_CINEMATIC;
   private async awaitExterior() {
-    if (this.carVisuals?.ready) return;
+    if (this.carVisuals?.ready || !this.drawnCars) return;
     for (let late = 0; ; late++) {
       const models = this.exteriorModels ?? prepareExteriorCars();
       this.exteriorModels = undefined;
@@ -1498,6 +1499,7 @@ export class Game implements GameApi {
       this.fadeThen(async () => {
         try {
           if (!await this.prepareFirstExit() || this.disposed) return;
+          await this.behindDark(this.cinematic?.prepare("town"), 25000); if (this.disposed) return;
           doIt();
           await new Promise<void>((resolve) => { this.firstExteriorDraw = resolve; });
         } finally {
@@ -1509,8 +1511,15 @@ export class Game implements GameApi {
       }, arrivalHold === undefined ? 320 : 0, arrivalHold);
     } else if (arrivalHold !== undefined) this.fadeThen(enter, 0, arrivalHold);
     else if (instant) enter();
-    else if (this.cinematic?.room(id)) this.fadeThen(async () => { await Promise.race([this.cinematic?.prepare(id), new Promise((ok) => setTimeout(ok, 9000))]); if (!this.disposed) enter(); });
+    else if (this.cinematic && (id === "town" || this.cinematic.room(id))) this.fadeThen(async () => { await this.behindDark(this.cinematic?.prepare(id), id === "town" ? 25000 : 9000); if (!this.disposed) enter(); });
     else this.fadeThen(enter);
+  }
+
+  /** The dark (or a soft picture) covers everything while something is made ready: nothing is drawn meanwhile. (Drawing the street that nobody saw took half of the time a room needed on a busy laptop.) */
+  private unseen = false;
+  private async behindDark(what: Promise<unknown> | undefined, most: number) {
+    let done = false; const dark = setTimeout(() => { if (!done) this.unseen = true; }, 160);
+    try { await Promise.race([what, new Promise((ok) => setTimeout(ok, most))]); } finally { done = true; clearTimeout(dark); this.unseen = false; }
   }
 
   private async prepareFirstExit() {
@@ -4190,7 +4199,7 @@ export class Game implements GameApi {
     };
     /** The simple town instead. Whoever plays is told why it looks like that (as soon as the first flight is over), or they'd take it for all there is. */
     const simple = (weak: boolean) => {
-      abandon();
+      abandon(); this.drawnCars = true; void this.awaitExterior().catch((e) => console.warn("cars of the town", e));
       const tell = () => {
         if (this.disposed) return;
         if (this.flight || this.transitioning || useStore.getState().conv.active) { setTimeout(tell, 1500); return; }
@@ -4310,6 +4319,7 @@ export class Game implements GameApi {
   }
 
   private drawTown() {
+    if (this.unseen) return;
     this.rides.water?.cameraFloor(this.rig.cam.position, this.t);
     const board = this.town.noticeboard;
     const follow = this.rig.mode === "follow" && !this.zone.interior;
@@ -4374,7 +4384,7 @@ export class Game implements GameApi {
 
   private canWarmCrashShaders() {
     return this.firstExteriorAt !== undefined && this.t - this.firstExteriorAt >= 1
-      && this.zone.id === "town" && this.ledges?.ready && this.carVisuals?.ready
+      && this.zone.id === "town" && this.ledges?.ready && (this.carVisuals?.ready || !this.drawnCars)
       && !document.hidden && !this.transitioning && !this.session?.active && !this.modes.active
       && !this.keys.size && !this.joy.x && !this.joy.y && !this.pointer.down && !this.rides.riding
       && this.moveVel.lengthSq() < 0.01;
@@ -4384,7 +4394,7 @@ export class Game implements GameApi {
   private loop = (time?: number) => {
     const look = this.cinematic; if (look && time && !look.due(time)) return; /* (evenly sixty a second, also on a screen that shows twice as many) */
     // On a computer the realistic look makes each picture one ahead: when its turn comes it only has to be shown, and one that took the page or the card a little longer is there all the same.
-    const ahead = look?.ahead(!!time && AHEAD && !this.lookWaits && !this.flight && !this.quests?.captureCamera) ?? false;
+    const ahead = look?.ahead(!!time && AHEAD && !this.lookWaits && !this.unseen && !this.flight && !this.quests?.captureCamera) ?? false;
     if (!ahead || !look || !time) { this.picture(look, time); return; }
     look.show(); if (this.making) return; this.making = true; const asked = performance.now();
     if (!this.soon) { this.soon = new MessageChannel(); this.soon.port1.onmessage = () => this.make?.(); } this.make = () => { this.making = false; if (!this.disposed) this.picture(this.cinematic, time + look.beat(), performance.now() - asked); }; this.soon.port2.postMessage(0);

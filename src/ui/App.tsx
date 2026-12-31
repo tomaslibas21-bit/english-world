@@ -5,6 +5,7 @@ import type { Game } from "../game/Game";
 import { setGame, game } from "../game/gameRef";
 import { coach } from "../game/coach";
 import { prepareExteriorCars } from "../game/exteriorAssets";
+import { IS_CINEMATIC } from "../game/style";
 import { loadStartupModule } from "../game/startupTask";
 import { selectedStyle } from "../game/worldStyles";
 import { Title } from "./Title";
@@ -71,7 +72,7 @@ function Play({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     // Start all three requests in this effect, before either module is available.
     useStore.getState().setScreen("loading");
-    const models = prepareExteriorCars();
+    const models = IS_CINEMATIC ? undefined : prepareExteriorCars(); /* (that look has cars of its own) */
     const module = loadStartupModule(import("../game/Game"));
     const debugStart = debugBilliardsLink ? "billiards" : debugBaristaLink ? "barista" : undefined;
     const linked = linkedSituation();
