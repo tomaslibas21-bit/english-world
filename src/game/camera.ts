@@ -171,6 +171,11 @@ export class CameraRig {
   manualTurn = 0;
   /** A finger or the mouse is dragging the view. */
   dragging = false;
+  /** Set for one frame at a time (the realistic look's rooms): the lens has hardly any room, so it comes round behind
+   *  the player at once; or the player walks straight towards it and will soon be at the wall or the door behind it, so
+   *  it stays where it is and they come up to it. */
+  hurry = false;
+  wait = false;
   /** The player is in the air (a jump): the arm stays as it is until they are down. Jumping up through a shelter's
    *  roof must not bring the camera in on them for the moment the roof is in between (the cut-out shows them). */
   hold = false;
@@ -906,6 +911,8 @@ export class CameraRig {
 
   update(dt: number, playerHeading: number, moving: boolean, forwardish: boolean, follow: boolean, recover = false, touchRide = false) {
     void playerHeading; void moving; void forwardish;
+    const { hurry, wait } = this;
+    this.hurry = this.wait = false;
     this.manualT -= dt;
     this.entranceBlend = this.mode === "follow" && this.libraryEntrance && this.entranceDistance
       ? ease(this.entranceBlend, this.entranceWeight(), 8, dt) : 0;
@@ -931,7 +938,7 @@ export class CameraRig {
       // (straight back is either way round: the swing keeps the side the player turned)
       let gap = angleDiff(m.dir, this.yaw);
       if (m.speed > 0.05 && Math.abs(gap) < 2.9) this.gapSign = gap >= 0 ? 1 : -1;
-      const swinging = !summitWeight && follow && on && this.manualT <= 0 && !this.dragging;
+      const swinging = !summitWeight && follow && on && !wait && this.manualT <= 0 && !this.dragging;
       // boxed in (a stall, a wall or a car right behind them and nothing clear above it): the camera slides round,
       // the nearer way, to where there is room, as it swings (looked for five times a second)
       // Standing still, a short arm (under 4 m: a stall's tarp, a doorway, a canopy) or one craned up over the head
@@ -967,15 +974,15 @@ export class CameraRig {
         // after a moment on the move, swing in behind where they are heading, eased (or round to where there is room)
         if (this.slideYaw !== null) gap = angleDiff(this.slideYaw, this.yaw);
         else if (Math.abs(gap) >= 2.9) gap = this.gapSign * Math.abs(gap);
-        const w = this.slideYaw !== null ? 1 : smoothstep(0.15, 0.85, this.movingT);
+        const w = this.slideYaw !== null ? 1 : hurry ? smoothstep(0, 0.3, this.movingT) : smoothstep(0.15, 0.85, this.movingT);
         let turn = gap * w;
         if (this.entranceBlend) {
           const facing = angleDiff(this.libraryEntrance!.rot + Math.PI, this.yaw);
           turn = THREE.MathUtils.lerp(turn, facing, this.entranceBlend);
         }
         const assisted = touchRide && swinging && this.clearAutomaticFollow;
-        const [step, v] = springStep(0, this.yawVel, turn, assisted ? PHONE_CAMERA_YAW_RATE : 3.3, dt);
-        const yawLimit = 2.3;
+        const [step, v] = springStep(0, this.yawVel, turn, assisted ? PHONE_CAMERA_YAW_RATE : hurry ? 4.6 : 3.3, dt);
+        const yawLimit = hurry ? 3.6 : 2.3;
         this.yawVel = THREE.MathUtils.clamp(v, -yawLimit, yawLimit);
         const swing = assisted ? THREE.MathUtils.clamp(step, -yawLimit * dt, yawLimit * dt) : step;
         this.yaw = angleDiff(this.yaw + swing, 0);
