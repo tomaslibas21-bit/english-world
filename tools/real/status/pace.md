@@ -69,11 +69,20 @@ His second picture of the stops was from there, and my tests until then had only
   Behind the car this looked like a fault of the graphics card.
 - "How do you want to play?" comes at once now; the drive begins 2.7 s after the answer.
 
-| Desert road on the full laptop | the page of 20:03 | now |
-|---|---|---|
-| pictures a second | 25.7 | 29.8 (113 s) |
-| over 60 ms / 100 ms / 250 ms | 61 / 30 / 8 | 9 / 4 / 0 |
-| the worst | 1.0 s | 0.25 s |
+| Desert road on the full laptop | the page of 20:03 | 20:43 (113 s) | 21:23 (47 s) |
+|---|---|---|---|
+| pictures a second | 25.7 | 29.8 | 29.9 |
+| over 60 ms / 100 ms / 250 ms | 61 / 30 / 8 | 9 / 4 / 0 | 0 / 0 / 0 |
+| the worst | 1.0 s | 0.25 s | 0.05 s |
+
+(The town once more at 21:26: driving 29.0 a second, 95 of 100 within 33 ms, one over 0.25 s (0.35); running 28.8, none over 0.25 s; dark at the first step outside 1.3 s.)
+
+What looked like a fault while driving, besides the dust:
+
+- **Cactuses far off shone lime green and turned dark green as one came near**: a plant's picture guesses from its colour whether light comes through it, and a cactus is as green as a leaf. `Subject.dull` (`green/pictures.ts`, set in `desert/plants.ts`) says how much less: 1 for cactuses, prickly pears and the brittlebush's flowers.
+- **A house mirrored in a car's bonnet had an edge like a staircase**: the look that runs over the map of the town took steps of one to six metres and cut the houses' corners (`town/glass.ts`). The map now also says how far the nearest house is (alpha of `uTrees`, 128 and more outside the houses), and where a corner may lie between two steps
+  the look goes there in small ones (cars only; a window's panes hide it).
+- **Guard rails flashed white far off**: steel in the desert is duller now (`stuff.ts`).
 
 **Whoever closed the page on the way out by car** began again up to the neck in the road, in the old look: the place saved out there lies outside the new town (`road/entry.ts`, `backInTown`, asked when saving and when beginning). The same code is in the live games.
 
