@@ -49,7 +49,7 @@ import { ARRIVAL_SECONDS, arrivalAt } from "./arrival";
 import { stroked, unseen } from "./shaders/stroke";
 import { breath, foresee, warm, warmed, watch } from "./shaders/warm";
 import { working } from "./line";
-import { Unwanted, before as beforePicture, calm, filming, frameSeconds, hold, mark, moment, moving, onWay, type Later } from "./turns";
+import { bits, Unwanted, before as beforePicture, calm, filming, frameSeconds, hold, mark, moment, moving, onWay, type Later } from "./turns";
 import { forget, needed, prewarm, settle, trickle } from "./shaders/prewarm";
 import { Melt } from "./melt";
 import { useStore } from "../../state/store";
@@ -402,12 +402,12 @@ async function build(T: TownView, feet: Feet, cancelled: () => boolean, stopped:
     const off = () => gone, ready = async (o: THREE.Object3D) => { if (gone) return; await warm(r, pc, o, world, cam, undefined, false, [], undefined, off, later); if (!gone) await unseen(r, pc, o, world, cam, true, off, later); };
     return {
       town: async () => { await unseen(r, pc, stage.group, world, cam, true, off, later); mark("behind: the town"); await ready(rigo.root); mark("behind: Rigo"); },
-      rest: async () => { if (!gone && T.flight() !== null) await rooms.prepare("airport", true); mark("behind: the airport"); await ready(hero.root); if (!gone) { const all = await drive.cars(); /* (each car as it will stand there, or the first picture out of doors would make them) */ if (!gone) await drive.fleet?.all(off, later); for (const o of all) await ready(o); } mark("behind: the learner, the cars"); },
+      rest: async () => { if (!gone && T.flight() !== null) await rooms.prepare("airport", true); mark("behind: the airport"); await ready(hero.root); if (!gone) { const all = await drive.cars(); /* (each car as it will stand there, or the first picture out of doors would make them) */ if (!gone) await drive.fleet?.all(off, later); for (const o of all) await ready(o); } mark("behind: the learner, the cars"); /* (and both pictures of the shade, whose programs only drawing makes: whoever began in a room waited for them in the first picture of the street, up to 1.7 seconds) */ if (!gone) await bits(stage.shades(cam), off, later); mark("behind: shades"); },
     };
   };
   /** The street for whoever begins in a room: each thing out there, Don Rigo, the learner and the cars get their programs and a stroke while they stand or talk inside. Who goes out sooner sees the soft picture until it is through.
    *  (Else the first picture of the street made all that was missing, in one piece: up to ten seconds of dark on a busy laptop.) */
-  let leaving = false, paved = false, paving: Promise<void> | null = null; const pave = () => (paving ??= (async () => { const { town, rest } = behind(() => moving() && !leaving); await town(); await rest(); await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 8000))]); })().catch((e) => { if (!gone && !(e instanceof Unwanted)) console.warn("the street", e); }).then(() => { paved = true; }));
+  let leaving = false, paved = false, paving: Promise<void> | null = null; const pave = () => (paving ??= (async () => { const { town, rest } = behind(Object.assign(() => moving() && !leaving, { soon: true })); await town(); await rest(); await Promise.race([crowd, new Promise((ok) => setTimeout(ok, 8000))]); })().catch((e) => { if (!gone && !(e instanceof Unwanted)) console.warn("the street", e); }).then(() => { paved = true; }));
   const dusk = new THREE.Color(), night = () => { r.getClearColor(dusk); const a = r.getClearAlpha(); r.setClearColor(0x0b0907, 1); r.clear(); r.setClearColor(dusk, a); };
   /** What isn't ready yet shows its soft picture (ui/pause.ts), never a moment of the drawn look. But nobody waits for ever: after a minute the game draws its own until ours is there. */
   const pause = shared?.pause ?? new Pause(r.domElement, at), waiting = (place = "") => { if (!pause.wait(place)) return false; night(); return true; };
