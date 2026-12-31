@@ -3,7 +3,7 @@
 // behind the title page and behind the flight. Its program has to be there already (warm.ts), or the page would wait for it here.
 import * as THREE from "three";
 import { anew, bare, thinShadow } from "../thrift";
-import { bits, heavy, pictures } from "../turns";
+import { bits, heavy, pictures, type Later } from "../turns";
 import { lights } from "./warm";
 
 /** what has had its stroke, scene by scene (another light is another program) */
@@ -40,7 +40,7 @@ function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, sce
 /** Whether a thing had its stroke and is still as it was then: its program needn't be asked for again. */
 export const stroked = (r: THREE.WebGLRenderer, scene: THREE.Object3D) => { const done = had_(scene); return (o: THREE.Object3D) => done.has(o) && [(o as THREE.Mesh).material].flat().every((m) => (r.properties.get(m) as { __version?: number }).__version === m.version && ready(r, m)); };
 /** Has everything under `what` ready on the card for a picture of `scene` that nobody has seen yet. `shown`: the page's canvas is on the screen: phones draw straight to it, so there a stroke may only come right before a picture (turns.ts), which wipes it away. */
-export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, shown: boolean, off?: () => boolean): Promise<void> => { const w = strokes(r, pc, what, scene, cam); return shown && !pc ? pictures(w, off) : bits(w, off); };
+export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, shown: boolean, off?: () => boolean, /** it has to wait while this says so */ later?: Later): Promise<void> => { const w = strokes(r, pc, what, scene, cam); return shown && !pc ? pictures(w, off, later) : bits(w, off, later); };
 
 let lamp: THREE.DirectionalLight | null = null;
 /** The programs of a light's shade can't be asked for, only drawing makes them: so whatever under `what` throws one gets a stroke in a small picture of that kind as well. */

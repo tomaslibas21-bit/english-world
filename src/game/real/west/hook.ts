@@ -7,24 +7,27 @@ import type { Tier } from "../materials";
 import type { Field } from "../person";
 import { unseen } from "../shaders/stroke";
 import { breath, warm } from "../shaders/warm";
+import { calm, moving } from "../turns";
 import type { Stage } from "../stage";
 import type { Cove } from "./cove";
 import { WEST, base, isWest } from "./plan";
 
 /** How far east of the place it is fetched (x), and up to where it is drawn once it is there: it comes and goes in fine points, far off. */
-const CALL = { pc: 60, phone: -20 }, SHOW = { pc: 40, phone: -30 }, EDGE = WEST.x1 + 12;
+const CALL = { pc: 60, phone: -20 }, SOON = -74, SHOW = { pc: 40, phone: -30 }, EDGE = WEST.x1 + 12;
 interface Host { r: THREE.WebGLRenderer; tier: Tier; stage: Stage; world: THREE.Scene; cam: THREE.PerspectiveCamera; at: string }
 export class Out {
   west: Cove | null = null; /** it could not be made: the game's own look is drawn out there */ failed = false; readonly high = 0; private going: Promise<void> | null = null; private come: Arrival | null = null; private x = 0; private gone = false; private retry = 0;
   private awaySince: number | null = null;
   private widened = false;
   private life = new AbortController();
+  /** It is made while they stand, talk or read; on their way only once they are close. */
+  private later = () => moving() && this.x > SOON;
   constructor(private h: Host) {}
   /** Every frame: the learner is at `x`, `z`. */
   near(x: number, z: number) {
     this.x = x;
     const t = this.h.tier;
-    if (x < CALL[t] && z < 60) void this.call();
+    if (x < CALL[t] && z < 60 && !this.later()) void this.call();
     this.come?.set(x < SHOW[t] + (this.come.there > 0 ? 8 : 0), x < EDGE);
     // As in cinematic.ts tidy: give a learner turning round twenty seconds.
     // Wait for the fade and leave a margin beyond the line that starts a new fetch.
@@ -44,8 +47,8 @@ export class Out {
     const w = await buildCove(stage.look, this.life.signal);
     if (this.gone) { w.dispose(); return; } const come = new Arrival(w.group);
     try {
-      await warm(r, tier === "pc", w.group, world, cam);
-      if (!this.gone) await unseen(r, tier === "pc", w.group, world, cam, true, () => this.gone);
+      await calm(this.later); await warm(r, tier === "pc", w.group, world, cam, undefined, false, [], undefined, () => this.gone, this.later);
+      if (!this.gone) { await calm(this.later); await unseen(r, tier === "pc", w.group, world, cam, true, () => this.gone, this.later); }
     } catch (e) { w.dispose(); throw e; }
     if (this.gone) { w.dispose(); return; }
     stage.group.add(w.group); w.group.updateMatrixWorld(true); this.west = w; w.group.visible = false; (this.come = come).set(this.x < SHOW[tier], this.x < EDGE);

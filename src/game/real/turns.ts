@@ -43,18 +43,27 @@ export const breath = async (): Promise<void> => {
   });
   if (held || rests) await free();
 };
+/** The learner is on their way: they run, walk or drive (told with every picture). What nobody waits for yet, the country west of the town, the bay, the bathing things, stands still meanwhile and goes on when they stand,
+ *  talk or read. A step of it that takes a computer with nothing else to do 30 ms took the owner's laptop, on its battery and with other programs beside it, 0.3 to 1.9 seconds (31 December), and each of those is a stop of the picture. */
+export const onWay = (on: boolean) => { if (on) way = true; else if (way) { way = false; stood = performance.now(); } };
+export const moving = () => (way || performance.now() - stood < 350) && performance.now() - drawn < 250;
+let way = false, stood = -Infinity;
+/** Whether some work for later has to wait just now: as a rule `moving`, but for a place they are about to come to. */
+export type Later = () => boolean;
+export const calm = async (later: Later | undefined = moving) => { while (later()) await new Promise<void>((ok) => setTimeout(ok, 50)); };
 /** Work that can stop at each `yield`: in one go … */
 export function atOnce<T>(w: Generator<void, T>): T { for (;;) { const q = w.next(); full = false; if (q.done) return q.value; } }
 /** Nobody wants any more what is being made. */
 export class Unwanted extends Error {}
-/** … or bit by bit, so that nobody sees it. (`off`: is it still wanted?) */
-export async function bits<T>(w: Generator<void, T>, off?: () => boolean): Promise<T> {
+/** … or bit by bit, so that nobody sees it. (`off`: is it still wanted? `later`: does it have to wait?) */
+export async function bits<T>(w: Generator<void, T>, off?: () => boolean, later?: Later): Promise<T> {
   let from = performance.now();
   // While the learner moves about, let a picture interrupt building a room at
   // the door every 3 ms. Under cover the old, longer pieces are fine.
   const slice = from - drawn < 250 ? 3 : 10;
   for (;;) {
     if (off?.()) { w.return(undefined as T); throw new Unwanted(); }
+    if (later?.()) { await calm(later); from = performance.now(); continue; }
     const now = performance.now();
     if (held || rests || (share === null ? now - from >= slice : now - since >= share)) {
       await breath(); arrived(); from = performance.now();
@@ -64,8 +73,8 @@ export async function bits<T>(w: Generator<void, T>, off?: () => boolean): Promi
   }
 }
 /** Work on the canvas that is on the screen: some of it right before each picture, which then covers it (`before`, called by whoever draws). Where no picture comes for a while, it goes on without. */
-const turns: { w: Generator<void, void>; off?: () => boolean; ok: () => void; no: (e: unknown) => void }[] = []; let drawn = -Infinity; const some = () => { if (!turns.length || held) return; const from = performance.now(); do { const q = turns[0]; try { if (q.off?.()) { q.w.return(); throw new Unwanted(); } if (q.w.next().done) { turns.shift(); q.ok(); } } catch (e) { turns.shift(); q.no(e); } } while (turns.length && performance.now() - from < (share ?? 8)); since = served = from; /* (that was this picture's share: everything else waits for the next) */ };
+const turns: { w: Generator<void, void>; off?: () => boolean; later?: Later; ok: () => void; no: (e: unknown) => void }[] = []; let drawn = -Infinity; const some = () => { if (!turns.length || held) return; const from = performance.now(); do { const q = turns.find((t) => !t.later?.()); if (!q) break; const out = () => { turns.splice(turns.indexOf(q), 1); }; try { if (q.off?.()) { q.w.return(); throw new Unwanted(); } if (q.w.next().done) { out(); q.ok(); } } catch (e) { out(); q.no(e); } } while (turns.length && performance.now() - from < (share ?? 8)); since = served = from; /* (that was this picture's share: everything else waits for the next) */ };
 export const before = () => { const now = performance.now(); if (now - drawn < 250) gap += (now - drawn - gap) * 0.1; drawn = now; some(); };
-export const pictures = (w: Generator<void, void>, off?: () => boolean) => new Promise<void>((ok, no) => { const q = { w, off, ok, no }, watch = () => { if (!turns.includes(q)) return; const alone = performance.now() - drawn > 250; if (alone) some(); if (turns.includes(q)) setTimeout(watch, alone && !held ? 0 : 60); }; turns.push(q); watch(); });
+export const pictures = (w: Generator<void, void>, off?: () => boolean, later?: Later) => new Promise<void>((ok, no) => { const q = { w, off, later, ok, no }, watch = () => { if (!turns.includes(q)) return; const alone = performance.now() - drawn > 250; if (alone) some(); if (turns.includes(q)) setTimeout(watch, alone && !held ? 0 : 60); }; turns.push(q); watch(); });
 /** Something of the start is done: a mark on the page's own clock, so that a measurement can say where the time went (tools/real/flight.mjs). */
 export const mark = (what: string) => { performance.mark?.(`look: ${what}`); };

@@ -111,9 +111,10 @@ export function sheetOnce<T extends THREE.Texture>(t: T, forget?: () => void): T
 /** A downloaded picture that nobody reads again: once the card has it, the page lets go of it (its points, unpacked, are as large as on the card). */
 export function pictureOnce<T extends THREE.Texture>(t: T): T { if (!THRIFT.on) return t; const was = t.onUpdate; t.onUpdate = (q) => { was?.(q); const c = t.image as unknown; if (c instanceof HTMLImageElement) t.source.data = { width: c.naturalWidth, height: c.naturalHeight }; t.onUpdate = was; }; return t; }
 /** A picture of depths alone, once it has been drawn: three.js wants a colour beside it that nobody looks at (one byte a point: a quarter of its size). It is taken off again. */
+let lone: boolean | null = null; /* (whether this card takes depths without a colour beside them: asked once. Each such question waits until the card is through with everything it has been sent, up to half a second in the middle of a picture) */
 export function bare(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget | null) {
   if (!THRIFT.on || !rt) return; const P = r.properties as unknown as { get(o: object): { __webglFramebuffer?: WebGLFramebuffer; __webglTexture?: WebGLTexture } }, f = P.get(rt).__webglFramebuffer, c = P.get(rt.texture).__webglTexture, gl = r.getContext() as WebGL2RenderingContext; if (!f || !c || rt.userData_bare === c) return;
-  const was = r.getRenderTarget(); r.setRenderTarget(rt); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) gl.deleteTexture(c); else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); rt.userData_bare = c; r.setRenderTarget(was);
+  const was = r.getRenderTarget(); r.setRenderTarget(rt); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); if ((lone ??= gl.isContextLost() ? null : gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE)) gl.deleteTexture(c); else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); rt.userData_bare = c; r.setRenderTarget(was);
 }
 declare module "three" { interface WebGLRenderTarget { userData_bare?: WebGLTexture } }
 /** A picture of depths alone: the colour that has to be there is one byte a point instead of four. */
