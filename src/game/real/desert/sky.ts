@@ -95,8 +95,10 @@ export class Sky {
     // (the ground's own light, for whatever mirrors it from above: earth in the sun and under the sky)
     const lit = Math.sin(up) * 0.31, sky = 0.33 * SKY_K; AIR_U.uGround.value.set(0.40 * (T[0] * SUN_E * lit + 0.42 * sky), 0.245 * (T[1] * SUN_E * lit + 0.5 * sky), 0.15 * (T[2] * SUN_E * lit + 0.62 * sky));
   }
-  surround(force = false) { if (!force && Math.abs(this.day - this.envDay) < 0.045) return false; this.envDay = this.day; const r = this.r, tone = r.toneMapping, was = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; const e = this.pmrem.fromScene(this.around, 0, 0.1, 9000, { size: this.tier === "pc" ? 256 : 128 }); r.toneMapping = tone; r.setRenderTarget(was); this.envRt?.dispose(); this.envRt = e; this.env = e.texture; return true; }
+  /** True: it is another picture now. (Once there is one, the later ones are copied into it, in the picture after: with a new one three.js asks every material again whether its shader still fits, a hundred of them, fifty milliseconds on a busy computer.) */
+  surround(force = false) { if (this.newer) { this.r.copyTextureToTexture(this.newer.texture, this.envRt!.texture); this.newer.dispose(); this.newer = null; return false; } if (!force && Math.abs(this.day - this.envDay) < 0.045) return false; this.envDay = this.day; const r = this.r, tone = r.toneMapping, was = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; const e = this.pmrem.fromScene(this.around, 0, 0.1, 9000, { size: this.tier === "pc" ? 256 : 128 }); r.toneMapping = tone; r.setRenderTarget(was); if (this.envRt && !force) { this.newer = e; return false; } this.envRt?.dispose(); this.envRt = e; this.env = e.texture; return true; }
+  private newer: THREE.WebGLRenderTarget | null = null;
   /** A moment of joy: the sun flares. */
   flash() { this.dome.material.uniforms.uFlash.value = 1; }
-  dispose() { this.map.dispose(); this.clouds.dispose(); this.envRt?.dispose(); this.pmrem.dispose(); this.air.dispose(); this.quad.geometry.dispose(); for (const o of [this.dome, this.around2]) { o.geometry.dispose(); o.material.dispose(); } AIR_U.uSkyMap.value = null; }
+  dispose() { this.map.dispose(); this.clouds.dispose(); this.envRt?.dispose(); this.newer?.dispose(); this.pmrem.dispose(); this.air.dispose(); this.quad.geometry.dispose(); for (const o of [this.dome, this.around2]) { o.geometry.dispose(); o.material.dispose(); } AIR_U.uSkyMap.value = null; }
 }
