@@ -1,6 +1,6 @@
 # Keeping the pictures coming on a computer (26 and 27 December)
 
-- **A Mac's graphics chip is held back by a controller of its own.** With something to draw all the time and no gap of about
+- (Until 31 December, see the end: the breaks are gone.) **A Mac's graphics chip is held back by a controller of its own.** With something to draw all the time and no gap of about
   0.12 s, it is held at 444 MHz (a third) after 23 seconds: 60 pictures a second become 37 to 45, then the look goes down to
   30. Coarser or slower pictures don't help, an extra load doesn't either. A gap in which the chip has nothing at all to do
   for 0.12 s does; once it is held, only more than half a second. So `pace.ts` (`Beat`, Apple cards on a Mac only) leaves the
@@ -25,3 +25,65 @@
   `page-shim.js`; the talk films are left out.
 - **Hands:** `CLASP` and the finger angles `round` in `hero-move.ts` were found by a search over the two hands' shapes: every
   joint bends until the finger lies on the other hand. If the hands' shapes change, look at `back`, `hold` and `clasp` again.
+- **What was seen before of people goes along with them** (27 December, `shaders/movers.ts`, used by `shaders/steady.ts`): up to six people within 9 m, up to 28 pieces on their bones; a point asks for the person first and only then for the pieces, and only
+  in the part of the picture where somebody is. Before, everybody who breathed was smeared as with a brush. 0.4 ms a picture on the M2 Pro with somebody's face filling it, less in the street.
+
+## 27 Dec, 6:10: the finished pages once more, and other programs beside them
+
+- **Undisturbed, a minute of running each:** sixty a second in both games, 95 of 100 pictures under 18.3 to 19.6 ms, the chip never held; what one can see are its short breaks (0.15 s every ten to twenty seconds).
+- **With another test browser on the same Mac** (another chat's `people_shots.mjs`): 20 to 45 a second, stops of up to 0.75 s, and the chip is held, because its breaks are no breaks when somebody else draws in them; the long break sets it free again.
+  Nothing in the game can help while it lasts. What it did wrong was to stay at thirty for up to half a minute afterwards: now it tries sixty again after four seconds (`again`), and more and more seldom only if that fails; a hitch among the few pictures at half the beat no longer sends it back, nor does what is being made; and the points come back two steps at a time.
+
+## 31 December: the stops while driving, the dark behind doors, the brush over moving things
+
+The owner's laptop (M2 Pro, 16 GB) on its battery, with some hundred tabs open beside the game: 13 to 25 pictures a second, a stop of a quarter to two seconds every few seconds, 10 seconds of dark after the café, moving cars smeared.
+
+- **The breaks for the graphics chip are gone** (the first point of this page no longer holds). An even beat does more: sixty a second where that is possible, else forty or exactly thirty, and the number of points goes up again as soon as there is time (`pace.ts`).
+  At thirty the chip has pauses enough by itself.
+- **Nothing is made while somebody is on their way** (`turns.ts`: `onWay`, `moving`, `Later`, `calm`): the country west of the town, the bay, what one wears in the water. It goes on while they stand, talk or read, or once they are about to come there. Whoever sits in a car is on their way
+  even when it waits at a corner. A step of 30 ms took this laptop 0.3 to 1.9 seconds.
+- **Only three programs at a time are asked for while pictures are shown** (`shaders/warm.ts`, `most`; eight for the street behind a room, twenty behind the dark): whatever comes into the picture without having been asked for waits behind all of them, up to 2.8 seconds with twenty.
+- **A door's dark:** nothing is drawn meanwhile (`Game.behindDark`), the street is made ready while one is still in the room (`cinematic.ts`, `pave`), its shades included: their programs come only by drawing, 1.7 seconds in the first picture. The drawn town's own cars are no longer made (`drawnCars`).
+- **Moving cars, and people farther off, keep their own picture** (`shaders/movers.ts`, `WHOLES`): a box round each, wherever it was a moment ago.
+- **Painted pictures lay on the card four times as large as meant from 26 December, 20:04 to 31 December, 19:10**: the rule that a copied picture isn't made smaller (`squeeze.ts`, `shared`) also met everything painted on the card, because three.js makes a render target's pictures by copying a pattern.
+  1497 MB of pictures before, 944 after, in the town of a computer. How to see it: `tex.mjs` on the owner's Mac (`_light/lag/m`): every picture on the card, its size and who made it, and what was refused. After a change to `squeeze.ts` look there.
+- **Memory decides on a full computer.** With 20 GB swapped out by other programs the same build does between 18 and 29 pictures a second, a collection of the page's garbage takes 1.3 seconds instead of 0.2, a program 0.25 instead of 0.03. So measure two versions one right after the other, never against numbers of another hour,
+  and note `sysctl vm.swapusage`. What still lies in the page (a snapshot, 4.6 million things, 300 MB of numbers): the townspeople 836 thousand, the list of recordings 482, the notice board's phrases 454, the drawn town with its walkers and people about 100 MB although nobody sees it.
+
+| One after the other on the full laptop, plugged in | this morning's page | now |
+|---|---|---|
+| driving | 18 to 22 a second, 6 to 27 stops over 0.25 s, worst 1.7 to 2.3 s | 28.6 a second, 95 of 100 within 33 ms, one over 0.25 s (0.27) |
+| running | 13 to 26 a second, worst 1.4 to 2.8 s | 28.4 a second, one over 0.25 s (0.30) |
+| dark at the first step outside, begun in the café | 10.4 s | 1.4 s |
+
+### The desert road, the same evening
+
+His second picture of the stops was from there, and my tests until then had only driven in town. Whatever is written above holds on the road too, and it had faults of its own:
+
+- **Every 64 m** the land, the canyon's walls, the plants, the things beside the road and, invisibly, the whole OLD road with its gates were built within one picture (0.1 to 1 second on his laptop). Now laying and planting stop in the middle and go on in the next picture (`land.ts`, `rocks.ts`, `flora.ts`:
+  generators; `desert.ts`, `until`: 3.5 ms a picture while one drives, 9 when it is late), the coarse land stays until the fine lies there, and the old road has only its places, no shapes (`track.ts`, `setBare`; `gates.ts`, `shape`), unless the new one can't come.
+- **Everything is drawn once, unseen, before the drive** (`desert.ts`, `rehearse`; computers only): the driver, the other car, the boost pad, the boards that fade, the lens. A program or shade that first appears in the middle of a drive holds the picture up.
+- **The surroundings' picture stays one and the same texture** (`sky.ts`, `surround`: a later one is copied into it). A new one made three.js look through some hundred materials every seven seconds.
+- **The next boards are chosen one at a time, 120 ms apart** (`gateAudio.ts`, `betweenPictures` in `mode.ts`), not all three in the picture in which one passes a gate.
+- **The dust behind the car** took its picture by its place in the list, so the whole wake changed whenever an old puff went, and the road cut the flat puffs off in straight lines (`dust.ts`: each keeps its own, and thins out towards the ground).
+  Behind the car this looked like a fault of the graphics card.
+- "How do you want to play?" comes at once now; the drive begins 2.7 s after the answer.
+
+| Desert road on the full laptop | the page of 20:03 | 20:43 (113 s) | 21:23 (47 s) |
+|---|---|---|---|
+| pictures a second | 25.7 | 29.8 | 29.9 |
+| over 60 ms / 100 ms / 250 ms | 61 / 30 / 8 | 9 / 4 / 0 | 0 / 0 / 0 |
+| the worst | 1.0 s | 0.25 s | 0.05 s |
+
+(The town once more at 21:26: driving 29.0 a second, 95 of 100 within 33 ms, one over 0.25 s (0.35); running 28.8, none over 0.25 s; dark at the first step outside 1.3 s.)
+
+What looked like a fault while driving, besides the dust:
+
+- **Cactuses far off shone lime green and turned dark green as one came near**: a plant's picture guesses from its colour whether light comes through it, and a cactus is as green as a leaf. `Subject.dull` (`green/pictures.ts`, set in `desert/plants.ts`) says how much less: 1 for cactuses, prickly pears and the brittlebush's flowers.
+- **A house mirrored in a car's bonnet had an edge like a staircase**: the look that runs over the map of the town took steps of one to six metres and cut the houses' corners (`town/glass.ts`). The map now also says how far the nearest house is (alpha of `uTrees`, 128 and more outside the houses), and where a corner may lie between two steps
+  the look goes there in small ones (cars only; a window's panes hide it).
+- **Guard rails flashed white far off**: steel in the desert is duller now (`stuff.ts`).
+
+**Whoever closed the page on the way out by car** began again up to the neck in the road, in the old look: the place saved out there lies outside the new town (`road/entry.ts`, `backInTown`, asked when saving and when beginning). The same code is in the live games.
+
+**Tests on his Mac only when nobody uses it:** `_light/lag/free.sh SECONDS` says "free" when nobody has touched it for so long and no film or music plays (without a touch for ten minutes he may be watching one).

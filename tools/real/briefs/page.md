@@ -1,5 +1,24 @@
 # The private page: the whole game in the new look, for the owner's phone and computers
 
+**Since 26 December there are three pages with the filmed talks; these are the ones he plays. All three only he can open:**
+
+| | address | slug | made from |
+|---|---|---|---|
+| Puerto Colibrí, sample | https://claude.ai/artifact/VoaYFAgv8ugNyLgZ2f5o2k | `e940c3cd-7e3c-485f-a6ba-e4ce40ca7bfd` | `realistic-sample` |
+| Puerto Colibrí lietuviams, sample | https://claude.ai/artifact/8U2baMgdjvjtbUJh4XzLgw | `3c76093a-ee27-470c-aa6f-6c91f84665e0` | the same, `VITE_LEARNER=lt LEARNER=lt` |
+| Maple Harbor, sample | https://claude.ai/artifact/BiDvQjaa2xdUUXV5ZfSeGf | `56bcd80b-82f0-4ef8-bf01-27b54ae27308` | the branch `mh/page`: `mh/live` with the people's own chat's work joined in |
+
+They are built with `VOICES=1 TALK=film`, `FILMS.json` (the films' addresses on the page) and a folder of voices, and this can be done in the cloud (a few minutes each, no graphics card needed):
+
+    VOICES=1 TALK=film npx vite build --config tools/real/page.config.mjs --outDir X/built --emptyOutDir
+    node tools/real/pack_game.mjs X/built X/o --films=X/FILMS.json --voices=X/voices
+
+(`EDITION=en` in front for Maple Harbor.) Then compare the checksums of `X/o` with `list_files` of the page and send only what differs, with `base_version`; 256 files and 64 MiB a call, 512 files a page. Two things stay as they are online: `x/town.json` (the cloud's build of it differs from the Mac's
+for no reason) and, for the Lithuanian page, `index.html` (the one online holds the addresses of its own store of films). For Maple Harbor go on from `mh/page` and merge `mh/live` into it; to start again from `mh/live` with `take_people.py` lost films and neighbours on 31 December.
+In a new checkout `public/ads` has to be there, else the page has no advertisements.
+
+What follows is about the two older pages without films, and about how every page is made and tried.
+
 (Puerto Colibrí's. Maple Harbor has one of its own, made with the same tools: see "Maple Harbor's page" below.)
 
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
@@ -103,6 +122,38 @@ the other's progress). `pack_game.mjs` stops when a folder holds the other town.
 - Refused: other hosts, `fetch("data:…")`, `?name=value` in the address, question windows, downloads. The microphone: only with the `speech` capability (declared): the host asks once,
   on yes the page loads anew; never inside the Claude apps. Without it the game offers to type.
 - The recorded voices can't come along: the device's own voice reads; where there is none, a line stays as long as it takes to read.
+
+## Sample pages with the talks as film
+
+For the owner alone, to see "the full finished product" before anything is published (his message of 29 Dec): both games with the new look, the newest people, the talks as film on from the start, and the recorded voices. Made on 30 December out of the state that is on this branch since then;
+the pages above stay as they are.
+- Puerto Colibrí: https://claude.ai/artifact/VoaYFAgv8ugNyLgZ2f5o2k (slug `e940c3cd-7e3c-485f-a6ba-e4ce40ca7bfd`), version `1798703989-f14b` (31 December, 10:00: what the second bug hunt repaired, 15 files; before that `1798658142-7e41`), 511 files; in its store 241 films (250 MB) and 47,763 recordings (699 MB): the Mexican ones, with which the game begins. For the other two kinds of Spanish (Settings) the device speaks: all three are
+  2.1 GB, and a page's store holds 1 GiB.
+- Maple Harbor: https://claude.ai/artifact/BiDvQjaa2xdUUXV5ZfSeGf (slug `56bcd80b-82f0-4ef8-bf01-27b54ae27308`), version `1798703991-be7b` (31 December, 10:00, 15 files; before that `1798669859-0876`), 503 files; 213 films (227 MB) and all 33,682 recordings (402 MB). It is `mh/live` as of 2d04750c4 with the people of this branch (`take_people.py`), built with **that branch's own**
+  `page.config.mjs`, `page-editions.mjs` and `page-shim.js`; what they need besides (films, voices, strips of pictures) is `git apply …/tools/real/page-maple.patch` in a copy of `mh/live` (`page-films.mjs` and `page-voices.mjs` go beside them). With Puerto Colibrí's in their place the page carries the light of both towns and is 208 MB.
+
+- Puerto Colibrí for Lithuanians: https://claude.ai/artifact/8U2baMgdjvjtbUJh4XzLgw (slug `3c76093a-ee27-470c-aa6f-6c91f84665e0`), version `1798703994-079a` (31 December, 10:00, 15 files; before that `1798664647-1e84`), 511 files, 244 MB; the same 241 films and 22 voice files as the other Puerto Colibrí, copied from its store (`copy_asset`, ten at a time),
+  so its addresses are its own: the page is built and packed with the other's `FILMS.json` and voices and then every `/_blob/…` in `index.html` is exchanged by the files' `sha256` (`list_assets` of both); the addresses come in the same order in both, so later versions leave the `index.html` that is online unless something else in it has changed. Build with `VITE_LEARNER=lt LEARNER=lt` (`_light/smplt.sh FOLDER`; to play it there `_light/smptestpack-lt.sh lt FOLDER`, `_light/smptest-lt.sh pc|ph NAME`; `smp/silent.mp3` is 34 MB of silence and has to exist).
+
+**Only the code has changed? Then nothing of the films and voices has to be sent again** (30 December, 21:15): their addresses stand in the page itself (`const FILMS =`, `const VOICES =` in its `index.html`; the list and sizes of the voices are `x/voices.json`, `audio-*/manifest.json` and `repair-versions.json`: `read_file` with `paths` saves them),
+so `FILMS.json` and the voices' folder are made out of these, the page is built and packed as below, and only what differs from `list_files` goes up. On the owner's Mac: `_light/smpbuild.sh es|en FOLDER`, `_light/smpmaple.sh REF` (Maple Harbor with the people; the advertisements' pictures are missing in this clone's checkouts and are copied), `_light/smptest1.sh es|en pc|ph NAME`
+(plays the packed page there, with the films from the folder and silent voices). `mh/live` alone has no such people: `take_people.py` brings them each time.
+
+Films and voices don't fit into a page (512 files, 256 MB): they lie in the store its host keeps for a page's own files (`upload_asset`, `list_assets`; the page declares `assets`), and the first flight's film with them. Files up to 32 MiB, 64 MiB and 25 files a call, no sound files, but zip files.
+The page asks for all of it by the usual names (`FILMS`, `VOICES` in `page-shim.js`); a person's two films come when one gets near them, a recording when it is about to be said, read out of its zip file by its place (the host gives parts of a file: `range`).
+
+    VOICES=1 TALK=film [EDITION=en] npx vite build --config tools/real/page.config.mjs --outDir ../pgw/built --emptyOutDir
+    [EDITION=en] node tools/real/page-films.mjs FILMS.json              # which films are still to be sent, call by call (several calls at once are fine)
+    node tools/real/page-voices.mjs CLIPS ../pgw/voices                 # the recordings as zip files, two to a call; Puerto Colibrí's: --voice=es_ --lines=~/puerto-colibri-voicing (on the owner's Mac; only read)
+    [EDITION=en] node tools/real/page-films.mjs FILMS.json LIST.json    # LIST.json: what list_assets answered, all of it (limit 5000): the films' addresses are in FILMS.json now
+    node tools/real/page-voices.mjs ../pgw/voices LIST.json             # and the zip files' in voices.json
+    [EDITION=en] node tools/real/pack_game.mjs ../pgw/built ../pgw/o --films=FILMS.json --voices=../pgw/voices
+
+- Each of the two can be left out. Without `VOICES=1` and `--voices` the device speaks, as on the pages above (`VOICES=1` alone: nobody would speak where the game plays recordings only).
+- To try it before anything is sent: addresses `/_blob/real/talk/NAME.mp4`, `/_blob/real/flight.webm` and `/_blob/voices-0.zip` …, and `page-serve.mjs ../pgw/o --blobs=public,../pgw/voices`; then `page-play.mjs` as above.
+- A whole new page: the first call of `publish_files` with the capability `assets` alone (with `speech` in it the host refuses it), the rest of the files, then films and voices, then `index.html` once more with their addresses, at the end `declare_capabilities` with `{"speech": {}, "assets": {}}`: both, or the one left out is gone.
+- Later: only what has changed, as above; a film made anew has a new address, so `index.html` goes with it. (`x/town.json` differs between a build on the Mac and one in the cloud though nothing in it has changed: leave it.)
+- Seen in the owner's Chrome: 101 to 120 pictures a second, the first talk with the recorded voice, no mistakes. Worth knowing: a recording the game has at hand already it fetches as a `data:` address, which the host allows nobody (`connect-src`), so the page's helper answers for those itself. iPhones play every line that way.
 
 ## For everybody whose files end up there
 
