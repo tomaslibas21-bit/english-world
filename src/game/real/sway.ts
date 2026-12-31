@@ -1,7 +1,7 @@
 // Cloth that stands in the town and moves in the wind (kit.ts `sway`, the material "cloth+"): how it swings and folds, what is cut out of a plain piece on a
 // washing line, and how its light goes along.
 import type * as THREE from "three";
-import { SUN } from "./light";
+import { TOWN_SUN } from "./light";
 import { GUST_GLSL } from "./wind";
 
 /** Cloth in the wind (kit.ts `sway`): it leans in the gusts that go through the town (wind.ts), swings from where it hangs, each piece at its own pace,
@@ -30,7 +30,7 @@ const CUTS = `varying vec4 vCut; varying float vBeat; float cutAt(vec4 c){ if (c
 /** Puts all that into the town's cloth (materials.ts). Its own shade on the card is that of the cloth at rest: so it looks for shade a little nearer to the sun
  *  than it hangs. Thin cloth lets some sun through. How solid each point is goes to the edges of what is cut out, so they are smooth. */
 export function blow(sh: THREE.WebGLProgramParametersWithUniforms) {
-  const near = `vec3(${SUN.toArray().map((x) => (x * 0.42).toFixed(3)).join(", ")})`;
+  const near = `vec3(${TOWN_SUN.toArray().map((x) => (x * 0.42).toFixed(3)).join(", ")})`;
   sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${SWAY}`).replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${SWAY_N}`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${SWAY_P}`).replace("#include <shadowmap_vertex>", `#if defined( USE_SHADOWMAP )\nworldPosition.xyz += ${near};\n#endif\n#include <shadowmap_vertex>`);
   sh.fragmentShader = sh.fragmentShader.replace("float mn(vec2 p){", `${CUTS}\nfloat mn(vec2 p){`).replace("#include <opaque_fragment>", "if(gCut<.02)discard; diffuseColor.a=gCut;\n#include <opaque_fragment>").replace("void main() {", "float gCut;\nvoid main() {\ngCut = cutAt(vCut);").replace("float roughnessFactor =", "if (vCut.z > .5) diffuseColor.rgb = cloths(diffuseColor.rgb, vCut, vBeat); float roughnessFactor =").replace("farSun(vW, ", `farSun(vW + ${near}, `).replace("reflectedLight.directSpecular *= ws;", "reflectedLight.directSpecular *= ws;\n#if NUM_DIR_LIGHTS > 0\nreflectedLight.directDiffuse += directLight.color * saturate(-dot(geometryNormal, directLight.direction)) * diffuseColor.rgb * .38 * RECIPROCAL_PI * ws;\n#endif");
 }

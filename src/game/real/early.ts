@@ -23,9 +23,9 @@ import type { Rigo } from "./rigo";
 import { letters } from "./rooms/letters";
 import { unseen } from "./shaders/stroke";
 import { warm } from "./shaders/warm";
-import { Film, createStage, type Stage } from "./stage";
+import { Film, createStage, type PreloadedField, type Stage } from "./stage";
 import { Squeezer } from "./squeeze";
-import { THRIFT, forgetSheets, thinMorphs } from "./thrift";
+import { THRIFT, contextEpoch, forgetSheets, thinMorphs } from "./thrift";
 import { Unwanted, atOnce, bits, breath, hold, holding, mark, pace } from "./turns";
 
 /** The environment cube and the film both need renderable half floats. */
@@ -36,15 +36,16 @@ export function supported(r: THREE.WebGLRenderer) {
 export function thrifty(r: THREE.WebGLRenderer) { THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); quickBones(); sorts(r); if (!import.meta.env.DEV) r.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ }
 /** Everything that is always there, begun on this canvas in `world`: the town, and on request Don Rigo and the learner (made as soon as the town only waits for its programs, or stands) and who and what else is about (once it stands: about.ts). */
 export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; about(): Promise<About>; /** the computers' film */ film(): Film | null; /** nothing of it is left to do for the first picture */ done: boolean; /** computers: whoever makes the finished pictures smaller, begun already */ pack?: Squeezer; /** lets the build go, including anything that arrives late */ drop(): void }
-export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, off?: () => boolean): Early {
+export interface SharedEarly { preloaded: PreloadedField; learner: { who: Who; it: Promise<Learner> }; film: Film | null; onStage?: () => void }
+export function begin(r: THREE.WebGLRenderer, world: THREE.Scene, tier: Tier, off?: () => boolean, shared?: SharedEarly, deferFolk = false): Early {
   let dropped = false, dark: (e: unknown) => void = () => {};
-  const gone = () => dropped || !!off?.();
-  const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; let light: (f: Stage["field"]) => void = () => {}, rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = null, others: Promise<About> | null = null, film: Film | null = null; const lit = new Promise<Stage["field"]>((ok, no) => { light = ok; dark = no; }), heard = <T>(q: Promise<T>) => { q.catch(() => {}); /* (whoever waits for it hears of it) */ return q; };
+  const ep = contextEpoch(), gone = () => dropped || ep !== contextEpoch() || !!off?.();
+  const at = `${import.meta.env.BASE_URL}real/`, s = tier === "pc" ? "" : "-s"; let light: (f: Stage["field"]) => void = () => {}, rigo: Promise<Rigo> | null = null, me: { who: Who; it: Promise<Learner> } | null = shared?.learner ?? null, others: Promise<About> | null = null, film: Film | null = shared?.film ?? null; const lit = new Promise<Stage["field"]>((ok, no) => { light = ok; dark = no; }), heard = <T>(q: Promise<T>) => { q.catch(() => {}); /* (whoever waits for it hears of it) */ return q; };
   heard(lit);
-  const stage = heard(createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, cars: parkedCars(), gone, waits: light })), programs = heard(stage.then((q) => { light(q.field); /* (phones: only now are its programs asked for) */ return gone?.() ? undefined : warm(r, tier === "pc", world, world, new THREE.PerspectiveCamera()); }));
-  void stage.catch(dark);
-  const leave = () => { void me?.it.then((x) => { x.wet.dispose(); x.hero.dispose(); }, () => {}); me = null; };
-  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, about: () => (others ??= heard(stage.then((q) => makeAbout(r, tier, world, q, gone)))), film: () => { if (tier === "pc" && !film) { film = new Film(r, 2, 2, 0); film.flow = true; } return film; }, done: false, drop() { if (dropped) return; dropped = true; dark(new Unwanted()); film?.dispose(); void stage.then((s) => s.dispose(), () => {}); void rigo?.then((x) => x.dispose(), () => {}); void others?.then((x) => x.dispose(), () => {}); leave(); } };
+  const stage = heard(createStage(r, world, tier, { clouds: `${at}clouds${s}.webp`, light: (z) => `${at}light-${z}${s}.webp`, field: `${at}field.webp`, preloaded: shared?.preloaded, cars: parkedCars(), gone, waits: light })), programs = heard(stage.then((q) => { light(q.field); /* (phones: only now are its programs asked for) */ return gone() ? undefined : warm(r, tier === "pc", world, world, new THREE.PerspectiveCamera(), undefined, false, [], undefined, gone); }));
+  void stage.then(() => shared?.onStage?.(), dark);
+  const leave = () => { void me?.it.then((x) => { if (ep === contextEpoch()) { x.wet.dispose(); x.hero.dispose(); } }, () => {}); me = null; };
+  return { r, world, tier, stage, programs, rigo: () => (rigo ??= heard(lit.then(() => rigoFor(r, tier)))), learner: (w) => { if (me?.who !== w) { if (!shared) leave(); me = { who: w, it: heard(lit.then((f) => learnerFor(r, tier, w, f))) }; } return me!.it; }, about: () => (others ??= heard(stage.then((q) => makeAbout(r, tier, world, q, gone, deferFolk)))), film: () => { if (tier === "pc" && !film) { film = new Film(r, 2, 2, 0); film.flow = true; } return film; }, done: false, drop() { if (dropped) return; dropped = true; dark(new Unwanted()); if (!shared && ep === contextEpoch()) film?.dispose(); void stage.then((s) => { if (ep === contextEpoch()) s.dispose(); }, () => {}); void rigo?.then((x) => { if (ep === contextEpoch()) x.dispose(); }, () => {}); void others?.then((x) => { if (ep === contextEpoch()) x.dispose(); }, () => {}); if (!shared) leave(); } };
 }
 
 interface Begun extends Early { smooth: boolean; /** the title page is over */ stop(): void; /** whether it has been let go */ life: { gone: boolean }; /** it is known who they will be */ meet(who: Who): void; /** settles when the town, Don Rigo and everybody about are through */ whole: Promise<unknown> }

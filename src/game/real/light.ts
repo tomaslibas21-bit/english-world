@@ -104,7 +104,7 @@ export function installFilm() {
 export function makeSky(clouds: THREE.Texture): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
   if (clouds.format !== THREE.RedFormat) { clouds.format = THREE.RedFormat; clouds.needsUpdate = true; } // (one number a point: a quarter of the memory)
   // (only the large picture carries the two little squares of eddies)
-  const m = new THREE.ShaderMaterial({ defines: clouds.width === 8192 && clouds.height === 3584 ? { CLOUD_CURL: 1 } : {}, side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { clouds: { value: clouds }, s: { value: SUN }, drift: { value: 0 } },
+  const m = new THREE.ShaderMaterial({ defines: clouds.width === 8192 && clouds.height === 3584 ? { CLOUD_CURL: 1 } : {}, side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { clouds: { value: clouds }, s: { value: TOWN_SUN.clone() }, drift: { value: 0 } },
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }",
     fragmentShader: `varying vec3 vD; uniform sampler2D clouds; uniform vec3 s; uniform float drift; ${SKY_GLSL}
       void main(){
