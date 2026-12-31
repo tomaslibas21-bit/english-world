@@ -627,11 +627,11 @@ export class RoadView {
 
   stream(track: Track, s: number, time: number, propsChanged = false) {
     this.daylight(time / DRIVE_SECONDS);
+    if (IS_CINEMATIC) track.setBare(this.preparing || !!this.film?.ready);
     const changed = track.stream(s);
     this.track = track;
-    const opening = track.pieces.get(0);
-    if (time === 0 && opening) {
-      const color = opening.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const opening = track.pieces.get(0), color = opening?.mesh.geometry.getAttribute("color") as THREE.BufferAttribute | undefined;
+    if (time === 0 && opening && color) {
       this.vergeFade = { color, original: (color.array as Float32Array).slice(0, opening.vergeVertices * 3),
         count: opening.vergeVertices };
       if (!this.town) this.fadeVerge(VERGE_FADE_SECONDS);
@@ -713,7 +713,11 @@ export class RoadView {
     passing?.present(this.camera, this.cameraMotion.speed);
     this.sky.mesh.position.copy(this.camera.position);
     // (while the other way of drawing gets ready the last picture of the town stays on)
-    if (!this.film?.draw(renderer as THREE.WebGLRenderer, gate, passing) && !this.preparing) renderer.render(this.scene, this.camera);
+    if (!this.film?.draw(renderer as THREE.WebGLRenderer, gate, passing) && !this.preparing) {
+      gate?.shape();
+      passing?.shape();
+      renderer.render(this.scene, this.camera);
+    }
     const points = roadPointsAnchor.node;
     if (points && this.joy) {
       const at = this.pointsProjection.copy(this.chaseCenter);

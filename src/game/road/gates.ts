@@ -104,7 +104,8 @@ export class Gate {
   private readonly eye = new THREE.Vector3();
   private boardPose = new THREE.Object3D();
 
-  constructor(public distance: number, public prompt: Prompt, material: THREE.Material) {
+  /** `bare`: another look draws the gate (real/desert/). Its shapes are made only if this one has to draw after all (`shape`). */
+  constructor(public distance: number, public prompt: Prompt, material: THREE.Material, private bare = false) {
     const origin = point(distance);
     this.archMaterial = material.clone();
     this.archMaterial.transparent = true;
@@ -119,7 +120,7 @@ ${shader.fragmentShader}`.replace("#include <opaque_fragment>", `
  if (diffuseColor.a < 0.004) discard;
  #include <opaque_fragment>`);
     };
-    this.mesh = new THREE.Mesh(gateStructure(distance, origin, true), this.archMaterial);
+    this.mesh = new THREE.Mesh(bare ? new THREE.BufferGeometry() : gateStructure(distance, origin, true), this.archMaterial);
     this.mesh.position.copy(origin);
     this.faceMaterial = material.clone();
     this.faceMaterial.transparent = true;
@@ -129,7 +130,7 @@ ${shader.vertexShader}`.replace(
         "#include <color_vertex>", `#include <color_vertex>
  vColor.rgb = mix(vColor.rgb, markerPaint, marker);`);
     };
-    this.boards = new THREE.InstancedMesh(gatePanel(), this.faceMaterial, 3);
+    this.boards = new THREE.InstancedMesh(bare ? new THREE.BufferGeometry() : gatePanel(), this.faceMaterial, 3);
     this.boards.frustumCulled = false;
     for (let lane = 0; lane < 3; lane++) {
       this.boardPose.position.set(laneOffset(lane), BANNER_Y, 0);
@@ -144,11 +145,20 @@ ${shader.vertexShader}`.replace(
     const origin = point(distance);
     this.distance = distance;
     this.prompt = prompt;
-    this.mesh.geometry.dispose();
-    this.mesh.geometry = gateStructure(distance, origin, true);
+    if (!this.bare) {
+      this.mesh.geometry.dispose();
+      this.mesh.geometry = gateStructure(distance, origin, true);
+    }
     this.faceMaterial.opacity = 1;
     this.archPassed = false;
     this.mesh.position.copy(origin);
+  }
+
+  shape() {
+    if (!this.bare) return;
+    this.bare = false;
+    this.mesh.geometry = gateStructure(this.distance, point(this.distance), true);
+    this.boards.geometry = gatePanel();
   }
 
   get crossed() { return !!this.pass; }
@@ -163,6 +173,7 @@ ${shader.vertexShader}`.replace(
   }
 
   private pulseChevrons(lane: number, age: number) {
+    if (this.bare) return;
     const color = this.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
     const first = lane * CHEVRONS * CHEVRON_VERTICES;
     const t = THREE.MathUtils.clamp(age / CHEVRON_PULSE_SECONDS, 0, 1);

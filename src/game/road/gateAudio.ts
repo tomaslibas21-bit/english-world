@@ -33,28 +33,40 @@ export function preloadGatePrompts(...prompts: (Prompt | undefined)[]) {
 
 type Picker = (history: readonly GateAnswer[], remaining: number) => Prompt | undefined;
 
+type Work = () => void;
+
 /** Keep a short lookahead with the existing adaptive picker. Warm either immediate outcome,
- *  then one more gate on the correct path. A miss still gets its scheduled comeback. */
-export function preloadGateRun(pick: Picker, first: Prompt, remaining: number): Picker {
+ *  then one more gate on the correct path. A miss still gets its scheduled comeback.
+ *  `later` says when each of these boards is chosen: a choice goes through thousands of lines, and three of them
+ *  in the picture in which a gate is passed can be seen. */
+export function preloadGateRun(pick: Picker, first: Prompt, remaining: number, later: (work: Work) => void = (work) => work()): Picker {
   // The answer path identifies the boards because each predicted board is reused when that path is taken.
   let warmedPath = "";
   let current: Prompt | undefined = first;
   let planned = new Map<string, Prompt | undefined>();
-  const warm = (path: string, history: readonly GateAnswer[], prompt: Prompt, left: number) => {
-    const next = new Map<string, Prompt | undefined>();
+  const warm = (path: string, history: readonly GateAnswer[], prompt: Prompt, left: number, when = later) => {
+    const known = planned, next = planned = new Map<string, Prompt | undefined>();
     const predict = (key: string, answers: readonly GateAnswer[], slots: number) => {
-      const board = slots > 0 ? (planned.has(key) ? planned.get(key) : pick(answers, slots)) : undefined;
+      const board = slots > 0 ? (known.has(key) ? known.get(key) : pick(answers, slots)) : undefined;
       if (slots > 0) next.set(key, board);
       return board;
     };
     const right = [...history, { prompt, correct: true }];
-    const following = predict(path + "1", right, left - 1);
-    const afterMiss = predict(path + "0", [...history, { prompt, correct: false }], left - 1);
-    const third = following && predict(path + "11", [...right, { prompt: following, correct: true }], left - 2);
-    planned = next;
-    preloadGatePrompts(prompt, following, afterMiss, third);
+    let following: Prompt | undefined, afterMiss: Prompt | undefined, third: Prompt | undefined;
+    const steps: Work[] = [
+      () => { following = predict(path + "1", right, left - 1); },
+      () => { afterMiss = predict(path + "0", [...history, { prompt, correct: false }], left - 1); },
+      () => { third = following && predict(path + "11", [...right, { prompt: following, correct: true }], left - 2); },
+      () => preloadGatePrompts(prompt, following, afterMiss, third),
+    ];
+    const go = () => {
+      if (planned !== next) return; // (the next gate has been passed since)
+      steps.shift()?.();
+      if (steps.length) when(go);
+    };
+    when(go);
   };
-  warm(warmedPath, [], first, remaining);
+  warm(warmedPath, [], first, remaining, (work) => work());
   return (history, left) => {
     if (left <= 0) return;
     const path = history.map(({ correct }) => correct ? "1" : "0").join("");

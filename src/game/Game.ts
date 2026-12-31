@@ -63,7 +63,7 @@ import { ROAD_EDITION, ROAD_UI, type RoadEdge } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import { REVIEW_START, type ReviewGo, type ReviewStart } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
-import { loadRoadMode, RoadEntry, walkEdge } from "./road/entry";
+import { backInTown, loadRoadMode, RoadEntry, walkEdge } from "./road/entry";
 import { isPlayWay, playWay, setPlayWay, type PlayWay, type WordGame } from "./road/save";
 import { SEA_EDITION } from "../content/sea";
 import { loadSeaMode, SeaEntry, seaReturn, cameraPose, crossingPose, RETURN_SETTLE, RETURN_SPEED, type SeaHandoff } from "./sea/entry";
@@ -947,7 +947,8 @@ export class Game implements GameApi {
         if (!this.disposed) useStore.getState().setHud({ fade: 0 });
       });
     } else if (place) {
-      this.enterZone(place.zone, { x: place.x, z: place.z, rot: place.rot }, true);
+      const spot = { x: place.x, z: place.z, rot: place.rot };
+      this.enterZone(place.zone, place.zone === "town" ? backInTown(spot) : spot, true);
       if (place.zone === "town" && place.boat) {
         const saved = place.boat, boat = this.rides.find(saved.id);
         if (boat?.kind === "boat" && [saved.x, saved.z, saved.rot].every(Number.isFinite)) {
@@ -5806,8 +5807,9 @@ export class Game implements GameApi {
     const p = this.benchReturn ?? this.player.root.position;
     const safe = this.readingSeat?.standingPoint ?? this.rides.water?.safeSave();
     if (!safe && (this.rides.water?.wet || this.rides.water?.returning)) return;
+    const spot = { x: +(safe?.x ?? p.x).toFixed(2), z: +(safe?.z ?? p.z).toFixed(2), rot: +(safe?.rot ?? this.heading).toFixed(2) };
     useStore.getState().updateProgress((pr) => {
-      pr.place = { zone: this.zone.id, x: +(safe?.x ?? p.x).toFixed(2), z: +(safe?.z ?? p.z).toFixed(2), rot: +(safe?.rot ?? this.heading).toFixed(2) };
+      pr.place = { zone: this.zone.id, ...(this.zone.id === "town" ? backInTown(spot) : spot) };
       const boat = this.rides.riding;
       if (this.zone.id === "town" && boat?.kind === "boat" && this.rides.phase !== "out") {
         const position = this.modes.owns("sea") ? seaReturn(boat) : { x: boat.m.x, z: boat.m.z, rot: boat.m.heading };
