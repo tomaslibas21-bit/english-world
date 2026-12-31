@@ -70,6 +70,7 @@ export function Conversation() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const typingFocusRun = useRef<number | null>(null);
   const recoveryRef = useRef<HTMLDivElement>(null);
 
   const lastAnswer = conv.transcript.findLast((line) => line.who === "you");
@@ -99,7 +100,17 @@ export function Conversation() {
   usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings);
   useConversationRows(scrollRef, conv, settings, moreTextLabel);
-  useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus({ preventScroll: true }); }, [conv.typing, conv.phase]);
+  useLayoutEffect(() => {
+    if (typingFocusRun.current === null) return;
+    if (!conv.active || !conv.typing || conv.phase === "ended" || typingFocusRun.current !== conv.run) {
+      typingFocusRun.current = null;
+      return;
+    }
+    const input = inputRef.current;
+    if (!input || input.disabled) return;
+    typingFocusRun.current = null;
+    input.focus({ preventScroll: true });
+  }, [conv.active, conv.introOpen, conv.phase, conv.run, conv.typing]);
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const viewport = window.visualViewport;
@@ -160,7 +171,12 @@ export function Conversation() {
       if (k === "n") { e.preventDefault(); st.setSettings({ ltNatural: !st.settings.ltNatural }); return; }
       if (k === "i") { e.preventDefault(); st.setSettings({ ipa: !st.settings.ipa }); return; }
       if (k === "p" && st.settings.play !== "light" && !isTownQuest(st.conv.sitId ?? "")) { e.preventDefault(); st.setSettings({ scenes: !picturesOn(st.settings) }); return; }
-      if (k === "t") { e.preventDefault(); st.setConv({ typing: !st.conv.typing }); return; }
+      if (k === "t") {
+        e.preventDefault();
+        typingFocusRun.current = st.conv.typing ? null : st.conv.run;
+        st.setConv({ typing: !st.conv.typing });
+        return;
+      }
       if (k === "r") { e.preventDefault(); game?.activeSession?.repeatLast(false); return; }
       if ((k === " " || k === "enter") && st.conv.phase === "you") {
         e.preventDefault();
@@ -183,7 +199,15 @@ export function Conversation() {
     const v = typed.trim();
     if (!v) return;
     setTyped("");
+    if (keyboardHints) typingFocusRun.current = conv.run;
     game?.activeSession?.submit(v);
+  };
+  const edit = (text: string) => {
+    setMatchEcho(null);
+    setTyped(text);
+    typingFocusRun.current = conv.typing ? null : conv.run;
+    setConv({ typing: true, speechChoices: undefined });
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   const turn = turnAnswers(sit, conv, formal, gender);
@@ -279,7 +303,7 @@ export function Conversation() {
             {pendingChoices.map(text => <button className="dym-opt" data-pad-answer={text} key={text} lang="en" disabled={conv.phase !== "you"}
               onClick={() => void game?.activeSession?.submit(text, [], "voice", true)}>{text}</button>)}
             <button className="btn ghost small" disabled={conv.phase !== "you"}
-              onClick={() => { setTyped(conv.lastHeard); setConv({ typing: true, speechChoices: undefined }); }}>Pataisyti tekstą</button>
+              onClick={() => edit(conv.lastHeard)}>Pataisyti tekstą</button>
           </div>}
           {showMiss && (
             <div className="miss-box" ref={recoveryRef}>
@@ -289,7 +313,7 @@ export function Conversation() {
               <div className="acts">
                 {speechSupported() && <button className="btn small" onClick={() => game?.activeSession?.listen()}><Icon name="mic" size={17} /> Bandyti dar</button>}
                 <button className="btn soft small" onClick={() => game?.activeSession?.repeatLast(true)}><Icon name="turtle" size={17} /> Paklausyk lėčiau</button>
-                <button className={speechSupported() ? "btn soft small" : "btn small"} onClick={() => { setTyped(conv.lastHeard); setConv({ typing: true }); }}><Icon name="pencil" size={17} /> Pataisyti tekstą</button>
+                <button className={speechSupported() ? "btn soft small" : "btn small"} onClick={() => edit(conv.lastHeard)}><Icon name="pencil" size={17} /> Pataisyti tekstą</button>
                 <button className="btn ghost small" onClick={() => copyConversation(sit)} title="Nukopijuok ir atsiųsk mokytojui"><Icon name="clipboard" size={17} /> Kopijuoti</button>
               </div>
             </div>
@@ -320,7 +344,10 @@ export function Conversation() {
               )}
             </div>
             <MicStatus confirmationQuestion={confirmationQuestion} />
-            <button className={"type-toggle" + (conv.typing ? " on" : "")} onClick={() => setConv({ typing: !conv.typing })} title={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-label={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
+            <button className={"type-toggle" + (conv.typing ? " on" : "")} onClick={() => {
+              typingFocusRun.current = conv.typing ? null : conv.run;
+              setConv({ typing: !conv.typing });
+            }} title={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-label={keyboardHints ? "Rašyti (T)" : "Rašyti"} aria-pressed={conv.typing}><Icon name="keyboard" size={24} /></button>
           </div>
           {ANSWER_PANEL_V2 && <div className="mic-transcript">
             {capturing && conv.mic.heard && <span className="heard" lang="en" title={conv.mic.heard}>
