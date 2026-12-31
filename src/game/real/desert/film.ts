@@ -28,6 +28,8 @@ export class DesertLens {
     }; const u = this.m.out.uniforms; u.t.value = this.rt.texture; u.z.value = this.m.ray.uniforms.z.value = this.rt.depthTexture; u.ray.value = this.rays.texture; this.down.forEach((d, i) => (u["b" + i].value = d.texture));
   }
   get target() { return this.rt; }
+  /** The last step's shader is another one for the screen than for a picture nobody sees. */
+  async ready() { const r = this.r, t = r.getRenderTarget(), tone = r.toneMapping; let p: Promise<unknown>; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(null); this.quad.material = this.m.out as unknown as THREE.MeshBasicMaterial; try { p = r.compileAsync(this.sc, this.cam); } finally { r.toneMapping = tone; r.setRenderTarget(t); } await p; }
   size(w: number, h: number) { if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.rt.setSize(w, h); this.down.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); for (const t of [this.rays, this.ray2]) t.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m as unknown as THREE.MeshBasicMaterial; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
   /** `sun`: the way to it; `rush`: 0 to 1; `heat`: 0 to 1 */

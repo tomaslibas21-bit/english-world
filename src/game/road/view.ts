@@ -620,11 +620,11 @@ export class RoadView {
 
   stream(track: Track, s: number, time: number, propsChanged = false) {
     this.daylight(time / DRIVE_SECONDS);
+    if (IS_CINEMATIC) track.setBare(this.preparing || !!this.film?.ready);
     const changed = track.stream(s);
     this.track = track;
-    const opening = track.pieces.get(0);
-    if (time === 0 && opening) {
-      const color = opening.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const opening = track.pieces.get(0), color = opening?.mesh.geometry.getAttribute("color") as THREE.BufferAttribute | undefined;
+    if (time === 0 && opening && color) {
       this.vergeFade = { color, original: (color.array as Float32Array).slice(0, opening.vergeVertices * 3),
         count: opening.vergeVertices };
       if (!this.town) this.fadeVerge(VERGE_FADE_SECONDS);

@@ -20,6 +20,7 @@ import type { SpeedFeel } from "../rides/speedFeel";
 import { carHasRoof, carModelEntry, loadCarModel, type CarModel } from "../world/carModels";
 import { exitCoordinates } from "../world/roadExit";
 import { TAXI } from "../world/layout";
+import { IS_CINEMATIC } from "../style";
 import type { RoadHost, WalkEdge } from "./entry";
 import { Gate, LANE_PAINT } from "./gates";
 import { ghostAt, GhostRecorder, readBest, saveBest, type Pose } from "./ghost";
@@ -42,6 +43,10 @@ import type { Prompt, PromptPool } from "./words";
 const { driver, id: edition } = ROAD_EDITION;
 const reviewTitle = L(ROAD_UI.title);
 const taxiSize = carModelEntry(TAXI.model).collisionBox;
+/** (the realistic look draws the road itself: it needs no shapes of this one, unless it cannot come, view.ts) */
+const newTrack = (host: RoadHost, exit: RoadEdge) => { const track = new Track(host.roadOpening(exit), exit); if (IS_CINEMATIC) track.setBare(true); return track; };
+/** The boards after the next one: one at a time, some pictures after the gate. */
+const betweenPictures = IS_CINEMATIC ? (work: () => void) => { setTimeout(work, 120); } : undefined;
 
 type Run = {
   track: Track; view: RoadView; car: RoadCar; score: RunScore;
@@ -90,7 +95,7 @@ export class PreparedRoad {
 
   stage(renderer: WebGLRenderer) {
     if (this.ready || this.warming || this.disposed || this.failed || !this.first) return;
-    const track = this.track ??= new Track(this.host.roadOpening(this.exit), this.exit);
+    const track = this.track ??= newTrack(this.host, this.exit);
     if (this.index < 5) { track.prepare(this.index++); return; }
     const model = carModelEntry(this.source.model ?? TAXI.model);
     const view = this.view = new RoadView(this.source.mesh, rideSize(this.source), model, this.exit);
@@ -101,7 +106,7 @@ export class PreparedRoad {
     this.warming = view.models.then(async () => {
       if (this.disposed) return;
       view.props.update(track, true, true);
-      await renderer.compileAsync(view.scene, view.camera);
+      if (!IS_CINEMATIC) await renderer.compileAsync(view.scene, view.camera);
       this.ready = !this.disposed;
     })
       .catch((error) => { this.failed = true; console.warn("Road shaders could not load", error); })
@@ -276,7 +281,7 @@ export class RoadMode {
     if (this.session !== session) return;
     const pick = pool && runPicker(pool, edition, way);
     const first = pick?.([], 18);
-    const gatePick = first && pick && preloadGateRun(pick, first, 18);
+    const gatePick = first && pick && preloadGateRun(pick, first, 18, betweenPictures);
     if (first) await preloadBoardFont(first.options);
     if (this.session !== session) return;
     if (!first || !gatePick) { this.unavailable(); return; }
@@ -292,7 +297,7 @@ export class RoadMode {
     const seat = this.run?.view.seatedPose();
     this.clearRun();
     const model = sedan?.entry ?? carModelEntry(this.source?.model ?? TAXI.model);
-    const track = new Track(this.host.roadOpening(this.exitEdge), this.exitEdge);
+    const track = newTrack(this.host, this.exitEdge);
     const view = new RoadView(mesh, size, model, this.exitEdge), car = new RoadCar();
     view.scene.add(track.group);
     if (seat) view.seatPlayer(this.host.player().root, seat.position, seat.rotation);
@@ -712,7 +717,7 @@ export class RoadMode {
     if (EDITION.id === "es") useStore.getState().updateProgress((progress) => setPlayWay(progress, edition, "road", way));
     const first = this.run?.gate?.prompt;
     if (way === "words" && this.crest && first) {
-      return this.driveFromCrest(way, preloadGateRun(runPicker(this.crest, edition, way), first, 18), first);
+      return this.driveFromCrest(way, preloadGateRun(runPicker(this.crest, edition, way), first, 18, betweenPictures), first);
     }
     const session = this.session;
     void this.begin(session, way).catch((error) => {

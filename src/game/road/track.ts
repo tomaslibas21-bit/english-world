@@ -549,7 +549,16 @@ export class Track {
   private canyonEnd = Infinity;
   private tier: RoadTier = "lite";
 
+  private bare = false;
+
   get clearAfter() { return this.feedbackEnd; }
+
+  /** Another look draws the road (real/desert/): only what lies on it is kept then, no shapes are made. Each piece of them took up to a tenth of a second in the middle of the drive, for nobody. */
+  setBare(on: boolean) {
+    if (this.bare === on) return;
+    this.bare = on;
+    for (const index of this.pieces.keys()) this.prepare(index);
+  }
 
   setTier(tier: RoadTier) {
     if (this.tier === tier) return;
@@ -582,6 +591,7 @@ export class Track {
 
   private addFeature(piece: TrackPiece, feature: Feature) {
     piece.features.push(feature);
+    if (this.bare) return;
     const geometry = featureGeometry(feature);
     if (!geometry) return;
     const original = piece.mesh.geometry;
@@ -608,6 +618,14 @@ export class Track {
   }
 
   prepare(index: number) {
+    if (this.bare) {
+      const prior = this.pieces.get(index), feature = this.scheduled.get(index);
+      prior?.mesh.removeFromParent();
+      prior?.mesh.geometry.dispose();
+      this.pieces.set(index, { index, features: feature ? [feature] : [], vergeVertices: 0, terrainStart: 0, obstacles: [],
+        mesh: new THREE.Mesh(new THREE.BufferGeometry(), this.material) });
+      return;
+    }
     const prepared = this.opening?.[index];
     const { geometry, ...pieceData } = prepared
       ? { ...prepared, geometry: prepared.geometry.clone(), features: prepared.features.map((feature) => ({ ...feature })) }

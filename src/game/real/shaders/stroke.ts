@@ -7,7 +7,7 @@ import { bits, heavy, pictures, type Later } from "../turns";
 import { lights } from "./warm";
 
 /** what has had its stroke, scene by scene (another light is another program) */
-const had = new WeakMap<THREE.Object3D, WeakSet<THREE.Object3D>>(), none = () => {}; let film: THREE.WebGLRenderTarget | null = null, dark: THREE.WebGLRenderTarget | null = null;
+const had = new WeakMap<THREE.Object3D, WeakSet<THREE.Object3D>>(), none = () => {}; /** by how many looks it takes at each point */ const films = new Map<number, THREE.WebGLRenderTarget>(); let dark: THREE.WebGLRenderTarget | null = null;
 const had_ = (scene: THREE.Object3D) => had.get(scene) ?? had.set(scene, new WeakSet()).get(scene)!;
 type Drawn = THREE.Mesh & { count?: number };
 /** A light whose shade hasn't been drawn yet: three.js gives its shader an empty picture of colours where it wants one of depths, and the card refuses the stroke. So it is lent a small one. */
@@ -19,28 +19,28 @@ function alone(o: Drawn, cam: THREE.Camera, draw: () => void) {
   finally { o.children = was.kids; o.visible = was.seen; o.frustumCulled = was.cull; o.layers.mask = was.mask; o.onBeforeRender = was.before; o.onAfterRender = was.after; o.onBeforeShadow = was.shade; g.setDrawRange(was.range.start, was.range.count); if (was.n === 0) o.count = 0; }
 }
 /** A picture of `scene` with nothing in it but its lights and `things`; `shade`: what is drawn when a picture has its turn for the shades (as a rule neither the sun's nor a room's). */
-function picture(r: THREE.WebGLRenderer, pc: boolean, scene: THREE.Scene, cam: THREE.Camera, things: THREE.Object3D[], shade: () => void = none) {
-  if (pc && !film) { anew(() => { film?.dispose(); film = null; }); film = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); film.depthTexture = new THREE.DepthTexture(8, 8); } // (of the same kind as the computers' film, stage.ts `Film`, down to the one look at each point: the card makes its code anew for another number of them, up to 0.3 seconds for one thing, and the page stands still meanwhile; phones draw to the page itself)
+function picture(r: THREE.WebGLRenderer, pc: boolean, scene: THREE.Scene, cam: THREE.Camera, things: THREE.Object3D[], shade: () => void = none, samples = 0) {
+  let film = films.get(samples); if (pc && !film) { if (!films.size) anew(() => { for (const f of films.values()) f.dispose(); films.clear(); }); film = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples }); film.depthTexture = new THREE.DepthTexture(8, 8); films.set(samples, film); } // (of the same kind as the computers' film, stage.ts `Film`, down to the one look at each point: the card makes its code anew for another number of them, up to 0.3 seconds for one thing, and the page stands still meanwhile; phones draw to the page itself)
   const lit = lights(scene), lent = (lit as THREE.DirectionalLight[]).filter((l) => l.castShadow && l.shadow && !l.shadow.map), sh = r.shadowMap as unknown as { render: () => void }, was = { rt: r.getRenderTarget(), tone: r.toneMapping, on: r.shadowMap.enabled, type: r.shadowMap.type, clear: r.autoClear, shade: sh.render, all: scene.children, port: r.getViewport(new THREE.Vector4()) };
   try {
-    r.setRenderTarget(pc ? film : null); if (!pc) r.setViewport(0, 0, 8, 8); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false; sh.render = shade;
+    r.setRenderTarget(pc ? film! : null); if (!pc) r.setViewport(0, 0, 8, 8); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false; sh.render = shade;
     for (const l of lent) l.shadow.map = dark; scene.children = [...lit, ...things]; r.render(scene, cam);
   } finally {
     for (const l of lent) l.shadow.map = null; scene.children = was.all; sh.render = was.shade; r.autoClear = was.clear; r.toneMapping = was.tone; r.shadowMap.enabled = was.on; r.shadowMap.type = was.type; if (!pc) r.setViewport(was.port); r.setRenderTarget(was.rt);
   }
 }
 const program = (r: THREE.WebGLRenderer, m: THREE.Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram, ready = (r: THREE.WebGLRenderer, m: THREE.Material) => !!program(r, m)?.isReady();
-/** programs that have drawn into the computers' film: the card has its own code for them */ let made = new WeakSet<object>(), epoch = 0;
-const resetStroke = () => { epoch++; made = new WeakSet(); anew(resetStroke); };
+/** programs that have drawn into the computers' film, of either kind: the card has its own code for them */ let made = new Map<number, WeakSet<object>>(), epoch = 0;
+const resetStroke = () => { epoch++; made = new Map(); anew(resetStroke); };
 anew(resetStroke);
-function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera): Generator<void, void> {
-  const ep = epoch, done = had_(scene), L: Drawn[] = []; what.traverse((o) => { const q = o as Drawn; if ((q.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && !done.has(o)) L.push(q); });
-  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (ep !== epoch || r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o])); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!made.has(p)) { made.add(p); fresh = true; } } if (fresh) heavy(); } yield; }
+function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, samples = 0): Generator<void, void> {
+  const ep = epoch, done = had_(scene), code = made.get(samples) ?? made.set(samples, new WeakSet()).get(samples)!, L: Drawn[] = []; what.traverse((o) => { const q = o as Drawn; if ((q.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && !done.has(o)) L.push(q); });
+  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (ep !== epoch || r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o], none, samples)); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!code.has(p)) { code.add(p); fresh = true; } } if (fresh) heavy(); } yield; }
 }
 /** Whether a thing had its stroke and is still as it was then: its program needn't be asked for again. */
 export const stroked = (r: THREE.WebGLRenderer, scene: THREE.Object3D) => { const done = had_(scene); return (o: THREE.Object3D) => done.has(o) && [(o as THREE.Mesh).material].flat().every((m) => (r.properties.get(m) as { __version?: number }).__version === m.version && ready(r, m)); };
 /** Has everything under `what` ready on the card for a picture of `scene` that nobody has seen yet. `shown`: the page's canvas is on the screen: phones draw straight to it, so there a stroke may only come right before a picture (turns.ts), which wipes it away. */
-export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, shown: boolean, off?: () => boolean, /** it has to wait while this says so */ later?: Later): Promise<void> => { const w = strokes(r, pc, what, scene, cam); return shown && !pc ? pictures(w, off, later) : bits(w, off, later); };
+export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, shown: boolean, off?: () => boolean, /** it has to wait while this says so */ later?: Later, /** how many looks at each point the film takes that it will be drawn into */ samples = 0): Promise<void> => { const w = strokes(r, pc, what, scene, cam, samples); return shown && !pc ? pictures(w, off, later) : bits(w, off, later); };
 
 let lamp: THREE.DirectionalLight | null = null;
 /** The programs of a light's shade can't be asked for, only drawing makes them: so whatever under `what` throws one gets a stroke in a small picture of that kind as well. */
