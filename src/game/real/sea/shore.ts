@@ -17,7 +17,7 @@ import { Afloat } from "./afloat";
 import { Boats, LOCK, SEATS, type Boat } from "./boats";
 import { makeSeafarer, type Seafarer } from "./crew";
 import { bedY, DEEP, MURK, Under } from "./under";
-import { breath } from "../turns";
+import { breath, type Later } from "../turns";
 import { Wet, soak } from "./wet";
 export { soak };
 
@@ -96,7 +96,7 @@ export class Shore {
     }
     this.water.mesh.visible = this.spray.group.visible = false; T.group.add(this.water.mesh, this.spray.group, this.under.group); 
   }
-  /** What lies under the water is made in small steps after the rest: nobody is in it yet. */ made(off?: () => boolean) { return this.under.soon(off); }
+  /** What lies under the water is made in small steps after the rest: nobody is in it yet. */ made(off?: () => boolean, later?: Later) { return this.under.soon(off, later); }
   /** what comes into sight only when one is at the water */ get parts(): THREE.Object3D[] { return [this.water.mesh, this.spray.group, this.under.group]; }
   show(on: boolean) {
     this.on = on; this.water.mesh.visible = this.spray.group.visible = on;

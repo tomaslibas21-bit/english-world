@@ -5946,6 +5946,11 @@ export class Game implements GameApi {
       for (const door of this.town.doors) {
         if (this.zones.has(door.loc) || door.loc === CAVE_ZONE) continue;
         const distance = Math.hypot(door.outX - p.x, door.outZ - p.z);
+        // (The realistic look holds much more at once: a room is only begun for whoever stands before its door or walks up to it, not for everybody who comes past.)
+        if (this.cinematic && distance < reach) {
+          const v = this.moveVel, l = Math.hypot(v.x, v.z), a = door.outX - p.x, b = door.outZ - p.z;
+          if (l < 0.5 ? distance > 5 : a * v.x + b * v.z <= 0 || Math.abs(a * v.z - b * v.x) / l > 1) continue;
+        }
         if (distance < reach) { reach = distance; nearby = door; }
       }
       if (nearby) this.warmNearbyRoom(nearby.loc, nearby.outX, nearby.outZ);
