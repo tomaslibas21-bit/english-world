@@ -3,14 +3,14 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { audioKey } from "../src/audio-key";
-import { ROAD_EDITION } from "../src/content/road";
+import { ROAD_EDGES, ROAD_EDITION } from "../src/content/road";
 import { audioDir, coachVoice } from "../src/content/voices";
 import { RoadView } from "../src/game/road/view";
 import { carModelEntry } from "../src/game/world/carModels";
 import { exitToTown } from "../src/game/world/roadExit";
 import { RoadChase } from "../src/game/road/chase";
 import { RoadWordForms } from "../src/game/road/wordForms";
-import { leavingByRoad, walkEdge } from "../src/game/road/entry";
+import { backInTown, leavingByRoad, walkEdge } from "../src/game/road/entry";
 import { Gate } from "../src/game/road/gates";
 import { ghostAt, GhostRecorder, readBest, saveBest } from "../src/game/road/ghost";
 import { DRIVE_SECONDS, FIRST_GATE, RunScore } from "../src/game/road/run";
@@ -189,6 +189,14 @@ describe("desert road", () => {
     expect(walkEdge(WORLD.minX + 0.38, z, -2, 0)?.inward).toBe(Math.PI / 2);
     expect(walkEdge(WORLD.minX + 0.38, z, 2, 0)).toBeUndefined();
     expect([0, 1, 2].map((lane) => laneAt(laneOffset(lane)))).toEqual([0, 1, 2]);
+  });
+
+  it("goes on in town, not up to the neck in the road, after the page was closed on the way out", () => {
+    for (const exit of ROAD_EDGES) for (const out of [4, 20, 31, 400]) {
+      const place = { zone: "town", x: exit.x + Math.sin(exit.outward) * out, z: exit.z + Math.cos(exit.outward) * out, rot: exit.outward };
+      expect(backInTown(place), `${exit.id} ${out} m out`).toEqual({ zone: "town", ...exit.return });
+    }
+    for (const place of [{ x: 0, z: 0, rot: 1 }, { x: 120, z: -8, rot: 2 }, { x: -60, z: 60, rot: 0 }, ...ROAD_EDGES.map((exit) => exit.return)]) expect(backInTown(place)).toBe(place);
   });
 
   it("presents the crest with the same car, seated learner, and shifted camera", () => {

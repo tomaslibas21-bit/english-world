@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { audioKey } from "../../src/audio-key";
 import { NPCS } from "../../src/content/npcs";
 import { ROAD_ACCEPT, ROAD_LINES } from "../../src/content/road-lines";
-import { ROAD_EDITION } from "../../src/content/road";
+import { ROAD_EDGES, ROAD_EDITION } from "../../src/content/road";
 import { loadSituation } from "../../src/content/situations/catalog";
 import { audioDir } from "../../src/content/voices";
 import { setVariety } from "../../src/convo/compose";
 import { conversationLine, learnerTurn } from "../../src/game/kit/lines";
-import { walkEdge } from "../../src/game/road/entry";
+import { backInTown, walkEdge } from "../../src/game/road/entry";
 import { loadPool, makePicker, starterIds } from "../../src/game/road/words";
 import { ROADS, WORLD } from "../../src/game/world/layout";
 import { emptyProgress, sitProgress } from "../../src/state/progress";
@@ -37,6 +37,14 @@ describe("Puerto Colibrí road game", () => {
     expect(gap?.options[gap.right]).toBe(gap?.word.en.toLowerCase());
     const clip = gap?.gap?.clip;
     expect(clip && hasClip(clip.voice, clip.speed, clip.say)).toBe(true);
+  });
+
+  it("goes on in town after the page was closed on the way out, and leaves the cenote and the ruins alone", () => {
+    for (const exit of ROAD_EDGES) for (const out of [4, 20, 31, 400]) {
+      const place = { x: exit.x + Math.sin(exit.outward) * out, z: exit.z + Math.cos(exit.outward) * out, rot: exit.outward };
+      expect(backInTown(place), `${exit.id} ${out} m out`).toEqual(exit.return);
+    }
+    for (const place of [{ x: -136, z: -6, rot: 1 }, { x: -124, z: -68, rot: 0 }, { x: 0, z: 88, rot: 0 }, ...ROAD_EDGES.map((exit) => exit.return)]) expect(backInTown(place)).toBe(place);
   });
 
   it("takes the Calle Ceiba exit and uses Don Rigo's authored lines, variants, and replies", async () => {
