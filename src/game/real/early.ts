@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import townCollisionAsset from "virtual:town-collision-url";
 import { makeAbout, type About } from "./about";
-import { quickBones } from "./bones";
+import { quickBounds, quickBones } from "./bones";
 import { sorts } from "./kinds";
 import { rendererSlot } from "../rendererSlot";
 import { readTownCollision, type TownWalls } from "../townCollisionCache";
@@ -32,7 +32,7 @@ export function supported(r: THREE.WebGLRenderer) {
   return r.capabilities.maxTextureSize >= 4096 && (r.extensions.has("EXT_color_buffer_float") || r.extensions.has("EXT_color_buffer_half_float"));
 }
 /** What the look does to three.js and to its canvas before anything else. */
-export function thrifty(r: THREE.WebGLRenderer) { THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); quickBones(); sorts(r); if (!import.meta.env.DEV) r.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ }
+export function thrifty(r: THREE.WebGLRenderer) { THRIFT.on = true; THRIFT.phone = matchMedia("(pointer: coarse)").matches; thinMorphs(); quickBones(); quickBounds(); sorts(r); if (!import.meta.env.DEV) r.debug.checkShaderErrors = false; /* (asking after each one makes the page wait for it) */ }
 /** Everything that is always there, begun on this canvas in `world`: the town, and on request Don Rigo and the learner (made as soon as the town only waits for its programs, or stands) and who and what else is about (once it stands: about.ts). */
 export interface Early { r: THREE.WebGLRenderer; world: THREE.Scene; tier: Tier; stage: Promise<Stage>; /** settles when the town can be drawn at once (asked for as soon as it stands) */ programs: Promise<void>; rigo(): Promise<Rigo>; learner(who: Who): Promise<Learner>; about(): Promise<About>; /** the computers' film */ film(): Film | null; /** nothing of it is left to do for the first picture */ done: boolean; /** computers: whoever makes the finished pictures smaller, begun already */ pack?: Squeezer; /** lets the build go, including anything that arrives late */ drop(): void }
 export interface SharedEarly { preloaded: PreloadedField; learner: { who: Who; it: Promise<Learner> }; film: Film | null; onStage?: () => void }

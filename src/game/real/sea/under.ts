@@ -6,7 +6,7 @@ import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferG
 import { SUN, SUN_COLOR } from "../light";
 import type { Tier } from "../materials";
 import { random } from "../person";
-import { atOnce, bits } from "../turns";
+import { atOnce, bits, type Later } from "../turns";
 
 /** The water's colour from inside, and how soon it swallows what is in it. */
 export const DEEP = new THREE.Color(0.018, 0.205, 0.25), MURK = 0.062;
@@ -24,7 +24,7 @@ export class Under {
   }
   /** what of it isn't made yet */ private left: Generator<void, void> | null;
   /** Everything down there, before anybody goes near it: bit by bit (one walks along the beach meanwhile), or at once. */
-  async soon(off?: () => boolean) { const w = this.left; this.left = null; if (w) await bits(w, off); }
+  async soon(off?: () => boolean, later?: Later) { const w = this.left; this.left = null; if (w) await bits(w, off, later); }
   finish() { const w = this.left; this.left = null; if (w) atOnce(w); return this; }
   private *build(pc: boolean, r: () => number, lit: Under["lit"], time: { value: number }): Generator<void, void> {
     const g = this.group, self = this;

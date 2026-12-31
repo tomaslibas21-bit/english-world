@@ -24,6 +24,8 @@ export class LizzieMeeting implements GameMode {
   private location: string | null = null;
   private scenery;
   private leaving = 0;
+  /** Left in the middle: she speaks again only once the learner has stepped away from her and come back. */
+  private stepAway = false;
   private heading = 0;
 
   private dialogue = new ModeDialogue({
@@ -75,7 +77,9 @@ export class LizzieMeeting implements GameMode {
 
   nearPlayer() {
     const p = this.host.player().root.position;
-    return !!this.spot && this.leaving <= 0 && Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < 3;
+    const near = !!this.spot && this.leaving <= 0 && Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < 3;
+    if (!near) this.stepAway = false;
+    return near && !this.stepAway;
   }
 
   start() {
@@ -157,6 +161,7 @@ export class LizzieMeeting implements GameMode {
   exit() {
     if (!this.active) return;
     this.active = false;
+    this.stepAway = true;
     this.dialogue.cancel();
     if (this.actor) {
       this.actor.watch = null;

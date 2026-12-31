@@ -3,6 +3,7 @@ import { repairSavedNames } from "../state/repairSavedNames";
 import { useStore, type PlayMode } from "../state/store";
 import type { Game } from "../game/Game";
 import { prepareExteriorCars } from "../game/exteriorAssets";
+import { IS_CINEMATIC } from "../game/style";
 import { loadStartupModule } from "../game/startupTask";
 import { selectedStyle } from "../game/worldStyles";
 import { setGame, game } from "../game/gameRef";
@@ -79,8 +80,8 @@ function Play({ onBack }: { onBack: () => void }) {
     };
     useStore.getState().setScreen("loading");
     const gameModule = loadStartupModule(import("../game/Game"));
-    const models = prepareExteriorCars();
-    void models.catch(() => {});
+    const models = IS_CINEMATIC ? undefined : prepareExteriorCars(); /* (that look has cars of its own) */
+    void models?.catch(() => {});
     const debug = debugBaristaLink ? "barista" : debugGoFishLink ? "gofish" : debugBilliardsLink ? "billiards" : undefined;
     void gameModule.then(({ Game }) => {
       if (gone) return;

@@ -47,7 +47,7 @@ const open = (a: THREE.Vector3, b: THREE.Vector3) => free(a, b) > 0.99;
 
 export class Show {
   /** the camera of a talk */ private shots = new TalkCam(); private acts = new Acts();
-  /** (for the tools: triangles drawn before the mirror, before the picture) */ count = 0; count2 = 0; private shaded = false;
+  /** (for the tools: triangles drawn before the mirror, before the picture) */ count = 0; count2 = 0; private shaded = false; private inHead = false;
   readonly cam = new THREE.PerspectiveCamera(50, 1, 0.07, 220); inside = false; grotto: Grotto | null = null; private wait: Promise<void> | null = null; private reader: Reader | null = null; private aluxes: Record<string, Alux> = {}; private follow = new Follow(); private was = new THREE.Vector3(1e6, 0, 0); private speed = 0; private face = 0; private turn = 0; private talk = 0; private t = 0; private off = [0, 0]; private walk: THREE.WebGLRenderTarget; private walkScene = new THREE.Scene(); private keep: { map: THREE.Texture; at: THREE.Vector4; k: number; six: number } | null = null; private env = new Map<THREE.Texture, THREE.WebGLRenderTarget>(); private retry = 0; private gone = false; private own: Film | null = null; private hdr: boolean;
   constructor(private r: THREE.WebGLRenderer, private tier: Tier, private base: string, private hero: Hero, private field: Field | undefined) {
     // (beams, sparks and glow add up as light does, so phones get a picture with room for bright things too, if they can)
@@ -86,16 +86,19 @@ export class Show {
     if ((rig.mode === "follow" && !shown) || !game) { this.follow.yaw = rig.yaw; this.follow.pitch = Math.max(-0.4, Math.min(0.8, 0.10 + (rig.pitch - lean) * 0.85)); if (fresh) this.follow.snap(); this.follow.update(dt, cam, v, h.height, f, 0, aspect, free, h.phase, (a, p, now, out) => { out.x = out.z = 0; for (const q of POSTS) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < q.r) { const k = (q.r - d) / Math.max(d, 0.05); out.x += (p.x - q.x) * k + now.x * 0.2; out.z += (p.z - q.z) * k + now.z * 0.2; } } }); } else cam.copy(game, false);
     SEE.a.value.w = 0;
     const k = this.talk;
-    if (k > 0.01 && who) {
+    if (k > 0.01) {
       mix.copy(cam.position); q0.copy(cam.quaternion);
       const fov = cam.fov, L = chat?.free, w = L?.width ?? size.x, H = L?.height ?? size.y;
       const b = L?.picture ?? { x0: 0, x1: w, y0: 0, y1: H };
       const tall = (b.y1 - b.y0) / H, wide = (b.x1 - b.x0) / (b.y1 - b.y0);
-      const film1 = this.shots.shot(cam, eyes, his, who.ch, dt, wide, open);
-      if (!film1) talkShot(cam, eyes, his, false, this.t, wide);
-      // A closer view for the small keepers.
-      const zoom = film1 && this.shots.kind !== "over" && this.shots.kind !== "close" ? 1 : 0.74;
-      cam.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * zoom / tall) * 180 / Math.PI;
+      if (!who) this.shots.hold(cam);
+      else {
+        const film1 = this.shots.shot(cam, eyes, his, who.ch, dt, wide, open);
+        if (!film1) { talkShot(cam, eyes, his, false, this.t, wide); this.shots.remember(cam); }
+        // A closer view for the small keepers.
+        const zoom = film1 && this.shots.kind !== "over" && this.shots.kind !== "close" ? 1 : 0.74;
+        this.shots.frame(cam, tall, zoom);
+      }
       cam.position.lerp(mix, 1 - k); cam.quaternion.slerp(q0, 1 - k); cam.fov += (fov - cam.fov) * (1 - k);
       const ease = 1 - Math.exp(-dt * 6), dy = (H - b.y0 - b.y1) / 2;
       this.off[0] += ((w - b.x0 - b.x1) / 2 - this.off[0]) * ease;
@@ -120,6 +123,7 @@ export class Show {
     try {
       if (h.lamp.fill.value < 0.99) { SUN.copy(h.lamp.dir.value); h.shadow(r); SUN.copy(SUN_DIR); this.shaded = false; } /* (by the fire: their own shade falls away from it) */ else
       if (g.sunLamp.intensity > 0.01 || !this.shaded) { h.shadow(r); this.shaded = true; } /* (his shadow on himself counts only in the sun) */ if (g.sunLamp.intensity > 0.05 && h.root.visible) { const at = S.uWalkAt.value.set(me.x + SUNLEAN[0] * (me.y + 0.9), me.z + SUNLEAN[1] * (me.y + 0.9), 1 / 2.2, 1 / 2.2), ys = S.uWalkY.value.set(me.y + 2.4, 1 / 3); this.walkScene.children = [h.root]; const t = r.getRenderTarget(); r.setRenderTarget(this.walk); r.clear(); r.render(this.walkScene, lying(at, ys)); r.setRenderTarget(t); this.walkScene.children = []; S.uWalkMap.value = this.walk.depthTexture!; } else S.uWalkAt.value.set(1e6, 1e6, 1, 1);
+      { const d = cam.position.distanceTo(h.head); if ((this.inHead = d < (this.inHead ? 0.42 : 0.38) || (!h.chat && d < (this.inHead ? 0.6 : 0.45)))) h.root.visible = false; }
       this.count = r.info.render.triangles; g.before(cam, size.x, size.y, []); this.count2 = r.info.render.triangles; r.toneMappingExposure = 1.2;
       const go = () => { if (film) { film.size(size.x, size.y); film.focus = focus; film.aperture = aperture; film.extra = guide; film.render(g.scene, cam, target); } else { r.setRenderTarget(target); r.render(g.scene, cam); if (guide) { const ac = r.autoClear; r.autoClear = false; r.render(guide, cam); r.autoClear = ac; } } }; if (guide) withGuide(guide, cam.position, me, go, 1.2, 0.3); else go();
     } finally { SUN.copy(was); this.light(false); r.shadowMap.enabled = sm; }

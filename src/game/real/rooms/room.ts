@@ -24,7 +24,7 @@ import { RoomSet, type RoomSpec, type Side } from "@/game/real/rooms/set";
 import { roomWear } from "@/game/real/rooms/wear";
 import { grimeOf } from "@/game/real/rooms/grime";
 import { glancing, lookRound } from "@/game/real/glance";
-import { loadPicture, pictureBeside, THRIFT, briefly, sheetOnce, slim, thinShadow } from "@/game/real/thrift";
+import { anew, loadPicture, pictureBeside, THRIFT, briefly, sheetOnce, slim, thinShadow } from "@/game/real/thrift";
 import { atOnce, bits, Unwanted } from "@/game/real/turns";
 
 /** How light people are in a room, at most: its middle light times how far the eye is open. (In some rooms the eye is wide open because walls and floor are drawn with less contrast
@@ -122,7 +122,7 @@ const HEAD_TO_KNEE = [0, 0, 0.4, 0.1, 0.4, -1.2, 0.65, -0.5] as const, HEAD_TO_C
 /** Walls, furniture and people in a room, for whoever walks there and for the camera behind them. */
 export function roomGround(P: Plan, h: number, more: number[][], walls: number[][], people: () => { x: number; z: number; r: number }[] = () => [], /** cupboards, machines, stalls (tall.json) */ wide: number[][] = []): Ground {
   const WALLS = flat(walls, h), WIDE = flat(wide, h), boxes = [...P.boxes.map((b) => b.slice(0, 4) as number[]), ...more], out = (p: THREE.Vector3, x: number, z: number, q: number) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < q && d > 1e-4) { p.x = x + (dx / d) * q; p.z = z + (dz / d) * q; } }, M = 0.22;
-  return { height: () => 0,
+  return { close: false, height: () => 0,
     resolve(p, r) { for (let n = 0; n < 3; n++) { for (const b of boxes) { const nx = Math.max(b[0], Math.min(p.x, b[2])), nz = Math.max(b[1], Math.min(p.z, b[3])), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-4) { p.x = nx + (dx / d) * r; p.z = nz + (dz / d) * r; } else { const e = [p.x - b[0], b[2] - p.x, p.z - b[1], b[3] - p.z], m = Math.min(...e); if (m === e[0]) p.x = b[0] - r; else if (m === e[1]) p.x = b[2] + r; else if (m === e[2]) p.z = b[1] - r; else p.z = b[3] + r; } } for (const c of P.rounds) out(p, c[0], c[1], c[2] + r); for (const c of people()) out(p, c.x, c.z, c.r + r); } },
     open(a, b) { return within(a, b.x - a.x, b.y - a.y, b.z - a.z, inside(a, b), WALLS); },
     free(a, b) { // (the camera stays inside the four walls, under the ceiling, and on this side of the walls within)
@@ -130,7 +130,7 @@ export function roomGround(P: Plan, h: number, more: number[][], walls: number[]
     past(a, b, yaw, pitch, w, u) {
       const t0 = this.free(a, b), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, long = Math.hypot(dx, dy, dz), top = dy > 1e-6 ? Math.min(1, Math.max(0, (h - 0.25 - a.y) / dy)) : 1, N = 16;
       // (1: its picture shows nothing but the room, and whatever stands within can be left out; 0: not; -1: not, because of a cupboard or the like)
-      const at = (t: number, all: boolean) => { pq.set(a.x + dx * t, a.y + dy * t, a.z + dz * t); const g = all ? this.pass!(pq, a, yaw) : 0, k = Math.max(this.hide!(pq, a, yaw), g), n = this.cut!(pq, yaw, pitch, w, u, k && k + 0.08); return n >= 0 && (n === 0 || n < t * long - 0.38) ? 1 : g ? -1 : 0; }, finer = (lo: number, hi: number, all: boolean) => { for (let j = 0; j < 5; j++) { const m = (lo + hi) / 2; if (at(m, all) === 1) lo = m; else hi = m; } return lo; };
+      const at = (t: number, all: boolean) => { pq.set(a.x + dx * t, a.y + dy * t, a.z + dz * t); const g = all ? this.pass!(pq, a, yaw) : 0, k = Math.max(this.hide!(pq, a, yaw), g), n = this.cut!(pq, yaw, pitch, w, u, k && k + 0.08); return n >= 0 && (n === 0 || n < t * long - (this.close ? 0.24 : 0.38)) ? 1 : g ? -1 : 0; }, finer = (lo: number, hi: number, all: boolean) => { for (let j = 0; j < 5; j++) { const m = (lo + hi) / 2; if (at(m, all) === 1) lo = m; else hi = m; } return lo; };
       // (nothing is in the way, but they themselves may stand behind a wall's end; leaving that out must not cost the floor before the lens: then a little nearer)
       if (t0 >= top - 1e-3) { if (at(top, false) === 1) return t0; for (let i = N - 1; i > N / 2; i--) if (at((top * i) / N, false) === 1) return finer((top * i) / N, (top * (i + 1)) / N, false); return t0; }
       // (as far back as will do, found finely enough to move smoothly. A wall within may lie in between; a cupboard not, for the arm grows slowly and would stop inside it)
@@ -138,7 +138,7 @@ export function roomGround(P: Plan, h: number, more: number[][], walls: number[]
     hide(p, a, yaw) { return behind(p, a, yaw, WALLS, HEAD_TO_KNEE); },
     pass(p, a, yaw) { return behind(p, a, yaw, WIDE, HEAD_TO_CHEST); }, // (whose legs alone are behind a cupboard may stay there)
     cut(p, yaw, pitch, w, u, least = 0) { // (0: inside; below 0: something beyond the room would be in the picture. Else the picture begins where all its four corners are inside, for then all of it is; `least`: not before that, because of something within)
-      const X = P.w / 2 - 0.02, Z = P.d / 2 - 0.02, ex = Math.abs(p.x) - X, ez = Math.abs(p.z) - Z; if (ex <= 0 && ez <= 0 && !least) return 0; const S = Math.sin(yaw), C = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), mx = Math.min(0.3, 1.2 * Math.max(0, ex)), mz = Math.min(0.3, 1.2 * Math.max(0, ez)); /* (what hangs on the wall goes with it) */ let far = least, end = 6;
+      const X = P.w / 2 - 0.02, Z = P.d / 2 - 0.02, ex = Math.abs(p.x) - X, ez = Math.abs(p.z) - Z; if (ex <= 0 && ez <= 0 && !least) return 0; const S = Math.sin(yaw), C = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), hung = this.close ? 0.1 : 0.3, mx = Math.min(hung, 1.2 * Math.max(0, ex)), mz = Math.min(hung, 1.2 * Math.max(0, ez)); /* (what hangs on the wall goes with it) */ let far = least, end = 6;
       for (const i of [-1, 1]) for (const j of [-1, 1]) for (const [o, d, lo, hi] of [[p.x, S * cp - C * w * i + S * sp * u * j, p.x < 0 ? mx - X : -X, p.x > 0 ? X - mx : X], [p.z, C * cp + S * w * i + C * sp * u * j, p.z < 0 ? mz - Z : -Z, p.z > 0 ? Z - mz : Z], [p.y, -sp + cp * u * j, 0.02, h - 0.04]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) return -1; continue; } const a = (lo - o) / d, b = (hi - o) / d; far = Math.max(far, Math.min(a, b)); end = Math.min(end, Math.max(a, b)); } return far <= end ? Math.max(far, 1e-3) : -1; } };
   // (the four walls and the ceiling; then what stands within)
   function inside(a: THREE.Vector3, b: THREE.Vector3) { let t = 1; const X = P.w / 2 - M, Z = P.d / 2 - M, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; if (dx > 1e-6) t = Math.min(t, Math.max(0, (X - a.x) / dx)); else if (dx < -1e-6) t = Math.min(t, Math.max(0, (-X - a.x) / dx)); if (dz > 1e-6) t = Math.min(t, Math.max(0, (Z - a.z) / dz)); else if (dz < -1e-6) t = Math.min(t, Math.max(0, (-Z - a.z) / dz)); if (dy > 1e-6) t = Math.min(t, Math.max(0, (h - 0.25 - a.y) / dy)); else if (dy < -1e-6) t = Math.min(t, Math.max(0, (0.15 - a.y) / dy)); return t; }
@@ -147,6 +147,11 @@ export function roomGround(P: Plan, h: number, more: number[][], walls: number[]
 
 /** How much brighter the street is in what shines than one sees it through the glass: a window in the floor, in a varnished table, in a bottle. */
 const MIRRORED = 3.2;
+/** What turns a look round into something that mirrors, one for all rooms: with one for each its programs were made anew at every door, and the page stood still for them, on a busy laptop 0.12 to 0.32 seconds. */
+let mirror: { r: THREE.WebGLRenderer; pm: THREE.PMREMGenerator } | null = null;
+function mirrors(r: THREE.WebGLRenderer) { if (mirror?.r !== r) { mirror = { r, pm: new THREE.PMREMGenerator(r) }; anew(() => { mirror = null; }); } return mirror.pm; }
+/** (its picture in between, 25 MB, goes; it comes back by itself) */
+const rested = (pm: THREE.PMREMGenerator) => { (pm as unknown as { _pingPongRenderTarget: THREE.WebGLRenderTarget | null })._pingPongRenderTarget?.dispose(); };
 export { breath, warm } from "@/game/real/shaders/warm";
 /** The shapes alone, as they are baked (tools/real/room_bake.py) and drawn. */
 export function buildRoom(spec: RoomSpec): RoomSet { return atOnce(putTogether(spec)); }
@@ -201,7 +206,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   for (const t of [light, ...views]) if (t) loose(2, t);
   for (const t of [light, ...views, ...Object.values(sheets)]) if (t) { if (off?.()) throw new Unwanted(); renderer.initTexture(t); await breath(); }
   // ---- what shines mirrors the room itself
-  const pm = new THREE.PMREMGenerator(renderer), dim = new THREE.Scene(), C = pc ? 512 : 256; dim.background = new THREE.Color(0.32, 0.27, 0.21); const curve = renderer.toneMapping;
+  const pm = mirrors(renderer), dim = new THREE.Scene(), C = pc ? 512 : 256; dim.background = new THREE.Color(0.32, 0.27, 0.21); const curve = renderer.toneMapping;
   const early = !pc && (spec.id === "market" || spec.id === "trattoria");
   let first: THREE.WebGLRenderTarget | undefined, cube: THREE.WebGLCubeRenderTarget | undefined, env: THREE.WebGLRenderTarget;
   try {
@@ -232,7 +237,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; await bits(pc ? lookRound(renderer, scene, eye, true) : glancing(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view")), off); bright.value = 1; scene.remove(eye); await breath();
   if (off?.()) throw new Unwanted();
   renderer.toneMapping = THREE.NoToneMapping; env = pm.fromCubemap(cube.texture); scene.environment = env.texture;
-  } finally { renderer.toneMapping = curve; first?.dispose(); cube?.dispose(); pm.dispose(); }
+  } finally { renderer.toneMapping = curve; first?.dispose(); cube?.dispose(); rested(pm); }
   release = () => { env.dispose(); clearRoom(); };
   // On the computer the six views have already drawn the fixed sun shadow at full size.
   // Reuse it in the big halls and keep any early shadow on phones.

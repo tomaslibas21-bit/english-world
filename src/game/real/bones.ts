@@ -20,6 +20,13 @@ export const drawing = (r: THREE.WebGLRenderer | null) => { card = r; };
  *  waited there for two of its eight milliseconds. */
 export function bring(t: THREE.Texture) { t.needsUpdate = true; card?.initTexture(t); }
 
+/** Whoever bends is asked how large they are the first time they come into view, and three.js moves every one of their points with their bones for it: 40 to 60 ms each on a busy laptop, a picture that is missed.
+ *  Their shape at rest and a metre round it hold them however they move. */
+export function quickBounds() {
+  THREE.SkinnedMesh.prototype.computeBoundingSphere = function (this: THREE.SkinnedMesh) {
+    const g = this.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); (this.boundingSphere ??= new THREE.Sphere()).copy(g.boundingSphere!); this.boundingSphere.radius += 1;
+  };
+}
 /** The same numbers as three.js puts together for every body in every picture and every shade (3300 bones a picture on the square), in a quarter of the time: nothing is copied to and fro, and the last row, always 0 0 0 1, isn't worked out.
  *  A body is asked for them two or three times a picture (for its own shade, for the street): where no bone has moved since, they stand already, here and on the card. */
 export function quickBones() {

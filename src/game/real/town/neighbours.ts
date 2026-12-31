@@ -42,8 +42,8 @@ export class Neighbours {
   private hide(id: string, k: Kept) { if (k.stand) k.stand.o.x = k.stand.x; k.stand = null; k.on = k.n.root.visible = k.shade.visible = false; void id; }
   private drop(id: string, k: Kept) { this.hide(id, k); k.shade.removeFromParent(); k.n.root.removeFromParent(); this.T.gone?.(k.n.root); k.n.dispose(); this.all.delete(id); this.asked.delete(id); }
   /** `me`: the learner's eyes; `chat`: whom they talk with; `skip`: those a small game has for itself. */
-  update(dt: number, folk: Folk, people: Person[], cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3, chat: string | null, side = 0) {
-    this.n++; const pc = this.T.tier === "pc", [ask, on, far] = pc ? [36, 30, 75] : [18, 14, 45];
+  update(dt: number, folk: Folk, people: Person[], cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3, chat: string | null, side = 0, /** the learner comes past at a run (only who is close gets their finer figure then) or by car (nobody) */ pass: "run" | "car" | null = null) {
+    this.n++; const pc = this.T.tier === "pc", [near, on, far] = pc ? [36, 30, 75] : [18, 14, 45], ask = pass === "car" ? 0 : pass ? 10 : near;
     if (this.n % 15 === 1 && !this.busy) { /* (one at a time, the nearest first) */ let next = "", best = ask; for (const a of people) if (NEIGHBOURS.has(a.id) && !this.asked.has(a.id) && a.ch.root.visible) { a.ch.root.getWorldPosition(p); const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < best) { best = d; next = a.id; } } if (next) { this.asked.add(next); void this.make(next, folk); } }
     if (!this.all.size) return; view.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let i = 0;
     for (const [id, k] of this.all) {

@@ -47,8 +47,6 @@ export class Talkers {
   readonly due = new Set<string>();
   /** What stands under the feet: for the soft shadow on the floor. */
   get roots() { return [...this.all.values()].map((o) => o.n.root); }
-  /** Whoever is still on the way: a stand-in is seen for them. */
-  readonly due = new Set<string>();
   /** Makes them one after the other. Done when the first is there and `wait` ms are over, or all are. */
   async make(wait = 2500): Promise<void> {
     const ep = contextEpoch(), dead = () => this.gone || ep !== contextEpoch();
