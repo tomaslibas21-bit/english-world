@@ -11,8 +11,8 @@ const FINE = 6;
 /** The most blocks in one step while nobody plays: a picture of 2048 x 2048 points in one go (a quarter of it on phones). */
 const RUSH = 262144;
 const waiting = new Set<THREE.Texture>(), done = new WeakSet<THREE.Texture>();
-/** Two pictures over one source (a clone) share what lies on the card: made smaller for the one, it would be gone for the other. Those stay as they are. */
-const shared = new WeakSet<object>(); { const P = THREE.Texture.prototype, copy = P.copy; P.copy = function (this: THREE.Texture, t: THREE.Texture) { shared.add(t.source); if (done.has(t)) console.warn("squeeze: a copy of a picture that is smaller already", t.name); return copy.call(this, t); } as typeof copy; }
+/** Two pictures over one source (a clone) share what lies on the card: made smaller for the one, it would be gone for the other. Those stay as they are. (Not so the ones painted on the card: three.js makes each of them as a copy of a pattern nobody looks at, and each has a place of its own there. For those it only counts whether somebody has copied the picture itself. From 26 to 31 December they were all taken for shared, and nothing painted was made smaller: 570 MB on a computer.) */
+const shared = new WeakSet<object>(), own = (t: THREE.Texture) => (t.isRenderTargetTexture ? t : t.source); { const P = THREE.Texture.prototype, copy = P.copy; P.copy = function (this: THREE.Texture, t: THREE.Texture) { shared.add(own(t)); if (done.has(t)) console.warn("squeeze: a copy of a picture that is smaller already", t.name); return copy.call(this, t); } as typeof copy; }
 /** This picture is finished and will never be drawn on again: it may be made smaller. */
 export const clearWaiting = () => waiting.clear();
 export function still<T extends THREE.Texture>(...l: T[]) { if (THRIFT.on) for (const t of l) if (!done.has(t) && !waiting.has(t)) { waiting.add(t); t.addEventListener("dispose", () => waiting.delete(t)); } return l[0]; }
@@ -133,7 +133,7 @@ export class Squeezer {
   private next(): Job | null {
     const gl = this.gl, P = this.r.properties as unknown as { has(o: object): boolean; get(o: object): { __webglTexture?: WebGLTexture; __version?: number } };
     // (the largest first)
-    const l = [...waiting].filter((t) => { const p = P.has(t) ? P.get(t) : null; if ((t.isRenderTargetTexture && !p) || shared.has(t.source)) { waiting.delete(t); return false; } return p?.__webglTexture && (t.isRenderTargetTexture || p.__version === t.version); }), big = (t: THREE.Texture) => { const s = this.size(t, t.image as { width: number; height: number }); return s ? s.w * s.h : 0; }; l.sort((a, b) => big(b) - big(a));
+    const l = [...waiting].filter((t) => { const p = P.has(t) ? P.get(t) : null; if ((t.isRenderTargetTexture && !p) || shared.has(own(t))) { waiting.delete(t); return false; } return p?.__webglTexture && (t.isRenderTargetTexture || p.__version === t.version); }), big = (t: THREE.Texture) => { const s = this.size(t, t.image as { width: number; height: number }); return s ? s.w * s.h : 0; }; l.sort((a, b) => big(b) - big(a));
     for (const t of l) {
       const old = P.get(t).__webglTexture!; waiting.delete(t);
       const im = t.image as { width: number; height: number }, srgb = t.colorSpace === THREE.SRGBColorSpace; // (a drawn sheet's canvas is gone by now: the card is asked how large the picture is)

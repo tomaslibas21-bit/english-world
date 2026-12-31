@@ -3,17 +3,19 @@
 import * as THREE from "three";
 import { anew } from "../thrift";
 import { unseen } from "./stroke";
-import { atOnce, bits, breath, calm, paced, type Later } from "../turns";
+import { atOnce, bits, breath, calm, paced, shown, type Later } from "../turns";
 export { breath } from "../turns";
 
 /** The lights of a scene, found once for all that is asked for in one go: three.js looks for them in everything there is each time it is asked, a town of 600 shapes would be gone through 600 times. */
 const lit = new Map<THREE.Object3D, THREE.Object3D[]>(); export const lights = (s: THREE.Object3D) => { let l = lit.get(s); if (!l) { lit.set(s, (l = [])); const found = l; THREE.Object3D.prototype.traverseVisible.call(s, (o) => { if ((o as THREE.Light).isLight) found.push(o); }); queueMicrotask(() => lit.delete(s)); } return l; };
 /** What the card is still at: never more than so many programs at a time. Whatever is drawn without having been asked for (the film's own steps, a shade) waits until all that were asked for before it are through, and the whole browser with it: behind three hundred of the town's that was up to eight seconds. */
 const making: { p: { isReady(): boolean; program?: unknown }; t: number }[] = [], MOST = 20;
+/** While one plays only a few: something in the picture that nobody had asked for waits behind all that were, and the picture with it. On a laptop whose memory was full that was up to 2.8 seconds behind twenty (31 December). */
+const most = () => (shown() ? 3 : MOST);
 let counted = new WeakSet<object>(), known = new WeakSet<THREE.Material>(), epoch = 0;
 const resetWarm = () => { epoch++; making.length = 0; counted = new WeakSet(); known = new WeakSet(); anew(resetWarm); };
 anew(resetWarm);
-const full = () => { while (making.length) { const { p, t } = making[0]; if (p.program && performance.now() - t < 20000 && !p.isReady()) break; making.shift(); } return making.length >= MOST; };
+const full = () => { while (making.length) { const { p, t } = making[0]; if (p.program && performance.now() - t < 20000 && !p.isReady()) break; making.shift(); } return making.length >= most(); };
 let film4: THREE.WebGLRenderTarget | null = null;
 export const warmed = (r: THREE.WebGLRenderer, o: THREE.Object3D) => { const m = (o as THREE.Mesh).material; return !!m && [m].flat().every((x) => known.has(x) && (r.properties.get(x) as { __version?: number; currentProgram?: { isReady(): boolean } }).__version === x.version && !!(r.properties.get(x) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady()); };
 /** Until all of these can be drawn with at once: their programs were asked for (`compile`) and are made beside the page. False: the card has thrown everything away, or it took more than twenty seconds (nobody waits yet while they are still at the title page). (One after the other: they come about in the order they were asked for, and each question costs a little.) */
@@ -27,7 +29,7 @@ export async function warm(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Obje
     if (pc && !film4) { film4 = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); anew(() => { film4?.dispose(); film4 = null; }); } const t = r.getRenderTarget(), tone = r.toneMapping, on = r.shadowMap.enabled, type = r.shadowMap.type; r.setRenderTarget(pc ? film4 : null); r.toneMapping = pc ? THREE.NoToneMapping : THREE.CustomToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     if (o !== scene) scene.traverseVisible = (f) => { for (const l of lights(scene)) f(l); };
     try { for (const m of r.compile(o, cam, scene) as unknown as Set<THREE.Material>) { every.add(m); const p = (r.properties.get(m) as { currentProgram?: (typeof making)[0]["p"] }).currentProgram; if (p && !counted.has(p)) { counted.add(p); making.push({ p, t: performance.now() }); } } } finally { delete (scene as { traverseVisible?: unknown }).traverseVisible; r.setRenderTarget(t); r.toneMapping = tone; r.shadowMap.enabled = on; r.shadowMap.type = type; }
-  }, shapes: THREE.Object3D[] = [], find = (o: THREE.Object3D) => { if (but.includes(o)) return; if ((o as THREE.Mesh).material && !had?.(o)) shapes.push(o); for (const c of o.children) find(c); }; find(what); let i = 0; const asking = function* () { while (i < shapes.length && (now || making.length < MOST) && !dead()) { ask(shapes[i++]); yield; } }; if (now) atOnce(asking()); else while (i < shapes.length && !dead()) { await bits(asking(), dead, later); if (i < shapes.length && !dead()) { share?.((0.9 * i) / shapes.length); await breath(); if (later) await calm(later); while (full() && !dead()) await new Promise((ok) => setTimeout(ok, 10)); } } const all = [...every];
+  }, shapes: THREE.Object3D[] = [], find = (o: THREE.Object3D) => { if (but.includes(o)) return; if ((o as THREE.Mesh).material && !had?.(o)) shapes.push(o); for (const c of o.children) find(c); }; find(what); let i = 0; const asking = function* () { while (i < shapes.length && (now || making.length < most()) && !dead()) { ask(shapes[i++]); yield; } }; if (now) atOnce(asking()); else while (i < shapes.length && !dead()) { await bits(asking(), dead, later); if (i < shapes.length && !dead()) { share?.((0.9 * i) / shapes.length); await breath(); if (later) await calm(later); while (full() && !dead()) await new Promise((ok) => setTimeout(ok, 10)); } } const all = [...every];
   if (dead() || !(await usable(r, all, share && ((k) => share(0.9 + k * 0.1)), dead))) return;
   /* (what a program wants to be told is asked of the card once, some milliseconds each: here, one after the other, not in the first picture) */ const told = (function* () { for (const m of all) { if (dead()) return; const p = (r.properties.get(m) as { currentProgram?: { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown } }).currentProgram; if (p?.isReady() && !dead()) { p.getUniforms(); p.getAttributes(); } yield; } })(); if (now) atOnce(told); else await bits(told, dead, later);
   if (dead()) return;
