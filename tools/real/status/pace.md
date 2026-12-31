@@ -55,3 +55,26 @@ The owner's laptop (M2 Pro, 16 GB) on its battery, with some hundred tabs open b
 | driving | 18 to 22 a second, 6 to 27 stops over 0.25 s, worst 1.7 to 2.3 s | 28.6 a second, 95 of 100 within 33 ms, one over 0.25 s (0.27) |
 | running | 13 to 26 a second, worst 1.4 to 2.8 s | 28.4 a second, one over 0.25 s (0.30) |
 | dark at the first step outside, begun in the café | 10.4 s | 1.4 s |
+
+### The desert road, the same evening
+
+His second picture of the stops was from there, and my tests until then had only driven in town. Whatever is written above holds on the road too, and it had faults of its own:
+
+- **Every 64 m** the land, the canyon's walls, the plants, the things beside the road and, invisibly, the whole OLD road with its gates were built within one picture (0.1 to 1 second on his laptop). Now laying and planting stop in the middle and go on in the next picture (`land.ts`, `rocks.ts`, `flora.ts`:
+  generators; `desert.ts`, `until`: 3.5 ms a picture while one drives, 9 when it is late), the coarse land stays until the fine lies there, and the old road has only its places, no shapes (`track.ts`, `setBare`; `gates.ts`, `shape`), unless the new one can't come.
+- **Everything is drawn once, unseen, before the drive** (`desert.ts`, `rehearse`; computers only): the driver, the other car, the boost pad, the boards that fade, the lens. A program or shade that first appears in the middle of a drive holds the picture up.
+- **The surroundings' picture stays one and the same texture** (`sky.ts`, `surround`: a later one is copied into it). A new one made three.js look through some hundred materials every seven seconds.
+- **The next boards are chosen one at a time, 120 ms apart** (`gateAudio.ts`, `betweenPictures` in `mode.ts`), not all three in the picture in which one passes a gate.
+- **The dust behind the car** took its picture by its place in the list, so the whole wake changed whenever an old puff went, and the road cut the flat puffs off in straight lines (`dust.ts`: each keeps its own, and thins out towards the ground).
+  Behind the car this looked like a fault of the graphics card.
+- "How do you want to play?" comes at once now; the drive begins 2.7 s after the answer.
+
+| Desert road on the full laptop | the page of 20:03 | now |
+|---|---|---|
+| pictures a second | 25.7 | 29.8 (113 s) |
+| over 60 ms / 100 ms / 250 ms | 61 / 30 / 8 | 9 / 4 / 0 |
+| the worst | 1.0 s | 0.25 s |
+
+**Whoever closed the page on the way out by car** began again up to the neck in the road, in the old look: the place saved out there lies outside the new town (`road/entry.ts`, `backInTown`, asked when saving and when beginning). The same code is in the live games.
+
+**Tests on his Mac only when nobody uses it:** `_light/lag/free.sh SECONDS` says "free" when nobody has touched it for so long and no film or music plays (without a touch for ten minutes he may be watching one).

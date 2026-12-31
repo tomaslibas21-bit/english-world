@@ -1,5 +1,24 @@
 # The private page: the whole game in the new look, for the owner's phone and computers
 
+**Since 26 December there are three pages with the filmed talks; these are the ones he plays. All three only he can open:**
+
+| | address | slug | made from |
+|---|---|---|---|
+| Puerto Colibrí, sample | https://claude.ai/artifact/VoaYFAgv8ugNyLgZ2f5o2k | `e940c3cd-7e3c-485f-a6ba-e4ce40ca7bfd` | `realistic-sample` |
+| Puerto Colibrí lietuviams, sample | https://claude.ai/artifact/8U2baMgdjvjtbUJh4XzLgw | `3c76093a-ee27-470c-aa6f-6c91f84665e0` | the same, `VITE_LEARNER=lt LEARNER=lt` |
+| Maple Harbor, sample | https://claude.ai/artifact/BiDvQjaa2xdUUXV5ZfSeGf | `56bcd80b-82f0-4ef8-bf01-27b54ae27308` | the branch `mh/page`: `mh/live` with the people's own chat's work joined in |
+
+They are built with `VOICES=1 TALK=film`, `FILMS.json` (the films' addresses on the page) and a folder of voices, and this can be done in the cloud (a few minutes each, no graphics card needed):
+
+    VOICES=1 TALK=film npx vite build --config tools/real/page.config.mjs --outDir X/built --emptyOutDir
+    node tools/real/pack_game.mjs X/built X/o --films=X/FILMS.json --voices=X/voices
+
+(`EDITION=en` in front for Maple Harbor.) Then compare the checksums of `X/o` with `list_files` of the page and send only what differs, with `base_version`; 256 files and 64 MiB a call, 512 files a page. Two things stay as they are online: `x/town.json` (the cloud's build of it differs from the Mac's
+for no reason) and, for the Lithuanian page, `index.html` (the one online holds the addresses of its own store of films). For Maple Harbor go on from `mh/page` and merge `mh/live` into it; to start again from `mh/live` with `take_people.py` lost films and neighbours on 31 December.
+In a new checkout `public/ads` has to be there, else the page has no advertisements.
+
+What follows is about the two older pages without films, and about how every page is made and tried.
+
 (Puerto Colibrí's. Maple Harbor has one of its own, made with the same tools: see "Maple Harbor's page" below.)
 
 Address: https://claude.ai/artifact/WWh6Sp1oUnqeqpMP48Yv9G (slug `eefe4c98-6cf9-432e-9604-7d0a8c1ccffb`). Only Tomas can open it; nobody but him changes who may
