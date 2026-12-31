@@ -353,7 +353,7 @@ function meal(R:RoomSet,x:number,y:number,z:number,kind:Dish) {
 export function laid(R:RoomSet,Y:number) {
   const k=R.k,y=Y+.003;
   const courses: [Dish,Dish][]=[["salmon","penne"],["risotto","empty"],["empty","empty"],["empty","empty"],["cake","cake"],["empty","empty"],["empty","empty"],["penne","soup"],["empty","empty"]];
-  for(const [i,[x,z]] of [[-4,-3],[0,-3],[4,-3],[-4,1],[4,1],[0,1.5],[6.5,-.8],[-2,-1],[2,-1]].entries()){
+  for(const [i,[x,z]] of [[-4,-3],[0,-3],[4,-3],[-4,1],[4,1],[0,1.5],[6.5,-.8],[-2,-1]].entries()){
     const small=i>=7, r=small?.42:.55;
     cloth(k,x,y,z,r,i);
     taper(R,x,y,z,i);

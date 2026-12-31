@@ -11,8 +11,13 @@ export type Chair = [number, number, number, number];
 type Point = { x: number; z: number };
 type Place = Pick<RoomStage, "plan" | "block" | "group"> & { set: { solids: number[][]; tall: number[][] } };
 const walk = 1.38, lower = 0.85, settle = 1.07, across = 0.97;
+/** At a table the chair doesn't glide in under somebody who already sits on it. They bend their knees, take hold of both its arms, and
+ * just off the seat draw it in under them with short steps; then they let themselves down (s after they stand before it). */
+const DRAW = { low: 0.8, near: 0.8, from: 0.66, to: 1.72, rest: 0.34, end: 2.06 };
 const unit = (q: number) => Math.min(1, Math.max(0, q));
 const ease = (q: number) => { const t = unit(q); return t * t * (3 - 2 * t); };
+/** Two pulls, one going over into the other. */
+const pulls = (v: number) => 0.5 * ease(v) + 0.25 * (ease(v * 2) + ease(v * 2 - 1));
 const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /** Keep only the end of a long way. Never join its ends with a straight line. */
@@ -108,7 +113,7 @@ export class Seat {
     const left = (2.43 - settle - across) * walk;
     this.cut = best.cut || trim(this.path, left);
     this.approach = Math.min(left, best.length) / walk;
-    this.total = this.approach + across + settle;
+    this.total = this.approach + across + (reading ? settle : DRAW.end);
     this.last.copy(this.path[0]);
     const ahead = this.walkTo(0.2, new THREE.Vector3()).sub(this.last);
     this.heading = this.start = !this.cut ? facing : ahead.length() > 0.02 ? Math.atan2(ahead.x, ahead.z) : this.toward;
@@ -133,7 +138,9 @@ export class Seat {
     if (this.reading && this.time === this.total) this.outward = !inwards;
     this.time = Math.max(0, Math.min(this.total, this.time + (inwards ? dt : -dt)));
     const t = this.time - this.approach, s = this.side, a = this.chair[2], p = h.root.position;
-    const down = unit((t - across) / lower), slide = ease((t - across - 0.62) / (settle - 0.62));
+    const u0 = t - across, v = unit((u0 - DRAW.from) / (DRAW.to - DRAW.from));
+    const down = this.reading ? unit(u0 / lower) : DRAW.low * Math.sin(Math.PI / 2 * unit(u0 / DRAW.near)) + (1 - DRAW.low) * ease((u0 - DRAW.to + 0.04) / DRAW.rest);
+    const slide = this.reading ? ease((u0 - 0.62) / (settle - 0.62)) : pulls(v);
     const out = this.pull * ease((t - 0.11) / 0.45) - this.slide * slide;
     // Leave space for the outer elbow, too, as the body turns and
     // settles back. The two feet come across with the cushion.
@@ -179,8 +186,10 @@ export class Seat {
       const u = ease((t - start) / 0.42);
       const x = s * (first ? (this.aside ? 0.64 : 0.59) : 0.75) * (1 - u) + g * 0.112 * u;
       const around = first ? 0.11 * Math.sin(Math.PI * u) : 0;
-      const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.slide * slide + around;
-      return this.at(x + offset * u, z).setY(0.074 * Math.sin(Math.PI * u));
+      // Drawing the chair in, each foot takes two short steps, one after the other.
+      const w = [0, 0.5].map(q => ease((v - q - (first ? 0 : 0.21)) / 0.29)), up = 0.03 * w.reduce((a, q) => a + Math.sin(Math.PI * q), 0);
+      const z = (-0.19 + g * s * 0.105) * (1 - u) + (0.44 - this.pull + g * 0.035) * u + this.slide * (w[0] + w[1]) / 2 + around;
+      return this.at(x + offset * u, z).setY(0.074 * Math.sin(Math.PI * u) + up);
     });
     // The longer forward swing needs an earlier lift on approach.
     // Once the right hand has pulled, let go before stepping away.
@@ -189,7 +198,10 @@ export class Seat {
     if (t <= -0.14) this.gripped = false;
     const lead = s < 0 || (h.who === "man" && !this.gripped) ? 0.14 : 0;
     h.move.chair = { down, feet, plant: this.reading ? ease((t - 0.14) / 0.2) : ease(t / 0.24), side: s, hold: this.reading ? 0 : ease((t + lead) / (0.17 + lead)) * (1 - ease((t - 0.46) / 0.23)),
-      rail: this.at(s * 0.272 + offset, 0.075 - out).setY(this.chair[3] + 0.255) };
+      rail: this.at(s * 0.272 + offset, 0.075 - out).setY(this.chair[3] + 0.255),
+      grip: this.reading ? 0 : ease((u0 - 0.1) / 0.44) * (1 - ease((u0 - DRAW.to) / DRAW.rest)),
+      // (a door beside the chair: the hand on that side stays in the lap)
+      ends: [1, -1].map(g => g * this.aside < 0 ? null : this.at(g * 0.272 + offset, 0.075 - out).setY(this.chair[3] + 0.255)) };
   }
 
   private eye = new THREE.Vector3();

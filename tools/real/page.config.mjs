@@ -8,7 +8,7 @@
 //     [EDITION=en] npx vite build --config tools/real/page.config.mjs --outDir ../built
 import fs from "node:fs"; import { EDITION, TOWN } from "./page-editions.mjs";
 Object.assign(process.env, { EDITION, VITE_EDITION: EDITION, VITE_WORLD_STYLES: "1", VITE_DEFAULT_STYLE: "cinematic", GAME_BASE: "./",
-  VITE_AUDIO_BASE: `./${TOWN.voices}/` /* (said outright: then nobody looks for a voice elsewhere) */, ...TOWN.site });
+  VITE_AUDIO_BASE: `./${TOWN.voices}/` /* (said outright: then nobody looks for a voice elsewhere) */, VITE_TALK: process.env.TALK ?? "" /* (TALK=film: the talks as film from the start; their clips: page-films.mjs) */, ...TOWN.site });
 const { default: game } = await import("../../vite.config.ts");
 // Which piece of code travels in which file (all others get a file as usual):
 //   talks-*, scripts-*, rooms-1..3: conversations and rooms by their names (p18-startup … x16-cocos);
@@ -61,6 +61,8 @@ const long = (t) => `?? 0.5 + ${t}.length * 0.07` /* (about how long it takes to
     ["game/cinema/mode.ts", "recordingOnly: true,", ""],
   ]),
 ];
-const says = { name: "what-the-device-says", enforce: "pre", transform(t, id) { const l = SAYS.filter(([f]) => id.endsWith(`/${f}`)); if (!l.length) return null; for (const [f, old, now] of l) { if (!t.includes(old)) this.warn(`${f}: "${old}" is no longer there`); t = t.replace(old, () => now); } return t; } };
+// (with VOICES=1 the recorded voices come along, page-voices.mjs: nothing of that is needed then. But a sound element asks for its file by itself, past the page's helper, so a clip is fetched first and given to it.)
+const HEARD = [["game/audio.ts", "else this.playRecording(request, key, text, opts);", "else { await this.cacheRecording(key); if (request.done || current !== attempt) return; this.playRecording(request, key, text, opts); }"]];
+const says = { name: "what-the-device-says", enforce: "pre", transform(t, id) { const l = (process.env.VOICES ? HEARD : SAYS).filter(([f]) => id.endsWith(`/${f}`)); if (!l.length) return null; for (const [f, old, now] of l) { if (!t.includes(old)) this.warn(`${f}: "${old}" is no longer there`); t = t.replace(old, () => now); } return t; } };
 const line = { name: "bytes-of-packs", transform: (t, id) => (/\/src\/game\/real\/line\.ts$/.test(id) ? `${t}\nglobalThis.__arrived = arrived;` : null) };
 export default { ...game, plugins: [...game.plugins, noReports, line, words, says, plan], build: { ...game.build, sourcemap: false, rolldownOptions: { ...game.build.rolldownOptions, output } }, worker: { ...game.worker /* (Maple Harbor's own shapes are made in there, too) */, format: "es", rolldownOptions: { output: { entryFileNames: ({ name, facadeModuleId: id }) => `assets/${/([\w-]+)\/[^/]*$/.exec(id ?? "")?.[1] ?? "own"}-${name}.js` /* (each is built by itself: two called worker.ts must not meet) */, chunkFileNames: "assets/worker-[name]-[hash].js", assetFileNames: "assets/[name][extname]" } } } };

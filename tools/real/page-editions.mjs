@@ -40,8 +40,9 @@ const TOWNS = {
     title: "Maple Harbor, new look",
     about: "Maple Harbor is a game for learning English, for people who speak Lithuanian: a small harbour town in New England on a dry afternoon at the start of fall, that one walks through as in an open-world adventure game. One lands at the airport, talks with officers, café owners and neighbours in English, and does errands for them. There are small games too, such as billiards, surfing, a card game and a shift as a barista. This page shows the town in its new, realistic look.",
     sent: "page-sent-en.json", store: "english-world", voices: "audio-v2",
-    mark: "assets/mh-fleet.bin", scenes: "scenes",
-    /** never asked for here: the other town's phrases */ leave: /^assets\/phrase-game\.pc-/,
+    mark: "assets/mh-fleet.bin", scenes: "scenes", strips: true,
+    /** never asked for here: the other town's phrases, and its people whom Maple Harbor has in a form of its own (cast/people.ts, `OWN`) or not at all */ leave: /^real-en\/|^assets\/phrase-game\.pc-|^real\/cast\/(nina|mia|ben|chloe|okafor|jessie|patel|brooks|kate|emma|tyler|lucy|mrs_lee|sophie|frank|maggie)[-.]/,
+    /** whose talk film this town never asks for (page-films.mjs) */ unfilmed: /^(nina|mia|ben|chloe|okafor|jessie|patel|brooks|kate|emma|tyler|lucy|mrs_lee|sophie|frank|maggie|surf|marcus|aduana|tienda|memo|custodio|pintora|rosario|st_polo|queta|renata|tona)$/,
     /** what the live site's own build sets (tools/export-fluent-steps.ts), so that the library and the radio are in the town. Its way back to the course and the course's flashcards are not: neither can be reached from a page */
     site: { VITE_RADIO_INDEX: "/songs/index.json", VITE_RADIO_FILES: "https://audio.dvikalbesdainos.lt/fluent-steps" },
     /** where the game asks that site for songs, books and their pictures: a page can't reach it, its helper says at once that they aren't there, without asking anybody */

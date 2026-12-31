@@ -193,7 +193,7 @@ export class Mover {
   height(x: number, z: number) { if (!this.ground) return this.flat; const g = this.ground(x, z); return (g < this.level - 0.33 || (g > this.level + 0.42 && this.level > -9)) && !this.flying && !this.rose ? this.level : g; } /* (past the edge of something high no foot reaches for the ground before they step down or fall) */ private level = -99;
   private flat = 0;
   /** A chair drawn out to sit down. Its movement and the pose share a clock, even on the way back. */
-  chair: { down: number; feet: V3[]; plant: number; side: number; hold: number; rail: V3 } | null = null;
+  chair: { down: number; feet: V3[]; plant: number; side: number; hold: number; rail: V3; /** both hands on the ends of its arms (left, right), 0 to 1: it is drawn in under them */ grip: number; ends: (V3 | null)[] } | null = null;
   leaveChair() { this.chair = null; this.sat = 0; }
 
   /** Bends a leg or an arm (bones `a`, `a + 1`) so that its end (`a + 2`) comes to `to`; it keeps the plane it bends in. */
@@ -385,6 +385,7 @@ export class Mover {
       this.hip.y -= 0.075 * k;
       this.add(S1, 0.24 * k, 0, 0); this.add(S2, 0.15 * k, 0, 0);
     }
+    if (this.chair?.grip) { const k = this.chair.grip; this.add(S1, 0.15 * k, 0, 0); this.add(S2, 0.09 * k, 0, 0); this.add(NECK, -0.15 * k, 0, 0); }
     if (this.tk) { this.showTake(h); const q = this.leant; if (q) { this.L[PEL].premultiply(qa.setFromAxisAngle(X, -q * 0.45)); this.add(S1, -q * 0.3, 0, 0); this.add(S2, -q * 0.25, 0, 0); this.add(NECK, q * 0.6, 0, 0); } this.fk(0, NECK); const a = va.subVectors(this.P[NECK], this.P[PEL]), W0 = this.were; W0.v = (this.hip.y - W0.h) / dt; W0.h = this.hip.y; W0.k = Math.atan2(a.z, a.y); if (this.now?.kind === "start") this.now.t += dt * 1000; /* (what begins meanwhile goes on from here) */ } else this.play(dt); if ((this.tk?.kind === "stop" || (this.moving && this.early > 0.02 && !this.tk)) && this.feet[0].sway.lengthSq() < 4) { const d = clamp(this.feet[0].sway.z - this.feet[1].sway.z, -0.8, 0.8) * AGAINST * (this.tk ? ss(0, 0.1, this.tk.t) : this.early); for (const f of this.feet) { const o = f.s * SIDE; this.add(UP + o, f.sg * d, 0, 0); if (this.tk) this.add(LOW + o, Math.max(0, f.sg * d) * 0.5, 0, 0); } } if (this.now?.kind === "start" && this.moving) { const e = ss(0, 130, this.now.t) * ss(420, 240, this.now.t) * Math.min(1, this.burst * 1.4), o = this.first * SIDE; if (e > 0) { this.add(UP + o, 0.52 * e, 0, 0); this.add(LOW + o, -0.12 * e, 0, 0); const q = (1 - this.first) * SIDE; this.add(UP + q, 0.12 * e, 0, 0); this.add(LOW + q, -0.35 * e, 0, 0); } } /* (setting off, the arm of the leg that goes first swings back at once) */ this.cornering(dt, dh, inAir); this.ease(dt); this.giveIn(dt, sp, inAir); this.goOver(dt);
     if (this.back && (this.air || this.tk || this.about || this.rise || this.rose || this.sat > 0 || Math.abs(turned(this.back.h0 + this.back.b, h + this.toTurn)) > 0.5)) this.leaveBack(); if (!this.back && this.over.lengthSq() > 1e-8) { this.over.multiplyScalar(Math.exp(-dt * 11)); this.hip.add(va.copy(this.over).applyAxisAngle(Y, -h)); }
     this.legs(dt, root, h, dh, sp, k, len, stride, inAir, turn); this.hipAt.copy(this.P[PEL]).applyAxisAngle(Y, h).add(at);
@@ -730,6 +731,13 @@ export class Mover {
       p.y += (this.man ? 0.131 : 0.113) + (side > 0 ? 0.38 : 0.20) * Math.sin(Math.PI * hold); p.z -= 0.065;
       this.lead(s, p, V(0, -0.48, 0.88), V(0, -0.88, -0.48), V(-side, -0.1, -0.6), hold);
       free[s] *= 1 - hold; this.shape[s] = "soft";
+    }
+    // Both palms on the arms, the chair comes along with them.
+    if (this.chair?.grip) for (const s of [0, 1]) {
+      const { ends, grip } = this.chair, g = s ? -1 : 1, end = ends[s]; if (!end) continue; const p = this.own1(end.clone());
+      p.y += (this.man ? 0.131 : 0.113) + 0.05 * Math.sin(Math.PI * grip); p.z -= 0.065;
+      this.lead(s, p, V(0, -0.48, 0.88), V(0, -0.88, -0.48), V(g, -0.1, -0.8), grip);
+      free[s] *= 1 - grip; this.shape[s] = "soft";
     }
     // never into the body or its clothes: an arm that comes too near is turned at the shoulder, away from what it would touch
     if (this.shells.length) for (const f of this.feet) { const o = f.s * SIDE, W = this.push[f.s], sum = V(); const room = mix(0.004, CLEAR + 0.4 * Math.max(0, this.dip), clamp(free[f.s], 0, 1)); /* (a hand laid on the body may touch it) */ for (let i = 0; i < (this.inside[f.s] ? 0 : 9); i++) { const d = this.gap(f.s, va, vb); if (!i) this.gaps[f.s] = d; if (d > room) break; const r = va.sub(this.P[UP + o]), w = r.cross(vb), l = w.lengthSq(); if (l < 1e-4) break; w.multiplyScalar(Math.min(0.025, room + 0.001 - d) / l); sum.add(w); this.swing(f.s, w); }

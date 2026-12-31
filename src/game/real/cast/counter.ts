@@ -6,8 +6,8 @@ import { ss } from "./face";
 
 /** A hand led somewhere: the wrist's place (their own room: x their left, z ahead), the hand's turn, how its fingers lie; which way the elbow points. */
 export interface Arm { to: THREE.Vector3; q: THREE.Quaternion; g: Grip; pole: THREE.Vector3 }
-/** both apart; the right one on the left; only the left one there, or only the right one */
-export type Rest = "both" | "fold" | "left" | "right";
+/** both apart; the right one on the left; only the left one there, or only the right one; none (both arms hang); on their thighs, whatever stands before them */
+export type Rest = "both" | "fold" | "left" | "right" | "down" | "knees";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), LOOSE: Grip = [-14, -6, -18, -2, -16, -8, -18, -8, 4, 0, 4, 6], ELBOW = (s: number) => V(s * 0.36, -0.82, -0.42);
 /** How a hand lies: its wrist (across, above the top, in from the edge; m, for a hand of size 1), the way it points, the way its palm looks, its fingers. Found once by tools/real/rests.ts (heel of the hand on the wood,
  *  each finger bent until its own skin touches, neighbours alike; for "fold" the right hand on the left one, nothing inside anything): everybody's hand has the same shape. Nobody's two hands lie alike. */
@@ -16,6 +16,7 @@ const LIES: Record<Rest, [Lie | null, Lie | null]> = {
   both: [{ at: [0.150, 0.0168, 0.044], f: [-0.43, 0.21, 0.88], n: [-0.10, -0.99, 0.10], g: [-12, -4.8, -20, -2.8, -22, -12.4, -26, -12.4, -20, 0, 10, 6] }, { at: [-0.132, 0.0167, 0.058], f: [0.35, 0.23, 0.91], n: [0.30, -0.95, 0.04], g: [-10, 10.8, -22, 9.2, -30, 0, -38, -3.6, -8, 10, 0, 8] }],
   fold: [{ at: [0.092, 0.0171, 0.076], f: [-0.89, 0.15, 0.43], n: [0.01, -0.99, -0.12], g: [-18, -8.8, -26, -6.8, -30, -16.4, -38, -16.4, -28, 10, 10, 7.5] }, { at: [-0.063, 0.0418, 0.0995], f: [0.89, 0.14, 0.43], n: [0.13, -0.91, -0.39], g: [-8, -2.8, -12, -0.8, -16, -4.8, -24, -8.4, -12, 10, 0, 7] }],
   left: [{ at: [0.104, 0.0168, 0.058], f: [-0.58, 0.23, 0.78], n: [-0.09, -0.99, 0.09], g: [-12, -0.8, -20, 1.2, -22, -6.4, -24, -6.4, -20, 0, 10, 6] }, null],
+  down: [null, null], knees: [null, null],
   right: [null, { at: [-0.096, 0.0170, 0.062], f: [0.53, 0.17, 0.83], n: [0.15, -0.99, 0.08], g: [-22, 7.2, -30, 5.6, -34, 0, -38, -3.6, -28, 10, 10, 8] }],
 };
 /** Hands on a top `y` high whose edge begins at `z`; null: that arm hangs. `k`: how large they are. */
@@ -39,7 +40,7 @@ export class Signs {
   constructor(private r: () => number) {}
   /** A word counts now: a sign goes with it, if it is time for one. `may`: which hands are free (left, right). */
   word(kind: Sign | null, may: [boolean, boolean], lively: number) {
-    this.stroke = 0; if (this.kind) { if (this.t > this.up + this.hold * 0.5) this.hold = Math.max(this.hold, this.t - this.up + 0.25); return; } if (this.free > 0 || !(may[0] || may[1]) || this.r() > 0.35 + 0.65 * lively) return;
+    this.stroke = 0; if (this.kind) { if (this.t > this.up + this.hold * 0.5 && this.t < this.up + this.hold) this.hold = Math.max(this.hold, this.t - this.up + 0.25); /* (one that is on its way back goes back: held again it would be up at once, from one picture to the next) */ return; } if (this.free > 0 || !(may[0] || may[1]) || this.r() > 0.35 + 0.65 * lively) return;
     let k = kind ?? (["offer", "count", "both", "offer", "you"] as Sign[])[Math.floor(this.r() * 5)]; if (k === this.last) k = k === "offer" ? "count" : "offer"; if ((k === "both" || k === "shrug") && !(may[0] && may[1])) k = "offer";
     this.kind = this.last = k; this.t = 0; this.sd = !may[1] ? 1 : !may[0] ? -1 : this.r() < 0.72 ? -1 : 1; this.up = 0.34 + this.r() * 0.10; this.hold = 0.30 + this.r() * 0.45; this.back = 0.55 + this.r() * 0.20; this.amp = 0.72 + 0.3 * lively; this.free = 1.5 + (1 - lively) * 2.2 + this.r() * 1.6;
   }

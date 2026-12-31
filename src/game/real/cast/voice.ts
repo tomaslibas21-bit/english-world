@@ -11,13 +11,16 @@ export interface Speaks { talking?: number; mouthOpen?: number; vowel?: (() => n
 /** (audio.ts keeps these for itself; if one day they are called something else, the lips follow the words alone) */
 interface Clips { clip?: { el?: HTMLAudioElement; key: string; envelopeKey?: string; done: boolean; position?: () => number } | null; envelopes?: Map<string, Float32Array | null>; vowels?: Map<string, Float32Array> }
 
+/** Is a voice to be heard just now: a recording, or the device's own voice where there is none? */
+export const heard = () => { const k = (audio as unknown as Clips).clip; return (!!k && !k.done && (k.position?.() ?? k.el?.currentTime ?? 0) > 0) || (typeof speechSynthesis !== "undefined" && speechSynthesis.speaking); };
+
 export class Voice {
   private f = [0, 1, 2, 3, 4].map(() => new Float32Array(1)); /** no words known: the mouth as far as the voice is loud */ private plain: Speech = { rate: 0, n: 1, open: this.f[0], wide: this.f[1], round: this.f[2], teeth: this.f[3], loud: this.f[4] };
   private at = 0; private line = -1; private t = 0; private text = ""; private total = 0; readonly clock = () => this.at;
-  /** What they say now (null: nothing); another one as soon as more is known of it. */
-  read(dt: number, who: Speaks | undefined): Speech | null {
-    if (!((who?.talking ?? 0) > 0)) { this.line = -1; return null; }
-    const w = who!.mouthOpen ?? 0, q = who!.vowel?.() ?? 0.4, [open, wide, round, teeth, loud] = this.f; open[0] = w * 0.95; loud[0] = w; round[0] = w * q * 0.8; wide[0] = w * (1 - q) * 0.7; teeth[0] = w * (1 - q) * 0.35;
+  /** What they say now (null: nothing); another one as soon as more is known of it. `id`: who they are in the talk. (In a talk the game's people act by themselves and no longer say that they speak: there it is whose line it is and whether a voice is to be heard.) */
+  read(dt: number, who: Speaks | undefined, id?: string): Speech | null {
+    if (!((who?.talking ?? 0) > 0)) { const c = useStore.getState().conv; if (!id || !c.active || c.speaking === null || c.npcId !== id || !heard()) { this.line = -1; return null; } }
+    const w = who?.mouthOpen ?? 0, q = who?.vowel?.() ?? 0.4, [open, wide, round, teeth, loud] = this.f; open[0] = w * 0.95; loud[0] = w; round[0] = w * q * 0.8; wide[0] = w * (1 - q) * 0.7; teeth[0] = w * (1 - q) * 0.35;
     const c = useStore.getState().conv; if (!c.active || c.speaking === null) { this.line = -1; return this.plain; }
     if (c.speaking !== this.line) { this.line = c.speaking; this.t = 0; this.text = c.transcript.find((l) => l.id === c.speaking)?.sentence?.say ?? ""; this.total = Math.max(1.1, this.text.length * 0.068) / (c.slowMode ? 0.82 : 1); } if (!this.text) return this.plain;
     this.t += dt; const A = audio as unknown as Clips, clip = A.clip && !A.clip.done ? A.clip : null;

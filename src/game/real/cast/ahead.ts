@@ -2,6 +2,7 @@
 // for one. Where there are no workers, or one breaks, the same is done on the page itself, only slower.
 import * as THREE from "three";
 import bold from "@fontsource/nunito/files/nunito-latin-800-normal.woff2?url";
+import { EDITION } from "../../../edition";
 import type { Tier } from "../materials";
 import { onceList } from "../thrift";
 import { Lists, bends, lightShade, together } from "./coarse";
@@ -23,7 +24,7 @@ function hire(): Hand {
 function fire(h: Hand) { h.w.terminate(); const i = hands.indexOf(h); if (i >= 0) hands.splice(i, 1); if (!hands.length) { clearInterval(clock); clock = 0; } }
 async function ask<T>(tier: Tier, what: object): Promise<T | null> {
   while (!broken && !hands.some((h) => !h.busy) && hands.length >= most(tier)) await new Promise<void>((ok) => line.push(ok));
-  if (broken) return null; const h = hands.find((q) => !q.busy) ?? hire(), n = (h.busy = next++); return new Promise<T>((ok, no) => { waits.set(n, { ok, no, h }); h.w.postMessage({ n, tier, ...what }); });
+  if (broken) return null; const h = hands.find((q) => !q.busy) ?? hire(), n = (h.busy = next++); return new Promise<T>((ok, no) => { waits.set(n, { ok, no, h }); h.w.postMessage({ n, tier, en: EDITION.id === "en", ...what }); });
 }
 async function work(tier: Tier, id: string): Promise<Shapes> {
   if (!broken) try { const r = await ask<Packed>(tier, { id, at: base(), font: new URL(bold, location.href).href }); if (r) return unpack(r); } catch (e) { console.warn("cast, beside the page", id, e); }
