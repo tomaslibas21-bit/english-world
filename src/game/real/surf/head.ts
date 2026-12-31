@@ -2,7 +2,8 @@
 // which the game has loaded already), set on the surfer's neck. Nayeli's is made the same way from a small file of her own
 // (tools/real/surf_head.py). The seam lies under the rash vest's collar.
 import * as THREE from "three";
-import { pictureBeside } from "../thrift";
+import { contextEpoch, pictureBeside } from "../thrift";
+import { Unwanted } from "../turns";
 import { LINE, fineMaterial } from "../hero-hair";
 import { brows, edgeAt, lashes, lidLashes } from "../hero-face";
 import { HeroPack } from "../hero-pack";
@@ -18,6 +19,7 @@ export interface HeadHost {
   L: PersonLook; who: Who | "coach"; /** where the files lie */ at: string; /** the surfer's joints and bones (the first 22 are the same as the main character's) */ J: Record<string, N3>; bones: THREE.Bone[]; k: number;
   skinned(g: THREE.BufferGeometry, m: THREE.Material, name: string): THREE.SkinnedMesh;
   /** how far inside the vest a place lies (m, below 0: bare) */ vest(x: number, y: number, z: number, arm: number): number;
+  off?: () => boolean;
 }
 /** skin under the hair, the skin's own colour, how the sun has coloured it, eyes, how dark the brows are */
 const LOOKS: Record<"man" | "woman" | "coach", { under: N3; base: N3; sun: N3; iris: [string, string, string]; brow: number }> = {
@@ -27,8 +29,12 @@ const LOOKS: Record<"man" | "woman" | "coach", { under: N3; base: N3; sun: N3; i
 export interface Head { /** head and neck as a body of their own (for what grows on it) */ body: Body; EY: number; hc: N3; /** below 0: what belongs to an ear, by the body's points */ mark?: Float32Array; ear: { lo: N3; hi: N3 }; skin: THREE.MeshStandardMaterial; eyes: THREE.Object3D[]; meshes: THREE.SkinnedMesh[]; now: Record<string, number>; /** one movement of the face, 0 to 1: smile, open, wide, round, press, blink, brows, frown, worry, squint */ set(name: string, v: number): void; /** once a picture, when the eyes have been turned */ settle(): void; dispose(): void }
 
 export async function makeHead(r: THREE.WebGLRenderer, H: HeadHost): Promise<Head> {
+  const ep = contextEpoch(), dead = () => ep !== contextEpoch() || !!H.off?.();
   const { L, who, k, J } = H, pc = L.tier === "pc", man = who === "man", LK = LOOKS[who], A = who === "coach" ? { shape: `${H.at}surf-coach-head.bin`, skin: `${H.at}surf-coach-head.webp`, relief: `${H.at}surf-coach-head-h.webp` } : heroFiles(H.at, who), pic = (url: string, srgb: boolean) => pictureBeside(url).then((t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; });
-  const [pack, map, relief, facing] = await Promise.all([HeroPack.load(A.shape), pic(A.skin, true), pic(A.relief, false), who === "coach" ? null : pic(facePic(A, pc), false)]), I = pack.info, K = I.bones.length, hb = I.bones.indexOf("head"), hj = I.joints[hb], D: N3 = [0, J.head[1] - hj[1], J.head[2] - hj[2]], mv = (p: number[]): N3 => [p[0], p[1] + D[1], p[2] + D[2]];
+  const [pack, map, relief, facing] = await Promise.all([HeroPack.load(A.shape), pic(A.skin, true), pic(A.relief, false), who === "coach" ? null : pic(facePic(A, pc), false)]);
+  const stopEarly = () => { if (ep === contextEpoch()) { map.dispose(); relief.dispose(); facing?.dispose(); } throw new Unwanted(); };
+  if (dead()) stopEarly();
+  const I = pack.info, K = I.bones.length, hb = I.bones.indexOf("head"), hj = I.joints[hb], D: N3 = [0, J.head[1] - hj[1], J.head[2] - hj[2]], mv = (p: number[]): N3 => [p[0], p[1] + D[1], p[2] + D[2]];
   // ---- head and neck, down to what the vest hides for certain
   const P0 = pack.points("skin"), W0 = pack.weights("skin"), n0 = P0.length / 3, F0 = pack.faces("skin_f"), T0 = pack.faces("skin_t", "skin_f"), uv0 = pack.points("skin_uv", 2), M0 = pack.morphs(n0), ao0 = pack.bytes("skin_ao"), li0 = pack.signed("skin_lip"), ld0 = pack.signed("skin_lid"), ns0 = A.shape.includes("coach") ? new Int8Array(n0) : pack.signed("skin_nos"); for (let i = 0; i < n0; i++) { P0[i * 3 + 1] += D[1]; P0[i * 3 + 2] += D[2]; }
   const arm = (i: number) => W0[i * K + 7] + W0[i * K + 8] + W0[i * K + 15] + W0[i * K + 16], keep = new Uint8Array(n0); for (let i = 0; i < n0; i++) { const y = P0[i * 3 + 1], x = Math.abs(P0[i * 3]); keep[i] = y > J.neck_01[1] - 0.13 && x < 0.15 && arm(i) < 0.35 && H.vest(P0[i * 3], y, P0[i * 3 + 2], arm(i)) < 0.026 ? 1 : 0; }
@@ -41,8 +47,8 @@ export async function makeHead(r: THREE.WebGLRenderer, H: HeadHost): Promise<Hea
   await breath(); if (pc) { const a = await steps(refined(S, [{ a: p, k: 3 }, { a: w, k }, { a: ao, k: 1 }, { a: lip, k: 1 }, { a: lid, k: 1 }, { a: nos, k: 1 }, ...mo.map((d) => ({ a: d, k: 3 }))])), b = await steps(refined(T, [{ a: uv, k: 2 }], true)); S = a.s; T = b.s; [p, w, ao, lip, lid, nos] = a.sets.slice(0, 6).map((x) => x.a as F32); mo = a.sets.slice(6).map((x) => x.a as F32); uv = b.sets[0].a as F32; }
   // (under the vest the neck goes in a little, so that nothing comes through the cloth)
   { const m = normals(S, p); for (let i = 0; i < S.n; i++) { const a = w[i * k + 7] + w[i * k + 8] + w[i * k + 15] + w[i * k + 16], d = H.vest(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], a), e = 0.009 * ss(-0.002, 0.02, d); if (e > 0) for (let j = 0; j < 3; j++) p[i * 3 + j] -= m[i * 3 + j] * e; } }
-  await breath(); const N = normals(S, p), mn: Float32Array<ArrayBuffer>[] = []; for (const d of mo) { const q = normals(S, p.map((x, i) => x + d[i])) as Float32Array<ArrayBuffer>; for (let i = 0; i < q.length; i++) q[i] -= N[i]; mn.push(q); await breath(); } const body: Body = { s: S, p, n: N, w, k, m: mo, mn, ao };
-  await breath(); const rel = normalFrom(r, relief, 1024, 5); await breath(); const sheets = faceSheets(r, { p, n: N, f: S.f, lip, lid, nos, base: LK.base, eye: eye.l, hc, map: fm, man, pic: facing }, pc), skin = heroSkin(L, map, rel, sheets, LK.under, LK.sun), shape = await steps(shaped(body, T, uv)), face = H.skinned(onSheets(shape, EY, hc, hb, man ? edgeAt : LINE, man, { p, mark: nos }), skin, "surfer-head"); relief.dispose(); facing?.dispose();
+  await breath(); if (dead()) stopEarly(); const N = normals(S, p), mn: Float32Array<ArrayBuffer>[] = []; for (const d of mo) { const q = normals(S, p.map((x, i) => x + d[i])) as Float32Array<ArrayBuffer>; for (let i = 0; i < q.length; i++) q[i] -= N[i]; mn.push(q); await breath(); if (dead()) stopEarly(); } const body: Body = { s: S, p, n: N, w, k, m: mo, mn, ao };
+  await breath(); if (dead()) stopEarly(); const rel = normalFrom(r, relief, 1024, 5); await breath(); if (dead()) { if (ep === contextEpoch()) rel.dispose(); stopEarly(); } const sheets = faceSheets(r, { p, n: N, f: S.f, lip, lid, nos, base: LK.base, eye: eye.l, hc, map: fm, man, pic: facing }, pc), skin = heroSkin(L, map, rel, sheets, LK.under, LK.sun), shape = await steps(shaped(body, T, uv)); if (dead()) { if (ep === contextEpoch()) { shape.dispose(); skin.dispose(); rel.dispose(); sheets.dispose(); } stopEarly(); } const face = H.skinned(onSheets(shape, EY, hc, hb, man ? edgeAt : LINE, man, { p, mark: nos }), skin, "surfer-head"); if (ep === contextEpoch()) { relief.dispose(); facing?.dispose(); }
   // ---- brows and lashes, eyes, teeth
   await breath(); const rnd = random(17), hairs = new Strands(); brows(hairs, body, man, EY, hc[2] + 0.05, rnd, pc, who !== "coach"); await breath(); const on = (L: number[]) => L.map((v) => id.get(v) ?? 0); if (I.rim) lidLashes(hairs, body, { l: { up: on(I.rim.l.up), low: on(I.rim.l.low) }, r: { up: on(I.rim.r.up), low: on(I.rim.r.low) } }, eye, man, rnd, pc); else for (const [nm, up] of [["lash2", true], ["lash1", false]] as const) { const q = pack.points(nm); for (let i = 0; i < q.length; i += 3) { q[i + 1] += D[1]; q[i + 2] += D[2]; } lashes(hairs, body, q, eye.l.c, up, man, rnd, pc); }
   const g = await steps(hairs.built(body)); if (LK.brow !== 1) { const c = g.getAttribute("aC"); for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * LK.brow, c.getY(i) * LK.brow, c.getZ(i) * LK.brow); } const q0 = g.getAttribute("aQ"), q3 = new Float32Array(q0.count * 3); for (let i = 0; i < q0.count; i++) q3.set([q0.getX(i), q0.getY(i), 0.62], i * 3); g.setAttribute("aQ", new THREE.BufferAttribute(q3, 3)); const B1: PersonLook = { ...L, ao: false }, fine = H.skinned(g, fineMaterial(B1, 0.22, 1.7), "surfer-brows");

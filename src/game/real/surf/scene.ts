@@ -5,6 +5,8 @@ import { reducedMotion } from "../../quality";
 import type { Surf } from "../../surf/Surf";
 import type { Wave } from "../../surf/logic";
 import { AHEAD, sstep, waveHeight, waveReach } from "../../surf/wave";
+import { contextEpoch } from "../thrift";
+import { Unwanted } from "../turns";
 import type { Field } from "../person";
 import type { Tier } from "../materials";
 import { makeBoards, type Deck, type Kind } from "./boards";
@@ -15,7 +17,7 @@ import { WaveSound } from "./sound";
 import { makeSpray } from "./spray";
 import { makeSurfWater, type SurfWater, type Swell } from "./water";
 
-export interface SurfHostView { renderer: THREE.WebGLRenderer; tier: Tier; /** the town's group (what is in it is drawn) */ group: THREE.Group; scene: THREE.Scene; field?: Field; /** where the pictures lie */ at: string; woman: boolean; ground(x: number, z: number): number }
+export interface SurfHostView { renderer: THREE.WebGLRenderer; tier: Tier; /** the town's group (what is in it is drawn) */ group: THREE.Group; scene: THREE.Scene; field?: Field; /** where the pictures lie */ at: string; woman: boolean; ground(x: number, z: number): number; off?: () => boolean }
 export interface SurfScene {
   /** Puts everything where the lesson has it; `cam` becomes the film's camera. */
   update(dt: number, surf: Surf, cam: THREE.PerspectiveCamera, aspect: number, height: number): void;
@@ -30,15 +32,17 @@ const PEAK = 0.56;
 const OUT = 5.4;
 
 export async function makeSurfScene(T: SurfHostView): Promise<SurfScene> {
-  const r = T.renderer, pc = T.tier === "pc", base = T.at;
-  const pair = [makeSurfer(r, T.tier, T.woman ? "woman" : "man", base, T.field), makeSurfer(r, T.tier, "coach", base, T.field)];
-  const [hero, coach] = await Promise.all(pair).catch((e) => { for (const p of pair) void p.then((s) => s.dispose(), () => {}); throw e; });
-  const group = new THREE.Group(); group.name = "surf-lesson"; group.visible = false; T.group.add(group);
+  const r = T.renderer, pc = T.tier === "pc", base = T.at, ep = contextEpoch(), dead = () => ep !== contextEpoch() || !!T.off?.();
+  const pair = [makeSurfer(r, T.tier, T.woman ? "woman" : "man", base, T.field, dead), makeSurfer(r, T.tier, "coach", base, T.field, dead)];
+  const [hero, coach] = await Promise.all(pair).catch((e) => { for (const p of pair) void p.then((s) => { if (ep === contextEpoch()) s.dispose(); }, () => {}); throw e; });
+  if (dead()) { if (ep === contextEpoch()) { hero.dispose(); coach.dispose(); } throw new Unwanted(); }
+  hero.own.open(r); coach.own.open(r);
+  const group = new THREE.Group(); group.name = "surf-lesson"; group.visible = false;
   // ---- what the water mirrors: a look round from the lane, once
   const cube = new THREE.WebGLCubeRenderTarget(pc ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), sky = { value: cube.texture as THREE.Texture | null }; let looked = false;
   const water = makeSurfWater(r, T.tier, sky, T.scene.fog as THREE.FogExp2, T.group), spray = makeSpray(T.tier, water), boards = makeBoards(r, T.tier, T.scene.environment), leash = boards.leash(2.1), leash2 = boards.leash(1.9); group.add(water.mesh, spray.group, hero.root, coach.root, leash.mesh, leash2.mesh);
   water.shade(hero.own.uniforms as unknown as Record<string, THREE.IUniform>);
-  const cb = boards.mesh("coach"); group.add(cb); let rack: THREE.Group | null = null, bm: THREE.Group | null = null, kind: Kind | null = null;
+  const cb = boards.mesh("coach"); group.add(cb); T.group.add(group); let rack: THREE.Group | null = null, bm: THREE.Group | null = null, kind: Kind | null = null;
   // Kit keeps the part name on each material and distance variant. Detail
   // changes .visible on small parts (including fins), so mask the draw layer.
   const school: { object: THREE.Object3D; part: string; mask: number }[] = [];
