@@ -20,8 +20,8 @@ export function overCars(p: THREE.Vector3, boxes: readonly Box[], room = 0.4): n
 }
 
 export class Chase {
-  private ready = false; private back = 0; private lift = 0; private arm = 6; private fov = 52; private bank = 0; private jolt = 0; private joltT = 9; private t = 0; private y = 0; private dip = 0; private bob = 0; private bobV = 0; private side = { x: 0, z: 0 }; private sideK = 0; private lead = 0; private want = { x: 0, z: 0 }; private lag = new THREE.Vector2(); private raise = 0; private over = 0; private down = 0;
-  private reverse = 0; private heading = 0; private close = 0; private across = 0; private centre = 0;
+  ready = false; private back = 0; private lift = 0; private arm = 6; private fov = 52; private bank = 0; private jolt = 0; private joltT = 9; private t = 0; private y = 0; private dip = 0; private bob = 0; private bobV = 0; private side = { x: 0, z: 0 }; private sideK = 0; private lead = 0; private want = { x: 0, z: 0 }; private lag = new THREE.Vector2(); private raise = 0; private over = 0; private down = 0;
+  private reverse = 0; heading = 0; private close = 0; private across = 0; private centre = 0;
   snap() { this.ready = false; }
   /** how far round the car it stands (radians), because a trunk or a post would hide more than a quarter of it from right behind; where to, how long that has been so */ private round = 0; private roundTo = 0; private hidT = 0; private tick = 0;
   private look(dt: number, car: Live, yaw: number, size: readonly number[], aspect: number, view: View | null, snap: boolean) {
@@ -46,7 +46,7 @@ export class Chase {
     // Look down past the rear bumper when backing up. Leave room for both ends on a narrow phone.
     this.reverse = ease(this.reverse, ss(0.12, 1.6, -v), dt, v < 0 ? 4.2 : 2.1);
     this.across = ease(this.across, tall ? Math.abs(Math.sin(this.heading - car.was.h)) : 0, dt, 5 * K);
-    const yaw = this.heading, sx = Math.sin(yaw), sz = Math.cos(yaw), lean = clamp((rig.pitch - 0.47) * 0.9, -0.28, 0.8), long = (tall ? 6.9 : wide ? 5.7 : 5.9) + (size[0] - 2.1) * 1.5 + this.back + 1.55 * this.across + 0.65 * this.reverse + fast * (calm ? 0.2 : 0.85) - 2.1 * ss(0, 1, out), high = (open ? 1.98 : 2.12) + (size[2] - 1.42) * 0.8 + (tall ? 0.55 : 0) + 1.16 * this.reverse - this.dip - fast * 0.08;
+    const yaw = this.heading, sx = Math.sin(yaw), sz = Math.cos(yaw), lean = clamp((rig.pitch - 0.47) * 0.9, -0.28, 0.8), long = (tall ? 6.9 : wide ? 5.7 : 5.9) + (size[0] - 2.1) * 1.5 + this.back + 1.55 * this.across + 0.65 * this.reverse + fast * (calm ? 0.2 : 0.85) - (tall ? 0.6 : 2.1) * ss(0, 1, out), high = (open ? 1.98 : 2.12) + (size[2] - 1.42) * 0.8 + (tall ? 0.55 : 0) + 1.16 * this.reverse - this.dip - fast * 0.08;
     // (in a bend the car swings out of the middle for a moment, the camera comes after it)
     this.lag.x = ease(this.lag.x, clamp(car.side * 0.05, -0.42, 0.42), dt, 2.4 * K); A.set(S.at.x, this.y + Math.max(1.18, size[2] * 0.86), S.at.z); B.set(S.at.x - sx * long * Math.cos(lean) - sz * this.lag.x, this.y + high + Math.sin(lean) * long, S.at.z - sz * long * Math.cos(lean) + sx * this.lag.x);
     // ---- what stands behind: up over it if that is freer, else closer
@@ -65,7 +65,7 @@ export class Chase {
     this.bobV += (S.bump * 0.32 - this.bob * 160 - this.bobV * 13) * Math.min(dt, 0.033); this.bob += this.bobV * Math.min(dt, 0.033); const amp = calm ? 0 : 1, rough = amp * fast * 0.006; cam.position.y += clamp(this.bob, -0.05, 0.05) * amp + Math.sin(this.t * 23.1) * rough * 0.5 + Math.sin(this.t * 13.7) * rough * 0.6;
     // it looks over the car at the road ahead of it; close behind a wall more down on the car
     const near = Math.max(above, 1 - ss(0.45, 0.8, q));
-    const ahead = ((tall ? 3.4 : 4.6) + fast * 1.7) * (1 - 0.92 * near) * (1 - 0.83 * this.reverse); L.set(S.at.x + sx * ahead * (1 - near * 0.6), this.y + (tall ? 0.62 : wide ? 0.92 : 0.98) - this.dip * 1.6 - near * 0.25 - Math.max(0, lean) * 0.6, S.at.z + sz * ahead * (1 - near * 0.6)); D.set(Math.sin(car.was.h), 0, Math.cos(car.was.h)); this.lead = ease(this.lead, ss(0.3, 3.5, v), dt, 3 * K); L.addScaledVector(D, 0.85 * this.lead * (1 - near)); if (who && out > 0) L.lerp(C.set(who.x, who.y + 1.15, who.z), 0.5 * ss(0, 1, out)); /* (softly: all at once it threw the picture 50 points aside whenever the car set off or stopped beside the camera's way) */ cam.up.set(0, 1, 0); cam.lookAt(L);
+    const ahead = ((tall ? 3.4 : 4.6) + fast * 1.7) * (1 - 0.92 * near) * (1 - 0.83 * this.reverse); L.set(S.at.x + sx * ahead * (1 - near * 0.6), this.y + (tall ? 0.62 : wide ? 0.92 : 0.98) - this.dip * 1.6 - near * 0.25 - Math.max(0, lean) * 0.6, S.at.z + sz * ahead * (1 - near * 0.6)); D.set(Math.sin(car.was.h), 0, Math.cos(car.was.h)); this.lead = ease(this.lead, ss(0.3, 3.5, v), dt, 3 * K); L.addScaledVector(D, 0.85 * this.lead * (1 - near)); if (who && out > 0) L.lerp(C.set(who.x, who.y + 1.15, who.z), (tall ? 0.85 : 0.5) * ss(0, 1, out)); /* (softly: all at once it threw the picture 50 points aside whenever the car set off or stopped beside the camera's way) */ cam.up.set(0, 1, 0); cam.lookAt(L);
     /* (risen over something behind it, or close to the car, it would lose the bumper below: it looks down by as much as the nearest end of the car needs, softly) */
     {
       // The garage gives half the length and half the width. Follow the
