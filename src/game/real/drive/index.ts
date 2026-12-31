@@ -47,7 +47,7 @@ export class Drive {
   fleet: Fleet | null = null; effects: Effects | null = null; /** Don Rigo's lift at the edge of town */ readonly lift: LiftFilm; readonly chase = new Chase(); talk: TaxiTalk | null = null; readonly marks: Marks; /** where the fine shadows are wanted: ahead of the car */ ahead: THREE.Vector3 | undefined; private driver: Driver; private walkers: Walkers | null = null; private owners: Owners | null = null; private crowd: Crowd | null = null; private f: Folk | null = null; private gone = false; private inside = false; private ride: Ride | null = null; private casts = new THREE.Group(); private mid = new THREE.Vector3();
   /** where the wheels turn the sea to foam just now (sea/shore.ts) */ readonly churn: { x: number; z: number; r: number; k: number }[] = []; private sea: { at(x: number, z: number): { y: number } } | null = null;
   /** a place to look from and to, for a script's pictures */ from: number[] | null = null;
-  private last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 50, on: false, me: new THREE.Vector3(), k: 0, from: new THREE.Vector3(), fq: new THREE.Quaternion(), ff: 50 }; private hit: unknown = null; private shake = false; /** a talk in the car is filmed just now */ talks = false; private cut = false;
+  private last = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 50, on: false, me: new THREE.Vector3(), k: 0, from: new THREE.Vector3(), aim: new THREE.Vector3(), fq: new THREE.Quaternion(), ff: 50 }; private hit: unknown = null; private shake = false; /** a talk in the car is filmed just now */ talks = false; private cut = false;
   constructor(private renderer: THREE.WebGLRenderer, private world: THREE.Scene, readonly stage: Stage, readonly hero: Hero, readonly rigo: Rigo, private garage: () => Promise<FullGarage>, readonly G: DriveSource, feet: Feet) {
     G.ambient.setStreetPose(streetPose);
     G.ambient.bendGap = bendGap;
@@ -120,8 +120,8 @@ export class Drive {
     const c = this.G.rides.crashes.last(); if (fresh) this.chase.snap(); if (c !== this.hit) { this.hit = c; if (c && this.shake) this.chase.knock(c.k); } this.shake = true; 
     // (standing or slow, people gather round the car: the camera looks over whoever comes between)
     const S = L.stance.at, folk: Box[] = L.ride!.m.pace < 4 && this.f ? this.f.people.filter((o) => Math.abs(o.x - S.x) < 7 && Math.abs(o.z - S.z) < 7).map((o) => ({ x: o.x, z: o.z, h: 0, hl: 0.1, hw: 0.1, top: 1.6 })) : [];
-    this.getsOut = this.G.rides.phase === "out" ? Math.min(1, this.getsOut + dt / 1.05) : 0;
-    this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, this.boxes.concat(folk, CARTS), reducedMotion(), this.getsOut, this.last.me);
+    this.getsOut = this.G.rides.phase === "out" ? Math.min(1, this.getsOut + dt / 0.9) : 0;
+    this.chase.update(dt, cam, L, rig, aspect, free, this.stage.view, this.boxes.concat(folk, CARTS), reducedMotion(), this.getsOut, this.getsOut > 0 ? this.hero.root.position : this.last.me);
   }
   /** how much of the way from a to b is free of cars (0 to 1), for the walker's camera */
   clear(a: THREE.Vector3, b: THREE.Vector3): number { return this.fleet ? clearOf(a, b, this.boxes) : 1; }
@@ -129,8 +129,8 @@ export class Drive {
   /** from the walker's camera to the car's and back in one movement; then what depends on the picture's place */
   end(dt: number, cam: THREE.PerspectiveCamera, me: THREE.Vector3, fresh: boolean) {
     if (this.talks || this.cut) { this.cut = false; fresh = true; }
-    const l = this.last, on = this.ride !== null; if (on !== l.on && !fresh) { l.k = 1; l.from.copy(l.p).sub(l.me); l.fq.copy(l.q); l.ff = l.fov; } l.on = on; if (fresh) l.k = 0;
-    if (l.k > 0) { l.k = Math.max(0, l.k - dt / 0.95); const k = l.k * l.k * (3 - 2 * l.k); v.copy(l.from).add(me); cam.position.lerp(v, k); cam.quaternion.slerp(q0.copy(l.fq), k); cam.fov += (l.ff - cam.fov) * k; }
+    const l = this.last, on = this.ride !== null; if (on !== l.on && !fresh) { l.k = 1; l.from.copy(l.p).sub(l.me); l.fq.copy(l.q); l.ff = l.fov; l.aim.set(0, 0, -Math.max(1.5, l.from.length())).applyQuaternion(l.q).add(l.from); } l.on = on; if (fresh) l.k = 0;
+    if (l.k > 0) { l.k = Math.max(0, l.k - dt / 0.95); const k = l.k * l.k * (3 - 2 * l.k); ahead.set(0, 0, -Math.max(1.5, cam.position.distanceTo(me))).applyQuaternion(cam.quaternion).add(cam.position); v.copy(l.from).add(me); cam.position.lerp(v, k); cam.up.set(0, 1, 0); cam.lookAt(ahead.lerp(v.copy(l.aim).add(me), k)); cam.fov += (l.ff - cam.fov) * k; cam.near = Math.max(0.08, Math.min(cam.near * (1 - k) + 0.12 * k, cam.position.distanceTo(this.hero.head) - 0.45)); }
     // (never through a car: on its way from one camera to the other, or as one goes by, it rises over it in time)
     cam.position.y += overCars(cam.position, this.boxes);
     if (import.meta.env.DEV && this.from) { const [x, y, z, a, b, c, f = 50] = this.from; cam.position.set(x, y, z); cam.lookAt(a, b, c); cam.fov = f; if (cam.view) cam.clearViewOffset(); if (SEE.a.value.w > 0) SEE.a.value.set(x, y, z, 0.42); /* (what stands before the learner is cut open for this camera, too) */ return; }
