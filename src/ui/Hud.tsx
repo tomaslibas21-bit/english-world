@@ -824,7 +824,12 @@ function TouchControls({ road = false, stickOnly = false }: { road?: boolean; st
           (a second tap while in the air is a flip: every press goes to the game, which knows where the player is) */}
       {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && (
         <button key={prompt.adSpotId} className="act-btn" style={prompt.kind === "gym" ? { fontSize: "min(0.95em, 16px)" } : undefined}
-          onClick={() => activatePrompt(prompt)} aria-label={prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? prompt.touchLabel ?? prompt.label : prompt.kind === "passport" || prompt.kind === "listen" ? prompt.lt : undefined}>
+          onClick={() => activatePrompt(prompt)} onTouchEnd={prompt.kind === "out" || prompt.kind === "surf" ? (e) => {
+            // Ending a second touch while holding the brake or stick may produce no click.
+            e.preventDefault();
+            const touch = e.changedTouches[0];
+            if (touch && e.currentTarget.contains(document.elementFromPoint(touch.clientX, touch.clientY))) game?.interact();
+          } : undefined} aria-label={prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? prompt.touchLabel ?? prompt.label : prompt.kind === "passport" || prompt.kind === "listen" ? prompt.lt : undefined}>
           {prompt.kind === "passport" ? <Icon name="passport" size={30} /> : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : actionText}
         </button>
       )}
