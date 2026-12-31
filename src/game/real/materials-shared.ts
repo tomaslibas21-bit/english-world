@@ -129,6 +129,7 @@ export const BRUSH = { at: { value: Array.from({ length: 6 }, () => new THREE.Ve
 
 /** Whoever walks about throws a shadow of their own (person.ts OwnShadow) on everything that stands still, also on what lies further away than its picture reaches: the head's shade, the shade of somebody in the air. */
 const none = (() => { const t = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; return t; })(), noneIn = new THREE.WebGLRenderTarget(4, 4, { depthTexture: none });
+export const EMPTY_SHADOW: THREE.Texture = none;
 /** (its stand-in while nobody walks has to be a real depth picture too) */
 export const readyWalker = (r: THREE.WebGLRenderer) => { const t = r.getRenderTarget(); r.setRenderTarget(noneIn); r.clear(); r.setRenderTarget(t); WALKER.map.value = none; WALKER.on.value = 0; };
 export const resetShadows = () => { WALKER.map.value = MOVES.map.value = FAR.map.value = none; WALKER.on.value = MOVES.on.value = 0; };

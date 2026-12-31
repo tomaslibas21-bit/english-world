@@ -1,11 +1,13 @@
 // Those one talks to in a room (cast.ts), where the game has them: made while the door's fade is on, the nearest first; the
 // others follow while one looks round, and until then a townsperson in their clothes stands there (guests.ts).
 import * as THREE from "three";
+import { contextEpoch } from "../thrift";
 import { warm } from "../shaders/warm";
 import type { Npc } from "../cast";
 import { Turns, Voice, type Speaks } from "../cast/voice";
 import type { Tier } from "../materials";
 import type { Speech } from "../person";
+import { useStore } from "../../../state/store";
 import { PLANS, breath, type RoomStage } from "./room";
 
 /** Somebody the game has in the room, as far as it is needed here: where they stand and what their mouth does. */
@@ -44,8 +46,10 @@ export class Talkers {
   readonly due = new Set<string>();
   /** Makes them one after the other. Done when the first is there and `wait` ms are over, or all are. */
   async make(wait = 2500): Promise<void> {
-    const { makeNpc, isCast, awaited } = await import("../cast"), P = this.room.plan, L = P.npcs.filter((n) => isCast(n.npc)).sort((a, b) => Math.hypot(a.x - P.spawn.x, a.z - P.spawn.z) - Math.hypot(b.x - P.spawn.x, b.z - P.spawn.z)), t0 = performance.now(); if (!L.length) return; awaited(this.tier, L.map((n) => n.npc)); for (const n of L) this.due.add(n.npc);
-    await new Promise<void>((ok) => { void (async () => { for (const p of L) { if (this.gone) break; try { const n = await makeNpc(this.r, this.tier, p.npc, this.room.field ?? undefined); await breath(); if (this.gone) { n.dispose(); break; } n.root.position.set(p.x, 0, p.z); n.root.rotation.y = p.rot; const desk = this.desks.get(p) ?? null; n.place = p.sit ? { pose: "sit", seat: p.seat ?? 0.48, desk: desk ?? undefined } : desk ? { pose: "counter", desk } : { pose: "stand" }; if (!desk) n.work = null; await warm(this.r, this.tier === "pc", n.root, this.room.scene, new THREE.PerspectiveCamera()); if (this.gone) { n.dispose(); break; } this.room.scene.add(n.root); n.shadow(this.r); this.all.set(p.npc, { n, work: n.work, voice: new Voice(), line: null, gaze: new THREE.Vector3(), t: p.x * 3 + p.z }); } catch (e) { console.warn("cast", p.npc, e); } this.due.delete(p.npc); if (performance.now() - t0 > wait) ok(); } ok(); })(); });
+    const ep = contextEpoch(), dead = () => this.gone || ep !== contextEpoch();
+    const active = useStore.getState().conv.npcId;
+    const { makeNpc, isCast, awaited } = await import("../cast"), P = this.room.plan, L = P.npcs.filter((n) => isCast(n.npc)).sort((a, b) => (a.npc === active ? -1 : b.npc === active ? 1 : 0) || Math.hypot(a.x - P.spawn.x, a.z - P.spawn.z) - Math.hypot(b.x - P.spawn.x, b.z - P.spawn.z)), t0 = performance.now(); if (!L.length) return; awaited(this.tier, L.map((n) => n.npc)); for (const n of L) this.due.add(n.npc);
+    await new Promise<void>((ok) => { let settled = false; const finish = () => { if (!settled) { settled = true; ok(); } }; void (async () => { for (const p of L) { if (settled) await new Promise((r) => setTimeout(r, 600)); if (dead()) break; try { const n = await makeNpc(this.r, this.tier, p.npc, this.room.field ?? undefined); await breath(); if (dead()) { if (ep === contextEpoch()) n.dispose(); break; } n.root.position.set(p.x, 0, p.z); n.root.rotation.y = p.rot; const desk = this.desks.get(p) ?? null; n.place = p.sit ? { pose: "sit", seat: p.seat ?? 0.48, desk: desk ?? undefined } : desk ? { pose: "counter", desk } : { pose: "stand" }; if (!desk) n.work = null; n.own.open(this.r); await warm(this.r, this.tier === "pc", n.root, this.room.scene, new THREE.PerspectiveCamera(), undefined, false, [], undefined, dead); if (dead()) { if (ep === contextEpoch()) n.dispose(); break; } n.shadow(this.r); this.room.scene.add(n.root); this.all.set(p.npc, { n, work: n.work, voice: new Voice(), line: null, gaze: new THREE.Vector3(), t: p.x * 3 + p.z }); } catch (e) { console.warn("cast", p.npc, e); } this.due.delete(p.npc); if (performance.now() - t0 > wait) finish(); } finish(); })(); });
   }
   /** The counter or table before them: how high, and how far off its edge is. */
   private desk(p: { x: number; z: number; rot: number; sit?: boolean }, T: number[]): { y: number; z: number } | null {
