@@ -1,6 +1,8 @@
 // Draws a room of the realistic look: its shapes with their light map, the sun through its windows, the street behind them,
 // reflections, lamps, turning fans, and the light for whoever walks about in it. What is in a room is in its own file
 // (cafe.ts …); index.ts knows them all. Loaded when the learner comes near the door.
+import { band } from "../shaders/pieces";
+import { unseen } from "../shaders/stroke";
 import { breath, warm } from "../shaders/warm";
 import { Steam } from "../games/small";
 import { touches, Touches } from "../touch";
@@ -26,7 +28,7 @@ import { roomWear } from "./wear";
 import { grimeOf } from "./grime";
 import { glancing, lookRound } from "../glance";
 import { anew, loadPicture, pictureBeside, THRIFT, briefly, sheetOnce, slim, thinShadow } from "../thrift";
-import { atOnce, bits, Unwanted, mark } from "../turns";
+import { atOnce, bits, hurried, Unwanted, mark } from "../turns";
 
 /** How light people are in a room, at most: its middle light times how far the eye is open. (In some rooms the eye is wide open because walls and floor are drawn with less contrast
  *  than people are: in Dan's house everybody was three times as light as on the photograph, white faces, white shirts. In the café it is 1.6, at the bus station 1.2.) */
@@ -203,7 +205,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   release = clearRoom;
   // Only the carved field is drawn. The original would stay in the compression queue.
   for (const t of [light, ...views]) if (t) loose(2, t);
-  for (const t of [light, ...views, ...Object.values(sheets)]) if (t) { if (off?.()) throw new Unwanted(); renderer.initTexture(t); await breath(); }
+  for (const t of [light, ...views, ...Object.values(sheets)]) if (t) { if (off?.()) throw new Unwanted(); await bits(band(renderer, t), off); await breath(); }
   /* (their brushes are made beside the page: asked for at once, the page stood still for each that was new) */ await Promise.all(painted); if (off?.()) throw new Unwanted();
   mark(`room ${spec.id}: pictures on the card`); 
   // ---- what shines mirrors the room itself
@@ -214,6 +216,8 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   if (off?.()) throw new Unwanted();
   renderer.toneMapping = THREE.NoToneMapping; first = pm.fromScene(dim, 0, 0.1, 100, { size: C }); renderer.toneMapping = curve; scene.environment = first.texture; // (as large as the real one will be: another size would mean other shaders)
   mark(`room ${spec.id}: first mirror`); if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera());
+  // (on the way to the door: its shapes one after the other, before the mirror wants all of them in one picture)
+  if (pc && !hurried()) await unseen(renderer, true, scene, scene, new THREE.PerspectiveCamera(), true, () => !!off?.() || hurried()).catch((e) => { if (!(e instanceof Unwanted) || off?.()) throw e; });
   mark(`room ${spec.id}: programs`); 
   if (off?.()) throw new Unwanted();
   cube = new THREE.WebGLCubeRenderTarget(C, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const eye = new THREE.CubeCamera(0.05, 60, cube);

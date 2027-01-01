@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { anew, bare, thinShadow } from "../thrift";
 import { bits, heavy, pictures, type Later } from "../turns";
+import { inPieces, pieces } from "./pieces";
 import { lights, warm } from "./warm";
 
 /** what has had its stroke, scene by scene (another light is another program) */
@@ -35,7 +36,7 @@ const resetStroke = () => { epoch++; made = new Map(); anew(resetStroke); };
 anew(resetStroke);
 function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, samples = 0): Generator<void, void> {
   const ep = epoch, done = had_(scene), code = made.get(samples) ?? made.set(samples, new WeakSet()).get(samples)!, L: Drawn[] = []; what.traverse((o) => { const q = o as Drawn; if ((q.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && !done.has(o)) L.push(q); });
-  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (ep !== epoch || r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o], none, samples)); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!code.has(p)) { code.add(p); fresh = true; } } if (fresh) heavy(); } yield; }
+  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (ep !== epoch || r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); const draw = () => alone(o, cam, () => picture(r, pc, scene, cam, [o], none, samples)); if (pc) inPieces(r, o.geometry, draw); else draw(); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!code.has(p)) { code.add(p); fresh = true; } } if (fresh) heavy(); } yield* pieces(); }
 }
 /** Whether a thing had its stroke and is still as it was then: its program needn't be asked for again. */
 export const stroked = (r: THREE.WebGLRenderer, scene: THREE.Object3D) => { const done = had_(scene); return (o: THREE.Object3D) => done.has(o) && [(o as THREE.Mesh).material].flat().every((m) => (r.properties.get(m) as { __version?: number }).__version === m.version && ready(r, m)); };
