@@ -4072,7 +4072,9 @@ export class Game implements GameApi {
 
   /** The beacon over the objective's door or person; for someone talked to across a counter (a spot of their own), it
    *  stays over them and its ring lies on that spot, where the trail ends. */
+  private nextDoor: string | null = null;
   private showBeacon(tgt: ReturnType<Game["objectiveTarget"]>, hideBeam = false) {
+    this.nextDoor = tgt?.kind === "door" && tgt.id ? tgt.id : null;
     // The exit beam would stand between the doorway camera and the book.
     if (!tgt || (tgt.kind === "exit" && this.zone?.id === "town-hall")) { this.guidance.setBeacon(null); return; }
     const over = tgt.person ?? tgt;
@@ -4288,6 +4290,7 @@ export class Game implements GameApi {
       },
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: !!this.coconutCloseUntil } : null; },
       bench: () => EDITION.id === "es" && !!this.benchReturn,
+      bound: () => this.autoPath?.length ? (this.autoTarget?.kind === "door" && this.autoTarget.id ? { id: this.autoTarget.id, sure: true } : null) : this.nextDoor ? { id: this.nextDoor, sure: false } : null,
       friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
       strangers: (sight) => { this.streetWorld.sight = sight; return this.streetWorld.strangers; },
       call: () => { const s = this.session?.active ? this.session.sit : null; return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: this.callVoice && this.t < this.callVoice.until ? this.callVoice.id : null }; },

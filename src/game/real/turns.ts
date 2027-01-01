@@ -45,8 +45,10 @@ export const breath = async (): Promise<void> => {
 export const onWay = (on: boolean) => { if (on) way = true; else if (way) { way = false; stood = performance.now(); } };
 /** Pictures of the game are being shown just now (not only a film, and not the dark). */
 export const shown = () => !flying && performance.now() - drawn < 250;
-export const moving = () => (way || performance.now() - stood < 1200) && performance.now() - drawn < 250;
-let way = false, stood = -Infinity;
+export const moving = () => doors > 0 || ((way || performance.now() - stood < 1200) && performance.now() - drawn < 250);
+let way = false, stood = -Infinity, doors = 0;
+/** Somebody stands before a door and sees nothing until the room behind it is made: whatever is for later stands still meanwhile, too. (Since nobody walks in the dark, the country west of the town was made in just those seconds: 0.9 of the 3.5 before the café on the owner's laptop, 1 January.) */
+export const waited = (on: boolean) => { doors += on ? 1 : -1; };
 /** Whether some work for later has to wait just now: as a rule `moving`, but for a place they are about to come to. */
 export type Later = (() => boolean) & { /** it won't be long until somebody needs it (the street, for whoever is still in a room) */ soon?: boolean };
 export const calm = async (later: Later | undefined = moving) => { while (later()) await new Promise<void>((ok) => setTimeout(ok, 50)); };
@@ -57,14 +59,13 @@ export class Unwanted extends Error {}
 /** … or bit by bit, so that nobody sees it. (`off`: is it still wanted? `later`: does it have to wait?) */
 export async function bits<T>(w: Generator<void, T>, off?: () => boolean, later?: Later): Promise<T> {
   let from = performance.now();
-  // While the learner moves about, let a picture interrupt building a room at
-  // the door every 3 ms. Under cover the old, longer pieces are fine.
-  const slice = from - drawn < 250 ? 3 : 10;
   for (;;) {
     if (off?.()) { w.return(undefined as T); throw new Unwanted(); }
     if (later?.()) { await calm(later); from = performance.now(); continue; }
     const now = performance.now();
-    if (held || (share === null ? now - from >= slice : now - since >= share)) {
+    // While the learner moves about, let a picture interrupt building a room at
+    // the door every 3 ms. Under cover longer pieces are fine, from the moment it falls.
+    if (held || (share === null ? now - from >= (now - drawn < 250 ? 3 : 12) : now - since >= share)) {
       await breath(); arrived(); from = performance.now();
       if (off?.()) { w.return(undefined as T); throw new Unwanted(); }
     }

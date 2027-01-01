@@ -42,6 +42,8 @@ import { GAMES } from "../games";
 import { marks } from "../games/marks";
 import type { Play, PlayId, Scene } from "../games/types";
 
+/** The door they have set out for; `sure`: they are led there, else the marker only stands over it. */
+export interface Bound { id: string; sure: boolean }
 /** Somebody the game has in the room: their figure there tells where they stand, which way they look and whether they speak. */
 export interface Actor { id: string; woman?: boolean; ch: Speaker["ch"] }
 /** What a camera of the phone's asks for: where it is sharp, how open it is, on which side of the learner it is not (light comes from there). */
@@ -77,8 +79,17 @@ export class Inside {
   private urls(id: string) { const s = this.tier === "pc" ? "" : "-s", b = `${this.at}rooms/${id}`; return { light: `${b}${s}.webp`, field: `${b}-f.webp`, view: (d: Side) => `${b}-${d}${s}.webp` }; }
   /** Near a door: the room's pictures come down already, so that the door opens quickly. `speed`: how fast they walk; null: they sit in a car, and nobody goes in from there.
    *  (Whoever only came past had each room on the way begun all the same, on foot and by car: on a laptop with other programs beside it that was a stop of up to a second at every door.) */
-  hint(x: number, z: number, speed: number | null = 0) { this.tidy(x, z); if (speed === null) { this.step.set(1e6, 0); return; } const to = this.toward(x, z, speed); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && (speed < 0.7 || to === d.id) && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16 && (speed < 2.4 || to === d.id)) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { if (this.gone) return; const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
+  hint(x: number, z: number, speed: number | null = 0, bound: Bound | null = null) { this.bound = speed === null ? null : bound?.id ?? null; this.tidy(x, z); if (speed === null) { this.step.set(1e6, 0); return; } this.ahead(x, z, bound); const to = this.toward(x, z, speed); for (const d of DOORS) { const q = Math.hypot(d.x - x, d.z - z); if (q < 9 && (speed < 0.7 || to === d.id) && !this.expected.has(d.id) && this.room?.id !== d.id) { this.expected.add(d.id); expectTalkers(this.tier, d.id); } else if (q > 18 && this.expected.delete(d.id)) expectTalkers(this.tier, d.id, false); } for (const d of DOORS) if (!this.asked.has(d.id) && Math.hypot(d.x - x, d.z - z) < 16 && (speed < 2.4 || to === d.id)) { this.asked.add(d.id); void ROOMS[d.id]().then((s) => { if (this.gone) return; const u = this.urls(d.id); for (const f of [u.light, u.field, ...(Object.keys(s.views ?? { front: 1 }) as Side[]).map(u.view)]) void fetch(f).catch(() => 0); fetchTalkers(this.at, this.tier, d.id); }).catch(() => 0); } }
   private tell = new Map<string, () => void>(); private expected = new Set<string>(); private step = new THREE.Vector2(1e6, 0);
+  private bound: string | null = null; private begun: string | null = null; private left: { id: string; q: number } | null = null;
+  /** Where they have set out for: that room is begun further off, or it is still being made when they stand before it. Once each time they come near. (The way to a door has corners: that it leads there shows only on its last metres, 0.2 seconds before the café's.) */
+  private ahead(x: number, z: number, to: Bound | null) {
+    const d = to && DOORS.find((q) => q.id === to.id), q = d ? Math.hypot(d.x - x, d.z - z) : Infinity, was = this.left; this.left = to ? { id: to.id, q } : null; if (!to || q > 60 || this.begun !== to.id) this.begun = null; if (!to) return;
+    if (this.begun || this.inn || this.room?.id === to.id || this.opening?.id === to.id || q > (to.sure ? 45 : 28) || (this.opening && !to.sure)) return;
+    /* (the marker stands over it, but they only look about) */ if (!to.sure && !(was?.id === to.id && was.q - q > Math.max(0.1, 0.5 * Math.hypot(x - this.step.x, z - this.step.y)))) return;
+    /* (a phone holds the room one has left until its door is well behind) */ if (this.tier !== "pc" && this.room) return;
+    this.begun = to.id; void this.prepare(to.id);
+  }
   /** Whoever walks up to a door finds its room ready: begun some metres before it, one at a time. Only when their way leads to the door itself, not past it. Which one it is. */
   private toward(x: number, z: number, speed: number): string | null {
     const dx = x - this.step.x, dz = z - this.step.y, l = Math.hypot(dx, dz); this.step.set(x, z); if (l < 0.12 || l > 8 || this.inn) return null; let to: string | null = null;
@@ -86,7 +97,7 @@ export class Inside {
     return to;
   }
   /** The room one has left goes once its door is well behind (its pictures and shapes are half of what a phone can hold). */
-  private tidy(x: number, z: number) { if (!this.room || this.inn || this.opening) return; const d = DOORS.find((q) => q.id === this.room!.id); if (d ? Math.hypot(d.x - x, d.z - z) > 24 : true) this.drop(); }
+  private tidy(x: number, z: number) { if (!this.room || this.inn || this.opening) return; const d = DOORS.find((q) => q.id === this.room!.id); if (d ? Math.hypot(d.x - x, d.z - z) > (this.room.id === this.bound ? 60 : 24) : true) { if (this.begun === this.room.id) this.begun = null; this.drop(); } }
   /** Has the room ready to be drawn (behind the door's fade); `all`: with everybody in it, however long that takes. */
   prepare(id: string, all = false, retry = false, wait?: number): Promise<boolean> {
     if (!this.has(id) || this.gone || (!retry && this.failed.has(id))) return Promise.resolve(false);
