@@ -44,6 +44,7 @@ import { PhoneRing } from "./PhoneRing";
 import { TextArrival } from "./TextArrival";
 import { ReactBubble } from "./ReactBubble";
 import { unreadTexts } from "../game/phone/texts";
+import { useFilmLook } from "./filmLook";
 import { portraitToolbarRows, toolbarColumns } from "./toolbarLayout";
 import { getRoadOverlay } from "./roadOverlay";
 import { getSeaOverlay } from "./seaOverlay";
@@ -397,7 +398,7 @@ function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
 }
 
 /** The town's tools. On a phone (upright or sideways) they always fold behind one round menu button; on a computer
- *  they fold during the photo walk, at a wheel, at the helm, in the water, in a mini-game or the surf lesson (`surf`: in its top bar,
+ *  they fold in the realistic look, during the photo walk, at a wheel, at the helm, in the water, in a mini-game or the surf lesson (`surf`: in its top bar,
  *  without the town's keys). Opened, the drawer is the fewest even columns that fit above the controls, the right
  *  column first (`toolbarColumns`): one column wherever it fits. */
 function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = false, hint = false, photoWalk = false, hornReady = true, onDrawerOpen }: Screen & { riding: boolean; touch: boolean; surf?: boolean; hint?: boolean; photoWalk?: boolean; hornReady?: boolean; onDrawerOpen?: (open: boolean) => void }) {
@@ -415,10 +416,14 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   const listHint = useStore((s) => s.hud.coach?.step === "list" && !s.hud.coach.ok && !s.hud.walking && !s.hud.ride) && hint;
   const phone = portraitPhone || sidewaysPhone;
   const photoMenu = photoWalk && !phone;
-  const folds = phone || riding || photoMenu;
+  // (in the realistic look nine round buttons stood before the town: there, too, they wait behind one, each with its name. Only the radio stays out while it plays)
+  const film = useFilmLook();
+  const filmMenu = film && !phone && !riding && !surf && !photoMenu;
+  const radioOn = useRadio((s) => s.on);
+  const folds = phone || riding || photoMenu || filmMenu;
   // The surf header reserves one toolbar slot. In rides and mini-games the radio sits above Menu.
   const radioStack = riding && !surf && !photoMenu && hasRadio;
-  const radioInDrawer = (phone || surf || photoMenu) && !radioStack;
+  const radioInDrawer = (phone || surf || photoMenu || (filmMenu && !radioOn)) && !radioStack;
   const toolbar = useRef<HTMLDivElement>(null);
   const fitLimit = useRef<HTMLDivElement>(null);
   const hornInMenu = canHonk && !touch && hornReady;
@@ -436,6 +441,8 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
       const size = parseFloat(style.getPropertyValue("--tool-size"));
       const gap = parseFloat(style.getPropertyValue("--tool-gap"));
       const bounds = bar.getBoundingClientRect();
+      // (a list of names beside its button: lower rows, and nothing under it to keep clear of)
+      if (filmMenu) { setMaxRows(Math.max(1, Math.floor((limit.getBoundingClientRect().bottom - bounds.top - 24) / 46))); return; }
       const top = (radioInDrawer ? bounds.top + size : bounds.bottom) + gap;
       let bottom = limit.getBoundingClientRect().bottom;
       for (const control of controls) bottom = Math.min(bottom, control.getBoundingClientRect().top);
@@ -448,7 +455,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
     for (const control of controls) observer?.observe(control);
     update();
     return () => observer?.disconnect();
-  }, [folds, portraitPhone, w, h, touch, prompt, panel, riding, single, radioInDrawer]);
+  }, [folds, filmMenu, portraitPhone, w, h, touch, prompt, panel, riding, single, radioInDrawer]);
   const columns = toolbarColumns(single, portraitPhone && !radioStack ? Math.max(maxRows, split) : maxRows);
   const toolPositions = columns.flatMap((count, column) => Array.from({ length: count }, (_, row) => ({
     "--tool-column": column + 1, "--tool-row": row,
@@ -472,8 +479,8 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
       if (document.documentElement.dataset.look === "film" && toolbar.current?.querySelector(":focus-visible")) {
         timer.current = setTimeout(fold, 5000);
       } else setMenuOpen(false);
-    }, 5000);
-  }, []);
+    }, filmMenu ? 10000 : 5000);
+  }, [filmMenu]);
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
@@ -532,7 +539,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
       <span className="toolbar-tooltip" aria-hidden>{L("Lengvas režimas")}</span>
     </button>
   );
-  const className = "toolbar" + (hasRadio ? " has-radio" : "") + (surf ? " surf-toolbar" : "") + (photoMenu ? " photo-toolbar" : "");
+  const className = "toolbar" + (hasRadio ? " has-radio" : "") + (surf ? " surf-toolbar" : "") + (photoMenu ? " photo-toolbar" : "") + (filmMenu ? " film-menu" : "");
   // (the surf lesson's menu keeps the game's own word for it)
   const menuLabel = surf ? "Meniu" : L("Meniu");
   const menuUnread = !open && unread > 0;
@@ -563,7 +570,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
         {phone && radioInDrawer && !open && !radioOpen && <RadioMenuLamp />}
       </button>
       <div className="toolbar-fit-limit" ref={fitLimit} aria-hidden />
-      <div className="toolbar-drawer" id="town-tools" data-pad-scope="drawer" inert={!open} style={{ "--drawer-rows": columns[0] } as CSSProperties} onPointerDown={menuOpen ? keepOpen : undefined} onClick={menuOpen ? keepOpen : undefined}>
+      <div className="toolbar-drawer" id="town-tools" data-pad-scope="drawer" inert={!open} style={{ "--drawer-rows": columns[0] } as CSSProperties} onPointerDown={menuOpen ? keepOpen : undefined} onClick={menuOpen ? (filmMenu ? closeMenu : keepOpen) : undefined} onPointerMove={menuOpen && filmMenu ? keepOpen : undefined}>
         <div className="toolbar-tools">
           <div className="toolbar-actions">{actions.map(slot)}</div>
           {radioInDrawer && slot(<RadioTool phone={phone} shortcut={shortcuts} />, actions.length)}
