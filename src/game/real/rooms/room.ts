@@ -26,7 +26,7 @@ import { roomWear } from "./wear";
 import { grimeOf } from "./grime";
 import { glancing, lookRound } from "../glance";
 import { anew, loadPicture, pictureBeside, THRIFT, briefly, sheetOnce, slim, thinShadow } from "../thrift";
-import { atOnce, bits, Unwanted } from "../turns";
+import { atOnce, bits, Unwanted, mark } from "../turns";
 
 /** How light people are in a room, at most: its middle light times how far the eye is open. (In some rooms the eye is wide open because walls and floor are drawn with less contrast
  *  than people are: in Dan's house everybody was three times as light as on the photograph, white faces, white shirts. In the café it is 1.6, at the bus station 1.2.) */
@@ -153,14 +153,14 @@ export function buildRoom(spec: RoomSpec): RoomSet { return atOnce(putTogether(s
 function* putTogether(spec: RoomSpec): Generator<void, RoomSet> { const P = PLANS[spec.id], R = new RoomSet(spec, P.w, P.d); const w = spec.build(R); if (w) yield* w; /* (cupboards, machines, stalls: worked out from the shapes, tools/real/tall_things.ts) */ R.wide.push(...((TALL as Record<string, number[][]>)[spec.id] ?? [])); return R; }
 export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec: RoomSpec, A: RoomAssets, time: { value: number }, off?: () => boolean): Promise<RoomStage> {
   const asked = import.meta.env.DEV ? new URLSearchParams(location.search) : null, eye0 = (spec.exposure ?? EXPOSURE) * +(asked?.get("ev") ?? (OPEN as Record<string, number>)[spec.id] ?? 1);
-  /* (in small steps: one may be walking up to the door) */ const pc = tier === "pc", P = PLANS[spec.id], set = await bits(putTogether(spec), off), S = spec.size ?? 1024, { k, h, w, d } = set, sides = (Object.keys(spec.views ?? { front: 14 }) as Side[]); await breath(); const pack = await bits(k.packing(S), off), names = new Set(k.pieces.map((p) => p.mat));
+  /* (in small steps: one may be walking up to the door) */ mark(`room ${spec.id}: begins`); const pc = tier === "pc", P = PLANS[spec.id], set = await bits(putTogether(spec), off), S = spec.size ?? 1024, { k, h, w, d } = set, sides = (Object.keys(spec.views ?? { front: 14 }) as Side[]); mark(`room ${spec.id}: put together`); await breath(); const pack = await bits(k.packing(S), off), names = new Set(k.pieces.map((p) => p.mat));
   if (set.detail) await bits(set.detail(!pc), off);
   for (const { p } of k.loose) names.add(p.mat);
-  const lit = async (u: string) => { const t = await large(u, false); if (t) return t; throw new Error("no light " + u); }; /* (a room without its light would be black: then the game's own is drawn) */ let [light, field, ...views] = await Promise.all([A.light ? lit(A.light) : null, A.field ? load(A.field) : null, ...sides.map((s) => large(A.view(s)))]);
-  if (off?.()) throw new Unwanted();
+  mark(`room ${spec.id}: packed`); const lit = async (u: string) => { const t = await large(u, false); if (t) return t; throw new Error("no light " + u); }; /* (a room without its light would be black: then the game's own is drawn) */ let [light, field, ...views] = await Promise.all([A.light ? lit(A.light) : null, A.field ? load(A.field) : null, ...sides.map((s) => large(A.view(s)))]);
+  mark(`room ${spec.id}: pictures here`); if (off?.()) throw new Unwanted();
   if (light) { light.channel = 1; light.flipY = false; light.anisotropy = 4; light.needsUpdate = true; } if (field) field = carved(field);
   const box = { lo: new THREE.Vector3(-w / 2, 0, -d / 2), hi: new THREE.Vector3(w / 2, h, d / 2), at: new THREE.Vector3(0, Math.min(1.7, h * 0.45), 0), deep: { value: new THREE.Vector2(middle(light), +(asked?.get("deep") ?? spec.deep ?? DEEP)) }, polish: +(asked?.get("polish") ?? spec.polish ?? 1) }, sheets: Record<string, THREE.Texture> = {}; const pic = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sheetOnce(t); }; if (set.pics.length) await photosReady(A.view("back").replace(/rooms\/[^/]*$/, pc ? "photos.webp" : "photos-s.webp")); if (set.pics.length) { const { canvas, k: q } = await bits(set.sheet(pc ? 4096 : 2048), off), t = pic(canvas); t.repeat.set(1, q); t.offset.set(0, 1 - q); sheets.pic = t; } await breath(); if ([...names].some((n) => n.startsWith("goods"))) sheets.goods = pic(goodsSheet(pc ? 2048 : 1024));
-  await breath(); const none = document.createElement("canvas"); none.width = none.height = 4; const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, surfacesFor(names)), lightMap: light, lightScale: ROOM_LIGHT, time, paint: new THREE.CanvasTexture(none), paintAt: new THREE.Vector4(0, 0, 0, 0), palettes: spec.palettes, sheets, box, wear: roomWear(tier, P, set.solids, (spec.people ?? []).map((q) => ({ x: q.x, z: q.z }))) };
+  mark(`room ${spec.id}: sheets`); await breath(); const none = document.createElement("canvas"); none.width = none.height = 4; const look: Look = { tier, surfaces: paintSurfaces(renderer, pc ? 1024 : 512, surfacesFor(names)), lightMap: light, lightScale: ROOM_LIGHT, time, paint: new THREE.CanvasTexture(none), paintAt: new THREE.Vector4(0, 0, 0, 0), palettes: spec.palettes, sheets, box, wear: roomWear(tier, P, set.solids, (spec.people ?? []).map((q) => ({ x: q.x, z: q.z }))) };
   const cleanUp = () => {
     light?.dispose(); field?.dispose(); views.forEach((t) => t?.dispose());
     for (const t of Object.values(sheets)) t.dispose();
@@ -168,9 +168,9 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   };
   let release = cleanUp;
   try {
-  await breath();
+  mark(`room ${spec.id}: surfaces`); await breath();
   const bright = { value: 1 }, mats = materials(look), pane = paneMaterial(look), clean = paneMaterial(look, true), vessel = vesselMaterial(look), view = new Map(sides.map((s, i) => [`view-${s}`, viewMaterial(views[i], s, w, d, spec.views?.[s] ?? 14, ((spec.outside ?? 1.5) * 1.2) / eye0, bright, box, spec.trees?.[s] ?? 0, time, pc, spec.park?.[s] ?? 0, spec.sea?.[s] ?? 0)])), group = new THREE.Group(), scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x000000, 0); /* (none; but without one, whoever comes in from the street would need all their shaders anew) */ group.name = "real-room-" + spec.id; const hood = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }); hood.name = "real-hood"; const G = await bits(k.making((n) => view.get(n) ?? (n === "pane" ? pane : n === "pane-clean" ? clean : n === "pane-vessel" ? vessel : n === "hood" ? hood : mats(n)), S, 0, !pc, !pc), off); group.add(...G.children); await breath(); const used = grimeOf(k); if (used) group.add(used); let tris = 0; group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) tris += m.geometry.index!.count / 3; });
-  spec.floorImages?.(scene, group);
+  mark(`room ${spec.id}: shapes`); spec.floorImages?.(scene, group);
   if (spec.id === "bank") {
     // Reflections of the lamps are much fainter in the clear screens than on the polished stone.
     clean.opacity = 0.043;
@@ -185,6 +185,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
     cleanUp();
   };
   release = shapes; await breath(); await bits(briefly(group), off); const block = new Block(w, d); await bits(block.fill(k.pieces, P.npcs), off); if (THRIFT.on) k.pieces.length = 0; await breath();
+  mark(`room ${spec.id}: block`); 
   // ---- fans
   const blades = set.fans.map((f) => { const g = new THREE.Group(), q = new THREE.BoxGeometry(0.62, 0.008, 0.13).translate(0.44, 0, 0).rotateX(0), m = looseMaterial(look, { color: new THREE.Color(...f.tint), roughness: 0.5, envMapIntensity: 0.6 }, undefined, "fan"); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(q, m); b.rotation.set(0.16, (i * Math.PI) / 2, 0, "YXZ"); b.receiveShadow = true; g.add(b); } g.position.set(f.x, f.y - 0.02, f.z); g.scale.setScalar(f.s ?? 1); group.add(g); return g; });
   scene.add(group); group.updateMatrixWorld(true);
@@ -201,6 +202,7 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   // Only the carved field is drawn. The original would stay in the compression queue.
   for (const t of [light, ...views]) if (t) loose(2, t);
   for (const t of [light, ...views, ...Object.values(sheets)]) if (t) { if (off?.()) throw new Unwanted(); renderer.initTexture(t); await breath(); }
+  mark(`room ${spec.id}: pictures on the card`); 
   // ---- what shines mirrors the room itself
   const pm = mirrors(renderer), dim = new THREE.Scene(), C = pc ? 512 : 256; dim.background = new THREE.Color(0.32, 0.27, 0.21); const curve = renderer.toneMapping;
   const early = !pc && (spec.id === "market" || spec.id === "trattoria");
@@ -208,7 +210,8 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
   try {
   if (off?.()) throw new Unwanted();
   renderer.toneMapping = THREE.NoToneMapping; first = pm.fromScene(dim, 0, 0.1, 100, { size: C }); renderer.toneMapping = curve; scene.environment = first.texture; // (as large as the real one will be: another size would mean other shaders)
-  if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera());
+  mark(`room ${spec.id}: first mirror`); if (pc) await warm(renderer, true, scene, scene, new THREE.PerspectiveCamera());
+  mark(`room ${spec.id}: programs`); 
   if (off?.()) throw new Unwanted();
   cube = new THREE.WebGLCubeRenderTarget(C, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const eye = new THREE.CubeCamera(0.05, 60, cube);
   // In the market and restaurant the full shadow and the first phone view together
@@ -230,11 +233,11 @@ export async function createRoom(renderer: THREE.WebGLRenderer, tier: Tier, spec
     }
     await breath();
   }
-  eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; await bits(pc ? lookRound(renderer, scene, eye, true) : glancing(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view")), off); bright.value = 1; scene.remove(eye); await breath();
+  eye.position.copy(box.at); scene.add(eye); bright.value = MIRRORED; await bits(pc ? lookRound(renderer, scene, eye, true) : glancing(renderer, scene, eye, (o) => (o.material as THREE.Material).name?.startsWith("real-view")), off); bright.value = 1; scene.remove(eye); mark(`room ${spec.id}: looked round`); await breath();
   if (off?.()) throw new Unwanted();
   renderer.toneMapping = THREE.NoToneMapping; env = pm.fromCubemap(cube.texture); scene.environment = env.texture;
   } finally { renderer.toneMapping = curve; first?.dispose(); cube?.dispose(); rested(pm); }
-  release = () => { env.dispose(); clearRoom(); };
+  mark(`room ${spec.id}: mirror`); release = () => { env.dispose(); clearRoom(); };
   // On the computer the six views have already drawn the fixed sun shadow at full size.
   // Reuse it in the big halls and keep any early shadow on phones.
   if (!sh.map || !(early || pc && (spec.id === "office" || spec.id === "airport" || spec.id === "trattoria"))) sh.needsUpdate = true;

@@ -35,7 +35,7 @@ import { contextEpoch } from "../thrift";
 import { unseen } from "../shaders/stroke";
 import { warm, watch } from "../shaders/warm";
 import { standstill } from "../line";
-import { paced, Unwanted } from "../turns";
+import { paced, Unwanted, mark } from "../turns";
 import { Soft } from "../soft";
 import type { RoomSpec, Side } from "./set";
 import { GAMES } from "../games";
@@ -121,7 +121,7 @@ export class Inside {
     const ep = contextEpoch(), dead = () => off() || ep !== contextEpoch();
     expectTalkers(this.tier, id); for (const d of this.expected) if (d !== id) expectTalkers(this.tier, d, false); this.expected.clear(); /* (whoever was expected behind other doors: not now) */ if (id === "museum") await import("../games/cinema").catch(() => 0); /* (its little cinema's hall is there as soon as the room is: marks.ts) */ if (dead()) return false;
     let boards: Boards | undefined;
-    const m = await this.make(id, dead); let folk: Folk | null = null, cast: Talkers | null = null, pads: Pads | null = null;
+    mark(`room ${id}: asked`); const m = await this.make(id, dead); mark(`room ${id}: made`); let folk: Folk | null = null, cast: Talkers | null = null, pads: Pads | null = null;
     try {
       if (dead()) return false;
       if (this.source?.spots.some(s => s.zone === id)) boards = new Boards(m.scene, m.look, this.source, id, m.field);
@@ -130,13 +130,14 @@ export class Inside {
       const people = Folk.load({ shapes: `${this.at}folk${s}.bin`, man: `${this.at}man-skin.webp`, woman: `${this.at}woman-skin.webp` }, this.tier, spots, m.field ?? undefined, () => 0);
       const f = await Promise.race([people, stopped]);
       if (!f) { void people.then((p) => { if (ep === contextEpoch()) p.dispose(); }, () => {}); return false; }
-      folk = f; if (dead()) return false; m.scene.add(folk.group); m.people.at = folk.at; await breath(); if (dead()) return false; cast = new Talkers(this.r, this.tier, m); await breath(); m.settle(); await breath();
+      folk = f; mark(`room ${id}: guests`); if (dead()) return false; m.scene.add(folk.group); m.people.at = folk.at; await breath(); if (dead()) return false; cast = new Talkers(this.r, this.tier, m); await breath(); m.settle(); await breath();
       if (dead()) return false;
-      await Promise.race([cast.make(all ? Infinity : wait).catch((e) => console.warn("cast", e)), stopped]);
-      if (dead()) return false;
+      mark(`room ${id}: settled`); await Promise.race([cast.make(all ? Infinity : wait).catch((e) => console.warn("cast", e)), stopped]);
+      mark(`room ${id}: talkers`); if (dead()) return false;
       pads = new Pads(spots.length + P.npcs.length + 8); m.scene.add(pads.mesh);
       // (every shader made before the first picture: the room's with its people, and the learner's in this room's light)
       await warm(this.r, this.tier === "pc", m.scene, m.scene, this.cam, undefined, false, [], undefined, dead); if (dead()) return false; await warm(this.r, this.tier === "pc", this.hero.root, m.scene, this.cam, undefined, false, [], undefined, dead);
+      mark(`room ${id}: all programs`);
       // Maple Harbor phones also need the uploads spread over pictures on foot, after the flight.
       if (paced() || (EDITION.id === "en" && this.tier === "phone")) for (const q of [m.scene, this.hero.root]) await unseen(this.r, this.tier === "pc", q, m.scene, this.cam, true, dead);
       if (dead()) return false;
@@ -144,7 +145,7 @@ export class Inside {
       this.drop();
       if (!this.blocked.has(id)) { this.blocked.add(id); /* (one walks round those who stand there, too) */ const B = [...m.set.solids, ...(m.spec.people ?? []).filter((s) => s.seat === undefined && !s.way && !s.lie).map((s) => [s.x - 0.2, s.z - 0.2, s.x + 0.2, s.z + 0.2])]; const stands = m.spec.stands; const own = EDITION.id === "en" ? m.plan : undefined; /* (Puerto Colibrí's rooms are the game's own, wall for wall) */ if (B.length || own) this.tell.set(id, () => this.block(id, B, stands, own)); /* (told as one comes in: the game builds its own room for it) */ }
       marks(m.id, { tier: this.tier, at: this.at }); this.unwatch = watch(this.r, this.tier === "pc", m.scene, m.scene, this.cam);
-      this.boards = boards;
+      mark(`room ${id}: ready`); this.boards = boards;
       this.room = m; this.sights = sights; this.desks = desks; this.stand = stand; this.folk = folk; this.cast = cast; this.pads = pads; this.meter = meter;
       return true;
     } finally {
