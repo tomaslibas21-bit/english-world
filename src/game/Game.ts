@@ -2879,7 +2879,7 @@ export class Game implements GameApi {
 
   private enterDoor(loc: string, onEntered?: () => void) {
     if (loc === CAVE_ZONE) { this.enterCave(this.nearWay ?? "boca", onEntered); return; }
-    if (!getInterior(loc)) return;
+    if (!INTERIOR_IDS.includes(loc)) return; // (asking for the room itself would build it here, before the door: enterZone)
     this.enterZone(loc, undefined, false, "in", onEntered);
   }
 
@@ -4382,9 +4382,12 @@ export class Game implements GameApi {
       if (this.disposed || this.transitioning || this.zone.id !== "town") return;
       const p = this.player.root.position;
       if (Math.hypot(p.x - x, p.z - z) > 10) return;
+      const prefetch = () => prefetchSituations(SITUATIONS.filter((sit) => sit.location === id).map((sit) => sit.id));
+      // (the realistic look has rooms of its own. The game's is built in the dark before them, not while one walks past its door: enterZone)
+      if (this.cinematic?.room(id)) { if (INTERIOR_IDS.includes(id)) prefetch(); return; }
       const zone = this.getZone(id);
       if (!zone) return;
-      prefetchSituations(SITUATIONS.filter((sit) => sit.location === id).map((sit) => sit.id));
+      prefetch();
       if (zone.interior?.wild) return;
       // The room has its own lights and no town fog. Warm that program variant before opening the door.
       const lighting = new THREE.Scene();
