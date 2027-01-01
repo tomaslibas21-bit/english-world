@@ -44,7 +44,7 @@ export const ss = (a: number, b: number, x: number) => { const t = Math.min(1, M
 const h2 = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Smooth noise, 0 to 1. */
 export const noise = (x: number, z: number) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
-export const segment = (x: number, z: number, p: P2[]) => { let d = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, e] = p[i], u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2))); d = Math.min(d, Math.hypot(x - a - (c - a) * u, z - b - (e - b) * u)); } return d; };
+export const segment = (x: number, z: number, p: P2[]) => { let d = 1e9; for (let i = 1; i < p.length; i++) { const A = p[i - 1], C = p[i], a = A[0], b = A[1], c = C[0], e = C[1], u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2))); d = Math.min(d, Math.hypot(x - a - (c - a) * u, z - b - (e - b) * u)); } return d; };
 /** Inside the ruins' walls (1), and half a metre further out (0). */
 const court = (x: number, z: number) => ss(0.6, 0, Math.max(RU.x + RU.w - 1.6 - x, x - RU.x - RU.e - 1.6, RU.z + RU.landing.back - 2 - z, z - RU.z - RU.s - 1.6));
 /** How high the ground lies: level round the cenote and in the ruins, softly uneven in the meadow, and as high as the

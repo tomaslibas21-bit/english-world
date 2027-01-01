@@ -7,7 +7,7 @@ import { Turns, Voice, type Speaks } from "../cast/voice";
 import type { Folk, One } from "../folk";
 import type { Tier } from "../materials";
 import type { Field, Speech } from "../person";
-import { warm } from "../shaders/warm";
+import { put } from "../shaders/stroke";
 
 export const NEIGHBOURS = new Set(["lucy", "sophie", "mrs_lee", "queta", "renata", "surf", "frank", "custodio", "dot", /* (only in Maple Harbor) */ "hana", "earl", "maren", "maggie"]);
 /** Who sits: at a table (how high it is, how far its edge is before them), or, null, with their hands in their lap. (Nobody yet: the lotería's own Doña Toña has other hair than the one on the square and in her film.) */
@@ -33,7 +33,7 @@ export class Neighbours {
   private async make(id: string, folk: Folk) {
     this.busy = true; try {
       const { makeNpc, isCast } = await import("../cast"); if (!isCast(id)) return; const { renderer, tier, group, field, scene } = this.T, n = await makeNpc(renderer, tier, id, field); if (this.gone) { n.dispose(); return; } n.place = { pose: id in SITS ? "sit" : "stand", desk: SITS[id] ?? null }; if (SITS[id] === null) n.life.rests = ["knees"]; n.work = null; n.root.visible = false;
-      await warm(renderer, tier === "pc", n.root, scene, new THREE.PerspectiveCamera()); if (this.gone) { n.dispose(); return; } group.add(n.root);
+      await put(renderer, tier === "pc", n.root, scene, () => this.gone); if (this.gone) { n.dispose(); return; } group.add(n.root);
       // (their shade on the ground: the same shapes on the same bones, in the picture the sun's moving shade is drawn from)
       const shade = new THREE.Group(); this.dark ??= new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); n.root.traverse((o) => { const q = o as THREE.SkinnedMesh; if (!q.isSkinnedMesh || !/face|skin|clothes|draped|cast-hair$|under/.test(q.name)) return; const s = new THREE.SkinnedMesh(q.geometry, this.dark!); s.bindMode = THREE.DetachedBindMode; s.bind(q.skeleton, new THREE.Matrix4()); s.frustumCulled = false; s.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); /* (three.js would work it out from every point) */ shade.add(s); }); shade.visible = false; folk.shade.add(shade);
       this.all.set(id, { n, voice: new Voice(), line: null, gaze: new THREE.Vector3(), shade, stand: null, on: false, t: id.length * 1.7 });

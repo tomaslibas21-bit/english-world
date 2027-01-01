@@ -87,3 +87,31 @@ What looked like a fault while driving, besides the dust:
 **Whoever closed the page on the way out by car** began again up to the neck in the road, in the old look: the place saved out there lies outside the new town (`road/entry.ts`, `backInTown`, asked when saving and when beginning). The same code is in the live games.
 
 **Tests on his Mac only when nobody uses it:** `_light/lag/free.sh SECONDS` says "free" when nobody has touched it for so long and no film or music plays (without a touch for ten minutes he may be watching one).
+
+## 1 January: walking from door to door for the first time
+
+His question was whether the dark is short behind every door now and whether the stops are gone. The measurements of 31 December ran the same course again and again, so they hid what happens **the first time** one comes somewhere.
+`_light/lag/tour.mjs` on his Mac walks to all 26 doors one after the other, as a player would who sees the town for the first time. That showed up to 17 stops over 0.1 s on one walk, and 3 to 9 seconds of dark behind a door.
+
+**What is made on the way now goes in small steps** (each is a generator; `turns.ts` `bits` gives it a few ms a picture):
+
+- **Rooms** begin as soon as one sets out for their door (`Game.ts` `bound`, `rooms/inside.ts` `hint`), nothing else is made while somebody waits before a door (`turns.ts` `waited`, `hurried`). The game's OWN room (old look, invisible) is no longer built while one walks past; that was 0.15 to 0.4 s in one piece (`warmNearbyRoom`), now it happens in the dark (`enterZone`, `later`).
+- **Somebody with a word for the learner** (`street/`): looking for a place for them took up to 0.3 s (`world.ts` `seek`), their invisible old figure up to 0.5 s: one body does for all of them (`body`, `back`, made while loading: `rehearse`).
+- **Billboards** (`ads/board.ts` `inSteps`, `work`): laid out and painted bit by bit, shown when finished.
+- **Everything new is put on the card before one sees it** (`shaders/stroke.ts` `put`): the friend, neighbours, small life, the pool, the lotería table.
+- **People's faces, hair and clothes** are unpacked beside the page (`thrift.ts` `ofPeople`; desktop Chrome): an `<img>` is unpacked on the page's own thread when it goes to the card, 20 to 80 ms each.
+- **Large shapes and pictures go to the card piece by piece** (`shaders/pieces.ts`): 256 KB of a shape, 512 KB of a picture at a time, only while pictures are shown. A shape that isn't all there is not drawn (`kinds.ts`).
+- **Half the rubbish** (91 to 45 MB a second while walking): `Math.hypot` of the browser makes a box for every number and a list for every call, so `hypot.ts` has our own (first import of `cinematic.ts`); no new lists in `kit.ts` `grid`, `west/plan.ts` `segment`, `life/air-cloth.ts`.
+
+**A clean-up of the page's memory is as long as the Mac's memory is full.** With 22.8 of 23.5 GB swapped out by other programs (three tabs of his own Chrome with more than 4 GB each) one clean-up takes 0.25 to 0.78 s, because the page's memory lies on the disk. On a computer with free memory it is a tenth of that.
+
+**One menu button** (`src/ui/Hud.tsx` `filmMenu`, `src/ui/filmLook.ts`, `real/ui/look.css`): in the realistic look the nine round buttons wait behind one, each with its name. The radio stays out while it plays. Keys as before.
+
+**What it gave on his Mac** (1 January, its memory full the whole time; the same walks one after the other, 31 December against today):
+
+- Dark when going in for the first time: 3.4 to 9.6 s before, now 0.5 to 2.4 s in 21 rooms (once 6.8 s). Going out 0.5 to 2 s as a rule, the longest 4.3 s.
+- Stops over 0.1 s while walking are **not** fewer there (about 50 in two minutes before and after). In more than half of that time the page hands nothing to the card: clean-ups, and memory that is read back from the disk. So the next step is a game that needs less memory, not faster code.
+
+**"Take me there" gave up half way in about one of seven walks** ("The way is blocked", the version of 31 December as well): after going round a person it went straight for a far point and ran into the café's tables. `Game.ts`: off the line by more than half a metre it looks for a new way; stuck without a person in front of it for 0.8 s it looks for a way round what is there.
+
+**Memory of the page** (measured in the cloud, the card's part is a stand-in): lists of numbers 679 MB (half of it waits for a clean-up), its own objects 306, canvases 158, sound and the like 130, pictures kept by the browser 89. The two surf riders and their hair were 150 MB for as long as the page was open (`surf/body.ts`, end of `makeBody`): they go as soon as the card has them.

@@ -1,7 +1,7 @@
 // The bodies of the surf lesson's people (tools/real/surfers.py packs them): half a body that is mirrored here, rounded
 // off, dressed in a rash vest and board shorts cut from a smooth suit over it, with skin, clothes and hair that are wet.
 import * as THREE from "three";
-import { contextEpoch, pictureBeside } from "../thrift";
+import { contextEpoch, lean, pictureBeside, slim, slimMorphs } from "../thrift";
 import { Unwanted } from "../turns";
 import { still } from "../squeeze";
 import { CLOUDS, CLOUD_GLSL, type Tier } from "../materials";
@@ -136,6 +136,8 @@ export async function makeBody(renderer: THREE.WebGLRenderer, tier: Tier, id: Su
   // the clouds' shade falls on people as well
   const cloudU = { uCloudAt: CLOUDS.at, uCloudK: CLOUDS.k }; root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!m || m.userData.shaded) return; m.userData.shaded = true; const f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, rr) => { f.call(m, sh, rr); Object.assign(sh.uniforms, cloudU); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + CLOUD_GLSL).replace("gOwn = ownShade();", "gOwn = ownShade() * cloudSun(vWp.xz);").replace("#include <opaque_fragment>", "if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b < 1e3)) { if (!(diffuseColor.r + diffuseColor.g + diffuseColor.b < 1e3)) discard; outgoingLight = diffuseColor.rgb * .4; }\n#include <opaque_fragment>"); /* (light that is no number would be a black point) */ }; m.customProgramCacheKey = () => key.call(m) + ":clouds"; });
   const soaked = () => { const now = wet.value > 0.3; for (const q of kept) q.o.visible = q.wet === now; }; soaked(); const fine = (on: boolean) => { soaked(); if (!pc) return; face!.visible = cloth!.visible = on; face2.visible = cloth2.visible = !on; for (const { o } of kept) if (o.name === "surfer-hairs") o.geometry.setDrawRange(0, on ? Infinity : Math.floor(o.geometry.index!.count / 12) * 3); }; fine(true); let tris = 0; root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.visible) tris += (m.geometry.index?.count ?? m.geometry.getAttribute("position").count) / 3; }); void arX;
+  // (the two riders and their hair, dry and wet, kept 150 MB of numbers in the page for as long as it was open: they go as soon as the card has them. Not the tail's: it is laid afresh for every picture)
+  { const t = tail?.mesh, up = t?.parent; t?.removeFromParent(); slimMorphs(root); lean(root); slim(root); if (t) up?.add(t); }
   return { root, bones, at: B, J, info: I, own, px, uT, wet, cuff, wind, tris: Math.round(tris), skeleton, eyes: HD.eyes, tail, fine, settle() { HD.settle(); }, morph(name, v) { if (name !== "flat" && name !== "curl") { if (name === "grin") { HD.set("smile", v); HD.set("wide", (coach ? 0.5 : 0.25) * v); HD.set("open", Math.max(HD.now.open ?? 0, (coach ? 0.13 : 0.10) * ss(0.4, 1, v))); } else if (name !== "smile") HD.set(name, name === "open" ? v * 0.8 : v); return; } const i = morphs.indexOf(name); if (i < 0) return; for (const m of [face, face2]) if (m?.morphTargetInfluences) m.morphTargetInfluences[i] = v; }, dispose() { skeleton.dispose(); own.dispose(); HD.dispose(); skin.dispose(); rel.dispose(); root.removeFromParent(); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); } };
 }
 

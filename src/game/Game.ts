@@ -317,7 +317,9 @@ export class Game implements GameApi {
   private walkRevision = 0;
   private zoneRevision = 0;
   private caveGuideMode: GuideMode = "objective";
-  private walkCheck = { time: 0, remaining: Infinity, wait: 0, personWait: 0 };
+  private walkCheck = { time: 0, remaining: Infinity, wait: 0, personWait: 0, again: 0 };
+  /** the piece of the way they are on: where it began and where it goes */
+  private walkLeg: { to: [number, number] | null; x: number; z: number } = { to: null, x: 0, z: 0 };
   private lastBlockedTap = -Infinity;
   private clock = new THREE.Clock();
   private t = 0;
@@ -1353,8 +1355,12 @@ export class Game implements GameApi {
         useStore.getState().toast({ kind: "info", title: L("Ten nueiti negalima") });
       }).finally(() => { this.caveLoading = undefined; });
     }
-    const z = this.getZone(id);
-    if (!z) return;
+    // The realistic look has rooms of its own. The game's, which gives them their walls and their people, is built in the dark before them:
+    // it takes 0.15 to 0.4 seconds, and for so long one stood frozen before the door.
+    const later = !instant && arrivalHold === undefined && id !== "town" && !this.zones.has(id) && !!this.cinematic?.room(id);
+    let z!: ZoneState;
+    const built = () => { const zone = this.getZone(id); if (zone) z = zone; return !!zone; };
+    if (!later && !built()) return;
     this.leaveBench();
     this.pad?.cancel();
     const doIt = () => {
@@ -1494,7 +1500,7 @@ export class Game implements GameApi {
       if (this.initialDrawn && !this.enteringFirstExterior) this.savePlace();
     };
     const enter = () => { doIt(); onEntered?.(); };
-    if (!z.interior && this.initialDrawn && this.firstExteriorAt === undefined) {
+    if (!later && !z.interior && this.initialDrawn && this.firstExteriorAt === undefined) {
       if (this.transitioning) return;
       this.enteringFirstExterior = true;
       this.fadeThen(async () => {
@@ -1512,7 +1518,11 @@ export class Game implements GameApi {
       }, arrivalHold === undefined ? 320 : 0, arrivalHold);
     } else if (arrivalHold !== undefined) this.fadeThen(enter, 0, arrivalHold);
     else if (instant) enter();
-    else if (this.cinematic && (id === "town" || this.cinematic.room(id))) this.fadeThen(async () => { await this.behindDark(this.cinematic?.prepare(id), id === "town" ? 25000 : 9000); if (!this.disposed) enter(); });
+    else if (this.cinematic && (id === "town" || this.cinematic.room(id))) this.fadeThen(async () => {
+      const ready = this.behindDark(this.cinematic?.prepare(id), id === "town" ? 25000 : 9000);
+      if (later) { await new Promise((ok) => setTimeout(ok, 0)); if (this.disposed || !built()) return; }
+      await ready; if (!this.disposed) enter();
+    });
     else this.fadeThen(enter);
   }
 
@@ -2683,7 +2693,7 @@ export class Game implements GameApi {
     const npc = target?.kind === "npc" ? this.npcs.find((n) => n.id === target.id) : undefined;
     if ((endX === x && endZ === z) || (npc && talkDist(npc, { x: endX, z: endZ }) < TALK_RANGE - 0.35)) this.autoTarget = target;
     else if (target?.guided) this.autoTarget = { kind: "point", guided: true };
-    this.walkCheck = { time: 0, remaining: Infinity, wait: 0, personWait: 0 };
+    this.walkCheck = { time: 0, remaining: Infinity, wait: 0, personWait: 0, again: 0 };
     this.stepOut = 0;
   }
 
@@ -2871,7 +2881,7 @@ export class Game implements GameApi {
 
   private enterDoor(loc: string, onEntered?: () => void) {
     if (loc === CAVE_ZONE) { this.enterCave(this.nearWay ?? "boca", onEntered); return; }
-    if (!getInterior(loc)) return;
+    if (!INTERIOR_IDS.includes(loc)) return; // (asking for the room itself would build it here, before the door: enterZone)
     this.enterZone(loc, undefined, false, "in", onEntered);
   }
 
@@ -4072,7 +4082,9 @@ export class Game implements GameApi {
 
   /** The beacon over the objective's door or person; for someone talked to across a counter (a spot of their own), it
    *  stays over them and its ring lies on that spot, where the trail ends. */
+  private nextDoor: string | null = null;
   private showBeacon(tgt: ReturnType<Game["objectiveTarget"]>, hideBeam = false) {
+    this.nextDoor = tgt?.kind === "door" && tgt.id ? tgt.id : null;
     // The exit beam would stand between the doorway camera and the book.
     if (!tgt || (tgt.kind === "exit" && this.zone?.id === "town-hall")) { this.guidance.setBeacon(null); return; }
     const over = tgt.person ?? tgt;
@@ -4288,6 +4300,7 @@ export class Game implements GameApi {
       },
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: !!this.coconutCloseUntil } : null; },
       bench: () => EDITION.id === "es" && !!this.benchReturn,
+      bound: () => this.autoPath?.length ? (this.autoTarget?.kind === "door" && this.autoTarget.id ? { id: this.autoTarget.id, sure: true } : null) : this.nextDoor ? { id: this.nextDoor, sure: false } : null,
       friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
       strangers: (sight) => { this.streetWorld.sight = sight; return this.streetWorld.strangers; },
       call: () => { const s = this.session?.active ? this.session.sit : null; return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: this.callVoice && this.t < this.callVoice.until ? this.callVoice.id : null }; },
@@ -4306,6 +4319,7 @@ export class Game implements GameApi {
       if (signal.aborted) { c.dispose(); return; }
       this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
       veil.step(0.45);
+      this.streetWorld.rehearse();
       await c.rehearse((k) => veil.step(0.45 + k * 0.25), film?.there);
       if (signal.aborted) return;
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
@@ -4370,9 +4384,12 @@ export class Game implements GameApi {
       if (this.disposed || this.transitioning || this.zone.id !== "town") return;
       const p = this.player.root.position;
       if (Math.hypot(p.x - x, p.z - z) > 10) return;
+      const prefetch = () => prefetchSituations(SITUATIONS.filter((sit) => sit.location === id).map((sit) => sit.id));
+      // (the realistic look has rooms of its own. The game's is built in the dark before them, not while one walks past its door: enterZone)
+      if (this.cinematic?.room(id)) { if (INTERIOR_IDS.includes(id)) prefetch(); return; }
       const zone = this.getZone(id);
       if (!zone) return;
-      prefetchSituations(SITUATIONS.filter((sit) => sit.location === id).map((sit) => sit.id));
+      prefetch();
       if (zone.interior?.wild) return;
       // The room has its own lights and no town fog. Warm that program variant before opening the door.
       const lighting = new THREE.Scene();
@@ -5248,6 +5265,8 @@ export class Game implements GameApi {
           }
         } else {
           want.set(tx - p.x, 0, tz - p.z).normalize();
+          const ahead = { x: p.x + want.x * 0.75, z: p.z + want.z * 0.75 };
+          if (this.walkLeg.to !== this.autoPath[0]) this.walkLeg = { to: this.autoPath[0], x: p.x, z: p.z };
           let remaining = d;
           for (let i = 1; i < this.autoPath.length; i++) {
             const [ax, az] = this.autoPath[i - 1], [bx, bz] = this.autoPath[i];
@@ -5280,13 +5299,25 @@ export class Game implements GameApi {
               : (nx: number, nz: number) => !this.zone.colliders.blocked(nx, nz, 0.38);
             const dodge = blockers.length ? avoidPeopleInWay(p.x, p.z, want.x, want.z, blockers, canStep) : null;
             if (dodge?.blocked) want.set(dodge.x, 0, dodge.z);
+            // (round somebody, and so off the planned way: straight on from here a table may stand in between)
+            else if (check.again < 6 && !this.swimming && this.wading.depth < 0.08) {
+              const { x: lx, z: lz } = this.walkLeg;
+              if (Math.abs((p.x - lx) * (tz - lz) - (p.z - lz) * (tx - lx)) > 0.5 * Math.hypot(tx - lx, tz - lz)) {
+                check.again++;
+                this.walkLeg = { to: this.autoPath[0], x: p.x, z: p.z };
+                if (this.replanWalk(p.x, p.z)) check.time = 0;
+              }
+            }
             if (check.time === 0) check.remaining = remaining;
             check.time += dt;
             if (check.time >= 0.8) {
               if (check.remaining - remaining < 0.2) {
                 if (!nearNpc && dodge?.blocked && check.personWait < 5) {
                   check.personWait += check.time;
-                  this.replanAroundPeople(p.x, p.z, blockers);
+                  if (blockers.length) this.replanWalk(p.x, p.z, blockers);
+                } else if (!nearNpc && check.again < 6 && !this.swimming && this.wading.depth < 0.08 && this.replanWalk(p.x, p.z, [ahead])) {
+                  // (up against something the plan led past: another way, as if that took more room)
+                  check.again++;
                 } else {
                   const wasGuided = !nearNpc && !!(this.guidedWalk || this.autoTarget?.guided);
                   if (!nearNpc) this.autoTarget = null;
@@ -5299,6 +5330,7 @@ export class Game implements GameApi {
               } else {
                 check.wait = 0;
                 check.personWait = 0;
+                check.again = Math.max(0, check.again - 0.25);
               }
               check.time = 0;
             }
@@ -5592,8 +5624,9 @@ export class Game implements GameApi {
     return out;
   }
 
-  private replanAroundPeople(px: number, pz: number, people: BlockingPerson[]) {
-    if (!this.autoPath?.length || !people.length) return false;
+  /** The way from where they are now, round whoever stands in it. */
+  private replanWalk(px: number, pz: number, people: BlockingPerson[] = []) {
+    if (!this.autoPath?.length) return false;
     const [gx, gz] = this.autoPath.at(-1)!;
     const nav = this.zone.nav;
     const prev = nav.dynamicObstacles;

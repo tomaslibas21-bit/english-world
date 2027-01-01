@@ -20,6 +20,7 @@ import { makeSeafarer, type Seafarer } from "../sea/crew";
 import type { Shore } from "../sea/shore";
 import { Wet } from "../sea/wet";
 import { RINGS, SURF, UP } from "../town/basin";
+import { put } from "../shaders/stroke";
 import { Drops } from "./drops";
 
 /** What the game knows of somebody in the pool (Character.ts). */
@@ -75,7 +76,7 @@ export class PoolScene {
   private async make() {
     const { makeNpc } = await import("../cast"); const left = [...POOL_KIDS]; for (let id = left.shift(); id; id = left.shift()) { if (this.gone) return; let n: Npc; try { n = await makeNpc(this.T.renderer, id === "vale" ? this.T.tier : "phone", id, this.T.field); } catch (e) { console.warn("pool", id, e); left.push(id); /* (the scene waits for all of them: once more after a while) */ await rest(15000); continue; } if (this.gone) { n.dispose(); return; }
       const f = new Float32Array(1), k: Kid = { id, n, wet: new Wet(n.root, [], new THREE.Vector3(...SUN_COLOR), [0.05, 0.36, 0.38]), top: n.root.getObjectByName("cast-face") ? { vale: 1.34, diego: 1.45, santi: 1.17 }[id] : 1.3, live: { rate: 0, n: 1, open: f, wide: new Float32Array(1), round: new Float32Array(1), teeth: new Float32Array(1), loud: new Float32Array(1) }, says: false, reach: 0, pose: { paddle: 0, reach: 0, surprise: 0, laugh: 0 }, more: {}, ring: null, near: 0, t: Math.random() * 9, sat: 0, stir: 0 };
-      n.work = null; n.life.more = k.more; if (id === "santi") { k.ring = swimRing(this.T.tier); this.group.add(k.ring); k.sat = 0.34; n.place = { pose: "sit", desk: null, seat: k.sat }; } else n.place = { pose: "stand", desk: null }; n.life.over = (dt) => this.hold(k, dt); this.group.add(n.root); n.shadow(this.T.renderer); /* (their own shade has to be on the card before they are first drawn) */ n.root.visible = false; this.kids.set(id, k); }
+      n.work = null; n.life.more = k.more; if (id === "santi") { k.ring = swimRing(this.T.tier); this.group.add(k.ring); k.sat = 0.34; n.place = { pose: "sit", desk: null, seat: k.sat }; } else n.place = { pose: "stand", desk: null }; n.life.over = (dt) => this.hold(k, dt); this.group.add(n.root); n.shadow(this.T.renderer); /* (their own shade has to be on the card before they are first drawn) */ n.root.visible = false; await put(this.T.renderer, this.T.tier === "pc", n.root, null, () => this.gone).catch(() => 0); if (this.gone) return; this.kids.set(id, k); }
   }
   /** the height somebody's feet are at */
   private foot(k: Kid) { const { x, z } = POOL_CIRCLE[k.id]; return k.id === "santi" ? SURF - 0.035 - k.sat - 0.088 : hotelPoolBed(x, z) + UP; }

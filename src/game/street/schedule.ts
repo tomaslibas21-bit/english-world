@@ -84,8 +84,7 @@ export function selectScript(moment: StreetMoment, entry?: StreetMeeting, rememb
   return { moment, cast, script: moment[scriptName]!, scriptName };
 }
 
-export function drawMoment(moments: readonly StreetMoment[], memory: StreetMemory, day: string, rand: () => number,
-  fits: (draw: Omit<MomentDraw, "bag">) => boolean, dev?: { id?: string; cast?: string }): MomentDraw | undefined {
+function candidates(moments: readonly StreetMoment[], memory: StreetMemory, day: string, dev?: { id?: string; cast?: string }) {
   const bag = currentBag(moments.filter(({ kind, movedTo }) => kind !== "arc" && !movedTo).map(({ id }) => id), memory.bag);
   const arcs: MomentDraw[] = [], ordinary: MomentDraw[] = [];
   for (const moment of moments) {
@@ -110,10 +109,24 @@ export function drawMoment(moments: readonly StreetMoment[], memory: StreetMemor
     if (!drawn) continue;
     (moment.kind === "arc" ? arcs : ordinary).push({ ...drawn, bag });
   }
-  for (const group of [arcs, ordinary]) {
+  return [arcs, ordinary];
+}
+
+export function drawMoment(moments: readonly StreetMoment[], memory: StreetMemory, day: string, rand: () => number,
+  fits: (draw: Omit<MomentDraw, "bag">) => boolean, dev?: { id?: string; cast?: string }): MomentDraw | undefined {
+  const steps = seekMoment(moments, memory, day, rand, function* (draw) { return fits(draw); }, dev);
+  for (;;) { const step = steps.next(); if (step.done) return step.value; }
+}
+
+/** Work that stops now and then: it is told `true` where a picture has been drawn since. */
+export type Steps<T> = Generator<void, T, boolean | void>;
+/** The same draw, for a place that is looked for in small steps. */
+export function* seekMoment(moments: readonly StreetMoment[], memory: StreetMemory, day: string, rand: () => number,
+  fits: (draw: Omit<MomentDraw, "bag">) => Steps<boolean>, dev?: { id?: string; cast?: string }): Steps<MomentDraw | undefined> {
+  for (const group of candidates(moments, memory, day, dev)) {
     while (group.length) {
       const draw = choose(group, rand)!;
-      if (fits(draw)) return draw;
+      if (yield* fits(draw)) return draw;
       group.splice(group.indexOf(draw), 1);
     }
   }

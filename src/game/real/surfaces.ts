@@ -327,7 +327,7 @@ export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
   const keep = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
   // (all brushes are made at once, then used one after the other: the graphics card makes them side by side, and nobody waits for each)
-  const todo: { m: THREE.Material; rt: THREE.WebGLRenderTarget }[] = [];
+  const todo: { m: THREE.Material; rt: THREE.WebGLRenderTarget; e: { n: number } }[] = [];
   for (const n of names) {
     const f = SURFACES[n]; if (!f) continue;
     const S = f.big ? size : size / 2, key = `${n} ${S}`, old = have.get(key); if (old) { old.n++; out[n] = old.t; continue; }
@@ -339,10 +339,10 @@ export function paintSurfaces(renderer: THREE.WebGLRenderer, size: number, names
         void tex(vec2 p, out vec3 col, out float h, out float r){ ${f.glsl} }
         void main(){ vec3 c, t; float h, hx, hy, r, q; float e = 1. / ${S.toFixed(1)}; tex(vP, c, h, r); tex(vP + vec2(e, 0.), t, hx, q); tex(vP + vec2(0., e), t, hy, q);
           vec3 n = normalize(vec3(-(hx - h), -(hy - h), e * ${(f.s / f.d).toFixed(2)})); o0 = vec4(sqrt(clamp(c, 0., 1.)), clamp(r, 0., 1.)); o1 = vec4(n * .5 + .5, clamp(h, 0., 1.)); }` });
-    quad.material = m; renderer.setRenderTarget(rt); renderer.compile(scene, cam); todo.push({ m, rt });
-    const e = { t: (out[n] = { map: rt.textures[0], normal: rt.textures[1], s: f.s }), rt, n: 1 }; have.set(key, e); owner.set(e.t, () => { if (--e.n > 0) return; e.rt.dispose(); if (have.get(key) === e) have.delete(key); });
+    quad.material = m; renderer.setRenderTarget(rt); renderer.compile(scene, cam);
+    const e = { t: (out[n] = { map: rt.textures[0], normal: rt.textures[1], s: f.s }), rt, n: 1 }; have.set(key, e); todo.push({ m, rt, e }); owner.set(e.t, () => { if (--e.n > 0) return; e.rt.dispose(); if (have.get(key) === e) have.delete(key); });
   }
   const paint = ({ m, rt }: (typeof todo)[0]) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(scene, cam); m.dispose(); still(rt.textures[0]); loose(THRIFT.phone ? LOOSE : LOOSE_PC, rt.textures[1]); };
   if (!later) for (const q of todo) paint(q); renderer.setRenderTarget(keep); renderer.toneMapping = tone; if (!later) { quad.geometry.dispose(); return out; }
-  later.push((async () => { for (const q of todo) { await usable(renderer, [q.m]); await breath(); const keep = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; paint(q); renderer.setRenderTarget(keep); renderer.toneMapping = tone; } quad.geometry.dispose(); })()); return out;
+  later.push((async () => { for (const q of todo) { if (q.e.n > 0) await usable(renderer, [q.m]); await breath(); /* (whoever wanted it has gone) */ if (q.e.n <= 0) { q.m.dispose(); continue; } const keep = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; paint(q); renderer.setRenderTarget(keep); renderer.toneMapping = tone; } quad.geometry.dispose(); })()); return out;
 }
