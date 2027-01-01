@@ -103,18 +103,41 @@ export function hairs(m: THREE.Mesh) {
 export function lean(root: THREE.Object3D) {
   if (!THRIFT.on) return; root.traverse((o) => { const m = o as THREE.SkinnedMesh, a = m.geometry?.getAttribute("aT") as THREE.BufferAttribute | undefined; if (!a || !m.geometry.getAttribute("aC") || !a.array?.length || a.usage !== THREE.StaticDrawUsage) return; if (m.isSkinnedMesh && m.frustumCulled && !m.boundingSphere) m.computeBoundingSphere(); hairs(m); });
 }
-/** The numbers of faces that change (`thinMorphs`): once drawn, the picture on the card has them all. */
+/** The numbers of faces that change: the picture on the card has them all, so they go as soon as it is there (`thinMorphs`), or once they have been drawn. */
 export function slimMorphs(root: THREE.Object3D) {
-  if (!THRIFT.on) return; root.traverse((o) => { const m = o as THREE.Mesh, A = m.geometry?.morphAttributes; if (!A?.position?.length) return; const was = m.onAfterRender; m.onAfterRender = function (...a) { was.apply(this, a); for (const l of Object.values(A)) for (const b of l ?? []) if (b.array.length) gone.call(b as THREE.BufferAttribute); m.onAfterRender = was; }; });
+  if (!THRIFT.on) return; const held = new Map<THREE.TypedArray, number>(), seen = new Set<THREE.BufferGeometry>();
+  root.traverse((o) => { const m = o as THREE.Mesh, g = m.geometry, A = g?.morphAttributes; if (!A?.position?.length) return; if (!seen.has(g)) { seen.add(g); for (const l of Object.values(A)) for (const b of l ?? []) held.set(b.array, (held.get(b.array) ?? 0) + 1); } g.userData.once = true; const was = m.onAfterRender; m.onAfterRender = function (...a) { was.apply(this, a); changed(g); m.onAfterRender = was; }; });
+  for (const [a, n] of held) if (n === 1) alone.add(a);
+}
+/** Lists that lie in one place only. */
+const alone = new WeakSet<THREE.TypedArray>();
+const changed = (g: THREE.BufferGeometry) => { for (const l of Object.values(g.morphAttributes)) for (const b of l ?? []) if (b.array.length) { const a = b.array; gone.call(b as THREE.BufferAttribute); if (alone.has(a)) free(a); } };
+/** Numbers nobody else holds: their memory is given back now, not at the page's next clean-up (that comes when so and so much is lying about, and holds up the picture). */
+const free = (a: THREE.TypedArray | null) => { const b = a?.buffer as (ArrayBuffer & { transfer?: (n: number) => unknown }) | undefined; if (a && b && a.byteLength === b.byteLength) b.transfer?.(0); };
+/** The shape that is being drawn, if it changes (kinds.ts): a picture of changes doesn't say whose it is. Null afterwards. */
+let drawn: THREE.BufferGeometry | null = null, whole: (() => void) | null = null;
+export const drawing = (g: THREE.BufferGeometry | null) => { drawn = g; whole?.(); };
+const NUMBERS = (globalThis as unknown as { Float16Array?: new (b: ArrayBufferLike) => { [i: number]: number } }).Float16Array, NONE = { count: 0 } as unknown as THREE.BufferAttribute;
+/** All changes of a shape as half-long numbers, laid out as three.js (r186, WebGLMorphtargets) lays them out; null: not a shape this knows how to. Three.js itself wrote them into a list twice as long first, number by number: 30 ms and 9 MB for
+ *  each face, in the middle of a picture. Here it finds nothing left to write (`NONE`) until the drawing is over (`whole`). */
+function halves(g: THREE.BufferGeometry, im: { width: number; height: number; depth: number }): Uint16Array | null {
+  const { position: P, normal: N, color } = g.morphAttributes as Record<string, THREE.BufferAttribute[] | undefined>, n = g.attributes.position?.count ?? 0, step = N ? 8 : 4, row = im.width * im.height * 4;
+  if (!P || color || P.length !== im.depth || (N && N.length !== P.length) || n * step > row || ![...P, ...(N ?? [])].every((a) => a.array instanceof Float32Array && a.itemSize === 3 && !a.normalized && (a.array.length === n * 3 || !a.array.length))) return null;
+  const h = new Uint16Array(row * P.length), o: { [i: number]: number } = NUMBERS ? new NUMBERS(h.buffer) : h, f = NUMBERS ? (x: number) => x : THREE.DataUtils.toHalfFloat;
+  const put = (a: ArrayLike<number>, at: number) => { if (NUMBERS) for (let i = 0, k = at; i < a.length; i += 3, k += step) { o[k] = a[i]; o[k + 1] = a[i + 1]; o[k + 2] = a[i + 2]; } else for (let i = 0, k = at; i < a.length; i += 3, k += step) for (let j = 0; j < 3; j++) { const x = a[i + j]; if (x) o[k + j] = f(x); } };
+  for (let i = 0; i < P.length; i++) { put(P[i].array, row * i); if (N) put(N[i].array, row * i + 4); }
+  const all = [P, N].map((l) => l && ([l, l.slice()] as const)); for (const q of all) q?.[0].fill(NONE); whole = () => { whole = null; for (const q of all) q?.[1].forEach((a, i) => { q[0][i] = a; }); };
+  return h;
 }
 /** Faces that change (morphs): three.js keeps them as one large picture of long numbers, on the card and in the page. Half as long is plenty for a few millimetres, and the page's copy goes. */
 export function thinMorphs() {
   const P = THREE.DataArrayTexture.prototype; if (Object.getOwnPropertyDescriptor(P, "needsUpdate")) return;
   Object.defineProperty(P, "needsUpdate", { configurable: true, set(this: THREE.DataArrayTexture, v: boolean) {
-    if (v !== true) return; this.version++; this.source.needsUpdate = true; const im = this.image as { data: unknown }; let f = THRIFT.on && this.type === THREE.FloatType && !this.onUpdate && im.data instanceof Float32Array ? im.data : null; if (!f) return;
-    // (three.js fills the numbers in after this and hands them over later: so they are made short when they are asked for)
-    this.type = THREE.HalfFloatType; let h: Uint16Array | null = null; Object.defineProperty(im, "data", { configurable: true, enumerable: true, get() { if (!h && f) { h = new Uint16Array(f.length); const q = THREE.DataUtils.toHalfFloat; for (let i = 0; i < f.length; i++) if (f[i]) h[i] = q(f[i]); f = null; } return h; } });
-    this.onUpdate = () => { f = h = null; };
+    if (v !== true) return; this.version++; this.source.needsUpdate = true; const im = this.image as { data: unknown; width: number; height: number; depth: number }; let f = THRIFT.on && this.type === THREE.FloatType && !this.onUpdate && im.data instanceof Float32Array ? im.data : null; if (!f) return;
+    this.type = THREE.HalfFloatType; const g = drawn; let h: Uint16Array | null = g && halves(g, im); if (h) { free(f); f = null; }
+    // (a shape it doesn't know: three.js fills the numbers in after this and hands them over later, so they are made short when they are asked for)
+    Object.defineProperty(im, "data", { configurable: true, enumerable: true, get() { if (!h && f) { h = new Uint16Array(f.length); const q = THREE.DataUtils.toHalfFloat; for (let i = 0; i < f.length; i++) if (f[i]) h[i] = q(f[i]); free(f); f = null; } return h; } });
+    this.onUpdate = () => { whole?.(); free(h); free(f); f = h = null; if (g?.userData.once) changed(g); };
   } });
 }
 /** Sheets that a file keeps for good, how to forget them: when the card has lost everything they are drawn anew. */
