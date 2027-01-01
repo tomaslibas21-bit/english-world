@@ -4,6 +4,7 @@ export interface LoteriaView { score: boolean }
 export class LoteriaTable {
   readonly group = new THREE.Group(); readonly on = false; readonly focus = 0; readonly aperture = 0;
   constructor(_r: unknown, _tier: unknown, _field: unknown, _picture: (id: string) => string) {}
+  *making(): Generator<void, void> {}
   call(..._: unknown[]) {}
   seat(..._: unknown[]) {}
   leave(..._: unknown[]) {}

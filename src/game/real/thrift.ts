@@ -2,12 +2,25 @@
 // page's own memory, numbers are only as long as they have to be, and pictures nobody looks at (the colour behind a shadow) are as small as they can be.
 import * as THREE from "three";
 import { AGAIN, arrived, fetchFile, rest, standstill } from "./line";
+import { after } from "./shaders/pieces";
 import { clearWaiting, still } from "./squeeze";
 
 /** On in the game (cinematic.ts); off on the pages that hand the shapes and sheets to whoever works out the light. */
 export const THRIFT = { on: false, /** a phone */ phone: false };
 /** A picture, tried three times, or an error, also when the line has come to a standstill (line.ts). A late picture has no owner. */
 export async function loadPicture(url: string, fresh = false): Promise<THREE.Texture> {
+  if (BESIDE && THRIFT.on && !THRIFT.phone && PEOPLE.test(url)) try { return await ofPeople(url); } catch (e) { console.warn("beside", url, e); }
+  return element(url, fresh);
+}
+/** People's faces, skins, hair and clothes: they come while one walks past, and each was unpacked on the page at the first picture that wanted it. Here they come finished (`unpackedBeside`), turned over as they are wanted (`flipY`).
+ *  Some are kept for the whole visit: should the card lose everything, they come back out of their file, as before. */
+const PEOPLE = /\/real\/(cast|folk)\/[^/?#]+\.webp/;
+async function ofPeople(url: string): Promise<THREE.Texture> {
+  const got = await fetchFile(url); if (!got.ok) throw new Error("no picture " + url); const t = await unpackedBeside(await got.blob(), true); let away = false;
+  const again = () => { const im = new Image(); im.onload = () => { if (away) return; (t.source as { data: unknown }).data = im; t.flipY = true; t.needsUpdate = true; }; im.src = url; }; kept.add(again); t.addEventListener("dispose", () => { away = true; kept.delete(again); }); return t;
+}
+/** …as an <img>: whoever wants to can read it. */
+async function element(url: string, fresh: boolean): Promise<THREE.Texture> {
   for (let i = 0; ; i++) {
     let still = false;
     try {
@@ -25,7 +38,7 @@ export async function loadPicture(url: string, fresh = false): Promise<THREE.Tex
 export const bitmapOf = async (file: Blob, over = true): Promise<THREE.Texture | null> => (BESIDE && THRIFT.on && !THRIFT.phone ? unpackedBeside(file, over).catch(() => null) : null);
 async function unpackedBeside(file: Blob, over: boolean): Promise<THREE.Texture> {
   const im = await createImageBitmap(file, { imageOrientation: over ? "flipY" : "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
-  const size = { width: im.width, height: im.height }, t = new THREE.Texture(im as unknown as HTMLImageElement), away = () => { im.close(); (t.source as { data: unknown }).data = size; }; t.flipY = over; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; away(); }; t.addEventListener("dispose", away); return t;
+  const size = { width: im.width, height: im.height }, t = new THREE.Texture(im as unknown as HTMLImageElement), away = () => { im.close(); (t.source as { data: unknown }).data = size; }; t.flipY = over; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; after(away); }; t.addEventListener("dispose", away); return t;
 }
 /** Computers with a browser of Chromium's family: a picture can be unpacked beside the page. */
 const BESIDE = typeof createImageBitmap === "function" && typeof navigator !== "undefined" && /Chrom(e|ium)\/\d/.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent);
@@ -36,7 +49,7 @@ export async function pictureBeside(url: string, over = true, fresh = false): Pr
   if (BESIDE && THRIFT.on && !THRIFT.phone) try {
     const got = await fetchFile(url); if (!got.ok) throw new Error("no picture " + url); return await unpackedBeside(await got.blob(), over);
   } catch (e) { console.warn("beside", url, e); }
-  const t = await loadPicture(url, fresh); t.flipY = over; return t;
+  const t = await element(url, fresh); t.flipY = over; return t;
 }
 /** Three clamps to MAX_SAMPLES, but multisampling may be absent specifically for RGBA16F. */
 export function halfSamples(r: THREE.WebGLRenderer, requested: number) {

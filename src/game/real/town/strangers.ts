@@ -27,6 +27,8 @@ const parcel: Busy = { do: "parcel" }, bag = (tint: string): Busy => ({ do: "bag
 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 interface Stand { o: One; of: THREE.Object3D | null }
+/** Who it is, with what they carry. (The figure the game gives them may have been somebody else's before.) */
+const name = (s: Stranger) => `${s.key} ${s.cast.prop ?? ""}`;
 /** `group`: the town's scene; `shade`: what of it moves and casts shade; `floor`: how much higher this town's ground is than the game's. */
 export interface Street { tier: Tier; eye?: THREE.Camera; group: THREE.Group; shade: THREE.Object3D; floor(x: number, z: number): number }
 
@@ -40,7 +42,7 @@ export class Strangers {
   update(here: readonly Stranger[], me: { x: number; z: number }) {
     this.dogs.length = 0;
     for (const s of here) {
-      const key = `${s.key} ${s.cast.prop ?? ""}`; let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) { q.of = s.person.root; q.o.x = 1e4; }
+      const key = name(s); let q = this.all.get(key); if (q === undefined) this.all.set(key, (q = this.make(s))); if (q && q.of !== s.person.root) { q.of = s.person.root; q.o.x = 1e4; }
       if (q) { const p = s.person.talkPose, near = Math.hypot(q.o.x - me.x, q.o.z - me.z) < 9 && q.o.v < 0.3; q.o.heed = near && !s.leaving ? { voice: p && !p.releasing ? 1 : 0 } : null; }
       if (q?.o.busy && s.seconds !== undefined) q.o.busy.street = gestures(s, q.o, s.seconds);
       const dog = s.companion;
@@ -55,7 +57,7 @@ export class Strangers {
       } else if (!q || !this.goods.show(s, q.o, me)) this.lay(s.things);
     }
     this.goods.clearAbsent(here);
-    for (const q of this.all.values()) if (q?.of && !here.some((s) => s.person.root === q.of)) { q.of = null; q.o.heed = null; if (q.o.busy) q.o.busy.street = undefined; }
+    for (const q of this.all.values()) if (q?.of && !here.some((s) => s.person.root === q.of && this.all.get(name(s)) === q)) { q.of = null; q.o.heed = null; if (q.o.busy) q.o.busy.street = undefined; }
     for (const [m, { d, g }] of this.dark) { if (g.parent !== this.T.group) { d.removeFromParent(); this.dark.delete(m); continue; } let there = true, o: THREE.Object3D | null = m; while (o && o !== g) { there &&= o.visible; o = o.parent; } d.visible = there && !!o; /* (picked up: it is in their hand) */ if (d.visible) { m.updateWorldMatrix(true, false); d.matrix.copy(m.matrixWorld); d.matrixWorldNeedsUpdate = true; } }
   }
   /** What the game has laid about them: in this town's light, on this town's ground. (The game takes it away itself. Its shaders are made beside the page as soon as it is there: `watch`, shaders/warm.ts.) */

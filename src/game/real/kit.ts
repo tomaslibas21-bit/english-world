@@ -62,6 +62,8 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 const norm = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+/** the points of the surface that is being made, one after the other */
+let spare = new Float64Array(1536);
 
 /** Woods: their grain runs along the longer side of a piece, unless it says otherwise (`rot`), and each piece is cut from another board (`off`). */
 const GRAINED = new Set(["wood", "drift"]), chance = (p: V3): [number, number] => { const f = (a: number, b: number, c: number) => { const s = Math.sin(p[0] * a + p[1] * b + p[2] * c) * 43758.5453; return Math.round((s - Math.floor(s)) * 64) / 16; }; return [f(12.99, 78.23, 37.72), f(39.35, 11.14, 83.16)]; };
@@ -148,23 +150,25 @@ export class Kit {
     o = { ...this.opts, ...o };
     const wooden = GRAINED.has(mat) && !o.uvs && !o.pic;
     if (o.sway?.dir) { const a = this.tf([0, 0, 0]), b = this.tf(o.sway.dir); o.sway = { ...o.sway, dir: norm(sub(b, a)) }; }
-    const P = rows.map((r) => r.map((p) => this.tf(p))), n = P[0].length, m = P.length;
-    const pos: number[] = [], nor: number[] = [], uv: number[] = [], st: number[] = [], idx: number[] = [];
-    const lu: number[] = new Array(n).fill(0), lv: number[] = new Array(m).fill(0);
-    for (let i = 1; i < n; i++) { let a = 0; for (let j = 0; j < m; j++) a = Math.max(a, len(sub(P[j][i], P[j][i - 1]))); lu[i] = lu[i - 1] + a; }
-    for (let j = 1; j < m; j++) { let a = 0; for (let i = 0; i < n; i++) a = Math.max(a, len(sub(P[j][i], P[j - 1][i]))); lv[j] = lv[j - 1] + a; }
-    const W = lu[n - 1] || 1e-3, H = lv[m - 1] || 1e-3, turn = o.rot ?? (wooden && H > W * 1.3), [ox, oy] = o.off ?? (wooden ? chance(P[0][0]) : [0, 0]);
-    const closed = len(sub(P[0][0], P[0][n - 1])) < 1e-4 && len(sub(P[m >> 1][0], P[m >> 1][n - 1])) < 1e-4 && n > 3;
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
-      const a = P[j][i > 0 ? i - 1 : closed ? n - 2 : 0], b = P[j][i < n - 1 ? i + 1 : closed ? 1 : n - 1];
-      const c = P[j > 0 ? j - 1 : 0][i], d = P[j < m - 1 ? j + 1 : m - 1][i];
-      let N = cross(sub(b, a), sub(d, c));
-      if (len(N) < 1e-9) { const jj = j === 0 ? 1 : m - 2; N = cross(sub(P[jj][Math.min(n - 1, i + 1)], P[jj][Math.max(0, i - 1)]), sub(d, c)); }
-      if (len(N) < 1e-12) N = [0, 1, 0]; /* (a point where nothing is left of the surface: never without a direction) */ N = norm(N); if (o.flip) N = [-N[0], -N[1], -N[2]];
-      pos.push(...P[j][i]); nor.push(...N);
-      if (turn) uv.push(lv[j] + ox, lu[i] + oy); else uv.push(lu[i] + ox, lv[j] + oy);
-      st.push(o.flat ? o.flat.at[i] : lu[i] / W, lv[j] / H);
-      if (i < n - 1 && j < m - 1) { const q = j * n + i; if (o.flip) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); else idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
+    // (nearly everything in the town goes through here, point by point. Without a small list for each point and each direction: those were half a gigabyte of rubbish for four rooms)
+    const n = rows[0].length, m = rows.length, N3 = n * 3, v = this.v; if (spare.length < N3 * m) spare = new Float64Array(N3 * m * 2); const Q = spare;
+    for (let j = 0, q = 0; j < m; j++) for (let i = 0; i < n; i++, q += 3) { const p = rows[j][i]; v.set(p[0], p[1], p[2]).applyMatrix4(this.m); Q[q] = v.x; Q[q + 1] = v.y; Q[q + 2] = v.z; }
+    const apart = (a: number, b: number) => Math.hypot(Q[a] - Q[b], Q[a + 1] - Q[b + 1], Q[a + 2] - Q[b + 2]), lu: number[] = new Array(n).fill(0), lv: number[] = new Array(m).fill(0);
+    for (let i = 1; i < n; i++) { let a = 0; for (let j = 0; j < m; j++) { const q = j * N3 + i * 3; a = Math.max(a, apart(q, q - 3)); } lu[i] = lu[i - 1] + a; }
+    for (let j = 1; j < m; j++) { let a = 0; for (let i = 0; i < n; i++) { const q = j * N3 + i * 3; a = Math.max(a, apart(q, q - N3)); } lv[j] = lv[j - 1] + a; }
+    const W = lu[n - 1] || 1e-3, H = lv[m - 1] || 1e-3, turn = o.rot ?? (wooden && H > W * 1.3), [ox, oy] = o.off ?? (wooden ? chance([Q[0], Q[1], Q[2]]) : [0, 0]), last = N3 - 3, mid = (m >> 1) * N3;
+    const closed = apart(0, last) < 1e-4 && apart(mid, mid + last) < 1e-4 && n > 3, flip = !!o.flip, flat = o.flat?.at;
+    const pos: number[] = new Array(N3 * m), nor: number[] = new Array(N3 * m), uv: number[] = new Array(n * m * 2), st: number[] = new Array(n * m * 2), idx: number[] = new Array((n - 1) * (m - 1) * 6);
+    for (let j = 0, q = 0, e = 0, f = 0; j < m; j++) for (let i = 0; i < n; i++, q += 3, e += 2) {
+      const row = j * N3, a = i > 0 ? q - 3 : closed ? row + last - 3 : row, b = i < n - 1 ? q + 3 : closed ? row + 3 : row + last, c = j > 0 ? q - N3 : q, d = j < m - 1 ? q + N3 : q;
+      let ux = Q[b] - Q[a], uy = Q[b + 1] - Q[a + 1], uz = Q[b + 2] - Q[a + 2]; const vx = Q[d] - Q[c], vy = Q[d + 1] - Q[c + 1], vz = Q[d + 2] - Q[c + 2];
+      let X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx;
+      if (Math.hypot(X, Y, Z) < 1e-9) { const r = (j === 0 ? 1 : m - 2) * N3, A = r + Math.max(0, i - 1) * 3, B = r + Math.min(n - 1, i + 1) * 3; ux = Q[B] - Q[A]; uy = Q[B + 1] - Q[A + 1]; uz = Q[B + 2] - Q[A + 2]; X = uy * vz - uz * vy; Y = uz * vx - ux * vz; Z = ux * vy - uy * vx; }
+      if (Math.hypot(X, Y, Z) < 1e-12) { X = Z = 0; Y = 1; } /* (a point where nothing is left of the surface: never without a direction) */ const l = Math.hypot(X, Y, Z) || 1; X /= l; Y /= l; Z /= l; if (flip) { X = -X; Y = -Y; Z = -Z; }
+      pos[q] = Q[q]; pos[q + 1] = Q[q + 1]; pos[q + 2] = Q[q + 2]; nor[q] = X; nor[q + 1] = Y; nor[q + 2] = Z;
+      if (turn) { uv[e] = lv[j] + ox; uv[e + 1] = lu[i] + oy; } else { uv[e] = lu[i] + ox; uv[e + 1] = lv[j] + oy; }
+      st[e] = flat ? flat[i] : lu[i] / W; st[e + 1] = lv[j] / H;
+      if (i < n - 1 && j < m - 1) { const g = j * n + i; idx[f++] = g; if (flip) { idx[f++] = g + n; idx[f++] = g + 1; idx[f++] = g + 1; idx[f++] = g + n; idx[f++] = g + n + 1; } else { idx[f++] = g + 1; idx[f++] = g + n; idx[f++] = g + 1; idx[f++] = g + n + 1; idx[f++] = g + n; } }
     }
     this.pieces.push({ wide: n, mat, pos, nor, uv: o.uvs ?? this.uvOf(o, uv, st), st, idx, w: o.flat?.w ?? W, h: H, o, x: 0, y: 0, pw: 0, ph: 0 });
   }

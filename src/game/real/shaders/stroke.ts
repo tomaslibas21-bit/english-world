@@ -4,7 +4,8 @@
 import * as THREE from "three";
 import { anew, bare, thinShadow } from "../thrift";
 import { bits, heavy, pictures, type Later } from "../turns";
-import { lights } from "./warm";
+import { inPieces, pieces } from "./pieces";
+import { lights, warm } from "./warm";
 
 /** what has had its stroke, scene by scene (another light is another program) */
 const had = new WeakMap<THREE.Object3D, WeakSet<THREE.Object3D>>(), none = () => {}; /** by how many looks it takes at each point */ const films = new Map<number, THREE.WebGLRenderTarget>(); let dark: THREE.WebGLRenderTarget | null = null;
@@ -35,12 +36,15 @@ const resetStroke = () => { epoch++; made = new Map(); anew(resetStroke); };
 anew(resetStroke);
 function* strokes(r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, samples = 0): Generator<void, void> {
   const ep = epoch, done = had_(scene), code = made.get(samples) ?? made.set(samples, new WeakSet()).get(samples)!, L: Drawn[] = []; what.traverse((o) => { const q = o as Drawn; if ((q.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && !done.has(o)) L.push(q); });
-  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (ep !== epoch || r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); alone(o, cam, () => picture(r, pc, scene, cam, [o], none, samples)); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!code.has(p)) { code.add(p); fresh = true; } } if (fresh) heavy(); } yield; }
+  if (L.length) shades(r); for (const o of L) { const all = [o.material].flat() as (THREE.Material | undefined)[]; if (ep !== epoch || r.getContext().isContextLost()) return; if (!all.length || !all.every((m) => m && m.visible && ready(r, m))) continue; /* (it gets its stroke in the picture) */ done.add(o); const draw = () => alone(o, cam, () => picture(r, pc, scene, cam, [o], none, samples)); if (pc) inPieces(r, o.geometry, draw); else draw(); if (pc) { let fresh = false; for (const m of all) { const p = program(r, m!)!; if (!code.has(p)) { code.add(p); fresh = true; } } if (fresh) heavy(); } yield* pieces(); }
 }
 /** Whether a thing had its stroke and is still as it was then: its program needn't be asked for again. */
 export const stroked = (r: THREE.WebGLRenderer, scene: THREE.Object3D) => { const done = had_(scene); return (o: THREE.Object3D) => done.has(o) && [(o as THREE.Mesh).material].flat().every((m) => (r.properties.get(m) as { __version?: number }).__version === m.version && ready(r, m)); };
 /** Has everything under `what` ready on the card for a picture of `scene` that nobody has seen yet. `shown`: the page's canvas is on the screen: phones draw straight to it, so there a stroke may only come right before a picture (turns.ts), which wipes it away. */
 export const unseen = (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene: THREE.Scene, cam: THREE.Camera, shown: boolean, off?: () => boolean, /** it has to wait while this says so */ later?: Later, /** how many looks at each point the film takes that it will be drawn into */ samples = 0): Promise<void> => { const w = strokes(r, pc, what, scene, cam, samples); return shown && !pc ? pictures(w, off, later) : bits(w, off, later); };
+
+/** Programs and a stroke, for whoever or whatever comes into a scene later: on the card before anybody sees it. (What only waits in the page's memory for its first picture has gone to the disk by then, on a computer that is short of memory: two megabytes of a passer-by's shape took 0.1 to 0.3 seconds to come back, and the picture stood still for as long. The owner's laptop, 1 January.) */
+export const put = async (r: THREE.WebGLRenderer, pc: boolean, what: THREE.Object3D, scene?: THREE.Object3D | null, off?: () => boolean, later?: Later): Promise<void> => { let top = scene ?? what; while (top.parent) top = top.parent; if (!(top as THREE.Scene).isScene) return; const cam = new THREE.PerspectiveCamera(); await warm(r, pc, what, top as THREE.Scene, cam, undefined, false, [], undefined, off, later); if (!off?.()) await unseen(r, pc, what, top as THREE.Scene, cam, true, off, later); };
 
 let lamp: THREE.DirectionalLight | null = null;
 /** The programs of a light's shade can't be asked for, only drawing makes them: so whatever under `what` throws one gets a stroke in a small picture of that kind as well. */
