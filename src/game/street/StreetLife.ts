@@ -13,8 +13,8 @@ import { estimatedSpeech, PassingLine } from "../life/passingLine";
 import { byCast, resolveStreetLine, streetText, streetVoice, type Gender, type StreetVariety } from "./lines";
 import { emptyStreet, localStreetDay, recordHelp, recordStart } from "./memory";
 import {
-  drawChatter, drawMoment, momentDue, newStreetClock, randomWait, reschedule, STREET_WAIT,
-  streetContext, streetFree, tickStreetClock, type MomentDraw, type StreetSnapshot,
+  drawChatter, drawMoment, momentDue, newStreetClock, randomWait, reschedule, seekMoment, STREET_WAIT,
+  streetContext, streetFree, tickStreetClock, type MomentDraw, type Steps, type StreetSnapshot,
 } from "./schedule";
 import type { StreetChatter, StreetLine, StreetMoment } from "./types";
 import { STREET_WORDS } from "./words";
@@ -48,6 +48,8 @@ export interface StreetWorld {
   learner?(): GameCharacter;
   near(kind: StreetMoment["near"]): boolean;
   prepare(draw: Omit<MomentDraw, "bag">): (() => StreetActor) | undefined;
+  /** The same in small steps, where the looks through the town would hold up a picture. */
+  seek?(draw: Omit<MomentDraw, "bag">): Steps<(() => StreetActor) | undefined>;
   pairs(radius: number, allowEdge?: boolean): StreetPair[];
   anchor(person: StreetCharacter, allowEdge?: boolean): StreetAnchor | null;
   gender(person: StreetCharacter): Gender | undefined;
@@ -247,9 +249,9 @@ export class StreetLife {
     this.dialogue.update(dt, paused);
     if (!paused) this.updateActivity(dt);
     if (snapshot.town && snapshot.outdoors) this.world?.tick(dt);
-    if (this.runRequest(dt) || this.active || !this.canStart()) return;
-    if (momentDue(session.pace)) {
-      if (this.startMoment()) return;
+    if (this.runRequest(dt) || this.active || !this.canStart()) { this.search = null; return; }
+    if (this.search || momentDue(session.pace)) {
+      if (this.seekMoment() !== false) return;
       session.pace = reschedule(session.pace, false, Math.random);
     }
     if (this.chatterClock >= this.chatterDue && !this.overheard && !this.startChatter()) {
@@ -300,17 +302,40 @@ export class StreetLife {
     return !!s && streetFree(s) && !s.panel && !s.dialog && this.phoneWait <= 0;
   }
 
+  private search: Steps<MomentDraw | undefined> | null = null;
+  private found: (() => StreetActor) | undefined;
+  /** Somebody's place beside the learner takes many looks through the town: some of them with each picture (all in one was a stop of a
+   *  quarter of a second on a busy laptop). Undefined: still looking. */
+  private seekMoment(): boolean | undefined {
+    const world = this.world;
+    if (!world?.seek) return this.startMoment();
+    if (this.active || this.overheard || this.pinnedChatter || !this.canStart()) { this.search = null; return false; }
+    this.search ??= seekMoment(STREET_MOMENTS, memory(), today(), Math.random, function* (this: StreetLife, draw: Omit<MomentDraw, "bag">) {
+      if (!world.near(draw.moment.near)) return false;
+      return !!(this.found = yield* world.seek!(draw));
+    }.bind(this));
+    const from = performance.now();
+    for (let later = true; ; later = false) {
+      const step = this.search.next(later);
+      if (step.done) { this.search = null; return !!step.value && this.beginMoment(step.value, this.found); }
+      if (performance.now() - from > 3) return undefined;
+    }
+  }
+
   private startMoment(dev?: { id?: string; cast?: string }) {
     if (this.active || this.pinnedChatter || !this.canStart()) return false;
     let place: (() => StreetActor) | undefined;
-    const day = today();
-    const next = drawMoment(STREET_MOMENTS, memory(), day, Math.random, (draw) => {
+    const next = drawMoment(STREET_MOMENTS, memory(), today(), Math.random, (draw) => {
       if (!this.world) return true;
       if (!this.world.near(draw.moment.near)) return false;
       place = this.world.prepare(draw);
       return !!place;
     }, dev);
-    if (!next) return false;
+    return !!next && this.beginMoment(next, place);
+  }
+
+  private beginMoment(next: MomentDraw, place: (() => StreetActor) | undefined) {
+    const day = today();
     this.clearChatter();
     const { moment, cast } = next;
     const st = useStore.getState();

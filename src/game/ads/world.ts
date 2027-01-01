@@ -40,7 +40,7 @@ interface ReadingFrame extends ReadingViewport {
 
 export async function loadTownAds(scene: THREE.Scene, halt: () => void, active: () => boolean) {
   const ads = await loadAds();
-  if (active()) return new TownAds(ads, scene, halt);
+  if (active()) return new TownAds(ads, scene, halt, true);
 }
 
 export class TownAds {
@@ -69,7 +69,7 @@ export class TownAds {
   private reading?: { board: AdBoard; camera: THREE.PerspectiveCamera; elapsed: number; zone: string };
   private readingSpot: string | null = null;
 
-  constructor(ads: readonly Ad[], scene: THREE.Scene, private halt: () => void) {
+  constructor(ads: readonly Ad[], scene: THREE.Scene, private halt: () => void, inSteps = false) {
     this.byId = new Map(ads.map((ad) => [ad.id, ad]));
     this.rotation = new AdRotation(ads, useStore.getState().progress.adsSeen, (value) => {
       useStore.getState().updateProgress((progress) => { progress.adsSeen = value; });
@@ -77,7 +77,7 @@ export class TownAds {
     const mounts = AD_SPOTS.filter(({ kind }) => kind !== "radio" && kind !== "truck");
     this.atlases = boardTextureSizes(mounts).map(({ width, height }) => new BoardAtlas(width, height, 1));
     this.boards = mounts.map((spot, index) => {
-      const board = new AdBoard(spot, this.atlases[index], 0);
+      const board = new AdBoard(spot, this.atlases[index], 0, inSteps);
       scene.add(board.mesh);
       return board;
     });
@@ -106,7 +106,11 @@ export class TownAds {
     if (zone !== this.zone) {
       this.zone = zone;
       this.nextObserve = 0;
-      for (const board of this.boards) board.mesh.visible = board !== this.banner && !!board.ad && this.inZone(board);
+      for (const board of this.boards) board.mesh.visible = board !== this.banner && board.printed && this.inZone(board);
+    }
+    for (const board of this.boards) if (board.work(3)) {
+      board.mesh.visible = board.printed && this.inZone(board);
+      break;
     }
     if (planeAllowed && this.plane.due(this.time)) {
       const ad = this.rotation.choose(PLANE_SPOT, this.time);
@@ -150,7 +154,7 @@ export class TownAds {
       if (board !== this.banner && (!board.ad || this.rotation.expired(board.spot.id, this.time))) {
         const selected = this.rotation.choose(board.spot, this.time);
         board.set(selected);
-        board.mesh.visible = !!selected;
+        board.mesh.visible = board.printed;
       }
       const near = distance <= (board === this.banner ? 45 : (board.spot.distance ?? 5) + 2);
       this.rotation.observe(board.spot.id, true, near, this.time);
@@ -326,7 +330,7 @@ export class TownAds {
         if (existing && ad.subject !== "tomas") this.clear(existing);
         if (!this.rotation.place(board.spot, ad, this.time)) return false;
         board.set(ad);
-        board.mesh.visible = board !== this.banner && this.inZone(board);
+        board.mesh.visible = board !== this.banner && board.printed && this.inZone(board);
         return true;
       },
       open: (adId: string) => this.open(this.byId.get(adId)),

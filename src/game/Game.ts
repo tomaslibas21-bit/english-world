@@ -1286,8 +1286,13 @@ export class Game implements GameApi {
   enterZone(id: string, spawn?: { x: number; z: number; rot: number }, instant = false, via?: "in" | "out", onEntered?: () => void, arrivalHold?: number, skipSave = false) {
     if (this.disposed || this.enteringFirstExterior) return;
     if (id === CAVE_ZONE && !this.caveZone) return this.openCave(PREFERRED_COVE_DOOR, spawn, instant, false, onEntered);
-    const z = this.getZone(id);
-    if (!z || (!instant && this.transitioning)) return;
+    if (!instant && this.transitioning) return;
+    // The realistic look has rooms of its own. The game's, which gives them their walls and their people, is built in the dark before them:
+    // it takes 0.15 to 0.4 seconds, and for so long one stood frozen before the door.
+    const later = !instant && id !== "town" && !this.zones.has(id) && !!this.cinematic?.room(id);
+    let z!: ZoneState;
+    const built = () => { const zone = this.getZone(id); if (zone) z = zone; return !!zone; };
+    if (!later && !built()) return;
     this.leaveBench();
     if (id !== CAVE_ZONE) this.caveTravel.cancel();
     this.arcade?.forgetReturn();
@@ -1427,7 +1432,7 @@ export class Game implements GameApi {
       if (!skipSave && !indoor && inSlateCove(sp.x, sp.z)) this.coveArt.load(this.town.group);
     };
     const enter = () => { doIt(); onEntered?.(); };
-    if (!z.interior && this.initialDrawn && this.firstExteriorAt === undefined) {
+    if (!later && !z.interior && this.initialDrawn && this.firstExteriorAt === undefined) {
       if (this.transitioning) return;
       this.enteringFirstExterior = true;
       this.fadeThen(async () => {
@@ -1444,7 +1449,11 @@ export class Game implements GameApi {
       }, arrivalHold === undefined ? 320 : 0, arrivalHold);
     } else if (arrivalHold !== undefined) this.fadeThen(enter, 0, arrivalHold);
     else if (instant) enter();
-    else if (this.cinematic && (id === "town" || this.cinematic.room(id))) this.fadeThen(async () => { await this.behindDark(this.cinematic?.prepare(id), id === "town" ? 25000 : 9000); if (!this.disposed) enter(); });
+    else if (this.cinematic && (id === "town" || this.cinematic.room(id))) this.fadeThen(async () => {
+      const ready = this.behindDark(this.cinematic?.prepare(id), id === "town" ? 25000 : 9000);
+      if (later) { await new Promise((ok) => setTimeout(ok, 0)); if (this.disposed || !built()) return; }
+      await ready; if (!this.disposed) enter();
+    });
     else this.fadeThen(enter);
   }
 
@@ -2858,8 +2867,7 @@ export class Game implements GameApi {
   }
 
   private enterDoor(loc: string, onEntered?: () => void) {
-    const it = getInterior(loc);
-    if (!it) return;
+    if (!INTERIOR_IDS.includes(loc)) return; // (asking for the room itself would build it here, before the door: enterZone)
     this.enterZone(loc, undefined, false, "in", onEntered);
   }
 
@@ -3985,9 +3993,11 @@ export class Game implements GameApi {
     this.pathT = 0;
   }
 
+  private nextDoor: string | null = null;
   /** The beacon over the objective's door or person; for someone talked to across a counter (a spot of their own), it
    *  stays over them and its ring lies on that spot, where the trail ends. */
-  private showBeacon(tgt: { kind: string; x: number; z: number; person?: { x: number; z: number } } | null) {
+  private showBeacon(tgt: { kind: string; id?: string; x: number; z: number; person?: { x: number; z: number } } | null) {
+    this.nextDoor = tgt?.kind === "door" && tgt.id ? tgt.id : null;
     // In the small hall the beam over the exit sits between the lens and the open book.
     // The exit keeps its normal prompt, map marker and guided route.
     if (!tgt || (this.zone.id === "town-hall" && tgt.kind === "exit")) { this.guidance.setBeacon(null); return; }
@@ -4218,6 +4228,7 @@ export class Game implements GameApi {
       tour: () => null, finder: () => this.quests.aim(), spots: () => this.quests.spots,
       cocos: () => null,
       gift: () => { const g = this.keepsake.view(); return g ? { ...g, close: false } : null; },
+      bound: () => this.autoPath?.length ? (this.autoTarget?.kind === "door" && this.autoTarget.id ? { id: this.autoTarget.id, sure: true } : null) : this.nextDoor ? { id: this.nextDoor, sure: false } : null,
       friend: () => this.zone.id === "town" ? this.meeting?.person() ?? null : null,
       strangers: () => this.streetWorld.strangers,
       call: () => { const s = this.session?.active ? this.session.sit : null, { conv } = useStore.getState(); return !s || !isCall(s) ? null : { kind: s.mode === "video" ? "phone" as const : "call" as const, who: [s.npc, ...(s.npcs ?? [])].map((id) => ({ id, name: NPCS[id]?.name ?? "" })), voice: conv.speaking !== null ? conv.npcId : null }; },
@@ -4236,6 +4247,7 @@ export class Game implements GameApi {
       if (signal.aborted) { c.dispose(); return; }
       this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
       veil.step(0.45);
+      this.streetWorld.rehearse();
       await c.rehearse((k) => veil.step(0.45 + k * 0.25), film?.there);
       if (signal.aborted) return;
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;
@@ -4310,9 +4322,12 @@ export class Game implements GameApi {
       if (this.disposed || this.transitioning || this.zone.id !== "town") return;
       const p = this.player.root.position;
       if (Math.hypot(p.x - x, p.z - z) > 10) return;
+      const prefetch = () => prefetchSituations(SITUATIONS.filter((sit) => sit.location === id).map((sit) => sit.id));
+      // (the realistic look has rooms of its own. The game's is built in the dark before them, not while one walks past its door: enterZone)
+      if (this.cinematic?.room(id)) { if (INTERIOR_IDS.includes(id)) prefetch(); return; }
       const zone = this.getZone(id);
       if (!zone) return;
-      prefetchSituations(SITUATIONS.filter((sit) => sit.location === id).map((sit) => sit.id));
+      prefetch();
       if (zone.interior?.wild) return;
       // The room has its own lights and no town fog. Warm that program variant before opening the door.
       const lighting = new THREE.Scene();

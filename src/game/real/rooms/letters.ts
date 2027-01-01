@@ -13,8 +13,8 @@ export const sign = (t: string) => t;
 export const boardText = (t: string): string[] => [t];
 
 type G = CanvasRenderingContext2D;
-/** Writes `t` as large as fits into `w`, at most `px` high. */
-import { houseWord } from "../maple/in-words"; export function fit(g: G, t: string, x: number, y: number, w: number, px: number, font: string, wt = "") { t = houseWord(t); /* Maple Harbor */ let q = px; do { g.font = `${wt} ${q}px ${font}`; q *= 0.96; } while (g.measureText(t).width > w && q > 1); g.fillText(t, x, y); return q; }
+/** Writes `t` as large as fits into `w`, at most `px` high. (In steps of 4 %, but how many it takes is worked out: each size that is tried is a new font for the browser, which cost a room a quarter of a second.) */
+import { houseWord } from "../maple/in-words"; export function fit(g: G, t: string, x: number, y: number, w: number, px: number, font: string, wt = "") { t = houseWord(t); /* Maple Harbor */ let q = px; for (;;) { g.font = `${wt} ${q}px ${font}`; const W = g.measureText(t).width; q *= 0.96; if (W <= w || q <= 1) break; q *= 0.96 ** Math.max(0, Math.ceil(Math.log(w / W) / Math.log(0.96) - 1.001)); } g.fillText(t, x, y); return q; }
 /** Rubs small gaps into what was drawn, as chalk leaves them. */
 function rub(g: G, w: number, h: number, seed: number) { const r = rng(seed); g.save(); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < (w * h) / 110; i++) { g.fillStyle = `rgba(0,0,0,${0.12 + r() * 0.5})`; const s = 0.6 + r() * 1.9; g.fillRect(r() * w, r() * h, s, s); } g.restore(); }
 /** A slate with the menu in chalk: "name|price" a line, a line without a name is a heading for the prices. */

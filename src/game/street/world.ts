@@ -11,7 +11,7 @@ import { Pigeons } from "../pigeons";
 import { floorY, poolAt, SEA_LEVEL, SHORE } from "../water";
 import { PARK, ROADS, SIDEWALK, SQUARE } from "../world/layout";
 import { rand, type Colliders } from "../world/util";
-import type { MomentDraw } from "./schedule";
+import type { MomentDraw, Steps } from "./schedule";
 import { STREET_PHONE_CARD_BOTTOM, type StreetActor, type StreetCharacter, type StreetPair, type StreetWorld } from "./StreetLife";
 import { CARRY_PROPS, disposeStreetGeometry, DROP_PROPS, GROUND_PROPS, makeFruit, makeStreetDog, makeStreetProp, WIND_PROPS } from "./props";
 import type { StreetCast, StreetMoment } from "./types";
@@ -89,6 +89,33 @@ export class TownStreet implements StreetWorld {
   learner() { return this.player(); }
   boardVisible(bounds: THREE.Box3, feet: THREE.Vector3) { return !boardBlocksView(bounds, this.camera.position, feet); }
 
+  /** The realistic look has one of its townspeople where the game's own figure would stand (real/town/strangers.ts), and nobody sees this one:
+   *  one body does for all who come. It is made while the town is loading; a new one for each was a stop of up to half a second. */
+  private own1: GameCharacter | null = null;
+  private lent = false;
+  rehearse() { this.own1 ??= createCharacter(walkerLook(true, rand(7))); }
+  body(look: Look): GameCharacter {
+    if (!this.eye() || !this.own1 || this.lent) return createCharacter(look);
+    this.lent = true;
+    (this.own1 as { height: number }).height = 1.75 * (look.height ?? 1);
+    return this.own1;
+  }
+  /** Whoever had it has gone: it is as it was. False: it was one of their own. */
+  back(body: GameCharacter) {
+    if (body !== this.own1) return false;
+    this.lent = false;
+    body.talkPose?.interrupt();
+    body.talkPose = undefined;
+    body.watch = null;
+    (body as { talking?: number }).talking = 0;
+    body.handsOccupied = false;
+    body.gripHand?.("R", false);
+    body.clearHands?.();
+    body.setAnim("idle");
+    body.root.userData = {};
+    return true;
+  }
+
   private nearWater(x: number, z: number) {
     return z - SHORE.top <= 40 || !!poolAt(x, z);
   }
@@ -150,11 +177,29 @@ export class TownStreet implements StreetWorld {
   }
 
   prepare(draw: Omit<MomentDraw, "bag">) {
-    this.camera.updateMatrixWorld();
+    const steps = this.seek(draw);
+    for (;;) { const step = steps.next(); if (step.done) return step.value; }
+  }
+
+  *seek(draw: Omit<MomentDraw, "bag">): Steps<(() => TownActor) | undefined> {
     const player = this.player(), p = player.root.position;
-    const heading = player.root.rotation.y;
-    const forward = this.camera.getWorldDirection(this.cameraForward);
-    const yaw = Math.hypot(forward.x, forward.z) < 0.05 ? heading : Math.atan2(forward.x, forward.z);
+    const cameraRight = new THREE.Vector3(), eye = new THREE.Vector3();
+    let heading = 0, yaw = 0, playerHalfWidth = 0;
+    let playerHead!: ReturnType<TownStreet["project"]>, playerFeet!: ReturnType<TownStreet["project"]>;
+    // (they walk on while the place is looked for)
+    const stand = () => {
+      this.camera.updateMatrixWorld();
+      heading = player.root.rotation.y;
+      const forward = this.camera.getWorldDirection(this.cameraForward);
+      yaw = Math.hypot(forward.x, forward.z) < 0.05 ? heading : Math.atan2(forward.x, forward.z);
+      playerHead = this.project(p.clone().addScaledVector(up, player.height * 1.03));
+      playerFeet = this.project(p);
+      const playerCenter = p.clone().addScaledVector(up, player.height * 0.6);
+      cameraRight.setFromMatrixColumn(this.camera.matrixWorld, 0);
+      playerHalfWidth = this.project(playerCenter.clone().addScaledVector(cameraRight, 0.4)).x - this.project(playerCenter).x;
+      eye.copy(p).addScaledVector(up, 1.45);
+    };
+    stand();
     const { prop } = draw.cast;
     const drop = !!prop && DROP_PROPS.includes(prop) && draw.scriptName !== "familiar";
     const wind = !!prop && WIND_PROPS.includes(prop) && draw.scriptName !== "familiar";
@@ -163,12 +208,6 @@ export class TownStreet implements StreetWorld {
     const top = this.phoneCardAtTop() ? STREET_PHONE_CARD_BOTTOM : 1 / 3;
     const look = seededLook(draw, this.playerTop());
     const height = 1.75 * (look.height ?? 1);
-    const playerHead = this.project(p.clone().addScaledVector(up, player.height * 1.03));
-    const playerFeet = this.project(p);
-    const playerCenter = p.clone().addScaledVector(up, player.height * 0.6);
-    const cameraRight = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-    const playerHalfWidth = this.project(playerCenter.clone().addScaledVector(cameraRight, 0.4)).x - this.project(playerCenter).x;
-    const eye = p.clone().addScaledVector(up, 1.45);
     const walkers = [...this.ambient.walkerRoots, ...Array.from(this.departures.keys(), (actor) => actor.person.root)];
     const inFront = (point: THREE.Vector3) => {
       const dx = point.x - p.x, dz = point.z - p.z;
@@ -194,11 +233,21 @@ export class TownStreet implements StreetWorld {
     };
     const fitsThing = (at: THREE.Vector3, high: number) => inFront(at) && openSpot(at, 0.22) && inFrame(at.clone().addScaledVector(up, high), 0.055);
 
-    let best: { place: Placement; score: number } | undefined;
+    let best: { place: Placement; score: number } | undefined, late = false;
+    // (they come straight to where they stop, so their place is as good as that)
+    const plain = !drop && draw.moment.kind !== "arc";
     for (const distance of [4.25, 4.8, 5.5, 6.3, 7.1, 7.95]) {
       for (const side of [0.28, -0.28, 0.43, -0.43, 0.59, -0.59, 0.73, -0.73, 0.9, -0.9, 1.08, -1.08, 1.25, -1.25, 0.14, -0.14, 0]) {
+        if ((yield) === true) { stand(); late = !!best; }
         const angle = yaw + side;
         const at = this.point(p.x + Math.sin(angle) * distance, p.z + Math.cos(angle) * distance);
+        const outlook = (stop: THREE.Vector3) => {
+          const preferred = sidewalkDistance(at.x, at.z) < SIDEWALK + 0.35 || inside(at.x, at.z, SQUARE) || inside(at.x, at.z, PARK) || at.z < SHORE.top + 13;
+          const head = this.project(stop.clone().addScaledVector(up, height));
+          return (preferred ? 1 : 0) - Math.abs(Math.abs(head.x - 0.5) - 0.23) * 5 - Math.abs(distance - 5.3) * 0.2;
+        };
+        // What cannot be better than the best so far needs no look at all: each is two dozen through the whole town.
+        if (best && plain && outlook(at) <= best.score) continue;
         if (!fitsActor(at)) continue;
         let place: Placement = { start: at, stop: at };
 
@@ -229,13 +278,11 @@ export class TownStreet implements StreetWorld {
             .find((point) => fitsThing(point, easel ? 1.08 : 0.45));
           if (!place.object) continue;
         }
-        const preferred = sidewalkDistance(at.x, at.z) < SIDEWALK + 0.35 || inside(at.x, at.z, SQUARE) || inside(at.x, at.z, PARK) || at.z < SHORE.top + 13;
-        const head = this.project(place.stop.clone().addScaledVector(up, height));
-        const score = (preferred ? 1 : 0) - Math.abs(Math.abs(head.x - 0.5) - 0.23) * 5 - Math.abs(distance - 5.3) * 0.2;
+        const score = outlook(place.stop);
         if (!best || score > best.score) best = { place, score };
       }
     }
-    if (!best) return undefined;
+    if (!best || (late && !(fitsActor(best.place.start) && fitsActor(best.place.stop)))) return undefined;
     const place = best.place;
     return () => {
       const actor = new TownActor(this, this.group, draw, place, player, look);
@@ -425,7 +472,7 @@ class TownActor implements StreetActor, Stranger {
     this.lostDog = !!place.dog;
     this.gift = moment.kind === "arc" && !!id && ["coffee_cup", "postcard", "pie", "bracelet", "fruit_cup"].includes(id);
     this.twoHanded = !!id && (CARRY_PROPS.includes(id) || id === "guitar" || id === "small_guitar");
-    this.person = createCharacter(look);
+    this.person = world.body(look);
     this.person.root.userData.streetGender = cast.gender;
     this.person.root.position.copy(place.start);
     this.person.root.rotation.y = this.shore ? Math.PI : this.drop ? bearing(place.start, place.stop) : bearing(place.start, this.player.root.position);
@@ -629,6 +676,6 @@ class TownActor implements StreetActor, Stranger {
     }
     disposeStreetGeometry(this.stage);
     this.person.root.removeFromParent();
-    this.person.dispose?.();
+    if (!this.world.back(this.person)) this.person.dispose?.();
   }
 }
