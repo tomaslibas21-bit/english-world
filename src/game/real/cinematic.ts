@@ -3,6 +3,7 @@
 // stand and the townspeople about; and so are the rooms that are ready (rooms/index.ts, rooms/inside.ts). In the other rooms, in
 // rides and games, and in every other style, nothing changes: this only takes over the drawing of a frame, never the
 // game's own state.
+import "./hypot"; /* (before all others) */
 import * as THREE from "three";
 import { Boards, type BoardSource } from "./town/boards";
 import { AFAR, Folk, type Spot } from "./folk";
