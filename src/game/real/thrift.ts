@@ -8,6 +8,18 @@ import { clearWaiting, still } from "./squeeze";
 export const THRIFT = { on: false, /** a phone */ phone: false };
 /** A picture, tried three times, or an error, also when the line has come to a standstill (line.ts). A late picture has no owner. */
 export async function loadPicture(url: string, fresh = false): Promise<THREE.Texture> {
+  if (BESIDE && THRIFT.on && !THRIFT.phone && PEOPLE.test(url)) try { return await ofPeople(url); } catch (e) { console.warn("beside", url, e); }
+  return element(url, fresh);
+}
+/** People's faces, skins, hair and clothes: they come while one walks past, and each was unpacked on the page at the first picture that wanted it. Here they come finished (`unpackedBeside`), turned over as they are wanted (`flipY`).
+ *  Some are kept for the whole visit: should the card lose everything, they come back out of their file, as before. */
+const PEOPLE = /\/real\/(cast|folk)\/[^/?#]+\.webp/;
+async function ofPeople(url: string): Promise<THREE.Texture> {
+  const got = await fetchFile(url); if (!got.ok) throw new Error("no picture " + url); const t = await unpackedBeside(await got.blob(), true); let away = false;
+  const again = () => { const im = new Image(); im.onload = () => { if (away) return; (t.source as { data: unknown }).data = im; t.flipY = true; t.needsUpdate = true; }; im.src = url; }; kept.add(again); t.addEventListener("dispose", () => { away = true; kept.delete(again); }); return t;
+}
+/** …as an <img>: whoever wants to can read it. */
+async function element(url: string, fresh: boolean): Promise<THREE.Texture> {
   for (let i = 0; ; i++) {
     let still = false;
     try {
@@ -36,7 +48,7 @@ export async function pictureBeside(url: string, over = true, fresh = false): Pr
   if (BESIDE && THRIFT.on && !THRIFT.phone) try {
     const got = await fetchFile(url); if (!got.ok) throw new Error("no picture " + url); return await unpackedBeside(await got.blob(), over);
   } catch (e) { console.warn("beside", url, e); }
-  const t = await loadPicture(url, fresh); t.flipY = over; return t;
+  const t = await element(url, fresh); t.flipY = over; return t;
 }
 /** Three clamps to MAX_SAMPLES, but multisampling may be absent specifically for RGBA16F. */
 export function halfSamples(r: THREE.WebGLRenderer, requested: number) {
