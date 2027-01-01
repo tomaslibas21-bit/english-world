@@ -292,7 +292,9 @@ export class Game implements GameApi {
   } | null = null;
   private walkRevision = 0;
   private zoneRevision = 0;
-  private walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0, personWait: 0 };
+  private walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0, personWait: 0, again: 0 };
+  /** the piece of the way they are on: where it began and where it goes */
+  private walkLeg: { to: [number, number] | null; x: number; z: number } = { to: null, x: 0, z: 0 };
   private lastBlockedTap = -Infinity;
   private clock = new THREE.Clock();
   private t = 0;
@@ -2675,7 +2677,7 @@ export class Game implements GameApi {
     const npc = target?.kind === "npc" ? this.npcs.find((n) => n.id === target.id) : undefined;
     if ((endX === x && endZ === z) || (npc && talkDist(npc, { x: endX, z: endZ }) < TALK_RANGE - 0.35)) this.autoTarget = target;
     else if (target?.guided) this.autoTarget = { kind: "point", guided: true };
-    this.walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0, personWait: 0 };
+    this.walkCheck = { time: 0, remaining: Infinity, carWait: 0, waited: 0, personWait: 0, again: 0 };
     this.stepOut = 0;
   }
 
@@ -5054,6 +5056,8 @@ export class Game implements GameApi {
           }
         } else {
           want.set(tx - p.x, 0, tz - p.z).normalize();
+          const ahead = { x: p.x + want.x * 0.75, z: p.z + want.z * 0.75 };
+          if (this.walkLeg.to !== this.autoPath[0]) this.walkLeg = { to: this.autoPath[0], x: p.x, z: p.z };
           let remaining = d;
           for (let i = 1; i < this.autoPath.length; i++) {
             const [ax, az] = this.autoPath[i - 1], [bx, bz] = this.autoPath[i];
@@ -5090,6 +5094,15 @@ export class Game implements GameApi {
                 : (nx: number, nz: number) => !this.zone.colliders.blocked(nx, nz, 0.38);
               const dodge = blockers.length ? avoidPeopleInWay(p.x, p.z, want.x, want.z, blockers, canStep) : null;
               if (dodge?.blocked) want.set(dodge.x, 0, dodge.z);
+              // (round somebody, and so off the planned way: straight on from here a table may stand in between)
+              else if (check.again < 6 && !this.swimming && this.wading.depth < 0.08) {
+                const { x: lx, z: lz } = this.walkLeg;
+                if (Math.abs((p.x - lx) * (tz - lz) - (p.z - lz) * (tx - lx)) > 0.5 * Math.hypot(tx - lx, tz - lz)) {
+                  check.again++;
+                  this.walkLeg = { to: this.autoPath[0], x: p.x, z: p.z };
+                  if (this.replanWalk(p.x, p.z)) check.time = 0;
+                }
+              }
               if (check.time === 0) check.remaining = remaining;
               check.time += dt;
               if (check.time >= 0.8) {
@@ -5099,7 +5112,10 @@ export class Game implements GameApi {
                     want.set(0, 0, 0);
                   } else if (!nearNpc && dodge?.blocked && check.personWait < 5) {
                     check.personWait += check.time;
-                    this.replanAroundPeople(p.x, p.z, blockers);
+                    if (blockers.length) this.replanWalk(p.x, p.z, blockers);
+                  } else if (!nearNpc && check.again < 6 && !this.swimming && this.wading.depth < 0.08 && this.replanWalk(p.x, p.z, [ahead])) {
+                    // (up against something the plan led past: another way, as if that took more room)
+                    check.again++;
                   } else {
                     const wasGuided = !nearNpc && !!this.autoTarget?.guided;
                     if (!nearNpc) this.autoTarget = null;
@@ -5111,6 +5127,7 @@ export class Game implements GameApi {
                   }
                 } else {
                   check.personWait = 0;
+                  check.again = Math.max(0, check.again - 0.25);
                 }
                 check.time = 0;
               }
@@ -5364,8 +5381,9 @@ export class Game implements GameApi {
     return out;
   }
 
-  private replanAroundPeople(px: number, pz: number, people: BlockingPerson[]) {
-    if (!this.autoPath?.length || !people.length) return false;
+  /** The way from where they are now, round whoever stands in it. */
+  private replanWalk(px: number, pz: number, people: BlockingPerson[] = []) {
+    if (!this.autoPath?.length) return false;
     const [gx, gz] = this.autoPath.at(-1)!;
     const nav = this.zone.nav;
     const prev = nav.dynamicObstacles;
