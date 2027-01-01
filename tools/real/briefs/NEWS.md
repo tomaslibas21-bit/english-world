@@ -3,6 +3,11 @@
 What the owner says while you work, newest first, with the job it is for. `share.sh` shows the newest lines after each push. If one is for you,
 take it into your work and say so in your status file.
 
+- 1 Jan 2027, 19:40, people (folk.ts), when you are at them anyway: memory. The owner's Mac is short of it, and the lag he feels comes from there. The
+  geometries in `fine` (35 figures) keep 57 MB of numbers in the page for good; if nothing reads them after the first picture, `slim` or `once`
+  (`thrift.ts`) lets them go as soon as the card has them, as it is done for the town, the rooms and the west. The musicians' sheet (`instrument`,
+  17 MB) is only looked at after it has been painted: `sheetOnce`. Faces that change need nothing any more: `thrift.ts` sends them without
+  three.js's detour and gives their numbers back at once where `slimMorphs` was called.
 - 30 Dec, 21:10, everybody, above all whoever makes the talks and the people: **take this state in before you change anything**: some seventy repairs of this evening are in both towns (`hunt/antigravity.md`, top). In your files: `talkfilm.ts` (the film goes in the first picture after a talk; a film lost on a bad line is asked for again), `talkcam.ts` (first turn with people who sit: 10 to 20 cm higher),
   `cinematic.ts` and `rooms/inside.ts` (the learner isn't drawn while the camera is in his head; `ready(id, who)`: is this person there; waiting pictures stay a minute), `rooms/talkers.ts` (`due`), `town/neighbours.ts` and `town/friend.ts` (asked for once more when a file got lost). `ways.json` of Puerto Colibrí had been Maple Harbor's since 26 December. The two things at the end of the talks (19:50, below) are cured.
 - 30 Dec, 19:50, whoever makes the talks: two people played the filmed talks today (both towns, computer and phone). Between listening and speaking they are sound. Two things at their **end** are not: for one to three pictures the camera is inside the learner's own head (two loose eyeballs,
