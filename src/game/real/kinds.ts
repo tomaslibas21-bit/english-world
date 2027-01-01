@@ -2,6 +2,7 @@
 // every change it works out the whole description of the program anew and looks it up, forty times a picture on a full street. Here each sort's own notes are put away and taken out again.
 import * as THREE from "three";
 import { coming, waits } from "./shaders/pieces";
+import { drawing } from "./thrift";
 
 /** What three.js (r186) notes about a material's program (WebGLRenderer `getProgram`, `updateCommonMaterialProperties`). */
 const NOTES = ["outputColorSpace", "batching", "batchingColor", "instancing", "instancingColor", "instancingMorph", "skinning", "morphTargets", "morphNormals", "morphColors", "morphTargetsCount", "numClippingPlanes", "numIntersection", "vertexAlphas", "vertexTangents", "toneMapping", "needsLights", "lightsStateVersion", "environment", "fog", "envMap", "envMapRotation", "lightProbeGrid", "currentProgram", "uniformsList"] as const;
@@ -21,6 +22,6 @@ export function sorts(r: THREE.WebGLRenderer) {
       if (k.of !== N.uniforms || k.state !== m.version) { k.all.clear(); k.of = N.uniforms; k.state = m.version; }
       if (N.currentProgram && N.__version === m.version) { const own: Notes = k.all.get(k.sort) ?? {}; for (const n of NOTES) own[n] = N[n]; k.all.set(k.sort, own); } const mine = k.all.get(sort); if (mine) for (const n of NOTES) N[n] = mine[n]; k.sort = sort;
     }
-    was.call(this, cam, scene, g, m, o, group);
+    if (bend) drawing(g); was.call(this, cam, scene, g, m, o, group); if (bend) drawing(null);
   } as Direct;
 }

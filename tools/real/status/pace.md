@@ -115,3 +115,11 @@ His question was whether the dark is short behind every door now and whether the
 **"Take me there" gave up half way in about one of seven walks** ("The way is blocked", the version of 31 December as well): after going round a person it went straight for a far point and ran into the café's tables. `Game.ts`: off the line by more than half a metre it looks for a new way; stuck without a person in front of it for 0.8 s it looks for a way round what is there.
 
 **Memory of the page** (measured in the cloud, the card's part is a stand-in): lists of numbers 679 MB (half of it waits for a clean-up), its own objects 306, canvases 158, sound and the like 130, pictures kept by the browser 89. The two surf riders and their hair were 150 MB for as long as the page was open (`surf/body.ts`, end of `makeBody`): they go as soon as the card has them.
+
+**Less for the page to hold** (evening of 1 January; on his Mac the page needs about 130 MB less than at noon, the card's process 100 to 250 MB less, of 4.6 GB):
+
+- **Faces that change**: three.js writes all changes of a face into one long list when it is first drawn, 30 ms and 9 MB each, 27 faces in 78 seconds of walking. `thrift.ts` `halves` lays them out itself, half as long, and gives the lists back at once (`ArrayBuffer.transfer`; only what lies in one place, `alone`). Same numbers as three.js: `tests/real-faces.test.ts`.
+- **The west** keeps nothing any more: its shapes go once the card has them (`west/hook.ts` `slim`), the rock's numbers when all of it stands (`cenote.ts` `forgetRock`): 25 MB to 1.6.
+- In smaller steps: what the camera must not go through out west (`view.ts` `View.made`, 130 ms in one go on a slow computer), the rock, the swimmer's skin, a room's desks (`talkers.ts` `flats`).
+- Whole clean-ups come as often as before (about every 20 s while walking): the browser sets its limit by what is alive. What is left to gain: the town's people (`folk.ts` `fine`: 57 MB that could go once the card has them), the old town's shapes and sheets (70 MB), the helpers that make people (three, up to 120 MB each while they work).
+
