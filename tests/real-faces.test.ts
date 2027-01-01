@@ -4,7 +4,7 @@ import { THRIFT, drawing, thinMorphs } from "../src/game/real/thrift";
 
 // What three.js (r186, WebGLMorphtargets.update) does with a shape that changes when it is drawn for the first time.
 function asThree(g: THREE.BufferGeometry, max = 16384) {
-  const P = g.morphAttributes.position!, N = g.morphAttributes.normal, per = N ? 2 : 1; let width = g.attributes.position.count * per, height = 1; if (width > max) { height = Math.ceil(width / max); width = max; }
+  const P = g.morphAttributes.position as THREE.BufferAttribute[], N = g.morphAttributes.normal as THREE.BufferAttribute[] | undefined, per = N ? 2 : 1; let width = g.attributes.position.count * per, height = 1; if (width > max) { height = Math.ceil(width / max); width = max; }
   const buffer = new Float32Array(width * height * 4 * P.length), t = new THREE.DataArrayTexture(buffer as never, width, height, P.length), v = new THREE.Vector4(); t.type = THREE.FloatType; t.needsUpdate = true;
   P.forEach((p, i) => { const n = N?.[i], at = width * height * 4 * i; for (let j = 0; j < p.count; j++) { const k = at + j * per * 4; v.fromBufferAttribute(p, j); buffer[k] = v.x; buffer[k + 1] = v.y; buffer[k + 2] = v.z; if (n) { v.fromBufferAttribute(n, j); buffer[k + 4] = v.x; buffer[k + 5] = v.y; buffer[k + 6] = v.z; } } });
   const im = t.image as unknown as { data: Uint16Array | null }, sent = Uint16Array.from(im.data!); t.onUpdate!(t); return { sent, left: im.data, type: t.type };

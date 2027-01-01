@@ -4,6 +4,7 @@
 import type { Vector3 } from "three";
 import { trunks } from "./green/trunks";
 import type { Kit } from "./kit";
+import { atOnce } from "./turns";
 
 type Piece = Kit["pieces"][number];
 const AIRY = new Set(["mark", "trunk", "bark", "soil", "rubber"]), G = 2;
@@ -37,12 +38,15 @@ const cell = (v: number, o: number, m: number) => Math.min(m - 1, Math.max(0, Ma
 export class View {
   /** posts, columns and trunks: x, z, radius, height */
   readonly posts: [number, number, number, number][] = []; /** thinner ones, too: they matter only before a face in a talk */ private slim: [number, number, number, number][] = []; /** the sides of square ones: only for the view out of the learner's own eyes */ private bars: [number, number, number, number][] = [];
-  private t: Float32Array; private from: Int32Array; private list: Int32Array; private seen: Int32Array; private n = 0; private w: number; private h: number;
-  constructor(kits: Iterable<Kit>, private x0 = -120, private z0 = -96, x1 = 190, z1 = 104) {
-    const w = (this.w = Math.ceil((x1 - x0) / G)), h = (this.h = Math.ceil((z1 - z0) / G)), P: Piece[] = []; let n = 0; for (const k of kits) for (const p of k.pieces) { if (p.o.gone) continue; if (broad(p)) { P.push(p); n += p.idx.length / 3; } const q = post(p); if (q && !this.posts.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.12)) this.posts.push(q); if (!q) { const s = post(p, 0.05); if (s) this.slim.push(s); else { const b = side(p); if (b) this.bars.push(b); } } }
-    this.posts.push(...trunks()); const t = (this.t = new Float32Array(n * 9)); let o = 0; for (const p of P) for (const i of p.idx) { t[o++] = p.pos[i * 3]; t[o++] = p.pos[i * 3 + 1]; t[o++] = p.pos[i * 3 + 2]; }
-    const each = (f: (c: number, i: number) => void) => { for (let i = 0; i < n; i++) { const a = i * 9, [j0, j1, k0, k1] = this.span(Math.min(t[a], t[a + 3], t[a + 6]), Math.max(t[a], t[a + 3], t[a + 6]), Math.min(t[a + 2], t[a + 5], t[a + 8]), Math.max(t[a + 2], t[a + 5], t[a + 8])); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) f(k * w + j, i); } };
-    const from = (this.from = new Int32Array(w * h + 1)); each((c) => from[c + 1]++); for (let c = 0; c < w * h; c++) from[c + 1] += from[c]; const at = from.slice(), list = (this.list = new Int32Array(from[w * h])); each((c, i) => { list[at[c]++] = i; }); this.seen = new Int32Array(n);
+  private t!: Float32Array; private from!: Int32Array; private list!: Int32Array; private seen!: Int32Array; private n = 0; private w: number; private h: number;
+  constructor(kits: Iterable<Kit> | null, private x0 = -120, private z0 = -96, x1 = 190, z1 = 104) { this.w = Math.ceil((x1 - x0) / G); this.h = Math.ceil((z1 - z0) / G); if (kits) atOnce(this.fill(kits)); }
+  /** The same with pauses: out west these are 370,000 triangles. */
+  static *made(kits: Iterable<Kit>, x0: number, z0: number, x1: number, z1: number): Generator<void, View> { const v = new View(null, x0, z0, x1, z1); yield* v.fill(kits); return v; }
+  private *fill(kits: Iterable<Kit>): Generator<void, void> {
+    const { w, h } = this, P: Piece[] = []; let n = 0, done = 0; for (const k of kits) for (const p of k.pieces) { if (++done % 400 === 0) yield; if (p.o.gone) continue; if (broad(p)) { P.push(p); n += p.idx.length / 3; } const q = post(p); if (q && !this.posts.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.12)) this.posts.push(q); if (!q) { const s = post(p, 0.05); if (s) this.slim.push(s); else { const b = side(p); if (b) this.bars.push(b); } } }
+    this.posts.push(...trunks()); const t = (this.t = new Float32Array(n * 9)); let o = 0, rest = 0; for (const p of P) { for (const i of p.idx) { t[o++] = p.pos[i * 3]; t[o++] = p.pos[i * 3 + 1]; t[o++] = p.pos[i * 3 + 2]; } if (o - rest > 150000) { rest = o; yield; } } yield;
+    const each = function* (this: View, f: (c: number, i: number) => void): Generator<void, void> { for (let i = 0; i < n; i++) { if (i % 20000 === 19999) yield; const a = i * 9, [j0, j1, k0, k1] = this.span(Math.min(t[a], t[a + 3], t[a + 6]), Math.max(t[a], t[a + 3], t[a + 6]), Math.min(t[a + 2], t[a + 5], t[a + 8]), Math.max(t[a + 2], t[a + 5], t[a + 8])); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) f(k * w + j, i); } }.bind(this);
+    const from = (this.from = new Int32Array(w * h + 1)); yield* each((c) => { from[c + 1]++; }); for (let c = 0; c < w * h; c++) from[c + 1] += from[c]; const at = from.slice(), list = (this.list = new Int32Array(from[w * h])); yield* each((c, i) => { list[at[c]++] = i; }); this.seen = new Int32Array(n);
   }
   get size() { return this.t.length / 9; }
   /** All it has worked out, as plain numbers: the town's is made beside the page (town/shapes.ts) and sent there. */

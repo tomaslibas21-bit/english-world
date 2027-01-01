@@ -9,6 +9,7 @@ import { calm, moving } from "../turns";
 import { unseen } from "../shaders/stroke";
 import type { Stage } from "../stage";
 import { Arrival } from "../arrive";
+import { slim } from "../thrift";
 import { FAR_CUT } from "../far/surface";
 import { CEN, WEST, base, floor, isWest, treads } from "./plan";
 import type { West } from "./west";
@@ -32,7 +33,7 @@ export class Out {
   private async make() {
     const { r, tier, stage, world, cam, at } = this.h, s = tier === "pc" ? "" : "-s", { createWest, slices } = await import("./west"); if (this.gone) return;
     const w = await createWest({ renderer: r, tier, at, look: stage.look, own: { sheet: stage.plants.sheet, barks: stage.plants.barks }, light: (p) => `${at}west-${p}${s}.webp`, field: `${at}west-field.webp`, sky: stage.env, sun: stage.sun, later: this.later }); if (this.gone) { w.dispose(); return; }
-    const come = new Arrival(w.group); try { await warm(r, tier === "pc", w.group, world, cam, undefined, false, [], undefined, () => this.gone, this.later); } catch (e) { w.dispose(); throw e; } if (this.gone) { w.dispose(); return; }
+    slim(w.group); /* (its shapes lie on the card only, as soon as they are there: 25 MB) */ const come = new Arrival(w.group); try { await warm(r, tier === "pc", w.group, world, cam, undefined, false, [], undefined, () => this.gone, this.later); } catch (e) { w.dispose(); throw e; } if (this.gone) { w.dispose(); return; }
     // onto the graphics card in steps: its pictures first, then its shapes a few at a time
     const seen = new Set<THREE.Texture>(); for (const t of Object.values(w.surfaces)) for (const q of [t.map, t.normal]) seen.add(q); const pics: THREE.Texture[] = []; w.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && !Array.isArray(m)) for (const t of [m.map, m.lightMap, m.normalMap]) if (t && !seen.has(t) && !(t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture && t.image) { seen.add(t); pics.push(t); } }); for (const t of pics) { try { r.initTexture(t); } catch { /* (then with the first picture) */ } await breath(); await calm(this.later); if (this.gone) { w.dispose(); return; } }
     /* (and a stroke of each thing: at the first sight of the ruins there were forty new ones in one picture) */ await unseen(r, tier === "pc", w.group, world, cam, true, () => this.gone, this.later).catch(() => {}); if (this.gone) { w.dispose(); return; }
