@@ -1353,8 +1353,12 @@ export class Game implements GameApi {
         useStore.getState().toast({ kind: "info", title: L("Ten nueiti negalima") });
       }).finally(() => { this.caveLoading = undefined; });
     }
-    const z = this.getZone(id);
-    if (!z) return;
+    // The realistic look has rooms of its own. The game's, which gives them their walls and their people, is built in the dark before them:
+    // it takes 0.15 to 0.4 seconds, and for so long one stood frozen before the door.
+    const later = !instant && arrivalHold === undefined && id !== "town" && !this.zones.has(id) && !!this.cinematic?.room(id);
+    let z!: ZoneState;
+    const built = () => { const zone = this.getZone(id); if (zone) z = zone; return !!zone; };
+    if (!later && !built()) return;
     this.leaveBench();
     this.pad?.cancel();
     const doIt = () => {
@@ -1494,7 +1498,7 @@ export class Game implements GameApi {
       if (this.initialDrawn && !this.enteringFirstExterior) this.savePlace();
     };
     const enter = () => { doIt(); onEntered?.(); };
-    if (!z.interior && this.initialDrawn && this.firstExteriorAt === undefined) {
+    if (!later && !z.interior && this.initialDrawn && this.firstExteriorAt === undefined) {
       if (this.transitioning) return;
       this.enteringFirstExterior = true;
       this.fadeThen(async () => {
@@ -1512,7 +1516,11 @@ export class Game implements GameApi {
       }, arrivalHold === undefined ? 320 : 0, arrivalHold);
     } else if (arrivalHold !== undefined) this.fadeThen(enter, 0, arrivalHold);
     else if (instant) enter();
-    else if (this.cinematic && (id === "town" || this.cinematic.room(id))) this.fadeThen(async () => { await this.behindDark(this.cinematic?.prepare(id), id === "town" ? 25000 : 9000); if (!this.disposed) enter(); });
+    else if (this.cinematic && (id === "town" || this.cinematic.room(id))) this.fadeThen(async () => {
+      const ready = this.behindDark(this.cinematic?.prepare(id), id === "town" ? 25000 : 9000);
+      if (later) { await new Promise((ok) => setTimeout(ok, 0)); if (this.disposed || !built()) return; }
+      await ready; if (!this.disposed) enter();
+    });
     else this.fadeThen(enter);
   }
 
@@ -4309,6 +4317,7 @@ export class Game implements GameApi {
       if (signal.aborted) { c.dispose(); return; }
       this.cinematic = c; c.hop.land(this.hop.ground); this.hop = c.hop; c.roads(this.zones.get("town")!.nav, this.town.doors);
       veil.step(0.45);
+      this.streetWorld.rehearse();
       await c.rehearse((k) => veil.step(0.45 + k * 0.25), film?.there);
       if (signal.aborted) return;
       const room = this.flight ? "airport" : this.zone.interior ? this.zone.id : null;

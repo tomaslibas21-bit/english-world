@@ -49,6 +49,7 @@ export const moving = () => doors > 0 || ((way || performance.now() - stood < 12
 let way = false, stood = -Infinity, doors = 0;
 /** Somebody stands before a door and sees nothing until the room behind it is made: whatever is for later stands still meanwhile, too. (Since nobody walks in the dark, the country west of the town was made in just those seconds: 0.9 of the 3.5 before the café on the owner's laptop, 1 January.) */
 export const waited = (on: boolean) => { doors += on ? 1 : -1; };
+export const hurried = () => doors > 0;
 /** Whether some work for later has to wait just now: as a rule `moving`, but for a place they are about to come to. */
 export type Later = (() => boolean) & { /** it won't be long until somebody needs it (the street, for whoever is still in a room) */ soon?: boolean };
 export const calm = async (later: Later | undefined = moving) => { while (later()) await new Promise<void>((ok) => setTimeout(ok, 50)); };

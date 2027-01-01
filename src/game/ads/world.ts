@@ -47,7 +47,7 @@ interface ReadingFrame extends ReadingViewport {
 
 export async function loadTownAds(scene: THREE.Scene, halt: () => void, active: () => boolean) {
   const ads = await loadAds();
-  if (ads.length && active()) return new TownAds(ads, scene, halt);
+  if (ads.length && active()) return new TownAds(ads, scene, halt, true);
 }
 
 export class TownAds {
@@ -83,7 +83,7 @@ export class TownAds {
   private reading?: { board: AdBoard; camera: THREE.PerspectiveCamera; elapsed: number; zone: string };
   private readingSpot: string | null = null;
 
-  constructor(ads: readonly Ad[], scene: THREE.Scene, private halt: () => void) {
+  constructor(ads: readonly Ad[], scene: THREE.Scene, private halt: () => void, inSteps = false) {
     this.byId = new Map(ads.map((ad) => [ad.id, ad]));
     this.rotation = new AdRotation(ads, useStore.getState().progress.adsSeen, (value) => {
       useStore.getState().updateProgress((progress) => { progress.adsSeen = value; });
@@ -92,7 +92,7 @@ export class TownAds {
     this.atlases = boardTextureSizes(mounts).map(({ width, height }, index) =>
       new BoardAtlas(width, height, 1, mounts[index].kind === "wall"));
     this.boards = mounts.map((spot, index) => {
-      const board = new AdBoard(spot, this.atlases[index], 0);
+      const board = new AdBoard(spot, this.atlases[index], 0, inSteps);
       scene.add(board.mesh);
       return board;
     });
@@ -121,7 +121,11 @@ export class TownAds {
     if (zone !== this.zone) {
       this.zone = zone;
       this.nextObserve = 0;
-      for (const board of this.boards) board.mesh.visible = !!board.ad && this.inZone(board);
+      for (const board of this.boards) board.mesh.visible = board.printed && this.inZone(board);
+    }
+    for (const board of this.boards) if (board.work(3)) {
+      board.mesh.visible = board.printed && this.inZone(board);
+      break;
     }
 
     if (truckAllowed) {

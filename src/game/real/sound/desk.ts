@@ -1,6 +1,7 @@
 // The mixing desk: a fixed number of channels (each a volume, a filter that takes the brightness off what is far away or behind a
 // house, and a place between the left ear and the right one) through which every sound of the look goes. Nothing is built for a
 // step or a bird but the player of its ready sound. Loudness is given in dB: 0 means as loud as the voices' own level is measured (UNIT, dsp.ts).
+import { bits } from "../turns";
 import type { Store } from "./store";
 
 /** Three ways out: what the learner does, the street (heard through walls while one is indoors), and the room one is in. */
@@ -20,15 +21,15 @@ export class Desk {
   volume(v: number, seconds = 0.3) { this.master.gain.setTargetAtTime(v, this.ctx.currentTime, seconds / 3); }
   /** Into a room or out of it: its echo (`tail` seconds long, `wet` 0 to 1), and how much of the street comes in. */
   room(tail: number, wet: number, open: number) {
-    const t = this.ctx.currentTime; this.indoors = tail > 0 ? 1 : 0; if (tail > 0) this.hall.buffer = this.echo(tail); this.send.gain.setTargetAtTime(tail > 0 ? wet : 0, t, 0.1); this.ways.me.disconnect(); this.ways.room.disconnect(); for (const w of [this.ways.me, this.ways.room]) { w.connect(this.master); if (tail > 0) w.connect(this.send); } this.door(open, 0.5);
+    const t = this.ctx.currentTime; this.indoors = tail > 0 ? 1 : 0; const k = (this.hears = Math.round(tail * 10)); /* (worked out beside the pictures: it is there before the first step has died away) */ if (tail > 0) void bits(this.echo(k, tail)).then((b) => { if (this.hears === k) this.hall.buffer = b; }); this.send.gain.setTargetAtTime(tail > 0 ? wet : 0, t, 0.1); this.ways.me.disconnect(); this.ways.room.disconnect(); for (const w of [this.ways.me, this.ways.room]) { w.connect(this.master); if (tail > 0) w.connect(this.send); } this.door(open, 0.5);
   }
   /** 1: one stands in the street, 0: behind a shut door */
   door(open: number, seconds = 0.35) { const t = this.ctx.currentTime; this.ways.street.gain.setTargetAtTime(mix(0.10, 1, open ** 1.5), t, seconds); this.wall.frequency.setTargetAtTime(260 * (18000 / 260) ** open, t, seconds); }
-  private made = new Map<number, AudioBuffer>();
+  private made = new Map<number, AudioBuffer>(); private hears = 0;
   /** What a room answers: a few early walls, then a tail that gets duller as it dies. */
-  private echo(tail: number): AudioBuffer {
-    const k = Math.round(tail * 10); let b = this.made.get(k); if (b) return b; const rate = this.ctx.sampleRate, n = Math.ceil(tail * rate); b = this.ctx.createBuffer(2, n, rate); let s = 4711 + k; const r = () => { s = (s * 16807) % 2147483647; return (s / 2147483647) * 2 - 1; };
-    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; const first = 0.004 + tail * 0.008; for (let i = Math.round(first * rate); i < n; i++) { const t = i / rate, q = Math.min(0.75, 0.12 + (t / tail) * 0.6); lp += (r() - lp) * (1 - q); d[i] = lp * Math.exp((-6.9 * t) / tail); } for (let e = 0; e < 6; e++) { const i = Math.round((first * (1 + e * 0.7) + Math.abs(r()) * 0.004) * rate); if (i < n) d[i] += (0.9 - e * 0.12) * (r() > 0 ? 1 : -1); } let m = 0; for (let i = 0; i < n; i++) m += d[i] * d[i]; const g = 1 / Math.sqrt(m); for (let i = 0; i < n; i++) d[i] *= g; }
+  private *echo(k: number, tail: number): Generator<void, AudioBuffer> {
+    let b = this.made.get(k); if (b) return b; const rate = this.ctx.sampleRate, n = Math.ceil(tail * rate); b = this.ctx.createBuffer(2, n, rate); let s = 4711 + k; const r = () => { s = (s * 16807) % 2147483647; return (s / 2147483647) * 2 - 1; };
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; const first = 0.004 + tail * 0.008; for (let i = Math.round(first * rate); i < n; i++) { if (i % 1500 === 0) yield; const t = i / rate, q = Math.min(0.75, 0.12 + (t / tail) * 0.6); lp += (r() - lp) * (1 - q); d[i] = lp * Math.exp((-6.9 * t) / tail); } for (let e = 0; e < 6; e++) { const i = Math.round((first * (1 + e * 0.7) + Math.abs(r()) * 0.004) * rate); if (i < n) d[i] += (0.9 - e * 0.12) * (r() > 0 ? 1 : -1); } let m = 0; for (let i = 0; i < n; i++) m += d[i] * d[i]; const g = 1 / Math.sqrt(m); for (let i = 0; i < n; i++) d[i] *= g; }
     if (this.made.size > 3) this.made.clear(); this.made.set(k, b); return b;
   }
   /** how a place sounds from here: strength, how bright (Hz), left to right */

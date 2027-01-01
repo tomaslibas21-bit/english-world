@@ -149,7 +149,14 @@ export function printReadability(spot: AdSpot, words: readonly PrintWord[], came
   return result;
 }
 
-export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", gloss = adGloss, walking = false,
+export function layoutBoardPrint(...board: Parameters<typeof boardPrint>): BoardPrint {
+  const steps = boardPrint(...board);
+  for (;;) { const step = steps.next(); if (step.done) return step.value; }
+}
+export type BoardPrint = ReturnType<typeof boardPrint> extends Generator<void, infer Print> ? Print : never;
+
+/** The same in small steps, one for each size that is tried. */
+export function* boardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", gloss = adGloss, walking = false,
   measure: Measure = (text) => textWidth(text, 1)) {
   const width = printWidth(spot);
   const pxPerCap = walking ? printReadability(spot, [{ role: "headline", text: "H", x: width / 2,
@@ -208,7 +215,14 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
   let best = candidate(mural ? 0.28 : 0, false, 12, 0.6, 1);
   const ratios = walking ? [0.80, 0.70, 0.60, 0.50, 0.42, 0.35, 0.28] : [0.90, 0.85, 0.80, 0.74, 0.70, 0.65, 0.60];
   const sides = mural ? [0.16, 0.18, 0.20, 0.24, 0.28] : textWidth ? [0] : [0, 0.34, 0.36, 0.43, 0.50, 0.58];
-  for (let cap = walking ? 238 : 194; cap >= 40; cap -= walking ? 4 : 2) {
+  // No layout with this cap or a smaller one can be better than this: both terms only fall with the cap.
+  const most = (cap: number) => {
+    if (walking) return Math.min(cap * pxPerCap / (NORMAL_HEADLINE_PX + 0.9), 1) * 28 + 1.1 + ratios[0] * 1.8 + PRINT_HEIGHT / 1700;
+    const title = Math.min(readingPxPerCap * cap / (mural ? 22 : 21.5), 1), copy = Math.min(readingPxPerCap * cap * ratios[0] / (mural ? 22 : 17), 1);
+    return (title + copy + 3 * Math.min(title, copy)) * 7 + cap / 1000 * 8 + cap * ratios[0] / 1000 * 9 + 1.4 + PRINT_HEIGHT / 2100 + ratios[0] * 0.7;
+  };
+  for (let cap = walking ? 238 : 194; cap >= 40 && most(cap) + 1e-9 > best.score; cap -= walking ? 4 : 2) {
+    yield;
     for (const side of sides) for (const squeeze of [1, MIN_PRINT_SCALE]) {
       for (const ratio of ratios) for (const hybrid of side && (!mural || !walking) ? [false, true] : [false]) {
         const layout = candidate(side, hybrid, cap, ratio, squeeze);

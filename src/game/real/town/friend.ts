@@ -6,6 +6,7 @@ import { Actor3, walkOf } from "../games/figure";
 import type { Hero } from "../hero";
 import type { Tier } from "../materials";
 import type { Field } from "../person";
+import { put } from "../shaders/stroke";
 
 /** What the game knows of her. */
 export interface Pal { id: string; ch: { root: THREE.Object3D; talking?: number; mouthOpen?: number; vowel?: (() => number | null) | null }; /** one talks with her now */ talks: boolean; /** she is on her way */ leaving: boolean }
@@ -18,7 +19,7 @@ export class Friend {
   /** She can be seen. */
   get here() { return !!this.her?.root.visible; }
   private async make(id: string) {
-    const { makeNpc } = await import("../cast"); try { const n = await makeNpc(this.T.renderer, this.T.tier, id, this.T.field); if (this.gone) { n.dispose(); return; } n.place = { pose: "stand" }; n.work = null; n.root.visible = false; this.T.group.add(n.root); this.her = new Actor3(n, walkOf(this.T.hero), this.T.renderer); } catch (e) { console.warn("friend", id, e); setTimeout(() => { this.asked = false; }, 15000); /* (once more after a while: else nobody stands there) */ }
+    const { makeNpc } = await import("../cast"); try { const n = await makeNpc(this.T.renderer, this.T.tier, id, this.T.field); if (this.gone) { n.dispose(); return; } n.place = { pose: "stand" }; n.work = null; n.root.visible = false; this.T.group.add(n.root); await put(this.T.renderer, this.T.tier === "pc", n.root, null, () => this.gone).catch(() => 0); if (this.gone) { n.root.removeFromParent(); n.dispose(); return; } this.her = new Actor3(n, walkOf(this.T.hero), this.T.renderer); } catch (e) { console.warn("friend", id, e); setTimeout(() => { this.asked = false; }, 15000); /* (once more after a while: else nobody stands there) */ }
   }
   /** `me`: the learner's eyes. */
   update(dt: number, p: Pal | null, cam: THREE.PerspectiveCamera, height: number, me: THREE.Vector3) {

@@ -35,7 +35,7 @@ import { contextEpoch } from "../thrift";
 import { unseen } from "../shaders/stroke";
 import { warm, watch } from "../shaders/warm";
 import { standstill } from "../line";
-import { paced, Unwanted, mark } from "../turns";
+import { hurried, paced, Unwanted, mark } from "../turns";
 import { Soft } from "../soft";
 import type { RoomSpec, Side } from "./set";
 import { GAMES } from "../games";
@@ -151,6 +151,8 @@ export class Inside {
       mark(`room ${id}: all programs`);
       // Maple Harbor phones also need the uploads spread over pictures on foot, after the flight.
       if (paced() || (EDITION.id === "en" && this.tier === "phone")) for (const q of [m.scene, this.hero.root]) await unseen(this.r, this.tier === "pc", q, m.scene, this.cam, true, dead);
+      // (one is still on the way: whatever can go onto the card now needn't in the first picture, behind the dark)
+      else if (this.tier === "pc" && !hurried()) await unseen(this.r, true, m.scene, m.scene, this.cam, true, () => dead() || hurried()).catch((e) => { if (!(e instanceof Unwanted) || dead()) throw e; });
       if (dead()) return false;
       const meter = new Meter(m.field, m.plan.w, m.plan.d);
       this.drop();

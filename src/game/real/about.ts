@@ -14,6 +14,7 @@ import type { LifeKit } from "./life/part";
 import type { Tier } from "./materials";
 import { HOME } from "./pair";
 import type { Ground } from "./play";
+import { unseen } from "./shaders/stroke";
 import { warm } from "./shaders/warm";
 import { harbour } from "./sea/harbour";
 import { Fleet } from "./sea/shore";
@@ -24,7 +25,7 @@ import { groundY } from "./town/ground";
 import { contextEpoch } from "./thrift";
 import { everyone } from "./town/people";
 import { townGround, townMap } from "./town/solid";
-import { Unwanted, bits, breath } from "./turns";
+import { Unwanted, bits, breath, mark } from "./turns";
 import { westfolk } from "./west/people";
 import { MIRADOR, POSTS } from "./west/where";
 
@@ -61,7 +62,8 @@ export async function makeAbout(r: THREE.WebGLRenderer, tier: Tier, world: THREE
   const come = async () => {
     await gate; await rest();
     const spots = go(everyone(!pc, ground.resolve)).then((L) => [...L, ...westfolk(!pc)]), f = await Folk.load({ shapes: `${at}folk${s}.bin`, man: `${at}man-skin.webp`, woman: `${at}woman-skin.webp` }, tier, spots, stage.field, (x, z) => ground.height(x, z)); if (off()) { if (ep === contextEpoch()) f.dispose(); throw new Unwanted(); } folk = f; await rest(); const c = await go(riders(f, stage.field)); if (off()) { if (ep === contextEpoch()) c.dispose(); throw new Unwanted(); } crew = c;
-    for (const g of [f.group, c.group]) { await warm(r, pc, g, world, cam, undefined, false, [], undefined, off); await rest(); } group.add(f.group, c.group); stage.moving.add(f.shade); stage.people.at = f.at; return { folk: f, riders: c };
+    for (const g of [f.group, c.group]) { await warm(r, pc, g, world, cam, undefined, false, [], undefined, off); await rest(); } group.add(f.group, c.group); stage.moving.add(f.shade); stage.people.at = f.at;
+    /* (and each of them, with their shade, onto the card while they are still fresh in memory: stroke.ts, `put`) */ void (async () => { for (const g of [f.group, c.group]) await unseen(r, pc, g, world, cam, true, off); await bits(stage.shades(cam), off); mark("people on the card"); })().catch(() => 0); return { folk: f, riders: c };
   }, there = come(); there.catch(() => {}); // (whoever waits for them hears of it)
   const life = async () => { await there; const m = await import("./life/life"); await rest(); await (stage.life = m.makeLife({ renderer: r, tier, stage, at, field: stage.field, folk: () => folk, ground: (x, z) => ground.height(x, z), cars: () => game.cars(), leads: () => game.leads(), sea: () => game.sea() })).ready; }, whole = life(); whole.catch(() => {});
   return { posts, ground, things, bird, fleet, still, folk: there, whole, game, crowd: () => goFolk(), boats: () => go(fleet.made(harbour())),

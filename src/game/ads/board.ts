@@ -5,7 +5,7 @@ import { splitUnits } from "../../convo/compose";
 import type { Ad } from "../../content/ads/types";
 import { adGloss } from "../../content/ads";
 import { EDITION } from "../../edition";
-import { BOARD_GUTTER as GUTTER, layoutBoardPrint, pictureContain, PRINT_HEIGHT, printWidth, type PrintRole } from "./printLayout";
+import { BOARD_GUTTER as GUTTER, boardPrint, type BoardPrint, pictureContain, PRINT_HEIGHT, printWidth, type PrintRole } from "./printLayout";
 import type { AdSpot } from "./spots";
 import { drawAdIllustration } from "./illustration";
 
@@ -21,11 +21,28 @@ interface PrintedLine {
   role: PrintRole; text: string; left: number; right: number; top: number; bottom: number; baseline: number; cap: number;
 }
 
-function capFont(ctx: CanvasRenderingContext2D, font: string, cap: number) {
+function capRatio(ctx: CanvasRenderingContext2D, font: string) {
   ctx.font = font.replace("%", "100");
-  const ratio = ctx.measureText("H").actualBoundingBoxAscent / 100 || 0.716;
-  ctx.font = font.replace("%", (cap / ratio).toFixed(2));
+  return ctx.measureText("H").actualBoundingBoxAscent / 100 || 0.716;
 }
+/** A change of font costs the browser as much as ten questions: each of the two has a ruler of its own, set once for a board. */
+let rulers: CanvasRenderingContext2D[] | undefined;
+function measures(atlas: CanvasRenderingContext2D) {
+  rulers ??= [0, 1].map(() => document.createElement("canvas").getContext("2d") ?? atlas);
+  const fonts = [TARGET_FONT, GLOSS_FONT].map((font, i) => {
+    const ctx = rulers![i], ratio = capRatio(ctx, font);
+    ctx.font = font.replace("%", (100 / ratio).toFixed(2));
+    return { ctx, ratio };
+  });
+  return {
+    width: (text: string, gloss: boolean) => fonts[+gloss].ctx.measureText(text).width / 100,
+    font: (gloss: boolean, cap: number) => (gloss ? GLOSS_FONT : TARGET_FONT).replace("%", (cap / fonts[+gloss].ratio).toFixed(2)),
+  };
+}
+
+/** Work in small steps; `true`: it waits for something, go on with the next picture. */
+type Steps = Generator<boolean | void, void>;
+const finish = (steps: Steps) => { while (!steps.next().done); };
 
 export class BoardAtlas {
   readonly material: THREE.MeshBasicMaterial;
@@ -71,10 +88,15 @@ export class AdBoard {
   pictureSettled = true;
   private picture?: HTMLImageElement;
   private reading = false;
-  private print?: ReturnType<typeof layoutBoardPrint>;
+  private print?: BoardPrint;
+  /** What it has to say stands on it. */
+  printed = false;
+  private job?: Steps;
   private tile: ReturnType<BoardAtlas["tile"]>;
 
-  constructor(readonly spot: AdSpot, private atlas: BoardAtlas, index: number) {
+  /** `inSteps`: a new advertisement is laid out and painted bit by bit (`work`), and shown when it is finished. All in one it was a stop
+   *  of up to a third of a second on a busy laptop, for every board one came to. */
+  constructor(readonly spot: AdSpot, private atlas: BoardAtlas, index: number, private readonly inSteps = false) {
     const [w, h] = spot.size;
     this.tile = atlas.tile(index);
     this.center.set(...spot.position);
@@ -142,10 +164,16 @@ export class AdBoard {
     this.lines = [];
     this.pictureReady = false;
     this.pictureSettled = !ad;
-    this.mesh.visible = !!ad;
+    this.job?.return();
+    this.job = undefined;
+    this.printed = !!ad && !this.inSteps;
+    this.mesh.visible = this.printed;
     if (!ad) return;
-    this.layoutPrint(ad);
-    this.paint(ad);
+    if (this.inSteps) this.job = this.printing(ad);
+    else {
+      finish(this.layoutPrint(ad));
+      finish(this.paint(ad));
+    }
     void adPictureUrl(ad).then((url) => {
       if (this.atlas.disposed || this.ad !== ad) return;
       if (!url) { this.pictureSettled = true; return; }
@@ -154,11 +182,34 @@ export class AdBoard {
       image.onload = () => {
         if (this.atlas.disposed || this.picture !== image) return;
         this.pictureReady = this.pictureSettled = true;
-        this.paint(ad, image);
+        if (!this.inSteps) finish(this.paint(ad, image));
+        else if (this.printed && !this.job) this.job = this.paint(ad, image);
       };
       image.onerror = () => { if (this.picture === image) this.pictureSettled = true; };
       image.src = url;
     }).catch(() => { if (this.ad === ad) this.pictureSettled = true; });
+  }
+
+  /** The words, then all of it with its picture; where that is late, with a drawing first. */
+  private *printing(ad: Ad): Steps {
+    yield* this.layoutPrint(ad);
+    const late = performance.now() + 700;
+    while (!this.pictureSettled && performance.now() < late) yield true;
+    const image = this.pictureReady ? this.picture : undefined;
+    yield* this.paint(ad, image);
+    this.printed = true;
+    if (!image && this.pictureReady) yield* this.paint(ad, this.picture);
+  }
+
+  /** Some milliseconds of what is still to be done on it. False: nothing is. */
+  work(ms: number) {
+    if (!this.job) return false;
+    const from = performance.now();
+    for (let step = this.job.next(); ; step = this.job.next()) {
+      if (step.done) { this.job = undefined; break; }
+      if (step.value || performance.now() - from >= ms) break;
+    }
+    return true;
   }
 
   /** Reuse the close-up tile while leaving this board's normal print resident. */
@@ -180,109 +231,112 @@ export class AdBoard {
     this.reading = reading;
     this.mesh.material = atlas.material;
     if (this.ad) {
-      this.layoutPrint(this.ad);
-      this.paint(this.ad, this.pictureReady ? this.picture : undefined);
+      this.job?.return();
+      this.job = undefined;
+      finish(this.layoutPrint(this.ad));
+      finish(this.paint(this.ad, this.pictureReady ? this.picture : undefined));
+      this.printed = true;
     }
   }
 
-  private layoutPrint(ad: Ad) {
-    const { ctx } = this.atlas;
-    ctx.save();
-    this.print = layoutBoardPrint(this.spot, ad, EDITION.id, adGloss, !this.reading, (text, gloss) => {
-      capFont(ctx, gloss ? GLOSS_FONT : TARGET_FONT, 100);
-      return ctx.measureText(text).width / 100;
-    });
-    ctx.restore();
+  private *layoutPrint(ad: Ad): Steps {
+    this.print = yield* boardPrint(this.spot, ad, EDITION.id, adGloss, !this.reading, measures(this.atlas.ctx).width);
   }
 
-  private paint(ad: Ad, image?: HTMLImageElement) {
+  private *paint(ad: Ad, image?: HTMLImageElement): Steps {
     const { ctx, width: w, height: h, texture } = this.atlas;
     const { x, y } = this.tile;
     const wall = this.spot.kind === "wall";
     const { color } = sponsorArt(ad);
     const wallInk = this.spot.wallPaint?.ink ?? color;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.clearRect(-GUTTER, -GUTTER, w + 2 * GUTTER, h + 2 * GUTTER);
-    if (!wall) {
-      ctx.fillStyle = this.spot.id === "cinema-entrance" ? "#272945" : FRAME;
-      ctx.fillRect(-GUTTER, -GUTTER, w + 2 * GUTTER, h + 2 * GUTTER);
-      ctx.fillStyle = this.spot.lightbox ? LIGHTBOX_RIM : TRIM;
-      ctx.fillRect(-GUTTER, 7, GUTTER, 8);
-      ctx.fillStyle = PAPER;
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    const layoutWidth = printWidth(this.spot);
-    const { words, glossStrips, pictureArea, signature } = this.print!;
-    ctx.scale(w / layoutWidth, h / PRINT_HEIGHT);
-    ctx.fillStyle = MURAL_GLOSS_BACKING;
-    for (const strip of glossStrips) ctx.fillRect(strip.x, strip.y, strip.width, strip.height);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "alphabetic";
-    this.lines = words.map((word) => {
-      const { text, x, baseline, cap, role, scale } = word;
-      const gloss = role === "headlineGloss" || role === "sublineGloss";
-      capFont(ctx, gloss ? GLOSS_FONT : TARGET_FONT, cap);
-      const ink = ctx.measureText(text);
-      const inkWidth = ink.width * scale;
-      ctx.save();
-      ctx.translate(x, baseline);
-      ctx.scale(scale, 1);
-      ctx.fillStyle = gloss ? (wall ? MURAL_GLOSS_INK : GLOSS_INK) : (wall ? wallInk : INK);
-      if (wall && !gloss) {
-        ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#45251c";
-        ctx.lineWidth = this.print!.targetOutline;
-        ctx.lineJoin = "round";
-        ctx.strokeText(text, 0, 0);
-      }
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
-      return { role, text, left: (x - inkWidth / 2) / layoutWidth, right: (x + inkWidth / 2) / layoutWidth,
-        top: (baseline - (ink.actualBoundingBoxAscent || cap)) / PRINT_HEIGHT,
-        bottom: (baseline + (ink.actualBoundingBoxDescent || 0)) / PRINT_HEIGHT,
-        baseline: baseline / PRINT_HEIGHT, cap: cap / PRINT_HEIGHT };
-    });
-
-    if (!wall) {
-      ctx.fillStyle = "#f4ebd9";
-      ctx.fillRect(pictureArea.x, pictureArea.y, pictureArea.width, pictureArea.height);
-    }
-    if (image) {
-      const { source, destination } = pictureContain(image.naturalWidth, image.naturalHeight, pictureArea);
-      const [x, y, w, h] = destination;
-      ctx.strokeStyle = wall ? wallInk : "#d9ccb4";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
-      ctx.drawImage(image, ...source, ...destination);
-    } else {
-      const aspect = this.spot.id === "library-door" && ad.open?.kind === "book" ? 0.65 : 1;
-      const { destination: [x, y, w, h] } = pictureContain(aspect, 1, pictureArea);
-      ctx.save();
+    try {
       ctx.translate(x, y);
-      ctx.beginPath();
-      ctx.rect(0, 0, w, h);
-      ctx.clip();
-      drawAdIllustration(ctx, ad, w, h);
-      ctx.restore();
-    }
+      ctx.clearRect(-GUTTER, -GUTTER, w + 2 * GUTTER, h + 2 * GUTTER);
+      if (!wall) {
+        ctx.fillStyle = this.spot.id === "cinema-entrance" ? "#272945" : FRAME;
+        ctx.fillRect(-GUTTER, -GUTTER, w + 2 * GUTTER, h + 2 * GUTTER);
+        ctx.fillStyle = this.spot.lightbox ? LIGHTBOX_RIM : TRIM;
+        ctx.fillRect(-GUTTER, 7, GUTTER, 8);
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(0, 0, w, h);
+      }
 
-    if (!wall) {
-      ctx.fillStyle = color;
-      ctx.fillRect(signature.x, signature.y, signature.width, signature.height);
-    }
-    const signed = splitUnits(ad.signature[EDITION.id]).join(" ");
-    const meaning = splitUnits(adGloss(ad.signature)).filter((unit) => unit !== "—").join(" ");
-    const translation = meaning.toLocaleLowerCase() === signed.toLocaleLowerCase() ? "" : meaning;
-    ctx.fillStyle = wall ? wallInk : PAPER;
-    ctx.textBaseline = "middle";
-    ctx.font = `700 ${signature.height * (translation ? 0.43 : 0.52)}px Arial, sans-serif`;
-    ctx.fillText(signed, layoutWidth / 2, signature.y + signature.height * (translation ? 0.31 : 0.50), signature.width * 0.88);
-    if (translation) {
-      ctx.font = GLOSS_FONT.replace("%", String(signature.height * 0.31));
-      ctx.fillText(translation, layoutWidth / 2, signature.y + signature.height * 0.73, signature.width * 0.88);
-    }
-    ctx.restore();
+      const layoutWidth = printWidth(this.spot);
+      const { font } = measures(ctx);
+      const { words, glossStrips, pictureArea, signature } = this.print!;
+      ctx.scale(w / layoutWidth, h / PRINT_HEIGHT);
+      ctx.fillStyle = MURAL_GLOSS_BACKING;
+      for (const strip of glossStrips) ctx.fillRect(strip.x, strip.y, strip.width, strip.height);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      const lines: PrintedLine[] = [];
+      for (const word of words) {
+        yield;
+        const { text, x, baseline, cap, role, scale } = word;
+        const gloss = role === "headlineGloss" || role === "sublineGloss";
+        ctx.font = font(gloss, cap);
+        const ink = ctx.measureText(text);
+        const inkWidth = ink.width * scale;
+        ctx.save();
+        ctx.translate(x, baseline);
+        ctx.scale(scale, 1);
+        ctx.fillStyle = gloss ? (wall ? MURAL_GLOSS_INK : GLOSS_INK) : (wall ? wallInk : INK);
+        if (wall && !gloss) {
+          ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#45251c";
+          ctx.lineWidth = this.print!.targetOutline;
+          ctx.lineJoin = "round";
+          ctx.strokeText(text, 0, 0);
+        }
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+        lines.push({ role, text, left: (x - inkWidth / 2) / layoutWidth, right: (x + inkWidth / 2) / layoutWidth,
+          top: (baseline - (ink.actualBoundingBoxAscent || cap)) / PRINT_HEIGHT,
+          bottom: (baseline + (ink.actualBoundingBoxDescent || 0)) / PRINT_HEIGHT,
+          baseline: baseline / PRINT_HEIGHT, cap: cap / PRINT_HEIGHT });
+      }
+      this.lines = lines;
+      yield;
+
+      if (!wall) {
+        ctx.fillStyle = "#f4ebd9";
+        ctx.fillRect(pictureArea.x, pictureArea.y, pictureArea.width, pictureArea.height);
+      }
+      if (image) {
+        const { source, destination } = pictureContain(image.naturalWidth, image.naturalHeight, pictureArea);
+        const [x, y, w, h] = destination;
+        ctx.strokeStyle = wall ? wallInk : "#d9ccb4";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
+        ctx.drawImage(image, ...source, ...destination);
+      } else {
+        const aspect = this.spot.id === "library-door" && ad.open?.kind === "book" ? 0.65 : 1;
+        const { destination: [x, y, w, h] } = pictureContain(aspect, 1, pictureArea);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.beginPath();
+        ctx.rect(0, 0, w, h);
+        ctx.clip();
+        drawAdIllustration(ctx, ad, w, h);
+        ctx.restore();
+      }
+
+      if (!wall) {
+        ctx.fillStyle = color;
+        ctx.fillRect(signature.x, signature.y, signature.width, signature.height);
+      }
+      const signed = splitUnits(ad.signature[EDITION.id]).join(" ");
+      const meaning = splitUnits(adGloss(ad.signature)).filter((unit) => unit !== "—").join(" ");
+      const translation = meaning.toLocaleLowerCase() === signed.toLocaleLowerCase() ? "" : meaning;
+      ctx.fillStyle = wall ? wallInk : PAPER;
+      ctx.textBaseline = "middle";
+      ctx.font = `700 ${signature.height * (translation ? 0.43 : 0.52)}px Arial, sans-serif`;
+      ctx.fillText(signed, layoutWidth / 2, signature.y + signature.height * (translation ? 0.31 : 0.50), signature.width * 0.88);
+      if (translation) {
+        ctx.font = GLOSS_FONT.replace("%", String(signature.height * 0.31));
+        ctx.fillText(translation, layoutWidth / 2, signature.y + signature.height * 0.73, signature.width * 0.88);
+      }
+    } finally { ctx.restore(); }
     texture.needsUpdate = true;
   }
 
