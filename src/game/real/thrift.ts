@@ -113,7 +113,7 @@ export function slimMorphs(root: THREE.Object3D) {
 const alone = new WeakSet<THREE.TypedArray>();
 const changed = (g: THREE.BufferGeometry) => { for (const l of Object.values(g.morphAttributes)) for (const b of l ?? []) if (b.array.length) { const a = b.array; gone.call(b as THREE.BufferAttribute); if (alone.has(a)) free(a); } };
 /** Numbers nobody else holds: their memory is given back now, not at the page's next clean-up (that comes when so and so much is lying about, and holds up the picture). */
-const free = (a: THREE.TypedArray | null) => { const b = a?.buffer as (ArrayBuffer & { transfer?: (n: number) => unknown }) | undefined; if (a && b && a.byteLength === b.byteLength) b.transfer?.(0); };
+const free = (a: THREE.TypedArray | null) => { const b = a?.buffer as (ArrayBuffer & { transfer?: (n: number) => unknown }) | undefined; if (a?.byteLength && a.byteLength === b!.byteLength) b!.transfer?.(0); };
 /** The shape that is being drawn, if it changes (kinds.ts): a picture of changes doesn't say whose it is. Null afterwards. */
 let drawn: THREE.BufferGeometry | null = null, whole: (() => void) | null = null;
 export const drawing = (g: THREE.BufferGeometry | null) => { drawn = g; whole?.(); };
