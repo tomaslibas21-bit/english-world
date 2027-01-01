@@ -55,7 +55,7 @@ beforeAll(() => {
   player = createCharacter({ skin: "#d8a989", hair: { style: "short", color: "#492a19" }, top: "#283d69", bottom: "#444444" });
   // Moving traffic and walkers are absent. Static scenery, all parked rides, their climbing surfaces,
   // and the production foot collision order remain active.
-  ambient = { rideBoxes: [], carPieces: () => [], checkBump: noop, resolvePlayer: noop, resolvePeople: noop,
+  ambient = { walkerRoots: [], rideBoxes: [], carPieces: () => [], checkBump: noop, resolvePlayer: noop, resolvePeople: noop,
     carAt: () => false } as unknown as RideHost["ambient"];
   rides = new Rides({ cam: new CameraRig(1).cam, colliders: town.colliders, nav, ambient, player, quality: "low",
     people: () => OUTDOOR_NPCS, say: noop, thud: noop, stuck: noop, aground: noop, waiting: noop, freed: noop,
@@ -84,7 +84,7 @@ function walk(start: { x: number; z: number }, destination: Door, fps: number) {
     town, nav, ledges, ambient, rides,
     zone: { id: "town", group: town.group, nav, colliders: town.colliders },
     player: { root: new Group(), setAnim: noop, update: noop },
-    rig: new CameraRig(1280 / 800), pointer: { down: false }, modes: { active: null }, npcs: [],
+    rig: new CameraRig(1280 / 800), pointer: { down: false }, modes: { active: null }, npcs: [], staff: [], extras: [],
     splashes: { update: noop }, dust: { update: noop, puff: noop }, pigeons: { update: noop },
     keys: new Set(), joy: { x: 0, y: 0 }, steer: new Steer(), gait: new Gait(), hop: new Hop(),
     vel: new Vector3(), moveVel: new Vector3(), tmpV: new Vector3(), walkWant: new Vector3(), walkFrom: new Vector3(),
