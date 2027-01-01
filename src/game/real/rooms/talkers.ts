@@ -23,10 +23,12 @@ export function expectTalkers(tier: Tier, id: string, on = true) { const L = (PL
 /** What looks upwards at the height of a table, within reach of each of these places: nine numbers a triangle. (Asked of the shapes once, in one go: a ray for each question took half a second.) */
 export function flats(g: THREE.Object3D, L: { x: number; z: number }[]): number[][] {
   const out = L.map((): number[] => []), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), id = new THREE.Matrix4(); g.updateMatrixWorld(true); if (!L.length) return out;
+  const take = () => { if (Math.max(a.y, b.y, c.y) < 0.42 || Math.min(a.y, b.y, c.y) > 1.42) return;
+    const nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); if (ny <= 0.7 * Math.hypot(nx, ny, nz)) return;
+    L.forEach((p, k) => { if (Math.min(a.x, b.x, c.x) < p.x + 0.8 && Math.max(a.x, b.x, c.x) > p.x - 0.8 && Math.min(a.z, b.z, c.z) < p.z + 0.8 && Math.max(a.z, b.z, c.z) > p.z - 0.8) out[k].push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); }); };
   g.traverse((o) => { const q = o as THREE.Mesh; if (!q.isMesh || !q.geometry.index) return; const P = q.geometry.getAttribute("position"), X = q.geometry.index, M = q.matrixWorld.equals(id) ? null : q.matrixWorld, A = P.array, plain = !M && !(P as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute && P.itemSize === 3 && !P.normalized;
-    for (let i = 0; i < X.count; i += 3) { const u = X.getX(i), v = X.getX(i + 1), w = X.getX(i + 2); if (plain) { const y = A[u * 3 + 1]; if (y < 0.35 || y > 1.5) continue; } a.fromBufferAttribute(P, u); b.fromBufferAttribute(P, v); c.fromBufferAttribute(P, w); if (M) { a.applyMatrix4(M); b.applyMatrix4(M); c.applyMatrix4(M); } if (Math.max(a.y, b.y, c.y) < 0.42 || Math.min(a.y, b.y, c.y) > 1.42) continue;
-      const nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); if (ny <= 0.7 * Math.hypot(nx, ny, nz)) continue;
-      L.forEach((p, k) => { if (Math.min(a.x, b.x, c.x) < p.x + 0.8 && Math.max(a.x, b.x, c.x) > p.x - 0.8 && Math.min(a.z, b.z, c.z) < p.z + 0.8 && Math.max(a.z, b.z, c.z) > p.z - 0.8) out[k].push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); }); } });
+    if (plain) { const I = X.array; for (let i = 0; i < X.count; i += 3) { const u = I[i] * 3, y = A[u + 1]; if (y < 0.35 || y > 1.5) continue; const v = I[i + 1] * 3, w = I[i + 2] * 3; a.set(A[u], y, A[u + 2]); b.set(A[v], A[v + 1], A[v + 2]); c.set(A[w], A[w + 1], A[w + 2]); take(); } return; }
+    for (let i = 0; i < X.count; i += 3) { const u = X.getX(i), v = X.getX(i + 1), w = X.getX(i + 2); a.fromBufferAttribute(P, u); b.fromBufferAttribute(P, v); c.fromBufferAttribute(P, w); if (M) { a.applyMatrix4(M); b.applyMatrix4(M); c.applyMatrix4(M); } take(); } });
   return out;
 }
 /** The highest of them over (x, z), up to a seated person's chin; -1: none. */
